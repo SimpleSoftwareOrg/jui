@@ -366,6 +366,13 @@ JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height) 
     return finish(engine);
 }
 
+JuiApplyStatus kit_a11y(JuiEngine *engine, uint32_t node, uint32_t action) {
+    RecordsA11yAction *record = begin(records_kind_a11y_action);
+    record->node = node;
+    record->action = action;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
     RecordsKey *record = begin(records_kind_key);
     record->phase = records_key_down;

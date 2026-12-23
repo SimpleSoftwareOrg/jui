@@ -14,6 +14,9 @@
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // An `expect` with a `cursor` also reads the canvas's CSS cursor.
+// An `a11y` line acts on the accessibility mirror's element of the native runner's node, as assistive technology does: click, focus, a key
+// (Escape, an arrow, Page Up or Down), contextmenu, or new text (#959). A node under an open modal has no element there, so nothing can act on
+// it. After a `focus` the mirror's own text box may hold the browser's focus instead of the hidden textarea.
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
 // role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
 // (CSS pixels from the canvas's corner).
@@ -82,6 +85,7 @@ const named = {
   ArrowRight: 39, ArrowDown: 40, Insert: 45, Delete: 46, ContextMenu: 93,
 };
 const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
+const mirrorKeys = { increment: 'ArrowUp', decrement: 'ArrowDown', dismiss: 'Escape', scroll_forward: 'PageDown', scroll_backward: 'PageUp' };
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
 const pointerPhase = { cancel: 4, scroll: 5 };
 const mousePointer = 1;
@@ -105,20 +109,23 @@ function themeIds({ theme, mode, density }) {
   return [matrix.themes.findIndex((entry) => entry.theme === theme), matrix.axes.modes.indexOf(mode), matrix.axes.densities.indexOf(density)];
 }
 
-function nativeTaps(log) {
+function nativeSteps(log) {
   const view = new DataView(log.buffer, log.byteOffset, log.byteLength);
   const presses = [];
+  const nodes = [];
   for (let offset = headerBytes; offset + entryBytes <= log.length;) {
     const [type, length] = [view.getUint32(offset, true), view.getUint32(offset + 4, true)];
     for (let at = offset + entryBytes; type === inputEntry && at + recordHeader <= offset + entryBytes + length;) {
       const size = view.getUint32(at, true);
       if (size < recordHeader) break;
-      if (view.getUint32(at + 8, true) >= tapSequence && view.getUint32(at + 24, true) === 1) presses.push([view.getInt32(at + 32, true), view.getInt32(at + 36, true)]);
+      const stepped = view.getUint32(at + 8, true) >= tapSequence;
+      if (stepped && view.getUint32(at + 4, true) === table.kinds.a11y_action.value) nodes.push(view.getUint32(at + 24, true));
+      else if (stepped && view.getUint32(at + 24, true) === 1) presses.push([view.getInt32(at + 32, true), view.getInt32(at + 36, true)]);
       at += size;
     }
     offset += entryBytes + Math.ceil(length / 8) * 8;
   }
-  return presses;
+  return { taps: presses, nodes };
 }
 
 function nativeRun(name, path) {
@@ -131,7 +138,7 @@ function nativeRun(name, path) {
   if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
   const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
   const log = readFileSync(join(out, 'replay.log'));
-  return { digests, taps: nativeTaps(log), log };
+  return { digests, ...nativeSteps(log), log };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
@@ -196,7 +203,7 @@ function failureLine(name, isTouch, check, firstFailed, message) {
 
 class Live {
   constructor(session, native, name) {
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   fail(message) {
@@ -294,6 +301,29 @@ class Live {
     await (this.touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
   }
 
+  async a11y([name, , argument = 0]) {
+    const node = this.native.nodes[this.nodes++];
+    this.mirrored ||= name === 'focus';
+    await this.session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    if (name === 'set_value') {
+      this.valued = node;
+      return undefined;
+    }
+    const key = mirrorKeys[name] ?? null;
+    return this.mirror(node, `(element) => {
+      const key = ${JSON.stringify(key)};
+      for (let count = 0; count < ${key ? Math.max(1, argument) : 1}; count++) {
+        if (key) element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        else if (${JSON.stringify(name)} === 'long_press') element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        else element[${JSON.stringify(name)} === 'focus' ? 'focus' : 'click']();
+      }
+    }`);
+  }
+
+  mirror(node, act) {
+    return evaluate(this.session, `((element) => { if (element) (${act})(element); return Boolean(element); })(document.getElementById('jui-node-${node}'))`);
+  }
+
   async key(value) {
     const [name, ...modifiers] = Array.isArray(value) ? value : [value];
     if (modifiers.some((modifier) => modifier === 'control' || modifier === 'meta') && ['c', 'x', 'v'].includes(name.toLowerCase())) {
@@ -309,6 +339,11 @@ class Live {
   }
 
   async type(text) {
+    if (this.valued !== undefined) {
+      const node = this.valued;
+      this.valued = undefined;
+      return this.mirror(node, `(element) => { element.textContent = ${JSON.stringify(text)}; element.dispatchEvent(new InputEvent('input', { bubbles: true })); }`);
+    }
     if ((await this.page('focus()')).textarea) return this.session.send('Input.insertText', { text });
     for (const key of text) {
       await this.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
@@ -458,23 +493,29 @@ class Live {
     }
   }
 
+  async focusNow() {
+    const focus = await this.page('focus()');
+    const onMirror = this.mirrored && await evaluate(this.session, "Boolean(document.activeElement?.closest('[data-jui-a11y]'))");
+    return { ...focus, onMirror };
+  }
+
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
     const wanted = (focus) => focus.editing && !(focus.flags & ownKeysEdit);
-    const agrees = (focus) => wanted(focus) === focus.keyboard && focus.editing === focus.textarea;
-    let focus = await this.page('focus()');
+    const agrees = (focus) => wanted(focus) === focus.keyboard && (focus.editing === focus.textarea || focus.onMirror);
+    let focus = await this.focusNow();
     while (!agrees(focus) && Date.now() < deadline) {
       await sleep(25);
-      focus = await this.page('focus()');
+      focus = await this.focusNow();
     }
     this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
     const problems = [
       focus.keyboard !== wanted(focus) && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while ${!focus.editing ? 'nothing edits' : wanted(focus) ? 'a text field edits' : 'a component with its own keys edits'}`,
-      focus.textarea !== focus.editing && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
+      focus.textarea !== focus.editing && !focus.onMirror && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
       String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
-      ...(focus.editing ? editProblems(focus) : []),
+      ...(focus.editing && focus.textarea ? editProblems(focus) : []),
     ].filter(Boolean);
     if (problems.length) this.fail(`line ${line}: ${problems.join('; ')}`);
   }
@@ -522,6 +563,7 @@ class Live {
     if (step.scroll && (webkit || this.scale !== 1)) return this.wheel(step.scroll);
     if (step.scroll) return this.mouse('mouseWheel', step.scroll[0], step.scroll[1], [], { button: 'none', deltaX: step.scroll[3] ?? 0, deltaY: step.scroll[2] });
     if (step.tap !== undefined) return this.tap();
+    if (step.a11y) return this.a11y(step.a11y);
     if (step.key !== undefined) return this.key(step.key);
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);

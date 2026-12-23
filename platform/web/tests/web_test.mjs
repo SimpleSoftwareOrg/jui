@@ -263,6 +263,33 @@ async function namesBesideChildrenScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
+async function shortenedFieldScenario(jui, label) {
+  const [focusable, shortened] = [1 << 8, 1 << 24];
+  const updates = JSON.stringify([focusable | shortened, focusable].map((flags) => roleUpdate([[921, 0, 6, flags]])));
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    canvas.tabIndex = 0;
+    const [sent, values, holder] = [[], [], document.activeElement];
+    const a11y = createA11y(canvas, (...record) => sent.push(record), document.createElement('textarea'), (...value) => values.push(value));
+    const found = ${updates}.map((bytes) => {
+      a11y.apply(new Uint8Array(bytes));
+      const field = document.getElementById('jui-node-921');
+      canvas.blur();
+      field.focus();
+      const focused = [field, canvas].indexOf(document.activeElement);
+      document.execCommand('insertText', false, 'x');
+      return [focused, sent.splice(0), values.splice(0)];
+    });
+    a11y.destroy();
+    canvas.remove();
+    holder.focus();
+    return JSON.stringify(found);
+  })`));
+  const wanted = [[1, [[921, 1, 0]], []], [0, [[921, 1, 0]], [[921, 'x']]]];
+  check(`${label}: a text box with a shortened value hands its focus to the canvas and sends no value; a whole one keeps the focus and sends what is typed`,
+    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -275,6 +302,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await hostCallsScenario(jui, label);
   if (withText) await rowsScenario(jui, label);
   if (withText) await namesBesideChildrenScenario(jui, label);
+  if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);

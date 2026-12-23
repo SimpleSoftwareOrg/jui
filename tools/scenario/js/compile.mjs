@@ -5,7 +5,7 @@ import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits, named } from './keys.mjs';
 
-export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6 };
+export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'nativeOnly', 'known', 'knownInVariants',
   'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux'];
@@ -107,6 +107,9 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         flush();
         steps.push(tapStep(interner, value.tap));
         taps.push(line);
+      } else if (value.a11y !== undefined) {
+        flush();
+        steps.push(a11yStep(table, interner, value.a11y));
       } else if (value.scenario !== undefined) onlyKnown('scenario', value.scenario, headerKeys);
       else inputRecord(input, value);
     } catch (error) {
@@ -180,7 +183,7 @@ function tapTarget(tap) {
   return tap;
 }
 
-function tapStep(interner, tap) {
+function componentOf(interner, tap) {
   const [surfaceId, componentId, item] = tapTarget(tap);
   const keys = [...interner.components.keys()];
   const known = [...interner.components.entries()].find(([key]) => key.endsWith(`\u0000${componentId}`) && (surfaceId === null || key.startsWith(`${surfaceId}\u0000`)));
@@ -188,7 +191,15 @@ function tapStep(interner, tap) {
     const surfaces = [...new Set(keys.map((key) => key.split('\u0000')[0]))].join(', ');
     throw new Error(`tap: unknown component ${componentId}${surfaceId === null ? '' : ` on surface ${surfaceId}`}; a tap is "componentId", ["componentId", item] or ["surfaceId", "componentId", item]; surfaces: ${surfaces || 'none'}`);
   }
-  return { tag: step.tap, payload: words([known[1], item ?? NONE]) };
+  return [known[1], item ?? NONE];
+}
+
+const tapStep = (interner, tap) => ({ tag: step.tap, payload: words(componentOf(interner, tap)) });
+
+function a11yStep(table, interner, [name, target, argument = 0, [row, column = 0] = [NONE]]) {
+  const action = table.enums[`a11y_${name}`];
+  if (action === undefined) throw new Error(`a11y: unknown action ${name}`);
+  return { tag: step.a11y, payload: words([...componentOf(interner, target), action, argument, row, column]) };
 }
 
 function checkStep(index, expect) {

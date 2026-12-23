@@ -1,0 +1,14 @@
+{"scenario": {"title": "Assistive technology steps a Slider (#959): increment and decrement move it like the arrow keys, an argument is the number of steps, activate only focuses it (a press in its middle would set 50), and other controls ignore them"}}
+{"viewport": [320, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"volume": 40}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["volume", "save"]}, {"id": "volume", "component": "Slider", "label": "Volume", "min": 0, "max": 100, "value": {"@path": "/volume"}}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"expect": {}}
+{"a11y": ["increment", "volume"]}
+{"expect": {"data": {"/volume": 41}}}
+{"a11y": ["decrement", "volume", 3]}
+{"expect": {"data": {"/volume": 38}}}
+{"a11y": ["activate", "volume"]}
+{"expect": {"data": {"/volume": 38}}}
+{"a11y": ["increment", "save"]}
+{"expect": {"actions": [], "data": {"/volume": 38}}}

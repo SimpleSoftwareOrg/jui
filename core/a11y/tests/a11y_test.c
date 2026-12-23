@@ -130,7 +130,10 @@ static void multiline_textboxes_are_sent_as_such(ctest_t *test) {
 
 static void same_row_in_other_contexts_gets_other_ids(ctest_t *test) {
     screen("Pay");
-    add_node(2, 0, 2, sdk_point(10, 50));
+    add_node(3, 0, 4, sdk_point(0, 0));
+    add_node(4, 0, 5, sdk_point(0, 40));
+    add_node(1, 3, 2, sdk_point(10, 20));
+    add_node(2, 4, 2, sdk_point(10, 50));
     engine.frame.context[1] = 7;
     engine.frame.context[2] = 8;
     engine.frame.a11y[2].role = sdk_role_button;

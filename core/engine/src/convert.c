@@ -243,16 +243,23 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
     return jui_apply_ok;
 }
 
-JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind) {
-    engine->frame.editor_changed = false;
+static JuiApplyStatus converted(JuiEngine *engine, const void *view, uint32_t kind) {
     switch (kind) {
     case records_kind_pointer: return noticed(engine, pointer(engine, view));
     case records_kind_key: return noticed(engine, key(engine, view));
     case records_kind_text: return noticed(engine, text(engine, view));
     case records_kind_viewport: return viewport(engine, view);
     case records_kind_preferences: return preferences(engine, view);
+    case records_kind_a11y_action: return noticed(engine, access_action(engine, view));
     case records_kind_route: return route_arrived(engine, view);
     case records_kind_frame: return frame_arrived(engine, view);
     default: return jui_apply_unknown_kind;
     }
+}
+
+JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind) {
+    bool refused = engine->text_refused && kind == records_kind_text;
+    engine->text_refused = false;
+    engine->frame.editor_changed = false;
+    return refused ? jui_apply_ok : converted(engine, view, kind);
 }

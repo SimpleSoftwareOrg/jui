@@ -1,5 +1,6 @@
 #include "core/a11y/a11y.h"
 
+#include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "core/frame/scroll.h"
 
@@ -68,12 +69,6 @@ static uint32_t low_bits(uint64_t value, uint32_t mask) {
     uint32_t words[2] = {0, 0};
     memcpy(words, &value, sizeof value);
     return words[0] & mask;
-}
-
-static uint32_t stable_id(const JuiFrame *frame, uint32_t node) {
-    uint64_t hash = mix_word(mix_word(mix_word(hash_basis, frame->row[node]), frame->item[node]), frame->context[node]);
-    uint32_t identity = low_bits(hash, id_mask);
-    return identity != 0 ? identity : 1;
 }
 
 static uint32_t device(uint32_t value, uint32_t scale) {
@@ -164,8 +159,8 @@ static void fill_node(const JuiA11yMirror *mirror, JuiEngine *engine, uint32_t i
     uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
     memset(out->words, 0, sizeof out->words);
     out->word_count = jui_a11y_node_words;
-    out->words[field_id] = stable_id(frame, node);
-    out->words[field_parent] = parent != jui_a11y_none ? stable_id(frame, frame->a11y[parent].node) : 0;
+    out->words[field_id] = jui_frame_identity(frame, node);
+    out->words[field_parent] = parent != jui_a11y_none ? jui_frame_identity(frame, frame->a11y[parent].node) : 0;
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags;
     fill_box(out->words, (JuiRect){frame->point[node], frame->size[node]}, jui_frame_content_shift(frame, node), scale);
@@ -303,12 +298,6 @@ static void visit(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index) {
     send(mirror, node, index);
 }
 
-static uint32_t row_id(const JuiFrame *frame, uint32_t node, uint32_t row, uint32_t column) {
-    uint64_t hash = mix_word(mix_word(mix_word(hash_basis, stable_id(frame, node)), row), column);
-    uint32_t identity = low_bits(hash, id_mask);
-    return identity != 0 ? identity : 1;
-}
-
 static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
@@ -323,8 +312,8 @@ static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11
     uint32_t owner = entry->node < frame->nodes ? mirror->entry_of[entry->node] : jui_a11y_none;
     bool in_row = entry->column != 0 && has_row(frame, entry->node, entry->row);
     uint32_t sibling = owner != jui_a11y_none ? owner : jui_a11y_cap;
-    uint32_t parent = owner != jui_a11y_none ? stable_id(frame, entry->node) : 0;
-    out->words[field_parent] = in_row ? row_id(frame, entry->node, entry->row, 0) : parent;
+    uint32_t parent = owner != jui_a11y_none ? jui_frame_identity(frame, entry->node) : 0;
+    out->words[field_parent] = in_row ? jui_frame_row_parent(frame, entry) : parent;
     out->words[field_order] = in_row ? entry->column - 1 : mirror->order_next[sibling];
     mirror->order_next[sibling] += in_row ? 0 : 1;
 }
@@ -334,7 +323,7 @@ static void fill_row(JuiEngine *engine, const JuiA11yRow *entry, Node *out) {
     uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
     memset(out, 0, sizeof *out);
     out->word_count = word_cap;
-    out->words[field_id] = row_id(frame, entry->node, entry->row, entry->column);
+    out->words[field_id] = jui_frame_row_identity(frame, entry);
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags | sdk_a11y_positioned;
     fill_box(out->words, (JuiRect){entry->point, entry->size}, jui_frame_content_shift(frame, entry->node), scale);

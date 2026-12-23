@@ -1,0 +1,10 @@
+{"scenario": {"title": "Assistive technology long-presses (#959): the context menu around the node opens, as with the context-menu key, and its item is activated"}}
+{"viewport": [320, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["context"]}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["table", "move"]}, {"id": "table", "component": "Button", "child": "table_t", "action": {"event": {"name": "table"}}}, {"id": "table_t", "component": "Text", "text": "Table"}, {"id": "move", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Move table", "action": {"event": {"name": "move"}}}]}}
+{"expect": {}}
+{"a11y": ["long_press", "table"]}
+{"expect": {"actions": []}}
+{"a11y": ["activate", "move"]}
+{"expect": {"actions": [{"name": "move"}]}}

@@ -1,0 +1,15 @@
+{"scenario": {"title": "Assistive technology sets a field's value (#959): the text that follows replaces the whole value, also in a field that had no focus, and an empty value clears it"}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"one": "Old text", "two": "Keep", "off": "Fixed"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "off"]}, {"id": "one", "component": "TextField", "label": "One", "value": {"@path": "/one"}}, {"id": "two", "component": "TextField", "label": "Two", "value": {"@path": "/two"}}, {"id": "off", "component": "TextField", "label": "Off", "disabled": true, "value": {"@path": "/off"}}]}}
+{"expect": {}}
+{"a11y": ["set_value", "one", 3]}
+{"type": "New"}
+{"expect": {"data": {"/one": "New", "/two": "Keep"}}}
+{"a11y": ["set_value", "one", 5]}
+{"type": "Again"}
+{"expect": {"data": {"/one": "Again"}}}
+{"a11y": ["set_value", "two", 0]}
+{"type": ""}
+{"expect": {"data": {"/two": "", "/one": "Again"}}}

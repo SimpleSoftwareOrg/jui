@@ -117,6 +117,15 @@ static bool run_check(const Check *check) {
     return written > 0 && (size_t)written < sizeof path && runner_raster(engine, path);
 }
 
+static bool run_a11y(JuiBytes payload) {
+    AccessStep access;
+    if (payload.length < sizeof access) {
+        return false;
+    }
+    memcpy(&access, payload.bytes, sizeof access);
+    return runner_a11y(&access);
+}
+
 static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
     if (tag == step_records || tag == step_burst) {
         apply_batch(payload, tag == step_burst);
@@ -133,6 +142,9 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
     if (tag == step_packages) {
         session_packages(read_word(payload.bytes));
         return true;
+    }
+    if (tag == step_a11y) {
+        return run_a11y(payload);
     }
     if (tag == step_tap) {
         return runner_tap(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)));
