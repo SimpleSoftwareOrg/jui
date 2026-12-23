@@ -53,7 +53,7 @@ lists each refusal in its header, `"refusedMessages": ["/components/2/field: Com
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
-`scenarios/packages/` holds their scenarios.
+`scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px; the header's title names the host and its commit, and the pages are not changed to hide what a sweep finds in them.
 
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
@@ -206,7 +206,7 @@ menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem t
 - **touch**: it has a pointer target that is not hidden and has a size.
 
 Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The
-check dump's `focus SLOT ITEM` line is the engine's focus. By default it runs the gallery and every package scenario (one per distinct
+check dump's `focus SLOT ITEM` line is the engine's focus. By default it runs the gallery and every package and host scenario (one per distinct
 opening) in ant and material, light, in the touch, comfortable and compact densities, at 100 and 200 % text. CI runs touch and compact at
 100 % on every PR (about 4 s); the nightly runs all of it in light and dark. A finding names the component, what fails and the entries; a
 known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
@@ -231,7 +231,7 @@ RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
 ## Every screen twice on one page
 
 `tools/scenario/explore/twins.mjs` (`twins`, #999) asks whether a component does the same when the page shows it once or twice. It puts the
-opening of the gallery and of every package scenario twice on one page, in two Lists of one item that name the same template, and plays
+opening of the gallery and of every package and host scenario twice on one page, in two Lists of one item that name the same template, and plays
 the same input on a second page where each List has its own copy of the components. The data model is one for all copies, and both pages
 look the same, so after every input both must have the same picture, actions, data, focus, semantics and cursor. A focus, a hover, an open
 menu, a scroll offset or a typed text that reaches the other copy fails, and so does a tap that does nothing. Comparing one copy with the
