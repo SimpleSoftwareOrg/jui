@@ -660,6 +660,18 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
 that two sessions print the same and keep the same lines and digests, writes a shot and facts, saves and verifies a finding, and requires
 the refusals: a session whose digests are not its replay's, and a finding whose frames moved on the same build.
 
+## Every setting changes something
+
+`tools/scenario/explore/settings.mjs` (`settings`, #1158) asks of every property of every component in every catalog whether it does anything. It plays a page of the
+component (`settings_base.mjs`: one use in which the settings have something to act on) without the property and with each of a set of values, by the same hands, and
+compares what is drawn, what assistive technology reads, what is sent and what is written. A property that changes nothing is red unless `tools/scenario/settings.tsv`
+names it with an issue, and such a line is red once the property does something. A component without a page is red too. It does not say whether a setting does the
+right thing: a slot read as another setting also changes something.
+
+```
+RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
+```
+
 ## Scroll physics
 
 `tools/scenario/physics/physics.mjs` (#275) records the scroll curves of `core/engine/src/scroll.c` per platform profile and compares
