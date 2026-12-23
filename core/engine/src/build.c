@@ -181,12 +181,16 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     }
 }
 
-static uint32_t listed_position(const JuiEngine *engine, JuiBytes children, uint32_t row) {
-    uint32_t count = jui_children_count(children);
-    for (uint32_t i = 0; i < count; i++) {
-        if (listed_row(engine, children, i) == row) {
-            return i;
+static uint32_t listed_position(const JuiEngine *engine, JuiBytes children, uint32_t child) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t node = frame->parent[child];
+    uint32_t built = frame->first[node] + frame->count[node] - 1;
+    for (uint32_t i = jui_children_count(children); i > 0; i--) {
+        bool same = listed_row(engine, children, i - 1) == frame->row[built];
+        if (same && built == child) {
+            return i - 1;
         }
+        built -= same ? 1 : 0;
     }
     return jui_row_none;
 }
@@ -197,13 +201,13 @@ uint32_t parts_list_position(const JuiEngine *engine, uint32_t child) {
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
     bool templated = jui_children_template(children, &template_slot, &path);
-    return templated ? frame->index[child] : listed_position(engine, children, frame->row[child]);
+    return templated ? frame->index[child] : listed_position(engine, children, child);
 }
 
 static bool listed_held(const JuiEngine *engine, uint32_t node, JuiBytes children) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t first = listed_position(engine, children, frame->row[frame->first[node]]);
-    uint32_t second = listed_position(engine, children, frame->row[frame->first[node] + 1]);
+    uint32_t first = listed_position(engine, children, frame->first[node]);
+    uint32_t second = listed_position(engine, children, frame->first[node] + 1);
     return second != first + 1;
 }
 
