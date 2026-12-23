@@ -17,3 +17,4 @@ packages/press_late_frame	mouse,touch,webgl,webkit	#1163	the live player has no 
 packages/table_range	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 packages/held_press	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
 basic/open_url_hold	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
+basic/surface_anew	webkit	#1164	webkit.mjs sends a finger that stays down as PointerEvents of the page, and after one the digest differs from native
