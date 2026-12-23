@@ -1,5 +1,6 @@
 #include "edit.h"
 
+#include "core/frame/refuse.h"
 #include <string.h>
 
 #include "core/host/host.h"
@@ -33,7 +34,7 @@ void sdk_ink(SdkNode node, uint32_t style) {
     }
     JuiFrame *frame = &context_engine()->frame;
     if (frame->ink_count >= jui_ink_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_marks, jui_ink_cap, node);
         return;
     }
     frame->ink_node[frame->ink_count] = node;

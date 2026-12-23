@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 #include <string.h>
 
 enum {
@@ -130,7 +131,7 @@ void sdk_shortcut(SdkNode node, uint32_t slot) {
         return;
     }
     if (frame->shortcut_count >= jui_shortcut_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_shortcuts, jui_shortcut_cap, node);
         return;
     }
     frame->shortcuts[frame->shortcut_count] = shortcut;

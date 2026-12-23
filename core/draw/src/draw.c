@@ -1,5 +1,7 @@
 #include "core/draw/draw.h"
 
+#include "core/frame/refuse.h"
+
 #include <stddef.h>
 
 #include "core/host/host.h"
@@ -29,7 +31,8 @@ static uint32_t device(uint32_t pixels, uint32_t scale) {
 struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side) {
     uint32_t scale = scale_of(engine);
     uint32_t side = atlas_side > 0 ? (uint32_t)atlas_side : 1;
-    struct render_surface surface = {device(sdk_width(engine->viewport), scale), device(sdk_height(engine->viewport), scale), side, side};
+    SdkSize window = jui_frame_window(engine);
+    struct render_surface surface = {device(sdk_width(window), scale), device(sdk_height(window), scale), side, side};
     return surface;
 }
 
@@ -83,7 +86,7 @@ static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
 }
 
 static void read_look(Look *look, const JuiEngine *engine) {
-    look->viewport = engine->viewport;
+    look->viewport = jui_frame_window(engine);
     look->scale = scale_of(engine);
     for (uint32_t token = 0; token < sdk_token_count; token++) {
         look->tokens[token] = jui_host_token(token);

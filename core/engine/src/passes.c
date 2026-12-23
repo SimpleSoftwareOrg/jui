@@ -248,7 +248,9 @@ static void paint_overlays(JuiEngine *engine) {
 void passes_run(JuiEngine *engine) {
     engine->builds++;
     JuiFrame *frame = &engine->frame;
+    notice_open(engine);
     if (frame->nodes == 0) {
+        notice_draw(engine);
         return;
     }
     frame->max[0] = engine->viewport;
@@ -259,5 +261,6 @@ void passes_run(JuiEngine *engine) {
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
     paint_overlays(engine);
+    notice_draw(engine);
     jui_frame_name_stops(engine);
 }

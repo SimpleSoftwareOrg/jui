@@ -5,9 +5,10 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
+const notShownWords = 'Some content is not shown';
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden', 'notShown'];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -148,7 +149,15 @@ export class Checker {
     if ((result.applied?.refused ?? 0) !== expected) {
       this.fail(check, `refused records: expected ${expected}, got ${result.applied?.refused} (first: record ${result.applied?.first}, status ${result.applied?.status})`);
     }
-    if (result.frameRefused !== 0) this.fail(check, `the frame refused ${result.frameRefused} items (a cap was hit)`);
+    if (check.expect.notShown === undefined && result.frameRefused !== 0) this.fail(check, `the frame refused ${result.frameRefused} items (a cap was hit)`);
+    this.checkNotShown(check, result);
+  }
+
+  // The line that tells the person that something is missing: only where the scenario says so, and with a loss that caused it.
+  checkNotShown(check, result) {
+    const expected = check.expect.notShown ?? false;
+    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notShownWords)}`));
+    if (shown !== expected) this.fail(check, `notShown: the line "${notShownWords}" is ${shown ? 'shown' : 'missing'}`);
   }
 
   checkActions(check, result) {

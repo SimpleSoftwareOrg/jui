@@ -1,5 +1,6 @@
 #include "items.h"
 
+#include "core/frame/refuse.h"
 #include <string.h>
 
 enum {
@@ -36,7 +37,7 @@ void sdk_selection(SdkNode node, uint32_t slot, uint32_t flags) {
     }
     JuiFrame *frame = &context_engine()->frame;
     if (frame->selection_count >= jui_selection_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_marks, jui_selection_cap, node);
         return;
     }
     JuiSelectionMark *mark = &frame->selections[frame->selection_count];

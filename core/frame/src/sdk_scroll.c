@@ -1,4 +1,6 @@
 #include "context.h"
+
+#include "core/frame/refuse.h"
 #include "core/host/host.h"
 
 enum { signed_bits = 31, unsigned_bits = 32, both_sides = 2, both_axes = 2 };
@@ -86,9 +88,16 @@ uint32_t jui_frame_reach(const JuiFrame *frame, uint32_t node, uint32_t axis) {
     return reach;
 }
 
+static bool scroll_room(JuiFrame *frame, uint32_t node) {
+    bool full = frame->scroll_count >= jui_scroll_cap;
+    if (full && node < frame->nodes) {
+        jui_frame_refuse(frame, jui_limit_scrolls, jui_scroll_cap, node);
+    }
+    return !full && node < frame->nodes;
+}
+
 JuiScroll *jui_frame_scroll_add(JuiFrame *frame, uint32_t node, JuiRect rect, uint32_t axis) {
-    if (node >= frame->nodes || frame->scroll_count >= jui_scroll_cap) {
-        frame->refused += node < frame->nodes ? 1 : 0;
+    if (!scroll_room(frame, node)) {
         return 0;
     }
     JuiScroll *scroll = &frame->scrolls[frame->scroll_count];

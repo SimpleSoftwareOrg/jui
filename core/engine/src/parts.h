@@ -66,11 +66,26 @@ bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
 bool parts_is_list(const JuiEngine *engine, uint32_t row);
-bool crowd_short(const JuiEngine *engine);
+uint32_t crowd_short(const JuiEngine *engine);
 uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted);
 void frame_now(JuiEngine *engine);
+JuiApplyStatus record_applied(JuiEngine *engine, const void *view, uint32_t kind);
+typedef struct {
+    uint32_t code;
+    uint32_t surface;
+    uint32_t component;
+} ErrorPlace;
+
+bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
+void notice_open(JuiEngine *engine);
+void notice_draw(JuiEngine *engine);
+void notice_place(JuiEngine *engine);
+bool notice_turns(JuiEngine *engine);
+void notice_window(JuiEngine *engine, SdkSize viewport);
+void notice_incomplete(JuiEngine *engine, const RecordsHeader *header, JuiApplyStatus status);
+void notice_forget(JuiEngine *engine, uint32_t surface);
 void window_report(JuiEngine *engine);
 void window_reset(JuiEngine *engine);
 typedef struct {
