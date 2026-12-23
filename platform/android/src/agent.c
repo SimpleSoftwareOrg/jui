@@ -1,13 +1,11 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
-#include <time.h>
+#include <sys/prctl.h>
 
 #include "internal.h"
 #include "platform/android/agent/agent.h"
 #include "platform/native/driver/driver.h"
-
-enum agent_glue_constants { agent_idle_nanoseconds = 4000000 };
 
 static const char *const screen_property = "debug.jui.screen";
 static const char *const screen_default = "gallery";
@@ -18,6 +16,7 @@ static const char *const server_default = "10.0.2.2:8040";
 struct agent_thread_state {
     pthread_t thread;
     atomic_bool stop;
+    atomic_bool shown;
     bool running;
     char screen[android_property_bytes];
     char server[android_property_bytes];
@@ -72,20 +71,28 @@ static void tell(uint32_t happened) {
     if ((happened & agent_post_failed) != 0) {
         android_note("agent post failed, reason and status", report.failure, report.status);
     }
-    if ((happened & agent_fed) != 0) {
+    if ((happened & (agent_fed | agent_received)) != 0) {
         android_thread_wake();
     }
 }
 
+static void rest(void) {
+    uint64_t session = agent_next_at();
+    uint64_t fonts = agent_busy() ? UINT64_MAX : android_fonts_next_at();
+    bool shown = atomic_load_explicit(&worker.shown, memory_order_acquire);
+    uint64_t next = session < fonts ? session : fonts;
+    agent_wait(shown ? next : UINT64_MAX);
+}
+
 static void *agent_main(void *unused) {
     (void)unused;
-    struct timespec pause = {0, agent_idle_nanoseconds};
+    (void)prctl(PR_SET_NAME, "jui-agent");
     while (!atomic_load_explicit(&worker.stop, memory_order_acquire)) {
         uint32_t happened = agent_step();
         tell(happened);
         bool loaded = !agent_busy() && android_fonts_step();
-        if (happened == agent_quiet && !loaded && nanosleep(&pause, NULL) != 0) {
-            android_note("agent sleep interrupted", 0, 0);
+        if (happened == agent_quiet && !loaded) {
+            rest();
         }
     }
     AgentReport report = agent_report();
@@ -102,6 +109,11 @@ bool android_agent_start(bool session) {
     return opened && worker.running;
 }
 
+void android_agent_show(bool shown) {
+    atomic_store_explicit(&worker.shown, shown, memory_order_release);
+    agent_wake();
+}
+
 static void upload_ring(void) {
     const JuiReplay *ring = driver_replay();
     uint32_t first = ring->used < jui_replay_ring_bytes - ring->start ? ring->used : jui_replay_ring_bytes - ring->start;
@@ -113,6 +125,7 @@ static void upload_ring(void) {
 
 void android_agent_stop(void) {
     atomic_store_explicit(&worker.stop, true, memory_order_release);
+    agent_wake();
     if (worker.running && pthread_join(worker.thread, NULL) != 0) {
         android_note("agent thread join failed", 0, 0);
     }

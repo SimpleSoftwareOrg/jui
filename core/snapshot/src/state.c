@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xa86249f7d80658efULL;
+const uint64_t jui_snapshot_layout_hash = 0x01e3dfe02591f040ULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -54,9 +54,9 @@ static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->capture = engine->capture;
     state->capture.row = slot_of(engine, engine->capture.row);
     state->drag = engine->drag;
-    state->drag.row = slot_of(engine, engine->drag.row);
-    state->drag.bar_row = slot_of(engine, engine->drag.bar_row);
-    state->drag.moved_row = slot_of(engine, engine->drag.moved_row);
+    state->drag.place.row = slot_of(engine, engine->drag.place.row);
+    state->drag.bar.row = slot_of(engine, engine->drag.bar.row);
+    state->drag.moved.row = slot_of(engine, engine->drag.moved.row);
     state->long_press = engine->long_press;
     state->long_press.row = slot_of(engine, engine->long_press.row);
 }
@@ -172,6 +172,8 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
 static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->focus_slot = slot_of(engine, engine->focus.row);
     state->focus_item = engine->focus.item;
+    state->focus_list = engine->focus.list;
+    state->focus_index = engine->focus.index;
     state->caret = engine->focus.caret;
     state->anchor = engine->focus.anchor;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
@@ -273,9 +275,9 @@ void snapshot_state(Sink *sink, const JuiEngine *engine) {
 
 static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->drag = state->drag;
-    engine->drag.row = row_of(engine, state->drag.row);
-    engine->drag.bar_row = row_of(engine, state->drag.bar_row);
-    engine->drag.moved_row = row_of(engine, state->drag.moved_row);
+    engine->drag.place.row = row_of(engine, state->drag.place.row);
+    engine->drag.bar.row = row_of(engine, state->drag.bar.row);
+    engine->drag.moved.row = row_of(engine, state->drag.moved.row);
 }
 
 static void restore_hover(JuiEngine *engine, const JuiSnapshotState *state) {
@@ -284,10 +286,16 @@ static void restore_hover(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.hover_at = state->hover_at;
 }
 
-static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->surface = state->surface;
+static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.row = row_of(engine, state->focus_slot);
     engine->focus.item = state->focus_item;
+    engine->focus.list = state->focus_list;
+    engine->focus.index = state->focus_index;
+}
+
+static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->surface = state->surface;
+    restore_focused_item(engine, state);
     engine->focus.caret = state->caret;
     engine->focus.anchor = state->anchor;
     engine->focus.pressed_row = row_of(engine, state->pressed_slot);

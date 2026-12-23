@@ -129,6 +129,64 @@ static void index_and_lists(ctest_t *test) {
     CHECK(test, run(&value) == jui_expr_ok && value.type == jui_type_list && value.count == 2);
 }
 
+static const uint32_t most_values = records_cap_program_ops - 1;
+
+static void numbers_from(uint32_t first, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        records_program_number(&writer, first + i);
+    }
+}
+
+static bool counts_up(JuiValue list, uint32_t first, uint32_t count) {
+    bool same = list.type == jui_type_list && list.count == count;
+    for (uint32_t i = 0; same && i < count; i++) {
+        same = jui_expr_integer(jui_expr_item(&expr, &data, list, i)) == (int32_t)(first + i);
+    }
+    return same;
+}
+
+static void a_list_fills_the_program(ctest_t *test) {
+    setup();
+    JuiValue value;
+    numbers_from(0, most_values);
+    emit_op(records_op_list, most_values);
+    CHECK_EQ_U64(test, run(&value), jui_expr_ok);
+    CHECK(test, counts_up(value, 0, most_values));
+    CHECK_EQ_U64(test, jui_expr_room(&expr), jui_expr_member_cap - most_values);
+}
+
+static void lists_in_lists_keep_their_order(ctest_t *test) {
+    static const uint32_t inner = 24;
+    static const uint32_t lists = 10;
+    setup();
+    JuiValue value;
+    for (uint32_t i = 0; i < lists; i++) {
+        numbers_from(i * inner, inner);
+        emit_op(records_op_list, inner);
+    }
+    emit_op(records_op_list, lists);
+    CHECK_EQ_U64(test, run(&value), jui_expr_ok);
+    CHECK_EQ_U64(test, value.count, lists);
+    for (uint32_t i = 0; i < lists; i++) {
+        CHECK(test, counts_up(jui_expr_item(&expr, &data, value, i), i * inner, inner));
+    }
+}
+
+static void concat_fills_the_program(ctest_t *test) {
+    setup();
+    JuiValue value;
+    JuiBytes text = {0, 0};
+    op_string("<");
+    for (uint32_t i = 0; i < most_values - 2; i++) {
+        records_program_number(&writer, i % 10);
+    }
+    op_string(">");
+    emit_op(records_op_concat, most_values);
+    CHECK_EQ_U64(test, run(&value), jui_expr_ok);
+    CHECK(test, jui_expr_text(&expr, value, &text) == jui_expr_ok && text.length == most_values);
+    CHECK(test, memcmp(text.bytes, "<0123456789012", 14) == 0 && text.bytes[most_values - 1] == '>');
+}
+
 static void malformed_programs(ctest_t *test) {
     setup();
     JuiValue value;
@@ -202,6 +260,9 @@ CTEST_SUITE("expr",
             { "calls_stop_and_take_an_answer", calls_stop_and_take_an_answer },
             { "concat_joins_parts", concat_joins_parts },
             { "index_and_lists", index_and_lists },
+            { "a_list_fills_the_program", a_list_fills_the_program },
+            { "lists_in_lists_keep_their_order", lists_in_lists_keep_their_order },
+            { "concat_fills_the_program", concat_fills_the_program },
             { "malformed_programs", malformed_programs },
             { "integers_round_half_away", integers_round_half_away },
             { "constants_resolve_bindings", constants_resolve_bindings })

@@ -9,7 +9,8 @@ enum {
     atlas_side = 256,
     line_capacity = 8,
     chunk_count = 13,
-    pixel = 64
+    pixel = 64,
+    short_text = 6
 };
 
 static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
@@ -88,6 +89,79 @@ static void wrap_keeps_words(ctest_t *test) {
     CHECK_EQ_U64(test, lines.items[2].start, 14);
 }
 
+static void check_long_word(ctest_t *test, const char *word, uint32_t letter_bytes) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    struct text_lines lines = {line_storage, line_capacity, 0};
+    struct text_span text = span_of(word);
+    int32_t room = text_width(&style, text) / 3;
+    CHECK(test, text_wrap(&style, text, room, &lines));
+    CHECK(test, lines.count >= 3);
+    uint32_t start = 0;
+    for (uint32_t index = 0; index < lines.count; index++) {
+        struct text_line line = lines.items[index];
+        struct text_span part = {text.bytes + line.start, line.end - line.start};
+        CHECK_EQ_U64(test, line.start, start);
+        CHECK_EQ_U64(test, part.length % letter_bytes, 0);
+        CHECK(test, part.length > 0 && line.width <= room);
+        CHECK_EQ_U64(test, line.width, text_width(&style, part));
+        start = line.end;
+    }
+    CHECK_EQ_U64(test, start, text.length);
+}
+
+static void a_word_wider_than_its_line_breaks_between_letters(ctest_t *test) {
+    check_long_word(test, "aaaaaaaaaaaaaaaaaaaa", 1);
+    check_long_word(test, "жжжжжжжжжжжжжжжжжжжж", 2);
+    check_long_word(test, "ႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠႠ", 3);
+    check_long_word(test, "𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷𐐷", 4);
+}
+
+static void a_mark_stays_with_its_letter(ctest_t *test) {
+    check_long_word(test, "ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81ж\xCC\x81", 4);
+}
+
+static void words_after_a_long_word_go_on(ctest_t *test) {
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    struct text_lines lines = {line_storage, line_capacity, 0};
+    struct text_span text = span_of("up aaaaaaaaaa bb cc");
+    CHECK(test, text_wrap(&style, text, text_width(&style, span_of("aaaaaa")), &lines));
+    CHECK_EQ_U64(test, lines.count, 4);
+    CHECK_EQ_U64(test, lines.items[1].start, 3);
+    CHECK_EQ_U64(test, lines.items[1].end, 9);
+    CHECK_EQ_U64(test, lines.items[2].end, 14);
+    CHECK_EQ_U64(test, lines.items[3].start, 14);
+}
+
+static uint32_t standing_lines(const struct text_style *style, struct text_span text, int32_t width) {
+    uint32_t standing = 0;
+    for (uint32_t start = 0; start < text.length;) {
+        struct text_line line = text_next_line(style, text, start, width);
+        bool moved = line.start == start && line.end > start && line.end <= text.length;
+        standing += moved ? 0 : 1;
+        start = moved ? line.end : text.length;
+    }
+    return standing;
+}
+
+static void a_line_always_moves_on(ctest_t *test) {
+    static const uint8_t alphabet[] = {'a', ' ', '\n', '\r', 0, 0x80, 0xCC, 0xF0};
+    static const int32_t widths[] = {0, 1, pixel, 16 * pixel};
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    uint8_t bytes[short_text];
+    uint32_t standing = 0;
+    for (uint32_t number = 0; number < 1U << (3 * short_text); number++) {
+        for (uint32_t i = 0; i < short_text; i++) {
+            bytes[i] = alphabet[number >> (3 * i) & 7];
+        }
+        standing += standing_lines(&style, (struct text_span){bytes, 1 + number % short_text}, widths[number / short_text % 4]);
+        standing += standing_lines(&style, (struct text_span){bytes, short_text}, widths[number % 4]);
+    }
+    CHECK_EQ_U64(test, standing, 0);
+}
+
 static void bad_utf8_is_replaced(ctest_t *test) {
     const uint8_t bytes[] = {0xC3, 0xA9, 0xE2, 0x82, 0x41, 0xF8, 0xED, 0xA0, 0x80};
     struct text_span span = {bytes, sizeof bytes};
@@ -105,4 +179,8 @@ CTEST_SUITE("text",
             { "kerning_tightens_pairs", kerning_tightens_pairs },
             { "caret_and_hit_agree", caret_and_hit_agree },
             { "wrap_keeps_words", wrap_keeps_words },
+            { "a_word_wider_than_its_line_breaks_between_letters", a_word_wider_than_its_line_breaks_between_letters },
+            { "a_mark_stays_with_its_letter", a_mark_stays_with_its_letter },
+            { "words_after_a_long_word_go_on", words_after_a_long_word_go_on },
+            { "a_line_always_moves_on", a_line_always_moves_on },
             { "bad_utf8_is_replaced", bad_utf8_is_replaced })

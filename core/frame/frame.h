@@ -48,8 +48,7 @@ enum {
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
-    jui_description_cap = 32,
-    jui_editor_cap = 32,
+    jui_description_cap = 128,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
@@ -61,6 +60,7 @@ enum {
     jui_shortcut_cap = 32,
     jui_shortcut_primary = 256,
     jui_clip_layer = 1073741824,
+    jui_weight_floor = 3,
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,
     jui_scroll_bar_opaque = 255,
@@ -238,9 +238,7 @@ typedef struct {
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
     uint32_t editor_node;
-    uint32_t editor_marks[jui_editor_cap];
-    uint32_t editor_mark_flags[jui_editor_cap];
-    uint32_t editor_mark_count;
+    uint32_t editor_flags;
     uint32_t escape_node;
     bool overlay_wanted;
     uint32_t editor_style;
@@ -262,6 +260,8 @@ typedef struct {
 typedef struct {
     uint32_t row;
     uint32_t item;
+    uint32_t list;
+    uint32_t index;
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_row;
@@ -310,49 +310,6 @@ typedef struct {
 
 typedef struct {
     uint32_t row;
-    uint32_t axis;
-    uint32_t start;
-    uint32_t start_offset;
-    uint32_t last;
-    uint32_t velocity;
-    uint64_t motion_clock;
-    uint32_t fling_duration;
-    uint32_t fling_distance;
-    uint32_t travelled;
-    bool forward;
-    bool pressed;
-    bool dragging;
-    bool gliding;
-    uint32_t extent;
-    int64_t start_pull;
-    int32_t over;
-    uint32_t speed;
-    uint32_t travel;
-    uint32_t carried;
-    bool carried_forward;
-    bool springing;
-    bool held;
-    bool hovering;
-    uint32_t spring_age;
-    int64_t spring_place;
-    int64_t spring_speed;
-    bool thumb;
-    uint32_t grab;
-    uint32_t bar_row;
-    bool bar_hold;
-    uint64_t bar_hold_at;
-    bool bar_seen;
-    uint32_t moved_row;
-    uint64_t moved_at;
-    uint64_t shown_at;
-    SdkPoint mouse;
-    bool mouse_known;
-    bool hover_again;
-    JuiPan pan;
-} JuiDrag;
-
-typedef struct {
-    uint32_t row;
     uint32_t item;
     uint32_t layer;
     uint32_t sequence;
@@ -369,6 +326,7 @@ typedef struct {
 typedef struct {
     uint64_t down;
     SdkPoint point;
+    JuiShift origin;
     uint32_t row;
     uint32_t item;
     bool armed;
@@ -397,6 +355,7 @@ typedef struct {
     uint64_t wall;
     uint32_t input_cause;
     bool input_unsettled;
+    bool data_unsettled;
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

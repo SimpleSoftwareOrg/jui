@@ -71,3 +71,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "speech_test",
+    srcs = ["tests/speech_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

@@ -14,7 +14,9 @@ enum {
     step_size = 5,
     looked_up_step = 2,
     program_bytes = 1024,
-    answer_bytes = 512
+    answer_bytes = 512,
+    emails = 10,
+    most_numbers = 176
 };
 
 enum {
@@ -27,6 +29,7 @@ enum {
 static JuiEngine engine;
 static RecordsProgramWriter writer;
 static uint8_t program[program_bytes];
+static uint8_t long_program[24576];
 static _Alignas(8) uint8_t answer[answer_bytes];
 static const char basic_id[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 static const char *const texts[] = {"incrementCounter", "path", "step"};
@@ -203,6 +206,40 @@ static void an_answered_argument_feeds_the_call(ctest_t *test) {
     CHECK_EQ_U64(test, sent(records_kind_agent_call), 0);
 }
 
+static uint32_t emails_after(uint32_t numbers) {
+    records_program_reset(&writer);
+    for (uint32_t i = 0; i < numbers; i++) {
+        records_program_number(&writer, i);
+    }
+    for (uint32_t i = 0; i < emails; i++) {
+        text_op(records_op_string, "value");
+        text_op(records_op_string, "test@test.c");
+        records_program_emit(&writer, records_op_object, 1, 0);
+        text_op(records_op_call, "email");
+    }
+    records_program_emit(&writer, records_op_list, numbers + emails, 0);
+    records_program_emit(&writer, records_op_concat, 1, 0);
+    return records_program_finish(&writer, long_program, sizeof long_program);
+}
+
+static void numbers_on_screen(uint32_t numbers) {
+    JuiBytes value = {long_program, emails_after(numbers)};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 2000, 8000);
+    kit_component(&engine, slot_root, "root", "Text");
+    kit_program(&engine, slot_root, "text", value);
+    jui_engine_frame(&engine);
+}
+
+static void a_value_without_room_is_counted(ctest_t *test) {
+    numbers_on_screen(most_numbers);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK_EQ_U64(test, engine.frame.draw_count, 1);
+    numbers_on_screen(most_numbers + 1);
+    CHECK(test, engine.frame.refused > 0);
+}
+
 CTEST_SUITE("functions",
             { "a_basic_call_runs_the_package_that_declares_it", a_basic_call_runs_the_package_that_declares_it },
             { "a_package_with_components_never_binds_to_basic", a_package_with_components_never_binds_to_basic },
@@ -210,4 +247,5 @@ CTEST_SUITE("functions",
             { "a_listed_function_stays_local_before_its_package", a_listed_function_stays_local_before_its_package },
             { "unended_function_names_are_malformed", unended_function_names_are_malformed },
             { "a_pending_argument_holds_the_call", a_pending_argument_holds_the_call },
-            { "an_answered_argument_feeds_the_call", an_answered_argument_feeds_the_call })
+            { "an_answered_argument_feeds_the_call", an_answered_argument_feeds_the_call },
+            { "a_value_without_room_is_counted", a_value_without_room_is_counted })

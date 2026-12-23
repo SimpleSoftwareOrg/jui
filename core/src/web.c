@@ -22,11 +22,15 @@ enum {
     blue_shift = 8,
     byte_mask = 255,
     place_shift = 16,
+    image_fit_shift = 16,
+    image_box_shift = 19,
+    image_box_most = 8191,
     wake_rounding_us = 999,
     wake_us_per_ms = 1000,
     wake_ms_cap = 0x7fffffff
 };
 
+_Static_assert(jui_frame_text_bytes < 1u << image_fit_shift, "an address a frame holds packs beside its fit");
 _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
 
 typedef struct {
@@ -210,7 +214,9 @@ static bool request_images(void) {
     while (jui_draw_image_request(&drawing, &engine, &request)) {
         const char *url = 0;
         memcpy(&url, &request.url.bytes, sizeof url);
-        sent = host_atlas_image(url, request.url.length, request.origin, request.size) && sent;
+        uint32_t width = request.box_width < image_box_most ? request.box_width : image_box_most;
+        uint32_t placed = request.url.length | request.fit << image_fit_shift | width << image_box_shift;
+        sent = host_atlas_image(url, placed, request.origin, request.size) && sent;
     }
     return sent;
 }
@@ -232,7 +238,7 @@ static bool paint(void) {
 }
 
 static bool tell_cursor(void) {
-    uint32_t cursor = jui_engine_cursor(&engine);
+    uint32_t cursor = jui_engine_cursor(&engine) | (jui_engine_gliding(&engine) ? (uint32_t)jui_core_cursor_gliding : 0u);
     if (cursor != cursor_told && !host_cursor(cursor)) {
         return false;
     }

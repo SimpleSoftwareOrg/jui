@@ -78,12 +78,12 @@ static bool upload_tile(const struct text_atlas_upload *tile) {
     return uploaded;
 }
 
-static bool upload_tiles(struct app_state *app) {
+static bool upload_tiles(void) {
     struct text_atlas_upload tile;
     while (client_tile(&tile)) {
         (void)upload_tile(&tile);
     }
-    app->again = client_tiles_done() || app->again;
+    (void)client_tiles_done();
     return !present.upload_failed;
 }
 
@@ -126,7 +126,7 @@ static bool content_vulkan(struct app_state *app, uint8_t *pixels) {
     }
     present.upload_failed = false;
     const struct render_list *last = store_parts(client_frame_whole(app->now, app->wall, upload_tile));
-    if (last == NULL || !upload_tiles(app)) {
+    if (last == NULL || !upload_tiles()) {
         return false;
     }
     struct render_list part = framed(last);
@@ -197,7 +197,6 @@ static void chrome(struct app_state *app, uint8_t *pixels) {
 }
 
 bool app_present(struct app_state *app, uint8_t *pixels) {
-    app->again = false;
     if (!app->disconnected) {
         chrome(app, pixels);
     }

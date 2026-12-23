@@ -130,7 +130,9 @@ async function drawnAgain(session, drawn) {
 }
 
 // Frames of a WebGL2 context of the test's own, on the page's thread: what the meter calls each one.
-const wantedFrames = ['new', 'equal', 'texels:new', 'equal', 'instances:new', 'equal', 'colour:new', 'equal', 'texels:new', 'texels:new', 'equal'];
+const wantedFrames = ['new', 'equal', 'texels:new', 'equal', 'instances:new', 'equal', 'colour:new', 'equal', 'texels:new', 'texels:new', 'equal', 'level:new', 'equal'];
+// The first byte of two words, as when the scroll bar fades: a sum that never brings high bits down is the same for these two levels.
+const levels = { before: 0, after: 64, between: 1 };
 
 async function comparedFrames(session) {
   const steps = wantedFrames.map((each) => each.split(':'));
@@ -139,14 +141,16 @@ async function comparedFrames(session) {
   for (const step of steps) {
     const change = step.length > 1 ? step[0] : '';
     await evaluate(session, `(() => {
-      const own = window.meterFrames ??= { gl: document.createElement('canvas').getContext('webgl2'), size: 1, red: 0 };
+      const own = window.meterFrames ??= { gl: document.createElement('canvas').getContext('webgl2'), size: 1, red: 0, level: ${levels.before} };
       const { gl } = own;
       own.size += ${change === 'instances'} ? 1 : 0;
       own.red += ${change === 'colour'} ? 0.5 : 0;
+      own.level = ${change === 'level'} ? ${levels.after} : own.level;
+      const faded = 7 + own.level * 2 ** 24;
       gl.bindBuffer(gl.ARRAY_BUFFER, own.buffer ??= gl.createBuffer());
       gl.bindTexture(gl.TEXTURE_2D, own.texture ??= gl.createTexture());
       if (${change === 'texels'}) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      gl.bufferData(gl.ARRAY_BUFFER, new Uint32Array([own.size, 7]), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, new Uint32Array([own.size, faded, ${levels.between}, faded]), gl.DYNAMIC_DRAW);
       gl.clearColor(own.red, 0, 0, 1);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1);
     })()`);

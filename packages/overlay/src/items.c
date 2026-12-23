@@ -28,19 +28,26 @@ static void paint_icon(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_icon(corner, sdk_size(icon, icon), mark, item_style(node));
 }
 
-void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
+static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t line = sdk_token(sdk_token_line_height_body);
-    uint32_t top = sdk_top(point) + overlay_centered(sdk_height(size), line);
-    SdkSize shortcut = sdk_text_size(node, overlay_menu_item_shortcut, sdk_style_caption, 0);
+    uint32_t top = sdk_top(point) + overlay_centered(sdk_height(size), sdk_token(sdk_token_line_height_body));
+    uint32_t shortcut = sdk_width(sdk_text_size(node, overlay_menu_item_shortcut, sdk_style_caption, 0));
+    uint32_t right = sdk_left(point) + sdk_width(size);
+    uint32_t start = sdk_left(point) + padding + lead_width(node);
+    uint32_t tail = padding + shortcut;
+    uint32_t end = start + tail + (shortcut > 0 ? padding : 0);
+    uint32_t inner = right > end ? right - end : 0;
+    sdk_text_draw_width(node, overlay_menu_item_label, sdk_point(start, top), item_style(node) | sdk_text_one_line | inner << sdk_text_width_shift);
+    SdkPoint last = sdk_point(right > tail ? right - tail : sdk_left(point), top);
+    sdk_text_draw_width(node, overlay_menu_item_shortcut, last, sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+}
+
+void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, item_box(node));
     if (sdk_number(node, overlay_menu_item_icon) > 0) {
-        paint_icon(node, sdk_point(sdk_left(point) + padding, sdk_top(point)), size);
+        paint_icon(node, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), size);
     }
-    sdk_text_draw(node, overlay_menu_item_label, sdk_point(sdk_left(point) + padding + lead_width(node), top), item_style(node));
-    uint32_t right = sdk_left(point) + sdk_width(size);
-    uint32_t tail = padding + sdk_width(shortcut);
-    sdk_text_draw(node, overlay_menu_item_shortcut, sdk_point(right > tail ? right - tail : sdk_left(point), top), sdk_style_caption);
+    paint_words(node, point, size);
     sdk_focus(node, point, size);
     sdk_shortcut(node, overlay_menu_item_shortcut);
     sdk_a11y(node, sdk_role_menuitem, overlay_menu_item_label);

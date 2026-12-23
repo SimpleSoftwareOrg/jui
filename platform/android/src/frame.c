@@ -16,6 +16,7 @@ struct frame_state {
     bool gpu;
     bool fonts_given;
     bool fallback_given;
+    uint32_t instances;
 };
 
 static struct frame_state frame;
@@ -49,13 +50,14 @@ static void take_records(void) {
     agent_records_close(used);
 }
 
-static void give_fonts(void) {
+static bool give_fonts(void) {
     if (frame.fonts_given || !android_fonts_ready()) {
-        return;
+        return false;
     }
     frame.fonts_given = true;
     android_note("font chunks handed to the core, of", android_fonts_to_core(), android_chunk_count);
     android_note("icon font handed to the core", android_icons_to_core() ? 1u : 0u, 0);
+    return true;
 }
 
 static bool give_fallback(void) {
@@ -90,12 +92,12 @@ static bool upload_tile(const struct text_atlas_upload *tile) {
     return uploaded;
 }
 
-static bool upload_tiles(void) {
+static void upload_tiles(void) {
     struct text_atlas_upload tile;
     while (driver_tile(&tile)) {
         (void)upload_tile(&tile);
     }
-    return driver_tiles_done();
+    (void)driver_tiles_done();
 }
 
 static const struct render_list *store_parts(const struct render_list *first) {
@@ -170,7 +172,7 @@ static void tell_catalogs(const DriverReport *report) {
     }
 }
 
-static void tell_report(const struct render_list *list) {
+static void tell_report(void) {
     DriverReport report = driver_report();
     tell_catalogs(&report);
     if (report.refused != frame.seen.refused) {
@@ -180,28 +182,35 @@ static void tell_report(const struct render_list *list) {
         android_note("records handed to the agent, bytes", report.sent - frame.seen.sent, report.sent);
     }
     if (report.dropped != frame.seen.dropped) {
-        android_note("instances refused by the list", report.dropped, list->total);
+        android_note("instances refused by the list", report.dropped, frame.instances);
     }
     if (report.applied != frame.seen.applied) {
-        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, list->total);
+        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, frame.instances);
     }
     frame.seen = report;
 }
 
-const struct render_list *frame_build(bool *again) {
+static const struct render_list *paint(void) {
+    if (!frame.gpu) {
+        return driver_paint(true);
+    }
+    const struct render_list *list = store_parts(driver_paint_whole(upload_tile));
+    upload_tiles();
+    return list;
+}
+
+const struct render_list *frame_build(bool *fresh) {
     take_records();
-    give_fonts();
+    bool wanted = give_fonts() || *fresh;
     driver_frame();
-    bool refreshed = give_fallback();
+    *fresh = give_fallback();
     hand_on();
-    const struct render_list *first = frame.gpu ? driver_paint_whole(upload_tile) : driver_paint(true);
-    const struct render_list *list = frame.gpu ? store_parts(first) : first;
-    bool streaming = frame.gpu && upload_tiles();
+    const struct render_list *list = wanted || !driver_still() ? paint() : NULL;
+    frame.instances = list != NULL ? list->total : frame.instances;
     tell_access();
     follow_edit();
     follow_keyboard();
     follow_requests();
-    tell_report(list);
-    *again = streaming || refreshed || driver_access_pending();
+    tell_report();
     return list;
 }

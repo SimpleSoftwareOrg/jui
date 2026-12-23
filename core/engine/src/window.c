@@ -69,9 +69,10 @@ void window_reset(JuiEngine *engine) {
     engine->windows_asked = 0;
     engine->action_count = 0;
     memset(&engine->drag, 0, sizeof engine->drag);
-    engine->drag.row = jui_row_none;
-    engine->drag.bar_row = jui_row_none;
-    engine->drag.moved_row = jui_row_none;
+    engine->drag.place = parts_nowhere;
+    engine->drag.bar = parts_nowhere;
+    engine->drag.moved = parts_nowhere;
     engine->clock = 0;
     engine->input_unsettled = false;
+    engine->data_unsettled = false;
 }

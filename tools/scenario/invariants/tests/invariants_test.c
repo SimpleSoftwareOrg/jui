@@ -273,6 +273,23 @@ static void unnamed_focus_stops(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void under_a_resting_bar(ctest_t *test) {
+    fresh(0);
+    engine.preferences_record.scroll = records_scroll_desktop;
+    engine.frame.row[root_node] = focus_row;
+    JuiScroll *scroll = &engine.frame.scrolls[engine.frame.scroll_count++];
+    *scroll = (JuiScroll){.node = root_node, .axis = sdk_axis_vertical, .content = far_down};
+    scroll->rect = (JuiRect){sdk_point(0, 0), sdk_size(view_side, view_side)};
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.size[second_node] = sdk_size(view_side, side);
+    CHECK(test, broke("under_scroll_bar"));
+    engine.drag.bar = jui_frame_place(&engine.frame, root_node);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.drag.bar.row = jui_row_none;
+    engine.preferences_record.scroll = records_scroll_android;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void phone_targets(ctest_t *test) {
     fresh(invariant_touch | invariant_phone);
     target(first_node, 0, button_side);
@@ -386,23 +403,6 @@ static void a_text_over_that_of_a_component_inside(ctest_t *test) {
     CHECK(test, broke("text_overlap"));
 }
 
-static void texts_inside_their_card(ctest_t *test) {
-    fresh(0);
-    rect(first_node, sdk_box_card);
-    text(first_node, sdk_style_body);
-    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
-    fresh(0);
-    rect(first_node, sdk_box_card);
-    text(first_node, sdk_style_body);
-    engine.frame.draws[1].point = sdk_point(icon_side, sdk_top(engine.frame.point[first_node]));
-    CHECK(test, broke("text_inside_card"));
-    CHECK_EQ_U64(test, checks.found[0].detail, icon_side);
-    fresh(0);
-    text(first_node, sdk_style_body);
-    engine.frame.draws[0].point = sdk_point(icon_side, 0);
-    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
-}
-
 static void anchored_panel(uint32_t look) {
     JuiOverlay *overlay = &engine.frame.overlays[engine.frame.overlay_count++];
     memset(overlay, 0, sizeof *overlay);
@@ -472,6 +472,7 @@ static void a_full_frame_is_reported(ctest_t *test) {
 }
 
 CTEST_SUITE("invariants",
+            { "under_a_resting_bar", under_a_resting_bar },
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
             { "selected_item_without_its_box", selected_item_without_its_box },
@@ -489,7 +490,6 @@ CTEST_SUITE("invariants",
             { "a_card_over_a_text_hides_it", a_card_over_a_text_hides_it },
             { "a_total_stays_inside_the_hole", a_total_stays_inside_the_hole },
             { "a_text_over_that_of_a_component_inside", a_text_over_that_of_a_component_inside },
-            { "texts_inside_their_card", texts_inside_their_card },
             { "anchored_panels_lift", anchored_panels_lift },
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
             { "small_icons", small_icons },

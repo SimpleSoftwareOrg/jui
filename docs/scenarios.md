@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `nativeOnly` (a scenario in `scenarios/packages` that the live runs in a browser leave out, with the reason: [web-driver.md](web-driver.md)), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -53,7 +53,7 @@ lists each refusal in its header, `"refusedMessages": ["/components/2/field: Com
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
-`scenarios/packages/` holds their scenarios.
+`scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px; the header's title names the host and its commit, and the pages are not changed to hide what a sweep finds in them.
 
 Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
@@ -151,6 +151,8 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
+| `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead | the same display list and accessibility tree at every `expect` (#1171) |
+| `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
@@ -170,7 +172,7 @@ Button cut at the side, more text than a frame holds, and a known violation that
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
 
-Every night all relations run on every scenario. A pull request gets cadence, density, textScale and opening on every scenario, and all
+Every night all relations run on every scenario. A pull request gets cadence, density, textScale, opening, desktop and bound on every scenario, and all
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
 pull request and an excuse in it that nothing needs is reported there.
 
@@ -206,7 +208,7 @@ menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem t
 - **touch**: it has a pointer target that is not hidden and has a size.
 
 Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The
-check dump's `focus SLOT ITEM` line is the engine's focus. By default it runs the gallery and every package scenario (one per distinct
+check dump's `focus SLOT ITEM` line is the engine's focus. By default it runs the gallery and every package and host scenario (one per distinct
 opening) in ant and material, light, in the touch, comfortable and compact densities, at 100 and 200 % text. CI runs touch and compact at
 100 % on every PR (about 4 s); the nightly runs all of it in light and dark. A finding names the component, what fails and the entries; a
 known one goes in the scenario header as `"knownReach": ["control_reachable:componentId#issue"]`, and an entry that excuses nothing fails
@@ -219,6 +221,7 @@ the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its d
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
+Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
 
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
@@ -228,10 +231,34 @@ nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field;
 RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
 ```
 
+## A page that is too large says so
+
+`tools/scenario/explore/limits.mjs` (`nothing_lost`, #588) asks what happens to a page that outgrows a cap. It plays pages of one kind
+that grow (`limits_pages.mjs`: a chat, a list of cards, a long answer, a table) on a phone's and a desk's window, scrolls each to its end and looks for
+everything the agent sent:
+
+- every text is drawn somewhere, whole, and every row shows as many cells as the others;
+- every message of a chat reaches a screen reader;
+- after a press on a header the last row stands first;
+- no message, record or item of the frame was refused.
+
+A page may lose something only if it says so twice: a note on the page ("not shown", "earlier lines dropped") and an error to the agent
+that names the limit ("at most 256 ..."). Anything else is a finding.
+
+`tools/scenario/limits.tsv` lists where a page loses something today: page, windows, the first size of the page that loses, the issue and
+the kinds of loss. Each listed page is played at that size, where it must lose something and nothing the line does not name, and at the
+size before, where it must lose nothing; a page without a line is played at its largest size. So a fix must take its line out or move it to the next size that loses,
+and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
+exact number from which each page loses.
+
+```sh
+RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]
+```
+
 ## Every screen twice on one page
 
 `tools/scenario/explore/twins.mjs` (`twins`, #999) asks whether a component does the same when the page shows it once or twice. It puts the
-opening of the gallery and of every package scenario twice on one page, in two Lists of one item that name the same template, and plays
+opening of the gallery and of every package and host scenario twice on one page, in two Lists of one item that name the same template, and plays
 the same input on a second page where each List has its own copy of the components. The data model is one for all copies, and both pages
 look the same, so after every input both must have the same picture, actions, data, focus, semantics and cursor. A focus, a hover, an open
 menu, a scroll offset or a typed text that reaches the other copy fails, and so does a tap that does nothing. Comparing one copy with the
@@ -369,7 +396,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
 (default `buck-out/scenarios`). A runner built before a catalog of the tree changed is refused (rebuild it), and a scenario whose
-`matrix` names no entry of `theme/matrix.json` fails. CI runs both scripts in the `build linux` job.
+`matrix` names no entry of `theme/matrix.json` fails. CI runs `run.sh` in the job `scenarios sweeps` and `variants.sh` in `scenarios relations`.
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the
@@ -407,8 +434,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
-  sequence applied, current surface, focus, caret and selection, the scroll offset and measured extent of every component that has
-  one, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
+  sequence applied, current surface, focus, caret and selection, the state and measured extent of every component that has
+  one, the kept state of List items and the scroll offsets, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
   The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The snapshot test computes it from the name, offset
@@ -658,6 +685,18 @@ ux.mjs verify FILE...    ux.mjs signature FILE...    ux.mjs dedupe FILE|DIR...  
 `tools/scenario/tests/ux_test.mjs`, run by `self_test.sh`, plays a till session (start with a charter, a tap by handle, two Tabs), checks
 that two sessions print the same and keep the same lines and digests, writes a shot and facts, saves and verifies a finding, and requires
 the refusals: a session whose digests are not its replay's, and a finding whose frames moved on the same build.
+
+## Every setting changes something
+
+`tools/scenario/explore/settings.mjs` (`settings`, #1158) asks of every property of every component in every catalog whether it does anything. It plays a page of the
+component (`settings_base.mjs`: one use in which the settings have something to act on) without the property and with each of a set of values, by the same hands, and
+compares what is drawn, what assistive technology reads, what is sent and what is written. A property that changes nothing is red unless `tools/scenario/settings.tsv`
+names it with an issue, and such a line is red once the property does something. A component without a page is red too. It does not say whether a setting does the
+right thing: a slot read as another setting also changes something.
+
+```
+RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
+```
 
 ## Scroll physics
 

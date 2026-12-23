@@ -2,7 +2,8 @@
 // The page moves, and no value, action, selection or focus changes. Each opening is shown in a small phone's window (320 x 480) at touch
 // density, and the sweep goes down the page by the wheel to its end, or until three windows bring no new control (a long List). Where
 // the wheel over a control moves the page, a finger that swipes up from that control must move it too. The finger then swipes back, and
-// moves sideways from the control: the page stays, and a text field keeps focus and text.
+// moves sideways from the control: the page stays, and a text field keeps focus and text. Another control may take a finger that slides
+// and lifts on it as a tap (#1098); when it then sends an action or changes data, the page may change with it.
 //
 // RUNNER=... node swipe.mjs [--matrix ant-light-touch] [--pointer touch|mouse] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]   (default: every scenario, one per distinct opening)
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario fails as stale. The
@@ -30,7 +31,6 @@ const swipesPerControl = 3;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
 const known = [
-  { issue: 1098, covers: ({ text, type }, problem) => !text && (/^changes (focus|selection|the state)/.test(problem) || type === 'Keypad') },
   { issue: 1082, covers: ({ type }) => type === 'Slider' },
   { issue: 1099, covers: ({ id }, problem) => /^button_(default|primary|borderless)$/.test(id) && problem === still },
 ];
@@ -143,7 +143,8 @@ class Sweep {
     if (placesOf(up) === at) this.note(control, still);
     for (const word of new Set([...this.changes(before, up), ...this.changes(up, down)])) this.note(control, `changes ${word}`);
     for (const word of control.text ? this.changes(down, side) : []) this.note(control, `changes ${word}`, sideways);
-    if (placesOf(down) === at && side.places[control.index]?.[3] !== down.places[control.index]?.[3]) this.note(control, 'scrolls the page', sideways);
+    const acted = this.changes(down, side).some((word) => ['an action', 'data'].includes(word));
+    if (!acted && placesOf(down) === at && side.places[control.index]?.[3] !== down.places[control.index]?.[3]) this.note(control, 'scrolls the page', sideways);
     this.swiped += 1;
     return placesOf(side) === at && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
   }
@@ -201,7 +202,7 @@ export async function sweep(context, enums, name, file, { matrix, pointer }) {
 
 export function everyOpening(root, matrix) {
   const seen = new Set();
-  return ['demo', 'basic', 'packages', 'found'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name.endsWith('.jsonl')).sort()
+  return ['demo', 'basic', 'packages', 'found', 'hosts'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name.endsWith('.jsonl')).sort()
     .map((name) => join(root, 'scenarios', folder, name))).filter((file) => {
     const { header: { agent, device, packages }, lines } = phoneOpening(file, matrix);
     const shown = lines.filter((line) => line.frame === undefined).map(({ time, ...line }) => line);

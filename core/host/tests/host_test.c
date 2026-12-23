@@ -69,6 +69,29 @@ static void theme_switches_to_dark(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_token(sdk_token_color_container), 0xffffffff);
 }
 
+static uint32_t styles_without_height(uint32_t theme, uint32_t density, uint32_t scale) {
+    uint32_t without = jui_host_theme(theme, JUI_THEME_MODE_LIGHT, density) && jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, scale) ? 0 : 1;
+    for (uint32_t style = 0; style < sdk_style_count; style++) {
+        without += sdk_height(jui_host_text_size(text("a"), style, 0)) == 0 ? 1 : 0;
+    }
+    return without + (jui_host_token(sdk_token_line_height_body) == 0 ? 1 : 0) + (jui_host_token(sdk_token_line_height_caption) == 0 ? 1 : 0);
+}
+
+static void a_line_is_never_without_height(ctest_t *test) {
+    static const uint32_t scales[] = {0, 1, 100, 150, 200, 1000};
+    uint32_t without = 0;
+    for (uint32_t i = 0; i < sizeof scales / sizeof scales[0]; i++) {
+        for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+            for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
+                without += styles_without_height(theme, density, scales[i]);
+            }
+        }
+    }
+    CHECK_EQ_U64(test, without, 0);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, 100));
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 static void wrapped_carets_follow_the_lines(ctest_t *test) {
     JuiBytes wrapped = text("Hello world again");
     CHECK_EQ_U64(test, jui_host_text_point(wrapped, sdk_style_body, 100, 6), sdk_point(48, 0));
@@ -80,13 +103,25 @@ static void wrapped_carets_follow_the_lines(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(50, 0)), 6);
 }
 
+static void a_long_word_breaks_between_letters(ctest_t *test) {
+    JuiBytes word = text("up \xd0\x9a\xd0\xb0\xd0\x9a\xd0\xb0\xd0\x9a\xd0\xb0 it");
+    CHECK_EQ_U64(test, jui_host_text_size(word, sdk_style_body, 32), sdk_size(32, 88));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 3), sdk_point(0, 22));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 7), sdk_point(0, 44));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 10), sdk_point(0, 66));
+    CHECK_EQ_U64(test, jui_host_text_hit(word, sdk_style_body, 32, sdk_point(999, 30)), 6);
+    CHECK_EQ_U64(test, jui_host_text_size(text("abc"), sdk_style_body, 1), sdk_size(8, 66));
+}
+
 CTEST_SUITE("host_stub",
             { "one_line_without_limit", one_line_without_limit },
             { "a_phone_floors_the_control_height_at_44", a_phone_floors_the_control_height_at_44 },
             { "wraps_at_spaces", wraps_at_spaces },
+            { "a_long_word_breaks_between_letters", a_long_word_breaks_between_letters },
             { "counts_code_points", counts_code_points },
             { "index_rounds_to_nearest", index_rounds_to_nearest },
             { "tokens_are_ant_light", tokens_are_ant_light },
             { "theme_switches_to_dark", theme_switches_to_dark },
+            { "a_line_is_never_without_height", a_line_is_never_without_height },
             { "preferences_pick_the_mode", preferences_pick_the_mode },
             { "wrapped_carets_follow_the_lines", wrapped_carets_follow_the_lines })

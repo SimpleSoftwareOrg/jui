@@ -8,6 +8,7 @@ c_library(
         "src/format.c",
         "src/functions.c",
         "src/integer.c",
+        "src/kept.c",
         "src/stringify.c",
         "src/members.c",
     ],
@@ -16,6 +17,7 @@ c_library(
         "//core/data:data",
         "//records:records",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

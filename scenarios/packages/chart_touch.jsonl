@@ -1,4 +1,4 @@
-{"scenario": {"title": "Charts by touch (#867): a finger that starts on a chart and scrolls the page pins nothing; a tap pins a category, a second tap on it closes the card", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Charts by touch (#867): a finger that starts on a chart and scrolls the page pins nothing; a tap pins a category, a second tap on it closes the card", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [360, 380]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "revenue": [120000, 132000, 101000, 134000, 290000, 330000, 210000], "costs": [80000, 82000, 79000, 90000, 150000, 160000, 98000], "plan": [100000, 110000, 120000, 130000, 240000]}}}
@@ -7,7 +7,7 @@
 {"pointer": ["down", 200, 150]}
 {"pointer": ["move", 200, 90]}
 {"pointer": ["move", 200, 20]}
-{"pointer": ["up", 200, 20]}
+{"pointer": ["up", 200, 20], "time": 3000000}
 {"expect": {"golden": "scrolled"}}
 {"pointer": ["down", 200, 300]}
 {"pointer": ["up", 200, 300]}

@@ -165,15 +165,6 @@ static void fill_value_ops(uint32_t value) {
     input_put("]}]}}\n");
 }
 
-static void fill_value_stack(uint32_t value) {
-    input_put(update_start);
-    input_put("{\"id\":\"p\",\"component\":\"T\",\"v\":");
-    input_repeat("[1,", value);
-    input_put("1");
-    input_repeat("]", value);
-    input_put("}]}}\n");
-}
-
 static void fill_value_bytes(uint32_t value) {
     input_put(update_start);
     input_put("{\"id\":\"p\",\"component\":\"T\",\"v\":[\"\"");
@@ -279,7 +270,6 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_child_references, fill_child_references, "", true},
     {protocol_limit_component_depth, fill_component_depth, NULL, true},
     {protocol_limit_value_ops, fill_value_ops, "/components/0/v", true},
-    {protocol_limit_value_stack, fill_value_stack, "/components/0/v", true},
     {protocol_limit_value_bytes, fill_value_bytes, "/components/0/v", true},
     {protocol_limit_message_bytes, fill_message_bytes, "/components/14/t", true},
     {protocol_limit_data_nodes, fill_data_nodes, "/value/4094", true},
@@ -398,6 +388,21 @@ static void long_child_list_streams(ctest_t *test) {
     CHECK(test, strstr(text, " 999 1000\n") != NULL);
 }
 
+static void long_literals_are_kept(ctest_t *test) {
+    static const uint32_t numbers = records_cap_program_ops - 1;
+    static const uint32_t options = numbers / 5;
+    start_built();
+    fill_value_ops(numbers);
+    input_put(update_start);
+    input_put("{\"id\":\"q\",\"component\":\"T\",\"options\":[{\"label\":\"a\",\"value\":\"a\"}");
+    input_repeat(",{\"label\":\"b\",\"value\":\"b\"}", options - 1);
+    input_put("]}]}}\n");
+    run(false, input_text(), &capture);
+    const char *text = harness_describe(&capture);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, strstr(text, "\nproperty 0 0 'v'") != NULL && strstr(text, "\nproperty 0 1 'options'") != NULL);
+}
+
 static void mixed_child_list_stays_value(ctest_t *test) {
     start_built();
     input_put(update_start);
@@ -475,4 +480,5 @@ CTEST_SUITE("caps",
             {"component_rules", component_rules},
             {"catalogs_validate", catalogs_validate},
             {"long_child_list_streams", long_child_list_streams},
+            {"long_literals_are_kept", long_literals_are_kept},
             {"mixed_child_list_stays_value", mixed_child_list_stays_value})

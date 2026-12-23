@@ -8,7 +8,7 @@
 #include "render/render.h"
 #include "text/layout/layout.h"
 
-enum paint_limits { paint_scale_unit = 120, paint_scale_limit = 480, paint_line_capacity = 64 };
+enum paint_limits { paint_scale_unit = 120, paint_scale_limit = 480 };
 
 struct paint_fonts {
     const struct text_font *regular;
@@ -34,6 +34,8 @@ struct paint_target {
     int32_t scale;
     struct paint_images images;
 };
+
+enum { paint_bar_alpha = 0x66 };
 
 struct paint_scroll {
     JuiRect viewport;

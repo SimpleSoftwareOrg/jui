@@ -1,0 +1,18 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A page that moves up under a resting finger (#1098): the option the finger went down on leaves the window at the top, and the option that lies there now is not chosen; nothing is", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 480]}
+{"frame": 1766000000000, "time": 100000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"answer": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20", "size": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["answer", "size"]}, {"id": "answer", "component": "Text", "text": {"@path": "/answer"}}, {"id": "size", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "options": [{"label": "Option 1", "value": "o1"}, {"label": "Option 2", "value": "o2"}, {"label": "Option 3", "value": "o3"}, {"label": "Option 4", "value": "o4"}, {"label": "Option 5", "value": "o5"}, {"label": "Option 6", "value": "o6"}, {"label": "Option 7", "value": "o7"}, {"label": "Option 8", "value": "o8"}, {"label": "Option 9", "value": "o9"}, {"label": "Option 10", "value": "o10"}, {"label": "Option 11", "value": "o11"}, {"label": "Option 12", "value": "o12"}, {"label": "Option 13", "value": "o13"}, {"label": "Option 14", "value": "o14"}, {"label": "Option 15", "value": "o15"}, {"label": "Option 16", "value": "o16"}], "value": {"@path": "/size"}}]}}
+{"expect": {}}
+{"scroll": [180, 240, 520], "time": 2000000}
+{"expect": {}}
+{"pointer": ["down", 60, 78], "time": 4000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15"}}
+{"pointer": ["up", 60, 78], "time": 4120000}
+{"expect": {"focus": null, "data": {"/size/0": "$absent"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
+{"expect": {}}
+{"pointer": ["down", 60, 78], "time": 6120000}
+{"pointer": ["up", 60, 78], "time": 6240000}
+{"expect": {"focus": "size", "data": {"/size/0": "o2"}}}

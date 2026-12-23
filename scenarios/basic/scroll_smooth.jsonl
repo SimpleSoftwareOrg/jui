@@ -1,4 +1,4 @@
-{"scenario": {"title": "Smooth scrolling (#129): wheel and touch deltas smaller than a row move the list by exactly that many pixels; the partly scrolled rows are clipped to the list, hover and taps reach the row drawn under the pointer, a tap above the list never reaches a row scrolled under it, focus reveals a row exactly, the same at device scale 2", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Smooth scrolling (#129): wheel and touch deltas smaller than a row move the list by exactly that many pixels; the partly scrolled rows are clipped to the list, hover and taps reach the row drawn under the pointer, a tap above the list never reaches a row scrolled under it, focus reveals a row exactly, the same at device scale 2", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [240, 200]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

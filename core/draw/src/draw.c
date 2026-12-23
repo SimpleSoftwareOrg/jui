@@ -41,10 +41,10 @@ static int32_t paint_scale(const JuiEngine *engine) {
 
 static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
-    uint32_t row = engine->frame.row[scroll->node];
-    bool grabbed = drag->thumb && drag->row == row;
-    bool held = grabbed || (drag->dragging && drag->row == row);
-    bool hovered = grabbed || drag->bar_row == row;
+    bool own = jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    bool grabbed = drag->thumb && own;
+    bool held = grabbed || (drag->dragging && own);
+    bool hovered = grabbed || jui_frame_stands(&engine->frame, scroll->node, drag->bar);
     return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0);
 }
 
@@ -62,10 +62,15 @@ static bool under_modal(const JuiFrame *frame, uint32_t node) {
     return modal;
 }
 
+static uint32_t painted_level(uint32_t shown) {
+    uint32_t alpha = shown * paint_bar_alpha / jui_scroll_bar_opaque;
+    return (alpha * jui_scroll_bar_opaque + paint_bar_alpha - 1) / paint_bar_alpha;
+}
+
 static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
     uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                               shown, jui_frame_content_shift(&engine->frame, scroll->node)};
+                               painted_level(shown), jui_frame_content_shift(&engine->frame, scroll->node)};
     return bar;
 }
 

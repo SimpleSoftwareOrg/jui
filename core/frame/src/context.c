@@ -27,21 +27,38 @@ static JuiValue unbound_value(uint32_t node, uint32_t slot) {
     return value;
 }
 
-JuiValue context_slot_value(uint32_t node, uint32_t slot) {
+JuiExprInput context_slot_input(uint32_t node, uint32_t slot) {
+    const JuiEngine *engine = context_engine();
+    uint32_t item = engine->frame.index[node];
+    JuiExprInput input = {jui_component_field(&engine->tables, engine->frame.row[node], slot), &engine->data, engine->frame.context[node],
+                          item == jui_row_none ? 0 : item};
+    return input;
+}
+
+static JuiValue evaluated(uint32_t node, JuiExprInput input) {
     JuiEngine *engine = context_engine();
     JuiValue value;
+    JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, false, true, false, 0,
+                      jui_route_all_remote, &engine->routing.names, &engine->routing};
     memset(&value, 0, sizeof value);
-    uint32_t item = engine->frame.index[node];
-    uint32_t row = engine->frame.row[node];
-    JuiExprInput input = {jui_component_field(&engine->tables, row, slot), &engine->data,
-                          engine->frame.context[node], item == jui_row_none ? 0 : item};
+    JuiRouted routed = jui_eval_route(&engine->expr, input, &route, &value);
+    engine->frame.refused += routed.status == jui_expr_full ? 1 : 0;
+    if (routed.state != jui_routed_value) {
+        memset(&value, 0, sizeof value);
+    }
+    return value;
+}
+
+JuiValue context_slot_value(uint32_t node, uint32_t slot) {
+    JuiExpr *expr = &context_engine()->expr;
+    JuiExprInput input = context_slot_input(node, slot);
     if (input.program.length == 0) {
         return unbound_value(node, slot);
     }
-    JuiRoute route = {jui_component_surface(&engine->tables, row), RECORDS_NONE, 0, false, true, false, 0, jui_route_all_remote,
-                      &engine->routing.names, &engine->routing};
-    if (jui_eval_route(&engine->expr, input, &route, &value).state != jui_routed_value) {
-        memset(&value, 0, sizeof value);
+    JuiValue value;
+    if (!jui_expr_kept(expr, input.program, &value)) {
+        value = evaluated(node, input);
+        jui_expr_keep(expr, input.program, value);
     }
     return value;
 }

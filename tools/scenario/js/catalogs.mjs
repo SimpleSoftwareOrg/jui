@@ -66,6 +66,23 @@ function modelOf(root, path) {
   return { hash: BigInt(model.hash), types, hints: hintsOf(model.components) };
 }
 
+// The settings a catalog lets be bound to the data: component name to property names.
+export function bindableSettings(root) {
+  const found = new Map();
+  for (const [name, type] of loadBasic(root).types) {
+    found.set(name, new Set(type.schema.filter((property) => property.kind.startsWith('dynamic_')).map((property) => property.name)));
+  }
+  for (const pack of readdirSync(join(root, 'catalogs'))) {
+    const path = join(root, 'catalogs', pack, 'catalog.json');
+    if (!existsSync(path)) continue;
+    for (const [name, schema] of Object.entries(JSON.parse(readFileSync(path, 'utf8')).components)) {
+      const bound = Object.entries(schema.properties ?? {}).filter(([, value]) => /\/(Dynamic[A-Za-z]*|NumberList)"/.test(JSON.stringify(value.$ref ?? '')));
+      found.set(name, new Set(bound.map(([key]) => key)));
+    }
+  }
+  return found;
+}
+
 export function loadCatalogs(root) {
   const catalogs = new Map();
   const directory = join(root, 'catalogs');

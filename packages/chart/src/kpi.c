@@ -115,7 +115,7 @@ void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t left = sdk_left(point) + padding;
     uint32_t top = sdk_top(point) + padding;
     sdk_rect(point, size, sdk_box_card);
-    sdk_text_draw(node, chart_kpi_label, sdk_point(left, top), sdk_style_caption);
+    sdk_text_draw_width(node, chart_kpi_label, sdk_point(left, top), sdk_style_caption | inner_of(sdk_width(size)) << sdk_text_width_shift);
     top += label_height(node, sdk_width(size));
     uint32_t format = fitted_format(node, sdk_width(size));
     int32_t value = sdk_number(node, chart_kpi_value);

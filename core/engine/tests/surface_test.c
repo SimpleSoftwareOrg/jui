@@ -128,6 +128,20 @@ static void deleting_surface_drops_all_interleaved_states(ctest_t *test) {
     CHECK(test, memcmp(engine.local_texts.texts[0].bytes, "keep", 4) == 0);
 }
 
+static void a_component_moved_to_another_surface_starts_afresh(ctest_t *test) {
+    open_two_surfaces(test);
+    uint32_t row = jui_component_row(&engine.tables, slot_first);
+    put_item_state(row, 1, 5);
+    put_item_state(jui_component_row(&engine.tables, slot_second), 1, 7);
+    CHECK_EQ_U64(test, add_root(surface_first, slot_first), jui_apply_ok);
+    CHECK_EQ_U64(test, engine.item_states.count, 2);
+    CHECK_EQ_U64(test, add_root(surface_second, slot_first), jui_apply_ok);
+    CHECK_EQ_U64(test, jui_component_row(&engine.tables, slot_first), row);
+    CHECK_EQ_U64(test, engine.item_states.count, 1);
+    CHECK_EQ_U64(test, engine.item_states.items[0].value, 7);
+}
+
 CTEST_SUITE("surface",
+            { "a_component_moved_to_another_surface_starts_afresh", a_component_moved_to_another_surface_starts_afresh },
             { "deleting_one_surface_keeps_other_entries", deleting_one_surface_keeps_other_entries },
             { "deleting_surface_drops_all_interleaved_states", deleting_surface_drops_all_interleaved_states })

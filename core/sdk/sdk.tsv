@@ -50,6 +50,7 @@ enum	sdk_variant	disabled	8
 enum	sdk_text	masked	256
 enum	sdk_text	one_line	512
 enum	sdk_text	width_shift	16
+enum	sdk_text	uncut	1024
 enum	sdk_token	gap	0
 enum	sdk_token	padding	1
 enum	sdk_token	control_height	2
@@ -129,6 +130,12 @@ enum	sdk_role	menu	16
 enum	sdk_role	menuitem	17
 enum	sdk_role	navigation	18
 enum	sdk_role	heading	19
+enum	sdk_fit	fill	0
+enum	sdk_fit	contain	1
+enum	sdk_fit	cover	2
+enum	sdk_fit	none	4
+enum	sdk_fit	scale_down	5
+enum	sdk_fit	shift	16
 enum	sdk_role	link	20
 enum	sdk_role	radio	21
 enum	sdk_role	switch	22
@@ -401,6 +408,8 @@ enum	sdk_editor	disabled	4
 enum	sdk_editor	number	8
 enum	sdk_editor	own_keys	16
 enum	sdk_editor	limit_shift	16
+enum	sdk_editor	date	32
+enum	sdk_editor	time	64
 fn	void	sdk_text_editor	SdkNode node, uint32_t slot, uint32_t flags
 enum	sdk_history	can_undo	1
 enum	sdk_history	can_redo	2

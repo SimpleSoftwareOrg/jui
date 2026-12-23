@@ -16,6 +16,11 @@ typedef struct {
 } JuiItemState;
 
 typedef struct {
+    uint32_t row;
+    uint32_t item;
+} JuiPlace;
+
+typedef struct {
     JuiItemState items[jui_item_state_cap];
     uint32_t count;
     uint32_t dropped;

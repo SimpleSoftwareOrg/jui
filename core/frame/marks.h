@@ -13,7 +13,7 @@ enum {
 #else
     jui_mark_words = 16,
 #endif
-    jui_name_cap = 16,
+    jui_name_cap = 128,
     jui_child_state_cap = 32,
     jui_check_note_cap = 32
 };
@@ -38,6 +38,8 @@ typedef struct {
     uint32_t flags;
     uint32_t hint_source;
     uint32_t hint_slot;
+    uint32_t format_offset;
+    uint32_t format_length;
 } JuiNameFrom;
 
 typedef struct {

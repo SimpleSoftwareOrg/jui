@@ -94,6 +94,11 @@ enum {
     jui_basic_field_obscured = 4,
     jui_basic_text_body = 1,
     jui_basic_text_caption = 2,
+    jui_basic_image_contain = 1,
+    jui_basic_image_cover = 2,
+    jui_basic_image_fill = 3,
+    jui_basic_image_none = 4,
+    jui_basic_image_scale_down = 5,
     jui_basic_image_icon = 1,
     jui_basic_image_avatar = 2,
     jui_basic_image_small = 3,
@@ -119,6 +124,8 @@ typedef struct {
     uint32_t property_count;
 } JuiBasicType;
 
+enum { jui_basic_icon_name_count = 59 };
+extern const char *const jui_basic_icon_names[jui_basic_icon_name_count];
 extern const char jui_basic_catalog_id[];
 extern const JuiBasicType jui_basic_types[jui_basic_kind_count];
 extern const SdkComponent jui_basic_components[jui_basic_kind_count];

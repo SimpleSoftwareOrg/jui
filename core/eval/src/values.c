@@ -43,7 +43,7 @@ JuiValue eval_argument(const EvalCall *call, const char *key) {
 
 JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result) {
     JuiExpr *expr = call->expr;
-    if (count * pair_width > jui_expr_member_cap - expr->member_used) {
+    if (count * pair_width > jui_expr_room(expr)) {
         return jui_expr_full;
     }
     *result = eval_blank(jui_type_object);
@@ -59,7 +59,7 @@ JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint3
 
 JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text) {
     JuiExpr *expr = call->expr;
-    if (object->first + object->count != expr->member_used || expr->member_used + pair_width > jui_expr_member_cap) {
+    if (object->first + object->count != expr->member_used || jui_expr_room(expr) < pair_width) {
         return jui_expr_full;
     }
     expr->members[expr->member_used] = eval_string(key);

@@ -1,0 +1,7 @@
+{"scenario": {"title": "A long Tooltip breaks at its own width, not at that of the small button it belongs to, and shows all its lines inside its card (#1122)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [240, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tip"]}, {"id": "tip", "component": "Tooltip", "text": "Saves the report and sends it to everybody who asked for it this week", "child": "save", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "placement": "below"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"expect": {}}
+{"pointer": ["move", 20, 16]}
+{"expect": {"golden": "tip"}}

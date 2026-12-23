@@ -30,6 +30,8 @@ typedef struct {
     JuiBytes url;
     uint32_t origin;
     uint32_t size;
+    uint32_t fit;
+    uint32_t box_width;
 } JuiImageRequest;
 
 typedef struct {

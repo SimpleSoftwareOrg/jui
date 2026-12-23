@@ -6,7 +6,8 @@
 // screen `scripts` shows Basic text in Hebrew, which no chunk covers, so the app's AFontMatcher fallback reaches the core (J17, #181).
 // Every answer has Content-Length and Connection: close; everything else is 404. Default 127.0.0.1:8040, which the emulator reaches as
 // 10.0.2.2:8040 (the app's default; a phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`).
-// The extra screen `scenario_<name>` plays the A2UI messages of scenarios/basic/<name>.jsonl (its input steps are done by hand or adb).
+// The extra screen `toast` shows a Toast that leaves after 15 s (tests/motion.mjs). The extra screen `scenario_<name>` plays the A2UI
+// messages of scenarios/basic/<name>.jsonl, or else of scenarios/packages/<name>.jsonl (its input steps are done by hand or adb).
 // The app picks the screen with `adb shell setprop debug.jui.screen <screen>` (default gallery). Node, no dependencies.
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -44,7 +45,23 @@ function createUnlinked(surfaceId = 'unlinked') {
 }
 
 const basicCatalog = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
-const extraScreens = { unlinked: createUnlinked, scripts: createScripts };
+const extraScreens = { unlinked: createUnlinked, scripts: createScripts, toast: createToast };
+
+function createToast(surfaceId = 'toast') {
+  const toast = { id: 'toast', '@catalogId': 'io.github.simplesoftwareorg.jui.overlay.v1', component: 'Toast', message: 'Order 42 sent', open: { '@path': '/open' }, duration: 15000 };
+  return {
+    start() {
+      return [
+        { version: '1.0', createSurface: { surfaceId, catalogId: basicCatalog } },
+        { version: '1.0', updateDataModel: { surfaceId, value: { open: true } } },
+        { version: '1.0', updateComponents: { surfaceId, components: [{ id: 'root', component: 'Column', children: ['title', 'toast'] }, { id: 'title', component: 'Text', text: 'Orders' }, toast] } },
+      ];
+    },
+    act() {
+      return [];
+    },
+  };
+}
 
 function createScripts(surfaceId = 'scripts') {
   return {
@@ -67,8 +84,8 @@ function createScripts(surfaceId = 'scripts') {
 
 function createScenario(screen) {
   const name = screen.slice('scenario_'.length);
-  const path = join(root, 'scenarios', 'basic', `${name}.jsonl`);
-  if (!/^[a-z0-9_]+$/.test(name) || !existsSync(path)) return null;
+  const path = ['basic', 'packages'].map((group) => join(root, 'scenarios', group, `${name}.jsonl`)).find(existsSync);
+  if (!/^[a-z0-9_]+$/.test(name) || !path) return null;
   const messages = readFileSync(path, 'utf8').trim().split('\n').map((line) => JSON.parse(line)).filter((message) => message.version);
   return () => ({ start: () => messages, act: () => [] });
 }

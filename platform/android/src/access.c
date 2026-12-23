@@ -56,20 +56,18 @@ static bool cleared(JNIEnv *env, const char *what) {
     return true;
 }
 
-static void JNICALL tap(JNIEnv *env, jclass owner, jfloat across, jfloat down) {
+static jboolean JNICALL act(JNIEnv *env, jclass owner, jint node, jint action) {
     (void)env;
     (void)owner;
-    struct input_pointer pointer = {.time = android_now_micros(), .action = input_action_down, .across = across, .down = down};
-    struct input_inbox *inbox = android_inbox_open();
-    bool written = input_write_pointer(inbox, &pointer);
-    pointer.action = input_action_up;
-    written = input_write_pointer(inbox, &pointer) && written;
+    bool written = input_write_action(android_inbox_open(), android_now_micros(), (uint32_t)node, (uint32_t)action);
     android_inbox_close(written);
-    android_note("accessibility click, a tap at", (int64_t)across, (int64_t)down);
+    return written ? JNI_TRUE : JNI_FALSE;
 }
 
-static void *tap_pointer(void) {
-    void (*function)(JNIEnv *, jclass, jfloat, jfloat) = tap;
+_Static_assert(records_a11y_focus == 1 && records_a11y_activate == 2, "JuiAccess.java names these two");
+
+static void *act_pointer(void) {
+    jboolean (*function)(JNIEnv *, jclass, jint, jint) = act;
     void *pointer = NULL;
     memcpy(&pointer, &function, sizeof pointer);
     return pointer;
@@ -117,7 +115,7 @@ static bool listen(void) {
 }
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view) {
-    JNINativeMethod methods[] = {{"tap", "(FF)V", tap_pointer()}};
+    JNINativeMethod methods[] = {{"act", "(II)Z", act_pointer()}};
     if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || cleared(env, "access natives not registered")) {
         return false;
     }

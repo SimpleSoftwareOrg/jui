@@ -20,7 +20,7 @@ static FILE *trace_stream(void) {
 
 static uint32_t first_offset(const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    return frame->scroll_count > 0 ? jui_component_state(&engine->tables, frame->row[frame->scrolls[0].node]) : 0;
+    return frame->scroll_count > 0 ? jui_frame_scrolled(engine, frame->scrolls[0].node) : 0;
 }
 
 void runner_trace_scroll(const JuiEngine *engine, uint32_t kind) {

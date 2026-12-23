@@ -13,15 +13,21 @@ typedef struct {
 
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
+JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node);
 int32_t jui_signed_part(int64_t value);
 uint32_t jui_unsigned_part(int64_t value);
 uint32_t jui_unsigned_of(uint64_t value);
 bool jui_frame_unseen(const JuiFrame *frame, uint32_t node, JuiRect rect);
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_scroll_point(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point, SdkPoint *inner);
+JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node);
+bool jui_frame_stands(const JuiFrame *frame, uint32_t node, JuiPlace place);
+uint32_t jui_frame_scrolled(const JuiEngine *engine, uint32_t node);
+void jui_frame_scroll_to(JuiEngine *engine, uint32_t node, uint32_t offset);
 void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
+uint32_t jui_scroll_bar_room(const JuiEngine *engine);
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
 bool jui_scroll_bar_fading(const JuiEngine *engine);
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine);

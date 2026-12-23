@@ -1,0 +1,29 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Every component that takes text brings its own caret into view, and not the minus of a CartLine at the end of the page (#1211): a tap on a field cut by the window's edge", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 158]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"count": 1, "note": "Two plates", "from": "2026-12-23", "deposit": 5000, "guest": "An", "table": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_textfield", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_textfield", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}]}}
+{"expect": {}}
+{"tap": "field_textfield"}
+{"expect": {"focus": "field_textfield", "caret": [85, 136, 1, 22]}}
+{"scroll": [160, 79, -400]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_datetimeinput", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_datetimeinput", "component": "DateTimeInput", "label": "From", "value": {"@path": "/from"}, "enableDate": true}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}]}}
+{"expect": {}}
+{"tap": "field_datetimeinput"}
+{"expect": {"focus": "field_datetimeinput", "caret": [88, 136, 1, 22]}}
+{"scroll": [160, 79, -400]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_moneyinput", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_moneyinput", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "label": "Deposit", "value": {"@path": "/deposit"}, "currency": "EUR"}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}]}}
+{"expect": {}}
+{"tap": "field_moneyinput"}
+{"expect": {"focus": "field_moneyinput", "caret": [0, 98, 320, 60]}}
+{"scroll": [160, 79, -400]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_autocomplete", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_autocomplete", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Guest", "value": {"@path": "/guest"}, "children": ["ana"]}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "ana", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Ana", "value": "ana"}]}}
+{"expect": {}}
+{"tap": "field_autocomplete"}
+{"expect": {"focus": "field_autocomplete", "caret": [15, 136, 1, 22]}}
+{"scroll": [160, 79, -400]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_choicepicker", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_choicepicker", "component": "ChoicePicker", "label": "Table", "filterable": true, "options": [{"label": "Bar", "value": "bar"}, {"label": "Hall", "value": "hall"}], "value": {"@path": "/table"}}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 150], "time": 9000000}
+{"pointer": ["up", 100, 150], "time": 9060000}
+{"expect": {"focus": "field_choicepicker", "caret": [0, 18, 320, 140]}}

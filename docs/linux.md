@@ -90,6 +90,15 @@ Paste asks the current selection offer for UTF-8 text through a pipe, read witho
 core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
 way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).
 
+## When a frame is due (#1100)
+
+The driver answers it for every native host, so that no host invents a sleep of its own. After each turn of its loop a host asks
+`driver_next_at(can_show)`: a time that has come means another frame now, a later one means sleep until then or until input arrives, and
+`UINT64_MAX` means sleep until input. A turn takes the input, runs `driver_begin` and `driver_frame`, and paints only if `driver_still()`
+says that the picture would change; accessibility, the keyboard and the outbox are followed in every turn. A painted frame is paced by the
+display. After one that was not painted the driver itself asks for 8 ms, so a glide that has not moved a whole pixel does not spin. A host
+that cannot show a frame (no window, no frame callback yet) says so with `can_show` and sleeps through whatever only needs the screen.
+
 ## Replay (#26)
 
 The driver (`platform/native/driver`, shared with Android) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):

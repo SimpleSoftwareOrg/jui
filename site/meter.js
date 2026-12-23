@@ -5,7 +5,7 @@
 // this is loaded. Its own timer and the time of its comparing are left out. Not counted: the work of the GPU.
 const refreshMilliseconds = 1000;
 const timesKept = 120;
-const seen = { drawn: 0, equal: 0, asked: 0, timers: 0, times: [], last: 0, renderer: '' };
+const seen = { drawn: 0, equal: 0, asked: 0, timers: 0, times: [], same: [], last: 0, renderer: '' };
 const later = self.setTimeout.bind(self);
 const now = () => performance.now();
 let mark = 0;
@@ -18,7 +18,8 @@ function before(prototype, name, call) {
   if (real) prototype[name] = function (...given) { call(...given); return real.apply(this, given); };
 }
 
-const mix = (word) => { mark = Math.imul(mark ^ word, 16777619); };
+// The shift brings the high bits down. Without it a change in the first byte of two words, a scroll bar's level, was lost once in 40 times.
+const mix = (word) => { mark = Math.imul(mark ^ word, 16777619); mark ^= mark >>> 15; };
 
 function mixBytes(...given) {
   const started = now();
@@ -32,8 +33,12 @@ const mixColour = (...parts) => parts.forEach((part) => mix(Math.round(part * 25
 function drew(renderer) {
   seen.renderer = renderer;
   seen.drawn++;
-  if (mark === shown && !texels) seen.equal++;
-  seen.last = performance.timeOrigin + now();
+  const time = performance.timeOrigin + now();
+  if (mark === shown && !texels) {
+    seen.equal++;
+    seen.same = [...seen.same, { time, since: time - seen.last }].slice(-timesKept);
+  }
+  seen.last = time;
   shown = mark;
   mark = 0;
   texels = false;
@@ -126,6 +131,7 @@ export function startMeter(place) {
   };
   place.hidden = false;
   refresh();
+  return () => [...threads.values()];
 }
 
 if (!self.document) {

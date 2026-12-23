@@ -74,7 +74,7 @@ SdkSize overlay_dialog_measure(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t actions = sdk_height(actions_size(node, dialog_width(max)));
     uint32_t footer = actions > 0 ? sdk_token(sdk_token_gap) * overlay_halves + actions : 0;
-    uint32_t height = padding * overlay_halves + overlay_heading(node, overlay_dialog_title) + body_height(node) + footer;
+    uint32_t height = padding * overlay_halves + overlay_heading(node, overlay_dialog_title, inset(dialog_width(max))) + body_height(node) + footer;
     return sdk_size(dialog_width(max), height);
 }
 
@@ -113,10 +113,11 @@ static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     sdk_overlay_box(node, point, size, sdk_box_card);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
-    sdk_text_draw(node, overlay_dialog_title, content, sdk_style_strong);
+    uint32_t inner = inset(sdk_width(size));
+    sdk_text_draw_width(node, overlay_dialog_title, content, sdk_style_strong | inner << sdk_text_width_shift);
     if (sdk_child_count(node) > 0) {
-        SdkPoint body = sdk_point(sdk_left(content), sdk_top(content) + overlay_heading(node, overlay_dialog_title));
-        sdk_place(sdk_child(node, 0), body, sdk_size(inset(sdk_width(size)), body_height(node)));
+        SdkPoint body = sdk_point(sdk_left(content), sdk_top(content) + overlay_heading(node, overlay_dialog_title, inner));
+        sdk_place(sdk_child(node, 0), body, sdk_size(inner, body_height(node)));
     }
     place_actions(node, point, size);
 }
@@ -164,7 +165,7 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
     }
     uint32_t padding = sdk_token(sdk_token_card_padding) * overlay_halves;
     SdkSize stack = sdk_stack_measure(node, sheet_inner(node, max), overlay_column());
-    uint32_t height = padding + overlay_heading(node, overlay_sheet_title) + sdk_height(stack);
+    uint32_t height = padding + overlay_heading(node, overlay_sheet_title, sdk_width(sheet_inner(node, max))) + sdk_height(stack);
     bool tall = sheet_beside(node) && sdk_height(max) < sdk_pack_mask;
     uint32_t width = sheet_beside(node) ? overlay_bounded(max, overlay_sheet_width) : sdk_width(max);
     return sdk_size(width < sdk_pack_mask ? width : sdk_width(stack) + padding, tall ? sdk_height(max) : height);
@@ -172,13 +173,15 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
 
 static void sheet_panel(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
-    uint32_t heading = overlay_heading(node, overlay_sheet_title);
+    uint32_t across = inset(sdk_width(size));
+    uint32_t heading = overlay_heading(node, overlay_sheet_title, across);
     sdk_rect(point, size, sdk_box_card);
     sdk_overlay_box(node, point, size, sdk_box_card);
-    sdk_text_draw(node, overlay_sheet_title, sdk_point(sdk_left(point) + padding, sdk_top(point) + padding), sdk_style_strong);
+    SdkPoint title = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
+    sdk_text_draw_width(node, overlay_sheet_title, title, sdk_style_strong | across << sdk_text_width_shift);
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding + heading);
     uint32_t height = inset(sdk_height(size));
-    SdkSize inner = sdk_size(inset(sdk_width(size)), height > heading ? height - heading : 0);
+    SdkSize inner = sdk_size(across, height > heading ? height - heading : 0);
     sdk_stack_place(node, content, inner, overlay_column());
 }
 

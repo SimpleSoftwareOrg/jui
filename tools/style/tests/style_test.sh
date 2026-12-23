@@ -21,5 +21,6 @@ for tool in gawk mawk awk; do
   check "$tool" undef.c "a directive that is no #include"
   check "$tool" short.c "a short name: xy"
   check "$tool" alloc.c "an allocation: malloc"
+  check "$tool" text_width.c "a text drawn without a width"
 done
 exit "$failed"

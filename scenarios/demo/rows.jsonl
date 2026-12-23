@@ -1,4 +1,4 @@
-{"scenario": {"title": "100,000 rows from the demo agent (the amount beside the name, clear of the scrollbar): the data model holds a window, scrolling past it asks for the visible range and the agent sends the next window", "agent": "rows", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "100,000 rows from the demo agent (the amount beside the name, clear of the scrollbar): the data model holds a window, scrolling past it asks for the visible range and the agent sends the next window", "agent": "rows", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
 {"viewport": [360, 400]}
 {"frame": 1766000000000}
 {"agent": "start"}

@@ -43,7 +43,7 @@ them. `buck2 test` needs the farm: the gate's test executor is remote only.
 `tools/check_local.sh [--push] [--with-queue] [BASE]` checks the tree CI will test: BASE (default `origin/main`; for a stacked branch the
 branch under it), the pull requests of the merge queue with `--with-queue`, then the committed `HEAD`, squash-merged in a linked worktree
 of its own (`<worktree>-check`, kept with its build output), so your branch and files are never touched. It runs the gate job, build and
-tests in release and san, the scenario checks of `build linux` and the sizes of every target of `budgets.json` that can be measured here,
+tests in release and san, the scenario checks of the two `scenarios` jobs and the sizes of every target of `budgets.json` that can be measured here,
 one line with a time per step; a step that fails or does not run makes it exit non-zero. `--push` pushes `HEAD` only after every step
 passed. Environment variables are listed at the top of the script. Not covered, CI only: the web, Vulkan, Android, fonts, conformance and
 fuzz jobs, and the wasm32 and Android builds beyond the artefacts that are measured.
@@ -60,7 +60,7 @@ of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value
 - **Short functions, small interfaces.** One public header per module, as few functions in it as the callers need.
 - **Static memory.** No `malloc` or any other allocation, ever: fixed pools sized at startup, caller storage handed in.
 
-`tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls) on every C file but those of
+`tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls, a text drawn without the width it was measured with) on every C file but those of
 `gate/`, `prototypes/` and `spikes/`; `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
 every graded directory (`.github/ci/graded.sh`), so any finding fails. `.github/ci/gate_job.sh` runs every check of CI's gate job
 (style, the tools' tests, generated files current, the WebGL2 budget numbers, then `gate.sh`) in the same order; CI's gate job runs that
@@ -74,6 +74,8 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build or
 | Job | What |
 |---|---|
 | `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `scenarios relations` | the relations of `tools/scenario` on every scenario, and every relation on the scenarios a change adds or edits; builds the runner alone |
+| `scenarios sweeps` | every scenario natively, the sweeps of `tools/scenario/explore` and the self test; builds the runner alone |
 | `build wasm32` | every `c_wasm` module; the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`); budget numbers of wasm32 |
 | `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |

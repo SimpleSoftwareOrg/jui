@@ -60,11 +60,11 @@ bool overlay_shown(SdkNode node, uint32_t slot) {
     return sdk_number(node, slot) != 0;
 }
 
-uint32_t overlay_heading(SdkNode node, uint32_t slot) {
+uint32_t overlay_heading(SdkNode node, uint32_t slot, uint32_t width) {
     if (sdk_text_length(node, slot) == 0) {
         return 0;
     }
-    return sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_gap);
+    return sdk_height(sdk_text_size(node, slot, sdk_style_strong, width)) + sdk_token(sdk_token_gap);
 }
 
 bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument) {

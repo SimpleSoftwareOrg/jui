@@ -136,10 +136,10 @@ static void desktop_hover_marks_the_bar_not_the_row(ctest_t *test) {
     items_screen(records_scroll_desktop);
     uint32_t row = engine.frame.row[engine.frame.scrolls[0].node];
     pointer(records_pointer_move, bar_x, 100);
-    CHECK_EQ_U64(test, engine.drag.bar_row, row);
+    CHECK_EQ_U64(test, engine.drag.bar.row, row);
     CHECK_EQ_U64(test, engine.focus.hover_row, jui_row_none);
     pointer(records_pointer_move, 100, 100);
-    CHECK_EQ_U64(test, engine.drag.bar_row, jui_row_none);
+    CHECK_EQ_U64(test, engine.drag.bar.row, jui_row_none);
     CHECK(test, engine.focus.hover_row != jui_row_none);
 }
 

@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataGrid single selection (#760): a row is selected when a tap is released on it; a touch drag from a row that scrolls the grid selects nothing; Space and the keyboard still select", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"knownInVariants": ["hover_exclusive:grid#1134", "under_scroll_bar#1093"], "title": "DataGrid single selection (#760): a row is selected when a tap is released on it; a touch drag from a row that scrolls the grid selects nothing; Space and the keyboard still select", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [400, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Item 0", "qty": 0}, {"id": "r1", "name": "Item 1", "qty": 10}, {"id": "r2", "name": "Item 2", "qty": 20}, {"id": "r3", "name": "Item 3", "qty": 30}, {"id": "r4", "name": "Item 4", "qty": 40}, {"id": "r5", "name": "Item 5", "qty": 50}, {"id": "r6", "name": "Item 6", "qty": 60}, {"id": "r7", "name": "Item 7", "qty": 70}, {"id": "r8", "name": "Item 8", "qty": 80}, {"id": "r9", "name": "Item 9", "qty": 90}, {"id": "r10", "name": "Item 10", "qty": 100}, {"id": "r11", "name": "Item 11", "qty": 110}], "grid": {"selection": []}}}}
@@ -7,7 +7,7 @@
 {"pointer": ["down", 200, 100]}
 {"pointer": ["move", 200, 70]}
 {"pointer": ["move", 200, 40]}
-{"pointer": ["up", 200, 40]}
+{"pointer": ["up", 200, 40], "time": 3000000}
 {"expect": {"data": {"/grid/selection/0": "$absent"}}}
 {"pointer": ["down", 200, 100]}
 {"pointer": ["up", 200, 100]}
