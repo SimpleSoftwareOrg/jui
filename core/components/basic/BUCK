@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/choice.c",
         "src/controls.c",
+        "src/date.c",
         "src/field.c",
         "src/layout.c",
         "src/media.c",
