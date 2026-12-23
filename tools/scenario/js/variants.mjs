@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { isMainThread, workerData } from 'node:worker_threads';
 import { inOrder, serveJobs } from './pool.mjs';
 import { actionMessage, parseResult } from './check.mjs';
@@ -322,7 +322,7 @@ function cutTargets({ results, names, width }) {
 }
 
 function cutSideways(label, runs, path) {
-  const scenario = `${basename(dirname(path))}/${basename(path, '.jsonl')}`;
+  const scenario = relative(fileURLToPath(new URL('../../../scenarios', import.meta.url)), resolve(path)).replace(/\.jsonl$/, '');
   const cut = new Set(runs.flatMap(cutTargets));
   const listed = new Set(reviewed.filter((entry) => entry.scenario === scenario).map((entry) => entry.component));
   return [
