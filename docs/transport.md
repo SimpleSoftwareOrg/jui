@@ -159,7 +159,7 @@ transport.close();
 | `actions` | the `POST` URL over HTTP: one action JSON line per request (`Content-Type: application/json`), one request at a time, in order; the response body is JSONL fed into the same protocol. Over a WebSocket the lines go over the socket. Without it (HTTP) the lines are dropped and counted |
 | `exports` | the protocol wasm's exports after `proto_start()` |
 | `send(bytes)` | takes committed records, whole records of at most `sendLimit` bytes (32 KiB); false when the ring is full: the transport keeps them, tries again every `sendRetry` ms (4) and reads nothing meanwhile |
-| `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
+| `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, actionsLost, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
 | `retryFirst`, `retryCap`, `openTimeout` | milliseconds: 250, 8000, 5000, as natively |
 
 `proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
@@ -174,6 +174,7 @@ the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a cata
 | Export | |
 |---|---|
 | `proto_restart()` | the session rule: drops the partial input and the JSON queued for the old agent, and queues one committed batch of `surface_delete` (and its `commit`) for every open surface. Returns the length of those records at `proto_outbox_address()` like `proto_feed`; 0 with `proto_idle()` false while the outbox has no room (call it again), 0 with `proto_idle()` true when no surface was open |
+| `proto_act_lost()` | queues one message with an `error` record of code `ACT_LOST` for the core, between two messages of the agent only. Returns its length at `proto_outbox_address()`; 0 when a message is half-read or the outbox has no room |
 | `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
 | `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
 | `proto_capabilities()` | writes the renderer capabilities of `proto_start`'s configuration (`protocol_capabilities`, [limits.md](limits.md#advertising-the-caps): the catalog ids, `org_simplesoftware_jui_limits`, `_window` and `_basic`, JUI's Basic extension properties) as one JSON line at `proto_json_inbox_address()` and returns its length; read it before the next `proto_feed` |
@@ -192,10 +193,15 @@ How it holds the native contract:
   transport aborts the stream and any action `POST` in flight, drops the queued lines, calls `proto_restart()` and hands its batch to
   `send` (before any record of the new session), then waits `retryFirst` doubled per failure in a row up to `retryCap` and connects again.
   `close()` reconnects never and discards a half-read message.
+- **A lost action** counts in `actionsLost`: a `POST` that failed or that the disconnect cut before its answer began, a line that still
+  waited, and over a WebSocket an action after the clean end. A `POST` that was cut may have reached the agent. The transport then calls
+  `proto_act_lost()` and hands its record to `send`, after the delete batch if there is one, and the page says "The last step may be lost"
+  ([limits.md](limits.md#what-is-lost-is-said)). A line that a WebSocket took just before it was cut is not known to be lost. Without an
+  action URL the page takes the actions itself, so none is lost.
 
 Shipping: `transport.js` sits next to the protocol wasm's sources. The protocol worker imports it as `./transport.js`, so the page's
 staging puts it in `js/` beside `render_host.js`, whose protocol worker imports it (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
-9.5 KB as written, 4.6 KB minified, 2.1 KB with gzip -9.
+10.9 KB as written, 5.1 KB minified, 2.4 KB with gzip -9.
 
 Tests: `platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]` (Node 20.10 or later with
 `--experimental-websocket`; CI runs it in the `build wasm32` job against the module it built) runs the real protocol wasm against a local

@@ -217,7 +217,7 @@ static bool write_text(const Edit *edit, JuiBytes path) {
         return false;
     }
     context_engine()->frame.editor_changed = true;
-    jui_frame_sent(context_engine(), jui_row_none, true);
+    jui_frame_say(context_engine(), jui_row_none, jui_said_nothing);
     history_caret(edit_masked(node) ? history_none : edit->caret);
     return true;
 }

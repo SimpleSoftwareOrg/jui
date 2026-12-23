@@ -24,6 +24,7 @@ c_wasm(
         "proto_json_take",
         "proto_json_outbox_address",
         "proto_restart",
+        "proto_act_lost",
         "proto_discard",
         "proto_idle",
         "proto_capabilities",

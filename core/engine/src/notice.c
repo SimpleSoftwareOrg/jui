@@ -15,10 +15,8 @@ enum {
     shown_limits = (1 << jui_limit_shown) - 1
 };
 
-static const uint8_t missing_words[] = "Some content is not shown";
-static const uint8_t unsent_words[] = "Not sent: too much text";
-_Static_assert(sizeof missing_words - 1 <= jui_notice_text_bytes, "the words have a place behind the texts of the page");
-_Static_assert(sizeof unsent_words <= sizeof missing_words, "both have it");
+static const uint8_t words[jui_said_count][jui_notice_text_bytes] = {"Some content is not shown", "Not sent: too much text", "The last step may be lost",
+                                                                     "Not sent: the page has just changed"};
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
                                   "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind";
@@ -73,8 +71,12 @@ static void tell(JuiEngine *engine, JuiNotice *notice) {
 }
 
 static JuiBytes words_of(const JuiEngine *engine) {
-    bool unsent = engine->notices[engine->surface].unsent;
-    return unsent ? (JuiBytes){unsent_words, sizeof unsent_words - 1} : (JuiBytes){missing_words, sizeof missing_words - 1};
+    const uint8_t *said = words[engine->notices[engine->surface].said];
+    uint32_t length = 0;
+    while (said[length] != 0) {
+        length++;
+    }
+    return (JuiBytes){said, length};
 }
 
 static SdkSize words_size(const JuiEngine *engine) {
@@ -88,14 +90,14 @@ void notice_open(JuiEngine *engine) {
     if (engine->notice_height == 0) {
         return;
     }
-    JuiBytes words = words_of(engine);
-    memcpy(frame->text + jui_text_unread, words.bytes, words.length);
+    JuiBytes said = words_of(engine);
+    memcpy(frame->text + jui_text_unread, said.bytes, said.length);
     frame->a11y_rows.count = 1;
     frame->a11y_rows.rows[0] = (JuiA11yRow){.row = notice_row,
                                             .role = sdk_role_status,
                                             .flags = sdk_a11y_live_polite,
                                             .text_offset = jui_text_unread,
-                                            .text_length = words.length,
+                                            .text_length = said.length,
                                             .point = sdk_point(0, sdk_height(engine->viewport)),
                                             .size = sdk_size(sdk_width(engine->viewport), engine->notice_height)};
 }
@@ -162,17 +164,26 @@ static bool fits(JuiEngine *engine, JuiNotice *notice) {
     return again;
 }
 
+static void say_waiting(JuiEngine *engine) {
+    if (engine->say_next != jui_said_nothing) {
+        jui_frame_say(engine, jui_row_none, engine->say_next);
+        engine->say_next = jui_said_nothing;
+    }
+    bool too_long = engine->notices[engine->surface].said == jui_said_too_long;
+    engine->frame.losses |= too_long ? 1u << jui_limit_action : 0;
+}
+
 bool notice_turns(JuiEngine *engine) {
     if (engine->surface >= jui_surface_cap) {
         return false;
     }
     JuiNotice *notice = &engine->notices[engine->surface];
-    engine->frame.losses |= notice->unsent ? 1u << jui_limit_action : 0;
+    say_waiting(engine);
     tell(engine, notice);
     if (engine->drag.held) {
         return false;
     }
-    bool missing = notice->incomplete || (engine->frame.losses & shown_limits) != 0;
+    bool missing = notice->incomplete || notice->said != jui_said_nothing || (engine->frame.losses & shown_limits) != 0;
     bool turns = missing ? lost(engine, notice) : fits(engine, notice);
     if (turns) {
         place(engine, !notice->trying);

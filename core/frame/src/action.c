@@ -59,11 +59,10 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
     return true;
 }
 
-void jui_frame_sent(JuiEngine *engine, uint32_t row, bool sent) {
-    engine->lost_acts += sent ? 0 : 1;
+void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
     JuiNotice *notice = &engine->notices[engine->surface];
-    if (notice->unsent == sent) {
-        notice->unsent = !sent;
+    if (notice->said != kind) {
+        notice->said = kind & UINT8_MAX;
         notice->times = 0;
         notice->revision = 0;
         engine->frame.loss[jui_limit_action] = (JuiLoss){row, jui_outbox_bytes};
@@ -85,7 +84,8 @@ void sdk_action(SdkNode node, uint32_t slot) {
     bool sent = jui_frame_send(engine, row, length);
     engine->frame.refused += sent ? 0 : 1;
     if (dispatched) {
-        jui_frame_sent(engine, row, sent);
+        engine->lost_acts += sent ? 0 : 1;
+        jui_frame_say(engine, row, sent ? jui_said_nothing : jui_said_too_long);
     }
 }
 

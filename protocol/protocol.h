@@ -369,6 +369,7 @@ void protocol_finish(Protocol *protocol);
 bool protocol_idle(const Protocol *protocol);
 void protocol_discard(Protocol *protocol);
 bool protocol_close_surfaces(Protocol *protocol);
+bool protocol_act_lost(Protocol *protocol);
 const uint8_t *protocol_records(const Protocol *protocol, uint32_t *length);
 void protocol_records_drained(Protocol *protocol, uint32_t length);
 uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length);

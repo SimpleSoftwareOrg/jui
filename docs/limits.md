@@ -100,6 +100,10 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
 
+The same line says "The last step may be lost" when the connection was cut between the act and the agent's answer
+([transport.md](transport.md)); if the cut took the page away, it says so on the first page of the new session. The agent gets no error for it.
+A component of the core that has something to say there calls `jui_frame_say` with one of `JuiSaid` (`core/frame/loss.h`).
+
 The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
 second time it stays until the surface is created anew or the window changes its size, so a stream does not make a page at the edge blink. The
 height does not change while a pointer is down; it waits for the lift, unless the page itself goes. A record that the core refuses for want of room (`jui_apply_full`) also
