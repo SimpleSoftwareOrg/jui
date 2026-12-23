@@ -37,14 +37,12 @@ SdkSize basic_image_measure(SdkNode node, SdkSize max) {
     return sdk_size(square(node) ? height : width, height);
 }
 
+_Static_assert((int)jui_basic_image_contain == sdk_fit_contain && (int)jui_basic_image_cover == sdk_fit_cover, "a fit goes to the host as its number");
+_Static_assert((int)jui_basic_image_none == sdk_fit_none && (int)jui_basic_image_scale_down == sdk_fit_scale_down, "a fit goes to the host as its number");
+
 static uint32_t image_fit(SdkNode node) {
-    switch (sdk_number(node, jui_basic_image_fit)) {
-    case jui_basic_image_contain: return sdk_fit_contain;
-    case jui_basic_image_cover: return sdk_fit_cover;
-    case jui_basic_image_none: return sdk_fit_none;
-    case jui_basic_image_scale_down: return sdk_fit_scale_down;
-    default: return sdk_fit_fill;
-    }
+    uint32_t fit = (uint32_t)sdk_number(node, jui_basic_image_fit);
+    return fit <= sdk_fit_scale_down && fit != jui_basic_image_fill ? fit : sdk_fit_fill;
 }
 
 void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size) {

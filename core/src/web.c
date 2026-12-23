@@ -30,6 +30,7 @@ enum {
     wake_ms_cap = 0x7fffffff
 };
 
+_Static_assert(jui_frame_text_bytes < 1u << image_fit_shift, "an address a frame holds packs beside its fit");
 _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << place_shift, "a draw part's place packs into one word");
 
 typedef struct {

@@ -26,7 +26,8 @@ library never grows. The component and its cache keys belong to the core lane; t
    - `images_fit(source, room)` gives the decode target: the size the image is drawn at, times the scale. It keeps the aspect
      ratio, never enlarges, and stays within the band.
    - Every platform decoder below can decode straight to a target size, so a 12-megapixel photo never exists in memory at full
-     size.
+     size. One exception: on the web a fit other than `fill` (below) decodes the source at its full size for a moment, about 48 MB
+     for a 12-megapixel photo, to learn that size.
    - One image may take at most the whole band. A larger image is decoded smaller and drawn scaled up by the sampler.
 4. **Pixels are premultiplied RGBA8.** That is what linear filtering needs and what every decoder below can produce.
    - The shader's `image_colour` and the CPU rasteriser's `shade` path read the texel as premultiplied colour.

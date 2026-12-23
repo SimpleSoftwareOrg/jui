@@ -96,6 +96,7 @@ enum {
     jui_basic_text_caption = 2,
     jui_basic_image_contain = 1,
     jui_basic_image_cover = 2,
+    jui_basic_image_fill = 3,
     jui_basic_image_none = 4,
     jui_basic_image_scale_down = 5,
     jui_basic_image_icon = 1,
