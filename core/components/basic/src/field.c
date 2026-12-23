@@ -22,13 +22,34 @@ static uint32_t checks_slot(SdkNode node) {
     return is_date(node) ? jui_basic_date_checks : jui_basic_field_checks;
 }
 
+static uint32_t field_loss(SdkNode node) {
+    return sdk_text_edit(node, jui_basic_field_value, sdk_edit_loss, 0);
+}
+
 static uint32_t message_height(SdkNode node) {
-    bool wrong = sdk_check_failed(node, checks_slot(node)) != 0 || (is_date(node) && basic_date_fault(node) != basic_date_fine);
+    uint32_t fault = is_date(node) ? basic_date_fault(node) : field_loss(node);
+    bool wrong = sdk_check_failed(node, checks_slot(node)) != 0 || fault != basic_date_fine;
     return wrong ? sdk_token(sdk_token_line_height_caption) : 0;
 }
 
 static uint32_t shown_fault(SdkNode node) {
-    return is_date(node) && basic_date_judged(node) ? basic_date_fault(node) : basic_date_fine;
+    if (!is_date(node)) {
+        return field_loss(node);
+    }
+    return basic_date_judged(node) ? basic_date_fault(node) : basic_date_fine;
+}
+
+static bool note(SdkNode node, uint32_t fault) {
+    if (is_date(node)) {
+        return basic_date_note(node, fault);
+    }
+    sdk_scratch_clear();
+    basic_put_text(fault == sdk_loss_cut ? "Too long: the rest was left out" : "Too long to edit here");
+    return true;
+}
+
+static uint32_t shown_check(SdkNode node, uint32_t fault) {
+    return is_date(node) || fault == sdk_loss_none ? sdk_check_failed(node, checks_slot(node)) : 0;
 }
 
 static uint32_t field_error(SdkNode node, uint32_t fault) {
@@ -39,6 +60,10 @@ static bool obscured(SdkNode node) {
     return !is_date(node) && sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
 }
 
+static bool locked_text(SdkNode node) {
+    return !is_date(node) && (sdk_number(node, jui_basic_field_read_only) != 0 || field_loss(node) == sdk_loss_closed);
+}
+
 static uint32_t editor_flags(SdkNode node) {
     uint32_t off = sdk_disabled(node) != 0 ? sdk_editor_disabled : 0;
     if (is_date(node)) {
@@ -46,7 +71,7 @@ static uint32_t editor_flags(SdkNode node) {
     }
     uint32_t masked = obscured(node) ? sdk_editor_masked : 0;
     uint32_t number = sdk_number(node, jui_basic_field_variant) == jui_basic_field_number ? sdk_editor_number : 0;
-    uint32_t locked = sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_editor_read_only : 0;
+    uint32_t locked = locked_text(node) ? sdk_editor_read_only : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
     uint32_t most = limit > 0 && limit < basic_field_limit_cap ? (uint32_t)limit : 0;
     return off | masked | number | locked | most << sdk_editor_limit_shift;
@@ -133,12 +158,9 @@ static void paint_caret(SdkNode node, SdkPoint origin, uint32_t right) {
     }
 }
 
-static void describe_date(SdkNode node, uint32_t shown) {
-    if (!is_date(node)) {
-        return;
-    }
-    uint32_t fault = sdk_check_failed(node, checks_slot(node)) == 0 ? shown : basic_date_fine;
-    if (basic_date_note(node, fault)) {
+static void describe(SdkNode node, uint32_t shown) {
+    uint32_t fault = shown_check(node, shown) == 0 ? shown : basic_date_fine;
+    if ((is_date(node) || fault != basic_date_fine) && note(node, fault)) {
         sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }
@@ -147,10 +169,10 @@ static void field_semantics(SdkNode node, uint32_t fault) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     uint32_t lines = long_text(node) ? sdk_a11y_multiline : 0;
     lines |= field_error(node, fault) != 0 ? sdk_a11y_invalid : 0;
-    lines |= !is_date(node) && sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_a11y_read_only : 0;
+    lines |= locked_text(node) ? sdk_a11y_read_only : 0;
     lines |= obscured(node) ? sdk_a11y_protected : 0;
     sdk_a11y_state(node, lines, obscured(node) ? sdk_slot_count : value_slot(node));
-    describe_date(node, fault);
+    describe(node, fault);
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
@@ -169,13 +191,13 @@ static uint32_t box_variant(SdkNode node, bool focused, uint32_t fault) {
 }
 
 static void paint_message(SdkNode node, SdkPoint field, SdkSize box, uint32_t fault) {
-    uint32_t failed = sdk_check_failed(node, checks_slot(node));
+    uint32_t failed = shown_check(node, fault);
     SdkPoint below = sdk_point(sdk_left(field), sdk_top(field) + sdk_height(box));
     if (failed != 0) {
         sdk_text_draw(node, sdk_option(checks_slot(node), failed - 1, sdk_option_message), below, sdk_style_caption | sdk_text_one_line);
         return;
     }
-    if (fault != basic_date_fine && basic_date_note(node, fault)) {
+    if (fault != basic_date_fine && note(node, fault)) {
         sdk_text_draw(node, sdk_ref_scratch, below, sdk_style_caption | sdk_text_one_line);
     }
 }

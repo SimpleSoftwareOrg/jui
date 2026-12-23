@@ -319,7 +319,7 @@ static uint32_t check_fields(ctest_t *test) {
         told_of++;
         CHECK_EQ_U64(test, field->role, sdk_role_textbox);
         CHECK_EQ_U64(test, field->flags & sdk_a11y_shortened, 0);
-        CHECK(test, kit_text_is((JuiBytes){engine.frame.text + field->value_offset, field->value_length}, "Window seat"));
+        CHECK(test, kit_text_is(jui_frame_text(&engine.frame, field->value_offset, field->value_length), "Window seat"));
     }
     return told_of;
 }

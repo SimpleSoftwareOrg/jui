@@ -298,7 +298,7 @@ static void a_name_over_one_update_is_cut_and_marked(ctest_t *test) {
     jui_a11y_reset(&mirror);
     screen("Pay");
     engine.frame.a11y_count = 1;
-    add_entry(1, sdk_role_button, repeated("no\xe2\x82\xac", long_bytes));
+    add_entry(1, sdk_role_button, repeated("noon\xe2\x82\xac", long_bytes));
     add_entry(2, sdk_role_checkbox, "Agree");
     CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
     CHECK(test, mirror.pending);
@@ -316,7 +316,7 @@ static void a_name_over_one_update_is_cut_and_marked(ctest_t *test) {
     CHECK(test, !mirror.pending);
 }
 
-static void the_description_gives_way_before_the_value(ctest_t *test) {
+static void the_value_gives_way_before_the_description(ctest_t *test) {
     jui_a11y_reset(&mirror);
     screen(repeated("n", part_bytes));
     JuiA11y *entry = &engine.frame.a11y[1];
@@ -331,15 +331,15 @@ static void the_description_gives_way_before_the_value(ctest_t *test) {
     engine.frame.a11y_count = 1;
     CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
     CHECK_EQ_U64(test, word_at(1 + 9), part_bytes);
-    CHECK_EQ_U64(test, word_at(1 + 10), part_bytes);
-    CHECK_EQ_U64(test, word_at(1 + 11), node_room - 2 * part_bytes);
+    CHECK_EQ_U64(test, word_at(1 + 10), node_room - 2 * part_bytes);
+    CHECK_EQ_U64(test, word_at(1 + 11), part_bytes);
     CHECK(test, (word_at(1 + 4) & sdk_a11y_shortened) != 0);
     engine.frame.a11y[0].text_length = part_bytes + part_bytes / 2;
     engine.frame.a11y[0].value_length = part_bytes;
     CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
     CHECK_EQ_U64(test, word_at(1 + 9), part_bytes + part_bytes / 2);
-    CHECK_EQ_U64(test, word_at(1 + 10), node_room - part_bytes - part_bytes / 2);
-    CHECK_EQ_U64(test, word_at(1 + 11), 0);
+    CHECK_EQ_U64(test, word_at(1 + 10), 0);
+    CHECK_EQ_U64(test, word_at(1 + 11), node_room - part_bytes - part_bytes / 2);
 }
 
 static void a_row_over_one_update_is_cut_and_marked(ctest_t *test) {
@@ -369,7 +369,7 @@ static void a_text_that_just_fits_is_whole(ctest_t *test) {
 
 CTEST_SUITE("a11y",
             { "a_name_over_one_update_is_cut_and_marked", a_name_over_one_update_is_cut_and_marked },
-            { "the_description_gives_way_before_the_value", the_description_gives_way_before_the_value },
+            { "the_value_gives_way_before_the_description", the_value_gives_way_before_the_description },
             { "a_row_over_one_update_is_cut_and_marked", a_row_over_one_update_is_cut_and_marked },
             { "a_text_that_just_fits_is_whole", a_text_that_just_fits_is_whole },
             { "children_read_in_drawn_order_when_asked", children_read_in_drawn_order_when_asked },

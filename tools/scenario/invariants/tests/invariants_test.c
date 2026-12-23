@@ -469,6 +469,9 @@ static void a_full_frame_is_reported(ctest_t *test) {
     engine.frame.refused = 3;
     CHECK(test, broke("nothing_refused"));
     CHECK_EQ_U64(test, checks.found[0].detail, 3);
+    fresh(0);
+    engine.lost_acts = 1;
+    CHECK(test, broke("nothing_lost"));
 }
 
 CTEST_SUITE("invariants",

@@ -193,10 +193,8 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     }
     entry->flags |= flags;
     if (value_slot != sdk_slot_count) {
-        JuiFrame *frame = &context_engine()->frame;
         JuiBytes value = context_text(node, value_slot);
-        entry->value_offset = context_keep_text(value);
-        entry->value_length = frame->text_used - entry->value_offset;
+        context_place_text(value, &entry->value_offset, &entry->value_length);
         entry->flags |= entry->value_length < value.length ? sdk_a11y_shortened : 0;
     }
 }

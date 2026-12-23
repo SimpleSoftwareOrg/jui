@@ -238,6 +238,10 @@ enum	sdk_edit	caret_to	3
 enum	sdk_edit	select_to	4
 enum	sdk_edit	caret	5
 enum	sdk_edit	anchor	6
+enum	sdk_edit	loss	7
+enum	sdk_loss	none	0
+enum	sdk_loss	cut	1
+enum	sdk_loss	closed	2
 enum	sdk_axis	horizontal	0
 enum	sdk_axis	vertical	1
 enum	sdk_stack	axis_shift	0

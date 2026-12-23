@@ -11,7 +11,7 @@
 enum {
     protocol_record_outbox_bytes = 131072,
     protocol_record_reserve_bytes = 16384,
-    protocol_json_outbox_bytes = 16384,
+    protocol_json_outbox_bytes = 49152,
     protocol_error_line_bytes = 4096,
     protocol_id_cap = 255,
     protocol_id_room = 256,

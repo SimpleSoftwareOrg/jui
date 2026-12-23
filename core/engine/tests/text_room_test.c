@@ -128,7 +128,7 @@ static void made_line(uint32_t slot, uint32_t kind, const char *path) {
 static void field(uint32_t slot, const char *path) {
     kit_typed(&engine, slot, room_catalog, field_kind);
     kit_slot_bound(&engine, slot, label, "/label");
-    kit_slot_bound(&engine, slot, value_slot, path);
+    kit_slot_program(&engine, slot, value_slot, made(path));
 }
 
 static void described_field(uint32_t slot, uint32_t kind, const char *path) {
@@ -244,6 +244,25 @@ static void a_dropped_value_is_shortened(ctest_t *test) {
     const JuiA11y *kept = entry_of(slot_first + long_rows + 1);
     CHECK(test, dropped != 0 && dropped->value_length == 0 && (dropped->flags & sdk_a11y_shortened) != 0);
     CHECK(test, kept != 0 && kept->value_length == 2 && (kept->flags & sdk_a11y_shortened) == 0);
+}
+
+static void a_value_of_the_data_takes_no_room(ctest_t *test) {
+    static const uint32_t children[] = {slot_first, slot_second, slot_third};
+    static char text[answer_bytes + 1];
+    memset(text, 'a', answer_bytes);
+    start(children, 3);
+    kit_data_text(&engine, "/long", text);
+    for (uint32_t i = 0; i < 3; i++) {
+        field(children[i], "/other");
+        kit_slot_bound(&engine, children[i], value_slot, "/long");
+    }
+    jui_engine_frame(&engine);
+    for (uint32_t i = 0; i < 3; i++) {
+        const JuiA11y *entry = entry_of(children[i]);
+        CHECK(test, entry != 0 && (entry->flags & sdk_a11y_shortened) == 0);
+        CHECK(test, entry != 0 && kit_text_is(jui_frame_text(&engine.frame, entry->value_offset, entry->value_length), text));
+    }
+    CHECK(test, engine.frame.text_used < answer_bytes);
 }
 
 static void a_value_that_fits_again_loses_the_mark(ctest_t *test) {
@@ -430,6 +449,7 @@ CTEST_SUITE("text_room",
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
             { "a_page_of_long_lines_fits", a_page_of_long_lines_fits },
             { "a_dropped_value_is_shortened", a_dropped_value_is_shortened },
+            { "a_value_of_the_data_takes_no_room", a_value_of_the_data_takes_no_room },
             { "a_value_that_fits_again_loses_the_mark", a_value_that_fits_again_loses_the_mark },
             { "descriptions_that_do_not_fit_mark_in_either_order", descriptions_that_do_not_fit_mark_in_either_order },
             { "a_text_of_the_page_is_not_copied", a_text_of_the_page_is_not_copied },

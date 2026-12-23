@@ -87,7 +87,7 @@ final class JuiConnection extends BaseInputConnection {
     @Override
     public boolean commitText(CharSequence text, int position) {
         boolean done = super.commitText(text, position);
-        JuiInput.send(JuiInput.COMMIT, utf8(text), 0, 0);
+        JuiInput.send(JuiInput.COMMIT, JuiInput.fit(text), 0, 0);
         report();
         return done;
     }

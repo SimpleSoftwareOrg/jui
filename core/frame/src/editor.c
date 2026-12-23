@@ -9,8 +9,7 @@
 
 enum {
     masked_bytes = 768,
-    limit_mask = 0xffff,
-    typed_back = 2
+    limit_mask = 0xffff
 };
 
 static uint8_t masked_text[masked_bytes];
@@ -139,60 +138,94 @@ bool edit_open(Edit *edit) {
     compose_check(&engine->focus, text);
     memcpy(engine->edit, text.bytes, text.length);
     uint32_t total = jui_bytes_points(text);
-    Edit opened = {engine->edit, text.length, context_min(engine->focus.caret, total), context_min(engine->focus.anchor, total)};
+    Edit opened = {engine->edit, text.length, context_min(engine->focus.caret, total), context_min(engine->focus.anchor, total), total, total, 0};
     *edit = opened;
     return true;
 }
 
-static bool writable(const Edit *edit, JuiBytes before) {
+static uint32_t most_points(void) {
+    return edit_flags() >> sdk_editor_limit_shift & limit_mask;
+}
+
+void edit_cut(void) {
+    JuiEngine *engine = context_engine();
+    JuiFocus *focus = &engine->focus;
+    JuiBytes text = context_text(engine->frame.editor_node, focus->slot);
+    uint32_t limit = most_points();
+    bool closed = (edit_flags() & (sdk_editor_read_only | sdk_editor_disabled)) != 0;
+    if (!closed && (limit == 0 || jui_bytes_points(text) < limit)) {
+        focus->cut_row = focus->row;
+        focus->cut_item = focus->item;
+        focus->cut_text = jui_bytes_hash(text);
+    }
+}
+
+uint32_t edit_loss(uint32_t node, uint32_t slot) {
+    const JuiEngine *engine = context_engine();
+    const JuiFocus *focus = &engine->focus;
+    JuiBytes text = context_text(node, slot);
+    if (text.length > jui_edit_bytes) {
+        return sdk_loss_closed;
+    }
+    bool here = engine->frame.row[node] == focus->cut_row && engine->frame.item[node] == focus->cut_item;
+    return here && jui_bytes_hash(text) == focus->cut_text ? sdk_loss_cut : sdk_loss_none;
+}
+
+static bool writable(const Edit *edit) {
     uint32_t flags = edit_flags();
-    uint32_t limit = flags >> sdk_editor_limit_shift & limit_mask;
-    uint32_t points = jui_bytes_points(edit_text(edit));
-    bool fits = limit == 0 || points <= limit || points <= jui_bytes_points(before);
+    uint32_t limit = most_points();
+    bool fits = limit == 0 || edit->points <= limit || edit->points <= edit->opened;
     return (flags & (sdk_editor_read_only | sdk_editor_disabled)) == 0 && fits;
 }
 
-static bool spacing(JuiBytes text, uint32_t index) {
-    uint32_t byte = jui_bytes_point_at(text, index);
-    return byte < text.length && (text.bytes[byte] == ' ' || text.bytes[byte] == '\t' || text.bytes[byte] == '\n');
+static bool spacing(uint8_t byte) {
+    return byte == ' ' || byte == '\t' || byte == '\n';
 }
 
-static uint32_t change_kind(const Edit *edit, JuiBytes before) {
+static bool begins_word(const Edit *edit) {
+    return edit->place > 0 && spacing(edit->bytes[edit->place - 1]) && !spacing(edit->bytes[edit->place]);
+}
+
+static uint32_t change_kind(const Edit *edit) {
     const JuiFocus *focus = &context_engine()->focus;
-    uint32_t was = jui_bytes_points(before);
-    uint32_t now = jui_bytes_points(edit_text(edit));
     if (focus->caret != focus->anchor) {
         return jui_change_other;
     }
-    if (now == was + 1) {
+    if (edit->points == edit->opened + 1) {
         return jui_change_typing;
     }
-    return now < was ? jui_change_erasing : jui_change_other;
+    return edit->points < edit->opened ? jui_change_erasing : jui_change_other;
 }
 
-static void hint(const Edit *edit, JuiBytes before) {
+static void hint(const Edit *edit) {
     const JuiHistory *line = &context_engine()->history;
     if (line->hint != jui_change_other) {
         return;
     }
-    uint32_t kind = change_kind(edit, before);
-    JuiBytes text = edit_text(edit);
-    bool word = kind == jui_change_typing && edit->caret >= typed_back && !spacing(text, edit->caret - 1) && spacing(text, edit->caret - typed_back);
+    uint32_t kind = change_kind(edit);
+    bool word = kind == jui_change_typing && begins_word(edit);
     history_hint(kind, word ? history_none : context_engine()->focus.caret);
 }
 
-static void write_text(const Edit *edit, JuiBytes before, JuiBytes path) {
+static bool write_text(const Edit *edit, JuiBytes path) {
     LocalValue value = {records_value_string, 0, edit_text(edit)};
-    hint(edit, before);
-    context_write(context_engine()->frame.editor_node, path, &value);
+    hint(edit);
+    uint32_t node = context_engine()->frame.editor_node;
+    context_write(node, path, &value);
+    if (context_text(node, context_engine()->focus.slot).length != edit->length) {
+        edit_cut();
+        return false;
+    }
     context_engine()->frame.editor_changed = true;
-    history_caret(edit_masked(context_engine()->frame.editor_node) ? history_none : edit->caret);
+    jui_frame_sent(context_engine(), jui_row_none, true);
+    history_caret(edit_masked(node) ? history_none : edit->caret);
+    return true;
 }
 
-static bool store_changed(const Edit *edit, JuiBytes before, uint32_t node) {
+static bool store_changed(const Edit *edit, uint32_t node) {
     JuiEngine *engine = context_engine();
     JuiBytes path = {0, 0};
-    if (!writable(edit, before)) {
+    if (!writable(edit)) {
         return false;
     }
     if (engine->focus.slot == sdk_ref_local) {
@@ -203,8 +236,7 @@ static bool store_changed(const Edit *edit, JuiBytes before, uint32_t node) {
     if (!context_slot_path(node, engine->focus.slot, &path)) {
         return false;
     }
-    write_text(edit, before, path);
-    return true;
+    return write_text(edit, path);
 }
 
 bool edit_store(const Edit *edit) {
@@ -212,7 +244,7 @@ bool edit_store(const Edit *edit) {
     uint32_t node = engine->frame.editor_node;
     JuiBytes before = context_text(node, engine->focus.slot);
     bool same = before.length == edit->length && (edit->length == 0 || memcmp(before.bytes, edit->bytes, edit->length) == 0);
-    if (!same && !store_changed(edit, before, node)) {
+    if (!same && !store_changed(edit, node)) {
         history_hint(jui_change_other, history_none);
         return false;
     }

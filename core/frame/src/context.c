@@ -225,18 +225,28 @@ static uint32_t place_of(JuiBytes text) {
     return stores + place == text.bytes ? place : in_place_limit;
 }
 
-static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
-    JuiRect rect = {draw->point, draw->size};
+void context_place_text(JuiBytes text, uint32_t *offset, uint32_t *length) {
+    JuiFrame *frame = &context_engine()->frame;
     uint32_t place = place_of(text);
-    bool unseen = draw->kind == jui_draw_text && jui_frame_unseen(frame, frame->current, rect);
-    if (text.length > 0 && (unseen || place < offsetof(JuiEngine, expr))) {
+    if (text.length > 0 && place < offsetof(JuiEngine, expr)) {
         frame->unread = jui_bytes_mix(frame->unread, text);
-        draw->text_offset = unseen ? jui_text_unread : jui_text_in_place + place;
-        draw->text_length = unseen ? 0 : text.length;
+        *offset = jui_text_in_place + place;
+        *length = text.length;
         return;
     }
-    draw->text_offset = context_keep_text(text);
-    draw->text_length = frame->text_used - draw->text_offset;
+    *offset = context_keep_text(text);
+    *length = frame->text_used - *offset;
+}
+
+static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
+    JuiRect rect = {draw->point, draw->size};
+    if (text.length > 0 && draw->kind == jui_draw_text && jui_frame_unseen(frame, frame->current, rect)) {
+        frame->unread = jui_bytes_mix(frame->unread, text);
+        draw->text_offset = jui_text_unread;
+        draw->text_length = 0;
+        return;
+    }
+    context_place_text(text, &draw->text_offset, &draw->text_length);
     if (text.length > 0 && draw->text_length == 0) {
         draw->text_length = context_cut_text(text).length;
         frame->text_used = jui_frame_text_bytes;

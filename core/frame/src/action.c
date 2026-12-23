@@ -8,17 +8,21 @@ static bool named_action(JuiEngine *engine, JuiValue value) {
     return named.type == jui_type_string;
 }
 
+JuiSpace jui_frame_payload(const JuiEngine *engine) {
+    uint32_t start = engine->writer.used + sizeof(RecordsAction);
+    return start < jui_outbox_bytes ? (JuiSpace){engine->writer.buffer + start, jui_outbox_bytes - start} : (JuiSpace){0, 0};
+}
+
 static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool *dispatched) {
     engine->routing.collect_open = true;
     engine->routing.mute_refusal = engine->key_repeated;
     JuiValue value = context_action_value(node, slot);
     engine->routing.collect_open = false;
     *dispatched = value.type == jui_type_object && named_action(engine, value);
-    JuiSpace space = {engine->payload, jui_payload_bytes};
     if (value.type != jui_type_object) {
         return 0;
     }
-    return jui_expr_constant(&engine->expr, &engine->data, value, space);
+    return jui_expr_constant(&engine->expr, &engine->data, value, jui_frame_payload(engine));
 }
 
 static uint64_t time_of(const JuiEngine *engine) {
@@ -31,7 +35,7 @@ static void fill(JuiEngine *engine, RecordsAction *record, uint32_t row, uint32_
     record->input = engine->input_cause;
     record->flags = 0;
     record->time = time_of(engine);
-    record->payload = records_writer_tail(&engine->writer, engine->payload, length);
+    record->payload = records_writer_tail(&engine->writer, engine->writer.buffer + engine->writer.used, length);
     record->digest = engine->frame.digest;
 }
 
@@ -55,6 +59,17 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
     return true;
 }
 
+void jui_frame_sent(JuiEngine *engine, uint32_t row, bool sent) {
+    engine->lost_acts += sent ? 0 : 1;
+    JuiNotice *notice = &engine->notices[engine->surface];
+    if (notice->unsent == sent) {
+        notice->unsent = !sent;
+        notice->times = 0;
+        notice->revision = 0;
+        engine->frame.loss[jui_limit_action] = (JuiLoss){row, jui_outbox_bytes};
+    }
+}
+
 void sdk_action(SdkNode node, uint32_t slot) {
     if (!context_node(node) || context_call(node, slot)) {
         return;
@@ -66,8 +81,11 @@ void sdk_action(SdkNode node, uint32_t slot) {
     if (opened != jui_open_none && !dispatched) {
         return;
     }
-    if (!jui_frame_send(engine, engine->frame.row[node], length)) {
-        engine->frame.refused++;
+    uint32_t row = engine->frame.row[node];
+    bool sent = jui_frame_send(engine, row, length);
+    engine->frame.refused += sent ? 0 : 1;
+    if (dispatched) {
+        jui_frame_sent(engine, row, sent);
     }
 }
 
@@ -85,11 +103,15 @@ JuiBytes jui_engine_outbox(const JuiEngine *engine) {
     return bytes;
 }
 
-JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw) {
-    uint32_t place = draw->text_offset - jui_text_in_place;
+JuiBytes jui_frame_text(const JuiFrame *frame, uint32_t offset, uint32_t length) {
+    uint32_t place = offset - jui_text_in_place;
     if (place < offsetof(JuiEngine, expr)) {
-        return (JuiBytes){(const uint8_t *)frame - offsetof(JuiEngine, frame) + place, draw->text_length};
+        return (JuiBytes){(const uint8_t *)frame - offsetof(JuiEngine, frame) + place, length};
     }
-    bool kept = draw->text_offset == jui_text_unread || draw->text_offset + draw->text_length <= frame->text_used;
-    return (JuiBytes){frame->text + draw->text_offset, kept ? draw->text_length : 0};
+    bool kept = offset == jui_text_unread || offset + length <= frame->text_used;
+    return (JuiBytes){frame->text + offset, kept ? length : 0};
+}
+
+JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw) {
+    return jui_frame_text(frame, draw->text_offset, draw->text_length);
 }

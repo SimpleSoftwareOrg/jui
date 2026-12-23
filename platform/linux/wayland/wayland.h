@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum wayland_limits { wayland_text_bytes = 128, wayland_input_capacity = 128, wayland_clip_bytes = 1024 };
+enum wayland_limits { wayland_text_bytes = 128, wayland_input_capacity = 128, wayland_clip_bytes = 4352 };
 
 enum wayland_input_kind {
     wayland_input_none = 0,

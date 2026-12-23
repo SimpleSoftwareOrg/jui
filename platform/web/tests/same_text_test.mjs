@@ -43,13 +43,13 @@ const player = `(() => {
     select: (textarea, [start, end]) => textarea.setSelectionRange(start, end),
     type: (textarea, text) => document.execCommand('insertText', false, text),
     back: () => document.execCommand('delete'),
-    paste: (textarea, text) => clip('paste', textarea, 'insertText', text),
+    paste: (textarea, text, times = 1) => clip('paste', textarea, 'insertText', text.repeat(times)),
     cut: (textarea) => clip('cut', textarea, 'delete'),
   };
   window.playGroup = (events) => {
     for (const [type, data, text, start, end, more] of events) {
       const textarea = area();
-      if (type === 'person') { person[data](textarea, text); continue; }
+      if (type === 'person') { person[data](textarea, text, start); continue; }
       if (type === 'key') { for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key: data, bubbles: true, cancelable: true })); continue; }
       if (type === 'blur' || type === 'focus') { textarea[type](); continue; }
       const typed = { data, inputType: more, isComposing: composing, bubbles: true };
@@ -139,7 +139,8 @@ async function undo(session, wanted) {
 
 // Both hold what the keyboard left, unless the list says what else must come out (`end`). With a second field, that one is edited at the end.
 function wrong(list, held) {
-  const { end = list.groups.filter(Array.isArray).at(-1).at(-1)[2], secondEnd } = list;
+  const { end: last = list.groups.filter(Array.isArray).at(-1).at(-1)[2], secondEnd } = list;
+  const end = Array.isArray(last) ? last.map(([text, times]) => text.repeat(times)).join('') : last;
   const obscured = list.field?.variant === 'obscured';
   const same = held.textarea === (obscured ? '' : secondEnd ?? end) && held.second === secondEnd;
   if (held.shown === end && same && (obscured || held.field === end)) return '';

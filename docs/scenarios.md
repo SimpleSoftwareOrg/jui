@@ -91,8 +91,10 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
+| `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
 A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
+An action or a link that found no room in the outbox counts in `lost_acts`, which no frame clears: the rule `nothing_lost` finds it at every later frame (#1319).
 A frame that is laid out more than twice breaks the rule `layouts_per_frame`; a jump to items nobody has seen may take four, in one frame only. A key that moves the focus, such as Tab to a row that is not built, may add a second such frame, not a third. When the last frame of
 a scenario took more than two, the runner draws one more to see whether the page settles.
 

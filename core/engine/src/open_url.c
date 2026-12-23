@@ -8,11 +8,10 @@ static void open_flush(JuiEngine *engine) {
         return;
     }
     RecordsOpenUrl *record = records_writer_start(&engine->writer, records_kind_open_url, engine->input_cause);
-    if (record == NULL) {
-        return;
+    if (record != NULL) {
+        record->url = records_writer_tail(&engine->writer, url.bytes, url.length);
     }
-    record->url = records_writer_tail(&engine->writer, url.bytes, url.length);
-    (void)records_writer_finish(&engine->writer);
+    engine->lost_acts += record != NULL && records_writer_finish(&engine->writer) > 0 ? 0 : 1;
 }
 
 void route_flush(JuiEngine *engine) {

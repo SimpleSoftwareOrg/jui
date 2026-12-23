@@ -75,6 +75,9 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 - TextField itself keeps only two jobs:
   - placing the caret on a single press;
   - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes anything, and shows what is wrong (below).
+- A TextField edits up to 4,096 bytes. A paste that is longer keeps what fits, cut between whole letters, and the field says "Too long: the rest
+  was left out" where a failed check stands, until its text changes. A longer value of the agent is shown, read-only, with "Too long to edit
+  here" (#611). `maxLength` is the page's own limit and stays silent, as in a browser. A line break never gets into a one-line field (#1300).
 - `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied. Its edits are not in the undo history (#909): undo and
   redo do nothing while it has the focus, and undo in another field takes back that field's edits only. If the same data path has edits in
   the history, because the field was shown before or another field is bound to it, the next obscured edit forgets the whole history.

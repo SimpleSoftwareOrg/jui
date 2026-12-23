@@ -126,8 +126,8 @@ static bool a11y_match(const JuiFrame *before, const JuiFrame *after, const Draw
         const JuiA11y *right = &after->a11y[index];
         bool same_shape = left->node == right->node && left->role == right->role && left->flags == right->flags;
         bool same_text = name_hashes[index] == shadow_name_hash(right);
-        bool same_value = bytes_equal(slice_of(before, left->value_offset, left->value_length),
-                                      slice_of(after, right->value_offset, right->value_length));
+        bool same_value = bytes_equal(jui_frame_text(before, left->value_offset, left->value_length),
+                                      jui_frame_text(after, right->value_offset, right->value_length));
         if (!same_shape || !same_text || !a11y_value_ok(left, change, same_value)) {
             return false;
         }

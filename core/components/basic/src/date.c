@@ -158,7 +158,7 @@ bool basic_date_judged(SdkNode node) {
     return format != 0 && (sdk_focused(node) == 0 || sdk_text_length(node, jui_basic_date_value) >= length_of(format));
 }
 
-static void put_text(const char *text) {
+void basic_put_text(const char *text) {
     for (uint32_t i = 0; text[i] != '\0'; i++) {
         sdk_scratch_put((uint8_t)text[i]);
     }
@@ -168,7 +168,7 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
     DateText bound;
     uint32_t length = bound_length(node, slot, format, &bound);
     if (length > 0) {
-        put_text(before);
+        basic_put_text(before);
     }
     for (uint32_t i = 0; i < length; i++) {
         sdk_scratch_put(bound.bytes[i]);
@@ -178,7 +178,7 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
 
 static void put_range(SdkNode node, const char *format) {
     bool low = put_bound(node, jui_basic_date_min, format, "");
-    put_text(low ? " \xe2\x80\x93" : "\xe2\x80\x93");
+    basic_put_text(low ? " \xe2\x80\x93" : "\xe2\x80\x93");
     put_bound(node, jui_basic_date_max, format, " ");
 }
 
@@ -196,11 +196,11 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         return false;
     }
     if (fault == basic_date_fine) {
-        put_text(format);
+        basic_put_text(format);
     } else if (fault == basic_date_outside) {
         put_range(node, format);
     } else {
-        put_text(example_of(format));
+        basic_put_text(example_of(format));
     }
     return true;
 }
