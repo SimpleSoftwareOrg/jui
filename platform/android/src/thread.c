@@ -1,9 +1,15 @@
+#include <errno.h>
 #include <pthread.h>
 #include <stddef.h>
 #include <string.h>
+#include <time.h>
 
 #include "internal.h"
 #include "platform/native/driver/driver.h"
+
+enum thread_constants { micros_per_second = 1000000, nanos_per_micro = 1000, nap_micros = 50000 };
+
+static const char *const count_property = "debug.jui.count";
 
 struct shared_state {
     pthread_mutex_t lock;
@@ -29,16 +35,18 @@ struct shared_state {
 struct worker_state {
     struct lifecycle_state state;
     ANativeWindow *held;
-    const struct render_list *drawn;
     struct android_origin origin;
     uint32_t epoch;
     uint32_t frames;
+    uint32_t turns;
     uint32_t edits;
     uint32_t typed;
-    bool again;
+    uint64_t next;
+    bool fresh;
+    bool counted;
 };
 
-static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .wake = PTHREAD_COND_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
+static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
 static struct worker_state worker;
 
 static void lock(void) {
@@ -153,10 +161,22 @@ void android_thread_wake(void) {
     unlock();
 }
 
-static bool take(struct lifecycle_event *event, bool block) {
-    lock();
-    while (block && shared.mailbox.count == 0) {
+static void wait_for_wake(uint64_t until) {
+    if (until == UINT64_MAX) {
         wait_on(&shared.wake);
+        return;
+    }
+    struct timespec limit = {(time_t)(until / micros_per_second), (long)(until % micros_per_second) * nanos_per_micro};
+    int waited = pthread_cond_timedwait(&shared.wake, &shared.lock, &limit);
+    if (waited != 0 && waited != ETIMEDOUT) {
+        android_note("condition wait failed", waited, 0);
+    }
+}
+
+static bool take(struct lifecycle_event *event, uint64_t until) {
+    lock();
+    while (shared.mailbox.count == 0 && android_now_micros() < until) {
+        wait_for_wake(until);
     }
     bool got = lifecycle_take(&shared.mailbox, event);
     shared.taken += got ? 1u : 0u;
@@ -244,6 +264,7 @@ static void attach(void) {
 
 static uint32_t perform(const struct lifecycle_event *event) {
     uint32_t orders = lifecycle_apply(&worker.state, event);
+    worker.fresh = worker.fresh || event->kind != lifecycle_redraw;
     if ((orders & lifecycle_order_release) != 0) {
         present_release();
         android_note("surface released", worker.state.attaches, worker.state.releases);
@@ -318,25 +339,31 @@ static void draw(void) {
     frame_begin();
     if (viewport_due()) {
         write_viewport();
+        worker.fresh = true;
     }
     consume_inbox();
-    worker.drawn = frame_build(&worker.again);
-    if (!present_frame(worker.drawn, &atlas, &worker.origin)) {
-        android_note("frame failed", worker.frames, worker.drawn->count);
+    const struct render_list *list = frame_build(&worker.fresh);
+    bool shown = list == NULL || present_frame(list, &atlas, &worker.origin);
+    worker.next = worker.fresh ? 0 : driver_next_at(shown);
+    if (!shown) {
+        android_note("frame failed", worker.frames, list->count);
+        worker.fresh = true;
         return;
     }
-    worker.frames++;
-    if ((worker.frames & (worker.frames - 1u)) == 0) {
-        android_note("frames drawn", worker.frames, worker.drawn->count);
+    worker.frames += list != NULL ? 1u : 0u;
+    if (list != NULL && (worker.frames & (worker.frames - 1u)) == 0) {
+        android_note("frames drawn", worker.frames, list->count);
     }
 }
 
-static uint32_t drain(bool block) {
+static uint32_t drain(void) {
     uint32_t orders = 0;
     struct lifecycle_event event;
-    while (take(&event, block)) {
+    if (worker.counted && worker.next > android_now_micros() + nap_micros) {
+        android_note("asleep after turns and frames", worker.turns, worker.frames);
+    }
+    for (uint64_t until = worker.next; take(&event, until); until = 0) {
         orders |= perform(&event);
-        block = false;
     }
     return orders;
 }
@@ -345,10 +372,10 @@ static void *render_main(void *unused) {
     (void)unused;
     bool running = true;
     while (running) {
-        uint32_t orders = drain(!worker.again);
-        bool wanted = (orders & lifecycle_order_draw) != 0 || worker.again;
-        worker.again = false;
-        if (wanted && worker.state.attached && worker.state.started) {
+        uint32_t orders = drain();
+        worker.next = UINT64_MAX;
+        worker.turns++;
+        if (worker.state.attached && worker.state.started) {
             draw();
         }
         running = (orders & lifecycle_order_quit) == 0;
@@ -367,7 +394,23 @@ static void start_content(void) {
     frame_atlas(false);
 }
 
+static bool wake_open;
+
+static bool open_wake(void) {
+    pthread_condattr_t clock;
+    if (wake_open) {
+        return true;
+    }
+    wake_open = pthread_condattr_init(&clock) == 0 && pthread_condattr_setclock(&clock, CLOCK_MONOTONIC) == 0;
+    wake_open = wake_open && pthread_cond_init(&shared.wake, &clock) == 0;
+    (void)pthread_condattr_destroy(&clock);
+    return wake_open;
+}
+
 bool android_thread_start(void) {
+    if (!open_wake()) {
+        return false;
+    }
     lock();
     lifecycle_mailbox_reset(&shared.mailbox);
     input_inbox_reset(&shared.inbox, 0);
@@ -383,7 +426,10 @@ bool android_thread_start(void) {
     lifecycle_reset(&worker.state);
     worker.held = NULL;
     worker.frames = 0;
-    worker.again = false;
+    worker.turns = 0;
+    worker.next = UINT64_MAX;
+    worker.fresh = true;
+    worker.counted = android_property_on(count_property);
     start_content();
     return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
 }

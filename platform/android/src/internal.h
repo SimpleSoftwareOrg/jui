@@ -125,7 +125,7 @@ void android_agent_stop(void);
 void frame_start(void);
 void frame_atlas(bool gpu);
 void frame_begin(void);
-const struct render_list *frame_build(bool *again);
+const struct render_list *frame_build(bool *fresh);
 bool android_match(uint32_t codepoint, char *path, uint32_t size);
 
 void android_fonts_start(ANativeActivity *activity);
