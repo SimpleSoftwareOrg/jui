@@ -10,6 +10,7 @@ const later = self.setTimeout.bind(self);
 const now = () => performance.now();
 let mark = 0;
 let shown = 0;
+let texels = false;
 let own = 0;
 
 function before(prototype, name, call) {
@@ -31,14 +32,15 @@ const mixColour = (...parts) => parts.forEach((part) => mix(Math.round(part * 25
 function drew(renderer) {
   seen.renderer = renderer;
   seen.drawn++;
-  if (mark === shown) seen.equal++;
+  if (mark === shown && !texels) seen.equal++;
   seen.last = performance.timeOrigin + now();
   shown = mark;
   mark = 0;
+  texels = false;
 }
 
-// New texels under equal instances are another picture.
-const touched = () => mix(seen.drawn + 1);
+// New texels under equal instances are another picture. The frame after them is compared with their frame as any other.
+const touched = () => { texels = true; };
 
 function watchFrames() {
   const gl = self.WebGL2RenderingContext?.prototype;
@@ -84,9 +86,10 @@ function watchWorkers(channel) {
 
 const sum = (threads, key) => threads.reduce((total, thread) => total + thread[key], 0);
 const row = (name, last, all) => `${name.padEnd(18)}${String(last).padStart(8)}${String(all).padStart(10)}`;
-const rounded = (value) => (Number.isFinite(value) ? String(Math.round(value * 10) / 10) : '-');
+// From 100 ms on without a decimal: the line must fit a phone's width.
+const rounded = (value) => (Number.isFinite(value) ? String(value < 100 ? Math.round(value * 10) / 10 : Math.round(value)) : '-');
 
-function timesLine(times) {
+export function timesLine(times) {
   const sorted = [...times].sort((one, other) => one - other);
   const mean = times.reduce((total, time) => total + time, 0) / times.length;
   return `ms a frame: median ${rounded(sorted[(sorted.length - 1) >> 1])} mean ${rounded(mean)} max ${rounded(sorted.at(-1))}`;

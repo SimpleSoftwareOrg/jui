@@ -100,15 +100,48 @@ async function meterRests(session) {
   return null;
 }
 
-// A resize to the size the canvas has draws the same picture once more. The meter after that frame, or null when none was drawn.
-async function drawnAgain(session, drawn) {
-  await evaluate(session, '(() => { const { width, height } = document.getElementById("screen"); window.jui.render.postMessage({ type: "resize", width, height }); })()');
+async function meterAfter(session, drawn) {
   for (let tries = 0; tries < 40; tries++) {
     const meter = await readMeter(session);
     if (meter.drawn[1] > drawn) return meter;
     await sleep(250);
   }
   return null;
+}
+
+// A resize to the size the canvas has draws the same picture once more. The meter after that frame, or null when none was drawn.
+async function drawnAgain(session, drawn) {
+  await evaluate(session, '(() => { const { width, height } = document.getElementById("screen"); window.jui.render.postMessage({ type: "resize", width, height }); })()');
+  return meterAfter(session, drawn);
+}
+
+// Frames of a WebGL2 context of the test's own, on the page's thread: what the meter calls each one.
+const wantedFrames = ['new', 'equal', 'texels:new', 'equal', 'instances:new', 'equal', 'colour:new', 'equal', 'texels:new', 'texels:new', 'equal'];
+
+async function comparedFrames(session) {
+  const steps = wantedFrames.map((each) => each.split(':'));
+  const told = [];
+  let before = await readMeter(session);
+  for (const step of steps) {
+    const change = step.length > 1 ? step[0] : '';
+    await evaluate(session, `(() => {
+      const own = window.meterFrames ??= { gl: document.createElement('canvas').getContext('webgl2'), size: 1, red: 0 };
+      const { gl } = own;
+      own.size += ${change === 'instances'} ? 1 : 0;
+      own.red += ${change === 'colour'} ? 0.5 : 0;
+      gl.bindBuffer(gl.ARRAY_BUFFER, own.buffer ??= gl.createBuffer());
+      gl.bindTexture(gl.TEXTURE_2D, own.texture ??= gl.createTexture());
+      if (${change === 'texels'}) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.bufferData(gl.ARRAY_BUFFER, new Uint32Array([own.size, 7]), gl.DYNAMIC_DRAW);
+      gl.clearColor(own.red, 0, 0, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1);
+    })()`);
+    const meter = await meterAfter(session, before.drawn[1]);
+    if (meter === null) return [...told, 'not counted'];
+    told.push(`${change ? `${change}:` : ''}${meter.equal[1] > before.equal[1] ? 'equal' : 'new'}`);
+    before = meter;
+  }
+  return told;
 }
 
 async function meterPage(session, base, server) {
@@ -119,15 +152,25 @@ async function meterPage(session, base, server) {
   await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame with the meter');
   const rest = await meterRests(session);
   check(`the page comes to rest: ${restSeconds} s without a frame, a timer or a request for one`, rest !== null, (await readMeter(session)).text);
-  const { text, drawn } = rest ?? await readMeter(session);
+  const { text, drawn, equal } = rest ?? await readMeter(session);
   check('the meter names the renderer, the thread and the time of a frame', /^WebG\S+ (in a worker|on the page), last frame \d+ s ago$/m.test(text) && /median [\d.]+ mean [\d.]+ max [\d.]+$/.test(text), text);
-  const box = await evaluate(session, `(() => { const each = document.getElementById('meter'); return [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)]; })()`);
-  check('the meter fits a phone\'s width in letters of 14 px', box[0] <= box[1] && box[2] >= 14, box.join(' '));
+  const box = await evaluate(session, `(async () => {
+    const each = document.getElementById('meter');
+    const { timesLine } = await import('./meter.js');
+    const fits = () => [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)];
+    const [now, text] = [fits(), each.textContent];
+    each.textContent = [99.94, 123.45, 1234.56].map((time) => timesLine([time])).join('\\n');
+    const slow = fits();
+    each.textContent = text;
+    return [now, slow];
+  })()`);
+  check('the meter fits a phone\'s width in letters of 14 px, also after a slow frame', box.every(([needed, given, size]) => needed <= given && size >= 14), box.join(' and '));
   if (await evaluate(session, 'window.jui.inWorker')) {
-    const first = await drawnAgain(session, drawn[1]);
-    const second = await drawnAgain(session, first?.drawn[1]);
-    check('a frame drawn again unchanged counts as equal', second !== null && second.equal[1] > first.equal[1], `${text}\n${first?.text}\n${second?.text}`);
+    const again = await drawnAgain(session, drawn[1]);
+    check('the first frame drawn again unchanged counts as equal', again !== null && again.equal[1] > equal[1], `${text}\n${again?.text}`);
   } else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
+  const told = await comparedFrames(session);
+  check('a frame is equal when it brings no texels and its instances and colour are those before it', told.join(' ') === wantedFrames.join(' '), told.join(' '));
   await evaluate(session, '(() => { const loop = () => requestAnimationFrame(loop); loop(); const chain = () => setTimeout(chain, 1); chain(); })()');
   await sleep(3000);
   const busy = await readMeter(session);
