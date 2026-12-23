@@ -160,7 +160,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 
 | Relation | Variants (the first is the base) | Must hold |
 |---|---|---|
-| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model, focus, place of every target on screen and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies |
+| `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model, focus, place of every target on screen and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies. A press goes to what stood there in the last picture (#1280), so with no frame between a message and a press the press rightly acts on the old picture: `checks` draws a frame there too, and `both_at_once` plays that case |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
 | `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
 | `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
@@ -260,6 +260,26 @@ CI runs it on every PR. The last line says how many controls were pressed; none 
 
 ```sh
 RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
+```
+
+## The agent writes while a person acts
+
+`tools/scenario/explore/both.mjs` (`both_at_once`, #1280, #1317) plays each action twice, on a quiet page and on one the agent writes into,
+and compares what the two leave behind. The messages put a text in front, let one grow, put an entry in front of rows, options, tabs, chart
+values and named children, give every row other contents under the same id, or delete the page and build it anew.
+
+- `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift;
+- `letters`: the message comes between two letters typed into a field;
+- `glide`: the message comes while a page glides after a flick;
+- `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows
+  stay the same, and the second key does the same;
+- `read`: a page was scrolled, then the message comes. What stands in the window stays there.
+
+A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
+issue in `known` in the script, so a new kind is red.
+
+```sh
+RUNNER=... node tools/scenario/explore/both.mjs [--since REV] [--jobs N] [SCENARIO.jsonl ...]
 ```
 
 ## A page that is too large says so

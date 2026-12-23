@@ -184,6 +184,7 @@ scenario_checks() { # the checks of the scenarios jobs that need the runner, sid
   drop="$out/settings" run_one drop_on_pass step settings env RUNNER="$out/bin/runner" OUT="$out/settings" node tools/scenario/explore/settings.mjs
   drop="$out/swipe" run_one drop_on_pass step swipe env RUNNER="$out/bin/runner" OUT="$out/swipe" node tools/scenario/explore/swipe.mjs
   drop="$out/press" run_one drop_on_pass step press env RUNNER="$out/bin/runner" OUT="$out/press" node tools/scenario/explore/press.mjs
+  drop="$out/both" run_one drop_on_pass step both env RUNNER="$out/bin/runner" OUT="$out/both" node tools/scenario/explore/both.mjs --since "$base_sha"
   drop="$out/limits" run_one drop_on_pass step limits env RUNNER="$out/bin/runner" OUT="$out/limits" node tools/scenario/explore/limits.mjs
   for pid in "${pids[@]}"; do wait "$pid"; done
 }

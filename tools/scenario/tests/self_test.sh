@@ -163,7 +163,7 @@ OUT="$work/variants" RELATIONS=cadence "$root/tools/scenario/variants.sh" "$root
   "$root/tools/scenario/tests/variants/opted_out.jsonl" > "$work/variants.report" || code=$?
 report="$work/variants.report"
 [ "$code" = 1 ] || broken "the cadence-dependent scenario exited $code, not 1"
-grep -q 'cadence_dependent cadence expect #0 (line 7): input and checks differ: action 0: {.*"name":"pay".*} against (none)' "$report" \
+grep -q 'cadence_dependent cadence expect #0 (line 9): input and checks differ: action 0: {.*"row":"e".*} against {.*"row":"b".*}' "$report" \
   || broken "the cadence relation holds on a cadence-dependent scenario, or its report lacks the variants and the first difference"
 grep -q 'cadence_scrolled cadence expect #0 (line 6): input and checks differ: target 0: 1 [0-9]* 0 -[0-9]* ' "$report" \
   || broken "the cadence relation does not see that a List was scrolled in one variant only"
@@ -328,6 +328,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \
   || broken "press.mjs passes a hold that does nothing or a control that moves under a tap, or fails it without its message"
+node "$root/tools/scenario/tests/both_test.mjs" "$work/both" > "$report" 2>&1 \
+  || broken "both.mjs passes a press judged on a picture nobody saw, a glide that stops, a letter that is lost, another tab or a page that jumps, or fails it without its message"
 node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
 node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&1 \
