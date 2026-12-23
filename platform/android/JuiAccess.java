@@ -55,6 +55,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int ROLE_TEXTBOX = 6;
     private static final int ROLE_LIST = 7;
     private static final int NOBODY = 0;
+    private static final int FOCUS = 1;
+    private static final int ACTIVATE = 2;
     private static final String TAG = "jui";
     private static final String[] CLASSES = {
         "android.view.View", "android.widget.TextView", "android.widget.Button", "android.view.ViewGroup", "android.widget.ImageView",
@@ -337,6 +339,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
         info.setAccessibilityFocused(node.id == focused);
         if (actionable) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+            if (!node.has(FOCUSED)) {
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_FOCUS);
+            }
         }
         info.addAction(node.id == focused ? AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
                                           : AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS);
@@ -372,10 +377,13 @@ final class JuiAccess extends AccessibilityNodeProvider {
             case AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS:
                 return clear(node);
             case AccessibilityNodeInfo.ACTION_CLICK:
+                return act(node, ACTIVATE);
             case AccessibilityNodeInfo.ACTION_EXPAND:
             case AccessibilityNodeInfo.ACTION_COLLAPSE:
+                boolean open = action == AccessibilityNodeInfo.ACTION_COLLAPSE;
+                return node.has(HAS_EXPANDED) && node.has(EXPANDED) == open && act(node, ACTIVATE);
             case AccessibilityNodeInfo.ACTION_FOCUS:
-                return click(node);
+                return !node.has(FOCUSED) && act(node, FOCUS);
             default:
                 return false;
         }
@@ -405,13 +413,17 @@ final class JuiAccess extends AccessibilityNodeProvider {
         return true;
     }
 
-    private boolean click(Node node) {
-        if (!node.has(FOCUSABLE) || node.has(DISABLED)) {
+    private boolean act(Node node, int action) {
+        if (!node.has(FOCUSABLE) || node.has(DISABLED) || node.has(HIDDEN)) {
             return false;
         }
-        Log.i(TAG, "accessibility click " + node.id + " role " + node.role + " [" + node.name + "]");
-        JuiInput.tap(node.box.exactCenterX(), node.box.exactCenterY());
-        announce(node.id, AccessibilityEvent.TYPE_VIEW_CLICKED);
+        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role + " [" + node.name + "]");
+        if (!JuiInput.act(node.id, action)) {
+            return false;
+        }
+        if (action == ACTIVATE) {
+            announce(node.id, AccessibilityEvent.TYPE_VIEW_CLICKED);
+        }
         return true;
     }
 

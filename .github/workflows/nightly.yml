@@ -4,7 +4,8 @@
 # Cadence, density and textScale run on every PR in ci.yml. Not part of
 # `ci green`: a broken relation is a finding to ticket (an issue plus an opt-out), not a broken build. Runs every night and by hand.
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
-# The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283).
+# The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283),
+# and that a Toast leaves, a glide ends and nothing runs at rest (platform/android/tests/motion.mjs, #1100).
 # The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
 # corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
 name: nightly
@@ -115,11 +116,12 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: The APK (android_release)
+      - name: The APK, and the one with every package for the tests (android_release)
         run: |
           "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:android_release \
-            --show-full-output //platform/android:jui_apk > "$RUNNER_TEMP/apk.listing"
-          awk '$1 == "jui//platform/android:jui_apk" { print "APK=" $2 }' "$RUNNER_TEMP/apk.listing" >> "$GITHUB_ENV"
+            --show-full-output //platform/android:jui_apk //platform/android:jui_all_apk > "$RUNNER_TEMP/apk.listing"
+          awk '$1 == "jui//platform/android:jui_apk" { print "APK=" $2 } $1 == "jui//platform/android:jui_all_apk" { print "ALL_APK=" $2 }' \
+            "$RUNNER_TEMP/apk.listing" >> "$GITHUB_ENV"
       - name: KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
@@ -143,6 +145,21 @@ jobs:
             sed 's/^/    /' "$RUNNER_TEMP/keyboard.txt"
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      - name: A Toast leaves, a glide ends, nothing at rest, and accessibility actions (platform/android/tests/motion.mjs, #1100, #977)
+        if: ${{ !cancelled() && env.ALL_APK != '' }}
+        env:
+          JUI_ANDROID_CACHE: ${{ runner.temp }}/android
+        run: |
+          export PATH="$JUI_ANDROID_CACHE/emulator-sdk/platform-tools:$PATH"
+          code=0
+          platform/android/tests/motion.mjs "$ALL_APK" > "$RUNNER_TEMP/motion.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/motion.txt"
+          {
+            echo "### Android with nobody touching it, on the emulator (platform/android/tests/motion.mjs)"
+            echo
+            sed 's/^/    /' "$RUNNER_TEMP/motion.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
       - name: Stop the emulator
         if: always()
         env:
@@ -156,6 +173,7 @@ jobs:
             ${{ runner.temp }}/keyboard.json
             ${{ runner.temp }}/keyboard.json.log
             ${{ runner.temp }}/keyboard.txt
+            ${{ runner.temp }}/motion.txt
             ${{ runner.temp }}/android/emulator.log
           retention-days: 14
           if-no-files-found: ignore

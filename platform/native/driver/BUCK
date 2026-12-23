@@ -62,3 +62,18 @@ c_test(
         "//tools/fonts/chunks:roboto_regular_latin",
     ],
 )
+
+c_test(
+    name = "turns_test",
+    srcs = ["tests/turns_test.c"],
+    deps = [
+        ":driver",
+        "//core/host:text",
+        "//platform/native/apps:gallery",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)

@@ -126,6 +126,7 @@ uint32_t input_edit_pack(const struct input_edit *edit, uint8_t *bytes, uint32_t
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
 uint32_t input_inbox_used(const struct input_inbox *inbox);
 bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *text, uint32_t length);
+bool input_write_action(struct input_inbox *inbox, uint64_t time, uint32_t node, uint32_t action);
 void input_route_changed(struct input_routes *routes, uint32_t how, const uint8_t *text, uint32_t length);
 bool input_route_back(struct input_routes *routes, struct input_inbox *inbox, uint64_t time);
 

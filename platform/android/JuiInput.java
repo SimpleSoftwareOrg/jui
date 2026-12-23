@@ -53,7 +53,7 @@ public final class JuiInput extends View {
 
     static native void deliver(int[] numbers, byte[] text);
 
-    static native void tap(float across, float down);
+    static native boolean act(int node, int action);
 
     private JuiInput(Activity activity) {
         super(activity);

@@ -283,7 +283,7 @@ static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     if (toast == NULL) {
         return;
     }
-    uint64_t due = client_wake_at();
+    uint64_t due = client_next_at(true);
     CHECK(test, due != UINT64_MAX && due > clock_now);
     static AccessNode place;
     place = *toast;
@@ -292,15 +292,15 @@ static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     (void)client_frame(clock_now, wall_now(), true);
     CHECK(test, still_after_a_move(&place));
     CHECK(test, still_after_a_move(&place));
-    CHECK_EQ_U64(test, client_wake_at(), due);
+    CHECK_EQ_U64(test, client_next_at(true), due);
     uint32_t frames = frame_count();
     clock_now = due - 1;
     CHECK(test, !client_step(clock_now, wall_now()));
     CHECK_EQ_U64(test, frame_count(), frames);
-    CHECK_EQ_U64(test, client_wake_at(), due);
+    CHECK_EQ_U64(test, client_next_at(true), due);
     clock_now = due;
     CHECK(test, client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_still(clock_now, wall_now()));
     (void)client_frame(clock_now, wall_now(), true);
     take_access();
@@ -321,8 +321,8 @@ static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
     AccessNode pressed = *target;
     press_at(&pressed);
     uint64_t due = clock_now + jui_long_press_us;
-    CHECK_EQ_U64(test, client_wake_at(), due);
-    if (client_wake_at() != due) {
+    CHECK_EQ_U64(test, client_next_at(true), due);
+    if (client_next_at(true) != due) {
         client_close();
         close(server.listener);
         return;
@@ -334,7 +334,7 @@ static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
     CHECK(test, access_named(&tree, "Move table", false) == NULL);
     clock_now = due;
     CHECK(test, client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_still(clock_now, wall_now()));
     (void)client_frame(clock_now, wall_now(), true);
     take_access();
@@ -384,7 +384,7 @@ static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
     uint32_t frames = frame_count();
     clock_now = due + step_micros;
     CHECK(test, client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, client_wake_at(), UINT64_MAX);
+    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_still(clock_now, wall_now()));
     (void)client_frame(clock_now, wall_now(), true);
     take_access();

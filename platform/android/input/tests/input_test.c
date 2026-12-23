@@ -264,6 +264,16 @@ static void edit_state_packs_nine_words_then_the_text(ctest_t *test) {
     CHECK_EQ_U64(test, input_edit_pack(&edit, bytes, 4), 0);
 }
 
+static void an_action_names_its_node_and_no_place(ctest_t *test) {
+    input_inbox_reset(&inbox, 0);
+    CHECK(test, input_write_action(&inbox, 7, 41, records_a11y_focus));
+    RecordsA11yAction record;
+    CHECK_EQ_U64(test, input_inbox_used(&inbox), sizeof record);
+    memcpy(&record, inbox.bytes, sizeof record);
+    CHECK(test, record.header.kind == records_kind_a11y_action && record.time == 7);
+    CHECK(test, record.node == 41 && record.action == records_a11y_focus && record.argument == 0);
+}
+
 CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
             {"letters_follow_shift_and_caps_lock", letters_follow_shift_and_caps_lock},
             {"digits_and_punctuation_are_unshifted_only", digits_and_punctuation_are_unshifted_only},
@@ -278,4 +288,5 @@ CTEST_SUITE("input", {"named_keys_follow_the_shared_table", named_keys_follow_th
             {"ime_text_phases_stay_text_records", ime_text_phases_stay_text_records},
             {"a_scanners_burst_fits_one_inbox_and_counts_as_typing", a_scanners_burst_fits_one_inbox_and_counts_as_typing},
             {"printable_presses_also_type_their_character", printable_presses_also_type_their_character},
-            {"edit_state_packs_nine_words_then_the_text", edit_state_packs_nine_words_then_the_text})
+            {"edit_state_packs_nine_words_then_the_text", edit_state_packs_nine_words_then_the_text},
+            {"an_action_names_its_node_and_no_place", an_action_names_its_node_and_no_place})

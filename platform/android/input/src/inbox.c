@@ -108,3 +108,14 @@ bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *
     record->route = records_writer_tail(&inbox->writer, text, length);
     return finish(inbox);
 }
+
+bool input_write_action(struct input_inbox *inbox, uint64_t time, uint32_t node, uint32_t action) {
+    RecordsA11yAction *record = start(inbox, records_kind_a11y_action);
+    if (record == NULL) {
+        return false;
+    }
+    record->time = time;
+    record->node = node;
+    record->action = action;
+    return finish(inbox);
+}

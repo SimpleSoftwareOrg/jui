@@ -17,7 +17,8 @@
 enum driver_constants {
     driver_error_bytes = 2048,
     driver_key_bytes = 128,
-    driver_key_limit = 64
+    driver_key_limit = 64,
+    driver_pace_us = 8000
 };
 
 struct driver_state {
@@ -33,6 +34,8 @@ struct driver_state {
     uint32_t outbox_sent;
     uint32_t frames;
     uint32_t tiles;
+    bool more;
+    bool painted;
     bool errors_out;
     bool editing;
     bool tapped;
@@ -58,6 +61,8 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     driver.report = (DriverReport){0};
     driver.outbox_sent = 0;
     driver.frames = 0;
+    driver.more = false;
+    driver.painted = false;
     driver.errors_out = false;
     driver.editing = false;
     driver.tapped = false;
@@ -148,6 +153,10 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
         RecordsPointer pointer;
         memcpy(&pointer, bytes, sizeof pointer);
         driver.tapped = driver.tapped || pointer.phase == records_pointer_up;
+    } else if (header.kind == records_kind_a11y_action && length >= sizeof(RecordsA11yAction)) {
+        RecordsA11yAction asked;
+        memcpy(&asked, bytes, sizeof asked);
+        driver.tapped = driver.tapped || asked.action == records_a11y_activate;
     }
     apply_record(bytes, length);
 }
@@ -184,6 +193,8 @@ void driver_frame(void) {
     }
     jui_snapshot_frame(&driver.engine, &driver.replay);
     driver.frames++;
+    driver.more = false;
+    driver.painted = false;
 }
 
 void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size) {
@@ -240,6 +251,7 @@ void driver_sent(uint32_t used) {
 const struct render_list *driver_paint(bool settle_glyphs) {
     bool painted = settle_glyphs ? jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity)
                                  : jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
+    driver.painted = true;
     driver.shown_known = painted && driver.drawing.missing == 0;
     driver.shown_digest = jui_draw_digest(&driver.engine);
     uint32_t total = driver.drawing.total;
@@ -300,7 +312,8 @@ bool driver_tiles_done(void) {
     bool made = driver.tiles > 0;
     text_atlas_next_frame(&driver.atlas);
     driver.tiles = 0;
-    return made && driver.drawing.missing > 0;
+    driver.more = made && driver.drawing.missing > 0;
+    return driver.more;
 }
 
 const uint8_t *driver_access(uint32_t *length) {
@@ -309,10 +322,6 @@ const uint8_t *driver_access(uint32_t *length) {
         memcpy(&driver.report.nodes, driver.mirror.bytes, sizeof driver.report.nodes);
     }
     return driver.mirror.bytes;
-}
-
-bool driver_access_pending(void) {
-    return driver.mirror.pending;
 }
 
 uint32_t driver_keyboard(void) {
@@ -326,12 +335,20 @@ uint32_t driver_keyboard(void) {
     return editing ? driver_keyboard_show : driver_keyboard_hide;
 }
 
-uint64_t driver_wake_at(void) {
-    return jui_engine_wake_at(&driver.engine);
+uint64_t driver_next_at(bool can_show) {
+    uint64_t clock = driver.engine.clock;
+    uint64_t wake = driver.more || driver.mirror.pending ? clock : jui_engine_wake_at(&driver.engine);
+    if (wake > clock) {
+        return wake;
+    }
+    if (!can_show) {
+        return UINT64_MAX;
+    }
+    return driver.painted ? clock : clock + driver_pace_us;
 }
 
 bool driver_still(void) {
-    return driver.shown_known && !jui_engine_due(&driver.engine) && jui_draw_digest(&driver.engine) == driver.shown_digest;
+    return driver.shown_known && jui_draw_digest(&driver.engine) == driver.shown_digest;
 }
 
 uint32_t driver_cursor(void) {
