@@ -33,6 +33,11 @@ expect "a budgeted number not measured fails" 1 "$tools/check.sh" "$work/no-gz.j
 expect "a missing previous record is no change" 0 "$tools/check.sh" "$work/within.json" "$work/budgets.json" "$work/none.json"
 "$tools/check.sh" "$work/over.json" "$work/raised.json" "$work/within.json" > "$work/table"
 expect "the change since the previous record is shown" 0 grep -qF '| web | owned_ram_bytes | 101 | 200 | 1 | ok |' "$work/table"
+echo '{"targets": {"work": {"frame": 20, "budgets": {"work_chat_stream": 48.6}}}}' > "$work/work.json"
+echo '{"commit": "e", "targets": {"work": {"work_chat_stream": 46.21}}}' > "$work/before.json"
+echo '{"commit": "f", "targets": {"work": {"work_chat_stream": 7.3}}}' > "$work/after.json"
+"$tools/check.sh" "$work/after.json" "$work/work.json" "$work/before.json" > "$work/table"
+expect "work is shown as a share of a frame" 0 grep -qxF '| work | work_chat_stream | 7.3 | 48.6 | -38.91 | ok, 37 % of a frame |' "$work/table"
 expect "the over number is named" 0 sh -c "'$tools/check.sh' '$work/over.json' '$work/budgets.json' 2>&1 >/dev/null | grep -qF 'web owned_ram_bytes: 101 is over the budget 100'"
 
 memory() { printf '%s\n' "$1" | awk -f "$tools/wasm_memory.awk"; }

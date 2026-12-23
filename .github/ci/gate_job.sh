@@ -28,6 +28,7 @@ check() {
 check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.sh > /dev/null; tools/style/check.sh'
 check "Every key of a component is in its catalog (tools/scenario)" 'tools/scenario/tests/unknown_keys_test.sh; node tools/scenario/js/unknown_keys.mjs scenarios'
 check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
+check "The meter of the check work counts right (tools/work/tests)" 'node tools/work/tests/meter_test.mjs'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
 check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
