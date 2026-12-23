@@ -26,5 +26,3 @@ Building, the house rules, CI and the size and RAM budgets: [CONTRIBUTING.md](CO
 [prototypes/](prototypes/README.md).
 
 Licence: [Elastic License 2.0](LICENSE).
-
-`openUrl` checks the shape of a URL, not the Punycode of an `xn--` name: the browser refuses a broken one and the frame goes on.
