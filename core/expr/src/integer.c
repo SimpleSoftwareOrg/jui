@@ -1,27 +1,19 @@
 #include "format.h"
 
+#include <string.h>
+
 enum {
     integer_limit = INT32_MAX,
     half_base = jui_number_base / 2
-};
-
-static const int32_t bit_values[] = {
-    1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152,
-    4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824,
 };
 
 static int32_t narrowed(int64_t value) {
     if (value >= integer_limit || value <= -integer_limit) {
         return value < 0 ? -integer_limit : integer_limit;
     }
-    int64_t magnitude = value < 0 ? -value : value;
     int32_t result = 0;
-    for (uint32_t bit = 0; bit < sizeof bit_values / sizeof bit_values[0]; bit++) {
-        if ((magnitude >> bit & 1) != 0) {
-            result += bit_values[bit];
-        }
-    }
-    return value < 0 ? -result : result;
+    memcpy(&result, &value, sizeof result);
+    return result;
 }
 
 static int64_t rounded_whole(JuiNumber number) {

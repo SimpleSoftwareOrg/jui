@@ -1,4 +1,4 @@
-#include "context.h"
+#include "items.h"
 
 #include "core/host/host.h"
 
@@ -6,7 +6,6 @@ enum {
     value_bytes = 32,
     decimal_base = 10,
     decimals_largest = 6,
-    digits_largest = 10,
     compact_steps = 3,
     symbol_minus = 0,
     symbol_point = 1,
@@ -19,54 +18,42 @@ typedef struct {
 } ValueText;
 
 static ValueText value_text;
-static const uint8_t digit_marks[] = "0123456789";
+static const uint8_t zero_mark[] = "0";
 static const uint8_t symbol_marks[] = "-.%";
 static const uint8_t compact_marks[] = "GMk";
 static const uint32_t compact_units[compact_steps] = {1000000000u, 1000000u, 1000u};
 
-static void put(uint8_t byte) {
-    if (value_text.used < value_bytes) {
-        value_text.bytes[value_text.used] = byte;
+static void put(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length && value_text.used < value_bytes; i++) {
+        value_text.bytes[value_text.used] = bytes[i];
         value_text.used++;
     }
 }
 
 static void put_digits(uint32_t number, uint32_t width) {
-    uint8_t digits[digits_largest];
-    uint32_t count = 0;
-    do {
-        digits[count] = digit_marks[number % decimal_base];
-        count++;
-        number /= decimal_base;
-    } while ((number > 0 || count < width) && count < digits_largest);
-    for (uint32_t index = count; index > 0; index--) {
-        put(digits[index - 1]);
+    uint8_t digits[items_digit_cap];
+    uint32_t count = items_digits(digits, number);
+    for (uint32_t i = count; i < width && i < items_digit_cap; i++) {
+        put(zero_mark, 1);
     }
-}
-
-static void put_compact(uint32_t whole) {
-    for (uint32_t step = 0; step < compact_steps; step++) {
-        uint32_t unit = compact_units[step];
-        if (whole >= unit) {
-            uint32_t tenths = whole / (unit / decimal_base) % decimal_base;
-            put_digits(whole / unit, 1);
-            if (tenths > 0) {
-                put(symbol_marks[symbol_point]);
-                put(digit_marks[tenths]);
-            }
-            put(compact_marks[step]);
-            return;
-        }
-    }
-    put_digits(whole, 1);
+    put(digits, count);
 }
 
 static void put_whole(uint32_t whole, bool compact) {
-    if (compact) {
-        put_compact(whole);
-        return;
+    uint32_t step = 0;
+    while (step < compact_steps && (!compact || whole < compact_units[step])) {
+        step++;
     }
-    put_digits(whole, 1);
+    uint32_t unit = step < compact_steps ? compact_units[step] : 1;
+    put_digits(whole / unit, 1);
+    if (unit > 1) {
+        uint32_t tenths = whole / (unit / decimal_base) % decimal_base;
+        if (tenths > 0) {
+            put(&symbol_marks[symbol_point], 1);
+            put_digits(tenths, 1);
+        }
+        put(&compact_marks[step], 1);
+    }
 }
 
 static uint32_t unit_of(uint32_t decimals) {
@@ -83,16 +70,16 @@ static JuiBytes formatted(int32_t value, uint32_t format) {
     uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
     value_text.used = 0;
     if (value < 0) {
-        put(symbol_marks[symbol_minus]);
+        put(&symbol_marks[symbol_minus], 1);
     }
     bool compact = (format & sdk_format_compact) != 0;
     put_whole(magnitude / unit, compact);
     if (!compact && unit > 1) {
-        put(symbol_marks[symbol_point]);
+        put(&symbol_marks[symbol_point], 1);
         put_digits(magnitude % unit, decimals);
     }
     if ((format & sdk_format_percent) != 0) {
-        put(symbol_marks[symbol_percent]);
+        put(&symbol_marks[symbol_percent], 1);
     }
     return (JuiBytes){value_text.bytes, value_text.used};
 }

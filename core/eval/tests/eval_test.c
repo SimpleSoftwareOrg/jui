@@ -240,6 +240,21 @@ static void dates_format(ctest_t *test) {
     CHECK(test, text_is(result, ""));
 }
 
+static void a_pattern_repeats_and_mixes_its_letters(ctest_t *test) {
+    JuiValue result;
+    reset_model();
+    begin();
+    with_text("value", "2026-09-04T00:05:07");
+    with_text("format", "yy yyy M MMMM d E H hh ss a 100% x");
+    CHECK_EQ_U64(test, call("formatDate", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "26 26y 9 September 4 Fri 0 12 07 AM 100% x"));
+    begin();
+    with_text("value", "0005-03-09");
+    with_text("format", "yy yyyy MM dd");
+    CHECK_EQ_U64(test, call("formatDate", 0, &result), jui_expr_ok);
+    CHECK(test, text_is(result, "5 5 03 09"));
+}
+
 static void pluralize_picks_a_category(ctest_t *test) {
     JuiValue result;
     reset_model();
@@ -366,6 +381,7 @@ CTEST_SUITE("eval",
             { "required_reads_bindings", required_reads_bindings },
             { "format_string_joins_text_and_calls", format_string_joins_text_and_calls },
             { "dates_format", dates_format },
+            { "a_pattern_repeats_and_mixes_its_letters", a_pattern_repeats_and_mixes_its_letters },
             { "pluralize_picks_a_category", pluralize_picks_a_category },
             { "logic_coerces_validation_results", logic_coerces_validation_results },
             { "failures_explain_themselves", failures_explain_themselves },
