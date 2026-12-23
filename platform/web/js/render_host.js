@@ -1,33 +1,22 @@
 import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
-import * as layout from './records_layout.js';
-
-const openDecoder = new TextDecoder();
+import { kind } from './records_layout.js';
 
 export function splitOpenUrls(bytes) {
   const urls = [];
-  const records = [];
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 0;
-  while (offset + layout.headerBytes <= bytes.length) {
-    const length = view.getUint32(offset, true);
-    if (length < layout.headerBytes || length % layout.alignment !== 0 || offset + length > bytes.length) {
-      return { urls: [], rest: bytes };
-    }
-    if (view.getUint32(offset + 4, true) === layout.kind.open_url) {
-      const [span] = layout.fields.open_url;
-      const start = offset + view.getUint32(offset + span[0], true);
-      const size = view.getUint32(offset + span[0] + 4, true);
-      if (start + size > bytes.length) return { urls: [], rest: bytes };
-      urls.push(openDecoder.decode(bytes.subarray(start, start + size)));
+  let kept = 0;
+  for (let at = 0, length; at < bytes.length; at += length) {
+    length = recordLength(bytes, at);
+    if (!length) break;
+    const view = new DataView(bytes.buffer, bytes.byteOffset + at);
+    if (view.getUint32(4, true) === kind.open_url) {
+      const start = at + view.getUint32(16, true);
+      urls.push(decoder.decode(bytes.subarray(start, start + view.getUint32(20, true))));
     } else {
-      records.push(bytes.subarray(offset, offset + length));
+      bytes.copyWithin(kept, at, at + length);
+      kept += length;
     }
-    offset += length;
   }
-  if (offset < bytes.length) return { urls: [], rest: bytes };
-  const rest = new Uint8Array(records.reduce((sum, part) => sum + part.length, 0));
-  records.reduce((at, part) => { rest.set(part, at); return at + part.length; }, 0);
-  return { urls, rest };
+  return { urls, rest: bytes.subarray(0, kept) };
 }
 
 // Package windows and the package loader (docs/web-driver.md, Packages).

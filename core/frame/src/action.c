@@ -61,7 +61,7 @@ void sdk_action(SdkNode node, uint32_t slot) {
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
     uint32_t opened = jui_eval_route_open_state(&engine->routing);
-    if (opened == jui_open_refused || (opened == jui_open_ready && !dispatched)) {
+    if (opened != jui_open_none && !dispatched) {
         return;
     }
     if (!jui_frame_send(engine, engine->frame.row[node], length)) {

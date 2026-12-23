@@ -76,7 +76,7 @@ JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
 bool eval_email_valid(JuiBytes text);
 bool eval_url_openable(JuiBytes url);
-void route_open_ready(JuiRouting *routing, uint32_t surface, JuiBytes url);
+void route_open_ready(JuiRouting *routing, JuiBytes url);
 void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message);
 bool eval_scan_digit(const EvalScan *scan);
 int32_t eval_scan_number(EvalScan *scan, uint32_t digits);

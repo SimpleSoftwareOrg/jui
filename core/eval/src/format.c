@@ -172,7 +172,7 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
         return open_url_error(call, message, other ? scheme : (JuiBytes){0, 0});
     }
     if (call->route != NULL) {
-        route_open_ready(call->route->routing, call->route->surface, url.text);
+        route_open_ready(call->route->routing, url.text);
     }
     return jui_expr_ok;
 }

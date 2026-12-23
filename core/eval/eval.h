@@ -84,11 +84,8 @@ typedef enum {
 
 typedef struct {
     uint32_t state;
-    uint32_t surface;
     uint32_t url_length;
-    uint32_t message_length;
     uint8_t url[jui_route_open_bytes];
-    uint8_t message[jui_route_message_bytes];
 } JuiOpenUrl;
 
 typedef struct {
@@ -137,7 +134,6 @@ bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error);
 void jui_eval_route_reset(JuiRouting *routing);
 uint32_t jui_eval_route_open_state(const JuiRouting *routing);
 bool jui_eval_route_take_open(JuiRouting *routing, JuiBytes *url);
-bool jui_eval_route_take_refusal(JuiRouting *routing, uint32_t *surface, JuiBytes *message);
 bool jui_eval_route_valid(const JuiRouting *routing);
 bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name);
 void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name);
