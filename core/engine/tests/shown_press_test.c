@@ -255,6 +255,11 @@ static void a_finger_that_taps_goes_there_too(ctest_t *test) {
     finger(records_pointer_up, second_top);
     check_told(test, 0, second_told(sdk_event_press));
     CHECK_EQ_U64(test, times(sdk_event_release), 1);
+    pads_screen();
+    push(view_height);
+    finger(records_pointer_down, second_top);
+    finger(records_pointer_up, second_top);
+    check_told(test, 0, second_told(sdk_event_press));
 }
 
 static void a_finger_on_what_slides_goes_there_at_once(ctest_t *test) {

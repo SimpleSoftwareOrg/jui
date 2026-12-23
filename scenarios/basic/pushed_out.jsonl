@@ -1,0 +1,27 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "What a text pushes out of the window acts all the same: the person had pressed it. A finger's tap on a button and on a field whose control is below the window when the finger lifts; the field comes into view and takes the text. A mouse that lifts on another place presses nothing (Shift keeps a press the mouse's in a touch run)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"answer": "Line 1", "name": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["answer", "pay", "name"]}, {"id": "answer", "component": "Text", "text": {"@path": "/answer"}}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"expect": {}}
+{"pointer": ["down", 160, 60], "time": 2000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
+{"expect": {"actions": []}}
+{"pointer": ["up", 160, 60], "time": 2100000}
+{"expect": {"actions": [{"name": "pay"}], "focus": "pay"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1"}}
+{"expect": {}}
+{"pointer": ["down", 160, 60, "shift"], "time": 4000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
+{"expect": {"actions": []}}
+{"pointer": ["up", 160, 60, "shift"], "time": 4100000}
+{"expect": {"actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1"}}
+{"expect": {}}
+{"pointer": ["down", 160, 140], "time": 6000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
+{"expect": {}}
+{"pointer": ["up", 160, 140], "time": 6100000}
+{"expect": {"focus": "name"}}
+{"type": "Ann"}
+{"expect": {"focus": "name", "data": {"/name": "Ann"}}}

@@ -15,8 +15,10 @@ static uint32_t target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTar
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = frame->target_count; i > floor; i--) {
         const JuiTarget *target = &frame->targets[i - 1];
-        bool asked = only == 0 || target->node == only->node;
-        if (asked && reaches(frame, target->node, target->rect, point)) {
+        SdkPoint inner = point;
+        bool seen = jui_frame_content_point(frame, target->node, point, &inner);
+        bool asked = only == 0 ? seen : target->node == only->node;
+        if (asked && parts_inside(target->rect, inner)) {
             return i - 1;
         }
     }
