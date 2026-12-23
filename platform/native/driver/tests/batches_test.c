@@ -27,6 +27,9 @@ enum {
     short_text = 20,
     short_texts = 4,
     line_letters = 3,
+    word_letters = 3,
+    narrow = 60,
+    wide = 90,
     fewest_lines = 60,
     most_lines = 200
 };
@@ -202,7 +205,50 @@ static void a_text_of_any_length_has_its_height_and_all_its_letters(ctest_t *tes
     }
 }
 
+static uint32_t painted_lines(uint32_t letters) {
+    uint32_t lines = letters > 0 ? 1 : 0;
+    for (uint32_t i = 1; i < letters; i++) {
+        lines += whole[i].rect[0] < whole[i - 1].rect[0] ? 1 : 0;
+    }
+    return lines;
+}
+
+static uint32_t measured_words(uint32_t words, uint32_t width) {
+    JuiFrame *frame = &engine.frame;
+    frame->text_used = words * (word_letters + 1) - 1;
+    for (uint32_t i = 0; i < frame->text_used; i++) {
+        frame->text[i] = i % (word_letters + 1) == word_letters ? ' ' : 'a';
+    }
+    JuiBytes text = {frame->text, frame->text_used};
+    SdkSize size = sdk_size(width, sdk_height(jui_host_text_size(text, sdk_style_body, width)));
+    frame->draws[0] = (JuiDraw){jui_draw_text, 0, size, sdk_style_body, 0, frame->text_used, 0, 1};
+    frame->draw_count = 1;
+    frame->digest = words * width;
+    engine.viewport = sdk_size(side, sdk_height(size));
+    return sdk_height(size) / line_height;
+}
+
+static uint32_t wrapped_wrong(uint32_t width) {
+    uint32_t wrong = 0;
+    uint32_t reached = 0;
+    for (uint32_t words = 1; reached < most_lines; words++) {
+        uint32_t lines = measured_words(words, width);
+        uint32_t letters = jui_draw_settle(&drawing, &engine, whole, whole_cap) ? paint_whole() : 0;
+        wrong += lines <= reached + 1 && letters == words * word_letters && painted_lines(letters) == lines ? 0 : 1;
+        reached = lines;
+    }
+    return wrong;
+}
+
+static void a_text_that_wraps_paints_the_lines_it_measured(ctest_t *test) {
+    CHECK(test, page_of_text());
+    engine.frame.scroll_count = 0;
+    CHECK_EQ_U64(test, wrapped_wrong(narrow), 0);
+    CHECK_EQ_U64(test, wrapped_wrong(wide), 0);
+}
+
 CTEST_SUITE("draw_batches",
+            {"a_text_that_wraps_paints_the_lines_it_measured", a_text_that_wraps_paints_the_lines_it_measured},
             {"a_text_of_any_length_has_its_height_and_all_its_letters", a_text_of_any_length_has_its_height_and_all_its_letters},
             {"a_text_longer_than_a_batch_goes_on_at_its_line", a_text_longer_than_a_batch_goes_on_at_its_line},
             {"the_batches_are_the_frame_in_pieces", the_batches_are_the_frame_in_pieces},

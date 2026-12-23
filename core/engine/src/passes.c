@@ -2,6 +2,8 @@
 
 #include "core/components/basic/basic.h"
 
+#include <string.h>
+
 enum {
     list_across = 2
 };
@@ -111,8 +113,11 @@ static void row_scroll(JuiEngine *engine, uint32_t node) {
 }
 
 static void default_constraints(JuiFrame *frame, uint32_t node, SdkSize max) {
-    for (uint32_t i = 0; i < frame->count[node]; i++) {
-        frame->max[frame->first[node] + i] = max;
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        if (jui_frame_overlay_of(frame, child) == jui_overlay_cap) {
+            frame->max[child] = max;
+            frame->again[child] = frame->again[node];
+        }
     }
 }
 
@@ -131,20 +136,24 @@ static void hide_unbound(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static void constrain_pass(JuiEngine *engine) {
+static void constrain_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
+    SdkSize own = frame->max[node];
+    SdkSize max = given_height(engine, node) ? sdk_size(sdk_width(own), sdk_pack_mask) : own;
+    default_constraints(frame, node, max);
+    frame->current = node;
+    if (!hidden_now(frame, node)) {
+        parts_constrain(engine, node, max);
+        hide_unbound(engine, node);
+    }
+}
+
+static void constrain_pass(JuiEngine *engine) {
 #ifdef JUI_FRAME_COST
     uint64_t constrain_started = frame_cost_now();
 #endif
-    for (uint32_t node = 0; node < frame->nodes; node++) {
-        SdkSize own = frame->max[node];
-        SdkSize max = given_height(engine, node) ? sdk_size(sdk_width(own), sdk_pack_mask) : own;
-        default_constraints(frame, node, max);
-        frame->current = node;
-        if (!hidden_now(frame, node)) {
-            parts_constrain(engine, node, max);
-            hide_unbound(engine, node);
-        }
+    for (uint32_t node = 0; node < engine->frame.nodes; node++) {
+        constrain_node(engine, node);
     }
 #ifdef JUI_FRAME_COST
     jui_frame_cost_state()->constrain_ns += frame_cost_now() - constrain_started;
@@ -155,15 +164,59 @@ static SdkSize clamped(SdkSize size, SdkSize max) {
     return sdk_size(parts_min(sdk_width(size), sdk_width(max)), parts_min(sdk_height(size), sdk_height(max)));
 }
 
-static void measure_pass(JuiEngine *engine) {
+static void measure_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
+    SdkSize max = frame->max[node];
+    frame->size[node] = jui_frame_hidden(frame, node) ? 0 : clamped(parts_measure(engine, node, max), max);
+}
+
+static bool gives_way(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t kind = basic_kind(engine, node);
+    bool fills = sdk_width(frame->size[node]) >= sdk_width(frame->max[node]);
+    return kind != jui_basic_button && (kind != jui_basic_kind_count || fills) && jui_frame_overlay_of(frame, node) == jui_overlay_cap;
+}
+
+static uint32_t row_filler(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t filler = jui_row_none;
+    uint32_t widest = 0;
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        uint32_t width = sdk_width(frame->size[child]);
+        if (width > widest && gives_way(engine, child) && sdk_number(child, sdk_slot_weight) <= 0) {
+            filler = child;
+            widest = width;
+        }
+    }
+    return filler;
+}
+
+static void measure_rows_again(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->again[node] != 0) {
+            constrain_node(engine, node);
+        }
+        if (basic_kind(engine, node) == jui_basic_row) {
+            jui_frame_row_shares(frame, node, row_filler(engine, node));
+        }
+    }
+    for (uint32_t node = frame->nodes - 1; node > 0; node--) {
+        if (frame->again[node] != 0) {
+            measure_node(engine, node);
+            frame->again[frame->parent[node]] = 1;
+        }
+    }
+}
+
+static void measure_pass(JuiEngine *engine) {
 #ifdef JUI_FRAME_COST
     uint64_t measure_started = frame_cost_now();
 #endif
-    for (uint32_t node = frame->nodes; node > 0; node--) {
-        bool hidden = jui_frame_hidden(frame, node - 1);
-        frame->size[node - 1] = hidden ? 0 : clamped(parts_measure(engine, node - 1, frame->max[node - 1]), frame->max[node - 1]);
+    for (uint32_t node = engine->frame.nodes; node > 0; node--) {
+        measure_node(engine, node - 1);
     }
+    measure_rows_again(engine);
 #ifdef JUI_FRAME_COST
     jui_frame_cost_state()->measure_ns += frame_cost_now() - measure_started;
 #endif
@@ -254,6 +307,7 @@ void passes_run(JuiEngine *engine) {
         return;
     }
     frame->max[0] = engine->viewport;
+    memset(frame->again, 0, sizeof frame->again);
     constrain_pass(engine);
     measure_pass(engine);
     frame->point[0] = 0;
