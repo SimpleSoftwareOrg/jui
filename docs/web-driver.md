@@ -64,18 +64,26 @@ JUI names them in its HTML, and they are asked for together (paths as the page s
 <link rel="modulepreload" href="js/text_input.js">
 <link rel="modulepreload" href="js/render_host.js">
 <link rel="modulepreload" href="js/transport.js">
-<link rel="preload" as="fetch" crossorigin href="jui.wasm">
 <link rel="preload" as="fetch" crossorigin href="protocol.wasm">
 <link rel="preload" as="fetch" crossorigin href="catalogs/manifest.json">
 <link rel="preload" as="fetch" crossorigin href="quad.wgsl">
 <link rel="preload" as="fetch" crossorigin href="fonts/fonts.json">
 ```
 
+`jui.wasm` is left out on purpose. It is asked for in the same round as the stream and the fonts anyway, so a line for it saves no round,
+and in WebKit a line would load it twice where the renderer is on the page (no WebGPU there): a request the page makes while the preload
+is still coming goes to the network again. The same holds for the three small files above that the renderer asks for, which is cheap. A
+worker's request takes the preload, in flight or not.
+
 The workers take these files from the HTTP cache, so the host must let them be cached; with `Cache-Control: no-store` each is loaded
-twice. `startJui` asks for every `preload` once itself, without which a browser warns that a preload was not used; call it while the page
-loads. `gl.js` and `quad.glsl` are not named: a page on WebGPU does not load them. The font files are asked for after `fonts.json`, and
-the first frame does not wait for them. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and holds their
-number: 3 with WebGPU, 4 with WebGL2.
+twice. Chrome counts a preload as used only when the page asks too, and warns in its console otherwise, so there `startJui` asks once for
+each file it was given that a line names, when the side that reads it is ready. `gl.js` and `quad.glsl` are not named: a page on WebGPU
+does not load them.
+
+The font files are asked for after `fonts.json`, and no frame is drawn while a font is pending, so the text's fonts are part of the last
+round. Lines for them would not take a round away: the stream is asked for in that round too, and their names carry a hash that only a
+build knows. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and holds their number: 3 with WebGPU, 4 with
+WebGL2.
 
 ## ABI between the driver and the core
 
