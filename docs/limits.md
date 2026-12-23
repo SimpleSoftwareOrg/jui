@@ -83,7 +83,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 962,560 bytes (its window, `catalogs/windows.tsv`, less its stack): 6,576 bytes are left on 2026-12-23, and 37,888 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 29,696 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### What is lost is said
 
