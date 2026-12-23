@@ -10,4 +10,5 @@ bad=""
 [ "$(nproc)" = 4 ] || bad="$bad $(nproc) processors;"
 [ "${PRIVATE:-}" != true ] || bad="$bad private repository;"
 [ -z "$bad" ] || { echo "guard: not a standard free hosted runner:$bad" >&2; exit 1; }
-echo "guard: ${RUNNER_NAME}, $(nproc) processors, ${RUNNER_OS:-} ${RUNNER_ARCH:-}, public repository"
+# the two kinds of runner differ by half again in speed, so a measured time needs the processor's name
+echo "guard: ${RUNNER_NAME}, $(nproc) processors ($(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)), ${RUNNER_OS:-} ${RUNNER_ARCH:-}, public repository"
