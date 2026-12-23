@@ -1,0 +1,69 @@
+{"scenario": {"title": "A focused control that turns disabled keeps the focus (#1179): Enter and Space do nothing on it and never reach the control beside it, Tab and Shift+Tab go on from its place, and it works again as soon as it is enabled. The same holds for a TextField, which also loses its caret and the keyboard. A Button that is removed leaves nothing focused, and Tab goes on from the place it had", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [360, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"more": true, "busy": false, "off": false, "name": "Ann"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["row", "name", "done"]}, {"id": "row", "component": "Row", "children": ["back", "next", "publish"]}, {"id": "back", "component": "Button", "child": "back_t", "action": {"event": {"name": "back"}}}, {"id": "back_t", "component": "Text", "text": "Back"}, {"id": "next", "component": "Button", "child": "next_t", "action": {"event": {"name": "next"}}, "juiBusy": {"@path": "/busy"}, "@checks": [{"condition": {"@path": "/more"}, "message": "This is the last part"}]}, {"id": "next_t", "component": "Text", "text": "Next part"}, {"id": "publish", "component": "Button", "child": "publish_t", "action": {"event": {"name": "publish"}}}, {"id": "publish_t", "component": "Text", "text": "Publish"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}, "disabled": {"@path": "/off"}}, {"id": "done", "component": "Button", "child": "done_t", "action": {"event": {"name": "done"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"focus": "next", "actions": [{"name": "next"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/more", "value": false}}
+{"expect": {"golden": "disabled", "focus": "next", "a11y": {"next": {"flags": {"disabled": true}}}}}
+{"key": "Enter"}
+{"expect": {"focus": "next", "actions": []}}
+{"key": "Space"}
+{"expect": {"focus": "next", "actions": []}}
+{"a11y": ["activate", "next"]}
+{"expect": {"focus": "next", "actions": []}}
+{"key": "Tab"}
+{"expect": {"focus": "publish"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/more", "value": true}}
+{"key": "Tab"}
+{"expect": {"focus": "next"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/busy", "value": true}}
+{"expect": {"focus": "next", "a11y": {"next": {"flags": {"disabled": true, "busy": true}}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "back"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/busy", "value": false}}
+{"key": "Tab"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/busy", "value": true}}
+{"expect": {"focus": "next"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/busy", "value": false}}
+{"key": "Enter"}
+{"expect": {"focus": "next", "actions": [{"name": "next"}]}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "name", "keyboard": "text"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/off", "value": true}}
+{"expect": {"golden": "field", "focus": "name", "keyboard": "none", "a11y": {"name": {"flags": {"disabled": true}}}}}
+{"type": "x"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "name", "actions": [], "data": {"/name": "Ann"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/off", "value": false}}
+{"type": "x"}
+{"expect": {"focus": "name", "keyboard": "text", "data": {"/name": "x"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/off", "value": true}}
+{"key": "Tab"}
+{"expect": {"focus": "done"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "publish"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "next"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["row", "name", "done"]}, {"id": "row", "component": "Row", "children": ["back", "publish"]}, {"id": "back", "component": "Button", "child": "back_t", "action": {"event": {"name": "back"}}}, {"id": "back_t", "component": "Text", "text": "Back"}, {"id": "next", "component": "Button", "child": "next_t", "action": {"event": {"name": "next"}}, "juiBusy": {"@path": "/busy"}, "@checks": [{"condition": {"@path": "/more"}, "message": "This is the last part"}]}, {"id": "next_t", "component": "Text", "text": "Next part"}, {"id": "publish", "component": "Button", "child": "publish_t", "action": {"event": {"name": "publish"}}}, {"id": "publish_t", "component": "Text", "text": "Publish"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}, "disabled": {"@path": "/off"}}, {"id": "done", "component": "Button", "child": "done_t", "action": {"event": {"name": "done"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"expect": {"focus": null}}
+{"key": "Enter"}
+{"expect": {"focus": null, "actions": []}}
+{"key": "Tab"}
+{"expect": {"focus": "publish"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["row", "name", "done"]}, {"id": "row", "component": "Row", "children": ["back", "next", "publish"]}, {"id": "back", "component": "Button", "child": "back_t", "action": {"event": {"name": "back"}}}, {"id": "back_t", "component": "Text", "text": "Back"}, {"id": "next", "component": "Button", "child": "next_t", "action": {"event": {"name": "next"}}, "juiBusy": {"@path": "/busy"}, "@checks": [{"condition": {"@path": "/more"}, "message": "This is the last part"}]}, {"id": "next_t", "component": "Text", "text": "Next part"}, {"id": "publish", "component": "Button", "child": "publish_t", "action": {"event": {"name": "publish"}}}, {"id": "publish_t", "component": "Text", "text": "Publish"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}, "disabled": {"@path": "/off"}}, {"id": "done", "component": "Button", "child": "done_t", "action": {"event": {"name": "done"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "next"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["row", "name", "done"]}, {"id": "row", "component": "Row", "children": ["back", "publish"]}, {"id": "back", "component": "Button", "child": "back_t", "action": {"event": {"name": "back"}}}, {"id": "back_t", "component": "Text", "text": "Back"}, {"id": "next", "component": "Button", "child": "next_t", "action": {"event": {"name": "next"}}, "juiBusy": {"@path": "/busy"}, "@checks": [{"condition": {"@path": "/more"}, "message": "This is the last part"}]}, {"id": "next_t", "component": "Text", "text": "Next part"}, {"id": "publish", "component": "Button", "child": "publish_t", "action": {"event": {"name": "publish"}}}, {"id": "publish_t", "component": "Text", "text": "Publish"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}, "disabled": {"@path": "/off"}}, {"id": "done", "component": "Button", "child": "done_t", "action": {"event": {"name": "done"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back"}}

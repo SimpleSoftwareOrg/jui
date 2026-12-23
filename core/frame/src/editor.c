@@ -118,7 +118,7 @@ uint32_t edit_flags(void) {
 bool jui_frame_wants_keyboard(JuiEngine *engine) {
     JuiEditState state;
     uint32_t closed = sdk_editor_own_keys | sdk_editor_read_only | sdk_editor_disabled;
-    return jui_frame_edit_state(engine, &state) && (state.flags & closed) == 0;
+    return !engine->focus.muted && jui_frame_edit_state(engine, &state) && (state.flags & closed) == 0;
 }
 
 bool edit_masked(uint32_t node) {

@@ -83,7 +83,7 @@ struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
 
 static bool outlined(uint32_t box) {
     uint32_t variants = (box >> sdk_variant_shift) & variant_mask;
-    bool focused = (variants & sdk_variant_focused) != 0 && (variants & sdk_variant_disabled) == 0;
+    bool focused = (variants & sdk_variant_focused) != 0;
     return focused && (box & variant_mask) != sdk_box_focus_ring;
 }
 

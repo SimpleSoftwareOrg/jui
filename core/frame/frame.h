@@ -273,6 +273,8 @@ typedef struct {
     uint32_t hover_item;
     SdkPoint hover_at;
     bool keyboard;
+    bool finger;
+    bool muted;
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;
@@ -419,6 +421,7 @@ JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
+bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
 void jui_frame_scrim(JuiEngine *engine, uint32_t node);
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);

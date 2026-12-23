@@ -57,6 +57,7 @@ static void focus_on(JuiEngine *engine, const JuiTarget *target) {
         scopes_notice(engine, target);
         engine->focus.row = target->row;
         engine->focus.item = target->item;
+        engine->focus.muted = false;
         engine->focus.caret = 0;
         engine->focus.anchor = 0;
         engine->focus.compose_start = 0;
@@ -106,11 +107,13 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
 
 static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
     engine->focus.keyboard = false;
+    engine->focus.muted = false;
     overlays_dismiss_outside(engine, target != 0 ? target->node : panel);
     if (target != 0) {
         press_target(engine, target, pointer);
     } else if (panel == jui_row_none) {
         engine->focus.row = jui_row_none;
+        engine->focus.order = 0;
     }
 }
 
@@ -371,6 +374,7 @@ static bool catches(JuiEngine *engine, const PointerInput *pointer) {
 
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
+    engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
     if (bar_press(engine, pointer)) {
         engine->focus.keyboard = false;
@@ -451,29 +455,26 @@ static uint32_t paging_key(const JuiEngine *engine, uint32_t key, uint32_t from)
     return (engine->input_modifiers & records_modifier_shift) != 0 ? sdk_key_page_up : sdk_key_page_down;
 }
 
+static void key_to(JuiEngine *engine, uint32_t key) {
+    uint32_t from = parts_focused_node(engine);
+    from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
+    if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
+        engine->focus.caret_reveal = true;
+    } else if (parts_bubble(engine, from, sdk_event_key, key) == 0 && !history_key(engine, key, from)) {
+        bool scrolled = scroll_key(engine, paging_key(engine, key, from));
+        (void)scrolled;
+    }
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
     engine->focus.keyboard = true;
     engine->focus.hover_at = sdk_hover_none;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         tab_move(engine, key == sdk_key_back_tab);
-        return;
+    } else if (!parts_activates_nothing(engine, key)) {
+        key_to(engine, key);
     }
-    uint32_t index = parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
-    uint32_t from = index != jui_row_none ? engine->frame.targets[index].node : jui_row_none;
-    if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
-        engine->focus.caret_reveal = true;
-        return;
-    }
-    from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
-    if (parts_bubble(engine, from, sdk_event_key, key) == 0 && !history_key(engine, key, from)) {
-        bool scrolled = scroll_key(engine, paging_key(engine, key, from));
-        (void)scrolled;
-    }
-}
-
-uint32_t parts_focused_target(const JuiEngine *engine) {
-    return parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
 }
 
 void input_focus_target(JuiEngine *engine, uint32_t index) {
