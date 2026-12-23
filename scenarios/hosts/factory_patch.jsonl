@@ -1,4 +1,4 @@
-{"scenario": {"title": "A real page of the factory (SimpleSoftwareOrg/Simple, commit 44869b25): the patch page at its fullest: a 200-byte title, one part of a patch in a LogView with 28 flagged places, long rows and letters of 2 to 4 bytes. Invented data, the messages as the window received them", "device": "phone", "pointer": "touch", "matrix": ["ant-light-touch"]}}
+{"scenario":{"title":"A real page of the factory (SimpleSoftwareOrg/Simple, commit 44869b25): the patch page at its fullest: a 200-byte title, one part of a patch in a LogView with 28 flagged places, long rows and letters of 2 to 4 bytes. Invented data, the messages as the window received them","device":"phone","pointer":"touch","matrix":["ant-light-touch"],"knownInVariants":["under_scroll_bar#1093"]}}
 {"viewport": [390, 844]}
 {"frame": 1766000000000}
 {"version":"1.0","createSurface":{"surfaceId":"run","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

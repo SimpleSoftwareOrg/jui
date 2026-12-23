@@ -1,4 +1,4 @@
-{"scenario":{"title":"A real page of a club's staff screens, a second host of JUI (drafts of 23 December 2026): today, in a desktop window. Invented data, the messages as the window receives them","matrix":["ant-light-comfortable"]}}
+{"scenario":{"title":"A real page of a club's staff screens, a second host of JUI (drafts of 23 December 2026): today, in a desktop window. Invented data, the messages as the window receives them","matrix":["ant-light-comfortable"],"knownAtOpening":["target_reachable:_go_channels#1313"],"knownInVariants":["under_scroll_bar#1093"]}}
 {"viewport":[1280,800]}
 {"frame":1799316000000}
 {"version":"1.0","createSurface":{"surfaceId":"page","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
