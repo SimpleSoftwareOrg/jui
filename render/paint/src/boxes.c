@@ -22,6 +22,9 @@ enum mark_geometry {
 enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
 
 struct render_colour paint_colour(uint32_t token) {
+    if (token == paint_black) {
+        return (struct render_colour){0, 0, 0, UINT8_MAX};
+    }
     if (token >= sdk_token_count) {
         return (struct render_colour){0, 0, 0, 0};
     }

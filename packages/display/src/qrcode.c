@@ -5,10 +5,6 @@ enum {
     quiet_modules = 4,
     level_count = 4,
     paper = -1,
-    channel_bits = 8,
-    channel_mask = 255,
-    channel_count = 3,
-    half_white = 128,
     quarters = 4
 };
 
@@ -20,18 +16,6 @@ SdkSize display_qr_measure(SdkNode node, SdkSize max) {
     uint32_t wanted = side > 0 ? (uint32_t)side : default_side;
     (void)max;
     return sdk_size(wanted, wanted);
-}
-
-static bool light(uint32_t colour) {
-    uint32_t sum = 0;
-    for (uint32_t i = 1; i <= channel_count; i++) {
-        sum += colour >> i * channel_bits & channel_mask;
-    }
-    return sum > half_white * channel_count;
-}
-
-static uint32_t ink_box(void) {
-    return light(sdk_token(sdk_token_color_text)) ? sdk_box_surface : sdk_box_caret;
 }
 
 static void paint_paper(SdkPoint point, SdkSize size) {
@@ -50,7 +34,7 @@ static void paint_row(uint32_t row, SdkPoint origin, uint32_t unit) {
         bool before = column > 0 && display_qr_module(&symbol, column - 1, row);
         start = dark && !before ? column : start;
         if (!dark && before) {
-            sdk_rect(sdk_point(sdk_left(origin) + start * unit, sdk_top(origin) + row * unit), sdk_size((column - start) * unit, unit), ink_box());
+            sdk_rect(sdk_point(sdk_left(origin) + start * unit, sdk_top(origin) + row * unit), sdk_size((column - start) * unit, unit), sdk_box_ink);
         }
     }
 }
