@@ -6,6 +6,7 @@
 #include "core/host/host.h"
 #include "core/sdk/sdk.h"
 #include "platform/web/host/host.h"
+#include "records/program.h"
 #include "records/records.h"
 #include "theme/theme_axes.h"
 
@@ -183,6 +184,71 @@ static void refuses_a_bad_record(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_accept(0), 0);
 }
 
+enum {
+    note_text = 5,
+    note_writes = 4
+};
+
+static uint32_t put_data(const char *path, const char *value) {
+    open_inbox();
+    RecordsDataWrite *write = start(records_kind_data_write);
+    write->value = records_value_string;
+    write->path = text(path);
+    write->text = text(value);
+    end();
+    return jui_web_accept(used);
+}
+
+static char note[note_text + 1] = "12:00";
+static uint8_t program[64];
+static RecordsProgramWriter program_writer;
+
+static void put_field(void) {
+    records_program_reset(&program_writer);
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)"/note", 5);
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    open_inbox();
+    RecordsComponent *component = start(records_kind_component);
+    component->type = RECORDS_NONE;
+    component->component_id = text("root");
+    component->type_name = text("TextField");
+    end();
+    RecordsProperty *property = start(records_kind_property);
+    property->key = RECORDS_NONE;
+    property->value = records_value_program;
+    property->key_name = text("value");
+    property->text = records_writer_tail(&writer, program, length);
+    end();
+}
+
+static void put_tab(void) {
+    open_inbox();
+    RecordsKey *key = start(records_kind_key);
+    key->phase = records_key_down;
+    key->code = records_key_named_base + records_named_tab;
+    end();
+}
+
+static void tells_a_text_that_differs_in_one_letter(ctest_t *test) {
+    jui_web_start();
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    CHECK_EQ_U64(test, put_data("/note", note), 1);
+    put_field();
+    CHECK_EQ_U64(test, jui_web_accept(used), 2);
+    settle();
+    put_tab();
+    CHECK_EQ_U64(test, jui_web_accept(used), 1);
+    settle();
+    for (uint32_t write = 0; write < note_writes; write++) {
+        memset(operations, 0, sizeof operations);
+        note[note_text - 1] = write % 2 == 0 ? '1' : '2';
+        CHECK_EQ_U64(test, put_data("/note", note), 1);
+        settle();
+        CHECK_EQ_U64(test, operations[host_op_ime_area], 1);
+    }
+}
+
 static void even_split(ctest_t *test) {
     CHECK_EQ_U64(test, jui_core_share_of_extent(300, 3, 0), 100);
     CHECK_EQ_U64(test, jui_core_share_of_extent(300, 3, 2), 100);
@@ -215,6 +281,7 @@ CTEST_SUITE("core",
             { "refuses_a_bad_record", refuses_a_bad_record },
             { "takes_fonts_only_through_the_window", takes_fonts_only_through_the_window },
             { "asks_for_a_package_and_refuses_outside_windows", asks_for_a_package_and_refuses_outside_windows },
+            { "tells_a_text_that_differs_in_one_letter", tells_a_text_that_differs_in_one_letter },
             { "even_split", even_split },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },
             { "shares_sum_to_extent", shares_sum_to_extent },
