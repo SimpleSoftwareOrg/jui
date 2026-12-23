@@ -32,6 +32,37 @@
       [["compositionend", "s", "two cups of s tea", 13, 13]]] },
     { "name": "the selection moves to another word, no key", "text": "two cups of tea", "caret": 9, "groups": [
       [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "of", "two cups of tea", 9, 9]],
-      [["selection", null, "two cups of tea", 0, 3], ["compositionend", "of", "two cups of tea", 0, 3]]] }
+      [["selection", null, "two cups of tea", 0, 3], ["compositionend", "of", "two cups of tea", 0, 3]]] },
+    { "name": "backspace held down", "text": "two cups of tea", "caret": 9, "groups": [
+      [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "of", "two cups of tea", 9, 9]],
+      [["compositionend", "of", "two cups of tea", 9, 9], ["selection", null, "two cups of tea", 8, 9, "forward"], ["input", null, "two cupsof tea", 8, 8, "deleteContentBackward"]],
+      [["selection", null, "two cupsof tea", 7, 8, "forward"], ["input", null, "two cupof tea", 7, 7, "deleteContentBackward"], ["selection", null, "two cupof tea", 6, 7, "forward"], ["input", null, "two cuof tea", 6, 6, "deleteContentBackward"], ["selection", null, "two cuof tea", 5, 6, "forward"], ["input", null, "two cof tea", 5, 5, "deleteContentBackward"]],
+      [["selection", null, "two cof tea", 4, 5, "forward"], ["input", null, "two of tea", 4, 4, "deleteContentBackward"], ["selection", null, "two of tea", 3, 4, "forward"], ["input", null, "twoof tea", 3, 3, "deleteContentBackward"]],
+      [["selection", null, "twoof tea", 2, 3, "forward"], ["input", null, "twof tea", 2, 2, "deleteContentBackward"]],
+      [["selection", null, "twof tea", 1, 2, "forward"], ["input", null, "tof tea", 1, 1, "deleteContentBackward"], ["selection", null, "tof tea", 0, 1, "forward"], ["input", null, "of tea", 0, 0, "deleteContentBackward"]]] },
+    { "name": "two spaces become a full stop", "text": "two cups of tea", "caret": 15, "groups": [
+      [["compositionstart", "", "two cups of tea", 15, 15], ["compositionupdate", "tea", "two cups of tea", 15, 15]],
+      [["compositionupdate", "tea ", "two cups of tea", 12, 15], ["input", "tea ", "two cups of tea ", 16, 16, "insertCompositionText"], ["compositionend", "tea ", "two cups of tea ", 16, 16]],
+      [["selection", null, "two cups of tea ", 15, 16, "forward"], ["input", null, "two cups of tea", 15, 15, "deleteContentBackward"]],
+      [["input", ". ", "two cups of tea. ", 17, 17, "insertText"]]] },
+    { "name": "a suggestion while a word is typed", "text": "two cups of tea", "caret": 9, "groups": [
+      [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "s", "two cups of tea", 9, 9], ["input", "s", "two cups sof tea", 10, 10, "insertCompositionText"]],
+      [["compositionupdate", "so ", "two cups sof tea", 9, 10], ["input", "so ", "two cups so of tea", 12, 12, "insertCompositionText"], ["compositionend", "so ", "two cups so of tea", 12, 12]]] },
+    { "name": "everything selected, then deleted", "text": "two cups of tea", "caret": 6, "groups": [
+      [["selection", null, "two cups of tea", 0, 15, "forward"], ["input", null, "", 0, 0, "deleteWordBackward"]]] },
+    { "name": "a word and the next one, with spaces", "text": "two cups of tea", "caret": 15, "groups": [
+      [["compositionstart", "", "two cups of tea", 15, 15], ["compositionupdate", "tea", "two cups of tea", 15, 15]],
+      [["compositionupdate", "tea ", "two cups of tea", 12, 15], ["input", "tea ", "two cups of tea ", 16, 16, "insertCompositionText"], ["compositionend", "tea ", "two cups of tea ", 16, 16]],
+      [["compositionstart", "", "two cups of tea ", 16, 16], ["compositionupdate", "s", "two cups of tea ", 16, 16], ["input", "s", "two cups of tea s", 17, 17, "insertCompositionText"]],
+      [["compositionupdate", "st", "two cups of tea s", 16, 17], ["input", "st", "two cups of tea st", 18, 18, "insertCompositionText"]],
+      [["compositionupdate", "sts", "two cups of tea st", 16, 18], ["input", "sts", "two cups of tea sts", 19, 19, "insertCompositionText"]],
+      [["compositionupdate", "sts ", "two cups of tea sts", 16, 19], ["input", "sts ", "two cups of tea sts ", 20, 20, "insertCompositionText"], ["compositionend", "sts ", "two cups of tea sts ", 20, 20]],
+      [["compositionstart", "", "two cups of tea sts ", 20, 20], ["compositionupdate", "s", "two cups of tea sts ", 20, 20], ["input", "s", "two cups of tea sts s", 21, 21, "insertCompositionText"]]] },
+    { "name": "a letter inside a word, then two backspaces", "text": "two cups of tea", "caret": 6, "groups": [
+      [["compositionstart", "", "two cups of tea", 6, 6], ["compositionupdate", "cups", "two cups of tea", 6, 6]],
+      [["compositionend", "cups", "two cups of tea", 6, 6]],
+      [["input", "s", "two cusps of tea", 7, 7, "insertText"]],
+      [["selection", null, "two cusps of tea", 6, 7, "forward"], ["input", null, "two cups of tea", 6, 6, "deleteContentBackward"]],
+      [["selection", null, "two cups of tea", 5, 6, "forward"], ["input", null, "two cps of tea", 5, 5, "deleteContentBackward"]]] }
   ]
 }

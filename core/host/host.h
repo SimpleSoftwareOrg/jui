@@ -33,10 +33,22 @@ typedef enum {
     jui_motion_word_end
 } JuiMotion;
 
+typedef struct {
+    uint8_t theme;
+    uint8_t mode;
+    uint8_t density;
+    uint8_t high_contrast;
+    uint8_t reduced_motion;
+    uint8_t phone;
+    uint16_t text_scale_percent;
+} JuiHostTheme;
+
 uint32_t jui_host_text_move(JuiBytes text, uint32_t index, JuiMotion motion);
 bool jui_host_theme(uint32_t theme, uint32_t mode, uint32_t density);
 uint32_t jui_host_theme_id(void);
 uint32_t jui_host_mode(void);
 bool jui_host_preferences(uint32_t mode, uint32_t contrast, uint32_t motion, uint32_t text_scale);
+JuiHostTheme jui_host_theme_state(void);
+bool jui_host_theme_restore(const JuiHostTheme *state);
 
 #endif

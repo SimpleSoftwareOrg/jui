@@ -1,5 +1,6 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
-# on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
+# on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
+# LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
 # runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
 # builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in two jobs; `gate` runs
@@ -79,6 +80,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Build and test ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
@@ -152,6 +154,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-${{ matrix.target }}
+          overwrite: true
           path: ${{ runner.temp }}/budget/*.json
           retention-days: 90
           if-no-files-found: error
@@ -187,6 +190,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The scenario runner and the ring check, alone
         run: |
           . .github/ci/took.sh
@@ -262,7 +266,10 @@ jobs:
       fail-fast: false
       matrix:
         part: [mouse, touch, webgl]
-        shard: [1, 2]
+        shard: [1, 2, 3]
+        # WebGL2 plays a chosen set on a pull request: two shards are enough for it
+        exclude:
+          - { part: webgl, shard: 3 }
     name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -274,10 +281,11 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
-          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 2 || 3 }}
           LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
@@ -313,6 +321,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
         run: |
           start=$SECONDS
@@ -343,6 +352,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -354,6 +364,7 @@ jobs:
         if: success() || failure()
         with:
           name: budget-webgl2
+          overwrite: true
           path: ${{ runner.temp }}/budget/webgl2.json
           if-no-files-found: ignore
 
@@ -387,6 +398,7 @@ jobs:
         run: platform/linux/vulkan/build.sh plain
       - name: Gate and pinned Buck2 for the Linux window (.github/ci/setup.sh)
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The demo agent's gallery in the Linux window on Weston in Xvfb, clipboard included, Vulkan on lavapipe against the CPU rasteriser, read and clicked over AT-SPI, and the rows' frame time (platform/linux/smoke.sh, #55, #71)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
@@ -403,6 +415,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-native-frame
+          overwrite: true
           path: ${{ runner.temp }}/budget/native_frame.json
           retention-days: 90
           if-no-files-found: error
@@ -417,6 +430,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-scenario-frames
+          overwrite: true
           path: ${{ runner.temp }}/budget/scenario_frames.json
           retention-days: 90
           if-no-files-found: error
@@ -427,6 +441,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-jui-linux
+          overwrite: true
           path: ${{ runner.temp }}/budget/jui_linux.json
           retention-days: 90
           if-no-files-found: error
@@ -499,6 +514,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-fonts
+          overwrite: true
           path: ${{ runner.temp }}/budget/fonts.json
           retention-days: 90
           if-no-files-found: error
@@ -518,6 +534,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: a2ui at the commit of conformance/a2ui.version, shallow, by sha
         run: |
           commit="$(tr -d '[:space:]' < conformance/a2ui.version)"
@@ -579,6 +596,8 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          # a run started again finds its first record among the budget-* artifacts
+          rm -f "$RUNNER_TEMP/fragments/record.json"
           tools/budget/record.sh "$SHA" "$RUNNER_TEMP"/fragments/*.json > "$RUNNER_TEMP/record.json"
           jq . "$RUNNER_TEMP/record.json"
           git fetch -q --depth 1 origin ledger 2> /dev/null && git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json" || echo "no ledger yet"
@@ -602,6 +621,7 @@ jobs:
         if: always()
         with:
           name: ${{ steps.record.outputs.name }}
+          overwrite: true
           path: ${{ runner.temp }}/record.json
           retention-days: 90
           if-no-files-found: ignore

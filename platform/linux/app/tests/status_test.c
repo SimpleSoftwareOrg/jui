@@ -243,6 +243,14 @@ static void a_title_with_too_many_letters_is_known(ctest_t *test) {
     CHECK(test, missing_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ123456") > 0);
 }
 
+static void a_title_at_the_limit_of_the_store_fits(ctest_t *test) {
+    CHECK(test, open_fixture());
+    CHECK_EQ_U64(test, missing_of("abcdefghijklmnopqr"), 0);
+    CHECK(test, missing_of("abcdefghijklmnopqrs") > 0);
+    CHECK_EQ_U64(test, missing_of("ABCDEFGHIJK"), 0);
+    CHECK(test, missing_of("ABCDEFGHIJKL") > 0);
+}
+
 static void single_chrome_atlas_fits_every_bar_string(ctest_t *test) {
     static const char *const bar_strings[] = {
         "Disconnected, connecting...",
@@ -304,6 +312,7 @@ CTEST_SUITE("linux_app_status",
             {"access_node_reapplied_once_after_reset", access_node_reapplied_once_after_reset},
             {"chrome_atlas_resets_between_title_and_bar", chrome_atlas_resets_between_title_and_bar},
             {"a_title_with_too_many_letters_is_known", a_title_with_too_many_letters_is_known},
+            {"a_title_at_the_limit_of_the_store_fits", a_title_at_the_limit_of_the_store_fits},
             {"single_chrome_atlas_fits_every_bar_string", single_chrome_atlas_fits_every_bar_string},
             {"status_wait_stays_bounded_while_disconnected", status_wait_stays_bounded_while_disconnected},
             {"access_node_follows_resize_while_disconnected", access_node_follows_resize_while_disconnected})

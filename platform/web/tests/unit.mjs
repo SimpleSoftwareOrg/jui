@@ -148,7 +148,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
-const { wake } = await import('../js/render_host.js');
+const { sourcesOf, wake } = await import('../js/render_host.js');
 let written = 0;
 const sent = [];
 const memory = new WebAssembly.Memory({ initial: 1 });
@@ -170,6 +170,28 @@ wake({
   input: { arm: nothing },
 });
 assert.deepEqual(sent, [[7, 9]]);
+
+// The agent's text and a key that reach one frame: the agent's is read first, and the answer to the page says that the key was read.
+const readerOf = (bytes) => ({ arm: nothing, drain: (into) => { const length = bytes.length; into.set(bytes); bytes = new Uint8Array(0); return length; } });
+const [agent, person] = [new RecordBatch(4096), new RecordBatch(4096)];
+const dataWrite = 9; // records_kind_data_write (records/records.h); the page's own layout has only what the page sends
+agent.begin(dataWrite, 64);
+for (const letter of 'xy') person.text(1, textPhase.commit, 1, 1, letter);
+const posted = [];
+let read = [];
+const host = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 8192, inbox: new Uint8Array(8192), area: new Uint32Array([1, 2, 3, 4]), seen: 0,
+  frames: { frame: nothing, take: () => new Uint8Array(0) }, records: readerOf(agent.take()), input: readerOf(person.take()), post: (message) => posted.push(message),
+  exports: { jui_web_inbox: () => 1024, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0, jui_web_frame: () => 0,
+    jui_web_accept: (length) => {
+      const bytes = new Uint8Array(memory.buffer, 1024, length).slice();
+      for (let at = 0; at < length; at += recordLength(bytes, at)) read.push(new DataView(bytes.buffer).getUint32(at + 4, true));
+      return read.length;
+    } },
+  raf: (callback) => callback() };
+wake(Object.assign(host, { sources: sourcesOf(host) }));
+assert.deepEqual(read, [dataWrite, kind.text, kind.text]);
+assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
+console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
 // A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
 const working = (answers) => {

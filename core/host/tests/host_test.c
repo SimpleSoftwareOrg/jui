@@ -113,6 +113,25 @@ static void a_long_word_breaks_between_letters(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_text_size(text("abc"), sdk_style_body, 1), sdk_size(8, 66));
 }
 
+static void theme_state_roundtrips_and_rejects_invalid(ctest_t *test) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMPACT));
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_REDUCED, 150));
+    jui_host_phone(true);
+    JuiHostTheme saved = jui_host_theme_state();
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    jui_host_phone(false);
+    JuiHostTheme bad = saved;
+    bad.theme = JUI_THEME_ID_COUNT;
+    CHECK(test, !jui_host_theme_restore(&bad));
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_ANT);
+    CHECK(test, jui_host_theme_restore(&saved));
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_MATERIAL);
+    CHECK_EQ_U64(test, jui_host_mode(), JUI_THEME_MODE_DARK);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), 44);
+    JuiHostTheme reset = {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE, 0, 0, 0, JUI_THEME_SCALE_PERCENT_MIN};
+    CHECK(test, jui_host_theme_restore(&reset));
+}
+
 CTEST_SUITE("host_stub",
             { "one_line_without_limit", one_line_without_limit },
             { "a_phone_floors_the_control_height_at_44", a_phone_floors_the_control_height_at_44 },
@@ -124,4 +143,5 @@ CTEST_SUITE("host_stub",
             { "theme_switches_to_dark", theme_switches_to_dark },
             { "a_line_is_never_without_height", a_line_is_never_without_height },
             { "preferences_pick_the_mode", preferences_pick_the_mode },
+            { "theme_state_roundtrips_and_rejects_invalid", theme_state_roundtrips_and_rejects_invalid },
             { "wrapped_carets_follow_the_lines", wrapped_carets_follow_the_lines })

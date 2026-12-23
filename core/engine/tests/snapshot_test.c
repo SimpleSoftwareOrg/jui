@@ -1,9 +1,12 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "core/host/host.h"
 #include "core/snapshot/snapshot.h"
 #include "ctest/ctest.h"
 #include "kit.h"
+#include "theme/theme.h"
 
 enum {
     slot_root,
@@ -386,10 +389,81 @@ static void the_resting_pointer_survives_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 
+static void reset_theme(ctest_t *test) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    jui_host_phone(false);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, JUI_THEME_SCALE_PERCENT_MIN));
+}
+
+static uint64_t frame_digest_after_reset(ctest_t *test, uint64_t plain_digest) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMPACT));
+    jui_host_phone(true);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_REDUCED, 150));
+    jui_engine_frame(&engine);
+    CHECK(test, engine.frame.digest != plain_digest);
+    return engine.frame.digest;
+}
+
+static void a_non_default_theme_survives_a_snapshot(ctest_t *test) {
+    reset_theme(test);
+    agent_messages(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_frame(&engine, 1766000000000u);
+    jui_engine_frame(&engine);
+    uint64_t themed_digest = frame_digest_after_reset(test, engine.frame.digest);
+    uint32_t themed_height = jui_host_token(sdk_token_control_height);
+    uint32_t themed_color = jui_host_token(sdk_token_color_container);
+    JuiHostTheme saved = jui_host_theme_state();
+    JuiBytes log = snapshot_log();
+    reset_theme(test);
+    CHECK(test, restore(log));
+    JuiHostTheme restored = jui_host_theme_state();
+    CHECK(test, memcmp(&restored, &saved, sizeof saved) == 0);
+    CHECK_EQ_U64(test, jui_host_theme_id(), JUI_THEME_ID_MATERIAL);
+    CHECK_EQ_U64(test, jui_host_mode(), JUI_THEME_MODE_DARK);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_control_height), themed_height);
+    CHECK_EQ_U64(test, jui_host_token(sdk_token_color_container), themed_color);
+    jui_engine_frame(&twin);
+    CHECK_EQ_U64(test, twin.frame.digest, themed_digest);
+    reset_theme(test);
+}
+
+static JuiSnapshotStatus status_with_theme_bytes(size_t field, uint8_t fill, size_t width) {
+    JuiBytes log = snapshot_log();
+    static JuiSnapshotState state;
+    uint32_t offset = 0;
+    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
+        return jui_snapshot_layout;
+    }
+    agent_messages(&twin);
+    JuiReplayEntry entry;
+    JuiSnapshotStatus status = jui_snapshot_ok;
+    while (status == jui_snapshot_ok && jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_state) {
+            memset(log_bytes + (entry.bytes.bytes - log.bytes) + field, fill, width);
+        }
+        status = jui_snapshot_apply(&twin, &entry);
+    }
+    return status;
+}
+
+static void a_theme_out_of_range_is_refused(ctest_t *test) {
+    reset_theme(test);
+    agent_messages(&engine);
+    kit_frame(&engine, 1766000000000u);
+    size_t theme = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, theme);
+    size_t scale = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, text_scale_percent);
+    CHECK_EQ_U64(test, status_with_theme_bytes(theme, 0xff, 1), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, status_with_theme_bytes(scale, 0, sizeof(uint16_t)), jui_snapshot_malformed);
+    reset_theme(test);
+}
+
 CTEST_SUITE("snapshot",
             { "the_resting_pointer_survives_a_snapshot", the_resting_pointer_survives_a_snapshot },
             { "a_hover_point_survives_a_snapshot", a_hover_point_survives_a_snapshot },
             { "restored_state_draws_the_same", restored_state_draws_the_same },
+            { "a_non_default_theme_survives_a_snapshot", a_non_default_theme_survives_a_snapshot },
+            { "a_theme_out_of_range_is_refused", a_theme_out_of_range_is_refused },
             { "local_texts_are_restored", local_texts_are_restored },
             { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },
             { "boundaries_make_snapshots_due", boundaries_make_snapshots_due },
