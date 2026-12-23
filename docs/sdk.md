@@ -327,6 +327,9 @@ records and replay sees only the keys that caused them.
   of its own, and a new change drops what was undone.
 - Keys: Ctrl+Z (Meta+Z) undoes, Ctrl+Shift+Z (Meta+Shift+Z) and Ctrl+Y redo, on the focused node's surface (no focus: the surface of
   the history), when no package used the key. Undo in the focused text editor puts the caret at the end of what changed.
+- When data from outside change the text being edited, the caret and the selection go with the text (#1222): the common beginning and the
+  common end of the old and the new text stay, and a place in the replaced part, or exactly where text is put in, goes behind the new
+  piece. The start of a selection stays before what is put in at it.
 - `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
   node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
 - A write by a masked editor (`sdk_editor_masked`) is not recorded (#909) and drops what was undone. If the history has a change of the same

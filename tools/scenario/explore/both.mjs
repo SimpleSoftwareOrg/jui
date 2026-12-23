@@ -70,7 +70,6 @@ const watched = [
 ].map((name) => `scenarios/${name}.jsonl`);
 const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
-  { issue: 1222, covers: (control, finding) => finding.startsWith('letters: the agent writes a word') },
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
   { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (before|between|lift): another action$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow) .*: another data$/.test(finding) },
