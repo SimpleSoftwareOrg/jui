@@ -85,10 +85,10 @@ static void a_cluster_has_one_sign(ctest_t *test) {
 
 static void a_letter_stays_when_only_its_mark_is_missing(ctest_t *test) {
     const Pair pairs[] = {
-        {"Mu\u0308ller cafe\u0301", "Muller cafe"},
+        {"Mu\u0323ller cafe\u0331", "Muller cafe"},
         {"1\uFE0F\u20E32\uFE0F\u20E3", "12"},
-        {"\u0301a", "\uFFFDa"},
-        {"\u200B\u0301", "\uFFFD"},
+        {"\u0323a", "\uFFFDa"},
+        {"\u200B\u0323", "\uFFFD"},
     };
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }

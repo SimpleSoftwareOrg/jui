@@ -1,14 +1,6 @@
 #include "context.h"
 #include "core/host/host.h"
 
-static uint32_t saturated_add(uint32_t total, uint32_t value) {
-    return value > UINT32_MAX - total ? UINT32_MAX : total + value;
-}
-
-static uint32_t saturated_product(uint32_t count, uint32_t extent) {
-    return extent > 0 && count > UINT32_MAX / extent ? UINT32_MAX : count * extent;
-}
-
 enum { signed_bits = 31, unsigned_bits = 32, both_sides = 2, both_axes = 2 };
 
 static int64_t limited(int64_t value, int64_t low, int64_t high) {
@@ -66,27 +58,6 @@ static uint32_t along(SdkSize size, uint32_t axis) {
     return axis == sdk_axis_horizontal ? sdk_width(size) : sdk_height(size);
 }
 
-static uint32_t listed_content(const JuiEngine *engine, JuiBytes children) {
-    uint32_t total = 0;
-    uint32_t slot = 0;
-    for (uint32_t i = 0; jui_children_at(children, i, &slot); i++) {
-        total = saturated_add(total, jui_component_extent(&engine->tables, jui_component_row(&engine->tables, slot)));
-    }
-    return total;
-}
-
-static uint32_t content_of(const JuiEngine *engine, uint32_t node) {
-    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
-    uint32_t template_slot = 0;
-    JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path)) {
-        return listed_content(engine, children);
-    }
-    uint32_t list = jui_data_find(&engine->data, engine->frame.context[node], path);
-    uint32_t extent = jui_component_extent(&engine->tables, jui_component_row(&engine->tables, template_slot));
-    return saturated_product(jui_data_count(&engine->data, list), extent);
-}
-
 JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node) {
     return (JuiPlace){frame->row[node], frame->item[node]};
 }
@@ -100,31 +71,52 @@ uint32_t jui_scroll_limit(const JuiScroll *scroll) {
     return scroll->content > view ? scroll->content - view : 0;
 }
 
-static uint32_t scroll_content(const JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
-    uint32_t own = along(engine->frame.size[node], axis);
-    bool grown = own > along(rect.size, axis);
-    return grown ? own : content_of(engine, node);
+static uint32_t along_start(JuiRect rect, uint32_t axis) {
+    return axis == sdk_axis_horizontal ? sdk_left(rect.point) : sdk_top(rect.point);
 }
 
-void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
-    JuiFrame *frame = &engine->frame;
+uint32_t jui_frame_reach(const JuiFrame *frame, uint32_t node, uint32_t axis) {
+    uint32_t start = along_start((JuiRect){frame->point[node], 0}, axis);
+    uint32_t reach = 0;
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
+        uint32_t end = along_start((JuiRect){frame->point[child], 0}, axis) + along(frame->size[child], axis);
+        bool flowed = !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
+        reach = flowed && end > start + reach ? end - start : reach;
+    }
+    return reach;
+}
+
+JuiScroll *jui_frame_scroll_add(JuiFrame *frame, uint32_t node, JuiRect rect, uint32_t axis) {
     if (node >= frame->nodes || frame->scroll_count >= jui_scroll_cap) {
         frame->refused += node < frame->nodes ? 1 : 0;
-        return;
+        return 0;
     }
     JuiScroll *scroll = &frame->scrolls[frame->scroll_count];
     scroll->node = node;
     scroll->rect = rect;
     scroll->axis = axis == sdk_axis_horizontal ? sdk_axis_horizontal : sdk_axis_vertical;
-    scroll->content = scroll_content(engine, node, rect, scroll->axis);
-    uint32_t kept = jui_frame_scrolled(engine, node);
-    scroll->offset = context_min(kept, jui_scroll_limit(scroll));
-    scroll->remainder = scroll->offset > frame->shift[node] ? scroll->offset - frame->shift[node] : 0;
-    scroll->over = jui_frame_stands(frame, node, engine->drag.place) ? engine->drag.over : 0;
-    if (scroll->offset != kept) {
-        jui_frame_scroll_to(engine, node, scroll->offset);
-    }
+    scroll->content = 0;
+    scroll->remainder = 0;
     frame->scroll_count++;
+    return scroll;
+}
+
+void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t place = frame->shift[scroll->node];
+    scroll->offset = context_min(jui_frame_scrolled(engine, scroll->node), jui_scroll_limit(scroll));
+    scroll->remainder += scroll->offset > place ? scroll->offset - place : 0;
+    scroll->over = jui_frame_stands(frame, scroll->node, engine->drag.place) ? engine->drag.over : 0;
+    jui_frame_scroll_to(engine, scroll->node, scroll->offset);
+}
+
+void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
+    JuiScroll *scroll = jui_frame_scroll_add(&engine->frame, node, rect, axis);
+    if (scroll != 0) {
+        uint32_t own = along(engine->frame.size[node], scroll->axis);
+        scroll->content = own > along(rect.size, scroll->axis) ? own : jui_frame_reach(&engine->frame, node, scroll->axis);
+        jui_frame_scroll_clamp(engine, scroll);
+    }
 }
 
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis) {
@@ -240,10 +232,6 @@ bool jui_scroll_point(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint p
 
 static uint32_t across_end(JuiRect rect, uint32_t axis) {
     return axis == sdk_axis_horizontal ? sdk_top(rect.point) + sdk_height(rect.size) : sdk_left(rect.point) + sdk_width(rect.size);
-}
-
-static uint32_t along_start(JuiRect rect, uint32_t axis) {
-    return axis == sdk_axis_horizontal ? sdk_left(rect.point) : sdk_top(rect.point);
 }
 
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb) {

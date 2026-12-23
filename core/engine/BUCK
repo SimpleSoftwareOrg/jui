@@ -12,12 +12,14 @@ c_library(
         "src/catalogs.c",
         "src/collection.c",
         "src/convert.c",
+        "src/anchor.c",
         "src/crowd.c",
         "src/cursor.c",
         "src/diagnose.c",
         "src/capture.c",
         "src/focused.c",
         "src/input.c",
+        "src/open_url.c",
         "src/overlay.c",
         "src/packages.c",
         "src/pan.c",
@@ -148,6 +150,18 @@ c_test(
 )
 
 c_test(
+    name = "open_url_test",
+    srcs = [
+        "tests/open_url_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "kept_test",
     srcs = [
         "tests/kept_test.c",
@@ -180,6 +194,7 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:host",
         "//core/host:text",
     ],
 )
@@ -375,6 +390,18 @@ c_test(
 )
 
 c_test(
+    name = "shown_press_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/shown_press_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "crowd_test",
     srcs = [
         "tests/kit.c",
@@ -396,6 +423,18 @@ c_test(
         ":engine",
         "//core/host:text",
         "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
+    name = "anchor_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/anchor_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
     ],
 )
 

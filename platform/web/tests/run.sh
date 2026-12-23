@@ -12,6 +12,7 @@
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
 # image_fit_test.mjs measures a circle in a portrait and a landscape picture for every Image.fit, on WebGPU and WebGL2 (#1155).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
+# rest_test.mjs: a page that rests runs nothing, in every state a scenario does not have (hidden, with and without shared memory), and the judge calls six loops busy (#1089).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
@@ -130,6 +131,7 @@ JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
 node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$cache/chrome-profile-clipboard-selection" "$icd"
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
+node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
@@ -138,6 +140,8 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
+node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"

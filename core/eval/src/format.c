@@ -1,11 +1,12 @@
+#include <stddef.h>
+
 #include "internal.h"
 
 enum {
     default_decimals = 3,
     currency_decimals = 2,
     plural_two = 2,
-    case_bit = 0x20,
-    control_last = 0x20
+    case_bit = 0x20
 };
 
 typedef struct {
@@ -132,27 +133,33 @@ static uint32_t scheme_end(JuiBytes url, uint32_t start) {
 }
 
 static bool allowed_scheme(JuiBytes scheme) {
-    static const char *const allowed[] = {"http", "https", "mailto", "tel"};
-    bool found = false;
-    for (uint32_t i = 0; i < sizeof allowed / sizeof allowed[0]; i++) {
-        found = found || eval_same_folded(scheme, allowed[i]);
+    return eval_same_folded(scheme, "https");
+}
+
+static JuiExprStatus open_url_error(const EvalCall *call, const char *message, JuiBytes detail) {
+    JuiExprStatus status = eval_fail(message, detail);
+    if (call->route != NULL) {
+        route_open_refused(call->route->routing, call->route->surface, jui_eval_reason());
     }
-    return found;
+    return status;
 }
 
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
     JuiValue url = eval_argument(call, "url");
-    uint32_t start = 0;
     *result = eval_blank(jui_type_null);
-    while (url.type == jui_type_string && start < url.text.length && url.text.bytes[start] <= control_last) {
-        start++;
-    }
-    if (url.type != jui_type_string || start == url.text.length) {
+    if (url.type != jui_type_string) {
         return jui_expr_ok;
     }
-    uint32_t end = scheme_end(url.text, start);
-    JuiBytes scheme = {url.text.bytes + start, end - start};
-    return scheme.length > 0 && allowed_scheme(scheme) ? jui_expr_ok : eval_fail("Unsupported URL scheme: ", scheme);
+    if (!eval_url_openable(url.text)) {
+        JuiBytes scheme = {url.text.bytes, scheme_end(url.text, 0)};
+        bool other = scheme.length > 0 && !allowed_scheme(scheme);
+        const char *message = other ? "Unsupported URL scheme: " : "Refused URL";
+        return open_url_error(call, message, other ? scheme : (JuiBytes){0, 0});
+    }
+    if (call->route != NULL) {
+        route_open_ready(call->route->routing, url.text);
+    }
+    return jui_expr_ok;
 }
 
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result) {

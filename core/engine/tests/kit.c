@@ -312,6 +312,7 @@ typedef struct {
     uint32_t top;
     int32_t delta;
     uint64_t time;
+    uint32_t buttons;
 } Pointer;
 
 static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
@@ -321,16 +322,22 @@ static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
     record->pos_y = (int32_t)pointer.top * jui_pointer_unit;
     record->delta_y = pointer.delta * jui_pointer_unit;
     record->time = pointer.time;
+    record->buttons = pointer.buttons;
     return finish(engine);
 }
 
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top) {
-    Pointer pointer = {phase, left, top, 0, 0};
+    Pointer pointer = {phase, left, top, 0, 0, 0};
     return pointer_record(engine, pointer);
 }
 
 JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
-    Pointer pointer = {phase, place.left, place.top, 0, place.time};
+    Pointer pointer = {phase, place.left, place.top, 0, place.time, 0};
+    return pointer_record(engine, pointer);
+}
+
+JuiApplyStatus kit_touch_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
+    Pointer pointer = {phase, place.left, place.top, 0, place.time, records_button_touch};
     return pointer_record(engine, pointer);
 }
 
@@ -353,7 +360,7 @@ JuiApplyStatus kit_scroll_sideways(JuiEngine *engine, uint32_t left, uint32_t to
 }
 
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta) {
-    Pointer pointer = {records_pointer_scroll, left, top, delta, 0};
+    Pointer pointer = {records_pointer_scroll, left, top, delta, 0, 0};
     return pointer_record(engine, pointer);
 }
 
@@ -382,6 +389,14 @@ JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
     record->phase = records_key_down;
     record->code = usage;
     record->modifiers = modifiers;
+    return finish(engine);
+}
+
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage) {
+    RecordsKey *record = begin(records_kind_key);
+    record->phase = records_key_down;
+    record->code = usage;
+    record->flags = 1;
     return finish(engine);
 }
 
@@ -455,4 +470,9 @@ void kit_slider_screen(JuiEngine *engine) {
     kit_data_container(engine, "/chosen", records_value_array);
     jui_engine_frame(engine);
     jui_frame_enter(engine);
+}
+
+uint32_t kit_item_step(const JuiEngine *engine, uint32_t node) {
+    uint32_t first = engine->frame.first[node];
+    return sdk_height(engine->frame.point[first + 1]) - sdk_height(engine->frame.point[first]);
 }

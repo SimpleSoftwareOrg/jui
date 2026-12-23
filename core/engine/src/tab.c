@@ -136,7 +136,7 @@ typedef struct {
 typedef struct {
     Spot spot;
     uint32_t node;
-    uint32_t state;
+    uint32_t index;
 } Gap;
 
 typedef struct {
@@ -199,10 +199,6 @@ static void consider(const Leap *leap, Gap gap, Gap *best) {
     }
 }
 
-static uint32_t row_extent(const JuiEngine *engine, uint32_t node) {
-    return jui_component_extent(&engine->tables, engine->frame.row[node]);
-}
-
 static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, Gap *best) {
     Span span = held == jui_row_none ? (Span){UINT64_MAX, 0} : list_span(engine, leap->layer_rank, held, jui_row_none);
     if (span.high == 0) {
@@ -210,37 +206,31 @@ static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, 
     }
     uint32_t node = engine->frame.parent[held];
     uint32_t index = parts_list_position(engine, held);
-    uint32_t back = index > 0 ? parts_list_offset(engine, held, index - 1) : 0;
-    Gap before = {{span.low, side_before}, node, leap->backward ? back : 0};
-    Gap after = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : parts_list_offset(engine, held, index)};
+    uint32_t end = parts_list_count(engine, node) - 1;
+    Gap before = {{span.low, side_before}, node, leap->backward && index > 0 ? index - 1 : 0};
+    Gap after = {{span.high, side_after}, node, leap->backward ? end : index};
     if (!leap->backward || index > 0) {
         consider(leap, before, best);
     }
-    if (leap->backward || index + 1 < parts_list_count(engine, node)) {
+    if (leap->backward || index < end) {
         consider(leap, after, best);
     }
-}
-
-static uint32_t window_shift(const JuiEngine *engine, uint32_t node, uint32_t held) {
-    bool ahead = held != jui_row_none && held == engine->frame.first[node];
-    return engine->frame.shift[node] + (ahead ? row_extent(engine, held) : 0);
 }
 
 static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, Gap *best) {
     uint32_t held = parts_list_held(engine, node);
     held_gaps(engine, held, leap, best);
-    uint32_t shift = window_shift(engine, node, held);
     Span span = list_span(engine, leap->layer_rank, node, held);
     if (span.high == 0) {
         return;
     }
-    uint32_t more = parts_list_more(engine, node);
-    if (shift > 0) {
-        Gap leading = {{span.low, side_before}, node, leap->backward ? shift - 1 : 0};
+    PartsBuilt built = parts_built(engine, node, sdk_axis_vertical);
+    if (built.index > 0) {
+        Gap leading = {{span.low, side_before}, node, leap->backward ? built.index - 1 : 0};
         consider(leap, leading, best);
     }
-    if (more > 0) {
-        Gap trailing = {{span.high, side_after}, node, leap->backward ? UINT32_MAX : shift + more};
+    if (built.last_index + 1 < built.total) {
+        Gap trailing = {{span.high, side_after}, node, leap->backward ? built.total - 1 : built.index + 1};
         consider(leap, trailing, best);
     }
 }
@@ -252,12 +242,9 @@ static bool held_at_gap(JuiEngine *engine, const Leap *leap) {
             list_gaps(engine, node, leap, &best);
         }
     }
-    const JuiScroll *scroll = best.node != jui_row_none ? jui_frame_scroll_of(&engine->frame, best.node) : 0;
-    uint32_t state = scroll != 0 ? parts_min(best.state, jui_scroll_limit(scroll)) : 0;
-    if (scroll == 0 || state == jui_frame_scrolled(engine, best.node)) {
+    if (best.node == jui_row_none || !anchor_go(engine, best.node, best.index)) {
         return false;
     }
-    jui_frame_scroll_to(engine, best.node, state);
     engine->focus.tab_pending = leap->backward ? tab_back : tab_ahead;
     return true;
 }

@@ -138,6 +138,21 @@ static void release_pushes_key_up(ctest_t *test) {
     CHECK_EQ_U64(test, input.button, 38);
 }
 
+static void a_held_key_is_marked_repeated(ctest_t *test) {
+    reset();
+    window.keys.repeat_rate = 25;
+    window.keys.repeat_delay = 0;
+    key(7, 30, wl_keyboard_key_state_pressed);
+    keyboard_repeat(&window);
+    struct wayland_input first = {0};
+    struct wayland_input again = {0};
+    CHECK(test, wayland_next_input(&window, &first));
+    CHECK(test, wayland_next_input(&window, &again));
+    CHECK(test, first.pressed && !first.repeated);
+    CHECK(test, again.pressed && again.repeated);
+    CHECK_EQ_U64(test, again.keysym, first.keysym);
+}
+
 static void unknown_key_pushes_nothing(ctest_t *test) {
     reset();
     key(9, 31, wl_keyboard_key_state_pressed);
@@ -268,6 +283,7 @@ static void send_to_closed_reader_returns(ctest_t *test) {
 CTEST_SUITE("linux_wayland",
             {"press_pushes_key", press_pushes_key},
             {"release_pushes_key_up", release_pushes_key_up},
+            {"a_held_key_is_marked_repeated", a_held_key_is_marked_repeated},
             {"unknown_key_pushes_nothing", unknown_key_pushes_nothing},
             {"no_keymap_pushes_nothing", no_keymap_pushes_nothing},
             {"repeat_info_drops_negative_rate", repeat_info_drops_negative_rate},

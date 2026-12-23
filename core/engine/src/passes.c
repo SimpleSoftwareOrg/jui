@@ -18,7 +18,7 @@ static void list_scroll(JuiEngine *engine, uint32_t node) {
     }
     JuiRect rect = {frame->point[node], frame->size[node]};
     uint32_t axis = sdk_number(node, jui_basic_list_direction) == list_across ? sdk_axis_horizontal : sdk_axis_vertical;
-    jui_frame_scroll_register(engine, node, rect, axis);
+    anchor_register(engine, node, rect, axis);
 }
 
 static bool given_height(const JuiEngine *engine, uint32_t node) {
@@ -95,23 +95,12 @@ static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
     jui_frame_scroll_register(engine, node, rect, sdk_axis_vertical);
 }
 
-static uint32_t row_content(const JuiFrame *frame, uint32_t node) {
-    uint32_t start = sdk_left(frame->point[node]);
-    uint32_t end = start;
-    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
-        uint32_t reach = sdk_left(frame->point[child]) + sdk_width(frame->size[child]);
-        bool flowed = !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
-        end = flowed && reach > end ? reach : end;
-    }
-    return end - start;
-}
-
 static void row_scroll(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     if (basic_kind(engine, node) != jui_basic_row || jui_frame_scroll_of(frame, node) != 0) {
         return;
     }
-    uint32_t content = row_content(frame, node);
+    uint32_t content = jui_frame_reach(frame, node, sdk_axis_horizontal);
     JuiRect rect = {frame->point[node], frame->size[node]};
     if (content <= sdk_width(rect.size)) {
         return;

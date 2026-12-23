@@ -7,7 +7,7 @@ import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './i
 const none = 4294967295;
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'golden'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden'];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -134,6 +134,11 @@ export class Checker {
     if (expect.keyboard !== undefined && expect.keyboard !== result.keyboard) this.fail(check, `keyboard: expected ${expect.keyboard}, got ${result.keyboard}`);
     if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
       this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
+    }
+    if (expect.opened !== undefined) {
+      const opened = result.records.map((bytes) => decodeRecord(this.table, new Uint8Array(bytes)))
+        .filter((record) => record.kind === 'open_url').map((record) => new TextDecoder().decode(record.url));
+      if (!matches(expect.opened, opened)) this.fail(check, `opened: expected ${JSON.stringify(expect.opened)}, got ${JSON.stringify(opened)}`);
     }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }

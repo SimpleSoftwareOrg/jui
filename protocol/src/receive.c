@@ -33,6 +33,9 @@ static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t 
         memcpy(&hello, record, sizeof hello);
         return records_hello_matches(&hello) ? receive_ok : receive_bad;
     }
+    if (kind == records_kind_open_url) {
+        return receive_ok;
+    }
     bool valid = true;
     bool written = answer(protocol, record, kind, &valid);
     return receive_status(written, valid);

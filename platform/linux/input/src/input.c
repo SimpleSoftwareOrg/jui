@@ -139,6 +139,7 @@ static void key(LinuxInput *input, const struct wayland_input *event, uint64_t t
             record->phase = event->pressed ? records_key_down : records_key_up;
             record->code = code;
             record->modifiers = modifiers_of(event->modifiers);
+            record->flags = event->repeated ? 1u : 0u;
             (void)records_writer_finish(&input->writer);
         }
     }

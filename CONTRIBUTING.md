@@ -80,7 +80,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 | `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
-| `gate` | house rules, the tests of `tools/`, the gate's structure check |
+| `gate` | house rules, the tests of `tools/`, the gate's structure check, the committed shaders against naga |
 | `budget` | joins the numbers into one record and holds them to `budgets.json` (below) |
 | `reuse` | on `main` only: finds the green merge group run of the same commit (`tools/ci/reuse.sh`); found, only `ledger` runs after it |
 | `ledger` | on `main` only: adds the record to the branch `ledger` |

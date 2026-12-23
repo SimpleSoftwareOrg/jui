@@ -77,3 +77,23 @@ bool pan_move(JuiEngine *engine, SdkPoint point) {
     }
     return drag->pan.active;
 }
+
+static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, uint32_t amount) {
+    while (node != jui_row_none && node != stop && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
+        node = engine->frame.parent[node];
+    }
+    return node;
+}
+
+void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount) {
+    engine->drag.mouse = point;
+    engine->drag.hover_again = true;
+    uint32_t stop = scroll_owner(engine, point, amount);
+    uint32_t node = offer_scroll(engine, parts_node_at(&engine->frame, point), stop, amount);
+    if (node != jui_row_none && node != stop) {
+        return;
+    }
+    if (!scroll_wheel(engine, point, amount) && node == stop) {
+        offer_scroll(engine, stop, jui_row_none, amount);
+    }
+}

@@ -85,7 +85,11 @@ static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta,
     uint32_t limit = jui_scroll_limit(scroll);
     uint32_t current = parts_min(jui_frame_scrolled(engine, scroll->node), limit);
     uint32_t step = back ? parts_min(delta, current) : parts_min(delta, limit - current);
-    jui_frame_scroll_to(engine, scroll->node, back ? current - step : current + step);
+    if (back && delta - step > scroll_along(scroll->rect.size, scroll->axis)) {
+        anchor_top(engine, scroll->node);
+    } else {
+        anchor_slide(engine, scroll->node, back ? current - step : current + step);
+    }
     return delta - step;
 }
 
@@ -192,7 +196,7 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
     int64_t wanted = (int64_t)drag->start_offset + drag->start_pull + (int64_t)drag->start - position;
     int64_t limit = jui_scroll_limit(scroll);
     int64_t offset = wanted < 0 ? 0 : (wanted > limit ? limit : wanted);
-    jui_frame_scroll_to(engine, scroll->node, jui_unsigned_part(offset));
+    anchor_slide(engine, scroll->node, jui_unsigned_part(offset));
     pull_past(engine, scroll, wanted - offset);
 }
 

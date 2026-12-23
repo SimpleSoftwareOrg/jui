@@ -84,7 +84,6 @@ typedef struct {
     uint32_t kind[jui_row_cap];
     uint32_t id_hash[jui_row_cap];
     uint32_t state[jui_row_cap];
-    uint32_t extent[jui_row_cap];
     uint32_t flags[jui_row_cap];
     uint32_t next_free[jui_row_cap];
     uint32_t offsets[jui_arena_handles];
@@ -120,8 +119,6 @@ uint32_t jui_component_named(const JuiTables *tables, uint32_t surface, uint32_t
 JuiBytes jui_component_field(const JuiTables *tables, uint32_t row, uint32_t field);
 uint32_t jui_component_state(const JuiTables *tables, uint32_t row);
 void jui_component_set_state(JuiTables *tables, uint32_t row, uint32_t state);
-uint32_t jui_component_extent(const JuiTables *tables, uint32_t row);
-void jui_component_set_extent(JuiTables *tables, uint32_t row, uint32_t extent);
 uint32_t jui_tables_rows_used(const JuiTables *tables);
 
 uint32_t jui_children_count(JuiBytes children);

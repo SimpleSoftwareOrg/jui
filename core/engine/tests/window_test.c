@@ -70,8 +70,8 @@ static void scroll_to_offset(uint32_t offset) {
 }
 
 static void scroll_to(uint32_t row) {
-    uint32_t item = jui_component_row(&engine.tables, slot_item);
-    jui_frame_scroll_to(&engine, kit_node_of(&engine, slot_root), row * jui_component_extent(&engine.tables, item));
+    uint32_t list = kit_node_of(&engine, slot_root);
+    jui_frame_scroll_to(&engine, list, row * kit_item_step(&engine, list));
 }
 
 static void declared_array_has_its_length(ctest_t *test) {

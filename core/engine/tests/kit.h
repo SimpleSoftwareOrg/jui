@@ -53,12 +53,14 @@ typedef struct {
 } KitPlace;
 
 JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place);
+JuiApplyStatus kit_touch_at(JuiEngine *engine, uint32_t phase, KitPlace place);
 JuiApplyStatus kit_right_press(JuiEngine *engine, uint32_t left, uint32_t top);
 JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);
 JuiApplyStatus kit_scroll_sideways(JuiEngine *engine, uint32_t left, uint32_t top, int32_t delta);
 JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top);
 JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height);
 JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers);
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage);
 JuiApplyStatus kit_a11y(JuiEngine *engine, uint32_t node, uint32_t action);
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text);
 JuiApplyStatus kit_route(JuiEngine *engine, const char *route);
@@ -86,6 +88,7 @@ JuiApplyStatus kit_raw(JuiEngine *engine, const void *bytes, uint32_t length);
 
 void kit_slider_screen(JuiEngine *engine);
 uint32_t kit_node_of(const JuiEngine *engine, uint32_t slot);
+uint32_t kit_item_step(const JuiEngine *engine, uint32_t node);
 int kit_text_is(JuiBytes bytes, const char *text);
 
 #endif

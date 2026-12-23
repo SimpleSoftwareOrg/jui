@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/scroll.h"
 
 #include <string.h>
 
@@ -24,6 +25,7 @@ static JuiItemState kept(const JuiEngine *engine, uint32_t node, uint32_t bit) {
 static void forget(JuiItemStates *states, uint32_t index) {
     states->count--;
     memmove(&states->items[index], &states->items[index + 1], (states->count - index) * sizeof states->items[0]);
+    memmove(&states->anchors[index], &states->anchors[index + 1], (states->count - index) * sizeof states->anchors[0]);
 }
 
 static bool on_page(const JuiFrame *frame, const JuiItemState *state) {
@@ -44,7 +46,7 @@ static void make_room(JuiEngine *engine) {
     }
 }
 
-static void add(JuiEngine *engine, const JuiItemState *state) {
+static uint32_t added(JuiEngine *engine) {
     JuiItemStates *states = &engine->item_states;
     if (states->count == jui_item_state_cap) {
         make_room(engine);
@@ -52,22 +54,28 @@ static void add(JuiEngine *engine, const JuiItemState *state) {
     if (states->count == jui_item_state_cap) {
         states->dropped++;
         engine->frame.refused++;
-        return;
+        return jui_item_state_cap;
     }
-    states->items[states->count] = *state;
     states->count++;
+    return states->count - 1;
+}
+
+static void keep_with(JuiEngine *engine, const JuiItemState *state, JuiAnchor anchor) {
+    JuiItemStates *states = &engine->item_states;
+    uint32_t index = index_of(states, (JuiPlace){state->row, state->item});
+    bool empty = (state->value | anchor.index | anchor.place | anchor.mean) == 0;
+    if (empty && index < jui_item_state_cap) {
+        forget(states, index);
+    }
+    index = !empty && index == jui_item_state_cap ? added(engine) : index;
+    if (!empty && index < jui_item_state_cap) {
+        states->items[index] = *state;
+        states->anchors[index] = anchor;
+    }
 }
 
 static void keep(JuiEngine *engine, const JuiItemState *state) {
-    JuiItemStates *states = &engine->item_states;
-    uint32_t index = index_of(states, (JuiPlace){state->row, state->item});
-    if (index < jui_item_state_cap && state->value == 0) {
-        forget(states, index);
-    } else if (index < jui_item_state_cap) {
-        states->items[index] = *state;
-    } else if (state->value != 0) {
-        add(engine, state);
-    }
+    keep_with(engine, state, (JuiAnchor){0, 0, 0, 0});
 }
 
 static void keep_word(uint32_t node, uint32_t bit, uint32_t value) {
@@ -79,8 +87,18 @@ uint32_t jui_frame_scrolled(const JuiEngine *engine, uint32_t node) {
     return kept(engine, node, scroll_bit).value;
 }
 
+JuiAnchor jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
+    uint32_t index = index_of(&engine->item_states, (JuiPlace){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit});
+    return index < jui_item_state_cap ? engine->item_states.anchors[index] : (JuiAnchor){0, 0, 0, 0};
+}
+
+void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, const JuiAnchor *anchor) {
+    keep_with(engine, &(JuiItemState){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit, offset}, *anchor);
+}
+
 void jui_frame_scroll_to(JuiEngine *engine, uint32_t node, uint32_t offset) {
-    keep(engine, &(JuiItemState){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit, offset});
+    JuiAnchor anchor = jui_frame_anchor(engine, node);
+    jui_frame_keep_scroll(engine, node, offset, &anchor);
 }
 
 uint32_t context_local_flags(uint32_t node) {

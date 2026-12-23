@@ -42,6 +42,8 @@
 // `sometimes:` pass may pass or fail, and is counted). No line excuses a hang, and a `sometimes:` line no exception. Any other
 // scenario that fails is played twice more and is red only when one of those fails too; else it is named in the job summary. A
 // scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
+// After its last line each live scenario must come to rest in the browser too (rest.mjs, #1089): no animation frame and no timer waits in the
+// page or a worker, and a second look finds nothing drawn and no message sent since. The last lines say how many were judged.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,7 +57,9 @@ import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
+import { parseRest } from '../../../tools/scenario/js/rest.mjs';
 import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { comeToRest, stayAtRest, watchedPage } from './rest.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
@@ -63,6 +67,8 @@ const ownKeysEdit = 16;
 const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 const ringCheck = process.env.RING_CHECK;
 const dayMilliseconds = 86400000;
+// A real tab would come in front of the page, which then draws no frames for every later scenario of this browser.
+const stubOpen = 'window.liveOpened = []; window.open = (url, target, features) => { window.liveOpened.push([url, target, features]); return null; };';
 const headerBytes = 224;
 const entryBytes = 8;
 const inputEntry = 1;
@@ -150,7 +156,7 @@ function nativeRun(name, path, entries = readScenario(path)) {
   if (found.taps.length < compiled.taps.length) {
     found.taps = compiled.taps.map((line) => nativeRun(`${name}.tap`, path, entries.filter((entry) => entry.line <= line)).taps.at(-1));
   }
-  return { digests, ...found, log };
+  return { digests, ...found, log, rest: parseRest(readFileSync(join(out, 'rest.txt'), 'utf8')) };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
@@ -206,8 +212,8 @@ function placeLabel(check, firstFailed) {
   return `check ${check}, first failing ${firstFailed ? `check ${firstFailed}` : 'before the first check'}`;
 }
 
-const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures }) =>
-  ({ name, touch: isTouch, checks, edited, firstFailed, failures });
+const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested }) =>
+  ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested });
 
 function failureLine(name, isTouch, check, firstFailed, message) {
   return `scenario ${name}, mode ${modeLabel(isTouch)}, ${placeLabel(check, firstFailed)}: ${message}`;
@@ -215,7 +221,7 @@ function failureLine(name, isTouch, check, firstFailed, message) {
 
 class Live {
   constructor(session, native, name) {
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   fail(message) {
@@ -356,7 +362,8 @@ class Live {
   }
 
   async key(value) {
-    const [name, ...modifiers] = Array.isArray(value) ? value : [value];
+    const [name, ...words] = Array.isArray(value) ? value : [value];
+    const modifiers = words.filter((word) => word !== 'held');
     if (modifiers.some((modifier) => modifier === 'control' || modifier === 'meta') && ['c', 'x', 'v'].includes(name.toLowerCase())) {
       const bits = modifiers.reduce((sum, modifier) => sum | recordModifier[modifier], 0);
       return this.page(`inject(${JSON.stringify({ key: [keyDown, name.codePointAt(0), bits, 0] })})`);
@@ -366,6 +373,9 @@ class Live {
     const bits = modifiers.reduce((sum, modifier) => sum | cdpModifier[modifier], 0);
     const event = { key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: bits, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : name };
     await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    for (let repeat = 0; words.includes('held') && repeat < 2; repeat++) {
+      await this.session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', autoRepeat: true, ...event });
+    }
     return this.session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
@@ -429,6 +439,7 @@ class Live {
     const mirror = await this.page('a11y()');
     if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
+    await this.openedAre(value.opened ?? [], line);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
     let sent = await this.sent();
@@ -449,6 +460,17 @@ class Live {
     await this.boxesFollow(value.a11y ?? {}, line);
     if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
     if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+  }
+
+  // WebKit (the nightly pass) has no stub and opens a real tab, which its context refuses the address of.
+  async openedAre(addresses, line) {
+    if (webkit) return;
+    const wanted = addresses.map((address) => [address, '_blank', 'noopener,noreferrer']);
+    const all = () => evaluate(this.session, 'window.liveOpened');
+    await until(this.session, `window.liveOpened.length >= ${this.opened + wanted.length}`, wanted.length ? digestWait : 1, 'the opened tabs').catch(() => false);
+    const fresh = (await all()).slice(this.opened);
+    this.opened += fresh.length;
+    if (JSON.stringify(fresh) !== JSON.stringify(wanted)) this.fail(`line ${line}: opened ${JSON.stringify(fresh)}, expected ${JSON.stringify(wanted)}`);
   }
 
   async boxesFollow(nodes, line) {
@@ -585,7 +607,7 @@ class Live {
   }
 
   async sent() {
-    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action));
+    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action).filter(Boolean));
   }
 
   async loadPackages(line) {
@@ -624,17 +646,19 @@ class Live {
   }
 }
 
-function editProblems({ field, caret, visible, flags, inputMode, autocomplete }) {
+function editProblems({ field, caret, visible, flags, inputMode, type, autocomplete }) {
   const [left, top, width, height] = visible;
   const inside = field[0] >= left - slack && field[1] >= top - slack && field[0] + field[2] <= left + width + slack && field[1] + field[3] <= top + height + slack;
   const mode = flags & ownKeysEdit ? 'none' : flags & numberEdit ? 'decimal' : 'text';
+  const [wantedType, wantedFill] = flags & maskedEdit ? ['password', 'one-time-code'] : ['textarea', 'off'];
   const row = caret && Math.min(caret[1], top + height - field[3]);
   return [
     (!caret || Math.abs(field[1] - row) > slack || Math.abs(field[3] - Math.max(1, caret[3])) > slack || field[0] > caret[0] + slack
       || field[0] + field[2] < caret[0] + Math.max(1, caret[2]) - slack) && `the textarea at ${field} is not on the caret at ${caret}`,
     !inside && `the textarea at ${field} lies outside the visual viewport ${visible}`,
     inputMode !== mode && `inputMode ${inputMode}, not ${mode}`,
-    flags & maskedEdit && autocomplete !== 'off' && `an obscured field with autocomplete ${autocomplete}`,
+    type !== wantedType && `the element that takes the keys is a ${type}, not a ${wantedType}`,
+    autocomplete !== wantedFill && `autocomplete ${autocomplete}, not ${wantedFill}`,
   ];
 }
 
@@ -679,6 +703,7 @@ async function checkRing(live, server, name) {
   const [web, native] = [ringOf(body), ringOf(live.native.log)];
   const fonts = (header) => header.fonts.filter((digest) => digest !== 0n).map(String).sort().join();
   const last = await live.page('digest()');
+  const rest = await restBegins(live);
   const problems = [
     web.magic !== ring.magic && 'magic', !web.whole && 'entries run past the end', web.build !== native.build && 'build differs from native',
     fonts(web) !== fonts(native) && 'font digests differ from native', web.frames.at(-1) !== last && `last frame ${web.frames.at(-1)} is not ${last}`,
@@ -686,6 +711,28 @@ async function checkRing(live, server, name) {
   ].filter(Boolean);
   if (problems.length) live.fail(`replay ring: ${problems.join(', ')}`);
   else if (web.dropped === 0 && !sessionGap(live)) sessionToScenario(live, body, name);
+  return rest;
+}
+
+// At rest nothing runs (#1089): the browser rests while the native tools read its ring, so the second look costs little. A scenario that
+// holds the clock gets the 20 s of the native check at once.
+const restClock = 20000000;
+const restLeast = 250;
+const wakesOf = ({ native }) => native.rest.next !== null || native.rest.resting.turns > 0;
+
+async function restBegins(live) {
+  if (live.heldFrom !== undefined) {
+    await live.page(`hold(${(live.clock - live.heldFrom + restClock) / 1000})`);
+    await live.page('frame()');
+  }
+  return comeToRest(live.session, { wakes: wakesOf(live) });
+}
+
+async function restHolds(live, rest) {
+  if (!rest) return live.fail('at rest: not judged, the replay ring did not arrive');
+  for (const problem of await stayAtRest(live.session, rest, { wakes: wakesOf(live), least: restLeast })) live.fail(`at rest: ${problem}`);
+  live.rested = true;
+  return undefined;
 }
 
 function sessionGap(live) {
@@ -742,6 +789,8 @@ const modeOf = (touch) => `${browserName}-${touch ? 'touch' : 'mouse'}${webgl ? 
 
 let running = null;
 
+const page = watchedPage(root, stage, 'scenario.html');
+
 async function runOne(session, server, path) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
@@ -755,7 +804,7 @@ async function runOne(session, server, path) {
   if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/${page}?plan=live/${name}/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
   if (opened) throw new Error(opened);
@@ -774,7 +823,7 @@ async function runOne(session, server, path) {
   await live.inFront(steps.at(-1)?.line);
   await live.letGo();
   Object.assign(live, { steps, path });
-  await checkRing(live, server, name);
+  await restHolds(live, await checkRing(live, server, name));
   const errors = await live.page('errors()');
   if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
@@ -821,7 +870,11 @@ async function main() {
   const fontFailures = stagedFontFailures(root, stage);
   for (const failure of fontFailures) console.log(`FAIL ${failureLine('web fonts', touch, 0, 0, failure)}`);
   const server = await serve(stage);
-  const open = () => (webkit ? launchWebkit() : launch(profile, icd));
+  const open = async () => {
+    const browser = await (webkit ? launchWebkit() : launch(profile, icd));
+    await browser.session.send('Page.addScriptToEvaluateOnNewDocument', { source: stubOpen });
+    return browser;
+  };
   let { chrome, session } = await open();
   const excuses = excluded();
   let known = 0;
@@ -829,6 +882,7 @@ async function main() {
   let failed = fontFailures.length;
   let ran = 0;
   let taken = 0;
+  let rested = 0;
   let empty = 0;
   // players side by side share the list: whoever makes the folder of an entry plays it
   const queue = process.env.LIVE_QUEUE;
@@ -904,6 +958,7 @@ async function main() {
         continue;
       }
       ran += 1;
+      rested += outcome.rested ? 1 : 0;
       const { hung = false, thrown = false } = outcome;
       // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
       const broke = hung || (sometimes && thrown);
@@ -936,6 +991,7 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
+  console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
   console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   // a player that came when the others had taken everything ran nothing, and that is no failure
   const none = !ran && (!queue || taken > 0);

@@ -23,4 +23,4 @@
 {"a11y": ["activate", "save"]}
 {"expect": {"actions": [{"name": "save"}]}}
 {"a11y": ["scroll_forward", "notes"]}
-{"expect": {"a11y": {"n7": {"box": [0, 210, 320, 22]}}}}
+{"expect": {"a11y": {"n7": {"box": [0, 218, 320, 22]}}}}

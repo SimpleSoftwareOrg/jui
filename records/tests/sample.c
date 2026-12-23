@@ -174,6 +174,11 @@ static void agent_record(RecordsWriter *writer) {
         call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
     }
     records_writer_finish(writer);
+    RecordsOpenUrl *opened = records_writer_start(writer, records_kind_open_url, 0);
+    if (opened != NULL) {
+        opened->url = tail_text(writer, "https://example.org/");
+    }
+    records_writer_finish(writer);
 }
 
 uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {

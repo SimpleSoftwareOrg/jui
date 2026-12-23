@@ -1,5 +1,25 @@
 import { headerBytes, kind, now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
 
+export function splitOpenUrls(bytes) {
+  const urls = [];
+  let kept = 0;
+  let at = 0;
+  for (let length; bytes.length - at >= headerBytes; at += length) {
+    length = recordLength(bytes, at);
+    if (!length) break;
+    const view = new DataView(bytes.buffer, bytes.byteOffset + at);
+    if (view.getUint32(4, true) === kind.open_url) {
+      const start = at + view.getUint32(16, true);
+      urls.push(decoder.decode(bytes.subarray(start, start + view.getUint32(20, true))));
+    } else {
+      bytes.copyWithin(kept, at, at + length);
+      kept += length;
+    }
+  }
+  bytes.copyWithin(kept, at);
+  return { urls, rest: bytes.subarray(0, kept + Math.max(0, bytes.length - at)) };
+}
+
 // Package windows and the package loader (docs/web-driver.md, Packages).
 export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
 
@@ -376,7 +396,10 @@ function deliver(state) {
 
 function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
-  if (length) state.actions.send(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
+  if (!length) return;
+  const { urls, rest } = splitOpenUrls(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
+  if (rest.length) state.actions.send(rest);
+  urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
 function frame(state) {

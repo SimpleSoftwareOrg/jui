@@ -67,24 +67,29 @@ uint32_t item_key(const JuiEngine *engine, const ItemSource *source, uint32_t in
     return window.key[0];
 }
 
-static uint32_t search(const JuiEngine *engine, const ItemSource *source) {
+static uint32_t search(const JuiEngine *engine, const ItemSource *source, uint32_t key) {
     const JuiData *data = &engine->data;
     bool array = jui_data_kind(data, source->list) == jui_kind_array;
     uint32_t element = array ? data->first[source->list] : jui_data_none;
-    while (element != jui_data_none && own_key(engine, source, element) != engine->focus.item) {
+    while (element != jui_data_none && own_key(engine, source, element) != key) {
         element = data->next[element];
     }
     return element != jui_data_none ? data->slot[element] : jui_row_none;
+}
+
+uint32_t item_found(const JuiEngine *engine, const ItemSource *source, uint32_t index, uint32_t key) {
+    bool same = index < source->count && item_key(engine, source, index) == key;
+    return same ? index : search(engine, source, key);
 }
 
 uint32_t item_focused(JuiEngine *engine, const ItemSource *source) {
     JuiFocus *focus = &engine->focus;
     bool known = focus->list == source->base;
     uint32_t index = known ? focus->index : focus->item - source->base;
-    if (index < source->count && item_key(engine, source, index) == focus->item) {
-        return index;
+    if (!known && index >= source->count) {
+        return jui_row_none;
     }
-    index = known ? search(engine, source) : jui_row_none;
+    index = item_found(engine, source, index, focus->item);
     focus->index = known ? index : focus->index;
     focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
     return index;

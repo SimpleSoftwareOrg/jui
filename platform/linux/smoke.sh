@@ -30,11 +30,11 @@ mkdir -p "$runtime" "$replays" && chmod 700 "$runtime" && rm -f "$runtime/jui-sm
 export XDG_RUNTIME_DIR="$runtime"
 node "$root/demo/agent/server.mjs" --port "$port" --replays "$replays" > "$out/agent.log" 2>&1 &
 agent=$!
-"${XVFB:-Xvfb}" -displayfd 5 -nolisten tcp -screen 0 1024x768x24 5> "$out/xvfb.display" 2> "$out/xvfb.log" &
-xserver=$!
+xserver=""
 trap 'kill "$agent" "$xserver" 2> /dev/null || true' EXIT
-for _ in $(seq 50); do [ -s "$out/xvfb.display" ] && break; sleep 0.1; done
-[ -s "$out/xvfb.display" ] || { echo "smoke: Xvfb did not start" >&2; cat "$out/xvfb.log" >&2; exit 1; }
+# shellcheck source=platform/linux/xvfb.sh
+. "$here/xvfb.sh"
+start_xvfb "$out" smoke || exit 1
 printf '[shell]\npanel-position=none\n' > "$out/weston.ini"
 DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pixman --socket=jui-smoke --width=1024 --height=768 \
   --config="$out/weston.ini" --idle-time=0 > "$out/weston.log" 2>&1 &
