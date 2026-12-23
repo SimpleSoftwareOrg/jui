@@ -313,6 +313,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
 node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 \
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
+node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&1 \
+  || broken "the rule nothing_lost passes a page that loses something in silence, or a wrong line of limits.tsv"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
