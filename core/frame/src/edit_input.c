@@ -80,18 +80,41 @@ static void cursor(Edit *edit, const JuiTextInput *input) {
     }
 }
 
-void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
+static uint32_t fitting(const Edit *edit, JuiBytes text) {
+    const JuiFocus *focus = &context_engine()->focus;
+    JuiBytes held = edit_text(edit);
+    uint32_t caret = jui_bytes_point_at(held, focus->caret);
+    uint32_t anchor = jui_bytes_point_at(held, focus->anchor);
+    uint32_t room = edit_room(edit, context_min(caret, anchor), caret > anchor ? caret : anchor);
+    if (text.length <= room) {
+        return text.length;
+    }
+    uint32_t after = jui_bytes_points_before(text, room + 1);
+    return jui_bytes_point_at(text, jui_host_text_move(text, after, jui_motion_cluster_previous));
+}
+
+uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
     jui_frame_enter(engine);
     Edit edit;
     if (!edit_open(&edit)) {
-        return;
+        return input->text.length;
     }
     if (input->phase == records_text_commit) {
         commit(&edit, input->text);
-    } else if (input->phase == records_text_preedit) {
+        return fitting(&edit, input->text);
+    }
+    if (input->phase == records_text_preedit) {
         preedit(&edit, input->text, input->start, input->end);
     } else {
         cursor(&edit, input);
+    }
+    return 0;
+}
+
+void jui_frame_editor_cut(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    if (jui_frame_editor_at(engine, engine->frame.editor_node)) {
+        edit_cut();
     }
 }
 

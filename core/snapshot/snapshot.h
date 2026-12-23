@@ -54,6 +54,9 @@ typedef struct {
     uint32_t focus_index;
     uint32_t caret;
     uint32_t anchor;
+    uint32_t cut_slot;
+    uint32_t cut_item;
+    uint32_t cut_text;
     uint32_t pressed_slot;
     uint32_t keyboard;
     uint32_t caret_reveal;
@@ -67,6 +70,7 @@ typedef struct {
     uint32_t local_bytes;
     uint32_t item_state_count;
     uint32_t item_state_dropped;
+    uint32_t unsent;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     JuiDrag drag;

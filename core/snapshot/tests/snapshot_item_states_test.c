@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1153,
+    test_state_entry_bytes = 1169,
     entry_length_back = 4
 };
 
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t alignment;
 } StateMember;
 
-enum { state_member_count = 35 };
+enum { state_member_count = 39 };
 
 static StateMember state_members[state_member_count];
 
@@ -41,10 +41,11 @@ static void list_state_members(void) {
     const StateMember listed[] = {
         STATE_MEMBER(layout_hash), STATE_MEMBER(records), STATE_MEMBER(sequence), STATE_MEMBER(surface),
         STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(focus_list), STATE_MEMBER(focus_index), STATE_MEMBER(caret), STATE_MEMBER(anchor),
+        STATE_MEMBER(cut_slot), STATE_MEMBER(cut_item), STATE_MEMBER(cut_text),
         STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
         STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
         STATE_MEMBER(windows_asked), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
-        STATE_MEMBER(item_state_dropped), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
+        STATE_MEMBER(item_state_dropped), STATE_MEMBER(unsent), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
         STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
         STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history),
         STATE_MEMBER(theme)};
@@ -331,6 +332,21 @@ static void log_without_a_snapshot_is_malformed(ctest_t *test) {
     CHECK_EQ_U64(test, restore_snapshot_status(log), jui_snapshot_malformed);
 }
 
+static void what_was_not_sent_is_said_after_a_restore(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    jui_frame_sent(&engine, 0, false);
+    CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
+    const JuiNotice *notice = &twin.notices[twin.surface];
+    CHECK(test, notice->unsent);
+    CHECK_EQ_U64(test, notice->told, 1u << jui_limit_action);
+    jui_frame_sent(&engine, 0, true);
+    CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
+    CHECK(test, !notice->unsent && notice->told == 0);
+}
+
 CTEST_SUITE("snapshot_item_states",
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
@@ -340,4 +356,5 @@ CTEST_SUITE("snapshot_item_states",
             { "state_entry_length_is_pinned", state_entry_length_is_pinned },
             { "wrong_layout_marker_is_refused", wrong_layout_marker_is_refused },
             { "state_without_a_marker_is_another_layout", state_without_a_marker_is_another_layout },
-            { "log_without_a_snapshot_is_malformed", log_without_a_snapshot_is_malformed })
+            { "log_without_a_snapshot_is_malformed", log_without_a_snapshot_is_malformed },
+            { "what_was_not_sent_is_said_after_a_restore", what_was_not_sent_is_said_after_a_restore })

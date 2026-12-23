@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xc560299956117267ULL;
+const uint64_t jui_snapshot_layout_hash = 0x919f2de8f446f473ULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -178,6 +178,9 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->focus_index = engine->focus.index;
     state->caret = engine->focus.caret;
     state->anchor = engine->focus.anchor;
+    state->cut_slot = slot_of(engine, engine->focus.cut_row);
+    state->cut_item = engine->focus.cut_item;
+    state->cut_text = engine->focus.cut_text;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
     state->keyboard = engine->focus.keyboard ? 1 : 0;
     state->caret_reveal = engine->focus.caret_reveal ? 1 : 0;
@@ -210,6 +213,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_windows(engine, state);
     state->scope_count = engine->scope_count;
     state->item_state_dropped = engine->item_states.dropped;
+    state->unsent = engine->surface < jui_surface_cap && engine->notices[engine->surface].unsent ? 1 : 0;
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
     state->clock = engine->clock;
@@ -305,6 +309,17 @@ static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *stat
     engine->focus.item = state->focus_item;
     engine->focus.list = state->focus_list;
     engine->focus.index = state->focus_index;
+    engine->focus.cut_row = row_of(engine, state->cut_slot);
+    engine->focus.cut_item = state->cut_item;
+    engine->focus.cut_text = state->cut_text;
+}
+
+static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
+    if (state->surface < jui_surface_cap) {
+        JuiNotice *notice = &engine->notices[state->surface];
+        notice->unsent = state->unsent != 0;
+        notice->told = state->unsent << jui_limit_action;
+    }
 }
 
 static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
@@ -321,6 +336,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;
+    restore_notice(engine, state);
     restore_hover(engine, state);
     restore_drag(engine, state);
     engine->clock = state->clock;

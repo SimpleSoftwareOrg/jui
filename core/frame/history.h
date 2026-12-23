@@ -5,7 +5,7 @@
 
 enum {
     jui_history_cap = 64,
-    jui_history_bytes = 8192,
+    jui_history_bytes = 12288,
     jui_history_can_undo = 1,
     jui_history_can_redo = 2,
 };

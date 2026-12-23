@@ -124,7 +124,14 @@ export function splitMoves(entries) {
   return out;
 }
 
-const characters = (text) => [...text];
+// A text of up to 1,000 characters comes one by one. A longer one is a paste: it comes in 1,000 pieces, or the 4,500 letters of a full field
+// take a runner four minutes.
+const mostPieces = 1000;
+const pieces = (text) => {
+  const characters = [...text];
+  const size = Math.ceil(characters.length / mostPieces);
+  return size < 2 ? characters : Array.from({ length: Math.ceil(characters.length / size) }, (_, at) => characters.slice(at * size, (at + 1) * size).join(''));
+};
 
 // The text that ends a composition is one commit, never keys typed one by one, so it stays whole.
 export function typeByCharacter(entries) {
@@ -135,8 +142,8 @@ export function typeByCharacter(entries) {
     time = advance(time, value);
     const whole = composing;
     composing = value.ime ? Boolean(value.ime.text) : composing && value.type === undefined;
-    if (typeof value.type !== 'string' || whole || characters(value.type).length < 2) out.push({ line, value });
-    else for (const character of characters(value.type)) out.push({ line, value: { ...value, type: character, time } });
+    if (typeof value.type !== 'string' || whole || pieces(value.type).length < 2) out.push({ line, value });
+    else for (const piece of pieces(value.type)) out.push({ line, value: { ...value, type: piece, time } });
   }
   return out;
 }
@@ -151,8 +158,8 @@ export function typeThroughIme(entries) {
       continue;
     }
     let composed = '';
-    for (const character of characters(value.type)) {
-      composed += character;
+    for (const piece of pieces(value.type)) {
+      composed += piece;
       const end = Buffer.byteLength(composed);
       out.push({ line, value: { ime: { phase: 'preedit', text: composed, start: end, end }, time } });
     }

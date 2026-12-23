@@ -52,10 +52,10 @@ const talk = [
 
 const inTables = (id, component, values) => ({ id, component, '@catalogId': 'io.github.simplesoftwareorg.jui.table.v1', ...values });
 
-const noteLetters = 1000;
+const noteLetters = 4080;
 const note = [
   message('createSurface', { catalogId: catalog }),
-  message('updateDataModel', { value: { note: answer(noteLetters) } }),
+  message('updateDataModel', { value: { note: '' } }),
   message('updateComponents', { components: [
     { id: 'root', component: 'Column', children: ['note'] },
     { id: 'note', component: 'TextField', label: 'Note', variant: 'longText', value: { '@path': '/note' } },
@@ -126,7 +126,7 @@ export const pages = {
     messages: note,
     expect: { data: { '/note': `${answer(noteLetters)}today` } },
     actions: {
-      type: { before: [{ tap: 'note' }, { key: ['End', 'control'] }], steps: [...'today'].map((type) => ({ type })) },
+      type: { before: [{ tap: 'note' }, { type: answer(noteLetters) }], steps: [...'today'].map((type) => ({ type })) },
     },
   },
   window: {

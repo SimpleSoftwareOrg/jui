@@ -7,7 +7,7 @@
 #include "core/frame/frame.h"
 
 enum {
-    jui_a11y_update_bytes = 4096,
+    jui_a11y_update_bytes = 4608,
     jui_a11y_node_words = 12,
     jui_a11y_none = 0x7fffffff,
     jui_a11y_entry_cap = jui_a11y_cap + jui_a11y_row_cap

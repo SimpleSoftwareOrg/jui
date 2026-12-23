@@ -17,6 +17,7 @@ typedef enum {
     jui_limit_names,
     jui_limit_descriptions,
     jui_limit_messages,
+    jui_limit_action,
     jui_limit_shown,
     jui_limit_shortcuts = jui_limit_shown,
     jui_limit_marks,
@@ -35,6 +36,7 @@ typedef struct {
     bool shown;
     bool trying;
     bool incomplete;
+    bool unsent;
 } JuiNotice;
 
 #endif

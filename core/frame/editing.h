@@ -5,7 +5,8 @@
 
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
 bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
-void jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
+uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
+void jui_frame_editor_cut(JuiEngine *engine);
 bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
 bool jui_frame_redo(JuiEngine *engine, uint32_t surface);
 void jui_frame_history_forget(JuiEngine *engine, uint32_t surface);

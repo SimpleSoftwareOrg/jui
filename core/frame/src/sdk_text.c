@@ -246,9 +246,14 @@ static bool apply_edit(Edit *edit, uint32_t kind, uint32_t argument) {
     return edit_replace(edit, context_min(reach, edit->caret), reach > edit->caret ? reach : edit->caret, insert);
 }
 
+static bool breaks_line(uint32_t kind, uint32_t argument) {
+    bool one_line = (context_engine()->frame.editor_style & sdk_text_one_line) != 0;
+    return one_line && kind == sdk_edit_insert && (argument == '\n' || argument == '\r');
+}
+
 static uint32_t change_text(uint32_t kind, uint32_t argument) {
     Edit edit;
-    if (!edit_open(&edit) || !apply_edit(&edit, kind, argument) || !edit_store(&edit)) {
+    if (breaks_line(kind, argument) || !edit_open(&edit) || !apply_edit(&edit, kind, argument) || !edit_store(&edit)) {
         return sdk_node_none;
     }
     return edit.caret;
@@ -266,6 +271,9 @@ static uint32_t move_caret(SdkNode node, uint32_t slot, uint32_t edit, uint32_t 
 }
 
 uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument) {
+    if (edit == sdk_edit_loss) {
+        return context_node(node) ? edit_loss(node, slot) : sdk_loss_none;
+    }
     bool query = edit == sdk_edit_caret || edit == sdk_edit_anchor;
     if (!context_node(node) || sdk_focused(node) == 0) {
         return query ? 0 : sdk_node_none;

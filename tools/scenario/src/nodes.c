@@ -64,7 +64,7 @@ static bool dump_node(FILE *file, JuiEngine *engine, uint32_t index) {
     bool done = fprintf(file, "node %u %u %" PRId64 " %" PRId64 " %u %u %u ", index, parent_entry(frame, index), left, top,
                         sdk_width(frame->size[node]), sdk_height(frame->size[node]), hidden) > 0;
     JuiBytes name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
-    JuiBytes value = {frame->text + entry->value_offset, entry->value_length};
+    JuiBytes value = jui_frame_text(frame, entry->value_offset, entry->value_length);
     return done && hex_field(file, name, ' ') && hex_field(file, value, ' ') && hex_field(file, description_text(frame, node), '\n');
 }
 
