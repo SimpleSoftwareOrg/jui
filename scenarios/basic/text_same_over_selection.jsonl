@@ -1,0 +1,15 @@
+{"scenario": {"title": "Text typed or pasted over a selection that equals it takes its place: the selection ends, and the next letter goes after it instead of replacing the whole text", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"word": "abc", "letter": "a"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["word", "letter"]}, {"id": "word", "component": "TextField", "label": "word", "value": {"@path": "/word"}}, {"id": "letter", "component": "TextField", "label": "letter", "value": {"@path": "/letter"}}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "abc"}
+{"expect": {"data": {"/word": "abc"}}}
+{"type": "x"}
+{"expect": {"data": {"/word": "abcx"}}}
+{"key": "Tab"}
+{"type": "a"}
+{"type": "x"}
+{"expect": {"data": {"/letter": "ax"}}}
