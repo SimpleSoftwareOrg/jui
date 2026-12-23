@@ -32,7 +32,7 @@ _Static_assert((uint64_t)jui_core_instance_cap * jui_draw_batch_limit < 1u << pl
 typedef struct {
     uint32_t count;
     uint32_t refused;
-    uint32_t moves;
+    uint32_t pointers;
     uint32_t ticks;
     uint32_t due;
 } Batch;
@@ -50,7 +50,7 @@ static bool changed = true;
 static uint32_t batch_next;
 static uint32_t fill_rounds;
 static bool batch_drawn;
-static bool moved;
+static bool look_again;
 static bool shown_known;
 static uint64_t shown_digest;
 static uint32_t cursor_told;
@@ -88,7 +88,7 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
-    moved = false;
+    look_again = false;
     shown_known = false;
     cursor_told = jui_cursor_default;
     unrecorded += core_open_atlas() ? 0 : 1;
@@ -147,15 +147,6 @@ static uint32_t apply_one(JuiBytes record) {
     return 1;
 }
 
-static bool free_move(JuiBytes record, uint32_t kind) {
-    RecordsPointer pointer;
-    if (kind != records_kind_pointer || record.length < sizeof pointer) {
-        return false;
-    }
-    memcpy(&pointer, record.bytes, sizeof pointer);
-    return pointer.phase == records_pointer_move && pointer.buttons == 0;
-}
-
 static bool frame_due(JuiBytes record, uint32_t kind) {
     RecordsFrame frame;
     if (kind != records_kind_frame || record.length < sizeof frame) {
@@ -168,14 +159,14 @@ static bool frame_due(JuiBytes record, uint32_t kind) {
 
 static void accept_one(Batch *batch, JuiBytes record, uint32_t kind) {
     batch->due |= frame_due(record, kind) ? 1 : 0;
-    batch->moves += free_move(record, kind) ? 1 : 0;
+    batch->pointers += kind == records_kind_pointer ? 1 : 0;
     batch->ticks += kind == records_kind_frame ? 1 : 0;
     batch->refused |= apply_one(record);
     batch->count++;
 }
 
-static bool only_moves_or_ticks(const Batch *batch) {
-    return batch->refused == 0 && batch->count == batch->moves + batch->ticks;
+static bool only_pointers_or_ticks(const Batch *batch) {
+    return batch->refused == 0 && batch->count == batch->pointers + batch->ticks;
 }
 
 uint32_t jui_web_accept(uint32_t length) {
@@ -192,8 +183,8 @@ uint32_t jui_web_accept(uint32_t length) {
         offset += header.length;
     }
     bool asked = request_catalogs();
-    moved = moved || batch.moves > 0;
-    changed = changed || asked || batch.due != 0 || (batch.count > 0 && !only_moves_or_ticks(&batch));
+    look_again = look_again || batch.pointers > 0 || batch.due != 0;
+    changed = changed || asked || (batch.count > 0 && !only_pointers_or_ticks(&batch));
     return batch.count | batch.refused << jui_core_refused_bit;
 }
 
@@ -258,8 +249,9 @@ static uint32_t settle(bool waiting) {
     uint32_t update = jui_a11y_update(&mirror, &engine);
     bool told = update == 0 || host_a11y(mirror.bytes, update);
     bool pointed = tell_cursor();
-    changed = waiting || mirror.pending || !told || !pointed || wake_due();
-    return changed ? jui_core_frame_again : 0;
+    changed = waiting;
+    look_again = mirror.pending || !told || !pointed || wake_due();
+    return changed || look_again ? jui_core_frame_again : 0;
 }
 
 static uint32_t finish(void) {
@@ -293,9 +285,10 @@ static uint32_t fill(void) {
 static uint32_t new_frame(void) {
     bool idle = !changed;
     changed = false;
-    moved = false;
+    look_again = false;
     jui_snapshot_frame(&engine, &replay);
     if (idle && shown_known && jui_draw_digest(&engine) == shown_digest) {
+        shown_known = core_publish_edit(&engine);
         return settle(false);
     }
     bool painted = paint();
@@ -310,7 +303,7 @@ uint32_t jui_web_frame(void) {
     if (fill_rounds != 0) {
         return fill();
     }
-    return changed || moved ? new_frame() : 0;
+    return changed || look_again ? new_frame() : 0;
 }
 
 uint32_t jui_web_wake_ms(void) {

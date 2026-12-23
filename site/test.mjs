@@ -100,6 +100,17 @@ async function meterRests(session) {
   return null;
 }
 
+// A resize to the size the canvas has draws the same picture once more. The meter after that frame, or null when none was drawn.
+async function drawnAgain(session, drawn) {
+  await evaluate(session, '(() => { const { width, height } = document.getElementById("screen"); window.jui.render.postMessage({ type: "resize", width, height }); })()');
+  for (let tries = 0; tries < 40; tries++) {
+    const meter = await readMeter(session);
+    if (meter.drawn[1] > drawn) return meter;
+    await sleep(250);
+  }
+  return null;
+}
+
 async function meterPage(session, base, server) {
   check('without ?meter=1 the meter is neither loaded nor shown', !server.requests.some((url) => url.includes('meter.js'))
     && await evaluate(session, 'document.getElementById("meter").hidden'));
@@ -108,15 +119,15 @@ async function meterPage(session, base, server) {
   await until(session, 'document.getElementById("where").textContent', 30000, 'the first frame with the meter');
   const rest = await meterRests(session);
   check(`the page comes to rest: ${restSeconds} s without a frame, a timer or a request for one`, rest !== null, (await readMeter(session)).text);
-  const { text, drawn, equal } = rest ?? await readMeter(session);
+  const { text, drawn } = rest ?? await readMeter(session);
   check('the meter names the renderer, the thread and the time of a frame', /^WebG\S+ (in a worker|on the page), last frame \d+ s ago$/m.test(text) && /median [\d.]+ mean [\d.]+ max [\d.]+$/.test(text), text);
   const box = await evaluate(session, `(() => { const each = document.getElementById('meter'); return [each.scrollWidth, each.clientWidth, parseFloat(getComputedStyle(each).fontSize)]; })()`);
   check('the meter fits a phone\'s width in letters of 14 px', box[0] <= box[1] && box[2] >= 14, box.join(' '));
-  await evaluate(session, '(async () => { const { width, height } = document.getElementById("screen"); window.jui.render?.postMessage({ type: "resize", width, height }); })()');
-  await sleep(3000);
-  const again = await readMeter(session);
-  if (await evaluate(session, 'window.jui.inWorker')) check('a frame drawn again unchanged counts as equal', again.drawn[1] > drawn[1] && again.equal[1] > equal[1], `${text}\n${again.text}`);
-  else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
+  if (await evaluate(session, 'window.jui.inWorker')) {
+    const first = await drawnAgain(session, drawn[1]);
+    const second = await drawnAgain(session, first?.drawn[1]);
+    check('a frame drawn again unchanged counts as equal', second !== null && second.equal[1] > first.equal[1], `${text}\n${first?.text}\n${second?.text}`);
+  } else console.log('skip site: a frame drawn again unchanged (JUI draws on the page here)');
   await evaluate(session, '(() => { const loop = () => requestAnimationFrame(loop); loop(); const chain = () => setTimeout(chain, 1); chain(); })()');
   await sleep(3000);
   const busy = await readMeter(session);

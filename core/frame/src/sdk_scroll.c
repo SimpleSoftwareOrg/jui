@@ -286,3 +286,15 @@ bool jui_scroll_bar_fading(const JuiEngine *engine) {
     bool ios = engine->preferences_record.scroll == records_scroll_ios;
     return drag->bar_hold || (ios && drag->bar_seen && since(engine, drag->moved_at) < jui_scroll_bar_still_us + jui_scroll_bar_fade_us);
 }
+
+uint64_t jui_scroll_bar_wake(const JuiEngine *engine) {
+    const JuiDrag *drag = &engine->drag;
+    if (drag->bar_hold || !jui_scroll_bar_fading(engine)) {
+        return UINT64_MAX;
+    }
+    if (since(engine, drag->shown_at) < jui_scroll_bar_appear_us) {
+        return engine->clock;
+    }
+    uint64_t fade = drag->moved_at + jui_scroll_bar_still_us;
+    return bar_moving(drag) ? UINT64_MAX : (fade > engine->clock ? fade : engine->clock);
+}
