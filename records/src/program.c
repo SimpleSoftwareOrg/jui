@@ -86,7 +86,7 @@ static bool stack_steps(const uint8_t *program, uint32_t length, const RecordsPr
             return false;
         }
         uint64_t pops = pops_of(&instruction);
-        if (pops > depth || depth - pops + records_op_shapes[instruction.code].pushes > records_cap_program_stack) {
+        if (pops > depth) {
             return false;
         }
         depth = depth - pops + records_op_shapes[instruction.code].pushes;

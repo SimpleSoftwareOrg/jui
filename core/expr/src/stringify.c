@@ -179,7 +179,7 @@ bool jui_expr_composite(const JuiData *data, JuiValue value) {
 }
 
 JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text) {
-    SpellWalk walk = {expr, data, 0, expr->member_used < jui_expr_member_cap};
+    SpellWalk walk = {expr, data, 0, jui_expr_room(expr) > 0};
     uint32_t start = expr->scratch_used;
     if (walk.fine) {
         expr->members[expr->member_used] = value;

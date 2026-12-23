@@ -8,10 +8,10 @@
 #include "records/records.h"
 
 enum {
-    jui_expr_stack_cap = records_cap_program_stack,
-    jui_expr_member_cap = 256,
+    jui_expr_member_cap = records_cap_program_ops + 32,
     jui_expr_scratch_bytes = 4096,
-    jui_expr_walk_cap = 2048
+    jui_expr_walk_cap = 2048,
+    jui_expr_kept_cap = 8
 };
 
 typedef enum {
@@ -47,7 +47,12 @@ typedef struct {
 } JuiValue;
 
 typedef struct {
-    JuiValue stack[jui_expr_stack_cap];
+    const uint8_t *program;
+    uint32_t first;
+    uint32_t count;
+} JuiKeptList;
+
+typedef struct {
     JuiValue members[jui_expr_member_cap];
     uint8_t scratch[jui_expr_scratch_bytes];
     uint32_t stack_used;
@@ -61,6 +66,9 @@ typedef struct {
     uint32_t called_function;
     JuiValue arguments;
     uint32_t position;
+    JuiKeptList kept[jui_expr_kept_cap];
+    uint32_t kept_used;
+    uint32_t kept_members;
 } JuiExpr;
 
 typedef struct {
@@ -83,8 +91,14 @@ typedef struct {
 
 static const uint32_t jui_expr_no_item = UINT32_MAX;
 
+uint32_t jui_expr_room(const JuiExpr *expr);
 JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input);
 JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+void jui_expr_keep(JuiExpr *expr, JuiBytes program, JuiValue list);
+uint32_t jui_expr_flat_count(JuiBytes program);
+bool jui_expr_flat_item(JuiExpr *expr, const JuiExprInput *input, uint32_t index, JuiValue *item);
+bool jui_expr_kept(JuiExpr *expr, JuiBytes program, JuiValue *list);
+bool jui_expr_forget(JuiExpr *expr);
 JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value);
 JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
 JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text);

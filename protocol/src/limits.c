@@ -5,7 +5,10 @@
 static const char depth_message[] = "Global recursion limit exceeded";
 static const char tokenizer_message[] = "Malformed JSON or a string over the string cap";
 static const char identifier_message[] = "Identifier exceeds the atom caps";
-static const char value_message[] = "Property value exceeds the program caps";
+static const char value_message[] = "A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; "
+                                    "put a longer list in the data model and bind it with @path";
+
+_Static_assert(records_cap_program_ops == 256 && records_program_pool_bytes == 16 * 1024, "value_message");
 
 const char protocol_limits_key[] = "org_simplesoftware_jui_limits";
 const char extension_window_key[] = "org_simplesoftware_jui_window";
@@ -29,7 +32,6 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_child_references] = {"childReferences", protocol_edge_cap, records_code_validation_failed, "Component edge cap reached"},
     [protocol_limit_component_depth] = {"componentDepth", protocol_depth_cap, records_code_recursion_limit_exceeded, depth_message},
     [protocol_limit_value_ops] = {"valueOps", records_cap_program_ops, records_code_validation_failed, value_message},
-    [protocol_limit_value_stack] = {"valueStack", records_cap_program_stack, records_code_validation_failed, value_message},
     [protocol_limit_value_bytes] = {"valueBytes", records_program_pool_bytes, records_code_validation_failed, value_message},
     [protocol_limit_message_bytes] = {"messageRecordBytes", protocol_record_outbox_bytes - protocol_record_reserve_bytes,
                                       records_code_validation_failed, "Message exceeds the record outbox"},

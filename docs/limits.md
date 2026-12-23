@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 424,616 bytes on x86-64, 422,184 on wasm32)
+## Engine (`JuiEngine`, 444,240 bytes on x86-64, 441,264 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -21,8 +21,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (`basic/list`, 100 items) |
 | Data-model handles | `jui_data_handle_cap` | 4,096 | 16,384 | |
 | Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 (`basic/list`) |
-| Expression stack | `core/expr/expr.h` `jui_expr_stack_cap` | 32 values | 1,792 | |
-| Expression members (lists and objects being built) | `jui_expr_member_cap` | 256 values | 14,336 | |
+| Expression values (#1143): the lists and objects built so far, from the front, and the values that still wait for theirs, from the back | `core/expr/expr.h` `jui_expr_member_cap` | 288 values: a program of 256 ops fits beside a small kept list; only answers of functions can fill it, and a value without room is left out and counted in `refused` | 16,128 | |
+| Written lists kept for the next read: evaluated once, at the front of the expression values, dropped by every record (#1143) | `jui_expr_kept_cap` | 8 lists; what has no room is evaluated at every read | 136 | |
 | Expression scratch text | `jui_expr_scratch_bytes` | 4 KiB | 4,096 | |
 | Data walk of a constant | `jui_expr_walk_cap` | 2,048 | 8,192 | |
 | Program writer (constants back to programs) | `records_cap_program_ops` | 256 ops | 21,516 | |
@@ -191,9 +191,8 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
 | `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | the component tree below the root, checked before a message is applied |
-| `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | Property value exceeds the program caps | one compiled property value; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
-| `valueStack` | 32 values | `records_cap_program_stack` | `VALIDATION_FAILED` | Property value exceeds the program caps | values pending at once while one property value is evaluated |
-| `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | Property value exceeds the program caps | strings and numbers of one property value |
+| `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; put a longer list in the data model and bind it with @path | one compiled property value: a list of 255 numbers, 51 `{label, value}` options or a text with about 120 bindings; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
+| `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; put a longer list in the data model and bind it with @path | strings and numbers of one property value |
 | `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | Message exceeds the record outbox | the binary records one message turns into |
 | `dataNodes` | 4,096 | `protocol_node_cap` | `DATA_ERROR` | Data model node cap reached | data-model objects, lists and scalars alive at once, all surfaces together |
 | `dataBytes` | 98,304 bytes | `protocol_value_arena_bytes` | `DATA_ERROR` | Data model arena cap reached | data-model strings and keys alive at once |

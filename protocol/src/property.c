@@ -256,7 +256,7 @@ uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
     uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
     uint32_t length = records_program_finish(&protocol->program, cursor, room);
     if (protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
-        return protocol_fail(protocol, records_code_validation_failed, "Property value exceeds the program caps");
+        return protocol_fail(protocol, records_code_validation_failed, protocol_limits[protocol_limit_value_ops].message);
     }
     if (length == 0) {
         return outbox_full(protocol);
