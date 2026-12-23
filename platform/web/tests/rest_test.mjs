@@ -164,8 +164,11 @@ async function answers(session) {
   check('a worker that never answers is called silent', /thread does not answer/.test(never), `the judge says: ${never || 'at rest'}`);
 }
 
-// What had arrived when a page did not start, so that a start that hangs explains itself.
-const arrived = `JSON.stringify({ hidden: document.hidden, arrived: [...new Set((window.juiMessages ?? []).map(({ source, type, state }) => [source, type, state].filter(Boolean).join(' ')))] })`;
+// What had arrived when a page did not start, and whether the browser still gives it frames, so that a start that hangs explains itself. The
+// count of the threads says the same of the worker: animation frames asked for that never came.
+const arrived = `(async () => JSON.stringify({ hidden: document.hidden,
+  frame: await Promise.race([new Promise((resolve) => requestAnimationFrame(() => resolve('comes'))), new Promise((resolve) => setTimeout(() => resolve('does not come'), 2000))]),
+  arrived: [...new Set((window.juiMessages ?? []).map(({ source, type, state }) => [source, type, state].filter(Boolean).join(' ')))] }))()`;
 
 async function started(session, expression, milliseconds, what) {
   try {
