@@ -1,0 +1,61 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A press held for 700 ms, by finger and by mouse (Shift keeps a press the mouse's in a touch run, #1230): the hold takes the press away only when it did something itself, as the ContextMenu does; Button, CheckBox and a row of a List act at the lift, as after a tap", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 400]}
+{"frame": 1766000000000, "time": 1000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false, "tables": [{"id": "t1", "name": "Table 1"}, {"id": "t2", "name": "Table 2"}], "one": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["save", "agree", "tables", "target"]}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "agree", "component": "CheckBox", "label": "Agree", "value": {"@path": "/agree"}}, {"id": "tables", "component": "List", "children": {"path": "/tables", "componentId": "table"}, "juiSelection": {"@path": "/one"}}, {"id": "table", "component": "Text", "text": {"@path": "name"}}, {"id": "target", "component": "ContextMenu", "children": ["order", "copy"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "order", "component": "Button", "child": "order_t", "action": {"event": {"name": "open"}}}, {"id": "order_t", "component": "Text", "text": "Order 1042"}, {"id": "copy", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "copy"}}, "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"expect": {}}
+{"pointer": ["down", 180, 24], "time": 2000000}
+{"expect": {"actions": []}}
+{"frame": 1766000001600, "time": 2600000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 180, 24], "time": 2700000}
+{"expect": {"actions": [{"name": "save"}], "focus": "save"}}
+{"pointer": ["down", 20, 80], "time": 5000000}
+{"expect": {"actions": []}}
+{"frame": 1766000004600, "time": 5600000}
+{"expect": {"data": {"/agree": false}}}
+{"pointer": ["up", 20, 80], "time": 5700000}
+{"expect": {"data": {"/agree": true}, "focus": "agree"}}
+{"pointer": ["down", 60, 124], "time": 8000000}
+{"expect": {"actions": []}}
+{"frame": 1766000007600, "time": 8600000}
+{"expect": {"data": {"/one": {"$count": 0}}}}
+{"pointer": ["up", 60, 124], "time": 8700000}
+{"expect": {"data": {"/one": {"$count": 1}, "/one/0": "t1"}}}
+{"pointer": ["down", 180, 200], "time": 11000000}
+{"expect": {"actions": []}}
+{"frame": 1766000010600, "time": 11600000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 180, 200], "time": 11700000}
+{"expect": {"actions": []}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "copy"}]}}
+{"pointer": ["down", 180, 24, "shift"], "time": 14000000}
+{"expect": {"actions": []}}
+{"frame": 1766000013600, "time": 14600000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 180, 24, "shift"], "time": 14700000}
+{"expect": {"actions": [{"name": "save"}], "focus": "save"}}
+{"pointer": ["down", 20, 80, "shift"], "time": 17000000}
+{"expect": {"actions": []}}
+{"frame": 1766000016600, "time": 17600000}
+{"expect": {"data": {"/agree": true}}}
+{"pointer": ["up", 20, 80, "shift"], "time": 17700000}
+{"expect": {"data": {"/agree": false}, "focus": "agree"}}
+{"pointer": ["down", 60, 156, "shift"], "time": 20000000}
+{"expect": {"actions": []}}
+{"frame": 1766000019600, "time": 20600000}
+{"expect": {"data": {"/one": {"$count": 1}}}}
+{"pointer": ["up", 60, 156, "shift"], "time": 20700000}
+{"expect": {"data": {"/one": {"$count": 1}, "/one/0": "t2"}}}
+{"pointer": ["down", 180, 200, "shift"], "time": 23000000}
+{"expect": {"actions": []}}
+{"frame": 1766000022600, "time": 23600000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 180, 200, "shift"], "time": 23700000}
+{"expect": {"actions": []}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "copy"}]}}
