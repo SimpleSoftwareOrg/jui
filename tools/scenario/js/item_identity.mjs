@@ -63,7 +63,7 @@ function walk(surface, id, scope, found, depth = 0) {
   if (!component || depth > 32) return;
   // a DataGrid keys its rows by the field `rowKey` names, or else by `id`
   if (component.component === 'DataGrid' && (component.selection !== undefined || component.action)) {
-    const rows = component.rows?.path === undefined ? component.rows : read(surface, scope, component.rows.path).value;
+    const rows = component.rows?.['@path'] === undefined ? component.rows : read(surface, scope, component.rows['@path']).value;
     if (without(rows, typeof component.rowKey === 'string' ? component.rowKey : 'id')) found.add(id);
   }
   for (const child of childrenOf(component)) {

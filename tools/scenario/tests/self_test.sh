@@ -87,6 +87,8 @@ grep -q 'settles_clock_widens \[ant-light-comfortable\]: rest: it does not come 
   || broken "a scenario that goes on by itself and is not listed in rest.tsv passes rest"
 grep -q 'item_without_id (after line 6): item_identity: runs: its items have no identity' "$report" \
   || broken "a List over data without ids passes item_identity"
+grep -q 'item_identity: grid: its items have no identity' "$report" \
+  || broken "a DataGrid over bound rows without ids passes item_identity"
 ! grep -q 'item_identity: root:' "$report" || broken "item_identity judges a switch of one {} as a list"
 grep -q "^rest: judged $(ls "$cases"/*.jsonl | wc -l) scenarios" "$report" || broken "rest does not say that it judged every scenario of the run"
 OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status_stop.jsonl" > "$work/clock.report" \
