@@ -38,22 +38,24 @@ shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 first_shard() { [ "$shard_index" = 1 ]; }
 browsers="${LIVE_BROWSERS:-1}"
 # live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
-# own with every Nth scenario; their output follows one after the other. Red when one of them is.
+# own; each takes the next scenario nobody has taken (LIVE_QUEUE), so neither waits while the other has a slow half left. Their output
+# follows one after the other. Red when one of them is, or a scenario was taken by none.
 live_pass() {
-  local profile="$1" all=("${@:2}") pids=() some k i code=0
+  local profile="$1" all=("${@:2}") pids=() k code=0
+  local queue="$cache/$1.queue" player=(node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage")
+  local rest=("$icd" "$(awk '{ print $2 }' <<< "$runner")" "${all[@]}")
+  if [ -n "$list" ]; then "${player[@]}" "$cache/$profile-0" "${rest[@]}"; return; fi
+  rm -rf "$queue"
+  mkdir -p "$queue"
   for ((k = 0; k < browsers; k++)); do
-    some=()
-    for ((i = k; i < ${#all[@]}; i += browsers)); do some+=("${all[i]}"); done
-    [ "${#some[@]}" -gt 0 ] || continue
-    local command=(node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/$profile-$k" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${some[@]}")
-    if [ -n "$list" ]; then "${command[@]}"; continue; fi
-    "${command[@]}" > "$cache/$profile-$k.log" 2>&1 &
+    LIVE_QUEUE="$queue" "${player[@]}" "$cache/$profile-$k" "${rest[@]}" > "$cache/$profile-$k.log" 2>&1 &
     pids[k]=$!
   done
   for k in "${!pids[@]}"; do
     wait "${pids[k]}" || code=1
     cat "$cache/$profile-$k.log"
   done
+  [ "$(find "$queue" -mindepth 1 | wc -l)" = "${#all[@]}" ] || { echo "run.sh: a scenario of this pass was taken by no player" >&2; code=1; }
   return "$code"
 }
 list="${JUI_WEB_LIST:-}"
