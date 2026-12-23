@@ -92,9 +92,7 @@ export function itemIdentity(messages) {
 
 // A host's pages are its own messages and are not edited here: the host adds the ids.
 const factory = 'the factory records its pages again from its own main, with ids (#1324)';
-const club = 'the messages as the club screens send them today, without ids (#1324)';
-export const recordedWithout = { 'hosts/factory_full_log': factory, 'hosts/factory_overview': factory, 'hosts/factory_start_form': factory,
-  'hosts/club/channels': club, 'hosts/club/today': club, 'hosts/club/today_wide': club };
+export const recordedWithout = { 'hosts/factory_full_log': factory, 'hosts/factory_overview': factory, 'hosts/factory_start_form': factory };
 
 export function itemFailures(path, messages, known) {
   const found = [...itemIdentity(messages)];
