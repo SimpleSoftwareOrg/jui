@@ -15,8 +15,8 @@
 | `drawn` | None (ignored) | Waits while `app->frames` equals its value at line start and `app->dirty \|\| app->again`. | `app->frames` advances, `!app->dirty && !app->again`, or 30 s timeout. |
 | `maximize` | None (ignored) | Saves `app->size` as `before` and calls `wayland_toggle_maximized(app->window)`. | No wait. |
 | `resized` | None (ignored) | Waits while `app->size.buffer_width` and `buffer_height` both match `before` (saved by `maximize`, zero initially). | Either buffer dimension differs from `before`, or 30 s timeout. |
-| `shot` | Optional output path (defaults to `app->options.shot`) | `app_script_step` returns true while waiting; `app_script_capture` calls `app_save` when `!app->again` and a path is set. | Screenshot saved, or 30 s timeout (also if no path is set). |
+| `shot` | Optional output path (defaults to `app->options.shot`) | `app_script_step` returns true while waiting; `app_script_capture` calls `app_save` when `!app->again` and a path is set. | The frame was handed to `app_save` (a file that cannot be written is not noticed), or 30 s timeout (also if no path is set). |
 | `upload` | None (ignored) | Calls `app_upload_replay(app->options.upload)`; fails if it returns false. | No wait. |
 | `quit` | None (ignored) | Marks the script done. | No wait. |
 
-Blank lines, lines starting with `#`, and lines of `app_line_bytes` or more bytes are skipped; scripts must be shorter than `script_bytes - 1` (16383) bytes, and each line has a 30 s (`deadline_micros = 30000000`) deadline.
+Empty lines, lines starting with `#`, and lines of `app_line_bytes` or more bytes are skipped; scripts must be shorter than `script_bytes - 1` (16383) bytes, and each line has a 30 s (`deadline_micros = 30000000`) deadline. After a timeout or an unknown command the script stops as failed; a line that begins with a space fails as an unknown command.
