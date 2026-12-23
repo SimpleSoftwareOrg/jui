@@ -157,6 +157,10 @@ Button cut at the side, more text than a frame holds, and a known violation that
 The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
 the options step.
 
+Every night all relations run on every scenario. A pull request gets cadence, density, textScale and opening on every scenario, and all
+relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
+pull request and an excuse in it that nothing needs is reported there.
+
 ## Every control by keyboard and by touch
 
 `tools/scenario/explore/reach.mjs` (`control_reachable`, #472) plays a scenario's opening screen (its lines up to the first input, without
