@@ -6,6 +6,20 @@
 <link rel="icon" href="data:,">
 <title>JUI demo</title>
 <link rel="stylesheet" href="site.css">
+<!-- The modules the page and its workers would find one after the other, asked for at once (docs/web-driver.md, "Preload lines"). -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/records_layout.js">
+<link rel="modulepreload" href="js/text_input.js">
+<link rel="modulepreload" href="js/render_host.js">
+<link rel="modulepreload" href="js/transport.js">
+<link rel="modulepreload" href="agent/agent.js">
+<link rel="modulepreload" href="agent/gallery.js">
+<link rel="modulepreload" href="agent/issues.js">
+<link rel="modulepreload" href="agent/packages.js">
+<link rel="modulepreload" href="agent/packages_input.js">
+<link rel="modulepreload" href="agent/packages_view.js">
+<link rel="modulepreload" href="agent/rows.js">
+<link rel="modulepreload" href="agent/till.js">
 <header>
   <a class="name" href="./">JUI</a>
   <select id="view" aria-label="Screen or scenario">

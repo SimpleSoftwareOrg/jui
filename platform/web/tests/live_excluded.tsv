@@ -4,12 +4,10 @@ basic/item_id	webkit	#1164	the first differing check comes after a modifier or r
 basic/press_below_list	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 basic/scroll	mouse,touch,webgl	#1138	the digest differs from native after PageDown, line 33
 basic/scroll_nested_page	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
-basic/scroll_physics	touch	#1139	the iOS rubber band differs from native by touch, line 20
 basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1163	the live player has no step for a raw pointer record
 basic/selection	webkit	#1164	the first differing check comes after a modifier or right press: state holds, only the digest differs
 basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit differs from native, line 18
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
-found/one_line-textfield-3	touch	#1125	natively no frame falls due inside the 640 ms hold, so the text grows before the long press; the browser draws one at 500 ms
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
 packages/display_picture	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 packages/display_picture_ends	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses

@@ -51,6 +51,7 @@
 {"expect": {"data": {"/f3": "New words here"}}}
 {"pointer": ["down", 30, 160], "time": 16884000}
 {"frame": 1766000000600, "time": 17484000}
+{"pointer": ["move", 30, 160], "time": 17484000}
 {"expect": {"focus": "f3"}}
 {"pointer": ["move", 60, 160], "time": 17500000}
 {"pointer": ["move", 90, 160], "time": 17516000}

@@ -13,6 +13,7 @@
 #include "core/frame/history.h"
 #include "core/frame/drags.h"
 #include "core/frame/input.h"
+#include "core/frame/loss.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
 #include "core/frame/rows.h"
@@ -29,6 +30,7 @@ enum {
     jui_draw_cap = JUI_DRAW_CAP,
     jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
     jui_text_in_place = JUI_FRAME_TEXT_BYTES + 1,
+    jui_notice_text_bytes = 28,
     jui_target_cap = JUI_TARGET_CAP,
     jui_clip_cap = 64,
     jui_a11y_cap = JUI_A11Y_CAP,
@@ -210,7 +212,7 @@ typedef struct {
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
     uint32_t draw_count;
-    uint8_t text[jui_frame_text_bytes];
+    uint8_t text[jui_frame_text_bytes + jui_notice_text_bytes];
     uint32_t text_used;
     JuiReads reads;
     JuiRect clips[jui_clip_cap];
@@ -236,6 +238,8 @@ typedef struct {
     uint32_t refused;
     uint32_t crowd;
     bool crowded;
+    uint32_t losses;
+    JuiLoss loss[jui_limit_count];
     uint64_t digest;
     uint64_t unread;
     bool applied;
@@ -355,6 +359,8 @@ typedef struct {
     JuiRouting routing;
     uint32_t surface;
     SdkSize viewport;
+    uint32_t notice_height;
+    JuiNotice notices[jui_surface_cap];
     uint32_t scale;
     uint64_t wall;
     uint32_t input_cause;

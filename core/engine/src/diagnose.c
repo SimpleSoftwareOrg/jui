@@ -40,19 +40,24 @@ static bool cyclic(const JuiFrame *frame, uint32_t node) {
     return false;
 }
 
+bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message) {
+    RecordsError *error = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
+    if (error == 0) {
+        return false;
+    }
+    error->code = place.code;
+    error->surface = place.surface;
+    error->component = place.component;
+    error->message = records_writer_tail(&engine->writer, message.bytes, message.length);
+    return records_writer_finish(&engine->writer) > 0;
+}
+
 static void report(JuiEngine *engine, uint32_t row, const Diagnosis *diagnosis) {
     if (jui_component_noted(&engine->tables, row, diagnosis->note)) {
         return;
     }
-    RecordsError *error = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
-    if (error == 0) {
-        return;
-    }
-    error->code = diagnosis->code;
-    error->surface = jui_component_surface(&engine->tables, row);
-    error->component = jui_component_slot_id(&engine->tables, row);
-    error->message = records_writer_tail(&engine->writer, diagnosis->message, diagnosis->length);
-    if (records_writer_finish(&engine->writer) > 0) {
+    ErrorPlace place = {diagnosis->code, jui_component_surface(&engine->tables, row), jui_component_slot_id(&engine->tables, row)};
+    if (parts_error(engine, place, (JuiBytes){(const uint8_t *)diagnosis->message, diagnosis->length})) {
         jui_component_note(&engine->tables, row, diagnosis->note);
     }
 }

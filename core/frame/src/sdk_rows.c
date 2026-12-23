@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 #include <string.h>
 
 enum {
@@ -21,7 +22,7 @@ uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role
     }
     JuiFrame *frame = &context_engine()->frame;
     if (frame->a11y_rows.count >= jui_a11y_row_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_elements, jui_a11y_row_cap, node);
         return sdk_node_none;
     }
     JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count];

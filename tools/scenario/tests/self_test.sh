@@ -90,6 +90,16 @@ OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status
   || broken "a scenario with input and a running Elapsed clock fails settles"
 grep -q '^ok   scenarios/demo/run_status_stop.jsonl' "$work/clock.report" \
   || broken "the clock and Stop scenario does not pass"
+mkdir -p "$work/shown"
+over="$root/scenarios/basic/not_shown_stream.jsonl"
+sed -e 's/"notShown":true//' "$over" > "$work/shown/not_expected.jsonl"
+sed -e 's/{"path":"\/cells"/{"path":"\/none"/' "$over" > "$work/shown/not_there.jsonl"
+code=0
+OUT="$work/shown_out" "$root/tools/scenario/run.sh" "$work"/shown/*.jsonl > "$work/shown.report" || code=$?
+report="$work/shown.report"
+[ "$code" = 1 ] || broken "the notShown cases exited $code, not 1"
+grep -q 'not_expected .*: notShown: the line "Some content is not shown" is shown' "$report" || broken "a page that says something is missing passes a check that does not expect it"
+grep -q 'not_there .*: notShown: the line "Some content is not shown" is missing' "$report" || broken "a page without the line passes notShown"
 mkdir -p "$work/messages"
 plain="$work/messages/stale.jsonl"
 reason='/components/1/value: Property value does not match its schema'

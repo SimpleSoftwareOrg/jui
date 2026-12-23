@@ -362,5 +362,5 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
 }
 
 bool jui_engine_animating(const JuiEngine *engine) {
-    return engine->drag.gliding || engine->drag.springing || engine->long_press.armed || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
+    return jui_engine_gliding(engine) || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
 }

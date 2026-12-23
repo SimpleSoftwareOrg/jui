@@ -670,11 +670,17 @@ async function startProtocol(message) {
   wire.actions = openReader(message.actions);
   wire.actionInbox = new Uint8Array(chunkBytes);
   wire.actionUrl = message.config.actions;
-  if (message.config.packages) wire.catalogs = await fetch(message.config.packages).then((reply) => reply.json()).then((manifest) => manifest.supportedCatalogIds).catch(() => null);
-  if (message.config.protocol) {
-    wire.openTransport = (await import('./transport.js')).openTransport;
-    const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
-    wire.exports = instance.exports;
+  const { packages, protocol } = message.config;
+  // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
+  const [catalogs, transport, compiled] = await Promise.all([
+    packages ? fetch(packages).then((reply) => reply.json()).then((manifest) => manifest.supportedCatalogIds).catch(() => null) : undefined,
+    protocol ? import('./transport.js') : undefined,
+    protocol ? WebAssembly.instantiateStreaming(fetch(protocol)) : undefined,
+  ]);
+  wire.catalogs = catalogs;
+  if (protocol) {
+    wire.openTransport = transport.openTransport;
+    wire.exports = compiled.instance.exports;
     wire.exports.proto_start();
   }
   const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));

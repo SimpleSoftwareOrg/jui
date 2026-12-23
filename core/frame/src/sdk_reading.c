@@ -1,5 +1,6 @@
 #include "items.h"
 
+#include "core/frame/refuse.h"
 #include <string.h>
 
 #include "core/frame/window.h"
@@ -106,7 +107,7 @@ uint32_t sdk_scratch_put(uint32_t byte) {
     }
     JuiFrame *frame = &engine->frame;
     if (frame->reads.scratch_used >= jui_scratch_bytes) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_text, jui_scratch_bytes, frame->current);
         return 0;
     }
     frame->reads.scratch[frame->reads.scratch_used] = byte & UINT8_MAX;

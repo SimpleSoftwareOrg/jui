@@ -193,6 +193,31 @@ assert.deepEqual(read, [dataWrite, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
+// Each page names every module it will load in a modulepreload line (docs/web-driver.md, "Preload lines"): one left out is found only
+// when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
+const fromSite = (path) => (path.startsWith('agent/') ? `../../../demo/agent/${path.slice(6, -3)}.mjs` : path.startsWith('js/') ? `../${path}` : `../../../site/${path}`);
+const staged = (path) => `../${path}`;
+for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged]]) {
+  const found = new Set(['js/render_host.js', 'js/transport.js']);
+  const walk = (path) => {
+    const source = readFileSync(new URL(place(path), import.meta.url), 'utf8');
+    for (const [, name] of source.matchAll(/^(?:import|export) [^']*?from '(\.[^']+)';/gm)) {
+      const next = new URL(name.replace(/\.mjs$/, '.js'), `file:///${path}`).pathname.slice(1);
+      if (!found.has(next)) {
+        found.add(next);
+        walk(next);
+      }
+    }
+  };
+  walk(script);
+  const named = [...readFileSync(new URL(page, import.meta.url), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(([, href]) => href);
+  assert.deepEqual(named.sort(), [...found].sort(), `the modulepreload lines of ${page.replaceAll('../', '')}`);
+  // Modules only: WebKit loads a preloaded file of the other kind a second time when it is asked for while it is still coming
+  // (protocol.wasm, 54 KB compressed, twice in 4 loads of 4).
+  assert.doesNotMatch(readFileSync(new URL(page, import.meta.url), 'utf8'), /rel="preload"[^>]*as="fetch"/, `${page.replaceAll('../', '')} preloads no file for a fetch`);
+}
+console.log('ok   every page names the modules it loads in modulepreload lines');
+
 // A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
 const working = (answers) => {
   let asked = 0;
@@ -201,7 +226,7 @@ const working = (answers) => {
     return { result: { result: { value } } };
   } };
 };
-assert.equal(await until(working({ after: 8, progress: (asked) => asked }), 'ready', 100, 'a late page', 5000), 'x');
+assert.equal(await until(working({ after: 24, progress: (asked) => asked }), 'ready', 500, 'a late page', 5000), 'x');
 await assert.rejects(until(working({ after: 1000, progress: () => 1 }), 'ready', 100, 'the field'),
   /timeout waiting for the field after \d+ ms: frames drawn 3, last console error: error: boom/);
 console.log('ok   a wait follows the page\'s progress and names what the page did when it gives up');

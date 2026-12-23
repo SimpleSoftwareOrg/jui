@@ -35,5 +35,7 @@ code=0
 export JUI_WEBKIT="ws://127.0.0.1:$port/" PLAYWRIGHT_CORE="$playwright/node_modules/playwright-core/index.mjs"
 if [ "${shard%/*}" = 1 ]; then for each in touch_field password; do node --experimental-websocket "$here/${each}_test.mjs" "$cache/stage" "$cache/webkit-profile" "" || code=$?; done; fi
 RING_CHECK="${built[0]}" node --experimental-websocket "$here/scenario_live.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" "${built[1]}" "${live[@]}" || code=$?
+# A busy page, by mouse: does WebKit hand over a waiting release before the timers that are due (#1125)?
+if [ "${shard%/*}" = 1 ]; then node --experimental-websocket "$here/busy_test.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" || code=$?; fi
 echo "webkit.sh: $((SECONDS - start)) s"
 exit "$code"

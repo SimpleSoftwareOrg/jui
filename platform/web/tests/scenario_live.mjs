@@ -22,8 +22,8 @@
 // (CSS pixels from the canvas's corner).
 // Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line, or
 // until the digest of the first `expect` with no button down is compared (a glide would move the picture before it is read), the page's input stamps and frame times read the runner's clock (the scenario time since
-// the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
-// 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
+// the press, as the native runner counts it), so a press the scenario holds never becomes the core's 500 ms long
+// press on a slow runner, one the scenario times (a `move` line at the same place, 500 ms on) becomes one at that step, and the presses of a double or triple
 // press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
 // draw one frame then, as the native runner does, even when nothing else would wake the render loop.
 // A scenario with a timed `frame` line ({"frame": wall, "time": µs}) reads the runner's clock from the page's start to its end.
@@ -97,7 +97,8 @@ const named = {
 const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
 const mirrorKeys = { increment: 'ArrowUp', decrement: 'ArrowDown', dismiss: 'Escape', scroll_forward: 'PageDown', scroll_backward: 'PageUp' };
 const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
-const pointerPhase = { cancel: 4, scroll: 5 };
+const pointerPhase = { move: 3, cancel: 4, scroll: 5 };
+const touchButton = 256;
 const mousePointer = 1;
 const keyDown = 1;
 const webkit = Boolean(process.env.JUI_WEBKIT);
@@ -296,12 +297,19 @@ class Live {
     await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
+  // Chrome sends no move for a finger that stays (for a mouse it does); the driver's own "still down" (#1125) comes by the page's timers, not by the scenario's clock.
+  stay(x, y) {
+    const unit = (css) => Math.round(css * this.scale * pointerUnit);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.move, 1, unit(x), unit(y), 0, 0, this.buttons | touchButton, 0] })})`);
+  }
+
   dispatch([phase, x, y, ...names]) {
     const right = names.includes('right');
     const modifiers = names.filter((name) => name !== 'right');
     if (phase === 'cancel' && this.touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
     if (phase === 'cancel') return this.cancel();
     if (this.touch && !names.length && (phase !== 'move' || this.buttons)) {
+      if (phase === 'move' && x === this.at?.[0] && y === this.at[1]) return this.stay(x, y);
       this.buttons = phase === 'up' ? 0 : 1;
       return this.finger({ down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[phase], x, y);
     }

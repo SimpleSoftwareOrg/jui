@@ -327,18 +327,20 @@ static uint32_t draws_while_held(ctest_t *test, uint32_t top) {
     kit_pointer(records_pointer_down, 50, top, 1);
     CHECK_EQ_U64(test, kit_send(), 1);
     CHECK(test, frame_drawn_once());
-    uint32_t left = jui_web_wake_ms();
-    CHECK(test, left > 0 && left <= 516);
-    uint32_t drawn = 0;
+    CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
     for (uint32_t step = 0; step < 120; step++) {
         kit_tick();
-        drawn += frame_drawn_once() ? 1 : 0;
+        CHECK(test, !frame_drawn_once());
     }
+    kit_open();
+    kit_pointer(records_pointer_move, 50, top, 1);
+    CHECK_EQ_U64(test, kit_send(), 1);
+    uint32_t drawn = frame_drawn_once() ? 1 : 0;
     CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
     return drawn;
 }
 
-static void a_timer_draws_only_when_it_is_due(ctest_t *test) {
+static void a_held_press_draws_only_when_the_page_says_it_is_held(ctest_t *test) {
     screen();
     kit_tick_at(1000000);
     CHECK_EQ_U64(test, jui_web_frame(), 0);
@@ -363,4 +365,4 @@ CTEST_SUITE("web_idle",
             { "focus_and_typing_beside_moves_draw", focus_and_typing_beside_moves_draw },
             { "a_draw_that_failed_is_drawn_again", a_draw_that_failed_is_drawn_again },
             { "a_scrollbar_under_the_mouse_draws", a_scrollbar_under_the_mouse_draws },
-            { "a_timer_draws_only_when_it_is_due", a_timer_draws_only_when_it_is_due })
+            { "a_held_press_draws_only_when_the_page_says_it_is_held", a_held_press_draws_only_when_the_page_says_it_is_held })
