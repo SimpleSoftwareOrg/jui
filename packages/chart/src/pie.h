@@ -6,6 +6,7 @@
 typedef struct {
     SdkNode node;
     uint32_t count;
+    uint32_t listed;
     uint32_t total;
     SdkPoint middle;
     uint32_t radius;

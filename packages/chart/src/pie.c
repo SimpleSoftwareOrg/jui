@@ -30,14 +30,29 @@ static uint32_t legend_width(SdkNode node, uint32_t count) {
     return widest > 0 ? widest + chart_swatch * chart_halves + legend_gap + pie_gap : 0;
 }
 
+static void legend_more(const ChartPie *pie, uint32_t text_left) {
+    uint32_t colour = sdk_token(sdk_token_color_text_secondary);
+    uint32_t top = sdk_top(pie->legend) + pie->line * pie->listed;
+    uint32_t across = (sdk_left(pie->legend) + chart_swatch) * chart_quarter;
+    uint32_t down = (top + pie->line / chart_halves) * chart_quarter;
+    uint32_t arm = chart_swatch * chart_quarter;
+    uint32_t half = chart_quarter / chart_halves;
+    chart_block(sdk_point(across - arm, down - half), sdk_point(across + arm, down + half), colour);
+    chart_block(sdk_point(across - half, down - arm), sdk_point(across + half, down + arm), colour);
+    sdk_value_draw((int32_t)(pie->count - pie->listed), 0, sdk_point(text_left, top), sdk_style_caption);
+}
+
 static void pie_legend(const ChartPie *pie) {
     uint32_t left = sdk_left(pie->legend);
-    for (uint32_t index = 0; index < pie->count && pie->legend_width > 0; index++) {
+    uint32_t text_left = left + chart_swatch * chart_halves + legend_gap;
+    for (uint32_t index = 0; index < pie->listed && pie->legend_width > 0; index++) {
         uint32_t top = sdk_top(pie->legend) + pie->line * index;
         uint32_t middle = (top + pie->line / chart_halves) * chart_quarter;
         chart_disc((left + chart_swatch) * chart_quarter, middle, chart_swatch, chart_colour(index));
-        SdkPoint text = sdk_point(left + chart_swatch * chart_halves + legend_gap, top);
-        sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), text, sdk_style_caption);
+        sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), sdk_point(text_left, top), sdk_style_caption);
+    }
+    if (pie->listed < pie->count && pie->legend_width > 0) {
+        legend_more(pie, text_left);
     }
 }
 
@@ -121,8 +136,10 @@ ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size) {
         (void)total_fits(&pie, diameter);
     }
     uint32_t centre = sdk_top(point) + sdk_height(size) / chart_halves;
-    uint32_t listed = pie.line * pie.count / chart_halves;
-    pie.legend = sdk_point(sdk_left(point) + diameter + pie_gap, centre - chart_less(listed, centre));
+    uint32_t room = sdk_height(size) + pie.line / chart_quarter;
+    uint32_t rows = chart_less(pie.count, chart_more(room / chart_more(pie.line, 1), 1));
+    pie.listed = rows < pie.count ? rows - 1 : rows;
+    pie.legend = sdk_point(sdk_left(point) + diameter + pie_gap, centre - chart_less(pie.line * rows / chart_halves, centre));
     return pie;
 }
 
