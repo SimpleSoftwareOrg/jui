@@ -235,7 +235,11 @@ static bool send_part(void) {
 }
 
 static bool paint(void) {
-    return jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap) && request_images();
+    bool drawn = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
+    if (drawing.images.left != jui_row_none) {
+        jui_engine_pictures_left(&engine, drawing.images.left, drawing.images.shown);
+    }
+    return drawn && request_images();
 }
 
 static bool tell_cursor(void) {

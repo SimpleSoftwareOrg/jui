@@ -94,8 +94,10 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 
 - **The person**: the line "Some content is not shown" at the lower edge. The page is laid out again in the same frame, as much shorter as the
   line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, or marks
-  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen.
+  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen. Nor does one that
+  lost only pictures: each keeps its grey box.
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
+  For pictures the number is how many of those in view have room ([images.md](images.md)); the web core tells it.
 
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.

@@ -32,6 +32,8 @@ typedef struct {
     JuiPicture pictures[jui_draw_picture_cap];
     uint32_t numbered;
     uint32_t frame;
+    uint32_t shown;
+    uint32_t left;
 } JuiImages;
 
 typedef struct {

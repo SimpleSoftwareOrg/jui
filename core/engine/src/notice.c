@@ -21,7 +21,7 @@ _Static_assert(sizeof missing_words - 1 <= jui_notice_text_bytes, "the words hav
 _Static_assert(sizeof unsent_words <= sizeof missing_words, "both have it");
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
-                                  "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind";
+                                  "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind\0pictures";
 
 typedef struct {
     uint8_t bytes[message_bytes];
@@ -69,6 +69,13 @@ static void tell(JuiEngine *engine, JuiNotice *notice) {
         if ((engine->frame.losses & ~notice->told & bit) != 0 && send(engine, limit)) {
             notice->told |= bit;
         }
+    }
+}
+
+void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown) {
+    jui_frame_refuse(&engine->frame, jui_limit_pictures, shown, engine->frame.draws[draw].node);
+    if (engine->surface < jui_surface_cap) {
+        tell(engine, &engine->notices[engine->surface]);
     }
 }
 
