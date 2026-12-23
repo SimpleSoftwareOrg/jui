@@ -1,0 +1,18 @@
+{"scenario": {"title": "A Row that gets its height from its weight scrolls when one of its children is higher (#1041); two Columns that share a page by weight scroll each on its own", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "body", "bar"]}, {"id": "title", "component": "Text", "text": "New guest"}, {"id": "body", "component": "Row", "weight": 1, "children": ["in", "notes"]}, {"id": "in", "component": "Column", "weight": 1, "children": ["f0", "f1", "f2", "f3", "f4"]}, {"id": "notes", "component": "Column", "children": ["note"]}, {"id": "note", "component": "Text", "text": "Notes"}, {"id": "f0", "component": "TextField", "label": "Name", "value": {"@path": "/f0"}}, {"id": "f1", "component": "TextField", "label": "Phone", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Street", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "City", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "label": "Country", "value": {"@path": "/f4"}}, {"id": "bar", "component": "Row", "children": ["cancel", "save"]}, {"id": "cancel", "component": "Button", "child": "cancel_t", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_t", "component": "Text", "text": "Cancel"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}, "variant": "primary"}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
+{"scroll": [180, 150, 2000]}
+{"expect": {}}
+{"tap": "f4"}
+{"type": "Norway"}
+{"expect": {"data": {"/f4": "Norway"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["left", "right"]}, {"id": "left", "component": "Column", "weight": 1, "children": ["f0", "f1", "f2", "f3", "f4"]}, {"id": "right", "component": "Column", "weight": 1, "children": ["title", "note", "bar", "in"]}, {"id": "in", "component": "Column", "children": ["n0", "n1", "n2", "n3", "n4", "n5"]}, {"id": "n0", "component": "Text", "text": "Line 0"}, {"id": "n1", "component": "Text", "text": "Line 1"}, {"id": "n2", "component": "Text", "text": "Line 2"}, {"id": "n3", "component": "Text", "text": "Line 3"}, {"id": "n4", "component": "Text", "text": "Line 4"}, {"id": "n5", "component": "Text", "text": "Line 5"}]}}
+{"scroll": [180, 80, -2000]}
+{"scroll": [180, 80, 68]}
+{"expect": {"golden": "two"}}
+{"scroll": [180, 240, 2000]}
+{"expect": {"golden": "right"}}

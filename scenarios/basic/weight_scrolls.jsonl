@@ -1,0 +1,22 @@
+{"scenario": {"title": "A form over a button bar (#1041): the Column between the title and the bar gets its height from its weight and scrolls its own content, by wheel and by Tab; the bar stays at the foot and Save is pressed at both ends of the scroll", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "body", "bar"]}, {"id": "title", "component": "Text", "text": "New guest"}, {"id": "body", "component": "Column", "weight": 1, "children": ["f0", "f1", "f2", "f3", "f4"]}, {"id": "f0", "component": "TextField", "label": "Name", "value": {"@path": "/f0"}}, {"id": "f1", "component": "TextField", "label": "Phone", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Street", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "City", "value": {"@path": "/f3"}}, {"id": "f4", "component": "TextField", "label": "Country", "value": {"@path": "/f4"}}, {"id": "bar", "component": "Row", "children": ["cancel", "save"]}, {"id": "cancel", "component": "Button", "child": "cancel_t", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_t", "component": "Text", "text": "Cancel"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}, "variant": "primary"}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"expect": {"golden": "start"}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
+{"key": "Tab"}
+{"tap": "f0"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"type": "Norway"}
+{"expect": {"golden": "end", "focus": "f4", "data": {"/f4": "Norway"}}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}]}}
+{"scroll": [180, 150, -2000]}
+{"tap": "f0"}
+{"type": "Ann"}
+{"expect": {"focus": "f0", "data": {"/f0": "Ann", "/f4": "Norway"}}}

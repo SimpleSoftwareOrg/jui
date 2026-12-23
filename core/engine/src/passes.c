@@ -6,10 +6,14 @@ enum {
     list_across = 2
 };
 
+static uint32_t basic_kind(const JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    return jui_component_catalog(&engine->tables, row) == jui_catalog_basic ? jui_component_kind(&engine->tables, row) : jui_basic_kind_count;
+}
+
 static void list_scroll(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    bool basic = jui_component_catalog(&engine->tables, frame->row[node]) == jui_catalog_basic;
-    if (!basic || jui_component_kind(&engine->tables, frame->row[node]) != jui_basic_list || jui_frame_scroll_of(frame, node) != 0) {
+    if (basic_kind(engine, node) != jui_basic_list || jui_frame_scroll_of(frame, node) != 0) {
         return;
     }
     JuiRect rect = {frame->point[node], frame->size[node]};
@@ -17,33 +21,35 @@ static void list_scroll(JuiEngine *engine, uint32_t node) {
     jui_frame_scroll_register(engine, node, rect, axis);
 }
 
-static bool root_scrolls(const JuiEngine *engine) {
+static bool given_height(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t kind = jui_component_kind(&engine->tables, frame->row[0]);
-    bool basic = jui_component_catalog(&engine->tables, frame->row[0]) == jui_catalog_basic;
-    bool layout = kind == jui_basic_column || kind == jui_basic_row || kind == jui_basic_card;
-    return basic && layout && !jui_frame_hidden(frame, 0);
-}
-
-static void root_size(JuiEngine *engine) {
-    uint32_t height = sdk_height(engine->viewport);
-    uint32_t natural = root_scrolls(engine) ? sdk_height(engine->frame.size[0]) : 0;
-    engine->frame.size[0] = sdk_size(sdk_width(engine->viewport), natural > height ? natural : height);
-}
-
-static void root_scroll(JuiEngine *engine, uint32_t node) {
-    JuiFrame *frame = &engine->frame;
-    if (node != 0 || sdk_height(frame->size[0]) <= sdk_height(engine->viewport)) {
-        return;
+    uint32_t kind = basic_kind(engine, node);
+    if (kind != jui_basic_column && kind != jui_basic_row && kind != jui_basic_card) {
+        return false;
     }
-    JuiRect rect = {sdk_point(0, 0), engine->viewport};
-    jui_frame_scroll_register(engine, 0, rect, sdk_axis_vertical);
+    while (node != 0 && basic_kind(engine, frame->parent[node]) == jui_basic_tabs) {
+        node = frame->parent[node];
+    }
+    return node == 0 || (basic_kind(engine, frame->parent[node]) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0);
 }
 
-static bool basic_row(const JuiEngine *engine, uint32_t node) {
-    uint32_t row = engine->frame.row[node];
-    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
-    return basic && jui_component_kind(&engine->tables, row) == jui_basic_row;
+static SdkSize whole(JuiEngine *engine, uint32_t node) {
+    SdkSize box = engine->frame.size[node];
+    if (sdk_height(box) == 0 || !given_height(engine, node)) {
+        return box;
+    }
+    uint32_t natural = sdk_height(parts_measure(engine, node, sdk_size(sdk_width(box), sdk_pack_mask)));
+    return natural > sdk_height(box) ? sdk_size(sdk_width(box), natural) : box;
+}
+
+static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
+    JuiFrame *frame = &engine->frame;
+    JuiRect rect = {frame->point[node], frame->size[node]};
+    frame->size[node] = full;
+    if (node != 0) {
+        sdk_clip(node, rect.point, rect.size);
+    }
+    jui_frame_scroll_register(engine, node, rect, sdk_axis_vertical);
 }
 
 static uint32_t row_content(const JuiFrame *frame, uint32_t node) {
@@ -59,7 +65,7 @@ static uint32_t row_content(const JuiFrame *frame, uint32_t node) {
 
 static void row_scroll(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    if (!basic_row(engine, node) || jui_frame_scroll_of(frame, node) != 0) {
+    if (basic_kind(engine, node) != jui_basic_row || jui_frame_scroll_of(frame, node) != 0) {
         return;
     }
     uint32_t content = row_content(frame, node);
@@ -72,9 +78,9 @@ static void row_scroll(JuiEngine *engine, uint32_t node) {
     jui_frame_scroll_register(engine, node, rect, sdk_axis_horizontal);
 }
 
-static void default_constraints(JuiFrame *frame, uint32_t node) {
+static void default_constraints(JuiFrame *frame, uint32_t node, SdkSize max) {
     for (uint32_t i = 0; i < frame->count[node]; i++) {
-        frame->max[frame->first[node] + i] = frame->max[node];
+        frame->max[frame->first[node] + i] = max;
     }
 }
 
@@ -99,10 +105,12 @@ static void constrain_pass(JuiEngine *engine) {
     uint64_t constrain_started = frame_cost_now();
 #endif
     for (uint32_t node = 0; node < frame->nodes; node++) {
-        default_constraints(frame, node);
+        SdkSize own = frame->max[node];
+        SdkSize max = given_height(engine, node) ? sdk_size(sdk_width(own), sdk_pack_mask) : own;
+        default_constraints(frame, node, max);
         frame->current = node;
         if (!hidden_now(frame, node)) {
-            parts_constrain(engine, node, frame->max[node]);
+            parts_constrain(engine, node, max);
             hide_unbound(engine, node);
         }
     }
@@ -141,13 +149,26 @@ static void lift(JuiEngine *engine, uint32_t node) {
 static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_selection_announce(engine, node);
     list_scroll(engine, node);
-    root_scroll(engine, node);
     row_scroll(engine, node);
     collection_register(engine, node);
     shortcut_register(engine, node);
     jui_frame_hint(engine, node);
     jui_frame_accessibility(engine, node, parts_keeps_name(engine, node));
     jui_frame_accessibility_details(engine, node);
+}
+
+static void paint_whole(JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    SdkSize box = frame->size[node];
+    SdkSize full = whole(engine, node);
+    if (!parts_paint(engine, node, frame->point[node], full)) {
+        sdk_rect(frame->point[node], box, sdk_box_placeholder);
+        sdk_a11y(node, sdk_role_group, sdk_slot_count);
+        sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
+    }
+    if (full != box) {
+        page_scroll(engine, node, full);
+    }
 }
 
 static void paint_node(JuiEngine *engine, uint32_t node) {
@@ -162,11 +183,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
         return;
     }
     jui_frame_selection_item(engine, node);
-    if (!parts_paint(engine, node, frame->point[node], frame->size[node])) {
-        sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
-        sdk_a11y(node, sdk_role_group, sdk_slot_count);
-        sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
-    }
+    paint_whole(engine, node);
     after_paint(engine, node);
 }
 
@@ -201,12 +218,11 @@ void passes_run(JuiEngine *engine) {
     if (frame->nodes == 0) {
         return;
     }
-    bool page = root_scrolls(engine);
-    frame->max[0] = page ? sdk_size(sdk_width(engine->viewport), sdk_pack_mask) : engine->viewport;
+    frame->max[0] = engine->viewport;
     constrain_pass(engine);
     measure_pass(engine);
     frame->point[0] = 0;
-    root_size(engine);
+    frame->size[0] = engine->viewport;
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
     paint_overlays(engine);

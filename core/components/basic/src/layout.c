@@ -97,7 +97,7 @@ SdkSize basic_card_measure(SdkNode node, SdkSize max) {
 
 void basic_card_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
-    sdk_rect(point, size, sdk_box_card);
+    sdk_rect(point, sdk_child_size(node), sdk_box_card);
     if (sdk_child_count(node) > 0) {
         SdkNode child = sdk_child(node, 0);
         sdk_place(child, sdk_point(sdk_left(point) + padding, sdk_top(point) + padding), inset(size, padding));
