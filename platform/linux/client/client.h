@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/bytes/bytes.h"
+
 #include "platform/linux/transport/transport.h"
 #include "platform/native/driver/driver.h"
 
@@ -38,6 +40,8 @@ const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, Driver
 bool client_tile(struct text_atlas_upload *tile);
 bool client_tiles_done(void);
 const uint8_t *client_access(uint32_t *length);
+JuiBytes client_link(void);
+void client_link_taken(void);
 bool client_disconnected(void);
 uint32_t client_retry_seconds(uint64_t now);
 ClientReport client_report(void);
