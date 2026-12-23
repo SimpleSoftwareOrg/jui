@@ -201,7 +201,7 @@ export async function sweep(context, enums, name, file, { matrix, pointer }) {
 
 export function everyOpening(root, matrix) {
   const seen = new Set();
-  return ['demo', 'basic', 'packages', 'found'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name.endsWith('.jsonl')).sort()
+  return ['demo', 'basic', 'packages', 'found', 'hosts'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name.endsWith('.jsonl')).sort()
     .map((name) => join(root, 'scenarios', folder, name))).filter((file) => {
     const { header: { agent, device, packages }, lines } = phoneOpening(file, matrix);
     const shown = lines.filter((line) => line.frame === undefined).map(({ time, ...line }) => line);

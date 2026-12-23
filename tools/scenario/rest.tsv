@@ -1,0 +1,6 @@
+# Scenarios that go on by themselves or wait for a wake-up 10 s after their last line (rest, docs/scenarios.md, #1089). Every other scenario comes to rest within 10 s.
+# scenario	every_ms	ends	what runs
+demo/run_status	1000	when the Statistic leaves the page	the Elapsed clock of a run
+demo/run_status_stop	1000	when the Statistic leaves the page	the Elapsed clock of a run
+packages/overlay_cap	60000	60 s after the Toasts opened	Toasts with a duration of 60 s
+packages/overlay_toast_message	600000	600 s after the Toast opened	a Toast with a duration of 600 s

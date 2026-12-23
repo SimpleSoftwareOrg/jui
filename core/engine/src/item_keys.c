@@ -1,0 +1,91 @@
+#include "item_keys.h"
+
+static const uint32_t item_mix = 0x9E3779B1u;
+
+static uint32_t first_key(const JuiEngine *engine, uint32_t node) {
+    uint32_t slot = jui_component_slot_id(&engine->tables, engine->frame.row[node]);
+    return ((engine->frame.item[node] + 1) * item_mix + slot + 1) * item_mix;
+}
+
+ItemSource item_source(const JuiEngine *engine, uint32_t node, uint32_t template_slot, JuiBytes path) {
+    uint32_t list = jui_data_find(&engine->data, engine->frame.context[node], path);
+    uint32_t row = jui_component_row(&engine->tables, template_slot);
+    return (ItemSource){row, list, first_key(engine, node), jui_data_count(&engine->data, list)};
+}
+
+static uint32_t index_key(const ItemSource *source, uint32_t index) {
+    uint32_t key = source->base + index;
+    return key == jui_row_none ? 0 : key;
+}
+
+static uint32_t number_hash(JuiNumber number) {
+    JuiBytes mantissa = {(const uint8_t *)&number.mantissa, sizeof number.mantissa};
+    return jui_bytes_hash(mantissa) + number.scale;
+}
+
+static uint32_t own_key(const JuiEngine *engine, const ItemSource *source, uint32_t element) {
+    static const uint8_t field[] = {'i', 'd'};
+    uint32_t value = jui_data_find(&engine->data, element, (JuiBytes){field, sizeof field});
+    JuiBytes text = jui_data_text(&engine->data, value);
+    bool number = jui_data_kind(&engine->data, value) == jui_kind_number;
+    if (!number && text.length == 0) {
+        return jui_row_none;
+    }
+    uint32_t hash = number ? number_hash(jui_data_number(&engine->data, value)) : jui_bytes_hash(text);
+    uint32_t key = (source->base ^ hash) * item_mix;
+    return key - source->base < source->count ? jui_row_none : key;
+}
+
+static void settle_doubles(const JuiEngine *engine, const ItemSource *source, ItemWindow *window) {
+    const JuiData *data = &engine->data;
+    for (uint32_t element = data->first[source->list]; element != jui_data_none && data->slot[element] < window->end; element = data->next[element]) {
+        uint32_t key = own_key(engine, source, element);
+        uint32_t after = data->slot[element] + 1;
+        for (uint32_t i = after > window->first ? after : window->first; i < window->end && key != jui_row_none; i++) {
+            uint32_t *held = &window->key[i - window->first];
+            *held = *held == key ? index_key(source, i) : *held;
+        }
+    }
+}
+
+void item_window(const JuiEngine *engine, const ItemSource *source, ItemWindow *window) {
+    bool array = jui_data_kind(&engine->data, source->list) == jui_kind_array;
+    for (uint32_t index = window->first; index < window->end; index++) {
+        uint32_t key = array ? own_key(engine, source, jui_data_item(&engine->data, source->list, index)) : jui_row_none;
+        window->key[index - window->first] = key != jui_row_none ? key : index_key(source, index);
+    }
+    if (array) {
+        settle_doubles(engine, source, window);
+    }
+}
+
+uint32_t item_key(const JuiEngine *engine, const ItemSource *source, uint32_t index) {
+    ItemWindow window;
+    window.first = index;
+    window.end = index + 1;
+    item_window(engine, source, &window);
+    return window.key[0];
+}
+
+static uint32_t search(const JuiEngine *engine, const ItemSource *source) {
+    const JuiData *data = &engine->data;
+    bool array = jui_data_kind(data, source->list) == jui_kind_array;
+    uint32_t element = array ? data->first[source->list] : jui_data_none;
+    while (element != jui_data_none && own_key(engine, source, element) != engine->focus.item) {
+        element = data->next[element];
+    }
+    return element != jui_data_none ? data->slot[element] : jui_row_none;
+}
+
+uint32_t item_focused(JuiEngine *engine, const ItemSource *source) {
+    JuiFocus *focus = &engine->focus;
+    bool known = focus->list == source->base;
+    uint32_t index = known ? focus->index : focus->item - source->base;
+    if (index < source->count && item_key(engine, source, index) == focus->item) {
+        return index;
+    }
+    index = known ? search(engine, source) : jui_row_none;
+    focus->index = known ? index : focus->index;
+    focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
+    return index;
+}

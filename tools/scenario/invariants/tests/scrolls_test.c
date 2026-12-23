@@ -1,0 +1,95 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "tools/scenario/invariants/invariants.h"
+
+enum {
+    root_node = 0,
+    first_node = 1,
+    second_node = 2,
+    node_count = 4,
+    side = 40,
+    view_side = 100,
+    far_down = 300,
+    control_side = 32
+};
+
+static JuiEngine engine;
+static Invariants checks;
+
+static void fresh(uint32_t options) {
+    jui_engine_init(&engine);
+    invariants_start(&checks, options);
+    JuiFrame *frame = &engine.frame;
+    frame->nodes = node_count;
+    engine.viewport = sdk_size(view_side, view_side);
+    for (uint32_t node = 0; node < node_count; node++) {
+        frame->row[node] = jui_row_none;
+        frame->item[node] = jui_row_none;
+        frame->parent[node] = node == root_node ? jui_row_none : root_node;
+        frame->point[node] = sdk_point(0, node * side);
+        frame->size[node] = sdk_size(side, side);
+    }
+    frame->editor_node = jui_row_none;
+}
+
+static bool broke(const char *rule) {
+    return invariants_frame(&checks, &engine) == 1 && strcmp(checks.found[0].rule, rule) == 0;
+}
+
+static void scrolls_one_in_the_other(uint32_t inner) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    frame->parent[second_node] = first_node;
+    frame->first[root_node] = first_node;
+    frame->count[root_node] = 1;
+    frame->first[first_node] = second_node;
+    frame->count[first_node] = 1;
+    frame->point[second_node] = frame->point[first_node];
+    frame->scrolls[0] = (JuiScroll){.node = first_node, .axis = sdk_axis_vertical, .rect = {frame->point[first_node], sdk_size(side, side)}};
+    frame->scrolls[1] = (JuiScroll){.node = second_node, .axis = sdk_axis_vertical, .rect = {frame->point[second_node], sdk_size(side, inner)}};
+    frame->scroll_count = 2;
+}
+
+static void a_scroll_is_not_longer_than_the_one_around_it(ctest_t *test) {
+    scrolls_one_in_the_other(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    scrolls_one_in_the_other(far_down);
+    CHECK(test, broke("scroll_inside"));
+    CHECK_EQ_U64(test, checks.found[0].detail, far_down - side);
+    scrolls_one_in_the_other(far_down);
+    engine.frame.scrolls[1].axis = sdk_axis_horizontal;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_scroll_of_three_controls_may_be_longer(ctest_t *test) {
+    scrolls_one_in_the_other(control_side * jui_weight_floor);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    scrolls_one_in_the_other(control_side * jui_weight_floor + 1);
+    CHECK(test, broke("scroll_inside"));
+}
+
+static void scroll_above_a_sibling(uint32_t height) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    frame->first[root_node] = first_node;
+    frame->count[root_node] = node_count - 1;
+    frame->scrolls[0] = (JuiScroll){.node = first_node, .axis = sdk_axis_vertical, .rect = {frame->point[first_node], sdk_size(side, height)}};
+    frame->scroll_count = 1;
+}
+
+static void a_scroll_ends_above_a_later_sibling(ctest_t *test) {
+    scroll_above_a_sibling(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    scroll_above_a_sibling(side + 1);
+    CHECK(test, broke("scroll_inside"));
+    CHECK_EQ_U64(test, checks.found[0].detail, 0);
+    scroll_above_a_sibling(side + 1);
+    engine.frame.size[second_node] = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+CTEST_SUITE("scrolls",
+            { "a_scroll_is_not_longer_than_the_one_around_it", a_scroll_is_not_longer_than_the_one_around_it },
+            { "a_scroll_of_three_controls_may_be_longer", a_scroll_of_three_controls_may_be_longer },
+            { "a_scroll_ends_above_a_later_sibling", a_scroll_ends_above_a_later_sibling })

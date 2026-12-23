@@ -24,10 +24,12 @@ c_library(
         "src/reachable.c",
         "src/refused.c",
         "src/reached.c",
+        "src/scrolls.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",
         "src/timeline.c",
+        "src/under.c",
         "src/wake.c",
     ],
     headers = ["invariants.h"],
@@ -71,9 +73,27 @@ c_test(
 )
 
 c_test(
+    name = "inside_test",
+    srcs = ["tests/inside_test.c"],
+    deps = [
+        ":invariants",
+        "//core/host:host",
+    ],
+)
+
+c_test(
     name = "reached_test",
     srcs = ["tests/reached_test.c"],
     deps = [":invariants"],
+)
+
+c_test(
+    name = "scrolls_test",
+    srcs = ["tests/scrolls_test.c"],
+    deps = [
+        ":invariants",
+        "//core/host:text",
+    ],
 )
 
 c_test(

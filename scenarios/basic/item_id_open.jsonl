@@ -1,0 +1,17 @@
+{"scenario": {"title": "An open panel goes with its item (#1177): the second tab of one item stays open when an item is put above it, the item that takes its place shows its first tab, and an item that is gone leaves no open tab behind", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [300, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"runs": [{"id": "run-1", "name": "Run 1"}, {"id": "run-2", "name": "Run 2"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/runs", "componentId": "run"}}, {"id": "run", "component": "Tabs", "@accessibility": {"label": "Run"}, "tabs": [{"title": "State", "child": "name"}, {"title": "Log", "child": "retry"}]}, {"id": "name", "component": "Text", "text": {"@path": "name"}}, {"id": "retry", "component": "Button", "child": "label", "action": {"event": {"name": "retry", "context": {"run": {"@path": "id"}}}}}, {"id": "label", "component": "Text", "text": "Retry"}]}}
+{"expect": {}}
+{"pointer": ["down", 225, 20]}
+{"pointer": ["up", 225, 20]}
+{"expect": {}}
+{"tap": ["main", "retry", 0]}
+{"expect": {"actions": [{"name": "retry", "context": {"run": "run-1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-7", "name": "Run 7"}, {"id": "run-1", "name": "Run 1"}, {"id": "run-2", "name": "Run 2"}]}}
+{"expect": {"golden": "above"}}
+{"tap": ["main", "retry", 1]}
+{"expect": {"actions": [{"name": "retry", "context": {"run": "run-1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-7", "name": "Run 7"}, {"id": "run-2", "name": "Run 2"}]}}
+{"expect": {"golden": "gone"}}

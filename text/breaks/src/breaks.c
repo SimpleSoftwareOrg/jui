@@ -78,12 +78,10 @@ static bool is_control(uint32_t cluster) {
 }
 
 bool breaks_cluster_boundary(uint32_t before, uint32_t after) {
-    uint32_t left = range_of(before)->cluster;
-    uint32_t right = range_of(after)->cluster;
-    if (left == breaks_cluster_cr && right == breaks_cluster_lf) {
-        return false;
+    if (after < ascii_limit) {
+        return before != '\r' || after != '\n';
     }
-    return is_control(left) || is_control(right) || right != breaks_cluster_extend;
+    return range_of(after)->cluster != breaks_cluster_extend || is_control(range_of(before)->cluster);
 }
 
 static bool ascii_word(uint32_t codepoint) {

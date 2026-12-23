@@ -112,6 +112,22 @@ static void a_cleared_log_starts_at_its_first_place(ctest_t *test) {
     CHECK_EQ_U64(test, place_after(slot_other, records_log_clear), place);
 }
 
+static uint32_t item_places_after(uint32_t flags) {
+    screen();
+    uint32_t row = jui_component_row(&engine.tables, slot_root);
+    engine.item_states.items[0] = (JuiItemState){row, 4, place};
+    engine.item_states.count = 1;
+    append_flags = flags;
+    JuiApplyStatus status = append(slot_root, "a", sizeof "a", 1);
+    append_flags = 0;
+    return status == jui_apply_ok ? engine.item_states.count : UINT32_MAX;
+}
+
+static void a_cleared_log_in_an_item_starts_at_its_first_place(ctest_t *test) {
+    CHECK_EQ_U64(test, item_places_after(records_log_clear), 0);
+    CHECK_EQ_U64(test, item_places_after(0), 1);
+}
+
 static void a_node_without_a_log_reads_nothing(ctest_t *test) {
     screen();
     jui_engine_frame(&engine);
@@ -167,6 +183,7 @@ CTEST_SUITE("log", {"lines_reach_the_component_log", lines_reach_the_component_l
             {"deleting_the_surface_forgets_the_log", deleting_the_surface_forgets_the_log},
             {"a_log_append_is_protocol_not_input", a_log_append_is_protocol_not_input}, {"the_sdk_reads_the_log", the_sdk_reads_the_log},
             {"a_cleared_log_starts_at_its_first_place", a_cleared_log_starts_at_its_first_place},
+            {"a_cleared_log_in_an_item_starts_at_its_first_place", a_cleared_log_in_an_item_starts_at_its_first_place},
             {"a_node_without_a_log_reads_nothing", a_node_without_a_log_reads_nothing},
             {"appends_build_nothing_until_the_frame", appends_build_nothing_until_the_frame},
             {"an_append_marks_the_component_dirty", an_append_marks_the_component_dirty},

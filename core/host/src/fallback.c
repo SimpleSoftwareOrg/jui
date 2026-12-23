@@ -32,24 +32,6 @@ static uint32_t word_width(JuiBytes text, uint32_t *offset, uint32_t advance) {
     return width;
 }
 
-SdkSize fallback_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
-    uint32_t advance = advance_of(style);
-    uint32_t lines = 1;
-    uint32_t line = 0;
-    uint32_t widest = 0;
-    uint32_t offset = 0;
-    while (offset < text.length) {
-        uint32_t gap = line > 0 ? advance : 0;
-        uint32_t word = word_width(text, &offset, advance);
-        bool wraps = max_width > 0 && line > 0 && line + gap + word > max_width;
-        lines += wraps ? 1 : 0;
-        line = wraps ? word : line + gap + word;
-        widest = line > widest ? line : widest;
-        offset += offset < text.length ? 1 : 0;
-    }
-    return sdk_size(widest, lines * line_of(style));
-}
-
 uint32_t fallback_text_offset(JuiBytes text, uint32_t style, uint32_t index) {
     uint32_t points = jui_bytes_points(text);
     return (index < points ? index : points) * advance_of(style);
@@ -70,30 +52,37 @@ typedef struct {
     uint32_t points;
     uint32_t line;
     uint32_t across;
+    uint32_t widest;
 } Walk;
 
 static Walk walk_of(JuiBytes text, uint32_t style, uint32_t max_width) {
-    Walk walk = {text, advance_of(style), max_width, 0, 0, 0, 0};
+    Walk walk = {text, advance_of(style), max_width, 0, 0, 0, 0, 0};
     return walk;
 }
 
-static void wrap_word(Walk *walk) {
-    bool word_start = walk->offset == 0 || walk->text.bytes[walk->offset - 1] == space_byte;
-    if (!word_start || walk->text.bytes[walk->offset] == space_byte) {
-        return;
-    }
-    uint32_t probe = walk->offset;
-    uint32_t word = word_width(walk->text, &probe, walk->advance);
-    if (walk->max_width > 0 && walk->across > 0 && walk->across + word > walk->max_width) {
+static void wrap_before(Walk *walk, uint32_t width) {
+    if (walk->max_width > 0 && walk->across > 0 && walk->across + width > walk->max_width) {
         walk->line++;
         walk->across = 0;
     }
 }
 
+static void wrap_letter(Walk *walk) {
+    if (walk->text.bytes[walk->offset] == space_byte) {
+        return;
+    }
+    if (walk->offset == 0 || walk->text.bytes[walk->offset - 1] == space_byte) {
+        uint32_t probe = walk->offset;
+        wrap_before(walk, word_width(walk->text, &probe, walk->advance));
+    }
+    wrap_before(walk, walk->advance);
+    walk->widest = walk->across + walk->advance > walk->widest ? walk->across + walk->advance : walk->widest;
+}
+
 static void walk_to(Walk *walk, uint32_t index) {
     while (walk->offset < walk->text.length) {
         if (starts_code_point(walk->text.bytes[walk->offset])) {
-            wrap_word(walk);
+            wrap_letter(walk);
             if (walk->points == index) {
                 return;
             }
@@ -102,6 +91,12 @@ static void walk_to(Walk *walk, uint32_t index) {
         }
         walk->offset++;
     }
+}
+
+SdkSize fallback_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
+    Walk walk = walk_of(text, style, max_width);
+    walk_to(&walk, UINT32_MAX);
+    return sdk_size(walk.widest, (walk.line + 1) * line_of(style));
 }
 
 uint32_t fallback_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index) {

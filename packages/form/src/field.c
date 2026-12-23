@@ -46,7 +46,7 @@ void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint inside = form_field_box_marked(node, form_money_input_label, (FormBox){point, size}, invalid);
     uint32_t length = shown(node, value, text);
     if (value == 0 && sdk_focused(node) == 0 && sdk_text_length(node, form_money_input_placeholder) > 0) {
-        sdk_text_draw(node, form_money_input_placeholder, inside, sdk_style_placeholder);
+        sdk_text_draw(node, form_money_input_placeholder, inside, sdk_style_placeholder | sdk_text_one_line);
     } else {
         form_draw_bytes(node, text, length, inside);
     }

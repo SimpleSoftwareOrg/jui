@@ -16,3 +16,8 @@ Repository-specific additions:
 7. **Kept values.** If your change keeps something for later use (a cache, a counter, a flag, a waiting request) or acts on something another event can move
    (the focus, a position, text still being typed): name in your result what can change in between, and add a test that changes exactly that in between.
    Where you can, read the source again at the moment of use instead.
+8. **Shared numbers.** Never reuse, renumber, rename, remove, reorder or fill a gap in a numbered group (`records/records.tsv` enums, codes, ops and kinds;
+   `core/sdk/sdk.tsv` enums; `tools/scenario/invariants/invariants.h` enum flags; `icons/src/names.c` with `icons/icons.h` and `tools/fonts/chunks/icons.tsv`).
+   To take a new number, append it at the end of its group with the next free value past the current end (below `248` for downward-allocated `sdk_ref`),
+   bump a sequential trailing `count` sentinel (`sdk_event`, `sdk_style`, `sdk_box`, `sdk_token`) or `icons_count`, update `tools/fonts/chunks/icons.tsv`
+   for a new icon, regenerate the generated headers (`tools/records/gen.sh`, `tools/sdk/gen.sh`), and run `tools/registry/check.sh` against your base.

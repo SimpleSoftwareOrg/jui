@@ -29,13 +29,13 @@ static uint32_t mix(uint32_t hash, uint32_t byte) {
     return (hash ^ (byte & byte_mask)) * fnv_prime;
 }
 
-static uint32_t key_of(JuiBytes url, struct images_size size) {
+static uint32_t key_of(JuiBytes url, struct images_size size, uint32_t fit) {
     uint32_t hash = jui_bytes_hash(url);
     uint32_t packed = (uint32_t)size.width << half_shift | ((uint32_t)size.height & half_mask);
     for (uint32_t shift = 0; shift < sizeof packed * byte_bits; shift += byte_bits) {
         hash = mix(hash, packed >> shift);
     }
-    return hash;
+    return fit == sdk_fit_fill ? hash : mix(hash, fit);
 }
 
 static uint32_t entry_of(const struct images_pool *pool, uint32_t key) {
@@ -63,7 +63,7 @@ static uint32_t admit(JuiImages *images, uint32_t key, struct images_size size, 
 
 static uint32_t entry_for(JuiImages *images, const JuiEngine *engine, uint32_t draw, struct images_size size) {
     JuiBytes url = jui_engine_draw_text(engine, &engine->frame.draws[draw]);
-    uint32_t key = key_of(url, size);
+    uint32_t key = key_of(url, size, engine->frame.draws[draw].style);
     if (url.length == 0 || size.width <= 0 || size.height <= 0) {
         return images_capacity;
     }
@@ -89,7 +89,7 @@ static void resolve_one(JuiDrawing *drawing, const JuiEngine *engine, uint32_t d
     }
 }
 
-struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
+void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale) {
     images_next_frame(&drawing->images.pool);
     drawing->picture_count = 0;
     for (uint32_t i = 0; i < engine->frame.draw_count && i < jui_draw_cap; i++) {
@@ -97,7 +97,6 @@ struct paint_images draw_images_resolve(JuiDrawing *drawing, const JuiEngine *en
             resolve_one(drawing, engine, i, scale);
         }
     }
-    return (struct paint_images){drawing->pictures, drawing->picture_count};
 }
 
 static uint32_t packed(int32_t first, int32_t second) {
@@ -112,7 +111,10 @@ bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiIma
         return false;
     }
     const struct images_entry *entry = &images->pool.entries[images->wanted[images->wanted_next]];
-    request->url = jui_engine_draw_text(engine, &engine->frame.draws[images->wanted_draw[images->wanted_next]]);
+    const JuiDraw *draw = &engine->frame.draws[images->wanted_draw[images->wanted_next]];
+    request->url = jui_engine_draw_text(engine, draw);
+    request->fit = draw->style;
+    request->box_width = sdk_width(draw->size);
     request->origin = packed(entry->texels.left, entry->texels.top);
     request->size = packed(entry->texels.width, entry->texels.height);
     images->wanted_next++;

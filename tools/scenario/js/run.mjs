@@ -4,6 +4,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario, uncheckedEnd } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
+import { Rest, screenScenarios } from './rest.mjs';
 import { refusalFailures } from './refusals.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
@@ -67,6 +68,7 @@ function runOne(context, path) {
     const findings = readFindings(out);
     if (findings.length) savePictures(out);
     failures.push(...invariantFailures({ compiled, known, out, label: `${name} [${entry.name}]`, findings }));
+    failures.push(...context.rest.judge(relative(join(context.root, 'scenarios'), path).replace(/\.jsonl$/, ''), out).map((text) => `${name} [${entry.name}]: ${text}`));
   }
   failures.push(...known.stale().map((stale) => `${name}: ${stale}`));
   return { name, checks: compiled.checks.length, failures };
@@ -74,12 +76,14 @@ function runOne(context, path) {
 
 const [root, runner, out, ...picked] = process.argv.slice(2);
 const context = {
-  root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, matrix: matrixOf(root),
+  root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) }, matrix: matrixOf(root), rest: new Rest(root),
   update: process.env.UPDATE === '1', tolerance: Number(process.env.TOLERANCE ?? 0),
 };
 let failed = 0;
 let total = 0;
-for (const path of scenarioFiles(root, picked)) {
+const paths = scenarioFiles(root, picked);
+if (!picked.length) paths.push(...screenScenarios(out));
+for (const path of paths) {
   let outcome;
   try {
     outcome = runOne(context, path);
@@ -91,5 +95,8 @@ for (const path of scenarioFiles(root, picked)) {
   console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)} (${outcome.checks} checks)`);
   for (const failure of outcome.failures) console.log(`  ${failure}`);
 }
+const missing = picked.length ? [] : context.rest.missing();
+for (const text of missing) console.log(`FAIL ${text}`);
+console.log(context.rest.line());
 console.log(`scenarios: ${total - failed} of ${total} passed${context.update ? ' (goldens written)' : ''}`);
-process.exit(failed ? 1 : 0);
+process.exit(failed || missing.length ? 1 : 0);

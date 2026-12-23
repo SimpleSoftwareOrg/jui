@@ -29,7 +29,7 @@ uint32_t overlay_bounded(SdkSize max, uint32_t preferred);
 uint32_t overlay_column(void);
 void overlay_hide_from(SdkNode node, uint32_t first);
 bool overlay_shown(SdkNode node, uint32_t slot);
-uint32_t overlay_heading(SdkNode node, uint32_t slot);
+uint32_t overlay_heading(SdkNode node, uint32_t slot, uint32_t width);
 bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument);
 uint32_t overlay_states(SdkNode node);
 

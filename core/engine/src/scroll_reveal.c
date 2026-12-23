@@ -100,9 +100,8 @@ bool scroll_reveal_caret(JuiEngine *engine) {
     const JuiScroll *scroll = due ? scroll_around(frame, frame->editor_node) : 0;
     bool moved = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        uint32_t row = frame->row[scroll->node];
         reveal_rect(engine, scroll, rect);
-        uint32_t offset = jui_component_state(&engine->tables, row);
+        uint32_t offset = jui_frame_scrolled(engine, scroll->node);
         moved = moved || offset != scroll->offset;
         rect = seen_from(scroll, rect, offset);
         scroll = scroll_around(frame, frame->parent[scroll->node]);

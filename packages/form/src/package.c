@@ -65,7 +65,7 @@ static SdkPoint framed(SdkNode node, uint32_t label, FormBox box, uint32_t extra
     SdkPoint where = sdk_hover_point(node);
     bool over = sdk_hovered(node) != 0 && (where == sdk_hover_none || sdk_top(where) < top - sdk_top(point) + sdk_height(size));
     uint32_t state = (over ? sdk_variant_hover : 0) | (sdk_focused(node) != 0 ? sdk_variant_focused : 0) | extra;
-    sdk_text_draw(node, label, point, sdk_style_caption);
+    sdk_text_draw_width(node, label, point, sdk_style_caption | sdk_text_one_line | sdk_width(size) << sdk_text_width_shift);
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), sdk_height(size)), sdk_box_field | state << sdk_variant_shift);
     uint32_t inner = form_centered(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
     return sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), top + inner);

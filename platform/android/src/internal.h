@@ -120,16 +120,18 @@ bool android_map_file(const char *path, struct android_mapped *mapped);
 void android_unmap(struct android_mapped *mapped);
 
 bool android_agent_start(bool session);
+void android_agent_show(bool shown);
 void android_agent_stop(void);
 
 void frame_start(void);
 void frame_atlas(bool gpu);
 void frame_begin(void);
-const struct render_list *frame_build(bool *again);
+const struct render_list *frame_build(bool *fresh);
 bool android_match(uint32_t codepoint, char *path, uint32_t size);
 
 void android_fonts_start(ANativeActivity *activity);
 bool android_fonts_step(void);
+uint64_t android_fonts_next_at(void);
 bool android_fonts_ready(void);
 bool android_fonts_attach(struct text_atlas *atlas);
 const struct text_font *android_font_regular(void);

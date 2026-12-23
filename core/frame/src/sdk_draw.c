@@ -45,7 +45,7 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
 void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size) {
     JuiRect rect = {point, size};
     if (context_node(node)) {
-        context_draw(jui_draw_image, rect, 0, context_text(node, slot));
+        context_draw(jui_draw_image, rect, slot >> sdk_fit_shift, context_text(node, slot & ((1u << sdk_fit_shift) - 1)));
     }
 }
 

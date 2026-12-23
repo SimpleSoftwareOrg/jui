@@ -1,3 +1,4 @@
+#include "core/host/host.h"
 #include "pass.h"
 
 enum {
@@ -30,15 +31,26 @@ static uint32_t outside(const JuiDraw *text, JuiRect card) {
     return across > down ? across : down;
 }
 
+static uint32_t spilled(const JuiFrame *frame, const JuiDraw *text) {
+    bool caption = (text->style & look_mask) == sdk_style_caption;
+    uint32_t line = jui_host_token(caption ? sdk_token_line_height_caption : sdk_token_line_height_body);
+    uint32_t top = sdk_top(text->point);
+    uint32_t end = sdk_top(frame->point[text->node]) + sdk_height(frame->size[text->node]);
+    return sdk_height(text->size) > line && top < end ? past(top, sdk_height(text->size), 0, end) : 0;
+}
+
 void rule_inside(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         JuiRect card;
-        bool text = pass_words(draw) && pass_node(frame, draw->node);
-        uint32_t gone = text && !jui_frame_hidden(frame, draw->node) && card_of(frame, i, &card) ? outside(draw, card) : 0;
+        if (!pass_words(draw) || !pass_node(frame, draw->node) || jui_frame_hidden(frame, draw->node)) {
+            continue;
+        }
+        bool carded = card_of(frame, i, &card);
+        uint32_t gone = carded ? outside(draw, card) : spilled(frame, draw);
         if (gone > 0) {
-            pass_found(pass, "text_inside_card", draw->node, gone);
+            pass_found(pass, carded ? "text_inside_card" : "lines_inside", draw->node, gone);
         }
     }
 }

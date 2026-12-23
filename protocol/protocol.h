@@ -64,7 +64,6 @@ enum {
     protocol_limit_child_references,
     protocol_limit_component_depth,
     protocol_limit_value_ops,
-    protocol_limit_value_stack,
     protocol_limit_value_bytes,
     protocol_limit_message_bytes,
     protocol_limit_data_nodes,

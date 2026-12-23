@@ -28,6 +28,7 @@ static void post(uint32_t kind) {
 static void on_start(ANativeActivity *activity) {
     (void)activity;
     post(lifecycle_started);
+    android_agent_show(true);
 }
 
 static void on_resume(ANativeActivity *activity) {
@@ -43,6 +44,7 @@ static void on_pause(ANativeActivity *activity) {
 static void on_stop(ANativeActivity *activity) {
     (void)activity;
     post(lifecycle_stopped);
+    android_agent_show(false);
 }
 
 static void on_destroy(ANativeActivity *activity) {

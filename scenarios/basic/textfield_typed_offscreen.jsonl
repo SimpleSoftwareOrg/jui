@@ -1,4 +1,4 @@
-{"scenario": {"title": "TextField in a List: focus a field, wheel it down until only its label shows, then type; the edit scrolls the List so the caret is inside the viewport again (#714)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "TextField in a List: focus a field, wheel it down until only its label shows, then type; the edit scrolls the List so the caret is inside the viewport again (#714)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 120]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

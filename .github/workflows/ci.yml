@@ -95,7 +95,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins and swipe_scrolls (tools/scenario, docs/scenarios.md)
+      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins, settings and swipe_scrolls (tools/scenario, docs/scenarios.md)
         if: matrix.target == 'linux'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -106,7 +106,7 @@ jobs:
           mkdir -p "$reports"
           code=0
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           [ -z "$BASE" ] || RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
             | tee "$reports/variants_changed.txt" || code=1
@@ -114,6 +114,7 @@ jobs:
             | tee "$reports/reach.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/settings" node tools/scenario/explore/settings.mjs 2>&1 | tee "$reports/settings.txt" || code=1
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
             | tee "$reports/self_test.txt" || code=1
@@ -121,7 +122,7 @@ jobs:
             "cadence and density (variants.sh)=$reports/variants.txt" \
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
-            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
+            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
@@ -200,7 +201,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [mouse, touch, webgl]
-    name: web ${{ matrix.part }}
+        shard: [1, 2]
+    name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -214,14 +216,24 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
+          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
         run: platform/web/tests/run.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: failed-web-${{ matrix.part }}
+          name: failed-web-${{ matrix.part }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+      # what failed once and passed twice after, for the nightly to repeat (tools/ci/flaky_list.sh)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flaky-${{ matrix.part }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/jui-web/flaky.tsv
           retention-days: 7
           if-no-files-found: ignore
 
@@ -271,6 +283,8 @@ jobs:
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           start=$SECONDS
           .github/ci/gate_job.sh

@@ -19,6 +19,8 @@ enum {
     key_z = 'z',
     key_end = records_key_named_base + 10,
     many_words = 80,
+    old_editor_list = 32,
+    most_editors = 200,
     key_backspace = records_key_named_base + 1,
     caret_height = 20,
     limit = 3,
@@ -105,6 +107,50 @@ static void read_only_fields_select_and_copy_but_never_change(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_copy);
     CHECK(test, kit_text_is((JuiBytes){engine.clip, engine.clip_length}, "abc"));
     CHECK(test, kit_text_is(jui_frame_selection(&engine), "abc"));
+}
+
+static void many_editors(uint32_t count, uint32_t flags) {
+    static uint32_t list[most_editors];
+    screen(flags, "abc");
+    for (uint32_t i = 0; i < count; i++) {
+        list[i] = slot_editor + i;
+        kit_typed(&engine, list[i], editor_catalog, 0);
+        kit_slot_bound(&engine, list[i], 0, "/text");
+    }
+    kit_viewport(&engine, 400, count * 2 * editor_height);
+    kit_children(&engine, slot_root, list, count);
+    jui_engine_frame(&engine);
+    uint32_t top = sdk_top(engine.frame.point[kit_node_of(&engine, list[count - 1])]);
+    kit_click(&engine, 2, top + 2);
+}
+
+static void every_editor_of_a_long_page_keeps_its_flags(ctest_t *test) {
+    static const uint32_t counts[] = {old_editor_list, old_editor_list + 1, most_editors};
+    for (uint32_t i = 0; i < sizeof counts / sizeof counts[0]; i++) {
+        many_editors(counts[i], sdk_editor_read_only);
+        CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_editor + counts[i] - 1));
+        CHECK_EQ_U64(test, engine.frame.refused, 0);
+        kit_type(&engine, "x");
+        CHECK(test, text_is("abc"));
+        many_editors(counts[i], limit << sdk_editor_limit_shift);
+        kit_type(&engine, "x");
+        CHECK(test, text_is("abc"));
+        many_editors(counts[i], 0);
+        kit_type(&engine, "x");
+        CHECK(test, !text_is("abc"));
+    }
+}
+
+static void flags_that_change_after_the_press_hold_for_the_next_key(ctest_t *test) {
+    screen(0, "abc");
+    flags_now = sdk_editor_read_only;
+    jui_engine_frame(&engine);
+    kit_type(&engine, "x");
+    CHECK(test, text_is("abc"));
+    flags_now = 0;
+    jui_engine_frame(&engine);
+    kit_type(&engine, "x");
+    CHECK(test, !text_is("abc"));
 }
 
 static void disabled_fields_neither_change_nor_select(ctest_t *test) {
@@ -368,6 +414,8 @@ static void composed_text_after_a_press_goes_to_the_second_field(ctest_t *test) 
 
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
+            { "every_editor_of_a_long_page_keeps_its_flags", every_editor_of_a_long_page_keeps_its_flags },
+            { "flags_that_change_after_the_press_hold_for_the_next_key", flags_that_change_after_the_press_hold_for_the_next_key },
             { "disabled_fields_neither_change_nor_select", disabled_fields_neither_change_nor_select },
             { "the_limit_stops_typing_and_pasting", the_limit_stops_typing_and_pasting },
             { "masked_fields_hide_their_text_and_never_copy", masked_fields_hide_their_text_and_never_copy },

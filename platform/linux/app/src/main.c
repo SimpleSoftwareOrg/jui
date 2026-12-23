@@ -149,7 +149,6 @@ static void follow_access(void) {
     }
     struct app_status_place place = {app_title_pixels(&app), app.size.buffer_width, app_status_pixels(&app)};
     (void)app_status_follow_access(&app.access, app.status.phase, place);
-    app.again = app.again || client_access_pending();
     const AccessNode *focused = access_focused(&app.access);
     if (focused != NULL && focused->role == sdk_role_textbox && app.size.scale > 0) {
         int32_t across = focused->left * app_scale_unit / (int32_t)app.size.scale;
@@ -187,6 +186,7 @@ static void next_frame(void) {
         app.moved = false;
         follow_access();
     }
+    app.again = client_next_at(true) <= app.now;
     app_cursor(&app);
 }
 
@@ -196,7 +196,7 @@ static bool frame_wanted(void) {
 
 static int32_t wait_ms(bool scripted) {
     int32_t wait = wayland_wait_ms(app.window);
-    uint64_t wake = client_wake_at();
+    uint64_t wake = client_next_at(wayland_ready(app.window));
     if (wake != UINT64_MAX) {
         uint64_t left = wake > app.now ? (wake - app.now) / millis + 1 : 0;
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)(left < INT32_MAX ? left : INT32_MAX) : wait;

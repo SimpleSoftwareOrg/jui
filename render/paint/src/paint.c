@@ -80,12 +80,19 @@ static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, u
 }
 
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
+    struct render_list *list = target->canvas.list;
+    uint32_t draws = frame->draw_count < jui_draw_cap ? frame->draw_count : jui_draw_cap;
     uint32_t missing = 0;
-    for (uint32_t layer = 0; layer <= jui_clip_layer; layer += jui_clip_layer) {
-        for (uint32_t index = 0; index < frame->draw_count && index < jui_draw_cap; index++) {
-            missing += (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
-        }
+    uint32_t step = list->next.step;
+    list->line = list->next.line;
+    while (step < draws + draws && !render_list_filled(list)) {
+        uint32_t index = step < draws ? step : step - draws;
+        uint32_t layer = step < draws ? 0 : jui_clip_layer;
+        missing += (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
+        step++;
+        list->line = 0;
+        render_list_place(list, step, 0, 0);
     }
-    render_list_clip(target->canvas.list, NULL);
+    render_list_clip(list, NULL);
     return missing;
 }

@@ -105,7 +105,7 @@ static JuiBytes search_fit(JuiBytes text, uint32_t style, uint32_t width, uint32
 }
 
 static JuiBytes fitted_text(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
-    if (text.length == 0 || text_fits(text, style, width, height)) {
+    if (text.length == 0 || (style & sdk_text_uncut) != 0 || text_fits(text, style, width, height)) {
         return text;
     }
     JuiBytes mark = {ellipsis_mark, ellipsis_bytes};
@@ -201,9 +201,9 @@ uint32_t sdk_text_index(SdkNode node, uint32_t slot, uint32_t style, uint32_t of
 
 uint32_t edit_wrap_width(SdkNode node) {
     const JuiFrame *frame = &context_engine()->frame;
-    for (uint32_t i = 0; i < frame->draw_count; i++) {
-        if (frame->draws[i].kind == jui_draw_text && frame->draws[i].node == node) {
-            return room(frame, node, frame->draws[i].point);
+    for (uint32_t i = frame->draw_count; i > 0; i--) {
+        if (frame->draws[i - 1].kind == jui_draw_text && frame->draws[i - 1].node == node) {
+            return room(frame, node, frame->draws[i - 1].point);
         }
     }
     return sdk_width(frame->size[node]);

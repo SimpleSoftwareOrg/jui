@@ -1,0 +1,30 @@
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Items with an id (#1177): after a sort, ten new items in front or a removal, Enter and a held press go to the item they began on, never to the one that took its place; an item that is gone takes the focus with it", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [300, 300]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"runs": [{"id": "run-1", "name": "Run 1"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-4", "name": "Run 4"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/runs", "componentId": "run"}}, {"id": "run", "component": "Row", "align": "center", "children": ["name", "discard"]}, {"id": "name", "component": "Text", "text": {"@path": "name"}, "weight": 1}, {"id": "discard", "component": "Button", "child": "label", "action": {"event": {"name": "discard", "context": {"run": {"@path": "id"}}}}}, {"id": "label", "component": "Text", "text": "Discard"}]}}
+{"tap": ["main", "discard", 0]}
+{"expect": {"focus": ["discard", 0], "actions": [{"name": "discard", "context": {"run": "run-1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-4", "name": "Run 4"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-1", "name": "Run 1"}]}}
+{"key": "Enter"}
+{"expect": {"focus": ["discard", 3], "actions": [{"name": "discard", "context": {"run": "run-1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-11", "name": "Run 11"}, {"id": "run-12", "name": "Run 12"}, {"id": "run-13", "name": "Run 13"}, {"id": "run-14", "name": "Run 14"}, {"id": "run-15", "name": "Run 15"}, {"id": "run-16", "name": "Run 16"}, {"id": "run-17", "name": "Run 17"}, {"id": "run-18", "name": "Run 18"}, {"id": "run-19", "name": "Run 19"}, {"id": "run-20", "name": "Run 20"}, {"id": "run-4", "name": "Run 4"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-1", "name": "Run 1"}]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "discard", "context": {"run": "run-1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-4", "name": "Run 4"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}]}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"expect": {}}
+{"pointer": ["down", 250, 16]}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-4", "name": "Run 4"}]}}
+{"expect": {}}
+{"pointer": ["up", 250, 16]}
+{"expect": {"actions": []}}
+{"pointer": ["down", 250, 16]}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-4", "name": "Run 4"}, {"id": "run-2", "name": "Run 2"}]}}
+{"expect": {}}
+{"pointer": ["up", 250, 16]}
+{"expect": {"actions": [{"name": "discard", "context": {"run": "run-3"}}]}}

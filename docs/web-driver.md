@@ -206,13 +206,20 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
   page); the Linux driver answers the same requests through the Wayland data device.
+- Compositions that change nothing (#1199): Gboard marks the word at the caret as its composition as soon as the caret stands there, and
+  gives it up when the caret moves, both without an `input` event. Until a letter changes, such a composition sends nothing, and text and
+  selection go both ways as without one. When the letters do change, the marked word (the `compositionupdate` before the first `input`)
+  is the region that is replaced, and what is committed is what the textarea then holds there. `tests/same_text_test.mjs` plays event
+  lists recorded from real keyboards (`tests/keyboards/`) and compares the field, the textarea and the data after each group.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing.
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
-  in on focus). Its `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends
-  `pointercancel`, and the page does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
+  in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
+  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`). Its
+  `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
+  does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
@@ -252,7 +259,8 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
+the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/2`, two browsers side by side, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
+wasm32`.
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
 and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):
 per failed live scenario the plan, its messages, the browser's ring (`session.bin`), the picture, the console and the failures.
@@ -277,12 +285,16 @@ failed, counted from 1, and the first failing one where that is another, or that
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
   button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
-  #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
-  package of `scenarios/packages` (chart, display, edit, form, nav, overlay, pos, table), whose packages the page loads from the release
-  manifest as the core names their catalogs. Not live: `scroll` (fling physics from input times a few
-  milliseconds apart); `image_loaded`, whose `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written
-  into the CPU atlas, and a failed load).
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
+  `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
+  `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
+  `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
+  written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
+  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
+  line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
+  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once. The nightly plays each scenario so named in the last day 20 times in that pass,
+  without the retry, and is red if one run fails, or if the same wrong digest was named twice: that is a second state of the program
+  (`platform/web/tests/flaky.sh`).
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
@@ -294,7 +306,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   CheckBox, a ChoicePicker option, a List item, a tab and a Slider, then a TextField (and types), then the Button again: the keyboard is
   up only while the TextField edits. With the driver from before #255 (a tap focused the textarea, never read-only) it fails on every
   step after the first tap.
-- **WebKit pass** (#282, nightly). `platform/web/tests/webkit.sh` plays the basic live scenarios, the gallery and the till by touch in
+- **WebKit pass** (#282, nightly). `platform/web/tests/webkit.sh` plays the same scenarios by touch in
   Playwright's WebKit, the closest headless stand-in for iOS Safari on Linux, from the official Playwright image pinned by digest
   (a WebKit server on the host network; `webkit.mjs` maps the live runner's DevTools calls to Playwright). WebKit there has no WebGPU,
   so the driver renders with WebGL2 on the main thread (`renderIn: 'auto'`); digests, the keyboard invariant, the textarea placement

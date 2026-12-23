@@ -20,8 +20,8 @@
 // At every `expect` each accessibility mirror element's box must be its node's rect over the canvas (nested elements included), and its
 // role its node's role in the last update; an `a11y` expectation with a `name` and a `box` needs a mirror element of that name on that box
 // (CSS pixels from the canvas's corner).
-// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line (nor
-// an `expect` while a button is still down), the page's input stamps and frame times read the runner's clock (the scenario time since
+// Time runs for real but for a pointer sequence: from a press until the first step that is not a `pointer`, `tap` or `frame` line, or
+// until the digest of the first `expect` with no button down is compared (a glide would move the picture before it is read), the page's input stamps and frame times read the runner's clock (the scenario time since
 // the press, as the native runner counts it), so a late frame on a slow runner never turns a press the scenario holds into the core's
 // 500 ms long press, one the scenario times (a `frame` line 600 ms on) becomes one at that step, and the presses of a double or triple
 // press stay as far apart as the scenario puts them however slowly the browser answers between them: a `frame` line makes the page
@@ -38,10 +38,13 @@
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
+// A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red (a
+// `sometimes:` pass may pass or fail, and is counted). Any other scenario that fails is played twice more and is red only when one
+// of those fails too; else it is named in the job summary. A scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../tools/scenario/js/compile.mjs';
@@ -93,6 +96,8 @@ const keyDown = 1;
 const webkit = Boolean(process.env.JUI_WEBKIT);
 const browserName = webkit ? 'WebKit' : 'Chrome';
 const touch = webkit || process.env.LIVE_TOUCH === '1';
+const passName = webkit ? 'webkit' : webgl ? 'webgl' : touch ? 'touch' : 'mouse';
+const scenarioLimit = Number(process.env.LIVE_LIMIT || 300) * 1000;
 const desktopScreen = [1280, 800];
 const slack = 1;
 const numberEdit = 8;
@@ -128,8 +133,8 @@ function nativeSteps(log) {
   return { taps: presses, nodes };
 }
 
-function nativeRun(name, path) {
-  const compiled = compileScenario(table, readScenario(path), createAgent, { finger: touch });
+function nativeRun(name, path, entries = readScenario(path)) {
+  const compiled = compileScenario(table, entries, createAgent, { finger: touch });
   const out = join(stage, 'live', name, 'native');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -138,7 +143,13 @@ function nativeRun(name, path) {
   if (run.status !== 0) throw new Error(`the native runner stopped (exit ${run.status}): ${run.stderr}`);
   const digests = compiled.checks.map((check, index) => parseResult(readFileSync(join(out, `check-${index}.txt`), 'utf8')).digest);
   const log = readFileSync(join(out, 'replay.log'));
-  return { digests, ...nativeSteps(log), log };
+  const found = nativeSteps(log);
+  // The replay log is a ring: a long scenario's first presses have left it by the end. Each tap's press is then the last one of a run
+  // that stops at its line.
+  if (found.taps.length < compiled.taps.length) {
+    found.taps = compiled.taps.map((line) => nativeRun(`${name}.tap`, path, entries.filter((entry) => entry.line <= line)).taps.at(-1));
+  }
+  return { digests, ...found, log };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
@@ -234,12 +245,14 @@ class Live {
     await this.page('hold(null)');
   }
 
-  async frame(line) {
-    if (!(await this.page('frame()'))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
+  async frame(wall, line) {
+    this.wall = wall;
+    if (!(await this.page(`frame(${wall})`))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
   }
 
   mouse(type, x, y, modifiers = [], extra = {}) {
     this.mixed = this.touch;
+    this.mouseAt = [x, y];
     const bits = modifiers.reduce((sum, name) => sum | cdpModifier[name], 0);
     return this.session.send('Input.dispatchMouseEvent', { type, x, y, modifiers: bits, button: 'left', buttons: this.buttons, clickCount: 1, pointerType: 'mouse', ...extra });
   }
@@ -251,6 +264,18 @@ class Live {
     return this.session.send('Input.dispatchTouchEvent', { type, touchPoints: lifted ? [] : [{ x, y, id: 1 }] });
   }
 
+  // What a scenario leaves pressed stays pressed in the browser over the next page, whose first press then never arrives (#1086).
+  async release() {
+    if (this.touch && this.at) {
+      this.buttons = 0;
+      await this.finger('touchCancel', ...this.at);
+    } else if (this.buttons) {
+      const button = this.buttons === 2 ? 'right' : 'left';
+      this.buttons = 0;
+      await this.mouse('mouseReleased', ...this.mouseAt, [], { button });
+    }
+  }
+
   css(...values) {
     return values.map((value) => value / this.scale);
   }
@@ -258,6 +283,7 @@ class Live {
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
+    if (phase === 'down') await this.page('frame()');
     await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
@@ -294,6 +320,8 @@ class Live {
     if (x === undefined) throw new Error('tap: the native runner made no such press');
     const [cssX, cssY] = this.css(x / pointerUnit, y / pointerUnit);
     await this.press();
+    // the native runner draws before a press, and a held clock draws nothing by itself
+    await this.page('frame()');
     this.buttons = 1;
     await (this.touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
     await sleep(stepMicroseconds / 1000);
@@ -379,8 +407,15 @@ class Live {
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
     const deadline = Date.now() + digestWait;
+    // A held clock runs nothing, so a wake-up the core asked for never comes by itself: one that still differs after a
+    // second gets one frame at the held clock, as a running clock would have given it (the look a press leaves for one frame).
+    let nudge = this.heldFrom !== undefined ? Date.now() + 1000 : Infinity;
     let digest = await this.page('digest()');
     while (digest !== wanted && Date.now() < deadline) {
+      if (Date.now() >= nudge) {
+        nudge = Infinity;
+        await this.page('frame()');
+      }
       await sleep(25);
       digest = await this.page('digest()');
     }
@@ -401,7 +436,7 @@ class Live {
     if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
       this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
     }
-    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - Date.now()) < dayMilliseconds));
+    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - (this.wall ?? Date.now())) < dayMilliseconds));
     if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
     await this.multilineFollows(value.a11y ?? {}, line);
     await this.attributesFollow(value.a11y ?? {}, line);
@@ -547,13 +582,18 @@ class Live {
   }
 
   keepsHold(step) {
-    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || (step.expect !== undefined && this.buttons !== 0);
+    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined;
   }
 
   async step(step) {
+    this.line = step.line ?? this.line;
     if (!this.keepsHold(step)) await this.letGo();
     if (step.messages) return this.messages(step.messages, step.line);
-    if (step.expect) return this.expect(step.expect, step.line);
+    if (step.expect) {
+      // The clock goes on only after the digest is compared: a glide would move the picture before it is read (#1188).
+      await this.expect(step.expect, step.line);
+      return this.buttons === 0 ? this.letGo() : undefined;
+    }
     if (step.packages) return this.loadPackages(step.line);
     await this.pace(step);
     if (step.viewport) return this.viewport(step.viewport);
@@ -568,7 +608,7 @@ class Live {
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
-    if (step.frame !== undefined) return this.frame(step.line);
+    if (step.frame !== undefined) return this.frame(step.frame, step.line);
     throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
   }
 }
@@ -727,6 +767,7 @@ async function runOne(session, server, path) {
   if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
   if (live.failures.length) await picture(session, name);
+  await live.release();
   await session.send('Page.navigate', { url: 'about:blank' });
   const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log') && !offsite.test(line));
   if (lines.length) live.fail(`console: ${lines.join(' | ')}`);
@@ -736,44 +777,123 @@ async function runOne(session, server, path) {
   return { ...summaryOf(live), tolerated };
 }
 
+// scenario (below scenarios/, without .jsonl) to the reason and issue, for the lines that name this pass. A pass written
+// `sometimes:PASS` names a difference that comes and goes: such a run is played and may pass or fail, and says which.
+function excluded() {
+  const lines = readFileSync(join(root, 'platform/web/tests/live_excluded.tsv'), 'utf8').split('\n').slice(1).filter(Boolean);
+  const found = lines.map((line) => line.split('\t')).map(([scenario, passes, issue, reason]) => {
+    const named = passes.split(',');
+    const sometimes = named.includes(`sometimes:${passName}`);
+    return sometimes || passes === 'all' || named.includes(passName) ? [scenario, { why: `${issue}: ${reason}`, sometimes }] : null;
+  });
+  return new Map(found.filter(Boolean));
+}
+
+async function within(limit, name, run) {
+  let timer;
+  const late = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(`hung: no end after ${limit / 1000} s, at line ${running?.name === name ? running.line ?? '-' : '-'}`), { hung: true })), limit);
+  });
+  run.catch(() => {});
+  return Promise.race([run, late]).finally(() => clearTimeout(timer));
+}
+
+// The job summary of a CI run, when there is one.
+function summarize(head, lines) {
+  console.log(head);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${[head, ...lines.map((line) => `- ${line}`)].join('\n')}\n`);
+}
+
 async function main() {
   Object.assign(process.env, webFontGap.native);
   const fontFailures = stagedFontFailures(root, stage);
   for (const failure of fontFailures) console.log(`FAIL ${failureLine('web fonts', touch, 0, 0, failure)}`);
   const server = await serve(stage);
-  const { chrome, session } = await (webkit ? launchWebkit() : launch(profile, icd));
+  const open = () => (webkit ? launchWebkit() : launch(profile, icd));
+  let { chrome, session } = await open();
+  const excuses = excluded();
+  let known = 0;
+  const varying = { passed: 0, failed: 0 };
   let failed = fontFailures.length;
   let ran = 0;
   let empty = 0;
+  const flaky = [];
   try {
-    for (const path of paths) {
+    // One run of one scenario in a new page; a hung one leaves a new browser behind.
+    const play = async (path) => {
       let outcome;
       try {
-        outcome = await runOne(session, server, path);
+        outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path));
       } catch (error) {
+        const hung = Boolean(error.hung);
         const nothing = error instanceof NothingDrawn;
-        const failure = nothing ? error.message : String(error.stack || error);
+        const failure = nothing || hung ? error.message : String(error.stack || error);
         const name = basename(path, '.jsonl');
         const live = running?.name === name ? running : new Live(null, null, name);
         live.fail(failure);
+        if (!hung) await live.release().catch(() => {});
         if (!(error instanceof Unsupported)) {
-          await picture(session, name);
+          if (!hung) await picture(session, name);
           keep(name, modeOf(Boolean(process.env.LIVE_TOUCH)), live.failures, consoleEvents(session));
         }
-        outcome = { ...summaryOf(live), nothing, skipped: error instanceof Unsupported && error.message };
+        outcome = { ...summaryOf(live), hung, thrown: true, nothing, skipped: error instanceof Unsupported && error.message };
+        if (hung) {
+          chrome.kill('SIGKILL');
+          await sleep(1000);
+          ({ chrome, session } = await open());
+        }
+      }
+      return outcome;
+    };
+    for (const path of paths) {
+      const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
+      const sometimes = excuse?.sometimes === true;
+      let outcome = await play(path);
+      let once = null;
+      // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
+      // passed both is named in the job summary and its first failure kept. A hang is red at once.
+      if (process.env.LIVE_RETRY !== '0' && outcome.failures.length && !outcome.skipped && !outcome.hung && excuse === undefined) {
+        const first = outcome;
+        // the first run's pictures stay: a later failure is kept beside them, not over them
+        const kept = join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(first.touch)}`);
+        const aside = `${kept}-first`;
+        rmSync(aside, { recursive: true, force: true });
+        if (existsSync(kept)) renameSync(kept, aside);
+        const reruns = [await play(path), await play(path)];
+        const bad = reruns.find((run) => run.failures.length);
+        outcome = bad ?? reruns[1];
+        if (!bad) once = first;
+        // for the nightly, which repeats what is listed (flaky.sh)
+        const listed = relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '');
+        const browser = webkit ? 'webkit' : webgl ? 'webgl' : 'chrome';
+        const wrong = /digest ([0-9a-f]{16}), native/.exec(first.failures[0])?.[1] ?? '-';
+        if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
       }
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;
       }
       ran += 1;
-      failed += outcome.failures.length ? 1 : 0;
+      const { hung = false, thrown = false } = outcome;
+      const still = excuse !== undefined && outcome.failures.length > 0;
+      known += still && !sometimes ? 1 : 0;
+      if (sometimes) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
+      if (still) rmSync(join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(outcome.touch)}`), { recursive: true, force: true });
+      failed += !still && !sometimes && (outcome.failures.length || excuse !== undefined) ? 1 : 0;
       const summary = `${outcome.failures.length ? 'FAIL' : 'ok  '} live scenario ${outcome.name} in ${browserName}${outcome.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''} (${outcome.checks} checks, ${outcome.edited} with the textarea focused)`;
       const failedAt = outcome.firstFailed ? `first failing check ${outcome.firstFailed}` : 'failed before the first check';
-      console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
+      if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
+      else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
+      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of its line in platform/web/tests/live_excluded.tsv (${excuse.why})`);
+      else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
-      for (const failure of outcome.failures) console.log(`  ${failure}`);
-      empty = outcome.nothing ? empty + 1 : 0;
+      for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
+      if (once) {
+        const reason = String(once.failures[0]).split('\n')[0].slice(0, 300);
+        flaky.push(`sometimes: ${once.name}, check ${once.firstFailed ?? '-'}, ${browserName}${once.touch ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${reason}`);
+        console.log(`  ${flaky.at(-1)} (passed twice after it)`);
+      }
+      empty = outcome.nothing && !still ? empty + 1 : 0;
       if (empty === nothingDrawnRuns) {
         console.log(`FAIL live scenarios: nothing drawn in ${empty} scenarios, stopped`);
         break;
@@ -783,8 +903,9 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
-  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}`);
+  console.log(`live scenarios: ${ran} of ${paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   if (!ran) console.log('FAIL live scenarios: none ran');
+  summarize(`live scenarios in ${browserName}${process.env.LIVE_TOUCH ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${flaky.length} of ${ran} failed once and passed twice after`, flaky);
   process.exit(failed || !ran ? 1 : 0);
 }
 

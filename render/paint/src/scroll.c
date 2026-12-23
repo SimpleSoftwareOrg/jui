@@ -2,7 +2,6 @@
 #include "render/paint/src/internal.h"
 
 enum {
-    bar_alpha = 0x66,
     bar_hover_alpha = 0x99,
     bar_pressed_alpha = 0xCC,
     half = 2,
@@ -110,7 +109,7 @@ static struct render_box_style bar_style(struct render_colour colour, int32_t th
 
 static struct render_colour thumb_colour(uint32_t variants) {
     struct render_colour colour = paint_colour(sdk_token_color_text);
-    uint8_t level = bar_alpha;
+    uint8_t level = paint_bar_alpha;
     if ((variants & sdk_variant_hover) != 0) {
         level = bar_hover_alpha;
     }

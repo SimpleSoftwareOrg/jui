@@ -1,3 +1,5 @@
+#define _GNU_SOURCE 1
+
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <pthread.h>
@@ -12,7 +14,8 @@
 #include "ctest/ctest.h"
 #include "platform/android/agent/agent.h"
 
-enum { served_cap = 2, request_cap = 8192, reply_cap = 4096, viewport_side = 480, unit_scale = 1024, tap_spot = 640, step_limit = 64 };
+enum { served_cap = 2, request_cap = 8192, reply_cap = 4096, viewport_side = 480, unit_scale = 1024, tap_spot = 640, step_limit = 64,
+       wake_micros = 50000 };
 
 static const char button_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
@@ -182,17 +185,55 @@ static void session_records_and_actions_round_trip(ctest_t *test) {
     jui_engine_init(&engine);
     CHECK(test, (step_until(agent_session_started) & agent_session_started) != 0);
     CHECK(test, (step_until(agent_fed) & agent_fed) != 0);
+    CHECK_EQ_U64(test, agent_step(), agent_quiet);
+    CHECK_EQ_U64(test, agent_next_at(), UINT64_MAX);
     CHECK(test, apply_records() > 0);
+    agent_wait(UINT64_MAX);
     CHECK(test, tap());
     JuiBytes outbox = jui_engine_outbox(&engine);
     CHECK(test, outbox.length > 0);
     CHECK_EQ_U64(test, agent_send(outbox.bytes, outbox.length), outbox.length);
+    agent_wait(UINT64_MAX);
     CHECK(test, (step_until(agent_posted) & agent_posted) != 0);
     CHECK(test, stop_server());
     CHECK(test, strncmp(server.requests[0], "GET /g.jsonl", strlen("GET /g.jsonl")) == 0);
     CHECK(test, strncmp(server.requests[1], expected_post, strlen(expected_post)) == 0);
     CHECK(test, strstr(server.requests[1], expected_action) != NULL);
     CHECK_EQ_U64(test, agent_report().refused, 0);
+}
+
+static void a_failed_session_is_tried_again_later(ctest_t *test) {
+    CHECK(test, start_server("", "", 0));
+    CHECK(test, stop_server());
+    CHECK(test, agent_open(&empty_list, "g", server.address));
+    CHECK_EQ_U64(test, agent_next_at(), 0);
+    CHECK_EQ_U64(test, agent_step(), agent_session_failed);
+    uint64_t next = agent_next_at();
+    CHECK(test, next > 0 && next < UINT64_MAX);
+    CHECK_EQ_U64(test, agent_step(), agent_quiet);
+    CHECK_EQ_U64(test, agent_next_at(), next);
+    agent_wait(next);
+    CHECK_EQ_U64(test, agent_step(), agent_session_failed);
+    CHECK(test, agent_next_at() > next);
+}
+
+static void *wake_later(void *unused) {
+    (void)unused;
+    (void)usleep(wake_micros);
+    agent_wake();
+    return NULL;
+}
+
+static void a_wait_ends_with_a_wake(ctest_t *test) {
+    pthread_t waker;
+    CHECK(test, agent_open(&empty_list, NULL, "1.2.3.4:5"));
+    CHECK_EQ_U64(test, agent_next_at(), UINT64_MAX);
+    CHECK(test, pthread_create(&waker, NULL, wake_later, NULL) == 0);
+    agent_wait(UINT64_MAX);
+    CHECK(test, pthread_join(waker, NULL) == 0);
+    agent_wake();
+    agent_wait(UINT64_MAX);
+    CHECK_EQ_U64(test, agent_report().faults, 0);
 }
 
 static void upload_posts_the_pieces_in_order(ctest_t *test) {
@@ -211,6 +252,8 @@ static void upload_posts_the_pieces_in_order(ctest_t *test) {
 }
 
 CTEST_SUITE("agent", {"fetch_reads_the_reply_body", fetch_reads_the_reply_body},
+            {"a_failed_session_is_tried_again_later", a_failed_session_is_tried_again_later},
+            {"a_wait_ends_with_a_wake", a_wait_ends_with_a_wake},
             {"upload_posts_the_pieces_in_order", upload_posts_the_pieces_in_order},
             {"unusable_servers_fail_with_a_reason", unusable_servers_fail_with_a_reason},
             {"session_records_and_actions_round_trip", session_records_and_actions_round_trip})

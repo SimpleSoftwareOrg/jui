@@ -51,6 +51,14 @@ bool pass_meets(JuiRect one, JuiRect two) {
     return across && sdk_top(one.point) < bottom_of(two) && sdk_top(two.point) < bottom_of(one);
 }
 
+JuiRect pass_common(JuiRect one, JuiRect two) {
+    uint32_t left = sdk_left(one.point) > sdk_left(two.point) ? sdk_left(one.point) : sdk_left(two.point);
+    uint32_t top = sdk_top(one.point) > sdk_top(two.point) ? sdk_top(one.point) : sdk_top(two.point);
+    uint32_t right = right_of(one) < right_of(two) ? right_of(one) : right_of(two);
+    uint32_t bottom = bottom_of(one) < bottom_of(two) ? bottom_of(one) : bottom_of(two);
+    return (JuiRect){sdk_point(left, top), sdk_size(right > left ? right - left : 0, bottom > top ? bottom - top : 0)};
+}
+
 bool pass_holds(JuiRect outer, JuiRect inner) {
     bool across = sdk_left(inner.point) >= sdk_left(outer.point) && right_of(inner) <= right_of(outer);
     return across && sdk_top(inner.point) >= sdk_top(outer.point) && bottom_of(inner) <= bottom_of(outer);

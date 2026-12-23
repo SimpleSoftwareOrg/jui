@@ -29,6 +29,18 @@ c_library(
 )
 
 c_test(
+    name = "batches_test",
+    srcs = ["tests/batches_test.c"],
+    deps = [
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
     name = "driver_test",
     srcs = ["tests/driver_test.c"],
     deps = [
@@ -43,6 +55,21 @@ c_test(
         "//core/engine:engine",
         "//core/host:text",
         "//platform/native/keys:keys",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
+    name = "turns_test",
+    srcs = ["tests/turns_test.c"],
+    deps = [
+        ":driver",
+        "//core/host:text",
+        "//platform/native/apps:gallery",
         "//platform/native/packages:packages",
         "//protocol:protocol",
         "//records:records",

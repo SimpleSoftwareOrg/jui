@@ -105,6 +105,7 @@ function boundIn(value, found) {
 }
 
 // Every place of the data model that the page fills or binds: a check asks for them all, so that a value written elsewhere shows.
+// A page with more than pathCap of them has the rest in `cut`.
 export function dataOf(lines) {
   const found = new Set();
   for (const { updateDataModel, updateComponents } of lines) {
@@ -112,5 +113,5 @@ export function dataOf(lines) {
     if (updateComponents) boundIn(updateComponents.components, found);
   }
   const paths = [...found].filter((path) => path !== '' && !lists.some((id) => path.startsWith(`/${id}`)));
-  return Object.fromEntries(paths.slice(0, pathCap).map((path) => [path, null]));
+  return { data: Object.fromEntries(paths.slice(0, pathCap).map((path) => [path, null])), cut: Math.max(0, paths.length - pathCap) };
 }

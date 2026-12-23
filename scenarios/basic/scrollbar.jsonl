@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scrollbars (#298): on a desktop pointer the bar widens on hover (Material also shows its track) without hovering the row under it; the thumb drags 1:1 with the pointer, also when the pointer leaves the bar sideways, and releases without a click; a press on the track pages toward it; on the android profile a touch drags the visible thumb; the dragged thumb stays under the pointer in every frame", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"known": ["under_scroll_bar#1093"], "title": "Scrollbars (#298): on a desktop pointer the bar widens on hover (Material also shows its track) without hovering the row under it; the thumb drags 1:1 with the pointer, also when the pointer leaves the bar sideways, and releases without a click; a press on the track pages toward it; on the android profile a touch drags the visible thumb; the dragged thumb stays under the pointer in every frame; on the Android profile the bar is hidden at rest and a tap where its thumb would be presses the row, and while it shows after a scroll the thumb drags (#1093)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -34,6 +34,14 @@
 {"key": "Home"}
 {"preferences": {"scroll": "android"}}
 {"leave": true}
+{"frame": 1766000000000, "time": 2000000}
+{"pointer": ["down", 230, 10], "time": 2100000}
+{"pointer": ["up", 230, 10], "time": 2150000}
+{"expect": {"golden": "touch-rest", "actions": [{"name": "pick"}]}, "time": 2200000}
+{"frame": 1766000001000, "time": 3000000}
+{"scroll": [120, 80, 1], "time": 3000000}
+{"frame": 1766000001200, "time": 3200000}
+{"expect": {"golden": "touch-shown"}, "time": 3200000}
 {"pointer": ["down", 230, 10]}
 {"pointer": ["move", 230, 30]}
 {"pointer": ["move", 230, 50]}

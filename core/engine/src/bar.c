@@ -75,10 +75,10 @@ static void start_thumb(JuiEngine *engine, const JuiScroll *scroll, uint32_t gra
     drag->gliding = false;
     drag->springing = false;
     drag->over = 0;
-    drag->row = engine->frame.row[scroll->node];
+    drag->place = jui_frame_place(&engine->frame, scroll->node);
     drag->axis = scroll->axis;
     drag->grab = grab;
-    scroll_mark(engine, drag->row);
+    scroll_mark(engine, scroll->node);
 }
 
 static void page(JuiEngine *engine, const JuiScroll *scroll, bool back) {
@@ -86,7 +86,7 @@ static void page(JuiEngine *engine, const JuiScroll *scroll, bool back) {
     uint32_t step = view > jui_scroll_line ? view - jui_scroll_line : view;
     uint32_t left = scroll_by(engine, scroll, step, back);
     (void)left;
-    scroll_mark(engine, engine->frame.row[scroll->node]);
+    scroll_mark(engine, scroll->node);
 }
 
 static void arm_hold(JuiEngine *engine, const JuiScroll *scroll, uint32_t grab, uint64_t time) {
@@ -94,7 +94,7 @@ static void arm_hold(JuiEngine *engine, const JuiScroll *scroll, uint32_t grab, 
     drag->bar_hold = true;
     drag->bar_hold_at = time + jui_scroll_bar_hold_us;
     drag->grab = grab;
-    drag->moved_row = engine->frame.row[scroll->node];
+    drag->moved = jui_frame_place(&engine->frame, scroll->node);
 }
 
 static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer) {
@@ -107,7 +107,7 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
         }
         return false;
     }
-    if (grabbed) {
+    if (grabbed && jui_scroll_bar_shown(engine, scroll) > 0) {
         start_thumb(engine, scroll, place - thumb->start);
         return true;
     }
@@ -137,20 +137,20 @@ static uint32_t offset_for(const JuiScroll *scroll, const JuiThumb *thumb, int64
 
 static void drag_thumb(JuiEngine *engine, SdkPoint point) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = scroll_of_row(&engine->frame, drag->row);
+    const JuiScroll *scroll = scroll_of_place(&engine->frame, drag->place);
     JuiThumb thumb;
     if (scroll == 0 || !jui_scroll_thumb(scroll, &thumb)) {
         return;
     }
     drag->last = along(inner_of(&engine->frame, scroll, point), scroll->axis);
     uint32_t offset = offset_for(scroll, &thumb, (int64_t)drag->last - drag->grab);
-    jui_component_set_state(&engine->tables, drag->row, offset);
-    scroll_mark(engine, drag->row);
+    jui_frame_scroll_to(engine, scroll->node, offset);
+    scroll_mark(engine, scroll->node);
 }
 
 static bool fire_hold(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = scroll_of_row(&engine->frame, drag->moved_row);
+    const JuiScroll *scroll = scroll_of_place(&engine->frame, drag->moved);
     drag->bar_hold = false;
     if (scroll == 0) {
         return false;
@@ -186,23 +186,24 @@ void bar_tick(JuiEngine *engine) {
 bool bar_release(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     bool held = drag->thumb;
+    const JuiScroll *scroll = held ? scroll_of_place(&engine->frame, drag->place) : 0;
     drag->bar_hold = false;
     drag->thumb = false;
-    if (held) {
-        scroll_mark(engine, drag->row);
+    if (scroll != 0) {
+        scroll_mark(engine, scroll->node);
     }
     return held;
 }
 
 bool bar_hover(JuiEngine *engine, SdkPoint point) {
     JuiThumb thumb;
-    uint32_t index = profile(engine) == records_scroll_ios ? jui_row_none : bar_at(engine, point, mouse_reach, &thumb);
-    engine->drag.bar_row = index == jui_row_none ? jui_row_none : engine->frame.row[engine->frame.scrolls[index].node];
+    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, point, mouse_reach, &thumb);
+    engine->drag.bar = index == jui_row_none ? parts_nowhere : jui_frame_place(&engine->frame, engine->frame.scrolls[index].node);
     return index != jui_row_none;
 }
 
 void bar_leave(JuiEngine *engine) {
-    engine->drag.bar_row = jui_row_none;
+    engine->drag.bar = parts_nowhere;
     engine->drag.bar_hold = false;
     engine->drag.thumb = false;
 }

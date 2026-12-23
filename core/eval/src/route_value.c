@@ -161,7 +161,7 @@ static JuiValue scalar_value(JuiBytes program, const RecordsOp *instruction) {
 static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const RecordsOp *instruction) {
     uint32_t code = instruction->code;
     uint32_t pops = pops_of(instruction);
-    if (pops > *used || pops > jui_expr_member_cap - expr->member_used) {
+    if (pops > *used || pops > jui_expr_room(expr)) {
         return false;
     }
     *used -= pops;

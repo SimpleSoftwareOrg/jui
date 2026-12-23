@@ -66,8 +66,8 @@ async function run() {
   return { name: scenario.name || params.get('scenario'), digest, canvas, actions, errors };
 }
 
-// The live runner's clock (scenario_live.mjs): while it holds a pointer sequence (from a press to the first step that is not a pointer,
-// tap or frame line), input stamps and frame times on the page and in the render worker read the runner's time, the sequence's start
+// The live runner's clock (scenario_live.mjs): while it holds a pointer sequence (from a press to the first check after it, or the first
+// step that is not a pointer, tap or frame line), input stamps and frame times on the page and in the render worker read the runner's time, the sequence's start
 // plus the scenario time since, not the wall; the worker keeps the document's time base.
 function controlClock() {
   performance.now = () => clock.at ?? realNow();
@@ -91,7 +91,7 @@ async function live() {
   let streams = 0;
   return {
     hold: (elapsed) => hold(jui, elapsed),
-    frame: async () => (await jui.debug({ command: 'frame' })).framed,
+    frame: async (wall) => (await jui.debug({ command: 'frame', wall })).framed,
     packages: async () => (await jui.debug({ command: 'packages', hold: false })).loaded,
     messages: async (name) => {
       const tag = `group-${++streams}`;

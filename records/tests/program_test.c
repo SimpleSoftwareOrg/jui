@@ -5,7 +5,7 @@
 #include "sample.h"
 #include "walk.h"
 
-static uint64_t program_words[512];
+static uint64_t program_words[1024];
 static RecordsProgramWriter writer;
 
 static uint8_t *program_bytes(void) {
@@ -93,15 +93,15 @@ static void stack_must_end_with_one_value(ctest_t *test) {
     CHECK(test, !records_program_check(program_bytes(), finish_two_strings(records_op_object), false));
 }
 
-static void stack_is_capped(ctest_t *test) {
+static void every_op_may_wait_for_the_last(ctest_t *test) {
+    static const uint32_t values = records_cap_program_ops - 1;
     records_program_reset(&writer);
-    for (uint32_t i = 0; i <= (uint32_t)records_cap_program_stack; i++) {
+    for (uint32_t i = 0; i < values; i++) {
         records_program_emit(&writer, records_op_null, 0, 0);
     }
-    records_program_emit(&writer, records_op_list, records_cap_program_stack + 1, 0);
+    records_program_emit(&writer, records_op_list, values, 0);
     uint32_t length = records_program_finish(&writer, program_bytes(), sizeof program_words);
-    CHECK(test, length > 0);
-    CHECK(test, !records_program_check(program_bytes(), length, false));
+    CHECK(test, records_program_check(program_bytes(), length, false));
 }
 
 static void writer_refuses_overflow(ctest_t *test) {
@@ -148,7 +148,7 @@ CTEST_SUITE("program",
             {"constant_program_checks", constant_program_checks},
             {"bad_ops_are_refused", bad_ops_are_refused},
             {"stack_must_end_with_one_value", stack_must_end_with_one_value},
-            {"stack_is_capped", stack_is_capped},
+            {"every_op_may_wait_for_the_last", every_op_may_wait_for_the_last},
             {"writer_refuses_overflow", writer_refuses_overflow},
             {"components_are_capped", components_are_capped},
             {"mutated_programs_stay_inside", mutated_programs_stay_inside})

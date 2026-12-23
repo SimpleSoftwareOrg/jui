@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/host/host.h"
 
 static uint32_t saturated_add(uint32_t total, uint32_t value) {
     return value > UINT32_MAX - total ? UINT32_MAX : total + value;
@@ -86,6 +87,14 @@ static uint32_t content_of(const JuiEngine *engine, uint32_t node) {
     return saturated_product(jui_data_count(&engine->data, list), extent);
 }
 
+JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node) {
+    return (JuiPlace){frame->row[node], frame->item[node]};
+}
+
+bool jui_frame_stands(const JuiFrame *frame, uint32_t node, JuiPlace place) {
+    return frame->row[node] == place.row && frame->item[node] == place.item;
+}
+
 uint32_t jui_scroll_limit(const JuiScroll *scroll) {
     uint32_t view = along(scroll->rect.size, scroll->axis);
     return scroll->content > view ? scroll->content - view : 0;
@@ -108,12 +117,12 @@ void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, u
     scroll->rect = rect;
     scroll->axis = axis == sdk_axis_horizontal ? sdk_axis_horizontal : sdk_axis_vertical;
     scroll->content = scroll_content(engine, node, rect, scroll->axis);
-    uint32_t state = jui_component_state(&engine->tables, frame->row[node]);
-    scroll->offset = context_min(state, jui_scroll_limit(scroll));
+    uint32_t kept = jui_frame_scrolled(engine, node);
+    scroll->offset = context_min(kept, jui_scroll_limit(scroll));
     scroll->remainder = scroll->offset > frame->shift[node] ? scroll->offset - frame->shift[node] : 0;
-    scroll->over = engine->drag.row == frame->row[node] ? engine->drag.over : 0;
-    if (scroll->offset != state) {
-        jui_component_set_state(&engine->tables, frame->row[node], scroll->offset);
+    scroll->over = jui_frame_stands(frame, node, engine->drag.place) ? engine->drag.over : 0;
+    if (scroll->offset != kept) {
+        jui_frame_scroll_to(engine, node, scroll->offset);
     }
     frame->scroll_count++;
 }
@@ -263,12 +272,22 @@ static uint32_t faded(uint64_t part, uint64_t whole, uint32_t level) {
     return part >= whole ? level : jui_unsigned_of(part * level / whole);
 }
 
+static uint64_t bar_lasts(const JuiEngine *engine) {
+    bool instant = engine->preferences_record.motion == records_motion_reduced;
+    return instant ? jui_scroll_bar_still_us : jui_scroll_bar_still_us + jui_scroll_bar_fade_us;
+}
+
+uint32_t jui_scroll_bar_room(const JuiEngine *engine) {
+    bool desktop = engine->preferences_record.scroll == records_scroll_desktop;
+    return desktop ? jui_host_token(sdk_token_scrollbar_size) + jui_scroll_bar_inset : 0;
+}
+
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
-    if (engine->preferences_record.scroll != records_scroll_ios) {
+    if (engine->preferences_record.scroll == records_scroll_desktop) {
         return jui_scroll_bar_opaque;
     }
-    if (!drag->bar_seen || drag->moved_row != engine->frame.row[scroll->node]) {
+    if (!drag->bar_seen || !jui_frame_stands(&engine->frame, scroll->node, drag->moved)) {
         return 0;
     }
     bool instant = engine->preferences_record.motion == records_motion_reduced;
@@ -283,8 +302,8 @@ uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll) 
 
 bool jui_scroll_bar_fading(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
-    bool ios = engine->preferences_record.scroll == records_scroll_ios;
-    return drag->bar_hold || (ios && drag->bar_seen && since(engine, drag->moved_at) < jui_scroll_bar_still_us + jui_scroll_bar_fade_us);
+    bool touch = engine->preferences_record.scroll != records_scroll_desktop;
+    return drag->bar_hold || (touch && drag->bar_seen && since(engine, drag->moved_at) < bar_lasts(engine));
 }
 
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine) {
@@ -292,7 +311,7 @@ uint64_t jui_scroll_bar_wake(const JuiEngine *engine) {
     if (drag->bar_hold || !jui_scroll_bar_fading(engine)) {
         return UINT64_MAX;
     }
-    if (since(engine, drag->shown_at) < jui_scroll_bar_appear_us) {
+    if (bar_lasts(engine) != jui_scroll_bar_still_us && since(engine, drag->shown_at) < jui_scroll_bar_appear_us) {
         return engine->clock;
     }
     uint64_t fade = drag->moved_at + jui_scroll_bar_still_us;

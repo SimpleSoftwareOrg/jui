@@ -207,7 +207,10 @@ static void paint_check(const Painting *painting, uint32_t index, SdkPoint corne
     uint32_t box = (chosen(node, index) ? sdk_box_check_mark : sdk_box_check_off) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + basic_centered(height, mark)), sdk_size(mark, mark), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
-    sdk_text_draw(node, option_label(index), sdk_point(sdk_left(corner) + mark + sdk_token(sdk_token_gap), top), sdk_style_body);
+    uint32_t lead = mark + sdk_token(sdk_token_gap);
+    uint32_t inner = painting->width > lead ? painting->width - lead : 0;
+    uint32_t style = sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift;
+    sdk_text_draw_width(node, option_label(index), sdk_point(sdk_left(corner) + lead, top), style);
 }
 
 static void paint_message(SdkNode node, SdkPoint point, SdkSize size) {
@@ -218,7 +221,7 @@ static void paint_message(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_caption);
     uint32_t top = sdk_height(size) > line ? sdk_height(size) - line : 0;
     SdkPoint below = sdk_point(sdk_left(point), sdk_top(point) + top);
-    sdk_text_draw(node, sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message), below, sdk_style_caption);
+    sdk_text_draw(node, sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message), below, sdk_style_caption | sdk_text_one_line);
 }
 
 static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
@@ -235,7 +238,7 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
         (void)sdk_scratch_put(query >> i * byte_bits & byte_mask);
     }
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
-    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top), sdk_style_body);
+    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(corner) + sdk_token(sdk_token_control_padding), top), sdk_style_body | sdk_text_one_line);
 }
 
 static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {

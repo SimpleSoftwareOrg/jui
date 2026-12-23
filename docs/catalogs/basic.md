@@ -26,6 +26,9 @@ to its end (#970, #967).
   place, so a button bar stays at the foot below a long form. When the content fits, nothing changes (#1041).
   A weighted part is never lower than its content or three controls (`control_height`), whichever is less; when that does not fit, the
   page scrolls (`weight_floor.jsonl`).
+  A List, a DataGrid or a LogView in such a `Row` or `Card` ends where the `Row` or `Card` ends and scrolls itself: it gives way, down to the
+  same floor, before the `Row` or `Card` scrolls. In a `Column` without a `weight` of its own it is at most as high as the `Column`
+  (`given_row_lists.jsonl`, `packages/given_row_views.jsonl`, #1126).
   `scenarios/basic/weight_*.jsonl`, `scenarios/basic/tabs_scrolls.jsonl`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
@@ -37,6 +40,14 @@ is as tall as its content: a Card taller than the screen keeps its height and th
 itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`, [sdk.md](../sdk.md)) is the exception: it is
 never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
 inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
+
+**Give the items an `id`** (#1177): a field `id` in the item's data, a string or a number, different for every item of the list. Then the
+focus, a held press, what is open, and the scroll offset inside an item belong to that item: they stay with it when the agent sorts the
+list, puts items in front or removes others, and they are gone when the item is gone. Without an `id` they belong to the position, so after
+a sort Enter presses the Button of whatever item stands there now. Two items with the same `id`: the first one has it, the second is
+treated as if it had none. An `id` that changes is a new item, so do not bind a TextField to it. Only the field named `id` counts: items that carry their name in
+another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
+`scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.
 
 ## TextField
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
-# plays, each line once; every package scenario that plays live is in the mouse, the touch and the WebGL2 pass; ci.yml starts every part;
+# plays, each line once; every scenario is in the mouse, the touch and the WebGL2 pass, and every line of live_excluded.tsv is whole; ci.yml starts every part;
 # and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -29,19 +29,44 @@ grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 
 for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
 done
-for path in "$root"/scenarios/packages/*.jsonl; do
-  if grep -q '"nativeOnly"' "$path"; then
-    node -e 'const { scenario } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8").split("\n")[0]);
-      process.exit(typeof scenario?.nativeOnly === "string" && scenario.nativeOnly.length > 9 ? 0 : 1)' "$path" \
-      || fail "${path#"$root"/}: nativeOnly takes the reason why the web cannot play it, in the first line"
-    ! cat "$work"/pass-* | tr ' ' '\n' | grep -qxF "$path" || fail "${path#"$root"/} is nativeOnly and plays live"
-    continue
-  fi
-  grep -q '"burst"' "$path" && continue
-  for pass in mouse touch webgl; do
+while IFS= read -r path; do
+  for pass in mouse touch; do
     grep -qxF "$path" "$work/tokens-$pass" || fail "${path#"$root"/} is not in the $pass pass"
   done
+done < <(find "$root/scenarios" -name '*.jsonl')
+# WebGL2: every package scenario on a pull request, everything in the nightly, which nightly.yml starts.
+for path in "$root"/scenarios/packages/*.jsonl; do
+  grep -qxF "$path" "$work/tokens-webgl" || fail "${path#"$root"/} is not in the webgl pass"
 done
+LIVE_ALL=1 list webgl | tr ' ' '\n' > "$work/tokens-all"
+while IFS= read -r path; do
+  grep -qxF "$path" "$work/tokens-all" || fail "${path#"$root"/} is not in the webgl pass of the nightly"
+done < <(find "$root/scenarios" -name '*.jsonl')
+grep -q 'LIVE_ALL: "1"' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGL2 pass over all scenarios"
+
+# The shards that ci.yml starts play a live pass's scenarios together, each once.
+count="$(sed -n 's|^ *LIVE_SHARD: \${{ matrix.shard }}/\([0-9]\)$|\1|p' "$ci")"
+[ -n "$count" ] || fail "ci.yml sets no LIVE_SHARD"
+[ "$(sed -n 's/^ *shard: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',')" = "$(seq -s ' ' "$count")" ] || fail "ci.yml starts other shards than 1 to $count"
+scenarios() { grep -F 'scenario_live.mjs' | tr ' ' '\n' | grep '\.jsonl$' | sort; }
+for pass in mouse touch webgl; do
+  for shard in $(seq "$count"); do LIVE_SHARD="$shard/$count" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
+  scenarios < "$work/$pass" | diff - "$work/shards-$pass" > "$work/diff" \
+    || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }
+done
+
+# live_excluded.tsv: every line names a scenario that exists, its passes, an issue and a reason, each scenario once.
+table="$here/live_excluded.tsv"
+[ "$(head -1 "$table")" = "$(printf 'scenario\tpasses\tissue\treason')" ] || fail "live_excluded.tsv: the first line is scenario, passes, issue, reason"
+while IFS=$'\t' read -r scenario passes issue reason more; do
+  [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_excluded.tsv: no scenarios/$scenario.jsonl"
+  pass="(sometimes:)?(mouse|touch|webgl|webkit)"
+  [[ "$passes" =~ ^(all|$pass(,$pass)*)$ ]] || fail "live_excluded.tsv: $scenario: passes is all or some of mouse,touch,webgl,webkit, each maybe sometimes:"
+  [[ "$issue" =~ ^#[0-9]+$ ]] || fail "live_excluded.tsv: $scenario: the issue is #N"
+  [ "${#reason}" -gt 9 ] && [ -z "$more" ] || fail "live_excluded.tsv: $scenario: four fields, the last says why the web does not play it"
+done < <(tail -n +2 "$table")
+twice="$(tail -n +2 "$table" | cut -f1 | sort | uniq -d)"
+[ -z "$twice" ] || fail "live_excluded.tsv: twice: $twice"
 
 started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *LIVE_PART: \([a-z]*\)$/\1/p' "$ci"; } | grep . | sort)"
 [ "$started" = "$(printf '%s\n' "${parts[@]}" | sort)" ] || fail "ci.yml starts the parts '$(echo $started)', run.sh has '${parts[*]}'"

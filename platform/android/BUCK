@@ -1,74 +1,90 @@
 load("@gate//rules:c.bzl", "c_android_so", "c_apk")
 
-c_android_so(
-    name = "jui",
-    srcs = [
-        "src/access.c",
-        "src/activity.c",
-        "src/agent.c",
-        "src/cache.c",
-        "src/chunks.c",
-        "src/events.c",
-        "src/fonts.c",
-        "src/frame.c",
-        "src/icons.c",
-        "src/ime.c",
-        "src/insets.c",
-        "src/matcher.c",
-        "src/note.c",
-        "src/present.c",
-        "src/save.c",
-        "src/thread.c",
-        "src/vulkan.c",
-    ],
-    deps = [
-        "//core/a11y:a11y",
-        "//core/host:text",
-        "//platform/android/agent:agent",
-        "//platform/native/apps:gallery",
-        "//platform/android/cpu:cpu",
-        "//platform/native/driver:driver",
-        "//platform/android/fetch:fetch",
-        "//platform/android/input:input",
-        "//platform/android/lifecycle:lifecycle",
-        "//platform/native/packages:packages",
-        "//platform/native/save:save",
-        "//records:records",
-        "//render:render",
-        "//render/raster:raster",
-        "//text/atlas:atlas",
-        "//text/font:font",
-        "//text/layout:layout",
-        "//theme:theme",
-    ],
-    exports = ["ANativeActivity_onCreate"],
-    system_libs = ["android", "log"],
-)
+apps = {
+    "jui": "gallery",
+    "jui_all": "desktop",
+}
 
-c_apk(
-    name = "jui_apk",
-    so = ":jui",
-    package = "dev.jui.gallery",
-    label = "JUI",
-    version_code = 1,
-    version_name = "0.2.0",
-    orientation = "unspecified",
-    java_srcs = [
-        "JuiAccess.java",
-        "JuiConnection.java",
-        "JuiInput.java",
-        "JuiSave.java",
-    ],
-    java_classes = [
-        "dev.jui.platform.JuiAccess",
-        "dev.jui.platform.JuiAccess$ByOrder",
-        "dev.jui.platform.JuiAccess$Node",
-        "dev.jui.platform.JuiConnection",
-        "dev.jui.platform.JuiInput",
-        "dev.jui.platform.JuiSave",
-    ],
-    java_packages = ["dev.jui.platform"],
-    soft_input_mode = "adjustResize",
-    assets = ["icons-material-5878c324b715.ttf"],
-    permissions = ["INTERNET"],
-)
+probes = {
+    "jui": [],
+    "jui_all": ["JuiProbe.java"],
+}
+
+[
+    c_android_so(
+        name = lib,
+        srcs = [
+            "src/access.c",
+            "src/activity.c",
+            "src/agent.c",
+            "src/cache.c",
+            "src/chunks.c",
+            "src/events.c",
+            "src/fonts.c",
+            "src/frame.c",
+            "src/icons.c",
+            "src/ime.c",
+            "src/insets.c",
+            "src/matcher.c",
+            "src/note.c",
+            "src/present.c",
+            "src/save.c",
+            "src/thread.c",
+            "src/vulkan.c",
+        ],
+        deps = [
+            "//core/a11y:a11y",
+            "//core/host:text",
+            "//platform/android/agent:agent",
+            "//platform/native/apps:" + packages,
+            "//platform/android/cpu:cpu",
+            "//platform/native/driver:driver",
+            "//platform/android/fetch:fetch",
+            "//platform/android/input:input",
+            "//platform/android/lifecycle:lifecycle",
+            "//platform/native/packages:packages",
+            "//platform/native/save:save",
+            "//records:records",
+            "//render:render",
+            "//render/raster:raster",
+            "//text/atlas:atlas",
+            "//text/font:font",
+            "//text/layout:layout",
+            "//theme:theme",
+        ],
+        exports = ["ANativeActivity_onCreate"],
+        system_libs = ["android", "log"],
+    )
+    for lib, packages in apps.items()
+]
+
+[
+    c_apk(
+        name = lib + "_apk",
+        so = ":" + lib,
+        package = "dev.jui.gallery",
+        label = "JUI",
+        version_code = 1,
+        version_name = "0.2.0",
+        orientation = "unspecified",
+        java_srcs = [
+            "JuiAccess.java",
+            "JuiConnection.java",
+            "JuiInput.java",
+            "JuiSave.java",
+        ] + probes[lib],
+        java_classes = [
+            "dev.jui.platform.JuiAccess",
+            "dev.jui.platform.JuiAccess$ByOrder",
+            "dev.jui.platform.JuiAccess$Node",
+            "dev.jui.platform.JuiConnection",
+            "dev.jui.platform.JuiInput",
+            "dev.jui.platform.JuiSave",
+        ] + ["dev.jui.platform." + probe.removesuffix(".java") for probe in probes[lib]],
+        java_packages = ["dev.jui.platform"],
+        soft_input_mode = "adjustResize",
+        assets = ["icons-material-5878c324b715.ttf"],
+        permissions = ["INTERNET"],
+    )
+    for lib in apps
+]

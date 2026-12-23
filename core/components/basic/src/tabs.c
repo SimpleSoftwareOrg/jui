@@ -59,7 +59,8 @@ static void paint_title(SdkNode node, uint32_t index, SdkPoint corner, uint32_t 
     uint32_t title = basic_tab_title(jui_basic_tabs_tabs, index);
     SdkSize text = sdk_text_size(node, title, sdk_style_strong, 0);
     SdkPoint origin = sdk_point(sdk_left(corner) + basic_centered(width, sdk_width(text)), sdk_top(corner) + basic_centered(bar, sdk_height(text)));
-    sdk_text_draw(node, title, origin, current ? sdk_style_strong : sdk_style_caption);
+    uint32_t style = current ? sdk_style_strong : sdk_style_caption;
+    sdk_text_draw_width(node, title, origin, style | sdk_text_one_line | width << sdk_text_width_shift);
     if (current) {
         uint32_t thick = bar / underline_parts > 1 ? bar / underline_parts : 1;
         sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + bar - thick), sdk_size(width, thick), sdk_box_button_primary);
