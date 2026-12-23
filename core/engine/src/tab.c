@@ -253,12 +253,11 @@ static bool held_at_gap(JuiEngine *engine, const Leap *leap) {
         }
     }
     const JuiScroll *scroll = best.node != jui_row_none ? jui_frame_scroll_of(&engine->frame, best.node) : 0;
-    uint32_t row = scroll != 0 ? engine->frame.row[best.node] : jui_row_none;
     uint32_t state = scroll != 0 ? parts_min(best.state, jui_scroll_limit(scroll)) : 0;
-    if (scroll == 0 || state == jui_component_state(&engine->tables, row)) {
+    if (scroll == 0 || state == jui_frame_scrolled(engine, best.node)) {
         return false;
     }
-    jui_component_set_state(&engine->tables, row, state);
+    jui_frame_scroll_to(engine, best.node, state);
     engine->focus.tab_pending = leap->backward ? tab_back : tab_ahead;
     return true;
 }

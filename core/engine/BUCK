@@ -345,6 +345,18 @@ c_test(
 )
 
 c_test(
+    name = "item_scroll_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/item_scroll_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "images_test",
     srcs = [
         "tests/images_test.c",

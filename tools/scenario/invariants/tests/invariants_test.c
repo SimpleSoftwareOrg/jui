@@ -283,9 +283,9 @@ static void under_a_resting_bar(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     engine.frame.size[second_node] = sdk_size(view_side, side);
     CHECK(test, broke("under_scroll_bar"));
-    engine.drag.bar_row = focus_row;
+    engine.drag.bar = jui_frame_place(&engine.frame, root_node);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
-    engine.drag.bar_row = jui_row_none;
+    engine.drag.bar.row = jui_row_none;
     engine.preferences_record.scroll = records_scroll_android;
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }

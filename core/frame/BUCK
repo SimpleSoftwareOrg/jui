@@ -30,6 +30,7 @@ c_library(
         "src/sdk_scroll.c",
         "src/sdk_shapes.c",
         "src/sdk_text.c",
+        "src/item_states.c",
         "src/sdk_tree.c",
         "src/sdk_values.c",
         "src/sdk_host.c",

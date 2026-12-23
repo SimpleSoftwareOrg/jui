@@ -345,7 +345,7 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     capture_release(engine);
     pan_release(engine);
     if (bar_release(engine)) {
-        engine->drag.bar_row = jui_row_none;
+        engine->drag.bar = parts_nowhere;
         if (engine->preferences_record.scroll == records_scroll_desktop) {
             hover(engine, pointer->point);
         }
