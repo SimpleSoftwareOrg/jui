@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, relative } from 'node:path';
+import { isMainThread, workerData } from 'node:worker_threads';
+import { inOrder, serveJobs } from './pool.mjs';
 import { actionMessage, parseResult } from './check.mjs';
 import { compileScenario, readScenario } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
@@ -126,14 +129,28 @@ function runner(context, args) {
   });
 }
 
+// The same steps at the same theme, mode and density are the same run: relations that start from the scenario as written share it.
+async function played(context, scenario, steps, ids, out) {
+  const key = `${ids.join(' ')} ${createHash('sha256').update(steps).digest('hex')}`;
+  const first = scenario.played.get(key);
+  if (first) {
+    const { from, run } = await first;
+    cpSync(from, out, { recursive: true });
+    return run;
+  }
+  writeFileSync(join(out, 'steps.bin'), steps);
+  const running = runner(context, [join(out, 'steps.bin'), out, ...ids.map(String)]).then((run) => ({ from: out, run }));
+  scenario.played.set(key, running);
+  return (await running).run;
+}
+
 async function runVariant(context, scenario, relation, { name, ids, variant, transform }) {
   const entries = transform ? transform(scenario.entries) : scenario.entries;
   const compiled = compileScenario(context.table, entries, createAgent, variant);
   const out = outDirectory(context, scenario.path, relation, name);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, 'steps.bin'), compiled.steps);
-  const run = await runner(context, [join(out, 'steps.bin'), out, ...ids.map(String)]);
+  const run = await played(context, scenario, compiled.steps, ids, out);
   const results = compiled.checks.map((check, index) => {
     const file = join(out, `check-${index}.txt`);
     return { line: check.line, result: existsSync(file) ? parseResult(readFileSync(file, 'utf8')) : null };
@@ -341,44 +358,57 @@ export async function runRelations(context, path, picked) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const optedOut = header.variants ?? {};
   Object.keys(optedOut).forEach(checkOptOut);
-  const scenario = { path, entries, known: new KnownViolations(header, { variants: true }),
+  const scenario = { path, entries, played: new Map(), known: new KnownViolations(header, { variants: true }),
     opening: new KnownViolations(header, { variants: true, opening: true }) };
   const dropped = new Set(Object.keys(optedOut));
   const failures = [];
   const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
+  const passed = [];
   for (const relation of picked) {
     if (dropped.has(relation)) continue;
     const found = await runRelation(context, scenario, relation, dropped);
-    if (!found.length) rmSync(dirname(outDirectory(context, path, relation, 'any')), { recursive: true, force: true });
+    if (!found.length) passed.push(dirname(outDirectory(context, path, relation, 'any')));
     failures.push(...found);
   }
+  // only now: a later relation copies what an earlier one played
+  for (const folder of passed) rmSync(folder, { recursive: true, force: true });
   if (picked.includes('opening') && !dropped.has('opening')) failures.push(...scenario.opening.stale('knownAtOpening'));
   const every = Object.keys(relations).every((relation) => picked.includes(relation));
   if (every) failures.push(...scenario.known.stale('knownInVariants'));
   return { failures, skipped };
 }
 
+function contextOf(root, runner, out) {
+  return { root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) } };
+}
+
+async function judged(context, path, named) {
+  try {
+    return { ...await runRelations(context, path, named), path };
+  } catch (error) {
+    return { failures: [`${basename(path)}: ${error.message}`], skipped: [], path };
+  }
+}
+
 async function main() {
   const [root, runner, out, ...rest] = process.argv.slice(2);
   const named = (process.env.RELATIONS ?? Object.keys(relations).join(',')).split(',').filter(Boolean);
-  const context = { root, runner, out, table: { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) } };
   let failed = 0;
   let total = 0;
-  for (const path of scenarioFiles(root, rest)) {
-    let outcome;
-    try {
-      outcome = await runRelations(context, path, named);
-    } catch (error) {
-      outcome = { failures: [`${basename(path)}: ${error.message}`], skipped: [] };
-    }
+  await inOrder(new URL(import.meta.url), { root, runner, out, named }, scenarioFiles(root, rest), (outcome) => {
     total += 1;
     failed += outcome.failures.length ? 1 : 0;
     const skipped = outcome.skipped.length ? ` (opted out: ${outcome.skipped.join('; ')})` : '';
-    console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, path)}${skipped}`);
+    console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, outcome.path)}${skipped}`);
     for (const failure of outcome.failures) console.log(`  ${failure}`);
-  }
+  });
   console.log(`variants (${named.join(', ')}): ${total - failed} of ${total} scenarios keep every relation`);
   process.exit(failed ? 1 : 0);
 }
 
-main();
+if (isMainThread) {
+  main();
+} else {
+  const context = contextOf(workerData.root, workerData.runner, workerData.out);
+  serveJobs((path) => judged(context, path, workerData.named));
+}

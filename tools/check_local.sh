@@ -158,7 +158,7 @@ built_path() { # built_path NAME: the binary //tools/scenario:NAME of the releas
 
 drop_on_pass() { "$@" || return; rm -rf "${drop:?}"; }
 
-scenario_checks() { # the checks of build linux that need the runner, side by side unless memory is short
+scenario_checks() { # the checks of the scenarios jobs that need the runner, side by side unless memory is short
   local pids=() pid
   run_one() { if [ "$serial" = 1 ]; then "$@"; else "$@" & pids+=("$!"); fi; }
   scenarios_and_self_test() {
