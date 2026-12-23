@@ -19,6 +19,7 @@ c_library(
         "src/capture.c",
         "src/focused.c",
         "src/input.c",
+        "src/notice.c",
         "src/open_url.c",
         "src/overlay.c",
         "src/packages.c",
@@ -183,6 +184,19 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "notice_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/notice_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
         "//core/host:text",
     ],
 )

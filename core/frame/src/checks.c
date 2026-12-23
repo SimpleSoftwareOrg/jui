@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 static JuiBytes result_text(JuiValue result, const char *key) {
     JuiEngine *engine = context_engine();
     JuiBytes text = {0, 0};
@@ -41,7 +42,7 @@ static bool noted(SdkNode node) {
 static void note(SdkNode node, uint32_t severity, JuiBytes message) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->marks.check_count >= jui_check_note_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_messages, jui_check_note_cap, node);
         return;
     }
     JuiCheckNote *entry = &frame->marks.checks[frame->marks.check_count];

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "core/eval/eval.h"
+#include "core/frame/refuse.h"
 #include "core/host/host.h"
 #include "core/frame/window.h"
 
@@ -54,10 +55,13 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     jui_expr_forget(&engine->expr);
     JuiApplyStatus status = record_applied(engine, view, header->kind);
     jui_frame_record_applied(engine, header->kind);
+    notice_incomplete(engine, header, status);
     return status;
 }
 
 static void host_records_reset(JuiEngine *engine) {
+    engine->notice_height = 0;
+    memset(engine->notices, 0, sizeof engine->notices);
     memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
     memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
     memset(&engine->calls, 0, sizeof engine->calls);
@@ -178,7 +182,10 @@ static void lay_out(JuiEngine *engine) {
     build_frame(engine);
 #endif
     passes_run(engine);
-    engine->frame.refused += crowd_short(engine) ? 1 : 0;
+    uint32_t list = crowd_short(engine);
+    if (list != jui_row_none) {
+        jui_frame_refuse(&engine->frame, jui_limit_components, jui_frame_node_cap, list);
+    }
 #ifdef JUI_FRAME_COST
     frame_cost_check_overflow(&engine->frame);
 #endif
@@ -232,8 +239,12 @@ void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     engine->data_unsettled = false;
+    notice_place(engine);
     build_settled(engine);
     resume_tab(engine);
+    while (notice_turns(engine)) {
+        build_settled(engine);
+    }
     route_flush(engine);
     reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);

@@ -90,8 +90,9 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+| `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
-A frame that hits a cap (`frame.refused`) always fails the check; between checks and in every variant the rule `nothing_refused` finds it.
+A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
 
 ### Invariants on every frame
 

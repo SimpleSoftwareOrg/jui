@@ -1,5 +1,7 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
+
 typedef struct {
     uint32_t first;
     uint32_t count;
@@ -8,7 +10,7 @@ typedef struct {
 static void add_shape(uint32_t kind, JuiRect rect, uint32_t style, ShapeSpan points) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, frame->current);
         return;
     }
     JuiDraw *draw = &frame->draws[frame->draw_count];
@@ -35,7 +37,7 @@ uint32_t sdk_path_point(SdkPoint point) {
     }
     JuiFrame *frame = &engine->frame;
     if (frame->point_count >= jui_point_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_points, jui_point_cap, frame->current);
         return sdk_path_none;
     }
     frame->points[frame->point_count] = point;

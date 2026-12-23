@@ -50,7 +50,7 @@ function shortRows(page, drawn) {
   const cells = new Map();
   for (const text of drawn.keys()) {
     const at = text.indexOf(page.cells);
-    if (at > 0) cells.set(text.slice(0, at), (cells.get(text.slice(0, at)) ?? 0) + 1);
+    if (at > 0 && !noteText.test(text)) cells.set(text.slice(0, at), (cells.get(text.slice(0, at)) ?? 0) + 1);
   }
   const most = Math.max(0, ...cells.values());
   return [...cells].filter(([, count]) => count < most).map(([mark]) => mark);

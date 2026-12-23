@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 448,104 bytes on x86-64, 445,128 on wasm32)
+## Engine (`JuiEngine`, 453,728 bytes on x86-64, 450,752 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -55,6 +55,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 1 KiB, 512 nodes | 1,156 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
+| What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 14 kinds | 312 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
@@ -81,6 +82,27 @@ The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
 fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 996,352 bytes (its window, `catalogs/windows.tsv`, less its stack): 146,854 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+
+### What is lost is said
+
+*Epic #265 · ticket #588*
+
+A frame that has no room for something calls `jui_frame_refuse` (`core/frame/refuse.h`) with the kind of loss, its cap and the node. It counts in
+`frame.refused`, and unless the node is scrolled out of view, two are told:
+
+- **The person**: the line "Some content is not shown" at the lower edge. The page is laid out again in the same frame, as much shorter as the
+  line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, or marks
+  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen.
+- **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
+
+The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
+second time it stays until the surface is created anew or the window changes its size, so a stream does not make a page at the edge blink. The
+height does not change while a pointer is down; it waits for the lift, unless the page itself goes. A record that the core refuses for want of room (`jui_apply_full`) also
+shows the line, until the surface is created anew: the core no longer has what was in it.
+
+**What it costs.** A page over a limit is already the dearest page there is, and the line adds to it. The frame that finds the loss lays the page
+out twice: at full height, then shorter. While the line stands a frame lays it out once. When new records come and the shorter page fits, the full
+height is tried too: twice in all if that fits, three times if it does not. After the line has come a second time nothing is tried any more.
 
 ### Frame text
 

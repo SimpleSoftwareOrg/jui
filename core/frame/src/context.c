@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 #include "core/frame/scroll.h"
 
 #include <stddef.h>
@@ -54,7 +55,9 @@ static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
                       jui_route_all_remote, &engine->routing.names, &engine->routing};
     memset(&value, 0, sizeof value);
     JuiRouted routed = jui_eval_route(&engine->expr, input, &route, &value);
-    engine->frame.refused += routed.status == jui_expr_full ? 1 : 0;
+    if (routed.status == jui_expr_full) {
+        jui_frame_refuse(&engine->frame, jui_limit_values, jui_expr_member_cap, node);
+    }
     if (routed.state != jui_routed_value) {
         memset(&value, 0, sizeof value);
     }
@@ -149,7 +152,7 @@ uint32_t context_keep_text(JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = frame->text_used;
     if (text.length > 0 && offset + text.length > whole_text_bytes) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_text, jui_frame_text_bytes, frame->current);
         return offset;
     }
     if (text.length > 0) {
@@ -245,7 +248,7 @@ static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     if (frame->draw_count >= jui_draw_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, frame->current);
         return;
     }
     JuiDraw *draw = &frame->draws[frame->draw_count];

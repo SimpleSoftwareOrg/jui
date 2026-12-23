@@ -1,5 +1,6 @@
 #include "parts.h"
 
+#include "core/frame/refuse.h"
 enum {
     layer_shift = 24,
     dismiss_outside = 0,
@@ -62,7 +63,7 @@ static uint32_t oldest_passing(const JuiEngine *engine) {
 static void evict(JuiEngine *engine) {
     uint32_t oldest = oldest_passing(engine);
     if (oldest == jui_overlay_cap) {
-        engine->frame.refused++;
+        jui_frame_refuse(&engine->frame, jui_limit_overlays, jui_overlay_cap, 0);
         return;
     }
     for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {

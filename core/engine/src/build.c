@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/refuse.h"
 
 enum {
     held_rows = 32,
@@ -22,7 +23,7 @@ static void clear_geometry(JuiFrame *frame, uint32_t node) {
 static uint32_t add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent) {
     uint32_t node = frame->nodes;
     if (node >= jui_frame_node_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_components, jui_frame_node_cap, parent);
         frame->crowded = true;
         return jui_row_none;
     }
@@ -273,6 +274,7 @@ static void reset_inputs(JuiFrame *frame) {
 }
 
 static void reset_marks(JuiFrame *frame) {
+    frame->losses = 0;
     memset(frame->hidden, 0, sizeof frame->hidden);
     memset(frame->unmounted, 0, sizeof frame->unmounted);
     memset(frame->left_out, 0, sizeof frame->left_out);

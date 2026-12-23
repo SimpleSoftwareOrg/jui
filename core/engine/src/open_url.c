@@ -20,14 +20,9 @@ void route_flush(JuiEngine *engine) {
     open_flush(engine);
     jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
     while (jui_eval_route_error(&engine->routing, &error)) {
-        RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);
-        if (record == 0) {
+        ErrorPlace place = {error.code, error.surface, RECORDS_NONE};
+        if (!parts_error(engine, place, (JuiBytes){error.message, error.message_length})) {
             return;
         }
-        record->code = error.code;
-        record->surface = error.surface;
-        record->component = RECORDS_NONE;
-        record->message = records_writer_tail(&engine->writer, error.message, error.message_length);
-        records_writer_finish(&engine->writer);
     }
 }

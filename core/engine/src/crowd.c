@@ -89,11 +89,12 @@ static bool ends_in_view(const JuiEngine *engine, const JuiScroll *scroll) {
     return more_follow(engine, node, last) && end_along(rect, scroll->axis) <= end_along(scroll->rect, scroll->axis) + scroll->remainder;
 }
 
-bool crowd_short(const JuiEngine *engine) {
+uint32_t crowd_short(const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    bool found = false;
     for (uint32_t i = 0; i < frame->scroll_count && frame->crowd > 0; i++) {
-        found = found || ends_in_view(engine, &frame->scrolls[i]);
+        if (ends_in_view(engine, &frame->scrolls[i])) {
+            return frame->scrolls[i].node;
+        }
     }
-    return found;
+    return jui_row_none;
 }
