@@ -6,6 +6,7 @@
 static const uint32_t anchor_bit = 2147483648u;
 static const uint32_t local_flag_bit = 1073741824u;
 static const uint32_t scroll_bit = 536870912u;
+static const uint32_t mark_bit = 268435456u;
 
 static uint32_t index_of(const JuiItemStates *states, JuiPlace place) {
     for (uint32_t i = 0; i < states->count; i++) {
@@ -32,7 +33,8 @@ static bool on_page(const JuiFrame *frame, const JuiItemState *state) {
     bool found = false;
     for (uint32_t node = 0; node < frame->nodes && !found; node++) {
         uint32_t bits = frame->item[node] ^ state->item;
-        found = frame->row[node] == state->row && (bits == 0 || bits == anchor_bit || bits == local_flag_bit || bits == scroll_bit);
+        bool own = bits == 0 || bits == anchor_bit || bits == local_flag_bit || bits == scroll_bit || bits == mark_bit;
+        found = frame->row[node] == state->row && own;
     }
     return found;
 }
@@ -140,6 +142,16 @@ uint32_t sdk_anchor(SdkNode node) {
 void sdk_set_anchor(SdkNode node, uint32_t value) {
     if (context_node(node)) {
         keep_word(node, anchor_bit, value);
+    }
+}
+
+uint32_t sdk_mark(SdkNode node) {
+    return context_node(node) ? kept(context_engine(), node, mark_bit).value : 0;
+}
+
+void sdk_set_mark(SdkNode node, uint32_t value) {
+    if (context_node(node)) {
+        keep_word(node, mark_bit, value);
     }
 }
 

@@ -1,4 +1,4 @@
-{"scenario":{"knownInVariants": ["under_scroll_bar#1093"], "title":"Nested scroll: after the page scrolls, the gallery's horizontal Button row draws its scrollbar inside the row, takes a sideways wheel where it is drawn, and Shift+Tab onto Default is inside the row (#683)","matrix":["ant-light-comfortable"],"agent":"gallery"}}
+{"scenario":{"knownInVariants": ["under_scroll_bar#1093"], "title":"Nested scroll: after the page scrolls, the gallery's horizontal Button row draws its scrollbar inside the row, takes a sideways wheel where it is drawn, and Shift+Tab onto Default is inside the row (#683)","matrix":["ant-light-comfortable"],"agent":"gallery", "notLive": {"webkit": "#1164 the first differing check comes after a modifier or right press: state holds, only the digest differs"}}}
 {"viewport":[390,844],"time":16000}
 {"frame":1766000000000,"time":32000}
 {"agent":"start"}

@@ -93,6 +93,8 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
 A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
+A frame that is laid out more than twice breaks the rule `layouts_per_frame`; a jump to items nobody has seen may take four, in one frame only. A key that moves the focus, such as Tab to a row that is not built, may add a second such frame, not a third. When the last frame of
+a scenario took more than two, the runner draws one more to see whether the page settles.
 
 The rule `item_identity` judges the messages, not a frame: a List, or any container, over data whose items hold a control has a field
 `id` in every item, and a DataGrid with a selection or an action has one in every row (or names another in `rowKey`). `known` takes it
@@ -303,6 +305,7 @@ RUNNER=... node tools/scenario/explore/twins.mjs [SCENARIO.jsonl ...]
 - A known finding goes in the scenario header as `"knownTwins": ["componentId#issue"]`, or `"opening#issue"` for the page as it opens and
   the Tab walk. An entry that excuses nothing fails.
 - `"noTwins": "reason"` marks an opening that does not fit twice into the core's stores. Without it such an opening fails, and with it one that fits.
+- `"notLive": {"PASSES": "#N reason"}` names a scenario the web does not play yet (docs/web-driver.md, the live tests).
 - The last line says how many cases were judged and names the openings without room. An opening that judged nothing fails.
 - `tools/scenario/tests/twins_test.mjs` holds pages that are wrong on purpose; each must fail with its message.
 

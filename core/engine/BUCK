@@ -25,6 +25,7 @@ c_library(
         "src/packages.c",
         "src/pan.c",
         "src/passes.c",
+        "src/press.c",
         "src/attribute.c",
         "src/property.c",
         "src/records.c",
@@ -284,6 +285,20 @@ c_test(
     deps = [
         ":engine",
         "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "share_test",
+    srcs = [
+        "tests/share_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:host",
         "//core/host:text",
     ],
 )

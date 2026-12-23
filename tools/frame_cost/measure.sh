@@ -174,6 +174,7 @@ sources=(
   core/engine/src/overlay.c
   core/engine/src/packages.c
   core/engine/src/passes.c
+  core/engine/src/press.c
   core/engine/src/property.c
   core/engine/src/route.c
   core/engine/src/scopes.c

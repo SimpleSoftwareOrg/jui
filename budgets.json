@@ -23,7 +23,7 @@
         "linear_memory_bytes": 1048576,
         "gz_bytes": 153600,
         "js_gz_bytes": 19968,
-        "total_gz_bytes": 164864
+        "total_gz_bytes": 165888
       }
     },
     "webgl2": {
@@ -323,6 +323,32 @@
       "ram_from": ["//protocol/catalogs:log"],
       "budgets": {
         "owned_ram_bytes": 2048
+      }
+    },
+    "work": {
+      "measured_by": "tools/work/run.sh in the build wasm32 job (docs/limits.md): the core's dearest frame for one action on a page, in millions of counted WebAssembly instructions; each budget is the number of main plus 5 %; frame is one frame at 60 Hz on a slow phone",
+      "frame": 20,
+      "budgets": {
+        "work_chat_stream": 32.54,
+        "work_chat_scroll": 32.41,
+        "work_chat_move": 10.51,
+        "work_chat_type": 32.47,
+        "work_talk_up": 18.20,
+        "work_form_type": 10.63,
+        "work_form_scroll": 9.18,
+        "work_form_move": 9.06,
+        "work_note_type": 5.94,
+        "work_window_end": 1.93,
+        "work_window_arrives": 5.88,
+        "work_window_leaves": 5.40,
+        "work_till_stream": 4.11,
+        "work_till_move": 1.60,
+        "work_table_stream": 5.39,
+        "work_table_scroll": 5.51,
+        "work_table_move": 5.16,
+        "work_club_scroll": 22.35,
+        "work_club_up": 9.75,
+        "work_club_move": 5.99
       }
     },
     "arm64_android": {

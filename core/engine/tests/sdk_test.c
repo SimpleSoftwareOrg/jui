@@ -95,6 +95,12 @@ static void anchors_are_their_own_word(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_anchor(item), 7);
     CHECK_EQ_U64(test, sdk_anchor(root), 9);
     CHECK_EQ_U64(test, sdk_state(root), 0);
+    CHECK_EQ_U64(test, sdk_mark(item), 0);
+    sdk_set_mark(item, 5);
+    CHECK_EQ_U64(test, sdk_mark(item), 5);
+    CHECK_EQ_U64(test, sdk_mark(root), 0);
+    CHECK_EQ_U64(test, sdk_mark(sdk_node_none), 0);
+    CHECK_EQ_U64(test, sdk_anchor(item), 7);
     sdk_set_anchor(item, 0);
     CHECK_EQ_U64(test, sdk_anchor(item), 0);
     CHECK_EQ_U64(test, sdk_anchor(sdk_node_none), 0);

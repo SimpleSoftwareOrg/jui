@@ -98,6 +98,15 @@ bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     return false;
 }
 
+bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        if (frame->a11y[i].node == node && (frame->a11y[i].flags & sdk_a11y_disabled) != 0) {
+            return true;
+        }
+    }
+    return jui_frame_disabled(frame, node);
+}
+
 void sdk_disable(SdkNode node) {
     if (context_node(node)) {
         context_engine()->frame.marks.disabled[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);

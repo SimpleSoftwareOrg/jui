@@ -91,8 +91,7 @@ export function itemIdentity(messages) {
 }
 
 // A host's pages are its own messages and are not edited here: the host adds the ids.
-const club = 'the messages as the club screens send them today, without ids (#1324)';
-export const recordedWithout = { 'hosts/club/channels': club, 'hosts/club/today': club, 'hosts/club/today_wide': club };
+export const recordedWithout = {};
 
 export function itemFailures(path, messages, known) {
   const found = [...itemIdentity(messages)];
