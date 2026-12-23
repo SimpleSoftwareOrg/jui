@@ -1,0 +1,17 @@
+# Where a page loses something today (tools/scenario/explore/limits.mjs, docs/scenarios.md): the page and its sizes are in limits_pages.mjs, `size` is the
+# first of them that loses, `lost` names every kind of loss there. A fix takes its line out, or moves it to the next size that loses with the issue of that.
+# page	views	size	issue	lost
+chat	phone,desk,phone_200,desk_200	120	#1133	record,missing,unread
+chat_cyrillic	phone,phone_200,desk_200	60	#1133	record,missing,unread
+chat_cyrillic	desk	15	#1132	frame,missing
+chat_bound	phone,phone_200,desk_200	60	#1145 #1160	record,missing,unread
+chat_bound	desk	15	#1132	frame,missing
+chat_mixed	phone,desk,phone_200,desk_200	30	#1160	missing
+answer	phone,desk,phone_200,desk_200	16000	#1133	message,missing
+answers_cyrillic	desk	2000	#1132	frame,missing
+answers_cyrillic	phone,phone_200,desk_200	4000	#1132	frame
+table	phone,desk,phone_200,desk_200	200	#1145	record,missing,cells
+table_cyrillic	phone,desk,phone_200,desk_200	200	#1145	record,missing,cells
+table_numbers	phone,desk,phone_200,desk_200	400	#1144	message,missing
+table_columns	phone,desk,phone_200,desk_200	40	#1144	message,missing
+table_sorted	phone,desk,phone_200,desk_200	400	#1148	order

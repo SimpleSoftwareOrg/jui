@@ -37,6 +37,13 @@ The List builds frame nodes only for the items from its scroll position on, at m
 exists or not (`core/engine/src/build.c`). Layout, paint, hit testing and accessibility see those nodes only, so the cost of a frame does
 not depend on the array's length.
 
+A frame has 512 nodes for everything on the page. When they do not suffice, Lists build fewer items, so that every item that is
+built is whole (#1202, `core/engine/src/crowd.c`). All Lists on the page give up the same share of their items, whichever comes
+first, but none goes below what its view needs (by the average height of its items) unless the nodes still do not suffice; then
+`frame.refused` tells it. A List inside an item of a templated List keeps its items: its item is built whole or not at all.
+Templates of other components are not shortened. A single item that needs more nodes than a frame has is still cut off.
+`scenarios/hosts/posting_keys.jsonl` is a page of 32 heavy cards.
+
 One more item is built when the focus is on an item outside that window (#694), as browsers keep a focused element in the
 accessibility tree: it takes the slot just before the window (the List's content offset moves up one item) or just after it, outside
 the List's clip, so it is not painted or hit but keeps its a11y node and its focus target. Tab from it scrolls the List so its next item

@@ -1,5 +1,5 @@
 // tools/scenario/summary.mjs [--base REV] LABEL=REPORT ...: a short markdown summary of the scenario checks of a CI job, for
-// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, explore/swipe.mjs, tests/self_test.sh, or any
+// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, explore/swipe.mjs, explore/limits.mjs, tests/self_test.sh, or any
 // tool that prints `FAIL ...` lines and ends in a summary line); a missing report shows as not run. With --base, the known entries that
 // scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach`, `knownTwins`, `noTwins` and `variants` opt-outs), the lines that live_excluded.tsv gains and the gaps
 // that catalogs/hover.tsv gains are listed, so a reviewer sees every finding a PR excuses.
@@ -16,7 +16,7 @@ const failureCap = 20;
 function checkRow(label, path) {
   if (!existsSync(path)) return { row: `| ${label} | not run | | |`, failures: [] };
   const lines = readFileSync(path, 'utf8').split('\n').filter((line) => line.trim());
-  const failures = lines.filter((line) => /^(FAIL |  )|^hover_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: fixed: remove |^self_test: (?!ok$)/.test(line));
+  const failures = lines.filter((line) => /^(FAIL |  )|^hover_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
   const last = lines.at(-1) ?? '';
   const passed = failures.length === 0 && !/^FAIL/.test(last);
   const opted = lines.filter((line) => line.includes('(opted out:')).length;

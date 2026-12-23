@@ -1,0 +1,37 @@
+{
+  "recorded": "Chrome 113 on Android 14 (emulator) with Gboard, #1199. An event is [type, data, the text after it, where the selection starts, where it ends, inputType].",
+  "lists": [
+    { "name": "a key where the caret stands before a word", "text": "two cups of tea", "caret": 9, "groups": [
+      [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "two", "two cups of tea", 9, 9], ["compositionupdate", "of", "two cups of tea", 9, 9]],
+      [["compositionend", "of", "two cups of tea", 9, 9], ["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "s", "two cups of tea", 9, 9],
+        ["input", "s", "two cups sof tea", 10, 10, "insertCompositionText"]],
+      [["compositionend", "s", "two cups sof tea", 10, 10]]] },
+    { "name": "a key at the end of a word, then the space bar", "text": "two cups of tea", "caret": 11, "groups": [
+      [["compositionstart", "", "two cups of tea", 11, 11], ["compositionupdate", "of", "two cups of tea", 11, 11]],
+      [["compositionupdate", "ofs", "two cups of tea", 9, 11], ["input", "ofs", "two cups ofs tea", 12, 12, "insertCompositionText"]],
+      [["compositionupdate", "ofs ", "two cups ofs tea", 9, 12], ["input", "ofs ", "two cups ofs  tea", 13, 13, "insertCompositionText"],
+        ["compositionend", "ofs ", "two cups ofs  tea", 13, 13]]] },
+    { "name": "a key inside a word", "text": "two cups of tea", "caret": 6, "groups": [
+      [["compositionstart", "", "two cups of tea", 6, 6], ["compositionupdate", "cups", "two cups of tea", 6, 6]],
+      [["compositionend", "cups", "two cups of tea", 6, 6], ["input", "s", "two cusps of tea", 7, 7, "insertText"]],
+      [["compositionstart", "", "two cusps of tea", 7, 7], ["compositionupdate", "cusps", "two cusps of tea", 7, 7]],
+      [["compositionend", "cusps", "two cusps of tea", 7, 7]]] },
+    { "name": "backspace at the end of a word", "text": "two cups of tea", "caret": 11, "groups": [
+      [["compositionstart", "", "two cups of tea", 11, 11], ["compositionupdate", "of", "two cups of tea", 11, 11]],
+      [["compositionupdate", "o", "two cups of tea", 9, 11], ["input", "o", "two cups o tea", 10, 10, "insertCompositionText"]],
+      [["compositionend", "o", "two cups o tea", 10, 10]]] },
+    { "name": "backspace before a word", "text": "two cups of tea", "caret": 9, "groups": [
+      [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "of", "two cups of tea", 9, 9]],
+      [["compositionend", "of", "two cups of tea", 9, 9], ["input", null, "two cupsof tea", 8, 8, "deleteContentBackward"]]] },
+    { "name": "a suggestion takes the place of a word", "text": "two cups of tea", "caret": 11, "groups": [
+      [["compositionstart", "", "two cups of tea", 11, 11], ["compositionupdate", "of", "two cups of tea", 11, 11]],
+      [["compositionupdate", "ofs", "two cups of tea", 9, 11], ["input", "ofs", "two cups ofs tea", 12, 12, "insertCompositionText"]],
+      [["compositionupdate", "of s", "two cups ofs tea", 9, 12], ["input", "of s", "two cups of s tea", 13, 13, "insertCompositionText"],
+        ["compositionend", "of s", "two cups of s tea", 13, 13]],
+      [["compositionstart", "", "two cups of s tea", 13, 13], ["compositionupdate", "s", "two cups of s tea", 13, 13]],
+      [["compositionend", "s", "two cups of s tea", 13, 13]]] },
+    { "name": "the selection moves to another word, no key", "text": "two cups of tea", "caret": 9, "groups": [
+      [["compositionstart", "", "two cups of tea", 9, 9], ["compositionupdate", "of", "two cups of tea", 9, 9]],
+      [["selection", null, "two cups of tea", 0, 3], ["compositionend", "of", "two cups of tea", 0, 3]]] }
+  ]
+}

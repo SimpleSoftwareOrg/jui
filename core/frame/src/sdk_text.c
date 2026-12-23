@@ -8,7 +8,9 @@ enum {
     utf8_tail_mask = 0xC0,
     utf8_tail = 0x80,
     halves = 2,
-    ellipsis_bytes = 3
+    ellipsis_bytes = 3,
+    first_break = 0x0A,
+    last_break = 0x0D
 };
 
 static const uint8_t ellipsis_mark[ellipsis_bytes] = {0xE2, 0x80, 0xA6};
@@ -81,44 +83,45 @@ static JuiBytes with_ellipsis(JuiBytes text, uint32_t index) {
     return result;
 }
 
-static bool text_fits(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
-    if ((style & sdk_text_one_line) != 0) {
-        return sdk_width(jui_host_text_size(text, plain(style), 0)) <= width;
-    }
-    SdkSize size = jui_host_text_size(text, plain(style), width);
-    return sdk_width(size) <= width && sdk_height(size) <= height;
-}
-
-static JuiBytes search_fit(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
-    uint32_t low = 0;
-    uint32_t high = jui_bytes_points(text);
-    while (low < high) {
-        uint32_t middle = low + (high - low + 1) / halves;
-        JuiBytes candidate = with_ellipsis(text, middle);
-        if (text_fits(candidate, style, width, height)) {
-            low = middle;
-        } else {
-            high = middle - 1;
-        }
-    }
-    return with_ellipsis(text, low);
-}
-
-static JuiBytes fitted_text(JuiBytes text, uint32_t style, uint32_t width, uint32_t height) {
-    if (text.length == 0 || (style & sdk_text_uncut) != 0 || text_fits(text, style, width, height)) {
-        return text;
-    }
-    JuiBytes mark = {ellipsis_mark, ellipsis_bytes};
-    if (!text_fits(mark, style, width, height)) {
-        JuiBytes empty = {0, 0};
-        return empty;
-    }
-    return search_fit(text, style, width, height);
-}
-
 static SdkSize fitted_size(JuiBytes text, uint32_t style, uint32_t width) {
     return (style & sdk_text_one_line) != 0 ? jui_host_text_size(text, plain(style), 0)
                                             : jui_host_text_size(text, plain(style), width);
+}
+
+static bool holds(SdkSize space, SdkSize size, uint32_t style) {
+    return sdk_width(size) <= sdk_width(space) && ((style & sdk_text_one_line) != 0 || sdk_height(size) <= sdk_height(space));
+}
+
+static bool text_fits(JuiBytes text, uint32_t style, SdkSize space) {
+    return holds(space, fitted_size(text, style, sdk_width(space)), style);
+}
+
+static JuiBytes until_break(JuiBytes text) {
+    uint32_t length = 0;
+    while (length < text.length && (text.bytes[length] < first_break || text.bytes[length] > last_break)) {
+        length++;
+    }
+    return (JuiBytes){text.bytes, length};
+}
+
+static JuiBytes cut_to_fit(JuiBytes text, uint32_t style, SdkSize space) {
+    uint32_t width = sdk_width(space);
+    uint32_t height = sdk_height(space);
+    SdkSize mark = jui_host_text_size((JuiBytes){ellipsis_mark, ellipsis_bytes}, plain(style), 0);
+    uint32_t line = sdk_height(mark);
+    if (!holds(space, mark, style)) {
+        return (JuiBytes){0, 0};
+    }
+    SdkPoint last = sdk_point(0, height - height % line - 1);
+    uint32_t start = (style & sdk_text_one_line) != 0 ? 0 : jui_host_text_hit(text, plain(style), width, last);
+    uint32_t byte = jui_bytes_point_at(text, start);
+    JuiBytes rest = until_break((JuiBytes){text.bytes + byte, text.length - byte});
+    uint32_t kept = jui_host_text_index(rest, plain(style), width - sdk_width(mark));
+    kept += jui_bytes_point_at(rest, kept) < rest.length ? 1 : 0;
+    while (kept > 0 && !text_fits(with_ellipsis(rest, kept), style, sdk_size(width, line))) {
+        kept--;
+    }
+    return with_ellipsis(text, start + kept);
 }
 
 static JuiBytes fitted(uint32_t node, SdkPoint point, uint32_t style, JuiBytes text) {
@@ -173,9 +176,13 @@ void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t s
     uint32_t style = style_width & sdk_pack_mask;
     uint32_t width = style_width >> sdk_text_width_shift;
     JuiFrame *frame = &context_engine()->frame;
-    JuiBytes source = shown(node, slot, style);
-    JuiBytes text = fitted_text(source, style, width, sdk_height(frame->size[node]));
+    SdkSize space = sdk_size(width, sdk_height(frame->size[node]));
+    JuiBytes text = shown(node, slot, style);
     JuiRect rect = {point, fitted_size(text, style, width)};
+    if (text.length > 0 && (style & sdk_text_uncut) == 0 && !holds(space, rect.size, style)) {
+        text = cut_to_fit(text, style, space);
+        rect.size = fitted_size(text, style, width);
+    }
     if (text.length > 0) {
         uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
         context_draw(jui_draw_text, rect, drawn, text);

@@ -271,7 +271,7 @@ const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', caret: [0, 0] };
+  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', update: null, writing: false, caret: [0, 0] };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -295,7 +295,7 @@ function createInput(canvas, send) {
   listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== textarea) canvas.focus(still);
+    if (document.activeElement !== textarea && !textarea.caught) canvas.focus(still);
   });
   textarea.addEventListener('mousedown', () => textarea.editing && textarea.focus(still));
   canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
@@ -316,7 +316,7 @@ function createInput(canvas, send) {
       follow(canvas, textarea, edit);
       textarea.place = () => placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       textarea.place();
-      if (edit.text !== undefined && !state.composing) mirror(textarea, state, edit);
+      if (edit.text !== undefined && (!state.composing || untouched(textarea, state))) mirror(textarea, state, edit);
     },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
@@ -358,14 +358,22 @@ function placeTextarea(textarea, canvas, scale, x, y, width, height) {
     zIndex: field ? '1' : '-1' });
 }
 
+// An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
+// Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
+const untouched = (textarea, state) => state.composing && state.base === null && (state.writing || textarea.value === state.before);
+
 function mirror(textarea, state, edit) {
   const bytes = encoder.encode(edit.text);
   const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
-  state.mirror = textarea.value = edit.text;
+  state.mirror = state.before = edit.text;
   state.mirrored = true;
   state.start = unit(Math.min(edit.start, edit.end));
   state.end = unit(Math.max(edit.start, edit.end));
-  textarea.setSelectionRange(state.start, state.end);
+  state.caret = [state.start, state.end];
+  state.writing = true;
+  if (textarea.value !== edit.text) textarea.value = edit.text;
+  if (textarea.selectionStart !== state.start || textarea.selectionEnd !== state.end) textarea.setSelectionRange(state.start, state.end);
+  state.writing = false;
 }
 
 function listenPointer(canvas, input, target) {
@@ -378,6 +386,7 @@ function listenPointer(canvas, input, target) {
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
+    input.textarea.caught = input.textarea.gliding;
     send(pointerPhase.down, event, 0, 0);
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
@@ -435,12 +444,15 @@ function listenText(textarea, input) {
     const kept = text.slice(0, longestText);
     if (kept) add(() => committed(batch, microseconds(event), kept));
   };
-  document.addEventListener('selectionchange', () => {
+  const follow = () => {
     const { selectionStart, selectionEnd, selectionDirection } = textarea;
-    if (document.activeElement !== textarea || state.composing || (selectionStart === state.start && selectionEnd === state.end)) return;
-    [state.start, state.end] = [selectionStart, selectionEnd];
+    if (state.writing || document.activeElement !== textarea || (selectionStart === state.start && selectionEnd === state.end)) return;
+    state.caret = [state.start, state.end] = [selectionStart, selectionEnd];
     const [anchor, caret] = [selectionStart, selectionEnd].map((units) => bytesBefore(state.mirror, units));
     add(() => batch.text(clock(), textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]), ''));
+  };
+  document.addEventListener('selectionchange', () => {
+    if (!state.composing || untouched(textarea, state)) follow();
   });
   const restore = () => {
     textarea.value = state.mirror;
@@ -455,13 +467,18 @@ function listenText(textarea, input) {
   };
   textarea.addEventListener('compositionstart', (event) => {
     state.composing = true;
-    Object.assign(state, { before: textarea.value, word: event.data || '', caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
+    Object.assign(state, { before: textarea.value, word: event.data || '', update: null, caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
+  });
+  textarea.addEventListener('compositionupdate', (event) => {
+    if (state.base === null) [state.word, state.update] = [state.update ?? state.word, event.data];
   });
   textarea.addEventListener('compositionend', (event) => {
+    const idle = untouched(textarea, state);
     state.composing = false;
+    if (idle) return;
     if (state.base === null) settle(event, textarea.value);
     add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
-    commit(event, event.data);
+    commit(event, textarea.value.slice(state.base, textarea.value.length - state.tail));
     restore();
   });
   textarea.addEventListener('input', (event) => {
@@ -676,7 +693,7 @@ export function createA11y(canvas, send, textarea, setValue) {
     const [column, row] = [offsetX * state.scale, offsetY * state.scale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.node;
-      if (roles[role] === 'textbox' && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
+      if (roles[role] === 'textbox' && !textarea.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
         textarea.readOnly = false;
         textarea.focus(still);
@@ -804,7 +821,10 @@ function hostMessage(session, data) {
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
+  else if (data.type === 'cursor') {
+    canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
+    session.input.textarea.gliding = data.code > 255;
+  }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'open_url') openLink(window, data.url);
@@ -845,15 +865,25 @@ async function startOnMainThread(session, canvas) {
   return Object.assign(state, { upload: uploadReplay });
 }
 
+// The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
+// moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
 function watchSize(canvas, session, resize) {
-  const observer = new ResizeObserver(() => {
+  const apply = () => {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.input.viewport(width, height);
     session.a11y?.scale(dpr());
-  });
+  };
+  const observer = new ResizeObserver(apply);
   observer.observe(canvas);
-  return observer;
+  let ratio = null;
+  const changed = () => { follow(); apply(); };
+  const follow = () => {
+    ratio = matchMedia(`(resolution: ${dpr()}dppx)`);
+    ratio.addEventListener('change', changed, { once: true });
+  };
+  follow();
+  return { disconnect: () => { observer.disconnect(); ratio.removeEventListener('change', changed); } };
 }
 
 export async function startJui(canvas, options = {}) {

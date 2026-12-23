@@ -41,6 +41,14 @@ itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`
 never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
 inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
 
+**Give the items an `id`** (#1177): a field `id` in the item's data, a string or a number, different for every item of the list. Then the
+focus, a held press, what is open, and the scroll offset inside an item belong to that item: they stay with it when the agent sorts the
+list, puts items in front or removes others, and they are gone when the item is gone. Without an `id` they belong to the position, so after
+a sort Enter presses the Button of whatever item stands there now. Two items with the same `id`: the first one has it, the second is
+treated as if it had none. An `id` that changes is a new item, so do not bind a TextField to it. Only the field named `id` counts: items that carry their name in
+another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
+`scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
@@ -123,6 +131,7 @@ in Ant light and Material dark.
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
+- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. What is typed is not yet judged against the format or `min` and `max` (#1187).
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
   announced as invalid; the message line is part of the measured height.

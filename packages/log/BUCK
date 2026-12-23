@@ -18,7 +18,10 @@ c_library(
 
 c_test(
     name = "log_test",
-    srcs = ["tests/log_test.c"],
+    srcs = [
+        "tests/log_test.c",
+        "tests/scene.c",
+    ],
     deps = [
         ":log",
         "//core/engine:engine",

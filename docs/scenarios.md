@@ -222,6 +222,7 @@ the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its d
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
+Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
 
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
@@ -229,6 +230,30 @@ nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field;
 
 ```sh
 RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
+```
+
+## A page that is too large says so
+
+`tools/scenario/explore/limits.mjs` (`nothing_lost`, #588) asks what happens to a page that outgrows a cap. It plays pages of one kind
+that grow (`limits_pages.mjs`: a chat, a list of cards, a long answer, a table) on a phone's and a desk's window, scrolls each to its end and looks for
+everything the agent sent:
+
+- every text is drawn somewhere, whole, and every row shows as many cells as the others;
+- every message of a chat reaches a screen reader;
+- after a press on a header the last row stands first;
+- no message, record or item of the frame was refused.
+
+A page may lose something only if it says so twice: a note on the page ("not shown", "earlier lines dropped") and an error to the agent
+that names the limit ("at most 256 ..."). Anything else is a finding.
+
+`tools/scenario/limits.tsv` lists where a page loses something today: page, windows, the first size of the page that loses, the issue and
+the kinds of loss. Each listed page is played at that size, where it must lose something and nothing the line does not name, and at the
+size before, where it must lose nothing; a page without a line is played at its largest size. So a fix must take its line out or move it to the next size that loses,
+and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
+exact number from which each page loses.
+
+```sh
+RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]
 ```
 
 ## Every screen twice on one page
@@ -372,7 +397,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
 (default `buck-out/scenarios`). A runner built before a catalog of the tree changed is refused (rebuild it), and a scenario whose
-`matrix` names no entry of `theme/matrix.json` fails. CI runs both scripts in the `build linux` job.
+`matrix` names no entry of `theme/matrix.json` fails. CI runs `run.sh` in the job `scenarios sweeps` and `variants.sh` in `scenarios relations`.
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the

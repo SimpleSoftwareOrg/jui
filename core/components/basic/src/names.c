@@ -11,7 +11,7 @@ static const char *const direction_values[] = {"vertical", "horizontal"};
 static const char *const axis_values[] = {"horizontal", "vertical"};
 static const char *const button_variants[] = {"default", "primary", "borderless"};
 static const char *const field_variants[] = {"shortText", "longText", "number", "obscured"};
-static const char *const icon_names[] = {
+const char *const jui_basic_icon_names[jui_basic_icon_name_count] = {
     "accountCircle", "add", "arrowBack", "arrowForward", "attachFile", "calendarToday", "call", "camera", "check", "close",
     "delete", "download", "edit", "event", "error", "fastForward", "favorite", "favoriteOff", "folder", "help",
     "home", "info", "locationOn", "lock", "lockOpen", "mail", "menu", "moreVert", "moreHoriz", "notificationsOff",
@@ -65,7 +65,7 @@ static const JuiBasicProperty check_properties[] = {
 };
 
 static const JuiBasicProperty icon_properties[] = {
-    {"name", jui_basic_icon_name, icon_names, COUNT_OF(icon_names)},
+    {"name", jui_basic_icon_name, jui_basic_icon_names, jui_basic_icon_name_count},
 };
 
 static const char *const fit_values[] = {"contain", "cover", "fill", "none", "scaleDown"};

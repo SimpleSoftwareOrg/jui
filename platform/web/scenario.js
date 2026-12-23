@@ -8,7 +8,7 @@ const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, mil
 const microseconds = () => Math.round(performance.now() * 1000);
 const realNow = performance.now.bind(performance);
 const realStamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get;
-const clock = { at: null, anchor: null };
+const clock = { at: null, anchor: null, behind: 0 };
 
 const writers = {
   pointer: (batch, time, fields) => batch.pointer(time, ...fields),
@@ -66,18 +66,20 @@ async function run() {
   return { name: scenario.name || params.get('scenario'), digest, canvas, actions, errors };
 }
 
-// The live runner's clock (scenario_live.mjs): while it holds a pointer sequence (from a press to the first step that is not a pointer,
-// tap or frame line), input stamps and frame times on the page and in the render worker read the runner's time, the sequence's start
-// plus the scenario time since, not the wall; the worker keeps the document's time base.
+// The live runner's clock (scenario_live.mjs): while it holds a pointer sequence (from a press to the first check after it, or the first
+// step that is not a pointer, tap or frame line), input stamps and frame times on the page and in the render worker read the runner's time, the sequence's start
+// plus the scenario time since, not the wall; the worker keeps the document's time base. A released clock runs on from the held time:
+// a jump by what the player lagged would end every animation's allowance at once (the invariant `settles`).
 function controlClock() {
-  performance.now = () => clock.at ?? realNow();
-  Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this); } });
+  performance.now = () => clock.at ?? realNow() - clock.behind;
+  Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this) - clock.behind; } });
 }
 
 async function hold(jui, elapsed) {
-  clock.anchor = elapsed === null ? null : clock.anchor ?? realNow();
+  if (elapsed === null && clock.at !== null) clock.behind = realNow() - clock.at;
+  clock.anchor = elapsed === null ? null : clock.anchor ?? realNow() - clock.behind;
   clock.at = elapsed === null ? null : clock.anchor + elapsed;
-  await jui.debug({ command: 'clock', at: clock.at, origin: performance.timeOrigin });
+  await jui.debug({ command: 'clock', at: clock.at, behind: clock.behind, origin: performance.timeOrigin });
   return true;
 }
 

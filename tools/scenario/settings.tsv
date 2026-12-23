@@ -1,10 +1,8 @@
 # component	property	why (#issue). settings.mjs fails when a property listed here does something (#1158).
 AudioPlayer	url	nothing plays in JUI (docs/catalogs/basic.md) (#1158)
 Video	url	nothing plays in JUI (docs/catalogs/basic.md) (#1158)
-DateTimeInput	enableDate	not read (#1158)
-DateTimeInput	enableTime	not read (#1158)
-DateTimeInput	min	read as TextField's variant, not as a limit (#1158)
-DateTimeInput	max	read as TextField's readOnly, not as a limit (#1158)
+DateTimeInput	min	not read (#1187)
+DateTimeInput	max	not read (#1187)
 Series	weight	a Series has no box of its own (#1158)
 TimelineItem	weight	its Timeline places it (#1158)
 TreeItem	weight	its Tree places it (#1158)

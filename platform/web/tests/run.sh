@@ -14,6 +14,7 @@
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
+# keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
@@ -37,22 +38,24 @@ shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 first_shard() { [ "$shard_index" = 1 ]; }
 browsers="${LIVE_BROWSERS:-1}"
 # live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
-# own with every Nth scenario; their output follows one after the other. Red when one of them is.
+# own; each takes the next scenario nobody has taken (LIVE_QUEUE), so neither waits while the other has a slow half left. Their output
+# follows one after the other. Red when one of them is, or a scenario was taken by none.
 live_pass() {
-  local profile="$1" all=("${@:2}") pids=() some k i code=0
+  local profile="$1" all=("${@:2}") pids=() k code=0
+  local queue="$cache/$1.queue" player=(node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage")
+  local rest=("$icd" "$(awk '{ print $2 }' <<< "$runner")" "${all[@]}")
+  if [ -n "$list" ]; then "${player[@]}" "$cache/$profile-0" "${rest[@]}"; return; fi
+  rm -rf "$queue"
+  mkdir -p "$queue"
   for ((k = 0; k < browsers; k++)); do
-    some=()
-    for ((i = k; i < ${#all[@]}; i += browsers)); do some+=("${all[i]}"); done
-    [ "${#some[@]}" -gt 0 ] || continue
-    local command=(node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/$profile-$k" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${some[@]}")
-    if [ -n "$list" ]; then "${command[@]}"; continue; fi
-    "${command[@]}" > "$cache/$profile-$k.log" 2>&1 &
+    LIVE_QUEUE="$queue" "${player[@]}" "$cache/$profile-$k" "${rest[@]}" > "$cache/$profile-$k.log" 2>&1 &
     pids[k]=$!
   done
   for k in "${!pids[@]}"; do
     wait "${pids[k]}" || code=1
     cat "$cache/$profile-$k.log"
   done
+  [ "$(find "$queue" -mindepth 1 | wc -l)" = "${#all[@]}" ] || { echo "run.sh: a scenario of this pass was taken by no player" >&2; code=1; }
   return "$code"
 }
 list="${JUI_WEB_LIST:-}"
@@ -70,7 +73,7 @@ icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 stage="$cache/stage"
 cd "$root"
 if [ -z "$list" ]; then
-rm -rf "$stage" "$cache/failed"
+rm -rf "$stage" "$cache/failed" "$cache/flaky.tsv"
 mkdir -p "$stage/js" "$cache/tmp"
 export TMPDIR="$cache/tmp"
 listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/stub:stub)"
@@ -126,6 +129,7 @@ JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
 node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$cache/chrome-profile-clipboard-selection" "$icd"
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
+node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
@@ -134,6 +138,7 @@ JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
+node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"

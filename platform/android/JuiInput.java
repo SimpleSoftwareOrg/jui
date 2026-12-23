@@ -34,6 +34,8 @@ public final class JuiInput extends View {
     private static final int MASKED = 1;
     private static final int LOCKED = 6;
     private static final int NUMBER = 8;
+    private static final int DATE = 32;
+    private static final int TIME = 64;
     private static final int NONE = -1;
     private static final int HEADER = 36;
     private static final int PASTE_BYTES = 4096;
@@ -270,6 +272,12 @@ public final class JuiInput extends View {
         }
         if ((flags & NUMBER) != 0) {
             return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        }
+        if ((flags & DATE) != 0) {
+            return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE;
+        }
+        if ((flags & TIME) != 0) {
+            return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME;
         }
         return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
     }

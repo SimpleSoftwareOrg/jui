@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 444,240 bytes on x86-64, 441,264 on wasm32)
+## Engine (`JuiEngine`, 448,104 bytes on x86-64, 445,128 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
-| List window (items laid out per List) | `jui_list_window` | 48 items | | |
+| List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
 | Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
@@ -50,7 +50,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Option text of one `sdk_list_toggle`, and the item path of the list being written (static in `core/frame`, shared with the selection) | `option_text_cap`, `items_path_bytes` | 128 B, 160 B | 296 | |
 | Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
-| Accessible descriptions this frame (`sdk_a11y_description`; text in the frame text) | `jui_description_cap` | 32 | 388 | |
+| Accessible descriptions this frame (`sdk_a11y_description` and the hint of `sdk_a11y_hint`; text in the frame text) | `jui_description_cap` | 128 | 1,540 | 60 (`form_long`) |
+| Fields named or hinted by another node this frame (`sdk_a11y_name_from`, `sdk_a11y_hint`: a FormItem, a DescriptionItem, a chart), in view or not | `core/frame/marks.h` `jui_name_cap` | 128; past it the field has no name, flags or hint for a screen reader, and `refused` counts it | 3,076 | 60 (`form_long`) |
 | Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 1 KiB, 512 nodes | 1,156 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
@@ -96,6 +97,9 @@ The 8 KiB of a frame hold what is on screen, so a List may hold more text than t
 - **Values and descriptions** keep their bytes, in view or not.
 
 What does not fit is dropped, counted in `frame.refused`, and its accessible node is marked `shortened`.
+
+A text has as many lines as it needs (#1130): each line is found from the one before, and none is kept. Its height ends at 65,535 pixels, the largest a
+frame can name.
 
 ### RAM review (2026-12-19)
 

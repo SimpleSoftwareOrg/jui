@@ -27,6 +27,39 @@ static uint32_t message_height(SdkNode node) {
     return sdk_check_failed(node, checks_slot(node)) != 0 ? sdk_token(sdk_token_line_height_caption) : 0;
 }
 
+static const char *date_format(SdkNode node) {
+    if (!is_date(node)) {
+        return "";
+    }
+    bool date = sdk_number(node, jui_basic_date_enable_date) != 0;
+    bool time = sdk_number(node, jui_basic_date_enable_time) != 0;
+    if (date && time) {
+        return "YYYY-MM-DDTHH:MM";
+    }
+    if (date) {
+        return "YYYY-MM-DD";
+    }
+    return time ? "HH:MM" : "";
+}
+
+static bool put_format(SdkNode node) {
+    const char *format = date_format(node);
+    sdk_scratch_clear();
+    for (uint32_t i = 0; format[i] != 0; i++) {
+        sdk_scratch_put((uint8_t)format[i]);
+    }
+    return format[0] != 0;
+}
+
+static uint32_t date_keyboard(SdkNode node) {
+    bool date = sdk_number(node, jui_basic_date_enable_date) != 0;
+    bool time = sdk_number(node, jui_basic_date_enable_time) != 0;
+    if (date == time) {
+        return 0;
+    }
+    return date ? sdk_editor_date : sdk_editor_time;
+}
+
 static bool obscured(SdkNode node) {
     return !is_date(node) && sdk_number(node, jui_basic_field_variant) == jui_basic_field_obscured;
 }
@@ -34,7 +67,7 @@ static bool obscured(SdkNode node) {
 static uint32_t editor_flags(SdkNode node) {
     uint32_t off = sdk_disabled(node) != 0 ? sdk_editor_disabled : 0;
     if (is_date(node)) {
-        return off;
+        return off | date_keyboard(node);
     }
     uint32_t masked = obscured(node) ? sdk_editor_masked : 0;
     uint32_t number = sdk_number(node, jui_basic_field_variant) == jui_basic_field_number ? sdk_editor_number : 0;
@@ -125,11 +158,14 @@ static void paint_caret(SdkNode node, SdkPoint origin, uint32_t right) {
 
 static void field_semantics(SdkNode node) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
-    uint32_t lines = sdk_number(node, jui_basic_field_variant) == jui_basic_field_long ? sdk_a11y_multiline : 0;
+    uint32_t lines = long_text(node) ? sdk_a11y_multiline : 0;
     lines |= basic_error(node, checks_slot(node)) != 0 ? sdk_a11y_invalid : 0;
     lines |= !is_date(node) && sdk_number(node, jui_basic_field_read_only) != 0 ? sdk_a11y_read_only : 0;
     lines |= obscured(node) ? sdk_a11y_protected : 0;
     sdk_a11y_state(node, lines, obscured(node) ? sdk_slot_count : value_slot(node));
+    if (put_format(node)) {
+        sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
+    }
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
@@ -137,6 +173,8 @@ static void paint_value(SdkNode node, SdkPoint origin) {
         sdk_text_draw(node, value_slot(node), origin, value_style(node));
     } else if (!is_date(node)) {
         sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder | sdk_text_one_line);
+    } else if (put_format(node)) {
+        sdk_text_draw(node, sdk_ref_scratch, origin, sdk_style_placeholder | sdk_text_one_line);
     }
 }
 

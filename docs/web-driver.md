@@ -80,7 +80,7 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), sent only when it changes: the core derives it after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends: the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
@@ -159,7 +159,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
   Button or a list item must not focus it. A press over an enabled text box of the accessibility tree focuses the textarea at once
-  (inside the gesture, so the keyboard opens); after that the edit state moves the focus between the canvas and the textarea. While
+  (inside the gesture, so the keyboard opens), unless the press came while the core said that a list glides (`cursor`): a finger that stops a glide
+  types nowhere (#1098), however slowly the mirror's boxes arrive, and a field that streamed text pushes opens as any other; after that the edit state moves the focus between the canvas and the textarea. While
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
   number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are
@@ -206,6 +207,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
   page); the Linux driver answers the same requests through the Wayland data device.
+- Compositions that change nothing (#1199): Gboard marks the word at the caret as its composition as soon as the caret stands there, and
+  gives it up when the caret moves, both without an `input` event. Until a letter changes, such a composition sends nothing, and text and
+  selection go both ways as without one. When the letters do change, the marked word (the `compositionupdate` before the first `input`)
+  is the region that is replaced, and what is committed is what the textarea then holds there. `tests/same_text_test.mjs` plays event
+  lists recorded from real keyboards (`tests/keyboards/`) and compares the field, the textarea and the data after each group.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing.
@@ -254,7 +260,7 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/2`, two browsers side by side, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
+the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/2`, two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
 wasm32`.
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
 and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):
@@ -284,10 +290,14 @@ failed, counted from 1, and the first failing one where that is another, or that
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
   `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
-  written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
+  written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
+  every line. A page that is hidden at a check or at the scenario's end counts as a hang
+  (`the page went hidden at line N`). A scenario that has not
   ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
   line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it
-  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once.
+  (`sometimes: NAME, check N, ...`), its first failure is in the `failed` folder, and the job stays green. A hang is red at once. The nightly plays each scenario so named in the last day 20 times in that pass,
+  without the retry, and is red if one run fails, or if the same wrong digest was named twice: that is a second state of the program
+  (`platform/web/tests/flaky.sh`).
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport

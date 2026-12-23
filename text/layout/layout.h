@@ -55,6 +55,7 @@ int32_t text_line_height(const struct text_style *style);
 int32_t text_width(const struct text_style *style, struct text_span span);
 int32_t text_caret(const struct text_style *style, struct text_span span, uint32_t index);
 uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t offset);
+struct text_line text_next_line(const struct text_style *style, struct text_span span, uint32_t start, int32_t width);
 bool text_wrap(const struct text_style *style, struct text_span span, int32_t width, struct text_lines *lines);
 uint32_t text_draw(struct text_canvas *canvas, const struct text_style *style, struct text_span span, struct text_pen pen);
 

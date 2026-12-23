@@ -4,79 +4,69 @@
 
 enum { control_limit = 0x20 };
 
-struct wrap_place {
-    uint32_t byte;
-    int32_t pen;
-    int32_t ink;
-};
-
-struct wrap_state {
-    struct text_lines *lines;
-    struct breaks_line breaks;
-    uint32_t line_start;
-    int32_t line_left;
-    struct wrap_place chance;
-    struct wrap_place letter;
-    int32_t inked_right;
-    bool fits;
-};
-
 static bool is_blank(uint32_t codepoint) {
     return codepoint == ' ' || codepoint < control_limit;
 }
 
-static void emit(struct wrap_state *state, struct wrap_place place) {
-    struct text_lines *lines = state->lines;
-    int32_t width = place.ink - state->line_left;
-    if (lines->count < lines->capacity) {
-        lines->items[lines->count] = (struct text_line){state->line_start, place.byte, width < 0 ? 0 : width};
-        lines->count++;
-    } else {
-        state->fits = false;
-    }
-    state->line_start = place.byte;
-    state->line_left = place.pen;
-}
+struct wrap_places {
+    struct breaks_line breaks;
+    struct text_line chance;
+    struct text_line letter;
+    struct text_line here;
+};
 
-static void note_break(struct wrap_state *state, const struct text_walk *walk) {
-    enum breaks_kind kind = breaks_line_next(&state->breaks, walk->codepoint);
-    struct wrap_place here = {walk->start, walk->pen, state->inked_right};
-    if (kind == breaks_mandatory) {
-        emit(state, here);
-        state->inked_right = walk->pen;
-    } else if (kind == breaks_allowed) {
-        state->chance = here;
+static void note_place(struct wrap_places *places, const struct text_walk *walk, enum breaks_kind kind) {
+    if (kind == breaks_allowed) {
+        places->chance = places->here;
     } else if (breaks_cluster_boundary(walk->previous, walk->codepoint)) {
-        state->letter = here;
+        places->letter = places->here;
     }
 }
 
-static void break_before(struct wrap_state *state, struct wrap_place place, int32_t right, int32_t width) {
-    if (right - state->line_left > width && place.byte > state->line_start) {
-        emit(state, place);
+static bool takes_glyph(struct wrap_places *places, const struct text_walk *walk, int32_t width) {
+    struct text_line *here = &places->here;
+    int32_t right = is_blank(walk->codepoint) ? here->width : walk->pen + walk->advance;
+    const struct text_line *broken = places->chance.end > here->start ? &places->chance : &places->letter;
+    if (right > width && right > here->width && broken->end > here->start) {
+        *here = *broken;
+        return false;
     }
+    here->width = right;
+    return true;
 }
 
-static void fit_glyph(struct wrap_state *state, const struct text_walk *walk, int32_t width) {
-    if (is_blank(walk->codepoint)) {
-        return;
+static bool goes_on(struct wrap_places *places, const struct text_walk *walk, int32_t width) {
+    enum breaks_kind kind = breaks_line_next(&places->breaks, walk->codepoint);
+    note_place(places, walk, kind);
+    return kind != breaks_mandatory && takes_glyph(places, walk, width);
+}
+
+struct text_line text_next_line(const struct text_style *style, struct text_span span, uint32_t start, int32_t width) {
+    struct text_line none = {start, start, 0};
+    struct wrap_places places = {.chance = none, .letter = none, .here = none};
+    struct text_walk walk;
+    breaks_line_reset(&places.breaks);
+    walk_open(&walk, style, (struct text_span){span.bytes + start, span.length - start});
+    while (walk_next(&walk)) {
+        places.here.end = start + walk.start;
+        if (!goes_on(&places, &walk, width)) {
+            return places.here;
+        }
     }
-    int32_t right = walk->pen + walk->advance;
-    break_before(state, state->chance, right, width);
-    break_before(state, state->letter, right, width);
-    state->inked_right = right;
+    places.here.end = span.length;
+    return places.here;
 }
 
 bool text_wrap(const struct text_style *style, struct text_span span, int32_t width, struct text_lines *lines) {
-    struct wrap_state state = {.lines = lines, .fits = true};
-    breaks_line_reset(&state.breaks);
+    uint32_t start = 0;
     lines->count = 0;
-    struct text_walk walk;
-    walk_open(&walk, style, span);
-    while (walk_next(&walk)) {
-        note_break(&state, &walk);
-        fit_glyph(&state, &walk, width);
-    }
-    emit(&state, (struct wrap_place){span.length, 0, state.inked_right});
-    return state.fits;
+    do {
+        if (lines->count == lines->capacity) {
+            return false;
+        }
+        lines->items[lines->count] = text_next_line(style, span, start, width);
+        start = lines->items[lines->count].end;
+        lines->count++;
+    } while (start < span.length);
+    return true;
 }

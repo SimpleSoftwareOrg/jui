@@ -113,9 +113,9 @@ void render_list_window(struct render_list *list, uint32_t first) {
     list->first = first;
 }
 
-void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t wrap) {
+void render_list_place(struct render_list *list, uint32_t step, uint32_t line, uint32_t byte) {
     if (list->total <= list->first + list->capacity) {
-        list->next = (struct render_place){step, line, wrap, list->total};
+        list->next = (struct render_place){step, line, byte, list->total};
     }
 }
 

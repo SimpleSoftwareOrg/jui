@@ -40,6 +40,8 @@ typedef struct {
     uint32_t surface;
     uint32_t focus_slot;
     uint32_t focus_item;
+    uint32_t focus_list;
+    uint32_t focus_index;
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_slot;

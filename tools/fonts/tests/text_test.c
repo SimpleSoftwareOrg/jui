@@ -9,7 +9,8 @@ enum {
     atlas_side = 256,
     line_capacity = 8,
     chunk_count = 13,
-    pixel = 64
+    pixel = 64,
+    short_text = 6
 };
 
 static uint8_t atlas_texels[atlas_side * atlas_side * text_atlas_texel_bytes];
@@ -133,6 +134,34 @@ static void words_after_a_long_word_go_on(ctest_t *test) {
     CHECK_EQ_U64(test, lines.items[3].start, 14);
 }
 
+static uint32_t standing_lines(const struct text_style *style, struct text_span text, int32_t width) {
+    uint32_t standing = 0;
+    for (uint32_t start = 0; start < text.length;) {
+        struct text_line line = text_next_line(style, text, start, width);
+        bool moved = line.start == start && line.end > start && line.end <= text.length;
+        standing += moved ? 0 : 1;
+        start = moved ? line.end : text.length;
+    }
+    return standing;
+}
+
+static void a_line_always_moves_on(ctest_t *test) {
+    static const uint8_t alphabet[] = {'a', ' ', '\n', '\r', 0, 0x80, 0xCC, 0xF0};
+    static const int32_t widths[] = {0, 1, pixel, 16 * pixel};
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    uint8_t bytes[short_text];
+    uint32_t standing = 0;
+    for (uint32_t number = 0; number < 1U << (3 * short_text); number++) {
+        for (uint32_t i = 0; i < short_text; i++) {
+            bytes[i] = alphabet[number >> (3 * i) & 7];
+        }
+        standing += standing_lines(&style, (struct text_span){bytes, 1 + number % short_text}, widths[number / short_text % 4]);
+        standing += standing_lines(&style, (struct text_span){bytes, short_text}, widths[number % 4]);
+    }
+    CHECK_EQ_U64(test, standing, 0);
+}
+
 static void bad_utf8_is_replaced(ctest_t *test) {
     const uint8_t bytes[] = {0xC3, 0xA9, 0xE2, 0x82, 0x41, 0xF8, 0xED, 0xA0, 0x80};
     struct text_span span = {bytes, sizeof bytes};
@@ -153,4 +182,5 @@ CTEST_SUITE("text",
             { "a_word_wider_than_its_line_breaks_between_letters", a_word_wider_than_its_line_breaks_between_letters },
             { "a_mark_stays_with_its_letter", a_mark_stays_with_its_letter },
             { "words_after_a_long_word_go_on", words_after_a_long_word_go_on },
+            { "a_line_always_moves_on", a_line_always_moves_on },
             { "bad_utf8_is_replaced", bad_utf8_is_replaced })

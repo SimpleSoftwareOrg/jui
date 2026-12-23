@@ -6,6 +6,7 @@
 # The webkit job plays the live scenarios by touch in Playwright's WebKit in its official Docker image (platform/web/tests/webkit.sh, #282).
 # The android job boots an x86_64 emulator (software GPU) and checks the native host's software keyboard by adb taps (platform/android/tests/keyboard.sh, #283),
 # and that a Toast leaves, a glide ends and nothing runs at rest (platform/android/tests/motion.mjs, #1100).
+# The flaky job plays 20 times what the live passes of the last day named as failing only sometimes (platform/web/tests/flaky.sh).
 # The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
 # corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
 name: nightly
@@ -67,6 +68,17 @@ jobs:
           { echo "### control_reachable (tools/scenario/explore/reach.mjs)"; echo; tail -n 1 "$RUNNER_TEMP/reach.txt"; echo
             grep -v '^control_reachable:' "$RUNNER_TEMP/reach.txt" | head -n 100 | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - name: From which size on a page loses something, every size and at 200 % text (tools/scenario/explore/limits.mjs, #588)
+        if: success() || failure()
+        run: |
+          start=$SECONDS
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          RUNNER="$runner" OUT="$RUNNER_TEMP/limits" node tools/scenario/explore/limits.mjs --night > "$RUNNER_TEMP/limits.txt" || code=$?
+          cat "$RUNNER_TEMP/limits.txt"
+          { echo "### nothing_lost (tools/scenario/explore/limits.mjs)"; echo; sed 's/^/    /' "$RUNNER_TEMP/limits.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly nothing_lost::$((SECONDS - start))s exit=$code"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -280,9 +292,49 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  flaky:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: What the live passes of the last day named as failing only sometimes (tools/ci/flaky_list.sh)
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tools/ci/flaky_list.sh > "$RUNNER_TEMP/flaky.tsv"
+          cat "$RUNNER_TEMP/flaky.tsv"
+          echo "count=$(wc -l < "$RUNNER_TEMP/flaky.tsv")" >> "$GITHUB_OUTPUT"
+      - name: Gate and pinned Buck2
+        if: steps.list.outputs.count != '0'
+        run: .github/ci/setup.sh
+      - name: Each of them 20 times, red if one run fails (platform/web/tests/flaky.sh)
+        if: steps.list.outputs.count != '0'
+        env:
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+        run: platform/web/tests/flaky.sh "$RUNNER_TEMP/flaky.tsv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-web-flaky
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+
   issues:
     name: nightly issues
-    needs: [variants, webkit, webgl, android, fuzz]
+    needs: [variants, webkit, webgl, android, fuzz, flaky]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

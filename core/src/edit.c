@@ -15,11 +15,13 @@ typedef enum {
     word_top,
     word_width,
     word_height,
-    word_flags
+    word_flags,
+    word_letters,
+    known_words
 } EditWord;
 
-static uint32_t words[jui_core_edit_words];
-static uint32_t shown[jui_core_edit_words];
+static uint32_t words[known_words];
+static uint32_t shown[known_words];
 static bool published;
 
 static uint32_t device(const JuiEngine *engine, uint32_t pixels) {
@@ -39,6 +41,7 @@ static void fill(const JuiEngine *engine, const JuiEditState *state) {
     words[word_width] = device(engine, sdk_width(state->caret.size));
     words[word_height] = device(engine, sdk_height(state->caret.size));
     words[word_flags] = state->flags;
+    words[word_letters] = jui_bytes_hash(state->text);
 }
 
 static int32_t signed_of(uint32_t value) {

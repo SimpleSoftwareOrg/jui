@@ -134,9 +134,11 @@ static void many_listed_children_draw_in_an_item(ctest_t *test) {
     CHECK(test, (int64_t)sdk_top(engine.frame.point[last]) - moved.down < screen_height);
 }
 
-static void nodes_over_the_cap_are_counted_as_refused(ctest_t *test) {
+static void items_over_the_node_cap_are_left_out_whole(ctest_t *test) {
     many_listed(3);
-    CHECK(test, engine.frame.refused > 0);
+    CHECK_EQ_U64(test, engine.frame.count[0], 2);
+    CHECK_EQ_U64(test, engine.frame.nodes, 1 + 2 * (1 + many_children));
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
     CHECK(test, engine.frame.draw_count > 0);
 }
 
@@ -145,4 +147,4 @@ CTEST_SUITE("item_scroll",
             { "an_item_out_of_view_keeps_its_offset", an_item_out_of_view_keeps_its_offset },
             { "the_oldest_out_of_view_makes_room", the_oldest_out_of_view_makes_room },
             { "many_listed_children_draw_in_an_item", many_listed_children_draw_in_an_item },
-            { "nodes_over_the_cap_are_counted_as_refused", nodes_over_the_cap_are_counted_as_refused })
+            { "items_over_the_node_cap_are_left_out_whole", items_over_the_node_cap_are_left_out_whole })

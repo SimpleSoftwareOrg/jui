@@ -56,6 +56,13 @@ export class Rest {
     return restFailures(parseRest(readFileSync(path, 'utf8')), listed).map((text) => `rest: ${text}`);
   }
 
+  // What another count judged: a worker's, for one scenario.
+  add({ runs, scenarios, running }) {
+    this.runs += runs;
+    for (const scenario of scenarios) this.scenarios.add(scenario);
+    for (const scenario of running) this.running.add(scenario);
+  }
+
   // After a run of the whole set: what the table lists and nothing ran.
   missing() {
     return [...this.table.keys()].filter((scenario) => !this.scenarios.has(scenario)).map((scenario) => `rest: ${file} lists ${scenario}, which did not run`);

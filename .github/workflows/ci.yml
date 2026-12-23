@@ -1,7 +1,8 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
-# runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `gate` runs
+# runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
+# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in two jobs; `gate` runs
 # the gate's structure check, the house rules and the tests of the repository's own tools; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
@@ -95,36 +96,6 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: A2UI scenarios natively, then the cadence and density relations, control_reachable, hover_expected, twins, settings and swipe_scrolls (tools/scenario, docs/scenarios.md)
-        if: matrix.target == 'linux'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/out/linux.linux_release.listing")"
-          ring_check="$(awk '$1 == "jui//tools/scenario:ring_check" { print $2 }' "$RUNNER_TEMP/out/linux.linux_release.listing")"
-          reports="$RUNNER_TEMP/out/reports"
-          mkdir -p "$reports"
-          code=0
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
-          [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
-          [ -z "$BASE" ] || RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
-            | tee "$reports/variants_changed.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
-            | tee "$reports/reach.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/settings" node tools/scenario/explore/settings.mjs 2>&1 | tee "$reports/settings.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
-          RUNNER="$runner" RING_CHECK="$ring_check" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh 2>&1 \
-            | tee "$reports/self_test.txt" || code=1
-          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
-            "cadence and density (variants.sh)=$reports/variants.txt" \
-            ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
-            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
-            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          exit "$code"
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
         if: matrix.target == 'wasm32'
         env:
@@ -192,6 +163,96 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  scenarios:
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        checks: [relations, sweeps]
+    name: scenarios ${{ matrix.checks }}
+    env:
+      BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # HEAD^1 of a pull request's merge commit is the base it was merged with, not the one it was opened on
+          fetch-depth: 2
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: The scenario runner and the ring check, alone
+        run: |
+          . .github/ci/took.sh
+          mkdir -p "$RUNNER_TEMP/out/reports"
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --show-full-output \
+            --target-platforms toolchains//:linux_release //tools/scenario:runner //tools/scenario:ring_check > "$RUNNER_TEMP/scenario.listing"
+          echo "RUNNER=$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/scenario.listing")" >> "$GITHUB_ENV"
+          echo "RING_CHECK=$(awk '$1 == "jui//tools/scenario:ring_check" { print $2 }' "$RUNNER_TEMP/scenario.listing")" >> "$GITHUB_ENV"
+          [ -z "$BASE" ] || [ "$BASE" = 'HEAD^1' ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
+          took 'build runner'
+      - name: The cadence, density, textScale, opening, desktop and bound relations (tools/scenario, docs/scenarios.md)
+        if: matrix.checks == 'relations'
+        run: |
+          . .github/ci/took.sh
+          reports="$RUNNER_TEMP/out/reports"
+          code=0
+          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          took 'relations'
+          [ -z "$BASE" ] || OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
+            | tee "$reports/variants_changed.txt" || code=1
+          took 'changed_variants'
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" \
+            ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, nothing_lost and the self test
+        if: matrix.checks == 'sweeps'
+        run: |
+          . .github/ci/took.sh
+          reports="$RUNNER_TEMP/out/reports"
+          code=0
+          OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
+          took 'run.sh'
+          # beside the sweeps, in its own folder of OUT: run.sh is done
+          OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/tests/self_test.sh > "$reports/self_test.txt" 2>&1 &
+          self_test=$!
+          OUT="$RUNNER_TEMP/out/reach" node tools/scenario/explore/reach.mjs --densities touch,compact --scales 100 2>&1 \
+            | tee "$reports/reach.txt" || code=1
+          took 'reach'
+          OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
+          took 'hover'
+          OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
+          took 'twins'
+          OUT="$RUNNER_TEMP/out/settings" node tools/scenario/explore/settings.mjs 2>&1 | tee "$reports/settings.txt" || code=1
+          took 'settings'
+          OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
+          took 'swipe'
+          OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
+          took 'limits'
+          wait "$self_test" || code=1
+          cat "$reports/self_test.txt"
+          took 'self_test rest'
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
+            "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
+            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-scenarios-${{ matrix.checks }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+          if-no-files-found: ignore
+
   web:
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
@@ -226,6 +287,14 @@ jobs:
         with:
           name: failed-web-${{ matrix.part }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+      # what failed once and passed twice after, for the nightly to repeat (tools/ci/flaky_list.sh)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flaky-${{ matrix.part }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/jui-web/flaky.tsv
           retention-days: 7
           if-no-files-found: ignore
 
@@ -539,7 +608,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [reuse, build, web, fuzz, gate, fonts, budget, vulkan, conformance]
+    needs: [reuse, build, scenarios, web, fuzz, gate, fonts, budget, vulkan, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

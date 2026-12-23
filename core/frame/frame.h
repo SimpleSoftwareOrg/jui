@@ -48,7 +48,7 @@ enum {
     jui_scroll_line = 40,
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
-    jui_description_cap = 32,
+    jui_description_cap = 128,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
@@ -232,6 +232,8 @@ typedef struct {
     JuiDescription descriptions[jui_description_cap];
     uint32_t description_count;
     uint32_t refused;
+    uint32_t crowd;
+    bool crowded;
     uint64_t digest;
     uint64_t unread;
     bool applied;
@@ -260,6 +262,8 @@ typedef struct {
 typedef struct {
     uint32_t row;
     uint32_t item;
+    uint32_t list;
+    uint32_t index;
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_row;
@@ -324,6 +328,7 @@ typedef struct {
 typedef struct {
     uint64_t down;
     SdkPoint point;
+    JuiShift origin;
     uint32_t row;
     uint32_t item;
     bool armed;
@@ -354,6 +359,7 @@ typedef struct {
     bool input_unsettled;
     bool activating;
     bool key_repeated;
+    bool data_unsettled;
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

@@ -198,6 +198,7 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
 }
 
 static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    engine->data_unsettled = true;
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;
         jui_eval_route_touch(&engine->routing, write->surface);
@@ -242,13 +243,9 @@ static bool key_release(const void *view, uint32_t kind) {
     return kind == records_kind_key && record->phase != records_key_down;
 }
 
-static bool user_input(uint32_t kind) {
-    return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text || kind == records_kind_a11y_action;
-}
-
 static void note_input(JuiEngine *engine, const RecordsHeader *header) {
-    bool user = user_input(header->kind);
-    if (user && engine->input_unsettled) {
+    bool user = settle_user_input(header->kind);
+    if (settle_first(engine, header)) {
         frame_now(engine);
     }
     if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
@@ -290,6 +287,7 @@ static void focus_reset(JuiFocus *focus) {
     memset(focus, 0, sizeof *focus);
     focus->row = jui_row_none;
     focus->item = jui_row_none;
+    focus->list = jui_row_none;
     focus->pressed_row = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;
@@ -417,6 +415,7 @@ static void rebuild(JuiEngine *engine) {
     build_frame(engine);
 #endif
     passes_run(engine);
+    engine->frame.refused += crowd_short(engine) ? 1 : 0;
 #ifdef JUI_FRAME_COST
     frame_cost_check_overflow(&engine->frame);
 #endif
@@ -458,7 +457,7 @@ static bool scroll_clamped(const JuiFrame *frame) {
 
 static void build_settled(JuiEngine *engine) {
     rebuild(engine);
-    if (engine->overlay_evicted || scroll_clamped(&engine->frame)) {
+    if (engine->overlay_evicted || (engine->frame.crowd < jui_list_window && crowd_short(engine)) || scroll_clamped(&engine->frame)) {
         engine->overlay_evicted = false;
         rebuild(engine);
     }
@@ -474,6 +473,7 @@ static void build_settled(JuiEngine *engine) {
 void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
+    engine->data_unsettled = false;
     build_settled(engine);
     resume_tab(engine);
     route_flush(engine);
