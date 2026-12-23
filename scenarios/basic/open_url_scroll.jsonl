@@ -1,0 +1,22 @@
+{"scenario": {"title": "openUrl (#614): a touch that starts on a Button and ends as a scroll of the List opens nothing; a tap opens once", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [320, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["a", "b", "c", "d", "e", "f", "g", "h"]}, {"id": "label", "component": "Text", "text": "Open"}, {"id": "a", "component": "Button", "child": "label", "action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.org/pull/614"}}}}, {"id": "b", "component": "Text", "text": "Row 2"}, {"id": "c", "component": "Text", "text": "Row 3"}, {"id": "d", "component": "Text", "text": "Row 4"}, {"id": "e", "component": "Text", "text": "Row 5"}, {"id": "f", "component": "Text", "text": "Row 6"}, {"id": "g", "component": "Text", "text": "Row 7"}, {"id": "h", "component": "Text", "text": "Row 8"}]}}
+{"expect": {"opened": []}}
+{"pointer": ["down", 30, 16]}
+{"pointer": ["move", 30, 2]}
+{"pointer": ["move", 30, -30]}
+{"pointer": ["up", 30, -30]}
+{"expect": {"opened": []}}
+{"pointer": ["down", 30, 16]}
+{"pointer": ["up", 30, 16]}
+{"expect": {"opened": []}}
+{"pointer": ["down", 30, 40]}
+{"pointer": ["move", 30, 80]}
+{"pointer": ["move", 30, 150]}
+{"pointer": ["up", 30, 150]}
+{"expect": {"opened": []}}
+{"pointer": ["down", 30, 16]}
+{"pointer": ["up", 30, 16]}
+{"expect": {"opened": ["https://example.org/pull/614"]}}
