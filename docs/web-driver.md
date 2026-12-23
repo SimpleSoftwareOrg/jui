@@ -164,7 +164,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
   number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are
-  always off, so an obscured field never offers saved text. The live scenarios check all of this (below, the driver invariants).
+  always off. While an obscured field is edited, an `<input type="password">` takes the textarea's place
+  (#1225): only that keeps a phone's keyboard from showing the letters in its suggestions and learning them. Its `autocomplete` is
+  `one-time-code`, because Chrome puts a saved password into a field with `off` by itself. It is made when the first obscured field is edited,
+  has the same listeners, and is empty after each input, when it is left and when the page goes into the background; what is put into it
+  while nobody edits it is thrown away (`tests/password_test.mjs`). In the rest of this text "the textarea" is the one of the two that edits. The live scenarios check all of this (below, the driver invariants).
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
@@ -341,7 +345,7 @@ failed, counted from 1, and the first failing one where that is another, or that
     #290). It lies inside `window.visualViewport`.
   - `window.scrollX` and `scrollY` never change from their first reading (focus changes pass `preventScroll`).
   - While editing, `inputMode` is `decimal` for a number field (flags bit 8) and `text` otherwise; a masked field (bit 1) has
-    `autocomplete="off"`.
+    the password input with `autocomplete="one-time-code"`, any other the textarea with `off`.
 - **Record scripts** (`tests/scenario_run.mjs`, `tests/scenarios/*.json`): the stub core with an input script replayed as records (the
   `time` of each entry is the record time), reported as `{digest, canvas: {hash}, actions, errors}` in `window.scenarioResult` and checked
   against `expect` (`actionCount`, `actions`, `digest`, `canvasHash`); `SCENARIOS="a.json b.json" tests/run.sh` picks them. Input entries:

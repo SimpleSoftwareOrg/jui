@@ -172,8 +172,11 @@ export async function until(session, expression, milliseconds, what, outer = out
 // mailbox calls; seen on hosted runners 2026-12-19..21).
 export const glNotices = /Failed to create WebGPU Context Provider|GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels|GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 
+// Chrome's advice about the hidden password input (#1225), at its lowest level. A form around it would invite password managers.
+const passwordAdvice = /^verbose: \[DOM\] Password field is not contained in a form/;
+
 export function consoleLines(session) {
-  return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)));
+  return consoleEvents(session).filter((line) => !(webgl && glNotices.test(line)) && !passwordAdvice.test(line));
 }
 
 export function consoleEvents(session) {

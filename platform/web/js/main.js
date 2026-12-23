@@ -252,6 +252,7 @@ export const longestText = 16000;
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const still = { preventScroll: true };
+const maskedEdit = 1;
 const numberEdit = 8;
 const ownKeysEdit = 16;
 const decoder = new TextDecoder();
@@ -287,21 +288,21 @@ function createInput(canvas, send) {
     if (!write()) { flush(); write(); }
     schedule();
   };
-  const textarea = createTextarea(canvas);
-  const input = { batch, textarea, state, add, flush, text: createTextInput(textarea, batch, add) };
-  [canvas, textarea].forEach((target) => listenPointer(canvas, input, target));
-  for (const target of [textarea, canvas]) {
-    listenKeys(target, input);
-    listenClipboard(target, input);
-  }
+  const input = { batch, state, add, flush };
+  const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
+  const editor = input.editor = createEditor(canvas, (element) => {
+    element.addEventListener('mousedown', () => editor.editing && element.focus(still));
+    listen(element);
+    return createTextInput(element, batch, add);
+  });
+  listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== textarea && !textarea.caught) canvas.focus(still);
+    if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
-  textarea.addEventListener('mousedown', () => textarea.editing && textarea.focus(still));
-  canvas.addEventListener('focus', () => textarea.editing && textarea.focus(still));
+  canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
   return {
-    textarea,
+    editor,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), deviceClass())),
@@ -314,52 +315,73 @@ function createInput(canvas, send) {
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
     imeArea: (x, y, width, height, edit, seen) => {
-      follow(canvas, textarea, edit);
-      textarea.place = () => placeTextarea(textarea, canvas, dpr(), x, y, width, height);
-      textarea.place();
-      if (edit.text !== undefined) input.text.show(edit, seen);
+      follow(canvas, editor, edit);
+      editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
+      editor.place();
+      if (edit.text !== undefined) editor.text.show(edit, seen);
     },
     route: (text) => add(() => batch.route(clock(), text)),
-    destroy: () => textarea.remove(),
+    destroy: () => editor.remove(),
   };
 }
 
-function follow(canvas, textarea, edit) {
-  const [from, to] = edit ? [canvas, textarea] : [textarea, canvas];
-  textarea.editing = !!edit;
-  textarea.readOnly = !edit;
+function follow(canvas, editor, edit) {
+  if (edit) editor.take(edit.flags & maskedEdit);
+  const { element } = editor;
+  const [from, to] = edit ? [canvas, element] : [element, canvas];
+  editor.editing = !!edit;
+  element.readOnly = !edit;
   const mode = !edit ? 'text' : edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
-  const reopens = edit && textarea.inputMode !== mode && document.activeElement === textarea;
-  textarea.inputMode = mode;
-  if (reopens) textarea.blur();
+  const reopens = edit && element.inputMode !== mode && document.activeElement === element;
+  element.inputMode = mode;
+  if (reopens) element.blur();
   if (reopens || document.activeElement === from) to.focus(still);
 }
 
-function createTextarea(canvas) {
-  const textarea = document.createElement('textarea');
-  for (const name of ['autocomplete', 'autocorrect', 'autocapitalize']) textarea.setAttribute(name, 'off');
-  textarea.spellcheck = false;
-  textarea.readOnly = true;
-  textarea.tabIndex = -1;
-  Object.assign(textarea.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
+function createHidden(canvas, tag, more) {
+  const element = Object.assign(document.createElement(tag), { spellcheck: false, readOnly: true, tabIndex: -1, className: 'jui-input' }, more);
+  for (const name of ['autocorrect', 'autocapitalize']) element.setAttribute(name, 'off');
+  Object.assign(element.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
     color: 'transparent', background: 'transparent', caretColor: 'transparent', touchAction: 'none', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
-  textarea.className = 'jui-input';
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
-  canvas.after(textarea);
-  return textarea;
+  canvas.after(element);
+  return element;
 }
 
-function placeTextarea(textarea, canvas, scale, x, y, width, height) {
+// The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
+// keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
+function createEditor(canvas, listen) {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
+  const made = (element) => ({ element, text: listen(element) });
+  const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
+  let secret = null;
+  const editor = { ...plain, editing: false, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
+  editor.take = (masked) => {
+    if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
+    const [last, next] = [editor.element, masked ? secret : plain];
+    if (next.element === last) return;
+    const focused = document.activeElement === last;
+    Object.assign(editor, next);
+    next.element.readOnly = last.readOnly;
+    next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
+    editor.place?.();
+    if (focused) next.element.focus(still);
+    last.readOnly = true;
+    Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
+  };
+  return editor;
+}
+
+function placeEditor({ element, editing, field: over }, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
-  const field = matchMedia('(pointer:coarse)').matches && textarea.editing && y / scale <= lowest && textarea.field;
-  Object.assign(textarea.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
+  const field = matchMedia('(pointer:coarse)').matches && editing && y / scale <= lowest && over;
+  Object.assign(element.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
 }
 
-function listenPointer(canvas, input, target) {
+function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
   const send = (phase, event, deltaX, deltaY) => {
     const box = canvas.getBoundingClientRect();
@@ -369,7 +391,7 @@ function listenPointer(canvas, input, target) {
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
-    input.textarea.caught = input.textarea.gliding;
+    input.editor.caught = input.editor.gliding;
     send(pointerPhase.down, event, 0, 0);
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
@@ -389,28 +411,28 @@ const clipboardLetters = new Set(['c', 'v', 'x']);
 const copyRequest = 1;
 const pasteRequest = 2;
 
-function listenKeys(target, input) {
-  const { batch, add, text } = input;
+function listenKeys(target, input, canvas) {
+  const { batch, add } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => event.ctrlKey || event.metaKey;
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || text.composing() || clip(event)) return;
-    if (!typed(event) || target !== input.textarea) event.preventDefault();
+    if (event.isComposing || input.editor.text.composing() || clip(event)) return;
+    if (!typed(event) || target === canvas) event.preventDefault();
     send(keyPhase.down, event);
-    if (typed(event) && target !== input.textarea) add(() => committed(batch, microseconds(event), event.key));
+    if (typed(event) && target === canvas) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || text.composing() || clip(event)) return;
+    if (event.isComposing || input.editor.text.composing() || clip(event)) return;
     send(keyPhase.up, event);
   });
 }
 
-function listenClipboard(target, input) {
-  const { batch, add, state, textarea } = input;
+function listenClipboard(target, input, canvas) {
+  const { batch, add, state } = input;
   const answer = (event) => {
-    const text = target === textarea && input.text.mirrors() ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    const text = target !== canvas && input.editor.text.mirrors() ? target.value.slice(target.selectionStart, target.selectionEnd) : state.selection;
     event.clipboardData.setData('text/plain', text);
     event.preventDefault();
     return text;
@@ -418,7 +440,7 @@ function listenClipboard(target, input) {
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
     const text = answer(event);
-    if (target === textarea && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+    if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
   });
   target.addEventListener('paste', (event) => {
     event.preventDefault();
@@ -518,7 +540,7 @@ function createElement(role) {
   return element;
 }
 
-export function createA11y(canvas, send, textarea, setValue) {
+export function createA11y(canvas, send, editor, setValue) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
   Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
@@ -599,10 +621,11 @@ export function createA11y(canvas, send, textarea, setValue) {
     const [column, row] = [offsetX * state.scale, offsetY * state.scale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.node;
-      if (roles[role] === 'textbox' && !textarea.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
+      if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
-        textarea.readOnly = false;
-        textarea.focus(still);
+        editor.take(flags & flag.protected);
+        editor.element.readOnly = false;
+        editor.element.focus(still);
       }
     }
   });
@@ -616,12 +639,12 @@ export function createA11y(canvas, send, textarea, setValue) {
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
-        [textarea, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
+        [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
         state.focused = focused.id;
       }
       const field = entries.get(state.focused);
-      textarea.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
-      textarea.place?.();
+      editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
+      editor.place?.();
     },
     destroy: () => host.remove(),
   };
@@ -721,7 +744,7 @@ function hostMessage(session, data) {
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
-    session.input.textarea.gliding = data.code > 255;
+    session.input.editor.gliding = data.code > 255;
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
@@ -814,7 +837,7 @@ export async function startJui(canvas, options = {}) {
   }
   session.input.hello();
   session.input.viewport(width, height);
-  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.textarea, session.input.setValue);
+  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue);
   session.a11y.scale(dpr());
   const preferences = watchPreferences(session.input.preferences);
   const observer = watchSize(canvas, session, resize);
