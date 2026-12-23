@@ -111,6 +111,8 @@ budgets. `tools/budget/measure.sh` builds and measures (with the gate's pinned L
 | `gz_bytes`, `br_bytes` | the stripped artefact after `gzip -9` and `brotli -q 11` |
 | `linear_memory_bytes` | wasm32: the module's fixed linear memory, stack included |
 
+A step whose time becomes a number in `budgets.json` never shares its cores with another step of ours.
+
 A number over its budget fails `budget`. The only way past it is a change of `budgets.json` in the same pull request, where review sees
 it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared
 against); each run also keeps its record as the artifact `budget-record-<commit>` for 90 days.

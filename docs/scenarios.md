@@ -52,6 +52,13 @@ a browser, so the scenario fails with the line, the path and the reason, and is 
 lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
+A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
+one in a file or folder of messages, with the nearest known name; a host can run it over its own pages, and the `gate` job runs it over
+`scenarios/`. The older names the protocol takes (`catalogId`, `metadata`, `accessibility`, `checks`) pass. A scenario that sends an
+unknown key on purpose says so in its header: `"unknownKeys": ["TextField.nonsense"]`. A component that no catalog has is named the same
+way, and listed by its name. It reads the keys of a component, not what is
+inside their values.
+
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px; the header's title names the host and its commit, and the pages are not changed to hide what a sweep finds in them.
 
@@ -134,7 +141,7 @@ excuses nothing fails whenever that relation runs. `tools/scenario/tests/self_te
 without its box, a 20 px icon Button beside another, a 32 px Button in a phone run).
 
 **Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
-`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `reach` plays a finger only in a scenario with
+`hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `press` plays both; `reach` plays a finger only in a scenario with
 `"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
 24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
@@ -229,6 +236,22 @@ nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field;
 
 ```sh
 RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
+```
+
+## A press that lasts
+
+`tools/scenario/explore/press.mjs` (#1230) presses the first two controls of each type on every opening, by finger and by mouse, for
+100 ms and for 700 ms at the same place:
+
+- `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
+  itself before the lift: it changed data or a state, opened something or selected text.
+- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+
+CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
+`known` in the script, and an entry that excuses nothing fails.
+
+```sh
+RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
 ```
 
 ## A page that is too large says so

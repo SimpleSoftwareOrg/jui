@@ -23,7 +23,7 @@
 #   touch   the same by touch
 #   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
-# LIVE_SHARD=K/N (a live part only) plays every Nth scenario of the list from the Kth on, and what the webgl part plays besides in K 1.
+# LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part plays besides in K 1.
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
@@ -146,7 +146,19 @@ node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chr
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 # the shard's share of the lines of the standard input
-in_shard() { awk -v k="$shard_index" -v n="$shard_count" '(NR - 1) % n == k - 1'; }
+# The shards are dealt out by length: the longest first, each to the shard with the least so far. live_seconds.tsv holds the scenarios of
+# 4 s and more (the mean over the passes, from the `time:` lines of a CI run); every other one counts 2 s.
+in_shard() {
+  awk -F '\t' -v top="$root/scenarios/" 'NR == FNR { seconds[$1] = $2; next }
+    { name = substr($0, length(top) + 1); sub(/[^\/]+\/\.\.\//, "", name); sub(/\.jsonl$/, "", name)
+      print (name in seconds ? seconds[name] : 2) "\t" $0 }' "$here/live_seconds.tsv" - \
+    | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 \
+    | awk -F '\t' -v k="$shard_index" -v n="$shard_count" '{
+        best = 1
+        for (i = 2; i <= n; i++) if (load[i] + 0 < load[best] + 0) best = i
+        load[best] += $1
+        if (best == k) print $2 }'
+}
 mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | in_shard)
 # On a pull request WebGL2 plays a chosen set, these and the package scenarios; the nightly (LIVE_ALL=1) plays every scenario on it too.
 gl=()

@@ -17,6 +17,7 @@ c_library(
     deps = [
         "//core/host:host",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

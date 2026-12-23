@@ -16,7 +16,21 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
-out="$cache/linux"
+profile="${JUI_PROFILE:-default}"
+case "$profile" in
+  default)
+    out="$cache/linux"
+    profile_flags=()
+    ;;
+  desktop)
+    out="$cache/linux-desktop"
+    profile_flags=(-DJUI_LOG_CAP=4 -DJUI_LOG_TEXT_BYTES=262144 -DJUI_LOG_LINE_CAP=8192 -DJUI_LOG_LINE_BYTES=1024)
+    ;;
+  *)
+    echo "build: unknown JUI_PROFILE '$profile' (expected default or desktop)" >&2
+    exit 1
+    ;;
+esac
 mkdir -p "$out/gen"
 
 protocols() { # wayland/src/opcodes.h against the protocol XML of wayland/xml, as //platform/linux/wayland:protocol_xml checked it (SHA-256)
@@ -46,7 +60,7 @@ window=()
 for file in "$here/app/src/"*.c; do case "$file" in */replay.c) ;; *) window+=("$file") ;; esac; done
 flags=(-std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings
   -I "$root" -I "$root/gate" -I "$here/wayland" -I "$here/wayland/src" -I "$here/vulkan" -I "$here/vulkan/src" -I "$out/gen"
-  -I "$vulkan_include")
+  -I "$vulkan_include" "${profile_flags[@]}")
 object() { echo "$out/obj/${1#"$root/"}.o"; }
 compile() { # compile SOURCE: its object under obj/ by its path in the tree, so the link map names the library each byte comes from
   local target; target="$(object "$1")"

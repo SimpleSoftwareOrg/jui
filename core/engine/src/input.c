@@ -321,9 +321,7 @@ static bool rests(const JuiEngine *engine, SdkPoint point) {
 }
 
 static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
-    bool edits = select_hold(engine, target, point);
-    bool used = edits || collection_hold(engine, target) || context_press(engine, target, point);
-    if (used && !(edits && engine->long_press.finger)) {
+    if (!select_hold(engine, target, point) && (collection_hold(engine, target) || context_press(engine, target, point))) {
         parts_cancel_press(engine);
     }
 }

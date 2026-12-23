@@ -136,10 +136,12 @@ export async function evaluate(session, expression) {
   return reply.result && reply.result.result && reply.result.result.value;
 }
 
-// What the page has done so far: the messages of the driver's workers (every frame, field and record is one).
-const pageProgress = 'window.runner ? window.runner.then((runner) => runner.progress?.() ?? 0) : document.readyState';
+// What the page has done so far: the messages of the driver's workers (every frame, field and record is one), and before the runner is there
+// the files that have come. A runner that is not ready is never waited for: a test may hold back the very file it needs.
+const readyRunner = 'Promise.race([window.runner, null])';
+const pageProgress = `${readyRunner}.then((runner) => runner ? runner.progress?.() ?? 0 : document.readyState + performance.getEntriesByType('resource').length)`;
 const pageState = `(async () => {
-  const runner = window.runner && await window.runner;
+  const runner = await ${readyRunner};
   const active = document.activeElement;
   return 'frames drawn ' + (runner?.drawn?.() ?? 'unknown') + ', focus on ' + (active?.tagName ?? 'nothing').toLowerCase() + (active?.id ? '#' + active.id : '')
     + (document.hasFocus() ? '' : ' (the page has no focus)');
@@ -159,6 +161,8 @@ export async function until(session, expression, milliseconds, what, outer = out
     seen = progress;
     await sleep(25);
   }
+  const last = await evaluate(session, expression);
+  if (last) return last;
   const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
   throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await evaluate(session, pageState)}, last console error: ${error}`);
 }

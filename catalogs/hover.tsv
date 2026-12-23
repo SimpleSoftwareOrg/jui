@@ -39,6 +39,7 @@ display	TreeItem	row	feedback		pointer	press	focus	none	-	gallery_display#cola@5
 display	Timeline	line	none		default	-	-	none	-	gallery_display#timeline@1,50	A record to read
 display	TimelineItem	row	none		default	-	-	none	-	gallery_display#t_ordered@50,50	As Timeline
 display	QRCode	symbol	none		default	-	-	none	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
+display	Picture	picture	none		default	-	-	none	-	packages/display_picture.jsonl#whole@50,50	A picture to look at; a reaction would promise an action
 edit	HistoryButton	enabled	feedback		pointer	press	focus	none	-	packages/edit.jsonl:typed#undo@50,50	A press acts
 form	Select	field	feedback		pointer	press	focus	none	-	gallery_form#select_one@50,80	A press opens the list
 form	SelectOption	row	feedback		pointer	press	focus	none	-	packages/form_select.jsonl:open#tea@50,50	A press chooses

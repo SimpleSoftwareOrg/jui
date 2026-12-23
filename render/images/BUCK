@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/images.c", "src/pixels.c", "src/shelves.c"],
     headers = ["images.h", "src/internal.h"],
     exported_deps = ["//render:render"],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 

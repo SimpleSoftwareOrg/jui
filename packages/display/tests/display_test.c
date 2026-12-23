@@ -8,7 +8,7 @@
 
 enum {
     display_slot = 1,
-    display_components = 5,
+    display_components = 6,
     buffer_bytes = 256,
     side_one = 21,
     codewords_one = 26,

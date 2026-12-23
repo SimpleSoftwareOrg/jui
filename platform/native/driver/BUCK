@@ -11,6 +11,7 @@ c_library(
         "//core/engine:engine",
         "//core/host:host",
         "//core/host:text",
+        "//core/log:log",
         "//core/sdk:sdk",
         "//core/snapshot:snapshot",
         "//platform/native/keys:keys",
@@ -60,6 +61,20 @@ c_test(
         "//records:records",
         "//theme:theme",
         "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
+    name = "log_profile_test",
+    srcs = ["tests/log_profile_test.c"],
+    deps = [
+        ":driver",
+        "//core/components/basic:basic",
+        "//core/log:log",
+        "//core/sdk:sdk",
+        "//platform/native/packages:packages",
+        "//records:records",
+        "//theme:theme",
     ],
 )
 
