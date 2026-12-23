@@ -64,6 +64,7 @@ void runner_timing_framed(void);
 bool runner_timing_write(const char *directory);
 bool runner_frame_write(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows, const char *image_path);
 bool runner_fonts(void);
+bool runner_messages(FILE *source, FILE *out);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 bool runner_tap(uint32_t slot, uint32_t item);
 bool runner_input_frames(void);

@@ -52,6 +52,15 @@ c_test(
 )
 
 c_test(
+    name = "contrast_cut_test",
+    srcs = ["tests/contrast_cut_test.c"],
+    deps = [
+        ":invariants",
+        "//tools/looks:contrast",
+    ],
+)
+
+c_test(
     name = "invariants_test",
     srcs = ["tests/invariants_test.c"],
     deps = [

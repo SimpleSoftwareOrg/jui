@@ -5,7 +5,11 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
+export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'golden'];
+export const rowsKeys = ['count', 'entries'];
+export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
 const rowLevel = rowPositions.indexOf('level');
 
@@ -30,6 +34,7 @@ export function parseResult(text) {
     else if (word === 'focus') result.focus = rest.map(Number);
     else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };
     else if (word === 'cursor') result.cursor = cursors[Number(rest[0])];
+    else if (word === 'keyboard') result.keyboard = keyboards[Number(rest[0])];
     else if (word === 'modal') result.modal = Number(rest[0]);
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
     else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
@@ -84,6 +89,10 @@ function focusMismatch(names, focus, wanted) {
   return good ? null : `expected ${shown({ id, item: index })}, got ${shown(actual)}`;
 }
 
+function oneColour({ rgb }) {
+  return rgb.every((value, at) => value === rgb[at % 3]);
+}
+
 export class Checker {
   constructor(options) {
     Object.assign(this, options);
@@ -122,6 +131,7 @@ export class Checker {
       if (mismatch) this.fail(check, `focus: ${mismatch}`);
     }
     if (expect.cursor !== undefined && expect.cursor !== result.cursor) this.fail(check, `cursor: expected ${expect.cursor}, got ${result.cursor}`);
+    if (expect.keyboard !== undefined && expect.keyboard !== result.keyboard) this.fail(check, `keyboard: expected ${expect.keyboard}, got ${result.keyboard}`);
     if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
       this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
     }
@@ -155,6 +165,10 @@ export class Checker {
     }
     const actualImage = readPpm(readFileSync(drawn));
     const actualList = result.draws.map(drawText).join('\n') + '\n';
+    if (!result.draws.length || oneColour(actualImage)) {
+      this.fail(check, `golden ${check.expect.golden}: the page is blank, so the golden would compare nothing`);
+      return;
+    }
     if (this.update) {
       mkdirSync(this.goldens, { recursive: true });
       writeFileSync(listPath, actualList);

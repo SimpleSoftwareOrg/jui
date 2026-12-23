@@ -53,6 +53,11 @@ async function main() {
     await refused(session, origin, 'missing', 'fetch');
     await refused(session, origin, 'notWasm', 'compile');
     await refused(session, origin, 'tampered', 'integrity');
+    const missingExport = await trial(session, origin, 'missingExport');
+    const chart = missingExport.results.find((result) => result.catalog.split('/')[1] === 'chart');
+    const basic = missingExport.results.find((result) => result.catalog.split('/')[1] === 'basic');
+    check('missingExport: chart is refused (instantiate) and the report names the missing function',
+      chart.reason === 'instantiate' && /sdk_data_value/.test(chart.message || '') && basic.reason === 'ok', JSON.stringify(missingExport.results));
     const unknown = await trial(session, origin, 'good', ['jui/nope/v1']);
     check('unknown catalog id is reported and loads nothing', unknown.results.at(-1).reason === 'unknown-catalog' && unknown.after.placeholders === 0);
   } finally {

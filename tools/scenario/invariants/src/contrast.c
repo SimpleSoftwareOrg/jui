@@ -52,9 +52,27 @@ static uint32_t least_of(uint32_t one, uint32_t other) {
     return one < other ? one : other;
 }
 
+static uint32_t most_of(uint32_t one, uint32_t other) {
+    return one > other ? one : other;
+}
+
+static JuiRect common(JuiRect one, JuiRect other) {
+    uint32_t left = most_of(sdk_left(one.point), sdk_left(other.point));
+    uint32_t top = most_of(sdk_top(one.point), sdk_top(other.point));
+    uint32_t right = least_of(sdk_left(one.point) + sdk_width(one.size), sdk_left(other.point) + sdk_width(other.size));
+    uint32_t bottom = least_of(sdk_top(one.point) + sdk_height(one.size), sdk_top(other.point) + sdk_height(other.size));
+    JuiRect rect = {sdk_point(left, top), sdk_size(right > left ? right - left : 0, bottom > top ? bottom - top : 0)};
+    return rect;
+}
+
 static JuiRect shown_of(const JuiFrame *frame, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
-    return pass_shown(frame, draw->node, rect);
+    JuiRect shown = pass_shown(frame, draw->node, rect);
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        const JuiScroll *scroll = &frame->scrolls[i];
+        shown = pass_encloses(frame, scroll->node, draw->node) ? common(shown, pass_shown(frame, scroll->node, scroll->rect)) : shown;
+    }
+    return shown;
 }
 
 static bool box_of(const InvariantRaster *raster, JuiRect shown, Box *box) {

@@ -4,6 +4,7 @@
 #include "core/components/basic/basic.h"
 #include "core/draw/draw.h"
 #include "core/engine/engine.h"
+#include "core/frame/editing.h"
 #include "core/host/host.h"
 #include "core/sdk/sdk.h"
 #include "core/snapshot/snapshot.h"
@@ -314,18 +315,8 @@ bool driver_access_pending(void) {
     return driver.mirror.pending;
 }
 
-static bool field_focused(void) {
-    const JuiEngine *engine = &driver.engine;
-    uint32_t row = engine->focus.row;
-    if (row == jui_row_none) {
-        return false;
-    }
-    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
-    return basic && jui_component_kind(&engine->tables, row) == jui_basic_text_field;
-}
-
 uint32_t driver_keyboard(void) {
-    bool editing = field_focused();
+    bool editing = jui_frame_wants_keyboard(&driver.engine);
     bool changed = editing != driver.editing || (editing && driver.tapped);
     driver.editing = editing;
     driver.tapped = false;

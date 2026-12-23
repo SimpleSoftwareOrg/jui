@@ -13,6 +13,7 @@ c_library(
         "src/route_value.c",
         "src/rpc.c",
         "src/run.c",
+        "src/scan.c",
         "src/values.c",
     ],
     headers = [
