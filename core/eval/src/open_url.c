@@ -59,19 +59,32 @@ static bool refused_point(uint32_t point) {
     return found;
 }
 
-bool eval_url_openable(JuiBytes url) {
-    bool fits = url.length > https_prefix_bytes && url.length <= jui_route_open_bytes;
-    for (uint32_t i = 0; fits && i < https_prefix_bytes; i++) {
-        fits = (url.bytes[i] | (i < https_letters ? case_bit : 0)) == https_prefix[i];
+static bool https_start(JuiBytes url) {
+    bool same = url.length > https_prefix_bytes && url.length <= jui_route_open_bytes;
+    for (uint32_t i = 0; same && i < https_prefix_bytes; i++) {
+        same = (url.bytes[i] | (i < https_letters ? case_bit : 0)) == https_prefix[i];
     }
+    return same;
+}
+
+static bool authority_goes_on(uint32_t point) {
+    return point != '/' && point != '?' && point != '#';
+}
+
+static bool host_takes(uint32_t point, uint32_t host) {
+    return point != '@' && point < ascii_end && (host > 0 || point != ':');
+}
+
+bool eval_url_openable(JuiBytes url) {
+    bool fits = https_start(url);
     bool host_open = true;
     uint32_t host = 0;
     for (uint32_t spot = https_prefix_bytes; fits && spot < url.length;) {
         uint32_t point = point_at(url, &spot);
         fits = !refused_point(point);
-        host_open = host_open && point != '/' && point != '?' && point != '#';
+        host_open = host_open && authority_goes_on(point);
         if (host_open) {
-            fits = fits && point != '@' && point < ascii_end && (host > 0 || point != ':');
+            fits = fits && host_takes(point, host);
             host++;
         }
     }

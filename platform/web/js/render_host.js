@@ -1,12 +1,11 @@
 import { now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
-import { kind } from './records_layout.js';
+import { headerBytes, kind } from './records_layout.js';
 
 export function splitOpenUrls(bytes) {
   const urls = [];
   let kept = 0;
   for (let at = 0, length; at < bytes.length; at += length) {
-    length = recordLength(bytes, at);
-    if (!length) break;
+    if (bytes.length - at < headerBytes || !(length = recordLength(bytes, at))) return { urls: [], rest: bytes };
     const view = new DataView(bytes.buffer, bytes.byteOffset + at);
     if (view.getUint32(4, true) === kind.open_url) {
       const start = at + view.getUint32(16, true);

@@ -539,7 +539,7 @@ class Live {
   }
 
   async sent() {
-    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action));
+    return (await this.page('actions()')).flatMap((json) => json.split('\n').filter(Boolean).map((text) => JSON.parse(text).action).filter(Boolean));
   }
 
   async loadPackages(line) {

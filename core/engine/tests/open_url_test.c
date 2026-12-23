@@ -18,7 +18,11 @@ static void text_op(uint32_t code, const char *text) {
     records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
 }
 
-enum { usage_enter = 0x28, usage_tab = 0x2B, usage_space = 0x2C };
+enum {
+    usage_enter = records_key_named_base + records_named_enter,
+    usage_tab = records_key_named_base + records_named_tab,
+    usage_space = ' '
+};
 
 static JuiBytes open_program(const char *url, bool bound) {
     records_program_reset(&writer);
