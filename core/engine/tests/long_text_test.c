@@ -6,6 +6,8 @@
 enum {
     slot_root,
     slot_editor,
+    slot_first,
+    slot_second,
     editor_catalog = 1,
     editor_hash = 0x10e9,
     editor_slot = 0,
@@ -214,6 +216,37 @@ static void a_line_break_never_gets_into_a_field_of_one_line(ctest_t *test) {
     CHECK(test, value_is("abX\nYcd"));
 }
 
+static bool pasted_is(const char *first, const char *second, const char *kept) {
+    static const uint32_t root[] = {slot_first, slot_second};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 2);
+    kit_component(&engine, slot_first, "first", "TextField");
+    kit_text(&engine, slot_first, "variant", first);
+    kit_bound(&engine, slot_first, "value", "/other");
+    kit_component(&engine, slot_second, "second", "TextField");
+    kit_text(&engine, slot_second, "variant", second);
+    kit_bound(&engine, slot_second, "value", "/text");
+    kit_data_text(&engine, "/other", "abc");
+    kit_data_text(&engine, "/text", "");
+    jui_engine_frame(&engine);
+    for (uint32_t i = 0; i < 2; i++) {
+        kit_key(&engine, records_key_named_base + records_named_tab, 0);
+        jui_engine_frame(&engine);
+    }
+    kit_type(&engine, "x\ny");
+    return value_is(kept);
+}
+
+static void an_empty_field_takes_line_breaks_by_its_own_kind(ctest_t *test) {
+    CHECK(test, pasted_is("shortText", "longText", "x\ny"));
+    CHECK(test, pasted_is("longText", "shortText", "xy"));
+    CHECK(test, pasted_is("longText", "longText", "x\ny"));
+    CHECK(test, pasted_is("shortText", "shortText", "xy"));
+}
+
 static void a_full_data_model_is_said_too(ctest_t *test) {
     static const char *const paths[fillers] = {"/a", "/b", "/c", "/d", "/e", "/f", "/g"};
     screen(sdk_style_body, 0, "ab");
@@ -235,4 +268,5 @@ CTEST_SUITE("long_text",
             { "the_limit_of_the_page_stays_silent", the_limit_of_the_page_stays_silent },
             { "a_value_longer_than_the_editor_is_kept_and_closed", a_value_longer_than_the_editor_is_kept_and_closed },
             { "a_line_break_never_gets_into_a_field_of_one_line", a_line_break_never_gets_into_a_field_of_one_line },
+            { "an_empty_field_takes_line_breaks_by_its_own_kind", an_empty_field_takes_line_breaks_by_its_own_kind },
             { "a_full_data_model_is_said_too", a_full_data_model_is_said_too })

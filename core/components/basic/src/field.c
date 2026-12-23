@@ -66,12 +66,15 @@ static bool locked_text(SdkNode node, uint32_t fault) {
 }
 
 static uint32_t editor_flags(SdkNode node, uint32_t fault) {
+    int32_t kind = kind_of_text(node);
+    uint32_t masked = kind == jui_basic_field_obscured ? sdk_editor_masked : 0;
+    if (sdk_focused(node) == 0) {
+        return masked;
+    }
     uint32_t off = sdk_disabled(node) != 0 ? sdk_editor_disabled : 0;
     if (is_date(node)) {
         return off | basic_date_keyboard(node);
     }
-    int32_t kind = kind_of_text(node);
-    uint32_t masked = kind == jui_basic_field_obscured ? sdk_editor_masked : 0;
     uint32_t number = kind == jui_basic_field_number ? sdk_editor_number : 0;
     uint32_t locked = locked_text(node, fault) ? sdk_editor_read_only : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
@@ -177,9 +180,14 @@ static void field_semantics(SdkNode node, uint32_t fault) {
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
-    if (sdk_text_length(node, value_slot(node)) > 0) {
+    bool empty = sdk_text_length(node, value_slot(node)) == 0;
+    if (!empty || sdk_focused(node) != 0) {
         sdk_text_draw(node, value_slot(node), origin, value_style(node));
-    } else if (!is_date(node)) {
+    }
+    if (!empty) {
+        return;
+    }
+    if (!is_date(node)) {
         sdk_text_draw(node, jui_basic_field_placeholder, origin, sdk_style_placeholder | sdk_text_one_line);
     } else if (basic_date_note(node, basic_date_fine)) {
         sdk_text_draw(node, sdk_ref_scratch, origin, sdk_style_placeholder | sdk_text_one_line);
