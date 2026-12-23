@@ -74,4 +74,5 @@ void window_reset(JuiEngine *engine) {
     engine->drag.moved = parts_nowhere;
     engine->clock = 0;
     engine->input_unsettled = false;
+    engine->data_unsettled = false;
 }

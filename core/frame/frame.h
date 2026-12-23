@@ -260,6 +260,8 @@ typedef struct {
 typedef struct {
     uint32_t row;
     uint32_t item;
+    uint32_t list;
+    uint32_t index;
     uint32_t caret;
     uint32_t anchor;
     uint32_t pressed_row;
@@ -352,6 +354,7 @@ typedef struct {
     uint64_t wall;
     uint32_t input_cause;
     bool input_unsettled;
+    bool data_unsettled;
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

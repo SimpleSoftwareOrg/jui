@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x1a618f9f7288c3d7ULL;
+const uint64_t jui_snapshot_layout_hash = 0x7a95410f19f463a7ULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -172,6 +172,8 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
 static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->focus_slot = slot_of(engine, engine->focus.row);
     state->focus_item = engine->focus.item;
+    state->focus_list = engine->focus.list;
+    state->focus_index = engine->focus.index;
     state->caret = engine->focus.caret;
     state->anchor = engine->focus.anchor;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
@@ -284,10 +286,16 @@ static void restore_hover(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.hover_at = state->hover_at;
 }
 
-static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->surface = state->surface;
+static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.row = row_of(engine, state->focus_slot);
     engine->focus.item = state->focus_item;
+    engine->focus.list = state->focus_list;
+    engine->focus.index = state->focus_index;
+}
+
+static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->surface = state->surface;
+    restore_focused_item(engine, state);
     engine->focus.caret = state->caret;
     engine->focus.anchor = state->anchor;
     engine->focus.pressed_row = row_of(engine, state->pressed_slot);

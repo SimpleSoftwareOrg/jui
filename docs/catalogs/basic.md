@@ -41,6 +41,14 @@ itself in that axis (a List, a DataGrid, any component that calls `sdk_scroller`
 never taller (wider) than the viewport, like a nested scroll container, so it keeps its own scrolling and a wheel, drag or Tab
 inside it moves it, not the outer List. `scenarios/basic/list_child_grow.jsonl`.
 
+**Give the items an `id`** (#1177): a field `id` in the item's data, a string or a number, different for every item of the list. Then the
+focus, a held press, what is open, and the scroll offset inside an item belong to that item: they stay with it when the agent sorts the
+list, puts items in front or removes others, and they are gone when the item is gone. Without an `id` they belong to the position, so after
+a sort Enter presses the Button of whatever item stands there now. Two items with the same `id`: the first one has it, the second is
+treated as if it had none. An `id` that changes is a new item, so do not bind a TextField to it. Only the field named `id` counts: items that carry their name in
+another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
+`scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:

@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1077,
+    test_state_entry_bytes = 1085,
     entry_length_back = 4
 };
 
@@ -29,7 +29,7 @@ typedef struct {
     uint32_t alignment;
 } StateMember;
 
-enum { state_member_count = 32 };
+enum { state_member_count = 34 };
 
 static StateMember state_members[state_member_count];
 
@@ -40,7 +40,7 @@ static StateMember listed_member(const char *name, size_t offset, size_t size, s
 static void list_state_members(void) {
     const StateMember listed[] = {
         STATE_MEMBER(layout_hash), STATE_MEMBER(records), STATE_MEMBER(sequence), STATE_MEMBER(surface),
-        STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(caret), STATE_MEMBER(anchor),
+        STATE_MEMBER(focus_slot), STATE_MEMBER(focus_item), STATE_MEMBER(focus_list), STATE_MEMBER(focus_index), STATE_MEMBER(caret), STATE_MEMBER(anchor),
         STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
         STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
         STATE_MEMBER(windows_asked), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
