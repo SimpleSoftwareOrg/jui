@@ -38,6 +38,7 @@ typedef struct {
     uint32_t flags;
     uint32_t hint_source;
     uint32_t hint_slot;
+    uint32_t hint_length;
 } JuiNameFrom;
 
 typedef struct {

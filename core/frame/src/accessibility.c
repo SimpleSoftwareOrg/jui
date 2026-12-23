@@ -121,7 +121,7 @@ static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
         return 0;
     }
     JuiNameFrom *added = &marks->names[marks->name_count];
-    JuiNameFrom none = {node, node, sdk_slot_count, 0, node, sdk_slot_count};
+    JuiNameFrom none = {node, node, sdk_slot_count, 0, node, sdk_slot_count, 0};
     *added = none;
     marks->name_count++;
     return added;
@@ -152,6 +152,21 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
     mark->flags = flags;
     mark->hint_source = source;
     mark->hint_slot = slot;
+    if (slot == sdk_ref_scratch) {
+        JuiBytes scratch = context_text(source, slot);
+        mark->hint_source = context_keep_text(scratch);
+        mark->hint_length = scratch.length;
+    }
+}
+
+static JuiBytes hint_text(const JuiFrame *frame, const JuiNameFrom *mark) {
+    JuiBytes text = {0, 0};
+    if (mark->hint_slot == sdk_ref_scratch && mark->hint_source + mark->hint_length <= frame->text_used) {
+        text = (JuiBytes){frame->text + mark->hint_source, mark->hint_length};
+    } else if (mark->hint_slot != sdk_ref_scratch && mark->hint_slot != sdk_slot_count) {
+        text = context_text(mark->hint_source, mark->hint_slot);
+    }
+    return text;
 }
 
 static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
@@ -174,7 +189,7 @@ void jui_frame_hint(JuiEngine *engine, uint32_t node) {
     JuiA11y *entry = mark != 0 ? entry_for(frame, node, false) : 0;
     if (entry != 0) {
         entry->flags |= mark->flags;
-        describe(frame, node, mark->hint_slot != sdk_slot_count ? context_text(mark->hint_source, mark->hint_slot) : (JuiBytes){0, 0});
+        describe(frame, node, hint_text(frame, mark));
     }
 }
 
