@@ -144,7 +144,6 @@ int32_t chart_pie_total(SdkNode node);
 int32_t chart_share(int32_t value, int32_t total);
 uint32_t chart_heat_columns(SdkNode node);
 
-bool chart_scratch_value(int32_t value, uint32_t decimals);
 void chart_expose_series(SdkNode node, uint32_t decimals_slot);
 void chart_expose_heat(SdkNode node, uint32_t chosen);
 void chart_expose_pie(SdkNode node, uint32_t chosen);

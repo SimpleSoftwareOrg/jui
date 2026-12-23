@@ -324,17 +324,30 @@ static void the_hole_and_the_corner_pick_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, hovered_frame(400, 5), rest);
 }
 
-static void pie_with_many_slices_stops_at_scratch_limit(ctest_t *test) {
-    static int32_t shares[80];
-    for (uint32_t index = 0; index < 80; index++) {
-        shares[index] = 1;
+static JuiBytes chart_value(void) {
+    for (uint32_t index = 0; index < engine.frame.a11y_count; index++) {
+        const JuiA11y *entry = &engine.frame.a11y[index];
+        if (entry->value_length > 0) {
+            return (JuiBytes){engine.frame.text + entry->value_offset, entry->value_length};
+        }
+    }
+    return (JuiBytes){0};
+}
+
+static void a_share_that_does_not_fit_is_left_out_whole(ctest_t *test) {
+    static int32_t shares[64];
+    for (uint32_t index = 0; index < 64; index++) {
+        shares[index] = index < 2 || index == 63 ? 100 : 1;
     }
     jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     chart_screen(&engine, chart_pie_chart);
-    chart_numbers(&engine, "/shares", shares, 80);
+    chart_numbers(&engine, "/shares", shares, 64);
     kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, engine.frame.refused, 1);
+    JuiBytes value = chart_value();
+    CHECK_EQ_U64(test, value.length, 254);
+    CHECK(test, value.length >= 10 && memcmp(value.bytes, "27%, 27%, ", 10) == 0);
+    CHECK(test, value.length >= 6 && memcmp(value.bytes + value.length - 6, ", 0%, ", 6) == 0);
 }
 
 CTEST_SUITE("chart",
@@ -343,4 +356,4 @@ CTEST_SUITE("chart",
             {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing},
             {"the_slice_under_a_point_is_the_drawn_one", the_slice_under_a_point_is_the_drawn_one},
             {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing},
-            {"pie_with_many_slices_stops_at_scratch_limit", pie_with_many_slices_stops_at_scratch_limit})
+            {"a_share_that_does_not_fit_is_left_out_whole", a_share_that_does_not_fit_is_left_out_whole})
