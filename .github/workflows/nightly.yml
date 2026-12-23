@@ -9,21 +9,38 @@
 # The flaky job plays 20 times what the live passes of the last day named as failing only sometimes (platform/web/tests/flaky.sh).
 # The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
 # corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
+# By hand, on any branch: `only` runs one job; `names` (paths below scenarios/ without .jsonl) narrows variants, webkit and flaky to those
+# scenarios; `times` plays each of them that often in webkit and flaky (flaky: in Chrome and on WebGL2, by mouse and by touch). Such a run
+# is a group of its own, so it neither waits for the night nor holds it up, and it files no issue.
 name: nightly
 on:
   schedule:
     - cron: "41 2 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: One job, or all of them
+        type: choice
+        options: [all, variants, webkit, webgl, android, fuzz, flaky]
+        default: all
+      names:
+        description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all
+        type: string
+      times:
+        description: How often webkit and flaky play each named scenario (1 to 100)
+        type: string
+        default: "20"
 permissions:
   contents: read
 concurrency:
-  group: nightly-${{ github.ref }}
+  group: nightly-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
   variants:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'variants' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -42,11 +59,18 @@ jobs:
           "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --target-platforms toolchains//:linux_release \
             --show-full-output //tools/scenario:runner > "$RUNNER_TEMP/runner.listing"
       - name: Text scale, device scale, theme and coalescing relations (tools/scenario/variants.sh)
+        env:
+          NAMES: ${{ inputs.names }}
         run: |
+          files=()
+          for name in ${NAMES:-}; do
+            [[ "$name" =~ ^[a-z0-9_]+(/[a-z0-9_]+)+$ ]] || { echo "names: $name is no scenario" >&2; exit 2; }
+            files+=("scenarios/$name.jsonl")
+          done
           start=$SECONDS
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
           code=0
-          RUNNER="$runner" OUT="$RUNNER_TEMP/variants" RELATIONS=textScale,deviceScale,theme,coalescing tools/scenario/variants.sh \
+          RUNNER="$runner" OUT="$RUNNER_TEMP/variants" RELATIONS=textScale,deviceScale,theme,coalescing tools/scenario/variants.sh "${files[@]}" \
             > "$RUNNER_TEMP/variants.txt" || code=$?
           cat "$RUNNER_TEMP/variants.txt"
           {
@@ -59,7 +83,7 @@ jobs:
           echo "::notice title=nightly variants::$((SECONDS - start))s exit=$code"
           exit "$code"
       - name: Every control by keyboard and by touch, whole matrix in light and dark (tools/scenario/explore/reach.mjs, #472)
-        if: success() || failure()
+        if: ${{ !inputs.names && (success() || failure()) }}
         run: |
           start=$SECONDS
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
@@ -71,7 +95,7 @@ jobs:
           echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
           exit "$code"
       - name: From which size on a page loses something, every size and at 200 % text (tools/scenario/explore/limits.mjs, #588)
-        if: success() || failure()
+        if: ${{ !inputs.names && (success() || failure()) }}
         run: |
           start=$SECONDS
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
@@ -91,12 +115,13 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
   webkit:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'webkit' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(inputs.names && '[1]' || '[1, 2, 3]') }}
     name: webkit ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,6 +138,8 @@ jobs:
         env:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           LIVE_SHARD: ${{ matrix.shard }}/3
+          LIVE_NAMES: ${{ inputs.names }}
+          LIVE_TIMES: ${{ inputs.times }}
         run: |
           code=0
           platform/web/tests/webkit.sh > "$RUNNER_TEMP/webkit.txt" 2>&1 || code=$?
@@ -124,6 +151,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
   android:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'android' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -198,6 +226,7 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
   fuzz:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'fuzz' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -261,6 +290,7 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
   webgl:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'webgl' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -297,6 +327,7 @@ jobs:
           if-no-files-found: ignore
 
   flaky:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'flaky' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -315,6 +346,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NAMES: ${{ inputs.names }}
         run: |
           tools/ci/flaky_list.sh > "$RUNNER_TEMP/flaky.tsv"
           cat "$RUNNER_TEMP/flaky.tsv"
@@ -329,6 +361,7 @@ jobs:
         env:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
+          FLAKY_TIMES: ${{ inputs.names && inputs.times || '20' }}
         run: platform/web/tests/flaky.sh "$RUNNER_TEMP/flaky.tsv"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -340,7 +373,7 @@ jobs:
 
   # the pinned LLVM tree for the Actions cache, saved from main only; every other job just reads it (.github/actions/llvm-tree)
   llvm-tree:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -376,7 +409,7 @@ jobs:
   issues:
     name: nightly issues
     needs: [variants, webkit, webgl, android, fuzz, flaky, llvm-tree]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' && !inputs.names && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
