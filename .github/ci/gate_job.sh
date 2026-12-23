@@ -2,8 +2,8 @@
 # .github/ci/gate_job.sh: every check of ci.yml's gate job, in its order, so a local run that passes passes in CI too. CI's gate job runs
 # this script after setup.sh. Locally run it from the root (no setup.sh needed when gate/ is checked out): RUNNER_TEMP defaults to
 # buck-out/gate-job, BUCK2 to gate/tools/buck2 (set it to your Buck2 client if that wrapper does not run here).
-# Each check runs even after one fails; the list of failed checks ends the output, and the job summary gets a table when
-# GITHUB_STEP_SUMMARY is set. Writes RUNNER_TEMP/budget/webgl2.json (the budget-webgl2 artifact). Exit 0: every check passed.
+# Each check runs even after one fails; the last lines of each failed check, again with FAIL in front, and the list of failed checks end
+# the output, and the job summary gets a table when GITHUB_STEP_SUMMARY is set. Writes RUNNER_TEMP/budget/webgl2.json (the budget-webgl2 artifact). Exit 0: every check passed.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
@@ -11,16 +11,19 @@ export RUNNER_TEMP="${RUNNER_TEMP:-$root/buck-out/gate-job}"
 export BUCK2="${BUCK2:-gate/tools/buck2}"
 mkdir -p "$RUNNER_TEMP/budget"
 failed=()
+endings=()
 rows=()
+log="$RUNNER_TEMP/gate-check.log"
 check() {
   local name="$1"
   shift
   local start=$SECONDS
   echo "::group::$name"
-  if bash -euo pipefail -c "$*"; then
+  if bash -euo pipefail -c "$*" 2>&1 | tee "$log"; then
     rows+=("| $name | pass | $((SECONDS - start)) s |")
   else
     failed+=("$name")
+    endings+=("$(tail -n 20 "$log" | sed "s/^/FAIL   /")")
     rows+=("| $name | **fail** | $((SECONDS - start)) s |")
   fi
   echo "::endgroup::"
@@ -48,6 +51,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"
 fi
 if [ "${#failed[@]}" -gt 0 ]; then
+  printf '%s\n' "${endings[@]}" >&2
   printf 'gate_job: failed: %s\n' "${failed[@]}" >&2
   exit 1
 fi
