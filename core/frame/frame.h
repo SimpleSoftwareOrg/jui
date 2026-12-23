@@ -372,6 +372,7 @@ typedef struct {
     bool activating;
     bool key_repeated;
     bool data_unsettled;
+    bool tree_unsettled;
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

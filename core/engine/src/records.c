@@ -224,6 +224,8 @@ static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t
 }
 
 JuiApplyStatus record_applied(JuiEngine *engine, const void *view, uint32_t kind) {
+    bool rebuilds = kind == records_kind_component || kind == records_kind_property || kind == records_kind_children || kind == records_kind_surface_delete;
+    engine->tree_unsettled = engine->tree_unsettled || rebuilds;
     switch (kind) {
     case records_kind_hello: return records_hello_matches(view) ? jui_apply_ok : jui_apply_malformed;
     case records_kind_commit: return jui_apply_ok;
