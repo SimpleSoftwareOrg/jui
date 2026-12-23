@@ -42,6 +42,8 @@
 // `sometimes:` pass may pass or fail, and is counted). No line excuses a hang, and a `sometimes:` line no exception. Any other
 // scenario that fails is played twice more and is red only when one of those fails too; else it is named in the job summary. A
 // scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
+// After its last line each live scenario must come to rest in the browser too (rest.mjs, #1089): no animation frame and no timer waits in the
+// page or a worker, and a second look finds nothing drawn and no message sent since. The last lines say how many were judged.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,7 +57,9 @@ import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
 import { convertSession } from '../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../tools/scenario/js/invariants.mjs';
+import { parseRest } from '../../../tools/scenario/js/rest.mjs';
 import { consoleEvents, consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { comeToRest, stayAtRest, watchedPage } from './rest.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 
@@ -150,7 +154,7 @@ function nativeRun(name, path, entries = readScenario(path)) {
   if (found.taps.length < compiled.taps.length) {
     found.taps = compiled.taps.map((line) => nativeRun(`${name}.tap`, path, entries.filter((entry) => entry.line <= line)).taps.at(-1));
   }
-  return { digests, ...found, log };
+  return { digests, ...found, log, rest: parseRest(readFileSync(join(out, 'rest.txt'), 'utf8')) };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
@@ -206,8 +210,8 @@ function placeLabel(check, firstFailed) {
   return `check ${check}, first failing ${firstFailed ? `check ${firstFailed}` : 'before the first check'}`;
 }
 
-const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures }) =>
-  ({ name, touch: isTouch, checks, edited, firstFailed, failures });
+const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested }) =>
+  ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested });
 
 function failureLine(name, isTouch, check, firstFailed, message) {
   return `scenario ${name}, mode ${modeLabel(isTouch)}, ${placeLabel(check, firstFailed)}: ${message}`;
@@ -677,6 +681,7 @@ async function checkRing(live, server, name) {
   const [web, native] = [ringOf(body), ringOf(live.native.log)];
   const fonts = (header) => header.fonts.filter((digest) => digest !== 0n).map(String).sort().join();
   const last = await live.page('digest()');
+  const rest = await restBegins(live);
   const problems = [
     web.magic !== ring.magic && 'magic', !web.whole && 'entries run past the end', web.build !== native.build && 'build differs from native',
     fonts(web) !== fonts(native) && 'font digests differ from native', web.frames.at(-1) !== last && `last frame ${web.frames.at(-1)} is not ${last}`,
@@ -684,6 +689,28 @@ async function checkRing(live, server, name) {
   ].filter(Boolean);
   if (problems.length) live.fail(`replay ring: ${problems.join(', ')}`);
   else if (web.dropped === 0 && !sessionGap(live)) sessionToScenario(live, body, name);
+  return rest;
+}
+
+// At rest nothing runs (#1089): the browser rests while the native tools read its ring, so the second look costs little. A scenario that
+// holds the clock gets the 20 s of the native check at once.
+const restClock = 20000000;
+const restLeast = 250;
+const wakesOf = ({ native }) => native.rest.next !== null || native.rest.resting.turns > 0;
+
+async function restBegins(live) {
+  if (live.heldFrom !== undefined) {
+    await live.page(`hold(${(live.clock - live.heldFrom + restClock) / 1000})`);
+    await live.page('frame()');
+  }
+  return comeToRest(live.session, { wakes: wakesOf(live) });
+}
+
+async function restHolds(live, rest) {
+  if (!rest) return live.fail('at rest: not judged, the replay ring did not arrive');
+  for (const problem of await stayAtRest(live.session, rest, { wakes: wakesOf(live), least: restLeast })) live.fail(`at rest: ${problem}`);
+  live.rested = true;
+  return undefined;
 }
 
 function sessionGap(live) {
@@ -740,6 +767,8 @@ const modeOf = (touch) => `${browserName}-${touch ? 'touch' : 'mouse'}${webgl ? 
 
 let running = null;
 
+const page = watchedPage(root, stage, 'scenario.html');
+
 async function runOne(session, server, path) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
@@ -753,7 +782,7 @@ async function runOne(session, server, path) {
   if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${name}/plan.json` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/${page}?plan=live/${name}/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
   const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
   if (opened) throw new Error(opened);
@@ -772,7 +801,7 @@ async function runOne(session, server, path) {
   await live.inFront(steps.at(-1)?.line);
   await live.letGo();
   Object.assign(live, { steps, path });
-  await checkRing(live, server, name);
+  await restHolds(live, await checkRing(live, server, name));
   const errors = await live.page('errors()');
   if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
   await live.page('quiet()');
@@ -827,6 +856,7 @@ async function main() {
   let failed = fontFailures.length;
   let ran = 0;
   let taken = 0;
+  let rested = 0;
   let empty = 0;
   // players side by side share the list: whoever makes the folder of an entry plays it
   const queue = process.env.LIVE_QUEUE;
@@ -902,6 +932,7 @@ async function main() {
         continue;
       }
       ran += 1;
+      rested += outcome.rested ? 1 : 0;
       const { hung = false, thrown = false } = outcome;
       // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
       const broke = hung || (sometimes && thrown);
@@ -934,6 +965,7 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
+  console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
   console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   // a player that came when the others had taken everything ran nothing, and that is no failure
   const none = !ran && (!queue || taken > 0);

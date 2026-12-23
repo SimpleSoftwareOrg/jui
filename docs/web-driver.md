@@ -372,6 +372,25 @@ whole milliseconds there, so read the mean. At rest every number of the last sec
 by wrapping the browser's functions before the driver starts; the driver has no code for it, and without the parameter it is not loaded. It
 refreshes once a second and leaves its own timer and the time of its comparing out.
 
+## At rest (#1089)
+
+A page that rests must cost nothing: no animation frame, no timer, no message from one thread to another. Three places look at it, all with
+the count of [`site/watch.js`](../site/watch.js), which wraps the browser's functions on the page and in both workers before the driver starts:
+
+- `scenario_live.mjs`, after the last line of every live scenario;
+- `tests/rest_test.mjs`, for the states that no scenario has: with a focused field, after a glide, in a hidden tab, hidden in the middle of
+  a glide, shown again; with the renderer in its worker and on the page, with and without shared memory, on WebGPU and WebGL2;
+- the meter (above), on a device.
+
+`tests/rest.mjs` judges. First nothing may be outstanding: no animation frame, no timer and no frame that the graphics chip has yet to
+finish, in any thread. That is read, not waited for, so it costs nothing on a fast page. Then a second look, 0.25 to 1 s later, must find
+every count as it was: that finds what goes round without a timer, such as a message that is answered with another one. Two timers of the
+page run once and are named there with their reason. A scenario whose core has a wake-up left (an Elapsed clock) may keep that one timer.
+In a hidden tab the browser holds back animation frames, so one that waits there is no fault. `rest_test.mjs` also starts six loops of its
+own, and each must be called busy for its reason.
+
+Not judged: the browser's own work, an animation of the page around the canvas, the graphics chip, and iOS Safari itself.
+
 ## Preferences and themes
 
 `main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a

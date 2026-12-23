@@ -192,8 +192,8 @@ to go on (an Elapsed clock, a Toast that stays for a minute) stands in `tools/sc
 faster fails, and so does one that comes to rest. A run of the whole set also opens every screen of the demo agent on a phone. The line
 `rest: judged N scenarios and demo screens in M runs` says what was judged; a run without an answer of the runner fails as not judged.
 
-It judges the state after the last line only. What the drivers do around the core (timers, animation frames, messages between threads)
-is not in it.
+It judges the state after the last line only. What the web driver does around the core (timers, animation frames, messages between the
+threads) is judged in the browser, after the last line of every live scenario ([web-driver.md](web-driver.md#at-rest-1089)).
 
 ## Every control by keyboard and by touch
 
