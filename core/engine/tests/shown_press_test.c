@@ -100,7 +100,7 @@ static void pad_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t tell(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (told_count < log_cap) {
+    if (told_count < log_cap && kind != sdk_event_part) {
         uint32_t slot = jui_component_slot_id(&engine.tables, engine.frame.row[node]);
         told[told_count++] = (Told){slot, engine.frame.index[node], kind, argument};
     }

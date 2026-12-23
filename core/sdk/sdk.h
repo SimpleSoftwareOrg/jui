@@ -59,6 +59,7 @@ uint32_t sdk_hovered(SdkNode node);
 SdkPoint sdk_hover_point(SdkNode node);
 void sdk_hover_takes(SdkNode node, uint32_t press);
 uint32_t sdk_pressed(SdkNode node);
+uint32_t sdk_pressed_part(void);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 uint32_t sdk_check_notes(SdkNode node);
 uint32_t sdk_check_note(SdkNode node, uint32_t index);

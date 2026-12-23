@@ -60,6 +60,9 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 
 - `sort`: `field:asc` or `field:desc` clauses, comma separated, first clause first: `price:desc,name:asc`.
 - `filter`: `field:operator:value` clauses, comma separated, all must hold: `price:ge:250,name:contains:esp`.
+- `rowKey`: the field that names a row, `id` when it is not set. A grid whose rows may come in front or go while the person uses it needs
+  it: a press stays with the row that has the key, wherever new rows push it, and does nothing when that row is gone. A row without a key
+  counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.
 - `selection`: the `rowKey` values of the selected rows.
 - Client or server: without `action` the grid sorts and filters the rows it holds (up to 256 rows, a stable sort of a row index); with
   `action` it only writes the state and sends the action, and the agent answers with new rows.

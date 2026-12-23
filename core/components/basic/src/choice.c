@@ -147,6 +147,23 @@ static bool chosen(SdkNode node, uint32_t index) {
     return sdk_list_has(node, node, jui_basic_choice_value, sdk_option(jui_basic_choice_options, index, sdk_option_value)) != 0;
 }
 
+static uint32_t option_part(SdkNode node, uint32_t index) {
+    return sdk_text_hash(node, sdk_option(jui_basic_choice_options, index, sdk_option_value)) | 1;
+}
+
+static uint32_t pressed_option(SdkNode node, uint32_t place) {
+    uint32_t count = sdk_option_count(node, jui_basic_choice_options);
+    for (uint32_t step = 0; step <= count; step++) {
+        if (step <= place && place - step < count && option_part(node, place - step) == sdk_pressed_part()) {
+            return place - step;
+        }
+        if (place + step < count && option_part(node, place + step) == sdk_pressed_part()) {
+            return place + step;
+        }
+    }
+    return count;
+}
+
 static uint32_t index_at(SdkNode node, SdkPoint where) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
     uint32_t width = sdk_width(sdk_child_size(node));
@@ -177,7 +194,7 @@ static uint32_t pointed_option(SdkNode node) {
     SdkPoint where = sdk_hover_point(node);
     uint32_t index = where == sdk_hover_none ? count : index_at(node, where);
     sdk_hover_takes(node, index < count ? 1 : over_filter(node) ? sdk_hover_text : 0);
-    return sdk_pressed(node) != 0 && cursor_of(node) != index + 1 ? count : index;
+    return index < count && sdk_pressed(node) != 0 && option_part(node, index) != sdk_pressed_part() ? count : index;
 }
 
 static uint32_t cursor_states(SdkNode node, uint32_t index, uint32_t pointed) {
@@ -332,11 +349,16 @@ static uint32_t erased(SdkNode node) {
 
 static uint32_t pointer_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_press) {
-        uint32_t index = index_at(node, argument);
+        uint32_t index = pressed_option(node, index_at(node, argument));
         set_cursor(node, index < sdk_option_count(node, jui_basic_choice_options) ? index + 1 : cursor_none);
         return 1;
     }
-    return argument != 0 && cursor_of(node) != cursor_none ? toggle(node, cursor_of(node) - 1) : 1;
+    return argument != 0 && cursor_of(node) != cursor_none ? toggle(node, pressed_option(node, cursor_of(node) - 1)) : 1;
+}
+
+static uint32_t part_of(SdkNode node, SdkPoint point) {
+    uint32_t index = index_at(node, point);
+    return index < sdk_option_count(node, jui_basic_choice_options) ? option_part(node, index) : 0;
 }
 
 static uint32_t key_event(SdkNode node, uint32_t key) {
@@ -356,6 +378,9 @@ uint32_t basic_choice_event(SdkNode node, uint32_t kind, uint32_t argument) {
     }
     if (kind == sdk_event_text) {
         return typed(node, argument);
+    }
+    if (kind == sdk_event_part) {
+        return part_of(node, argument);
     }
     return kind == sdk_event_key ? key_event(node, argument) : 0;
 }

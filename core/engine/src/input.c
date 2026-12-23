@@ -23,10 +23,6 @@ static uint32_t target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTar
     return jui_row_none;
 }
 
-static uint32_t target_at(const JuiFrame *frame, SdkPoint point) {
-    return target_of_at(frame, point, 0);
-}
-
 static uint32_t panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
@@ -41,7 +37,7 @@ static uint32_t panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) 
 }
 
 uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point) {
-    uint32_t index = target_at(&engine->frame, point);
+    uint32_t index = target_of_at(&engine->frame, point, 0);
     return panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
 }
 
@@ -66,10 +62,10 @@ static void focus_on(JuiEngine *engine, const JuiTarget *target) {
     engine->focus.select_all = false;
 }
 
-static JuiLongPress held_on(const JuiFrame *frame, const JuiTarget *target, const PointerInput *pointer) {
-    JuiLongPress held = {pointer->time, pointer->point, {0, 0}, jui_row_none, 0, true, false};
+static JuiLongPress held_on(const JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
+    JuiLongPress held = {pointer->time, pointer->point, {0, 0}, jui_row_none, 0, engine->long_press.part, true, false};
     if (target != 0) {
-        held.origin = jui_frame_origin(frame, target->node);
+        held.origin = jui_frame_origin(&engine->frame, target->node);
         held.row = target->row;
         held.item = target->item;
     }
@@ -77,8 +73,12 @@ static JuiLongPress held_on(const JuiFrame *frame, const JuiTarget *target, cons
 }
 
 static void arm_long_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
-    engine->long_press = held_on(&engine->frame, target, pointer);
+    engine->long_press = held_on(engine, target, pointer);
     engine->press_shown.unseen = true;
+}
+
+static uint32_t part_at(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
+    return target != 0 ? parts_event(engine, target->node, sdk_event_part, relative(&engine->frame, target, point)) : 0;
 }
 
 static bool context_press(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
@@ -131,7 +131,7 @@ static const JuiTarget *held_target(const JuiFrame *frame, const JuiLongPress *h
 }
 
 static SdkPoint press_settled(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
-    JuiLongPress held = held_on(&engine->frame, target, pointer);
+    JuiLongPress held = held_on(engine, target, pointer);
     PointerInput moved = *pointer;
     frame_now(engine);
     engine->input_unsettled = true;
@@ -148,9 +148,10 @@ static SdkPoint press(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return pointer->point;
     }
-    uint32_t index = target_at(&engine->frame, pointer->point);
+    uint32_t index = target_of_at(&engine->frame, pointer->point, 0);
     uint32_t panel = panel_at(&engine->frame, pointer->point, index);
     const JuiTarget *target = index != jui_row_none && panel == jui_row_none ? &engine->frame.targets[index] : 0;
+    engine->long_press.part = part_at(engine, target, pointer->point);
     if ((pointer->buttons & records_button_touch) != 0 && !capture_at(&engine->frame, pointer->point)) {
         arm_long_press(engine, target, pointer);
         engine->long_press.finger = true;
@@ -226,6 +227,7 @@ void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
     const JuiTarget *target = &engine->frame.targets[index];
     PointerInput tap = {.phase = jui_pointer_down, .point = point, .time = engine->clock};
     overlays_dismiss_outside(engine, target->node);
+    engine->long_press.part = part_at(engine, target, point);
     press_target(engine, target, &tap);
     engine->long_press.armed = false;
     engine->press_shown.unseen = false;
@@ -241,10 +243,10 @@ static void hover_clear(JuiEngine *engine) {
 static void hover(JuiEngine *engine, SdkPoint point) {
 #ifdef JUI_FRAME_COST
     uint64_t target_started = frame_cost_now();
-    uint32_t index = target_at(&engine->frame, point);
+    uint32_t index = target_of_at(&engine->frame, point, 0);
     frame_cost_hit_done(target_started);
 #else
-    uint32_t index = target_at(&engine->frame, point);
+    uint32_t index = target_of_at(&engine->frame, point, 0);
 #endif
     index = panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
     index = bar_hover(engine, point) ? jui_row_none : index;
@@ -307,7 +309,7 @@ static void leave(JuiEngine *engine) {
 
 static bool rests(const JuiEngine *engine, SdkPoint point) {
     const JuiLongPress *held = &engine->long_press;
-    uint32_t index = held->finger ? target_at(&engine->frame, point) : jui_row_none;
+    uint32_t index = held->finger ? target_of_at(&engine->frame, point, 0) : jui_row_none;
     const JuiTarget *target = index != jui_row_none ? &engine->frame.targets[index] : 0;
     bool inside = target != 0 && target->row == held->row && target->item == held->item && !parts_edits_text(&engine->frame, target->node);
     return inside || select_near(point, engine->drag.mouse);
