@@ -117,7 +117,7 @@ export function createTextInput(textarea, batch, add) {
     const { value } = textarea;
     const [from, to] = difference(state.mirror, value, state.start, state.end);
     const stop = value.length - (state.mirror.length - to);
-    if (value !== state.mirror) replace(from, to, value.slice(from, stop));
+    if (value !== state.mirror || state.start !== state.end) replace(from, to, value.slice(from, stop));
     keep(stop);
   };
 
