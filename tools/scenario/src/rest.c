@@ -25,7 +25,7 @@ static const char *cause_of(const JuiEngine *engine) {
     if (engine->wake_at != 0 && engine->wake_at <= jui_engine_wake_at(engine)) {
         return "component";
     }
-    return engine->long_press.armed ? "long_press" : "scrollbar";
+    return "scrollbar";
 }
 
 static bool turn(RestClock *clock, uint64_t time) {

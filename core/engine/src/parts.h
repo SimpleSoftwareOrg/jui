@@ -128,7 +128,6 @@ bool bar_move(JuiEngine *engine, const PointerInput *pointer);
 bool bar_release(JuiEngine *engine);
 bool bar_hover(JuiEngine *engine, SdkPoint point);
 void bar_leave(JuiEngine *engine);
-void bar_tick(JuiEngine *engine);
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_release(JuiEngine *engine, uint64_t time);

@@ -1,4 +1,4 @@
-{"scenario": {"title": "Long press: the events' own times decide it; a frame that reaches a press late, with its release, a move past the slop or a cancel in its input, does not", "matrix": ["material-light-comfortable"], "variants": {"cadence.every": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells", "cadence.random": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells"}}}
+{"scenario": {"title": "Long press: the events' own times decide it; a frame that reaches a press late, with its release, a move past the slop or a cancel in its input, does not, and frames alone never do, as a release may still wait in a busy page (#1125)", "matrix": ["material-light-comfortable"], "variants": {"cadence.every": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells", "cadence.random": "by design: an extra frame between a late frame tick and the release that came with it is another story than the burst tells"}}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
@@ -21,7 +21,14 @@
 {"expect": {"actions": [{"name": "printBill"}]}}
 {"pointer": ["down", 40, 66], "time": 10000000}
 {"frame": 1766000008600, "time": 10600000}
+{"pointer": ["move", 40, 66], "time": 10600000}
 {"expect": {}}
 {"pointer": ["cancel", 40, 66], "time": 10616000}
 {"tap": "c_print"}
 {"expect": {"actions": [{"name": "printBill"}]}}
+{"pointer": ["down", 40, 66], "time": 12000000}
+{"frame": 1766000010700, "time": 12700000}
+{"frame": 1766000012000, "time": 14000000}
+{"expect": {"actions": []}}
+{"burst": [{"pointer": ["up", 40, 66], "time": 12060000}]}
+{"expect": {"actions": [{"name": "open"}]}}

@@ -63,7 +63,7 @@ The core module exports (all integers):
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
-| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after`, an armed long press, a held scrollbar or one that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
+| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -155,6 +155,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
+- **still down** (#1125): 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
+  page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
+  while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
+  busy: it waits 300 ms more, at most three times, so that a release that waited comes first. A host that feeds pointer records itself (`jui.inject`) sends this `move` too; without it a long press comes only at the release.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
@@ -205,8 +209,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
   The digest is taken when the last part of a big frame has gone out, which is right only because `render_host.js` draws all parts in one
   loop and no input reaches the core between them; if that loop ever yields, take the digest before the first part.
-- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar, the iOS scrollbar in the half
-  second it stands still before it fades) does not answer "again" and does not draw on the clock's frame records before it is due.
+- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, the iOS scrollbar in the half second it stands still
+  before it fades) does not answer "again" and does not draw on the clock's frame records before it is due.
   `jui_web_frame` looks again when the frame record's time reaches the engine's next wake-up
   (`jui_engine_wake_at`), and `jui_web_wake_ms` tells the driver how long to wait before its next frame; animations due now still answer
   "again" every animation frame.

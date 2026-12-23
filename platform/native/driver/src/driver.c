@@ -52,6 +52,7 @@ struct driver_state {
     bool tapped;
     bool replaying;
     bool shown_known;
+    RecordsPointer pointer;
     uint64_t shown_digest;
     uint64_t read_digest;
     _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
@@ -85,6 +86,7 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     driver.errors_out = false;
     driver.editing = false;
     driver.tapped = false;
+    driver.pointer = (RecordsPointer){0};
     driver.replaying = false;
     driver.shown_known = false;
     driver.read_digest = 0;
@@ -157,6 +159,12 @@ static void press_keys(uint32_t code, uint32_t count) {
     }
 }
 
+static void keep_pressed(const RecordsPointer *pointer) {
+    if (pointer->phase == records_pointer_down || pointer->phase == records_pointer_move) {
+        driver.pointer = *pointer;
+    }
+}
+
 void driver_input(const uint8_t *bytes, uint32_t length) {
     RecordsHeader header;
     memcpy(&header, bytes, sizeof header);
@@ -172,6 +180,7 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
         RecordsPointer pointer;
         memcpy(&pointer, bytes, sizeof pointer);
         driver.tapped = driver.tapped || pointer.phase == records_pointer_up;
+        keep_pressed(&pointer);
     } else if (header.kind == records_kind_a11y_action && length >= sizeof(RecordsA11yAction)) {
         RecordsA11yAction asked;
         memcpy(&asked, bytes, sizeof asked);
@@ -206,8 +215,28 @@ static void settle(void) {
     }
 }
 
+static uint64_t hold_at(void) {
+    uint64_t due = jui_engine_hold_at(&driver.engine);
+    return due > driver.pointer.time ? due : UINT64_MAX;
+}
+
+static uint64_t wake_at(void) {
+    uint64_t wake = jui_engine_wake_at(&driver.engine);
+    return hold_at() < wake ? hold_at() : wake;
+}
+
+static void still_down(void) {
+    if (hold_at() <= driver.engine.clock) {
+        driver.pointer.phase = records_pointer_move;
+        driver.pointer.time = driver.engine.clock;
+        memcpy(driver.key_bytes, &driver.pointer, sizeof driver.pointer);
+        apply_record(driver.key_bytes, sizeof driver.pointer);
+    }
+}
+
 void driver_frame(void) {
     if (!driver.replaying) {
+        still_down();
         settle();
     }
     jui_snapshot_frame(&driver.engine, &driver.replay);
@@ -356,7 +385,7 @@ uint32_t driver_keyboard(void) {
 
 uint64_t driver_next_at(bool can_show) {
     uint64_t clock = driver.engine.clock;
-    uint64_t wake = driver.more || driver.mirror.pending ? clock : jui_engine_wake_at(&driver.engine);
+    uint64_t wake = driver.more || driver.mirror.pending ? clock : wake_at();
     if (wake > clock) {
         return wake;
     }
