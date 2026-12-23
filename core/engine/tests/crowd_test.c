@@ -23,7 +23,9 @@ enum {
     cards = 200,
     lines = 60,
     inner_lines = 30,
+    few_lines = 5,
     tall_screen = 20,
+    cards_in_tall_screen = 35,
     uneven_step = 7,
     uneven_parts = 12,
     many_cards = 100000,
@@ -280,16 +282,24 @@ static void a_page_that_scrolls_gives_its_lists_the_same_height_at_once(ctest_t 
     CHECK_EQ_U64(test, sdk_height(engine.frame.size[kit_node_of(&engine, slot_lines)]), screen_height);
 }
 
-static void a_view_that_cannot_be_filled_is_refused(ctest_t *test) {
+static void too_many_in_view(ctest_t *test, uint32_t count) {
     start();
     kit_viewport(&engine, screen_width, screen_height * tall_screen);
     put_list(slot_root, "root", slot_card, "/cards");
     put_card();
-    put_rows("/cards", cards);
+    put_rows("/cards", count);
     jui_engine_frame(&engine);
-    CHECK(test, whole_cards(test) > 1);
-    CHECK(test, !view_is_filled(slot_root));
+    uint32_t whole = whole_cards(test);
+    CHECK(test, whole > 1 && whole < count);
     CHECK_EQ_U64(test, engine.frame.refused, 1);
+}
+
+static void a_view_that_cannot_be_filled_is_refused(ctest_t *test) {
+    too_many_in_view(test, cards);
+}
+
+static void a_view_with_room_for_all_is_refused_too(ctest_t *test) {
+    too_many_in_view(test, cards_in_tall_screen);
 }
 
 static void the_last_frame_does_not_change_the_answer(ctest_t *test) {
@@ -387,6 +397,39 @@ static void a_frame_is_laid_out_at_most_twice(ctest_t *test) {
     }
 }
 
+static void a_list_scrolled_to_its_end_is_not_refused(ctest_t *test) {
+    three_lists(test, "Row");
+    for (uint32_t turn = 0; turn < cards; turn++) {
+        kit_scroll(&engine, 1, 1, screen_height * 2);
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, engine.frame.refused, 0);
+    }
+    const JuiFrame *frame = &engine.frame;
+    uint32_t list = kit_node_of(&engine, slot_cards);
+    CHECK_EQ_U64(test, frame->index[frame->first[list] + frame->count[list] - 1], cards - 1);
+    CHECK(test, frame->crowd > 0);
+}
+
+static void a_short_list_in_a_page_that_scrolls_is_not_refused(ctest_t *test) {
+    static const uint32_t children[] = {slot_lines, slot_cards};
+    start();
+    kit_component(&engine, slot_root, "root", "List");
+    kit_children(&engine, slot_root, children, 2);
+    put_list(slot_cards, "cards", slot_card, "/cards");
+    put_list(slot_lines, "lines", slot_line, "/lines");
+    kit_component(&engine, slot_line, "line", "Text");
+    kit_text(&engine, slot_line, "text", "A line");
+    put_card();
+    put_rows("/cards", cards);
+    put_rows("/lines", few_lines);
+    jui_engine_frame(&engine);
+    uint32_t list = kit_node_of(&engine, slot_lines);
+    CHECK(test, engine.frame.crowd > 0);
+    CHECK(test, sdk_height(engine.frame.size[list]) < screen_height);
+    CHECK_EQ_U64(test, built(slot_lines), few_lines);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
 CTEST_SUITE("crowd",
             { "every_built_card_is_whole", every_built_card_is_whole },
             { "a_list_that_fits_is_not_cut", a_list_that_fits_is_not_cut },
@@ -399,6 +442,9 @@ CTEST_SUITE("crowd",
             { "a_page_that_scrolls_gives_its_lists_the_same_height_at_once", a_page_that_scrolls_gives_its_lists_the_same_height_at_once },
             { "one_card_over_the_node_cap_is_refused", one_card_over_the_node_cap_is_refused },
             { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
+            { "a_view_with_room_for_all_is_refused_too", a_view_with_room_for_all_is_refused_too },
+            { "a_list_scrolled_to_its_end_is_not_refused", a_list_scrolled_to_its_end_is_not_refused },
+            { "a_short_list_in_a_page_that_scrolls_is_not_refused", a_short_list_in_a_page_that_scrolls_is_not_refused },
             { "a_view_that_cannot_be_filled_is_refused", a_view_that_cannot_be_filled_is_refused },
             { "the_last_frame_does_not_change_the_answer", the_last_frame_does_not_change_the_answer },
             { "a_page_that_fits_again_is_built_in_full", a_page_that_fits_again_is_built_in_full },

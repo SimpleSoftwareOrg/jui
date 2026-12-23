@@ -72,16 +72,21 @@ static uint32_t end_along(JuiRect rect, uint32_t axis) {
     return axis == sdk_axis_horizontal ? sdk_left(rect.point) + sdk_width(rect.size) : sdk_top(rect.point) + sdk_height(rect.size);
 }
 
+static bool more_follow(const JuiEngine *engine, uint32_t node, uint32_t last) {
+    uint32_t index = engine->frame.index[last];
+    return index != jui_row_none && index + 1 < parts_list_count(engine, node);
+}
+
 static bool ends_in_view(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = scroll->node;
-    if (frame->count[node] == 0 || scroll->offset >= jui_scroll_limit(scroll)) {
+    if (frame->count[node] == 0) {
         return false;
     }
     uint32_t last = frame->first[node] + frame->count[node] - 1;
     last -= last == parts_list_held(engine, node) ? 1 : 0;
     JuiRect rect = {frame->point[last], frame->size[last]};
-    return end_along(rect, scroll->axis) <= end_along(scroll->rect, scroll->axis) + scroll->remainder;
+    return more_follow(engine, node, last) && end_along(rect, scroll->axis) <= end_along(scroll->rect, scroll->axis) + scroll->remainder;
 }
 
 bool crowd_short(const JuiEngine *engine) {
