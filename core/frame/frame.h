@@ -49,7 +49,6 @@ enum {
     jui_overlay_cap = 8,
     jui_scope_cap = 8,
     jui_description_cap = 32,
-    jui_editor_cap = 32,
     jui_long_press_us = 500000,
     jui_click_us = 500000,
     jui_click_limit = 3,
@@ -238,9 +237,7 @@ typedef struct {
     SdkPoint points[jui_point_cap];
     uint32_t point_count;
     uint32_t editor_node;
-    uint32_t editor_marks[jui_editor_cap];
-    uint32_t editor_mark_flags[jui_editor_cap];
-    uint32_t editor_mark_count;
+    uint32_t editor_flags;
     uint32_t escape_node;
     bool overlay_wanted;
     uint32_t editor_style;
