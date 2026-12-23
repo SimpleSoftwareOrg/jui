@@ -76,10 +76,13 @@ void input_context(JuiEngine *engine) {
 
 uint32_t parts_focused_node(const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    bool targeted = parts_focused_target(engine) != jui_row_none;
+    uint32_t index = parts_focused_target(engine);
+    if (index != jui_row_none) {
+        return frame->targets[index].node;
+    }
     for (uint32_t node = 0; node < frame->nodes; node++) {
         bool same = frame->row[node] == engine->focus.row && frame->item[node] == engine->focus.item && !jui_frame_hidden(frame, node);
-        if (same && (targeted || jui_frame_unavailable(frame, node))) {
+        if (same && jui_frame_unavailable(frame, node)) {
             return node;
         }
     }

@@ -268,11 +268,36 @@ static uint32_t next_stop(const JuiEngine *engine, uint32_t index, uint32_t skip
     return next;
 }
 
+static bool still_there(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        if (frame->row[node] == engine->focus.row && frame->item[node] == engine->focus.item) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void focus_clear(JuiEngine *engine) {
+    engine->focus.row = jui_row_none;
+    engine->focus.item = jui_row_none;
+    engine->focus.caret = 0;
+    engine->focus.anchor = 0;
+}
+
+static void forget_gone(JuiEngine *engine) {
+    engine->focus.order = still_there(engine) ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    focus_clear(engine);
+}
+
 void tab_move(JuiEngine *engine, bool backward) {
     frame_cost_tab_start();
     const JuiFrame *frame = &engine->frame;
     uint32_t layer_rank[jui_overlay_cap + 1];
     rank_paint_order(engine, layer_rank);
+    if (engine->focus.row != jui_row_none && parts_focused_node(engine) == jui_row_none) {
+        forget_gone(engine);
+    }
     uint32_t index = parts_target_of(frame, engine->focus.row, engine->focus.item);
     uint32_t skip = tab_out(engine, &index);
     Leap leap = {{0, side_at}, {0, side_at}, false, backward, layer_rank};
@@ -306,23 +331,6 @@ uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {
     return best.index;
 }
 
-static bool still_there(const JuiEngine *engine) {
-    const JuiFrame *frame = &engine->frame;
-    for (uint32_t node = 0; node < frame->nodes; node++) {
-        if (frame->row[node] == engine->focus.row && frame->item[node] == engine->focus.item) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static void focus_clear(JuiEngine *engine) {
-    engine->focus.row = jui_row_none;
-    engine->focus.item = jui_row_none;
-    engine->focus.caret = 0;
-    engine->focus.anchor = 0;
-}
-
 bool tab_fixup(JuiEngine *engine) {
     if (engine->focus.row == jui_row_none) {
         return false;
@@ -333,8 +341,7 @@ bool tab_fixup(JuiEngine *engine) {
     uint32_t index = parts_focused_target(engine);
     uint32_t node = parts_focused_node(engine);
     if (node == jui_row_none) {
-        engine->focus.order = still_there(engine) ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
-        focus_clear(engine);
+        forget_gone(engine);
         return true;
     }
     engine->focus.muted = engine->focus.muted || (index == jui_row_none && engine->focus.finger);
