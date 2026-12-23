@@ -377,6 +377,18 @@ c_test(
 )
 
 c_test(
+    name = "shown_press_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/shown_press_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "crowd_test",
     srcs = [
         "tests/kit.c",

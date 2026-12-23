@@ -111,6 +111,7 @@ uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
 void parts_cancel_press(JuiEngine *engine);
 uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
+void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount);
 const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
 static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
