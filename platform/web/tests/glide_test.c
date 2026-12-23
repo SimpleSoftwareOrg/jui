@@ -29,6 +29,8 @@ enum {
     moves = 8,
     ms_us = 1000,
     fade_limit = 40,
+    glide_part = 60,
+    long_step_ms = 100,
     long_text = 400
 };
 
@@ -177,12 +179,10 @@ static void a_glide_and_a_fade_at_uneven_steps_draw_no_frame_twice(ctest_t *test
     CHECK_EQ_U64(test, twice, 0);
 }
 
-static void a_frame_left_out_would_have_been_the_same(ctest_t *test) {
-    list_screen(records_scroll_ios, rows);
-    swipe();
+static uint32_t left_out_of(ctest_t *test, uint32_t steps) {
     uint32_t left_out = 0;
     bool again = true;
-    for (uint32_t i = 0; (again || jui_web_wake_ms() > 0) && i < uneven_limit; i++) {
+    for (uint32_t i = 0; (again || jui_web_wake_ms() > 0) && i < steps; i++) {
         uneven_tick();
         uint32_t before = drawn;
         again = frame();
@@ -193,8 +193,23 @@ static void a_frame_left_out_would_have_been_the_same(ctest_t *test) {
             CHECK_EQ_U64(test, drawn, before + 1);
         }
     }
-    CHECK(test, left_out > 0);
-    CHECK_EQ_U64(test, twice, left_out);
+    return left_out;
+}
+
+static void a_frame_left_out_would_have_been_the_same(ctest_t *test) {
+    list_screen(records_scroll_ios, rows);
+    swipe();
+    uint32_t gliding = left_out_of(test, glide_part);
+    CHECK(test, gliding > 0);
+    for (uint32_t i = 0; jui_web_wake_ms() == 0 && i < tick_limit; i++) {
+        kit_tick_at(kit_time() + (uint64_t)long_step_ms * ms_us);
+        (void)frame();
+    }
+    kit_tick_at(kit_time() + (uint64_t)jui_web_wake_ms() * ms_us);
+    uint32_t fading = left_out_of(test, uneven_limit);
+    CHECK(test, fading > 0);
+    CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+    CHECK_EQ_U64(test, twice, gliding + fading);
 }
 
 static uint32_t glide_to_rest(uint32_t profile) {
