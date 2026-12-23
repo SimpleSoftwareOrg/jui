@@ -22,7 +22,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 |---|---|---|---|
 | `NavHost` | `route`, `routes`, `stack` | one page per route | shows the child whose entry in `routes` equals `route` (the first for an unknown route); the others are not laid out |
 | `NavItem` | `label`, `icon`, `route`, `badge`, `action` | — | a destination: icon over label in a bar or rail; in a Drawer a row (icon, gap, label, `badge` at the end, #730); current while the enclosing bar, rail or drawer has its route; `badge` is a pill over the icon's end corner; a tap, Enter or Space navigates to its route (unless it is already current) and sends `action` if it has one |
-| `NavBar` | `route` | NavItems | bottom bar of touch layouts, items spread evenly |
+| `NavBar` | `route` | NavItems | bottom bar of touch layouts: the items share its width in equal parts of at most 168 px (the group centred when that leaves room); each centres icon and label and ends a label that is too long in "…", and the whole part is the item's target |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column, its first child one `padding` token below the top edge; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape, a press on the scrim or the choice of one of its NavItems closes it |
 | `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; earlier levels are underlined, the last is the current page and carries the `current` flag (`sdk_a11y_child_state`, #728). Levels and separators that do not fit wrap onto the next line, each level kept whole (a level wider than the Breadcrumb is cut to its width), as Ant's wrapping list does (#790) |
@@ -51,6 +51,7 @@ The package builds for the web and natively, registers with the core, and runs i
 (`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
 - `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
   navigation role; a closed modal `Drawer` leaves its items out;
 - `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;

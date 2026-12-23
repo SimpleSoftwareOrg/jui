@@ -9,6 +9,7 @@
 enum {
     nav_halves = 2,
     nav_rail_width = 80,
+    nav_bar_item_most = 168,
     nav_drawer_width = 256,
     nav_icon_chevron = 3,
     nav_icon_check = 8,

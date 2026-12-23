@@ -1,4 +1,4 @@
-{"scenario": {"title": "NavHost history (#40, host calls #404): every route change is reported to the host (push when the stack grows, replace otherwise); the way back (browser popstate, Android back) arrives as a route record, which pops the stack and shows that route", "knownAtOpening": ["target_reachable:staff#968"], "notLive": {"mouse,touch,webgl,webkit": "#1163 the live player does not send its route record, the way back of the host"}}}
+{"scenario": {"title": "NavHost history (#40, host calls #404): every route change is reported to the host (push when the stack grows, replace otherwise); the way back (browser popstate, Android back) arrives as a route record, which pops the stack and shows that route", "notLive": {"mouse,touch,webgl,webkit": "#1163 the live player does not send its route record, the way back of the host"}}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home"}}}}
