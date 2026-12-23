@@ -37,7 +37,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
-| List window (items laid out per List) | `jui_list_window` | 48 items | | |
+| List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
 | Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
