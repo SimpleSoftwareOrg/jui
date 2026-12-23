@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Assistive technology activates a control (#959): the core finds the node itself, so a Button scrolled out of the window comes into view and sends its action, a CheckBox toggles, a text or an icon inside a Button presses the Button, and a disabled Button refuses", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"variants": {"bound": "#1171: a bound Icon.name draws the unknown icon"}, "knownInVariants": ["under_scroll_bar#1093"], "title": "Assistive technology activates a control (#959): the core finds the node itself, so a Button scrolled out of the window comes into view and sends its action, a CheckBox toggles, a text or an icon inside a Button presses the Button, and a disabled Button refuses", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 120]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false}}}

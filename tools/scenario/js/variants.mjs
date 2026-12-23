@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, relative } from 'node:path';
 import { actionMessage, parseResult } from './check.mjs';
 import { compileScenario, readScenario } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
-import { loadCatalogs } from './catalogs.mjs';
-import { openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
+import { bindableSettings, loadCatalogs } from './catalogs.mjs';
+import { boundSettings, openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const none = 4294967295;
@@ -24,6 +25,9 @@ for (const { scenario, component, why } of reviewed) {
   if (!why) throw new Error(`${reviewedFile}: ${scenario} ${component} has no reason`);
   if (!existsSync(new URL(`../../../scenarios/${scenario}.jsonl`, import.meta.url))) throw new Error(`${reviewedFile}: no scenario ${scenario}`);
 }
+const bindable = bindableSettings(fileURLToPath(new URL('../../..', import.meta.url)));
+// Nothing bound would pass the relation without judging anything.
+if (!bindable.get('Icon')?.has('name') || !bindable.get('Toast')?.has('message')) throw new Error('bound: the catalogs give no bindable settings');
 const narrow = openingAt({ textScale: 200 }, ([width, height, scale = 1]) => [Math.min(width, 320), height, scale]);
 const high = openingAt({}, ([, , scale = 1]) => [720, 2100, scale]);
 
@@ -68,6 +72,13 @@ export const relations = {
       { name: 'dark', ids: at(comfortable, dark), variant: {}, transform: withPreferences({ scheme: 'dark', contrast: 'normal' }) },
       { name: 'contrast', ids: at(comfortable), variant: {}, transform: withPreferences({ scheme: 'light', contrast: 'high' }) },
       { name: 'dark_contrast', ids: at(comfortable, dark), variant: {}, transform: withPreferences({ scheme: 'dark', contrast: 'high' }) },
+    ],
+  },
+  bound: {
+    compare: samePage,
+    variants: [
+      { name: 'written', ids: at(comfortable), variant: {} },
+      { name: 'data', ids: at(comfortable), variant: {}, transform: boundSettings(bindable) },
     ],
   },
   desktop: {
@@ -195,6 +206,21 @@ function related(differ, label, [base, ...others]) {
     });
   }
   return failures;
+}
+
+function pageDifference(one, two) {
+  if (!one.result || !two.result) return 'no result';
+  const [written, data] = [one.result, two.result].map(({ draws, a11y, a11yRows }) => [draws, a11y.map((row) => row.join(' ')), a11yRows.map((row) => `${row.numbers.join(' ')} ${row.name}`)]);
+  for (const [part, what] of ['display list record', 'accessibility node', 'accessibility row'].entries()) {
+    const index = written[part].findIndex((line, place) => line !== data[part][place]);
+    const at = index >= 0 ? index : written[part].length;
+    if (index >= 0 || written[part].length !== data[part].length) return `${what} ${at}: ${written[part][at] ?? '(none)'} against ${data[part][at] ?? '(none)'}`;
+  }
+  return null;
+}
+
+function samePage(label, runs) {
+  return related(pageDifference, label, runs);
 }
 
 function sameOutcome(label, runs) {
