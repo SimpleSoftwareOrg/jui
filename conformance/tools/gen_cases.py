@@ -66,6 +66,7 @@ SUPPORTED_ACTIONS = {"route_agent_function", "validate", "parse_expression_templ
 CHECK_EXPECT_KEYS = ("isValid", "validationErrors", "validationResults", "validationResult")
 SURFACE_EXPECT_KEYS = {"exists", "components", "dataModel", "sendDataModel", "metadata", *CHECK_EXPECT_KEYS}
 ALLOWANCES = {"allowOrphanComponents": 1, "allowDanglingReferences": 2, "allowMissingRoot": 4}
+PROTOCOL_ALLOW_CYCLES = 8
 BASIC_PATH = "catalogs/basic/v1/catalog.json"
 BASIC_ALIASES = ["basic", "standard", "v1.0:basic"]
 DATA_OPS = {"get": "data_op_get", "set": "data_op_set", "delete": "data_op_delete", "dispose": "data_op_dispose",
@@ -1453,18 +1454,15 @@ def build_nodes_case(case, record, catalogs):
     return record
 
 
-VIEW_KEYS = {"id", "type", "children", "state"}
-VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity"}
+VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
+VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
+VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
+                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions"}
 VIEW_REASONS = {
     "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
     "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
-    "expectErrors": "the runner does not yet judge the errors a rendered surface reports",
     "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
-    "expectActiveSubscriptions": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
-    "expectDisposedNodes": "binding subscriptions are an SDK's reactive bookkeeping; the core re-reads bindings each frame",
-    "expectSurfaceRemoved": "the runner does not yet judge a removed view",
-    "expectThemeAbsent": "a theme is the host's (theme/), not a rendered node's",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
@@ -1491,7 +1489,17 @@ def view_entry(node, parent):
              "actions": []}
     entry.update({name: node[key] for key, name in (("id", "id"), ("type", "type")) if key in node})
     entry.update({"pending": node["state"] == "pending"} if "state" in node else {})
+    entry.update({"occupies": node["occupiesLayout"]} if "occupiesLayout" in node else {})
     return entry
+
+
+def view_errors(step):
+    errors = [item.get("error") for item in step.get("expectOutbound") or []]
+    if "expectOutbound" not in step and step.get("expectErrors") == []:
+        return []
+    if not errors or not all(isinstance(error, dict) for error in errors) or len(errors) != len(step.get("expectErrors", errors)):
+        return None
+    return [[to_json({key: value})[1:-1] for key, value in error.items() if isinstance(value, str)] for error in errors]
 
 
 def view_target(case, ident):
@@ -1513,7 +1521,13 @@ def view_reason(case):
         flat, _ = view_flat(step.get("expectViewTree") or {})
         if any(VIEW_CHECKS & set(node) for node, _, _ in flat):
             return VIEW_REASONS["checks"]
-        if step.get("expectOutbound"):
+        if any(node.get("state", "pending") not in VIEW_STATES for node, _, _ in flat):
+            return f"a node state the core does not report ({next(node['state'] for node, _, _ in flat if node.get('state', 'pending') not in VIEW_STATES)})"
+        if step.get("expectActiveSubscriptions", 0) != 0:
+            return "a non-zero listener count is an SDK's reactive bookkeeping; the core re-reads a mounted node's bindings each frame"
+        if step.get("expectErrors") and view_errors(step) is None:
+            return "the errors a step expects come without their outbound error messages"
+        if step.get("expectOutbound") and (step.get("op") != "process_messages" or view_errors(step) is None):
             return VIEW_REASONS["user_gesture"]
     return None
 
@@ -1524,7 +1538,13 @@ def view_expect(step):
             "same": [positions[item] for item in step.get("expectSameViewIdentity") or [] if item in positions],
             "fresh": [positions[item] for item in step.get("expectNewViewIdentity") or [] if item in positions],
             "data": [{"path": "", "value": step["expectDataModel"]}] if "expectDataModel" in step else [],
-            "silent": step.get("expectOutbound") == []}
+            "silent": step.get("expectOutbound") == [], "errors": view_errors(step) if step.get("op") == "process_messages" else None}
+    themes = [key for message in step.get("messages") or [] if isinstance(message, dict)
+              for key in ((message.get("createSurface") or {}).get("theme") or {})]
+    if step.get("expectThemeAbsent") and themes:
+        spec["absent"] = themes[0]
+    spec.update(gone=step.get("expectDisposedNodes") or [], removed=bool(step.get("expectSurfaceRemoved"))
+                or step.get("expectActiveSubscriptions") == 0)
     if step.get("op") == "user_input":
         spec["input"] = {"id": step.get("targetNode"), "property": "value", "value": to_json(step.get("inputValue"))}
     return spec
@@ -1538,15 +1558,26 @@ def view_surface(case):
     return "main"
 
 
+VIEW_NOT_APPLICABLE = ("not applicable: unmount_surface is a UI framework's view call with no A2UI message; a JUI surface has "
+                       "no view apart from itself, and its mounted nodes go with deleteSurface (delete_surface_unmounts_view)")
+
+
 def build_view_case(case, record, catalogs):
+    if any(step.get("op") == "unmount_surface" for step in case.get("steps") or []):
+        record.update(status="skip", reason=VIEW_NOT_APPLICABLE)
+        return record
     reason = view_reason(case)
     if reason is not None:
         record.update(status="notimpl", reason=reason)
         return record
     catalog_list = catalogs.for_case(case)
+    if any(item.get("code") == "UNKNOWN_COMPONENT_TYPE" for step in case.get("steps") or [] for item in step.get("expectErrors") or []):
+        catalog_list = [catalogs.inline({"catalogId": catalogs.basic_id}, catalogs.basic_id, "1.0") if item["id"] == catalogs.basic_id
+                        else item for item in catalog_list]
     steps = [node_step(node_messages(step), view_expect(step)) for step in case.get("steps") or []]
+    cycles = any(item.get("code") == "CYCLIC_REFERENCE" for step in case.get("steps") or [] for item in step.get("expectErrors") or [])
     for step, _ in steps:
-        step["allowed"] = ALLOWANCES["allowDanglingReferences"]
+        step["allowed"] = ALLOWANCES["allowDanglingReferences"] | ALLOWANCES["allowOrphanComponents"] | (PROTOCOL_ALLOW_CYCLES if cycles else 0)
     booleans = {}
     for catalog in catalog_list:
         booleans.update(node_booleans(catalog))

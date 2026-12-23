@@ -249,7 +249,21 @@ static void tab_children_are_edges(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+static void cycles_pass_when_allowed(ctest_t *test) {
+    ProtocolConfig config = protocol_config_default();
+    harness_open(&protocol, true, config.catalogs, config.catalog_count);
+    protocol.allowed = protocol_allow_cycles;
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE "{\"id\":\"root\",\"component\":\"Card\",\"child\":\"a\"},"
+                           "{\"id\":\"a\",\"component\":\"Card\",\"child\":\"root\"}]}}\n", 0, &capture);
+    CHECK_EQ_U64(test, capture.json_used, 0);
+    CHECK(test, described("commit 0\n"));
+    run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Card\",\"child\":\"root\"}]}}\n");
+    CHECK(test, capture_has(&capture, "\"message\":\"Self-reference detected\""));
+}
+
 CTEST_SUITE("catalog",
+            {"cycles_pass_when_allowed", cycles_pass_when_allowed},
             {"catalog_records_carry_size_hints", catalog_records_carry_size_hints},
             {"basic_is_registered_by_default", basic_is_registered_by_default},
             {"properties_get_their_slots", properties_get_their_slots},

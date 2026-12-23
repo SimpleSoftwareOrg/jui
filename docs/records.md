@@ -643,7 +643,9 @@ object"; a `messages` value that is not an array fails with "messages must be an
 `Protocol.allowed` relaxes the topology checks of strict mode, as a renderer's validation config does: the bits
 `protocol_allow_orphans` (a component no path from the root reaches), `protocol_allow_dangling` (a child reference to an id
 that does not exist) and `protocol_allow_missing_root` (a surface with components but no `root`). `protocol_open` sets none in
-strict mode and all of them in relaxed mode; the host may change the field between messages.
+strict mode and all of them in relaxed mode; the host may change the field between messages. `protocol_allow_cycles` (a child
+reference to a component's own ancestor, or to itself) is in neither: a host that sets it relies on the render core, which draws
+the repeated child as a hidden stand-in and reports `CYCLIC_REFERENCE` ([Core diagnostics](#core-diagnostics)).
 
 ## Writing records
 

@@ -71,6 +71,24 @@ static void keep_key(const RecordsProperty *record) {
     }
 }
 
+static VText watched;
+static bool watched_seen;
+
+void nodes_watch(VText text) {
+    watched = text;
+    watched_seen = false;
+}
+
+bool nodes_watched_seen(void) {
+    return watched_seen;
+}
+
+static void look(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t offset = 0; watched.length > 0 && watched.length <= length && offset <= length - watched.length; offset++) {
+        watched_seen = watched_seen || memcmp(bytes + offset, watched.bytes, watched.length) == 0;
+    }
+}
+
 void runner_nodes_fold(const uint8_t *records, uint32_t length) {
     uint32_t place = 0;
     while (active && place < length) {
@@ -84,6 +102,7 @@ void runner_nodes_fold(const uint8_t *records, uint32_t length) {
             keep_key(view);
         }
         JuiBytes record = {records + place, size};
+        look(record.bytes, size);
         (void)jui_engine_apply(&engine, record);
         place += size;
     }
@@ -250,8 +269,23 @@ bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label) {
     return false;
 }
 
+bool nodes_occupies(uint32_t node) {
+    const JuiFrame *frame = &engine.frame;
+    bool hidden = (frame->hidden[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+    return node < frame->nodes && !hidden && sdk_height(frame->size[node]) > 0;
+}
+
+static void pump_outbox(void) {
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    if (outbox.length > 0) {
+        (void)protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
+    }
+    jui_engine_outbox_clear(&engine);
+}
+
 void nodes_settle(void) {
     jui_engine_frame(&engine);
+    pump_outbox();
     next.count = jui_walk_count(&engine);
     for (uint32_t node = 0; node < next.count; node++) {
         shoot(node, node < current.count ? &current.shots[node] : NULL, &next.shots[node]);
