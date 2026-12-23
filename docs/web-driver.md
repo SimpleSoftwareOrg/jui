@@ -72,7 +72,8 @@ file a second time when it is asked for while it is still coming, by the page or
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
 `gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
-font is pending, so they are part of the last round. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
+font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
+although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
 
 ## ABI between the driver and the core

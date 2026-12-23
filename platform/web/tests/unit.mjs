@@ -197,7 +197,7 @@ console.log('ok   what the agent and the person send in one frame is read the ag
 // when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
 const fromSite = (path) => (path.startsWith('agent/') ? `../../../demo/agent/${path.slice(6, -3)}.mjs` : path.startsWith('js/') ? `../${path}` : `../../../site/${path}`);
 const staged = (path) => `../${path}`;
-for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged], ['../scenario.html', 'scenario.js', staged]]) {
+for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged]]) {
   const found = new Set(['js/render_host.js', 'js/transport.js']);
   const walk = (path) => {
     const source = readFileSync(new URL(place(path), import.meta.url), 'utf8');
