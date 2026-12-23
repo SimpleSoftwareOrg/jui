@@ -5,11 +5,12 @@
 // no mouse or touch state carries over); once the scenario's page is open, a resize keeps the emulated screen (Playwright would
 // set it to the viewport).
 // A finger that comes down and lifts at once is Playwright's tap, a touch of WebKit's own. Playwright's touchscreen only taps, so a finger
-// that stays down (it moves, or the runner does something while it rests) is sent by the page: PointerEvents on the canvas, each at its
-// own time. Those are played by WebKit's timers and pictures, not by its gesture code: no touch events, no compatibility mouse events or
-// focus, and nothing of the browser's own scrolling.
-// What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play: IME
-// composition. Mobile WebKit has no mouse wheel, so the runner injects a `scroll` line as the wheel record the driver would have sent.
+// that stays down (the runner does something while it rests) is sent by the page: PointerEvents on the canvas, each at its own time.
+// Those are played by WebKit's timers and pictures, not by its gesture code: no touch events, no compatibility mouse events or focus,
+// and nothing of the browser's own scrolling.
+// What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play: a finger that
+// moves (a sent one does not scroll as a real one does) or is cancelled, and IME composition. Mobile WebKit has no mouse wheel, so the
+// runner injects a `scroll` line as the wheel record the driver would have sent.
 // Nothing off this machine is fetched: a scenario's placeholder image (example.org) is aborted before it leaves. Answered by the real
 // site it fails WebKit's CORS check, and that console error names only the page's own origin, so the runner cannot tell it apart (#569).
 const touchTypes = new Set(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
@@ -75,11 +76,10 @@ class WebkitSession {
     await this.modifiers(modifiers, false);
   }
 
-  // One event of the finger that the page sends: at [x, y], having come from `from`.
-  async pointer(type, [x, y], from = [x, y]) {
-    const lifted = type === 'pointerup' || type === 'pointercancel';
-    const fields = { pointerType: 'touch', pointerId: sentPointer, isPrimary: true, clientX: x, clientY: y, movementX: x - from[0], movementY: y - from[1],
-      button: type === 'pointermove' ? -1 : 0, buttons: lifted ? 0 : 1, bubbles: true, cancelable: type !== 'pointercancel', composed: true };
+  // One event of the finger that the page sends.
+  async pointer(type, [x, y]) {
+    const fields = { pointerType: 'touch', pointerId: sentPointer, isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+      bubbles: true, cancelable: true, composed: true };
     await this.page.evaluate(([name, init]) => { document.getElementById('screen').dispatchEvent(new PointerEvent(name, init)); }, [type, fields]);
   }
 
@@ -91,24 +91,13 @@ class WebkitSession {
   }
 
   async touch({ type, touchPoints }) {
-    const point = touchPoints[0] ? [touchPoints[0].x, touchPoints[0].y] : null;
-    if (type === 'touchStart') {
-      this.finger = { at: point, sent: false };
-      return;
+    if (type === 'touchMove') throw new Unsupported('a touch that moves (Playwright WebKit only taps)');
+    if (type === 'touchCancel') throw new Unsupported('a touch cancel');
+    if (type === 'touchStart') this.finger = { at: [touchPoints[0].x, touchPoints[0].y], sent: false };
+    else if (this.finger) {
+      await (this.finger.sent ? this.pointer('pointerup', this.finger.at) : this.page.touchscreen.tap(...this.finger.at));
+      this.finger = null;
     }
-    if (!this.finger) return;
-    if (type === 'touchMove') {
-      await this.hold();
-      await this.pointer('pointermove', point, this.finger.at);
-      this.finger.at = point;
-      return;
-    }
-    if (type === 'touchEnd' && !this.finger.sent) await this.page.touchscreen.tap(...this.finger.at);
-    else {
-      await this.hold();
-      await this.pointer(type === 'touchEnd' ? 'pointerup' : 'pointercancel', this.finger.at);
-    }
-    this.finger = null;
   }
 
   async key({ type, key, modifiers = 0 }) {

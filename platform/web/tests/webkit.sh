@@ -4,7 +4,7 @@
 # the web build as run.sh does, starts the official Playwright image (pinned by digest) as a WebKit server on the host network, and plays
 # every scenario under scenarios/ through scenario_live.mjs (JUI_WEBKIT; webkit.mjs maps its DevTools calls to Playwright). WebKit has no WebGPU
 # there, so the driver renders with WebGL2 on the main thread; digests must still equal native. A scenario with a step WebKit cannot take
-# (IME composition) is skipped with the reason; a wheel goes in as the driver's wheel record. live_excluded.tsv names
+# (a finger that moves or is cancelled, IME composition) is skipped with the reason; a wheel goes in as the driver's wheel record. live_excluded.tsv names
 # the scenarios that fail here (pass webkit), which must still fail. The first shard also plays touch_field_test.mjs (#290) and
 # password_test.mjs (#1225). Needs docker without sudo and Node 20.10 or later.
 # LIVE_SHARD=K/N as in run.sh (nightly.yml runs the shards side by side). JUI_WEB_CACHE and BUCK2 as in run.sh; WEBKIT_PORT (default 39334). Exit 0: every scenario played holds.
