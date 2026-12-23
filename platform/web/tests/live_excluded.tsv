@@ -9,8 +9,6 @@ basic/textedit_undo_ime	mouse,touch,webgl	#1140	redo after an undone preedit dif
 basic/textfield_burst	mouse,touch,webgl,webkit	#1163	the live player has no burst step
 basic/touch_raised	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
 basic/touch_sorted	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
-hosts/club/today	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
-hosts/club/today_wide	mouse,touch,webgl,webkit	#1163	only the native runner answers its pattern: image addresses
 hosts/factory_full_log	sometimes:mouse,sometimes:touch,sometimes:webgl	#1127	squeezed fields under the hit size in a frame only the browser draws
 packages/nav_history	mouse,touch,webgl,webkit	#1163	the live player does not send its route record, the way back of the host
 packages/overlay_context	webkit	#1164	webkit.mjs can only tap, nothing can arrive under a held finger
