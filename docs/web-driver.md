@@ -252,7 +252,8 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes by mouse, by touch and on WebGL2 each in a job `web` of their own, the rest in `build wasm32`.
+the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/2`, two browsers side by side, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
+wasm32`.
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),
 and then says how many frames were drawn, where the focus is and the last console error. A red CI job uploads `failed-web-*` (7 days):
 per failed live scenario the plan, its messages, the browser's ring (`session.bin`), the picture, the console and the failures.
@@ -277,12 +278,12 @@ failed, counted from 1, and the first failing one where that is another, or that
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
   button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays 26 of `scenarios/basic` (the text-editing and undo scenarios of
-  #126 and #127 among them), the demo agent's gallery, rows and till, and one scenario per
-  package of `scenarios/packages` (chart, display, edit, form, nav, overlay, pos, table), whose packages the page loads from the release
-  manifest as the core names their catalogs. Not live: `scroll` (fling physics from input times a few
-  milliseconds apart); `image_loaded`, whose `pattern:` and `broken:` URLs only the native runner answers (with a test pattern written
-  into the CPU atlas, and a failed load).
+  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
+  `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
+  `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
+  `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
+  written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which. A scenario that has not
+  ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser.
 
   **Touch pass** (#268). `run.sh` plays every live scenario twice on WebGPU: by mouse, then by touch (`LIVE_TOUCH=1`); WebGL2 runs all
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
@@ -294,7 +295,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   CheckBox, a ChoicePicker option, a List item, a tab and a Slider, then a TextField (and types), then the Button again: the keyboard is
   up only while the TextField edits. With the driver from before #255 (a tap focused the textarea, never read-only) it fails on every
   step after the first tap.
-- **WebKit pass** (#282, nightly). `platform/web/tests/webkit.sh` plays the basic live scenarios, the gallery and the till by touch in
+- **WebKit pass** (#282, nightly). `platform/web/tests/webkit.sh` plays the same scenarios by touch in
   Playwright's WebKit, the closest headless stand-in for iOS Safari on Linux, from the official Playwright image pinned by digest
   (a WebKit server on the host network; `webkit.mjs` maps the live runner's DevTools calls to Playwright). WebKit there has no WebGPU,
   so the driver renders with WebGL2 on the main thread (`renderIn: 'auto'`); digests, the keyboard invariant, the textarea placement

@@ -5,6 +5,8 @@ const realNow = performance.now.bind(performance);
 const bytesPerPixel = 4;
 const frameTries = 400;
 const frameWait = 5;
+const headerBytes = 16;
+const kindAt = 4;
 
 async function readTexture(state) {
   const { width, height } = state.gpu.context.canvas;
@@ -36,17 +38,32 @@ function digestOf(state) {
   return read ? [read(1), read(0)].map((word) => (word >>> 0).toString(16).padStart(8, '0')).join('') : null;
 }
 
-// fling_test.mjs: per drawn frame its wall time and the core's display digest, and the clock of the last frame record.
+// The records given to the core since the last drawn frame, by name.
+function watchRecords(state, kinds) {
+  const { jui_web_accept: accept, jui_web_inbox: inbox } = state.exports;
+  const taken = (length) => {
+    const view = new DataView(state.memory.buffer, inbox(), length);
+    for (let at = 0; at + headerBytes <= length && view.getUint32(at, true) >= headerBytes; at += view.getUint32(at, true)) kinds.push(view.getUint32(at + kindAt, true));
+    return accept(length);
+  };
+  state.exports = { ...state.exports, jui_web_accept: taken };
+}
+
+// fling_test.mjs: per drawn frame its wall time, the core's display digest, its records and the clock of the last frame record.
 function traceFrames(state) {
   if (state.trace) return state.trace;
   const trace = { frames: [], clock: null };
+  const kinds = [];
+  watchRecords(state, kinds);
   const record = state.frames.frame;
   state.frames.frame = (time, wall, count) => { trace.clock = { time, wall }; return record.call(state.frames, time, wall, count); };
   const raf = state.raf;
   state.raf = (callback) => raf((stamp) => {
     const drawn = state.drawn;
     callback(stamp);
-    if (state.drawn !== drawn) trace.frames.push({ wall: performance.timeOrigin + performance.now(), digest: digestOf(state) });
+    if (state.drawn !== drawn) {
+      trace.frames.push({ wall: performance.timeOrigin + performance.now(), time: trace.clock?.time, digest: digestOf(state), records: kinds.splice(0) });
+    }
   });
   state.trace = trace;
   return trace;
@@ -72,6 +89,16 @@ async function nextFrame(state) {
   wake(state);
   for (let tries = 0; tries < frameTries && state.frameCount === seen; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
   return state.frameCount > seen;
+}
+
+// The wall clock a scenario pins ({"frame": wall}): every frame record from then on carries it, as the native runner's do until the
+// next such line, so a figure read from the wall (an Elapsed clock, today in a calendar) is the native one.
+function pinWall(state, wall) {
+  if (state.pinnedWall === undefined) {
+    const record = state.frames.frame;
+    state.frames.frame = (time, own, count) => record.call(state.frames, time, state.pinnedWall, count);
+  }
+  state.pinnedWall = wall;
 }
 
 // The live runner's late packages (a scenario's "packages": "late"): while held, a catalog the core asks for waits; release starts
@@ -130,7 +157,10 @@ export async function run(state, message) {
   watchPackages(state);
   if (message.command === 'busy') reply.busy = busy(state);
   if (message.command === 'clock') setClock(state, message);
-  if (message.command === 'frame') reply.framed = await nextFrame(state);
+  if (message.command === 'frame') {
+    if (message.wall !== undefined) pinWall(state, message.wall);
+    reply.framed = await nextFrame(state);
+  }
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }

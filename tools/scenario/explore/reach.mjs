@@ -280,7 +280,8 @@ function report(file, swept, whole) {
 
 export function defaultScenarios(root) {
   const packages = readdirSync(join(root, 'scenarios/packages')).filter((name) => name.endsWith('.jsonl')).sort();
-  const files = [join(root, 'scenarios/demo/gallery.jsonl'), ...packages.map((name) => join(root, 'scenarios/packages', name))];
+  const hosts = readdirSync(join(root, 'scenarios/hosts')).filter((name) => name.endsWith('.jsonl')).sort();
+  const files = [join(root, 'scenarios/demo/gallery.jsonl'), ...packages.map((name) => join(root, 'scenarios/packages', name)), ...hosts.map((name) => join(root, 'scenarios/hosts', name))];
   const seen = new Set();
   return files.filter((file) => {
     const { header, lines } = openingOf(file, 100);

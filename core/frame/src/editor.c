@@ -84,14 +84,13 @@ void edit_register(uint32_t node, uint32_t slot) {
     }
 }
 
-static void mark_editor(JuiFrame *frame, uint32_t node, uint32_t flags) {
-    if (frame->editor_mark_count >= jui_editor_cap) {
-        frame->refused++;
-        return;
+static void keep_flags(uint32_t node, uint32_t flags) {
+    if ((flags & sdk_editor_masked) != 0) {
+        note_masked(node);
     }
-    frame->editor_marks[frame->editor_mark_count] = node;
-    frame->editor_mark_flags[frame->editor_mark_count] = flags;
-    frame->editor_mark_count++;
+    if (sdk_focused(node) != 0) {
+        context_engine()->frame.editor_flags = flags;
+    }
 }
 
 void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
@@ -99,9 +98,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
         return;
     }
     context_engine()->frame.text_editors[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
-    if (flags != 0) {
-        mark_editor(&context_engine()->frame, node, flags);
-    }
+    keep_flags(node, flags);
     edit_register(node, slot);
 }
 
@@ -109,23 +106,13 @@ void sdk_key_editor(SdkNode node, uint32_t flags) {
     if (!context_node(node)) {
         return;
     }
-    mark_editor(&context_engine()->frame, node, flags | edit_key_editor);
+    keep_flags(node, flags | edit_key_editor);
     edit_register(node, sdk_slot_count);
 }
 
-static uint32_t marked_flags(const JuiFrame *frame, uint32_t node) {
-    for (uint32_t i = 0; i < frame->editor_mark_count; i++) {
-        if (frame->editor_marks[i] == node) {
-            return frame->editor_mark_flags[i];
-        }
-    }
-    return 0;
-}
-
 uint32_t edit_flags(void) {
-    const JuiEngine *engine = context_engine();
-    const JuiFrame *frame = &engine->frame;
-    return marked_flags(frame, frame->editor_node) | (masked_node(frame, frame->editor_node) ? sdk_editor_masked : 0);
+    const JuiFrame *frame = &context_engine()->frame;
+    return frame->editor_flags | (masked_node(frame, frame->editor_node) ? sdk_editor_masked : 0);
 }
 
 bool jui_frame_wants_keyboard(JuiEngine *engine) {
@@ -135,8 +122,7 @@ bool jui_frame_wants_keyboard(JuiEngine *engine) {
 }
 
 bool edit_masked(uint32_t node) {
-    const JuiFrame *frame = &context_engine()->frame;
-    return masked_node(frame, node) || (marked_flags(frame, node) & sdk_editor_masked) != 0;
+    return masked_node(&context_engine()->frame, node);
 }
 
 bool edit_open(Edit *edit) {

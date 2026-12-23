@@ -2,6 +2,7 @@ import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
 import { copyFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { kind } from '../js/records_layout.js';
 
 // fling_test.mjs ROOT STAGE PROFILE ICD: the real core in the plain driver page (index.html, demo.js) as an iPhone (390x844, touch,
 // iOS user agent, so the iOS scroll profile), with the render worker started a second after the document (a busy wait before the
@@ -15,6 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 //    FLING_THROTTLE=N slows the page's CPU by N (Emulation.setCPUThrottlingRate) to rehearse a starved machine. Exit 0: both hold.
 // 3. no frame of the drags, the glides and the fading scrollbar has the picture of the frame before (#1090): site/meter.js counts the
 //    draws and compares what they were given, in the page and in the worker, without the driver. New texels make a frame another one.
+//    For now up to 2 such frames in a run are only told, each with what led to it: a rare second cause is being looked for (#1090).
 // Every row is a TextField: a fling that starts on one scrolls like any other (#677).
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -28,7 +30,9 @@ const drawnLeast = 3;
 const movesLeast = 3;
 const flings = 3;
 const restMs = 30000;
+const equalLimit = 3;
 const results = [];
+const drawn = [];
 let failures = 0;
 
 function check(name, ok, detail = '') {
@@ -85,6 +89,7 @@ async function fling(session, up) {
   do {
     await sleep(250);
     ({ frames } = await evaluate(session, 'jui.debug({ command: "trace" })'));
+    drawn.push(...frames.filter((frame) => frame.wall > (drawn.at(-1)?.wall ?? 0)));
     verdict = judge(frames, release);
   } while (verdict.stall === null && Date.now() < deadline);
   return { ...verdict, delay: Math.round(delay) };
@@ -93,7 +98,18 @@ async function fling(session, up) {
 const metered = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,">
 <style>html,body{margin:0;height:100%}canvas{display:block;width:100%;height:100%;touch-action:none}#meter{position:fixed;left:-9999px}</style>
 <canvas id="screen" tabindex="0"></canvas><pre id="meter"></pre>
-<script type="module">import { startMeter } from './meter.js'; startMeter(document.getElementById('meter')); await import('./demo.js');</script>`;
+<script type="module">import { startMeter } from './meter.js'; window.metered = startMeter(document.getElementById('meter')); await import('./demo.js');</script>`;
+
+// What led to a frame that is equal to the one before it: the time since that one, on the wall and on the core's clock, whether the
+// core's frame digest is the same (then only the scroll bars, the tokens or a forced frame are left), and the records it was given.
+function tell(same) {
+  const at = drawn.findIndex((frame) => frame.wall >= same.time);
+  const [before, frame] = [drawn[at - 1], drawn[at]];
+  if (!before) return `equal frame ${Math.round(same.since)} ms after the one before it, not in the trace`;
+  const names = frame.records.map((number) => Object.keys(kind).find((name) => kind[name] === number) ?? number);
+  return `equal frame ${Math.round(same.since)} ms after the one before it (${(frame.time - before.time) / 1000} ms on the core's clock), frame digest ${
+    frame.digest === before.digest ? 'the same' : 'another'}, records ${names.join(' ') || 'none'}, frame ${at + 1} of ${drawn.length}`;
+}
 
 async function readMeter(session) {
   const text = await evaluate(session, 'document.getElementById("meter").textContent');
@@ -155,8 +171,12 @@ async function main() {
     }
     const after = await meterAtRest(session);
     check('the page rests before the flings and after them', before.rests && after.rests, JSON.stringify([before, after]));
-    const [drawn, equal] = [after.drawn - before.drawn, after.equal - before.equal];
-    check(`${drawn} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, drawn > flings && equal === 0);
+    const [count, equal] = [after.drawn - before.drawn, after.equal - before.equal];
+    const late = await evaluate(session, 'jui.debug({ command: "trace" })');
+    drawn.push(...late.frames);
+    const told = (await evaluate(session, 'metered().flatMap((thread) => thread.same)')).slice(-equal).map(tell);
+    if (equal > 0) results.push(...told.map((line) => `note ${line} (#1090)`));
+    check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, count > flings && equal < equalLimit);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
   } finally {

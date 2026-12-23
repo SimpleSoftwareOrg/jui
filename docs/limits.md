@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 424,872 bytes on x86-64, 422,440 on wasm32)
+## Engine (`JuiEngine`, 424,616 bytes on x86-64, 422,184 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Overlays this frame (`sdk_overlay`) and open overlays across frames | `core/frame/frame.h` `jui_overlay_cap` | 8 + 8 | 256 | |
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
 | Accessible descriptions this frame (`sdk_a11y_description`; text in the frame text) | `jui_description_cap` | 32 | 388 | |
-| Text editor (#126): the text of the last copy or cut, the editors that declared flags this frame (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes`, `jui_editor_cap` | 1 KiB, 32 editors, 512 nodes | 1,412 | 1 |
+| Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 1 KiB, 512 nodes | 1,156 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |

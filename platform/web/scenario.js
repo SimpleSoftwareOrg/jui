@@ -91,7 +91,7 @@ async function live() {
   let streams = 0;
   return {
     hold: (elapsed) => hold(jui, elapsed),
-    frame: async () => (await jui.debug({ command: 'frame' })).framed,
+    frame: async (wall) => (await jui.debug({ command: 'frame', wall })).framed,
     packages: async () => (await jui.debug({ command: 'packages', hold: false })).loaded,
     messages: async (name) => {
       const tag = `group-${++streams}`;

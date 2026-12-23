@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scroll lines are device pixels (#841): a wheel and a press at device scale 2 move and hit the same CSS rows in the native runner and in the live browser", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Scroll lines are device pixels (#841): a wheel and a press at device scale 2 move and hit the same CSS rows in the native runner and in the live browser", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 200, 2]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

@@ -71,8 +71,8 @@ static uint64_t earlier(uint64_t first, uint64_t second) {
     return first < second ? first : second;
 }
 
-uint64_t client_wake_at(void) {
-    return earlier(transport_wake_at(&client.transport), driver_wake_at());
+uint64_t client_next_at(bool can_show) {
+    return earlier(transport_wake_at(&client.transport), driver_next_at(can_show));
 }
 
 static void tell_refusal(void) {
@@ -85,7 +85,7 @@ static void tell_refusal(void) {
 }
 
 bool client_step(uint64_t now, uint64_t wall) {
-    uint64_t wake = driver_wake_at();
+    uint64_t next = driver_next_at(true);
     driver_begin(now, wall);
     transport_step(&client.transport, now);
     uint32_t length = 0;
@@ -94,7 +94,7 @@ bool client_step(uint64_t now, uint64_t wall) {
     transport_records_drained(&client.transport, used);
     client.advanced = client.advanced && used == 0;
     tell_refusal();
-    bool due = wake != UINT64_MAX && now >= wake;
+    bool due = now >= next;
     if (due) {
         driver_frame();
     }
@@ -190,10 +190,6 @@ bool client_tiles_done(void) {
 
 const uint8_t *client_access(uint32_t *length) {
     return driver_access(length);
-}
-
-bool client_access_pending(void) {
-    return driver_access_pending();
 }
 
 bool client_disconnected(void) {

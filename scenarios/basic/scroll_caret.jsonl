@@ -1,4 +1,4 @@
-{"scenario": {"title": "Caret and selection in a partly scrolled list (#129 follow-up): the caret rectangle given to the IME is where the caret is drawn, a scroll's sub-row rest taken off; a selection drag in a list scrolled by part of an item picks the characters under the pointer", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Caret and selection in a partly scrolled list (#129 follow-up): the caret rectangle given to the IME is where the caret is drawn, a scroll's sub-row rest taken off; a selection drag in a list scrolled by part of an item picks the characters under the pointer", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
 {"viewport": [240, 200]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

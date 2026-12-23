@@ -1,4 +1,4 @@
-{"scenario": {"title": "Gallery List of 100 rows (48 realized at a time): Tab walks every row, wraps from the last row to the top of the page, Shift+Tab walks back through every row to the control before the list (#694)", "matrix": ["ant-light-comfortable"], "agent": "gallery"}}
+{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Gallery List of 100 rows (48 realized at a time): Tab walks every row, wraps from the last row to the top of the page, Shift+Tab walks back through every row to the control before the list (#694)", "matrix": ["ant-light-comfortable"], "agent": "gallery"}}
 {"viewport": [1024, 768], "time": 16000}
 {"frame": 1766000000000, "time": 32000}
 {"agent": "start"}

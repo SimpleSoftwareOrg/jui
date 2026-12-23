@@ -106,7 +106,7 @@ jobs:
           mkdir -p "$reports"
           code=0
           RUNNER="$runner" OUT="$RUNNER_TEMP/out/scenarios" tools/scenario/run.sh 2>&1 | tee "$reports/scenarios.txt" || code=1
-          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           [ -z "$BASE" ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           [ -z "$BASE" ] || RUNNER="$runner" OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
             | tee "$reports/variants_changed.txt" || code=1
@@ -200,7 +200,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [mouse, touch, webgl]
-    name: web ${{ matrix.part }}
+        shard: [1, 2]
+    name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -214,13 +215,15 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
+          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
         run: platform/web/tests/run.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: failed-web-${{ matrix.part }}
+          name: failed-web-${{ matrix.part }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/jui-web/failed
           retention-days: 7
           if-no-files-found: ignore

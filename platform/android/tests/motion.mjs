@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// platform/android/tests/motion.mjs APK: what the Android app does with nobody touching it, and what an accessibility service can ask of it
+// (#1100, #977). APK is //platform/android:jui_all_apk: every package is linked (the gallery app has no Toast) and JuiProbe is in it, which
+// asks a node for an accessibility action as a service does. Needs adb with a device that has booted (emulator.sh) and node.
+//   1. a Toast leaves on its own: nothing but the engine's own wake-up can take it down;
+//   2. a list glides on after the finger has left, and ends: rows go by after the last touch, then no frame is shown any more;
+//   3. the render thread sleeps between frames: the turns of its loop (the property debug.jui.count) stay near the frames it drew;
+//   4. ACTION_FOCUS presses nothing, ACTION_CLICK presses once, ACTION_EXPAND and ACTION_COLLAPSE act only where the state differs.
+// The device counts the frames itself (SurfaceFlinger), so 1 and 2 also judge an app that writes nothing. One line for each check. Exit 0:
+// every check holds.
+import { execFileSync, spawn } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const [apk] = process.argv.slice(2);
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const app = 'dev.jui.gallery';
+const port = 8042;
+const swipe = { from: 1400, to: 700, ms: 120 };
+const focus = 1;
+const click = 16;
+const expand = 0x40000;
+const collapse = 0x80000;
+let failures = 0;
+let agentLog = '';
+
+function check(name, holds, detail) {
+  console.log(`${holds ? 'ok  ' : 'FAIL'} android: ${name}${detail === undefined ? '' : ` (${detail})`}`);
+  if (!holds) failures++;
+}
+
+const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).replaceAll('\r', '');
+const shell = (line) => adb('shell', line);
+const upMs = () => Number(shell('cat /proc/uptime').split(' ')[0]) * 1000;
+
+async function until(what, limitMs) {
+  const deadline = Date.now() + limitMs;
+  for (;;) {
+    const found = what();
+    if (found || Date.now() > deadline) return found;
+    await sleep(300);
+  }
+}
+
+// The nodes of the app as an accessibility service sees them: [text, top], or none while the dump fails.
+function tree() {
+  try {
+    shell('uiautomator dump /sdcard/jui-tree.xml');
+    return [...shell('cat /sdcard/jui-tree.xml').matchAll(/ text="([^"]*)"[^>]* package="dev\.jui\.gallery"[^>]* bounds="\[-?\d+,(-?\d+)\]/g)]
+      .map(([, text, top]) => [text, Number(top)]);
+  } catch {
+    return [];
+  }
+}
+const shows = (text) => tree().some(([found]) => found.includes(text));
+
+// When the window's last frames (at most 127) came on screen, in ms of the device's clock.
+function frames() {
+  const layer = shell('dumpsys SurfaceFlinger --list').split('\n').filter((line) => line.startsWith(`${app}/`)).at(-1);
+  return shell(`dumpsys SurfaceFlinger --latency '${layer}'`).split('\n').slice(1).map((line) => Number(line.split('\t')[1]) / 1e6)
+    .filter((time) => time > 0 && time < 1e12);
+}
+
+// The last thing the render thread wrote before it went to sleep: the turns of its loop and the frames it drew, since the start.
+function asleep() {
+  const line = adb('logcat', '-d', '-s', 'jui').split('\n').filter((each) => each.includes('asleep after turns and frames')).at(-1);
+  const [turns, drawn] = line?.split(' ').slice(-2).map(Number) ?? [];
+  return line && { turns, drawn };
+}
+
+async function open(screen, text) {
+  shell(`am force-stop ${app}`);
+  shell(`setprop debug.jui.screen ${screen}`);
+  adb('logcat', '-c');
+  shell(`am start -W -n ${app}/android.app.NativeActivity`);
+  return until(() => shows(text), 60000);
+}
+
+function ask(...asked) {
+  const path = shell(`pm path ${app}`).split('\n')[0].replace('package:', '');
+  const said = shell(`CLASSPATH=${path}:/system/framework/uiautomator.jar app_process /system/bin dev.jui.platform.JuiProbe ${asked.join(' ')}`);
+  return said.trim().split('\n').map((line) => line.split(' ').at(-1)).join(' ');
+}
+
+async function toast() {
+  check('the Toast shows', await open('toast', 'Order 42 sent'));
+  await sleep(20000);
+  check('the Toast of 15 s has left with nobody touching the screen', !shows('Order 42 sent') && shows('Orders'));
+}
+
+const firstRow = () => Math.min(...tree().map(([text]) => /^Row (\d+)$/.exec(text)).filter(Boolean).map(([, number]) => Number(number)));
+
+async function glide() {
+  check('the list shows', await open('rows', 'Row 3'));
+  const height = (tree().find(([text]) => text === 'Row 3')?.[1] ?? 0) - (tree().find(([text]) => text === 'Row 2')?.[1] ?? 0);
+  await sleep(3000);
+  const before = asleep();
+  shell(`input swipe 540 ${swipe.from} 540 ${swipe.to} ${swipe.ms}`);
+  const released = upMs();
+  await sleep(6000);
+  const shown = frames();
+  const after = asleep();
+  await sleep(5000);
+  const later = frames().filter((time) => time > shown.at(-1));
+  const dragged = Math.ceil((swipe.from - swipe.to) / height);
+  const row = firstRow();
+  check('the list glides on after the finger', row > dragged + 3, `row ${row} is the first one, the finger alone gives row ${dragged + 1}`);
+  check('the glide ends and at rest no frame comes', later.length === 0 && shown.at(-1) < released + 5000,
+    `the last frame ${Math.round(shown.at(-1) - released)} ms after the release, ${later.length} in 5 s of rest`);
+  const [turns, drawn] = before && after ? [after.turns - before.turns, after.drawn - before.drawn] : [];
+  check('the render thread sleeps between the frames of a glide', turns <= 2 * drawn + 20, `${turns} turns for ${drawn} frames`);
+}
+
+const presses = () => agentLog.split('"sourceComponentId":"button_primary"').length - 1;
+
+async function actions() {
+  check('the gallery shows', await open('gallery', 'Primary'));
+  const focused = ask('Primary', focus);
+  await sleep(2000);
+  check('ACTION_FOCUS on a Button is taken and presses nothing', focused === 'done' && presses() === 0, `${focused}, ${presses()} presses`);
+  const before = presses();
+  const clicked = ask('Primary', click);
+  await until(() => presses() > before, 5000);
+  await sleep(1000);
+  check('ACTION_CLICK presses it once', clicked === 'done' && presses() === before + 1, `${clicked}, ${presses() - before} presses`);
+  check('the form shows', await open('scenario_form_select', 'Drink'));
+  const closed = ask('Drink', collapse);
+  check('ACTION_COLLAPSE on a closed Select is refused and opens nothing', closed === 'refused' && !shows('Flat white'), closed);
+  const opened = ask('Drink', expand);
+  check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5000), opened);
+  const again = ask('Drink', expand);
+  check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
+}
+
+const agent = spawn(process.execPath, [join(root, 'platform/android/serve.mjs'), '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+agent.stdout.on('data', (bytes) => { agentLog += bytes; });
+try {
+  adb('wait-for-device');
+  try { adb('uninstall', app); } catch { /* not installed */ }
+  adb('install', '-r', apk);
+  shell('settings put global hide_error_dialogs 1');
+  shell('input keyevent KEYCODE_WAKEUP');
+  shell('wm dismiss-keyguard');
+  shell(`setprop debug.jui.server 10.0.2.2:${port}`);
+  shell('setprop debug.jui.count 1');
+  await toast();
+  await glide();
+  await actions();
+} finally {
+  agent.kill();
+  shell("setprop debug.jui.count ''");
+  shell("setprop debug.jui.server ''");
+}
+process.exit(failures ? 1 : 0);
