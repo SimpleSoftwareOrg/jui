@@ -74,14 +74,13 @@ export async function comeToRest(session, { limit = settleMs, ...state } = {}) {
 // scroll event of a field), so a look that finds a change is followed by another one; what goes round changes the counts at every look.
 export async function stayAtRest(session, first, { least, ...state }) {
   let { threads, at, problems } = first;
-  for (let looks = 0; looks < looksMost && !problems.length; looks++) {
+  if (problems.length) return problems;
+  for (let looks = 0; looks < looksMost; looks++) {
     await sleep(Math.max(0, at + least - Date.now()));
     const after = await look(session);
-    problems = outstanding(after, state);
-    const changed = state.wakes ? [] : moved(threads, after);
-    if (!problems.length && !changed.length) return [];
-    if (looks === looksMost - 1) problems.push(...changed);
+    problems = [...outstanding(after, state), ...(state.wakes ? [] : moved(threads, after))];
+    if (!problems.length) return [];
     [threads, at] = [after, Date.now()];
   }
-  return first.problems.length ? first.problems : [`runs on at rest, ${Date.now() - first.at} ms later: ${problems.join(', ')}`];
+  return [`runs on at rest, ${Date.now() - first.at} ms later: ${problems.join(', ')}`];
 }
