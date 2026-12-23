@@ -396,6 +396,7 @@ typedef struct {
     uint64_t wall;
     uint32_t input_cause;
     bool input_unsettled;
+    bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     _Alignas(8) uint8_t local[jui_local_bytes];

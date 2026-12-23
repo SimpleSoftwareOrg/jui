@@ -514,7 +514,7 @@ const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
 const liveText = new Set([1, 10, 11]);
-const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'hidden', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
+const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
@@ -593,7 +593,7 @@ function createElement(role) {
 export function createA11y(canvas, send, textarea, setValue) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
-  Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'hidden', pointerEvents: 'none' });
+  Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
   canvas.after(host);
   const entries = new Map();
   const state = { scale: 1 };
@@ -603,16 +603,25 @@ export function createA11y(canvas, send, textarea, setValue) {
     const box = canvas.getBoundingClientRect();
     Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
   };
+  const answer = (event, id, kindOfAction) => {
+    event.preventDefault();
+    event.stopPropagation();
+    send(id, kindOfAction, 0);
+  };
   const connect = (element, id) => {
     element.id = `jui-node-${id}`;
-    element.addEventListener('click', (event) => { event.preventDefault(); send(id, action.activate, 0); });
-    element.addEventListener('focus', () => send(id, action.focus, 0));
-    element.addEventListener('contextmenu', (event) => { event.preventDefault(); send(id, action.longPress, 0); });
+    element.addEventListener('click', (event) => answer(event, id, action.activate));
+    element.addEventListener('focus', () => {
+      if (element.isContentEditable) getSelection().selectAllChildren(element);
+      else if (entries.get(id).node.role === textboxRole) canvas.focus(still);
+      send(id, action.focus, 0);
+    });
+    element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
     element.addEventListener('keydown', (event) => {
       const kindOfAction = actionForKey(entries.get(id)?.node.role, event.key);
-      if (kindOfAction) { event.preventDefault(); send(id, kindOfAction, 0); }
+      if (kindOfAction) answer(event, id, kindOfAction);
     });
-    element.addEventListener('input', () => setValue?.(id, element.textContent));
+    element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
   const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
   const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);

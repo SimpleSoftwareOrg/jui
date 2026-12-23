@@ -1,3 +1,4 @@
+#include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -15,6 +16,14 @@ enum {
     media_audio,
     media_named_video,
     media_named_audio
+};
+
+enum {
+    pair_root,
+    pair_first,
+    pair_second,
+    pair_pick,
+    pair_label
 };
 
 static JuiEngine engine;
@@ -166,10 +175,97 @@ static void media_without_a_label_is_named_by_its_caption(ctest_t *test) {
     CHECK(test, kit_text_is(text_of(audio), "Theme song: not playable here"));
 }
 
+static void put_pair(void) {
+    static const uint32_t children[] = {pair_first, pair_second};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 300, 200);
+    kit_data_length(&engine, "/open", 2);
+    kit_data_length(&engine, "/paid", 2);
+    kit_component(&engine, pair_first, "first", "Column");
+    kit_template(&engine, pair_first, pair_pick, "/open");
+    kit_component(&engine, pair_second, "second", "Column");
+    kit_template(&engine, pair_second, pair_pick, "/paid");
+    kit_component(&engine, pair_pick, "pick", "Button");
+    kit_child_at(&engine, pair_pick, "child", pair_label);
+    kit_action(&engine, pair_pick, "pick", "/open");
+    kit_component(&engine, pair_label, "label", "Text");
+    kit_text(&engine, pair_label, "text", "Pick");
+    kit_component(&engine, pair_root, "root", "Column");
+    kit_children(&engine, pair_root, children, 2);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t twins(void) {
+    const JuiFrame *frame = &engine.frame;
+    uint32_t found = 0;
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        for (uint32_t other = node + 1; other < frame->nodes; other++) {
+            found += jui_frame_identity(frame, node) == jui_frame_identity(frame, other) ? 1 : 0;
+        }
+    }
+    return found;
+}
+
+static bool sends(uint32_t target) {
+    jui_engine_outbox_clear(&engine);
+    kit_a11y(&engine, jui_frame_identity(&engine.frame, engine.frame.targets[target].node), records_a11y_activate);
+    jui_engine_frame(&engine);
+    return jui_engine_outbox(&engine).length > 0;
+}
+
+static bool sends_itself(uint32_t target) {
+    uint32_t item = engine.frame.item[engine.frame.targets[target].node];
+    return sends(target) && engine.focus.item == item;
+}
+
+static void lists_that_share_a_template_have_no_twins(ctest_t *test) {
+    put_pair();
+    CHECK_EQ_U64(test, engine.frame.target_count, 4);
+    CHECK_EQ_U64(test, twins(), 0);
+    for (uint32_t target = 0; target < engine.frame.target_count; target++) {
+        CHECK(test, sends_itself(target));
+    }
+}
+
+static void show_first(uint32_t times) {
+    static const uint32_t children[] = {pair_pick, pair_pick};
+    kit_children(&engine, pair_root, children, times);
+    jui_engine_frame(&engine);
+}
+
+static void an_identity_two_nodes_share_is_refused(ctest_t *test) {
+    put_pair();
+    show_first(2);
+    CHECK_EQ_U64(test, engine.frame.target_count, 2);
+    CHECK(test, twins() > 0);
+    CHECK(test, !sends(0));
+    CHECK(test, !sends(1));
+    CHECK(test, engine.focus.row == jui_row_none);
+    show_first(1);
+    CHECK_EQ_U64(test, twins(), 0);
+    CHECK(test, sends(0));
+}
+
+static void an_identity_that_is_gone_does_nothing(ctest_t *test) {
+    enum { gone = 77 };
+    put_pair();
+    CHECK(test, sends_itself(0));
+    uint32_t item = engine.focus.item;
+    jui_engine_outbox_clear(&engine);
+    CHECK_EQ_U64(test, kit_a11y(&engine, gone, records_a11y_activate), jui_apply_ok);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+    CHECK_EQ_U64(test, engine.focus.item, item);
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
             { "a_description_is_bound", a_description_is_bound },
             { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press },
             { "media_keeps_not_playable_after_a_label", media_keeps_not_playable_after_a_label },
-            { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption })
+            { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption },
+            { "lists_that_share_a_template_have_no_twins", lists_that_share_a_template_have_no_twins },
+            { "an_identity_two_nodes_share_is_refused", an_identity_two_nodes_share_is_refused },
+            { "an_identity_that_is_gone_does_nothing", an_identity_that_is_gone_does_nothing })

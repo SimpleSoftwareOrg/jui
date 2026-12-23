@@ -18,6 +18,7 @@
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
 # Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
+# every record kind that records.tsv marks as sent by the platform is taken by the core, not refused (#959);
 # hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; twins (#999) fails on pages whose
 # copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
@@ -50,6 +51,12 @@ for image in expected actual diff; do
 done
 grep -q 'actions: expected \[{"name":"refund"' "$work/report" || fail "no expected action"
 grep -q 'got \[{"name":"pay"' "$work/report" || fail "no actual action"
+kinds="$work/case/platform_kinds.jsonl"
+head -n 4 "$root/scenarios/basic/a11y_step.jsonl" > "$kinds"
+awk -F '\t' '$1 == "kind" && $4 == "platform" { print "{\"record\": \"" $2 "\"}" }' "$root/records/records.tsv" >> "$kinds"
+grep -q '"a11y_action"' "$kinds" || fail "no platform kind found in records.tsv"
+echo '{"expect": {}}' >> "$kinds"
+OUT="$work/kinds" "$root/tools/scenario/run.sh" "$kinds" > "$work/report" || fail "the core refuses a record that a platform sends"
 cases="$root/tools/scenario/tests/invariants"
 code=0
 OUT="$work/invariants" "$root/tools/scenario/run.sh" "$cases"/*.jsonl > "$work/invariants.report" || code=$?

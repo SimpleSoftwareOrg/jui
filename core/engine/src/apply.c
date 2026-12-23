@@ -242,10 +242,8 @@ static bool key_release(const void *view, uint32_t kind) {
 }
 
 static bool user_input(uint32_t kind) {
-    return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
+    return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text || kind == records_kind_a11y_action;
 }
-
-static void frame_now(JuiEngine *engine);
 
 static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     bool user = user_input(header->kind);
@@ -487,7 +485,7 @@ static void build_settled(JuiEngine *engine) {
     }
 }
 
-static void frame_now(JuiEngine *engine) {
+void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     build_settled(engine);

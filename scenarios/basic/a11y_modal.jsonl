@@ -1,0 +1,26 @@
+{"scenario": {"title": "Assistive technology and a Modal (#959): the Button in the closed Modal is hidden and refuses; when it is open everything below it refuses every action (nothing is pressed, scrolled or closed), the Modal's own Button is pressed, and dismiss closes the Modal", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["save", "modal", "notes"]}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "modal", "component": "Modal", "trigger": "open", "content": "inner"}, {"id": "open", "component": "Button", "child": "open_t", "action": {"event": {"name": "open"}}}, {"id": "open_t", "component": "Text", "text": "Open"}, {"id": "inner", "component": "Column", "children": ["pay"]}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "notes", "component": "List", "children": ["n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7"], "weight": 1}, {"id": "n0", "component": "Text", "text": "Note 1"}, {"id": "n1", "component": "Text", "text": "Note 2"}, {"id": "n2", "component": "Text", "text": "Note 3"}, {"id": "n3", "component": "Text", "text": "Note 4"}, {"id": "n4", "component": "Text", "text": "Note 5"}, {"id": "n5", "component": "Text", "text": "Note 6"}, {"id": "n6", "component": "Text", "text": "Note 7"}, {"id": "n7", "component": "Text", "text": "Note 8"}]}}
+{"expect": {}}
+{"a11y": ["activate", "pay"]}
+{"expect": {"actions": []}}
+{"a11y": ["activate", "save"]}
+{"expect": {"actions": [{"name": "save"}]}}
+{"a11y": ["activate", "open"]}
+{"expect": {"actions": [{"name": "open"}]}}
+{"a11y": ["activate", "save"]}
+{"expect": {"actions": []}}
+{"a11y": ["scroll_forward", "notes"]}
+{"expect": {"a11y": {"n0": {"box": [0, 80, 320, 22]}}}}
+{"a11y": ["dismiss", "open"]}
+{"expect": {}}
+{"a11y": ["activate", "pay"]}
+{"expect": {"actions": [{"name": "pay"}]}}
+{"a11y": ["dismiss", "pay"]}
+{"expect": {}}
+{"a11y": ["activate", "save"]}
+{"expect": {"actions": [{"name": "save"}]}}
+{"a11y": ["scroll_forward", "notes"]}
+{"expect": {"a11y": {"n7": {"box": [0, 210, 320, 22]}}}}

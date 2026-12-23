@@ -1,0 +1,20 @@
+{"scenario": {"title": "Assistive technology activates a control (#959): the core finds the node itself, so a Button scrolled out of the window comes into view and sends its action, a CheckBox toggles, a text or an icon inside a Button presses the Button, and a disabled Button refuses", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"agree": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["save", "agree", "void", "send", "star"]}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "agree", "component": "CheckBox", "label": "Agree", "value": {"@path": "/agree"}}, {"id": "void", "component": "Button", "child": "void_t", "action": {"event": {"name": "void"}}, "@checks": [{"condition": {"@path": "/agree"}, "message": "Agree first"}]}, {"id": "void_t", "component": "Text", "text": "Void"}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send"}}}, {"id": "send_t", "component": "Text", "text": "Send"}, {"id": "star", "component": "Button", "child": "star_i", "action": {"event": {"name": "star"}}, "@accessibility": {"label": "Favourite"}}, {"id": "star_i", "component": "Icon", "name": "star", "@accessibility": {"label": "Star"}}]}}
+{"expect": {}}
+{"a11y": ["activate", "save"]}
+{"expect": {"actions": [{"name": "save"}]}}
+{"a11y": ["activate", "save_t"]}
+{"expect": {"actions": [{"name": "save"}]}}
+{"a11y": ["activate", "send"]}
+{"expect": {"actions": [{"name": "send"}], "golden": "sent"}}
+{"a11y": ["activate", "void"]}
+{"expect": {"actions": []}}
+{"a11y": ["activate", "agree"]}
+{"expect": {"data": {"/agree": true}}}
+{"a11y": ["activate", "void"]}
+{"expect": {"actions": [{"name": "void"}]}}
+{"a11y": ["activate", "star_i"]}
+{"expect": {"actions": [{"name": "star"}]}}
