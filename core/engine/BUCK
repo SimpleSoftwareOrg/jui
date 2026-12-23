@@ -395,6 +395,21 @@ c_test(
 )
 
 c_test(
+    name = "snapshot_due_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_due_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "item_key_test",
     srcs = [
         "tests/kit.c",

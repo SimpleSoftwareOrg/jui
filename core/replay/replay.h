@@ -72,6 +72,8 @@ typedef struct {
     uint32_t boundaries;
     uint32_t cursor;
     uint32_t actions_seen;
+    uint32_t since_snapshot;
+    uint32_t snapshot_bytes;
     bool lost;
 } JuiReplay;
 

@@ -483,13 +483,16 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
   replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load;
-- **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, the compact current state is written
+- **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
+  (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
   one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
-  typed while those entries last; text erased before the snapshot is not in its undo history (#909). A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
+  for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
+  A snapshot is whole when all its records are still in the ring (the state entry counts them).
   The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The snapshot test computes it from the name, offset
   and size of every member of `JuiSnapshotState` and the sizes of a saved scope, item state, row and history change, so a change to
   any of these fails the test until the marker is updated. What the saved item keys mean is part of it too (#999).

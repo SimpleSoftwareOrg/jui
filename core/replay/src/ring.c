@@ -51,6 +51,7 @@ bool jui_replay_open(JuiReplay *replay, uint32_t kind, uint32_t length) {
     put(replay, position + jui_replay_entry_bytes + length, zeros, padded(length) - length);
     replay->cursor = position + jui_replay_entry_bytes;
     replay->used += size;
+    replay->since_snapshot += size;
     replay->header.entries++;
     return true;
 }
@@ -82,6 +83,8 @@ void jui_replay_init(JuiReplay *replay, uint64_t build) {
     replay->boundaries = 0;
     replay->cursor = 0;
     replay->actions_seen = 0;
+    replay->since_snapshot = 0;
+    replay->snapshot_bytes = 0;
     replay->lost = false;
 }
 

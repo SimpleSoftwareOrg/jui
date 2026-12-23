@@ -2,6 +2,11 @@
 
 #include <string.h>
 
+enum {
+    ring_part = jui_replay_ring_bytes / 8,
+    ring_nearly_full = jui_replay_ring_bytes - ring_part
+};
+
 static void write_inputs(Sink *sink, const JuiEngine *engine) {
     RecordsViewport viewport = engine->viewport_record;
     RecordsPreferences preferences = engine->preferences_record;
@@ -19,6 +24,7 @@ static void write_inputs(Sink *sink, const JuiEngine *engine) {
 
 bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay) {
     Sink sink = {replay, 0, true};
+    replay->since_snapshot = 0;
     write_inputs(&sink, engine);
     for (uint32_t surface = 0; surface < jui_surface_cap && sink.whole; surface++) {
         if (jui_surface_live(&engine->tables, surface)) {
@@ -28,13 +34,30 @@ bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay) {
     if (sink.whole) {
         snapshot_state(&sink, engine);
     }
+    replay->snapshot_bytes = replay->since_snapshot;
     replay->lost = replay->lost || !sink.whole;
     return sink.whole;
 }
 
+static bool shows_secret(const JuiFrame *frame) {
+    uint32_t masked = 0;
+    for (uint32_t i = 0; i < sizeof frame->masked / sizeof frame->masked[0]; i++) {
+        masked |= frame->masked[i];
+    }
+    return masked != 0;
+}
+
+static bool nearly_dropped(const JuiReplay *replay) {
+    return replay->since_snapshot > ring_nearly_full && replay->since_snapshot - replay->snapshot_bytes > ring_part;
+}
+
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
     bool acted = replay->actions_seen != 0 && engine->writer.sequence != replay->actions_seen;
-    return (replay->boundaries & jui_replay_boundary_surface) != 0 || acted;
+    if ((replay->boundaries & jui_replay_boundary_surface) != 0 || acted) {
+        return true;
+    }
+    bool composing = engine->focus.compose_end > engine->focus.compose_start;
+    return nearly_dropped(replay) && !composing && !shows_secret(&engine->frame);
 }
 
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
