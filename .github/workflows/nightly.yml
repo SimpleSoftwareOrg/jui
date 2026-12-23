@@ -69,6 +69,17 @@ jobs:
             grep -v '^control_reachable:' "$RUNNER_TEMP/reach.txt" | head -n 100 | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly control_reachable::$((SECONDS - start))s exit=$code"
           exit "$code"
+      - name: From which size on a page loses something, every size and at 200 % text (tools/scenario/explore/limits.mjs, #588)
+        if: success() || failure()
+        run: |
+          start=$SECONDS
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          RUNNER="$runner" OUT="$RUNNER_TEMP/limits" node tools/scenario/explore/limits.mjs --night > "$RUNNER_TEMP/limits.txt" || code=$?
+          cat "$RUNNER_TEMP/limits.txt"
+          { echo "### nothing_lost (tools/scenario/explore/limits.mjs)"; echo; sed 's/^/    /' "$RUNNER_TEMP/limits.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=nightly nothing_lost::$((SECONDS - start))s exit=$code"
+          exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
