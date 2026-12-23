@@ -1,0 +1,7 @@
+# invented numbers for check_test.sh; not the live table
+enum	role	client	1
+enum	role	render	2
+enum	role	server	4
+kind	hello	10	any
+kind	route	24	platform
+kind	last	25	any
