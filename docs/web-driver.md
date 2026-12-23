@@ -206,6 +206,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused
   page); the Linux driver answers the same requests through the Wayland data device.
+- Compositions that change nothing (#1199): Gboard marks the word at the caret as its composition as soon as the caret stands there, and
+  gives it up when the caret moves, both without an `input` event. Until a letter changes, such a composition sends nothing, and text and
+  selection go both ways as without one. When the letters do change, the marked word (the `compositionupdate` before the first `input`)
+  is the region that is replaced, and what is committed is what the textarea then holds there. `tests/same_text_test.mjs` plays event
+  lists recorded from real keyboards (`tests/keyboards/`) and compares the field, the textarea and the data after each group.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing.
