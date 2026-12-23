@@ -174,6 +174,25 @@ Every night all relations run on every scenario. A pull request gets cadence, de
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
 pull request and an excuse in it that nothing needs is reported there.
 
+## At rest nothing runs
+
+After the last line of every scenario the runner lets 20 s pass on the engine's clock and calls the core as a driver does: at its
+wake-up (`jui_engine_wake_at`), and at most once in a display frame (`tools/scenario/src/rest.c`, #1089). The first 10 s are there to come
+to rest: a glide, a fading scrollbar, a Toast. In the second 10 s the core is not called, no frame is drawn, and at the end no wake-up is
+left. `run.sh` fails a scenario that breaks this:
+
+```
+  settles_clock_widens [ant-light-comfortable]: rest: it does not come to rest: 10 calls of the core and 10 frames drawn between 10 and 20 s after the last line (component)
+```
+
+The last word is what asked for the last call: `glide`, `spring`, `component` (`sdk_wake_after`), `long_press` or `scrollbar`. What is meant
+to go on (an Elapsed clock, a Toast that stays for a minute) stands in `tools/scenario/rest.tsv` with its rate, its end and what runs, at most one frame a second; a listed scenario that runs
+faster fails, and so does one that comes to rest. A run of the whole set also opens every screen of the demo agent on a phone. The line
+`rest: judged N scenarios and demo screens in M runs` says what was judged; a run without an answer of the runner fails as not judged.
+
+It judges the state after the last line only. What the drivers do around the core (timers, animation frames, messages between threads)
+is not in it.
+
 ## Every control by keyboard and by touch
 
 `tools/scenario/explore/reach.mjs` (`control_reachable`, #472) plays a scenario's opening screen (its lines up to the first input, without
