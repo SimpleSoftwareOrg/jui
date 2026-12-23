@@ -388,18 +388,43 @@ static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) 
     kit_pointer(&engine, records_pointer_up, place.left, place.top);
     place.time = microseconds;
     kit_pointer_at(&engine, records_pointer_down, place);
-    CHECK(test, jui_engine_animating(&engine));
-    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + jui_long_press_us);
-    kit_tick(&engine, microseconds + jui_long_press_us / 2);
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
+    CHECK_EQ_U64(test, jui_engine_hold_at(&engine), microseconds + jui_long_press_us);
+    place.time = microseconds + jui_long_press_us / 2;
+    kit_pointer_at(&engine, records_pointer_move, place);
     CHECK_EQ_U64(test, contexts, 1);
-    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), microseconds + jui_long_press_us);
-    kit_tick(&engine, microseconds + jui_long_press_us);
+    place.time = microseconds + jui_long_press_us;
+    kit_pointer_at(&engine, records_pointer_move, place);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, contexts, 2);
-    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_hold_at(&engine), UINT64_MAX);
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     kit_key(&engine, key_f10, records_modifier_shift);
     CHECK_EQ_U64(test, contexts, 3);
+}
+
+static void the_clock_alone_never_makes_a_long_press(ctest_t *test) {
+    screen();
+    jui_engine_frame(&engine);
+    KitPlace place = middle_of(slot_target);
+    place.time = microseconds;
+    kit_pointer_at(&engine, records_pointer_down, place);
+    uint32_t before = contexts;
+    for (uint32_t late = 1; late <= 20; late++) {
+        kit_tick(&engine, microseconds + late * jui_long_press_us / 2);
+        jui_engine_frame(&engine);
+    }
+    CHECK_EQ_U64(test, contexts, before);
+    CHECK(test, engine.focus.pressed_row != jui_row_none);
+    place.time = microseconds + 60000;
+    kit_pointer_at(&engine, records_pointer_up, place);
+    CHECK_EQ_U64(test, contexts, before);
+    place.time = 20 * microseconds;
+    kit_pointer_at(&engine, records_pointer_down, place);
+    place.time += jui_long_press_us + 100000;
+    kit_pointer_at(&engine, records_pointer_up, place);
+    CHECK_EQ_U64(test, contexts, before + 1);
 }
 
 static void a_wake_asks_for_a_frame_at_its_time(ctest_t *test) {
@@ -425,5 +450,6 @@ CTEST_SUITE("overlay",
             { "a_trapping_scope_takes_the_focus_and_gives_it_back", a_trapping_scope_takes_the_focus_and_gives_it_back },
             { "an_anchored_overlay_closes_on_a_press_outside", an_anchored_overlay_closes_on_a_press_outside },
             { "lifted_children_share_one_overlay_over_a_panel", lifted_children_share_one_overlay_over_a_panel },
+            { "the_clock_alone_never_makes_a_long_press", the_clock_alone_never_makes_a_long_press },
             { "right_click_long_press_and_the_menu_key_send_context", right_click_long_press_and_the_menu_key_send_context },
             { "a_wake_asks_for_a_frame_at_its_time", a_wake_asks_for_a_frame_at_its_time })

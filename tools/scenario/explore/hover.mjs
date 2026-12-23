@@ -248,7 +248,7 @@ const covers = (texts, wanted) => wanted.length > 0 && wanted.every((text) => te
 async function touchWay(opening, row, placed, texts) {
   const [across, down] = placed.points[0];
   const at = (phase, wait) => ({ pointer: [phase, across, down], wait });
-  const held = row.touch === 'long_press' ? [{ frame: wallClock, wait: holdMicroseconds }, { expect: {} }] : [];
+  const held = row.touch === 'long_press' ? [at('move', holdMicroseconds), { expect: {} }] : [];
   const [rest, ...frames] = await opening.play([{ expect: {} }, at('down'), ...held, at('up'), { expect: {} }]);
   return frames.some((now) => covers(reaction(opening.sdk, drawsWhere(rest, placed.wanted), drawsWhere(now, placed.wanted)).texts, texts));
 }

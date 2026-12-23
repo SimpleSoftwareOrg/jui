@@ -310,7 +310,7 @@ static bool rests(const JuiEngine *engine, SdkPoint point) {
     uint32_t index = held->finger ? target_at(&engine->frame, point) : jui_row_none;
     const JuiTarget *target = index != jui_row_none ? &engine->frame.targets[index] : 0;
     bool inside = target != 0 && target->row == held->row && target->item == held->item && !parts_edits_text(&engine->frame, target->node);
-    return inside || select_near(point, held->point);
+    return inside || select_near(point, engine->drag.mouse);
 }
 
 static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
@@ -334,11 +334,6 @@ static void hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
 }
 
 void input_tick(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    if (engine->long_press.armed) {
-        hold(engine, engine->long_press.point, engine->clock);
-    }
-    bar_tick(engine);
     if (engine->wake_at != 0 && engine->clock >= engine->wake_at) {
         engine->wake_at = 0;
     }
@@ -372,6 +367,7 @@ static bool catches(JuiEngine *engine, const PointerInput *pointer) {
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
+    engine->drag.mouse = pointer->point;
     if (bar_press(engine, pointer)) {
         engine->focus.keyboard = false;
         return;
@@ -406,13 +402,20 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     release(engine, pointer);
 }
 
-void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
-    jui_frame_enter(engine);
-    if (pointer->phase == jui_pointer_up && engine->long_press.armed) {
+static void time_press(JuiEngine *engine, const PointerInput *pointer) {
+    bool lifts = pointer->phase == jui_pointer_up;
+    if (lifts || (pointer->phase == jui_pointer_move && select_near(pointer->point, engine->drag.mouse))) {
         hold(engine, pointer->point, pointer->time);
+    }
+    if (lifts) {
         press_held(engine, pointer->time);
     }
     engine->long_press.armed = engine->long_press.armed && pointer->phase == jui_pointer_move;
+}
+
+void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
+    jui_frame_enter(engine);
+    time_press(engine, pointer);
     if (pointer->phase == jui_pointer_down) {
         pointer_down(engine, pointer);
     } else if (pointer->phase == jui_pointer_up) {

@@ -196,6 +196,18 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
     CHECK(test, !jui_engine_animating(&engine));
 }
 
+static void hold_the_indicator(ctest_t *test, uint32_t top) {
+    pointer(records_pointer_down, bar_x - 8, top);
+    CHECK(test, engine.drag.bar_hold);
+    tick(100000);
+    pointer(records_pointer_move, bar_x - 8, top);
+    CHECK(test, !engine.drag.thumb);
+    tick(200000);
+    CHECK(test, !engine.drag.thumb);
+    pointer(records_pointer_move, bar_x - 8, top);
+    CHECK(test, engine.drag.thumb);
+}
+
 static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
     items_screen(records_scroll_ios);
     JuiThumb hidden = thumb_now();
@@ -211,12 +223,7 @@ static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
     jui_engine_outbox_clear(&engine);
     JuiThumb shown = thumb_now();
     uint32_t glided = offset_now();
-    pointer(records_pointer_down, bar_x - 8, shown.start + 3);
-    CHECK(test, engine.drag.bar_hold);
-    tick(100000);
-    CHECK(test, !engine.drag.thumb);
-    tick(200000);
-    CHECK(test, engine.drag.thumb);
+    hold_the_indicator(test, shown.start + 3);
     CHECK_EQ_U64(test, engine.focus.pressed_row, jui_row_none);
     pointer(records_pointer_move, bar_x - 8, shown.start + 63);
     CHECK(test, distance(thumb_now().start, shown.start + 60) <= 1);

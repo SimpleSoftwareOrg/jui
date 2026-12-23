@@ -36,6 +36,9 @@ bool select_drag(JuiEngine *engine, SdkPoint point) {
         return false;
     }
     const JuiLongPress *held = &engine->long_press;
+    if (held->armed && engine->drag.mouse == point) {
+        return false;
+    }
     if (!held->finger || !select_near(held->point, point)) {
         jui_frame_editor_pick(engine, point, jui_pick_extend);
     }

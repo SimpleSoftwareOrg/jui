@@ -142,8 +142,12 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
     if (scroll == 0 || !jui_scroll_thumb(scroll, &thumb)) {
         return;
     }
-    drag->last = along(inner_of(&engine->frame, scroll, point), scroll->axis);
-    uint32_t offset = offset_for(scroll, &thumb, (int64_t)drag->last - drag->grab);
+    uint32_t place = along(inner_of(&engine->frame, scroll, point), scroll->axis);
+    if (place == drag->last) {
+        return;
+    }
+    drag->last = place;
+    uint32_t offset = offset_for(scroll, &thumb, (int64_t)place - drag->grab);
     if (offset > 0) {
         anchor_slide(engine, scroll->node, offset);
     } else {
@@ -176,15 +180,6 @@ bool bar_move(JuiEngine *engine, const PointerInput *pointer) {
     }
     drag_thumb(engine, pointer->point);
     return true;
-}
-
-void bar_tick(JuiEngine *engine) {
-    JuiDrag *drag = &engine->drag;
-    drag->bar_hold = drag->bar_hold && !drag->dragging;
-    if (drag->bar_hold && engine->clock >= drag->bar_hold_at) {
-        bool fired = fire_hold(engine);
-        (void)fired;
-    }
 }
 
 bool bar_release(JuiEngine *engine) {

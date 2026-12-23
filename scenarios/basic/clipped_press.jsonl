@@ -13,6 +13,7 @@
 {"pointer": ["up", 20, 280, "right"]}
 {"expect": {"golden": "still", "cursor": "default", "actions": []}}
 {"pointer": ["down", 20, 280], "time": 4000000}
+{"pointer": ["move", 20, 280], "time": 4600000}
 {"frame": 1766000000600, "time": 4600000}
 {"pointer": ["up", 20, 280], "time": 4616000}
 {"expect": {"golden": "still", "cursor": "default", "actions": []}}

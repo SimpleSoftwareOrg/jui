@@ -195,7 +195,7 @@ left. `run.sh` fails a scenario that breaks this:
   settles_clock_widens [ant-light-comfortable]: rest: it does not come to rest: 10 calls of the core and 10 frames drawn between 10 and 20 s after the last line (component)
 ```
 
-The last word is what asked for the last call: `glide`, `spring`, `component` (`sdk_wake_after`), `long_press` or `scrollbar`. What is meant
+The last word is what asked for the last call: `glide`, `spring`, `component` (`sdk_wake_after`) or `scrollbar`. What is meant
 to go on (an Elapsed clock, a Toast that stays for a minute) stands in `tools/scenario/rest.tsv` with its rate, its end and what runs, at most one frame a second; a listed scenario that runs
 faster fails, and so does one that comes to rest. A run of the whole set also opens every screen of the demo agent on a phone. The line
 `rest: judged N scenarios and demo screens in M runs` says what was judged; a run without an answer of the runner fails as not judged.

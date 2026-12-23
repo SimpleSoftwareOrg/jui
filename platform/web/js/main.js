@@ -250,6 +250,13 @@ const batchCapacity = 65536;
 const wheelLineScale = 16;
 export const longestText = 16000;
 const pointerUnit = 64;
+// What the core's holds last (250 and 500 ms) and one more, since a timer drops the fraction of its delay.
+const holdTimes = [251, 501];
+const lateMs = 20;
+const graceMs = 300;
+const graceTries = 3;
+const slop = 8;
+const rests = (press, event) => Math.abs(event.clientX - press.clientX) <= slop && Math.abs(event.clientY - press.clientY) <= slop;
 const scaleUnit = 1024;
 const still = { preventScroll: true };
 const maskedEdit = 1;
@@ -384,16 +391,29 @@ function placeEditor({ element, editing, field: over }, canvas, scale, x, y, wid
 
 function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
-  const send = (phase, event, deltaX, deltaY) => {
+  const send = (phase, event, deltaX, deltaY, time = microseconds(event)) => {
     const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       state.buttons | (event.pointerType === 'touch' ? button.touch : 0), modifiersOf(event)));
+    if (phase === pointerPhase.down) state.press = state.last = event;
+    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+  };
+  // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
+  // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
+  // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
+  // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
+  const stillDown = (press, due, tries) => {
+    const now = performance.now();
+    if (state.press !== press || !state.last || now < due - lateMs) return;
+    if (now - due < lateMs || tries === 0) send(pointerPhase.move, state.last, 0, 0, clock());
+    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1);
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
     input.editor.caught = input.editor.gliding;
     send(pointerPhase.down, event, 0, 0);
+    holdTimes.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries));
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));

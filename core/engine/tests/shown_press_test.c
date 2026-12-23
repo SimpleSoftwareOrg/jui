@@ -35,6 +35,7 @@ enum {
     log_cap = 16,
     path_bytes = 32,
     tap_us = 80000,
+    held_us = 600000,
     halves = 2
 };
 
@@ -444,6 +445,31 @@ static void a_mouse_lift_on_a_new_page_releases_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, engine.focus.row, jui_row_none);
 }
 
+typedef void (*Points)(uint32_t phase, uint32_t top);
+
+static void check_held(ctest_t *test, Points points, bool pushed_first) {
+    pads_screen();
+    if (pushed_first) {
+        push(pushed);
+    }
+    points(records_pointer_down, second_top);
+    push(pushed);
+    now += held_us;
+    points(records_pointer_move, second_top);
+    CHECK_EQ_U64(test, times(sdk_event_context), 1);
+    CHECK_EQ_U64(test, told[told_count - 1].slot, slot_second);
+}
+
+static void what_a_text_pushed_is_held_by_a_finger(ctest_t *test) {
+    check_held(test, finger, true);
+    check_held(test, finger, false);
+}
+
+static void what_a_text_pushed_is_held_by_a_mouse(ctest_t *test) {
+    check_held(test, mouse, true);
+    check_held(test, mouse, false);
+}
+
 CTEST_SUITE("shown_press",
             { "a_finger_on_what_slides_goes_there_at_once", a_finger_on_what_slides_goes_there_at_once },
             { "a_press_goes_to_what_the_person_saw", a_press_goes_to_what_the_person_saw },
@@ -462,4 +488,6 @@ CTEST_SUITE("shown_press",
             { "a_lift_on_a_new_page_presses_nothing", a_lift_on_a_new_page_presses_nothing },
             { "a_press_on_a_page_that_went_presses_nothing", a_press_on_a_page_that_went_presses_nothing },
             { "a_press_on_a_page_that_went_closes_nothing", a_press_on_a_page_that_went_closes_nothing },
-            { "a_mouse_lift_on_a_new_page_releases_nothing", a_mouse_lift_on_a_new_page_releases_nothing })
+            { "a_mouse_lift_on_a_new_page_releases_nothing", a_mouse_lift_on_a_new_page_releases_nothing },
+            { "what_a_text_pushed_is_held_by_a_finger", what_a_text_pushed_is_held_by_a_finger },
+            { "what_a_text_pushed_is_held_by_a_mouse", what_a_text_pushed_is_held_by_a_mouse })

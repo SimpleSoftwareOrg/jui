@@ -25,6 +25,7 @@
 {"pointer": ["down", 230, 15], "time": 2400000}
 {"frame": 1766000002500, "time": 2500000}
 {"expect": {"golden": "holding", "actions": []}}
+{"pointer": ["move", 230, 15], "time": 2660000}
 {"frame": 1766000002660, "time": 2660000}
 {"expect": {"golden": "grabbed", "actions": []}}
 {"pointer": ["move", 230, 45], "time": 2700000}
