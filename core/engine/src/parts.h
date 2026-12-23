@@ -69,6 +69,7 @@ bool parts_is_list(const JuiEngine *engine, uint32_t row);
 bool crowd_short(const JuiEngine *engine);
 uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted);
 void frame_now(JuiEngine *engine);
+JuiApplyStatus record_applied(JuiEngine *engine, const void *view, uint32_t kind);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
 void window_report(JuiEngine *engine);

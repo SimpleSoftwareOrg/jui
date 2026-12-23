@@ -26,6 +26,7 @@ c_library(
         "src/passes.c",
         "src/attribute.c",
         "src/property.c",
+        "src/records.c",
         "src/route.c",
         "src/scopes.c",
         "src/scroll.c",
