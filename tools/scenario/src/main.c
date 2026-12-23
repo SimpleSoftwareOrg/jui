@@ -190,7 +190,11 @@ static uint32_t step_stdin(const char *directory) {
         uint32_t size = read_word(steps + length + sizeof(uint32_t));
         uint32_t padded = (size + step_align - 1) / step_align * step_align;
         uint32_t start = length + step_header_bytes;
-        done = padded <= sizeof steps - start && read_exactly(steps + start, padded);
+        if (padded > sizeof steps - start) {
+            (void)fprintf(stderr, "the steps of this run do not fit in %zu bytes (steps_capacity)\n", sizeof steps);
+            return 0;
+        }
+        done = read_exactly(steps + start, padded);
         JuiBytes payload = {steps + start, done ? size : 0};
         done = done && run_step(directory, tag, payload);
         length = done ? start + padded : 0;

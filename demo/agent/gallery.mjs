@@ -236,7 +236,7 @@ export function createGallery(surfaceId = 'gallery') {
       field_empty: '', field_filled: 'Filled text', field_number: '42', field_obscured: 'secret', field_long: 'A longer text that wraps',
       field_read: 'Can be selected, not edited', field_max: 'Eight ch',
     },
-    items: Array.from({ length: 100 }, (unused, index) => ({ name: `Item ${index + 1}` })),
+    items: Array.from({ length: 100 }, (unused, index) => ({ id: index + 1, name: `Item ${index + 1}` })),
   });
 }
 
