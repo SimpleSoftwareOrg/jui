@@ -79,6 +79,11 @@ jobs:
   webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: webkit ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +97,7 @@ jobs:
       - name: Live scenarios by touch in Playwright's WebKit, the iOS Safari stand-in (platform/web/tests/webkit.sh, #282)
         env:
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          LIVE_SHARD: ${{ matrix.shard }}/3
         run: |
           code=0
           platform/web/tests/webkit.sh > "$RUNNER_TEMP/webkit.txt" 2>&1 || code=$?

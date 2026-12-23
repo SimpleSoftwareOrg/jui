@@ -21,13 +21,39 @@
 #   touch   the same by touch
 #   webgl   the gallery and the live scenarios on WebGL2
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
-# parts_test.sh holds the parts to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
+# LIVE_SHARD=K/N (a live part only) plays every Nth scenario of the list from the Kth on, and what the webgl part plays besides in K 1.
+# parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
 parts="base mouse touch webgl"
 only="${LIVE_PART:-}"
 [ -z "$only" ] || [[ " $parts " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts" >&2; exit 2; }
 part() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+shard="${LIVE_SHARD:-1/1}"
+[[ "$shard" =~ ^([1-9])/([1-9])$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "run.sh: LIVE_SHARD=$shard is not K/N" >&2; exit 2; }
+shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
+[ "$shard" = 1/1 ] || { [ -n "$only" ] && [ "$only" != base ]; } || { echo "run.sh: LIVE_SHARD needs LIVE_PART mouse, touch or webgl" >&2; exit 2; }
+first_shard() { [ "$shard_index" = 1 ]; }
+browsers="${LIVE_BROWSERS:-1}"
+# live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
+# own with every Nth scenario; their output follows one after the other. Red when one of them is.
+live_pass() {
+  local profile="$1" all=("${@:2}") pids=() some k i code=0
+  for ((k = 0; k < browsers; k++)); do
+    some=()
+    for ((i = k; i < ${#all[@]}; i += browsers)); do some+=("${all[i]}"); done
+    [ "${#some[@]}" -gt 0 ] || continue
+    local command=(node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/$profile-$k" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${some[@]}")
+    if [ -n "$list" ]; then "${command[@]}"; continue; fi
+    "${command[@]}" > "$cache/$profile-$k.log" 2>&1 &
+    pids[k]=$!
+  done
+  for k in "${!pids[@]}"; do
+    wait "${pids[k]}" || code=1
+    cat "$cache/$profile-$k.log"
+  done
+  return "$code"
+}
 list="${JUI_WEB_LIST:-}"
 runner=""
 if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} $*"; }; fi
@@ -109,18 +135,22 @@ node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrom
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
-mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort)
+mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | awk -v k="$shard_index" -v n="$shard_count" '(NR - 1) % n == k - 1')
 if part mouse; then
-node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+live_pass chrome-profile-live "${live[@]}"
 fi
 if part touch; then
-LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
+LIVE_TOUCH=1 live_pass chrome-profile-live "${live[@]}"
 fi
 if part webgl; then
+if first_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
-JUI_WEBGL=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" "${live[@]}"
-JUI_WEBGL=1 LIVE_TOUCH=1 node --experimental-websocket "$here/scenario_live.mjs" "$root" "$stage" "$cache/chrome-profile-live-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+fi
+JUI_WEBGL=1 live_pass chrome-profile-live-gl "${live[@]}"
+if first_shard; then
+JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
+fi
 fi
 if part base && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

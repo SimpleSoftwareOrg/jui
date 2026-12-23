@@ -7,7 +7,7 @@
 # (a touch that moves, IME composition) is skipped with the reason; a wheel goes in as the driver's wheel record. live_excluded.tsv names
 # the scenarios that fail here (pass webkit), which must still fail. Needs docker without
 # sudo and Node 20.10 or later.
-# JUI_WEB_CACHE and BUCK2 as in run.sh; WEBKIT_PORT (default 39334). Exit 0: every scenario played holds.
+# LIVE_SHARD=K/N as in run.sh (nightly.yml runs the shards side by side). JUI_WEB_CACHE and BUCK2 as in run.sh; WEBKIT_PORT (default 39334). Exit 0: every scenario played holds.
 set -euo pipefail
 image="mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199"
 version="1.66.1"
@@ -16,7 +16,7 @@ root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
 port="${WEBKIT_PORT:-39334}"
 start=$SECONDS
-JUI_WEB_STAGE_ONLY="$cache/stage.paths" "$here/run.sh"
+JUI_WEB_STAGE_ONLY="$cache/stage.paths" env -u LIVE_SHARD "$here/run.sh"
 mapfile -t built < "$cache/stage.paths"
 playwright="$cache/playwright"
 mkdir -p "$playwright"
@@ -29,7 +29,8 @@ docker run -d --rm --init --network host --name "$server" --memory 6g -v "$playw
   node /pw/node_modules/playwright-core/cli.js run-server --port "$port" --host 127.0.0.1 > /dev/null
 trap 'docker rm -f "$server" > /dev/null 2>&1 || true' EXIT
 for _ in $(seq 60); do docker logs "$server" 2>&1 | grep -q Listening && break; sleep 1; done
-mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort)
+shard="${LIVE_SHARD:-1/1}"
+mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | awk -v k="${shard%/*}" -v n="${shard#*/}" '(NR - 1) % n == k - 1')
 code=0
 RING_CHECK="${built[0]}" JUI_WEBKIT="ws://127.0.0.1:$port/" PLAYWRIGHT_CORE="$playwright/node_modules/playwright-core/index.mjs" \
   node --experimental-websocket "$here/scenario_live.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" "${built[1]}" "${live[@]}" || code=$?

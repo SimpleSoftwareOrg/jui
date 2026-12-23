@@ -35,6 +35,17 @@ while IFS= read -r path; do
   done
 done < <(find "$root/scenarios" -name '*.jsonl')
 
+# The shards that ci.yml starts play a live pass's scenarios together, each once.
+count="$(sed -n 's|^ *LIVE_SHARD: \${{ matrix.shard }}/\([0-9]\)$|\1|p' "$ci")"
+[ -n "$count" ] || fail "ci.yml sets no LIVE_SHARD"
+[ "$(sed -n 's/^ *shard: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',')" = "$(seq -s ' ' "$count")" ] || fail "ci.yml starts other shards than 1 to $count"
+scenarios() { grep -F 'scenario_live.mjs' | tr ' ' '\n' | grep '\.jsonl$' | sort; }
+for pass in mouse touch webgl; do
+  for shard in $(seq "$count"); do LIVE_SHARD="$shard/$count" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
+  scenarios < "$work/$pass" | diff - "$work/shards-$pass" > "$work/diff" \
+    || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }
+done
+
 # live_excluded.tsv: every line names a scenario that exists, its passes, an issue and a reason, each scenario once.
 table="$here/live_excluded.tsv"
 [ "$(head -1 "$table")" = "$(printf 'scenario\tpasses\tissue\treason')" ] || fail "live_excluded.tsv: the first line is scenario, passes, issue, reason"

@@ -11,9 +11,6 @@ basic/scroll_wheel_axis	mouse,touch,webgl,webkit	#1051	the live player has no st
 basic/selection	webkit	#1051	in WebKit the digest differs from native at line 12
 basic/textedit_undo_ime	mouse,touch,webgl	#1051	the digest differs from native at line 18
 basic/textfield_burst	mouse,touch,webgl,webkit	#1051	the live player has no burst step
-demo/run_status	mouse,touch,webgl,webkit	#1051	the digest differs from native at line 7
-demo/run_status_stop	mouse,touch,webgl,webkit	#1051	the digest differs from native at line 7
-packages/form_dates_today	mouse,touch,webgl,webkit	#579	the web driver takes the frame's wall time from the browser's clock, so it does not open on the pinned day
 packages/nav_history	mouse,touch,webgl,webkit	#1051	the live player does not send its route record, the way back of the host
 packages/overlay_context	webkit	#1051	in WebKit the digest differs from native at line 10
 packages/overlay_menu_burst	mouse,touch,webgl,webkit	#1051	the live player has no burst step
