@@ -277,6 +277,25 @@ static void a_way_back_right_after_the_end_is_not_lost(ctest_t *test) {
     CHECK(test, scroll_of(slot_root)->offset < jui_scroll_limit(scroll_of(slot_root)));
 }
 
+static void a_child_named_many_times_has_many_places(ctest_t *test) {
+    static uint32_t children[item_total];
+    for (uint32_t i = 0; i < item_total; i++) {
+        children[i] = slot_part;
+    }
+    start();
+    kit_component(&engine, slot_root, "root", "List");
+    kit_children(&engine, slot_root, children, item_total);
+    jui_engine_frame(&engine);
+    uint32_t content = scroll_of(slot_root)->content;
+    for (uint32_t i = 1; i <= more_items; i++) {
+        uint32_t builds = engine.builds;
+        turn(&(Walked){slot_root, item_total, false}, wheel);
+        CHECK_EQ_U64(test, engine.builds, builds + 1);
+        CHECK_EQ_U64(test, scroll_of(slot_root)->offset, i * wheel);
+        CHECK_EQ_U64(test, scroll_of(slot_root)->content, content);
+    }
+}
+
 static void fewer_items_fill_the_view(ctest_t *test) {
     static const uint32_t counts[] = {item_total, item_total / 2, few_items, 1};
     for (uint32_t i = 0; i < sizeof counts / sizeof counts[0]; i++) {
@@ -365,6 +384,7 @@ CTEST_SUITE("anchor",
             { "items_put_in_front_leave_the_picture", items_put_in_front_leave_the_picture },
             { "a_low_first_item_does_not_shift_the_offset", a_low_first_item_does_not_shift_the_offset },
             { "a_way_back_right_after_the_end_is_not_lost", a_way_back_right_after_the_end_is_not_lost },
+            { "a_child_named_many_times_has_many_places", a_child_named_many_times_has_many_places },
             { "fewer_items_fill_the_view", fewer_items_fill_the_view },
             { "a_list_emptied_and_filled_again_starts_at_its_top", a_list_emptied_and_filled_again_starts_at_its_top },
             { "a_list_at_rest_asks_for_no_frame", a_list_at_rest_asks_for_no_frame },
