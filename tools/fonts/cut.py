@@ -20,6 +20,9 @@ SCRIPTS = {
     "greek": ["U+0370-03FF"],
 }
 MARKS = ["U+0300-0304", "U+0306-0308", "U+030A", "U+030C", "U+0327-0328"]
+# The core reads none of these. The chunks with the marks do without them, so that a theme's fonts fit the web core's font window
+# (jui_core_font_window_bytes, tools/fonts/tests/window_test.c).
+UNREAD = ["GDEF", "GSUB", "OS/2", "name", "post"]
 MARKED = ("noto-sans", "roboto")
 EVERY_SCRIPT = ("latin", "cyrillic", "greek")
 MONO_SCRIPTS = ("latin", "cyrillic")
@@ -104,12 +107,20 @@ def move_marks(font, moved):
         widths[names[mark]] = (widths[names[mark]][0], glyph.xMin)
 
 
+def drop_unread(font):
+    for tag in UNREAD:
+        if tag in font:
+            del font[tag]
+
+
 def cut(source, ranges, moved=None):
     font = TTFont(io.BytesIO(source), recalcTimestamp=False)
     subsetter = subset.Subsetter(options())
     subsetter.populate(unicodes=codepoints(ranges))
     subsetter.subset(font)
-    move_marks(font, moved or {})
+    if moved:
+        move_marks(font, moved)
+        drop_unread(font)
     output = io.BytesIO()
     font.save(output)
     return output.getvalue()

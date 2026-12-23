@@ -106,7 +106,7 @@ texture for MSDF glyphs and images alike.
 
 Font files never go into the module. The driver fetches the theme's per-script chunks (content-hashed, same origin, cached) and hands each
 one into the core's **font window**, a fixed region of the core's linear memory (`jui_core_font_window_bytes`, 160 KiB, counted in owned
-RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek, plus the icon font, 163 KB for Roboto, 142 KB for Noto Sans):
+RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek, plus the icon font, 163.4 of 163.8 KB for Roboto, 142 KB for Noto Sans; `tools/fonts/tests/window_test.c` checks that both fit):
 
 | Export | |
 |---|---|

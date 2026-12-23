@@ -122,3 +122,24 @@ c_test(
     srcs = ["tests/atlas_test.c"],
     deps = [":probe", "//text/atlas:atlas", "//tools/fonts/chunks:noto_regular_latin"],
 )
+
+c_test(
+    name = "window_test",
+    srcs = ["tests/window_test.c"],
+    deps = [
+        "//core:core",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:noto_semibold_cyrillic",
+        "//tools/fonts/chunks:noto_semibold_greek",
+        "//tools/fonts/chunks:roboto_regular_latin",
+        "//tools/fonts/chunks:roboto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_greek",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_medium_cyrillic",
+        "//tools/fonts/chunks:roboto_medium_greek",
+        "//tools/fonts/chunks:icons_material",
+    ],
+)

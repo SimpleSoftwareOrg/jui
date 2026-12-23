@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_embed")
 
 c_embed(
     name = "noto_regular_latin",
-    src = "noto-sans-regular-latin-e0c9fe09be20.ttf",
+    src = "noto-sans-regular-latin-5bf78026ec9e.ttf",
     symbol = "noto_regular_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -26,7 +26,7 @@ c_embed(
 
 c_embed(
     name = "noto_semibold_latin",
-    src = "noto-sans-semibold-latin-e7f65c831f96.ttf",
+    src = "noto-sans-semibold-latin-527f317d2df5.ttf",
     symbol = "noto_semibold_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -50,7 +50,7 @@ c_embed(
 
 c_embed(
     name = "roboto_regular_latin",
-    src = "roboto-regular-latin-d557f5506816.ttf",
+    src = "roboto-regular-latin-325c041e74b5.ttf",
     symbol = "roboto_regular_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -74,7 +74,7 @@ c_embed(
 
 c_embed(
     name = "roboto_medium_latin",
-    src = "roboto-medium-latin-3506f3718561.ttf",
+    src = "roboto-medium-latin-327f2650ac90.ttf",
     symbol = "roboto_medium_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
