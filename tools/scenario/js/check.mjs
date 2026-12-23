@@ -6,7 +6,7 @@ import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './i
 
 const none = 4294967295;
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'saved', 'golden'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'golden'];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
