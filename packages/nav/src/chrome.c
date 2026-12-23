@@ -64,7 +64,8 @@ static SdkSize badge_size(SdkNode node) {
 static void draw_badge(SdkNode node, SdkPoint corner, SdkSize pill) {
     SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_inverse, 0);
     sdk_rect(corner, pill, sdk_box_button_primary);
-    sdk_text_draw(node, nav_nav_item_badge, sdk_point(sdk_left(corner) + nav_centered(sdk_width(pill), sdk_width(text)), sdk_top(corner)), sdk_style_inverse);
+    SdkPoint start = sdk_point(sdk_left(corner) + nav_centered(sdk_width(pill), sdk_width(text)), sdk_top(corner));
+    sdk_text_draw_width(node, nav_nav_item_badge, start, sdk_style_inverse | sdk_text_one_line | sdk_text_uncut);
 }
 
 static void paint_badge(SdkNode node, SdkPoint icon_corner, uint32_t icon) {
@@ -109,7 +110,7 @@ static void paint_stacked(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_icon(sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), sdk_size(icon, icon), mark, sdk_style_body);
     }
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label));
-    sdk_text_draw(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption);
+    sdk_text_draw_width(node, nav_nav_item_label, sdk_point(left, top + icon), sdk_style_caption | sdk_text_one_line | sdk_width(size) << sdk_text_width_shift);
     paint_badge(node, sdk_point(sdk_left(point) + nav_centered(sdk_width(size), icon), top), icon);
 }
 

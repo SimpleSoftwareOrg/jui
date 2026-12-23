@@ -2,16 +2,21 @@
 
 #include "text/breaks/breaks.h"
 
-enum { control_limit = 0x20, nothing = 0 };
+enum { control_limit = 0x20 };
+
+struct wrap_place {
+    uint32_t byte;
+    int32_t pen;
+    int32_t ink;
+};
 
 struct wrap_state {
     struct text_lines *lines;
     struct breaks_line breaks;
     uint32_t line_start;
     int32_t line_left;
-    uint32_t chance;
-    int32_t chance_pen;
-    int32_t chance_width;
+    struct wrap_place chance;
+    struct wrap_place letter;
     int32_t inked_right;
     bool fits;
 };
@@ -20,28 +25,35 @@ static bool is_blank(uint32_t codepoint) {
     return codepoint == ' ' || codepoint < control_limit;
 }
 
-static void emit(struct wrap_state *state, uint32_t end, int32_t width, int32_t next_left) {
+static void emit(struct wrap_state *state, struct wrap_place place) {
     struct text_lines *lines = state->lines;
+    int32_t width = place.ink - state->line_left;
     if (lines->count < lines->capacity) {
-        lines->items[lines->count] = (struct text_line){state->line_start, end, width < 0 ? 0 : width};
+        lines->items[lines->count] = (struct text_line){state->line_start, place.byte, width < 0 ? 0 : width};
         lines->count++;
     } else {
         state->fits = false;
     }
-    state->line_start = end;
-    state->line_left = next_left;
-    state->chance = nothing;
+    state->line_start = place.byte;
+    state->line_left = place.pen;
 }
 
 static void note_break(struct wrap_state *state, const struct text_walk *walk) {
     enum breaks_kind kind = breaks_line_next(&state->breaks, walk->codepoint);
+    struct wrap_place here = {walk->start, walk->pen, state->inked_right};
     if (kind == breaks_mandatory) {
-        emit(state, walk->start, state->inked_right - state->line_left, walk->pen);
+        emit(state, here);
         state->inked_right = walk->pen;
     } else if (kind == breaks_allowed) {
-        state->chance = walk->start;
-        state->chance_pen = walk->pen;
-        state->chance_width = state->inked_right - state->line_left;
+        state->chance = here;
+    } else if (breaks_cluster_boundary(walk->previous, walk->codepoint)) {
+        state->letter = here;
+    }
+}
+
+static void break_before(struct wrap_state *state, struct wrap_place place, int32_t right, int32_t width) {
+    if (right - state->line_left > width && place.byte > state->line_start) {
+        emit(state, place);
     }
 }
 
@@ -50,9 +62,8 @@ static void fit_glyph(struct wrap_state *state, const struct text_walk *walk, in
         return;
     }
     int32_t right = walk->pen + walk->advance;
-    if (right - state->line_left > width && state->chance != nothing) {
-        emit(state, state->chance, state->chance_width, state->chance_pen);
-    }
+    break_before(state, state->chance, right, width);
+    break_before(state, state->letter, right, width);
     state->inked_right = right;
 }
 
@@ -66,6 +77,6 @@ bool text_wrap(const struct text_style *style, struct text_span span, int32_t wi
         note_break(&state, &walk);
         fit_glyph(&state, &walk, width);
     }
-    emit(&state, span.length, state.inked_right - state.line_left, 0);
+    emit(&state, (struct wrap_place){span.length, 0, state.inked_right});
     return state.fits;
 }

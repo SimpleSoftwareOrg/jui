@@ -73,6 +73,15 @@ c_test(
 )
 
 c_test(
+    name = "inside_test",
+    srcs = ["tests/inside_test.c"],
+    deps = [
+        ":invariants",
+        "//core/host:host",
+    ],
+)
+
+c_test(
     name = "reached_test",
     srcs = ["tests/reached_test.c"],
     deps = [":invariants"],

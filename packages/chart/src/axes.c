@@ -28,7 +28,7 @@ static uint32_t legend_entry(SdkNode series, uint32_t order, SdkPoint point) {
     uint32_t middle = sdk_top(point) + sdk_height(text) / chart_halves;
     chart_disc((sdk_left(point) + chart_swatch) * chart_quarter, middle * chart_quarter, chart_swatch, chart_series_colour(series, order));
     uint32_t text_left = sdk_left(point) + chart_swatch * chart_halves + axis_gap;
-    sdk_text_draw(series, chart_series_label, sdk_point(text_left, sdk_top(point)), sdk_style_caption);
+    sdk_text_draw_width(series, chart_series_label, sdk_point(text_left, sdk_top(point)), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
     return text_left - sdk_left(point) + sdk_width(text) + legend_gap;
 }
 

@@ -61,6 +61,7 @@ enum {
     sdk_text_masked = 256,
     sdk_text_one_line = 512,
     sdk_text_width_shift = 16,
+    sdk_text_uncut = 1024,
     sdk_token_gap = 0,
     sdk_token_padding = 1,
     sdk_token_control_height = 2,

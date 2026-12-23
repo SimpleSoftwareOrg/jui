@@ -80,10 +80,21 @@ static void wrapped_carets_follow_the_lines(ctest_t *test) {
     CHECK_EQ_U64(test, jui_host_text_hit(wrapped, sdk_style_body, 100, sdk_point(50, 0)), 6);
 }
 
+static void a_long_word_breaks_between_letters(ctest_t *test) {
+    JuiBytes word = text("up \xd0\x9a\xd0\xb0\xd0\x9a\xd0\xb0\xd0\x9a\xd0\xb0 it");
+    CHECK_EQ_U64(test, jui_host_text_size(word, sdk_style_body, 32), sdk_size(32, 88));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 3), sdk_point(0, 22));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 7), sdk_point(0, 44));
+    CHECK_EQ_U64(test, jui_host_text_point(word, sdk_style_body, 32, 10), sdk_point(0, 66));
+    CHECK_EQ_U64(test, jui_host_text_hit(word, sdk_style_body, 32, sdk_point(999, 30)), 6);
+    CHECK_EQ_U64(test, jui_host_text_size(text("abc"), sdk_style_body, 1), sdk_size(8, 66));
+}
+
 CTEST_SUITE("host_stub",
             { "one_line_without_limit", one_line_without_limit },
             { "a_phone_floors_the_control_height_at_44", a_phone_floors_the_control_height_at_44 },
             { "wraps_at_spaces", wraps_at_spaces },
+            { "a_long_word_breaks_between_letters", a_long_word_breaks_between_letters },
             { "counts_code_points", counts_code_points },
             { "index_rounds_to_nearest", index_rounds_to_nearest },
             { "tokens_are_ant_light", tokens_are_ant_light },
