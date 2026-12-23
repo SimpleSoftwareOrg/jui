@@ -5,8 +5,10 @@ enum {
     underline_parts = 16,
     modal_trigger = 0,
     modal_content = 1,
-    pending_shift = 16,
-    chosen_mask = 0xFFFF
+    place_bits = 8,
+    place_mask = 0xFF,
+    component_shift = 32,
+    bare_title = 1 << 16
 };
 
 uint32_t basic_tab_title(uint32_t slot, uint32_t index) {
@@ -18,17 +20,43 @@ static uint32_t tab_count(SdkNode node) {
     return titles > sdk_child_count(node) ? titles : sdk_child_count(node);
 }
 
+static uint32_t tab_part(SdkNode node, uint32_t index) {
+    if (index >= sdk_child_count(node)) {
+        return bare_title + index;
+    }
+    uint32_t component = sdk_identity(sdk_child(node, index)) >> component_shift & UINT32_MAX;
+    return component + 1;
+}
+
+static uint32_t tab_of(SdkNode node, uint32_t part) {
+    uint32_t index = 0;
+    while (index < tab_count(node) && tab_part(node, index) != part) {
+        index++;
+    }
+    return index;
+}
+
 static uint32_t selected_tab(SdkNode node) {
     uint32_t count = tab_count(node);
-    uint32_t chosen = sdk_state(node) & chosen_mask;
-    return chosen < count ? chosen : 0;
+    uint32_t found = tab_of(node, sdk_state(node) >> place_bits);
+    uint32_t place = sdk_state(node) & place_mask;
+    return found < count ? found : place < count ? place : 0;
+}
+
+static uint32_t select_tab(SdkNode node, uint32_t index) {
+    if (index < tab_count(node)) {
+        sdk_set_state(node, tab_part(node, index) << place_bits | (index & place_mask));
+    }
+    return 1;
 }
 
 void basic_tabs_constrain(SdkNode node, SdkSize max) {
     uint32_t bar = sdk_token(sdk_token_control_height);
     uint32_t height = sdk_height(max) < sdk_pack_mask && sdk_height(max) > bar ? sdk_height(max) - bar : sdk_height(max);
+    uint32_t selected = selected_tab(node);
+    (void)select_tab(node, selected);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        if (i == selected_tab(node)) {
+        if (i == selected) {
             sdk_constrain(sdk_child(node, i), sdk_size(sdk_width(max), height));
         } else {
             sdk_hide(sdk_child(node, i));
@@ -46,11 +74,6 @@ SdkSize basic_tabs_measure(SdkNode node, SdkSize max) {
 static uint32_t tab_at(SdkPoint where, uint32_t width, uint32_t count) {
     uint32_t index = width > 0 ? sdk_left(where) / width : 0;
     return index < count ? index : count - 1;
-}
-
-static uint32_t pending_or_selected(SdkNode node) {
-    uint32_t pending = sdk_state(node) >> pending_shift;
-    return pending > 0 ? pending - 1 : selected_tab(node);
 }
 
 static void paint_title(SdkNode node, uint32_t index, SdkPoint corner, uint32_t width) {
@@ -73,7 +96,8 @@ static void paint_edge(SdkPoint corner, uint32_t width, uint32_t states) {
 
 static void paint_part(SdkNode node, SdkPoint point, uint32_t hovered, uint32_t width) {
     uint32_t count = tab_count(node);
-    uint32_t index = sdk_pressed(node) != 0 ? pending_or_selected(node) : hovered;
+    uint32_t pressed = sdk_pressed(node) != 0 ? tab_of(node, sdk_pressed_part()) : count;
+    uint32_t index = pressed < count ? pressed : hovered;
     uint32_t states = basic_states(node) & ~(uint32_t)(index == hovered ? 0 : sdk_variant_hover);
     uint32_t total = sdk_width(sdk_child_size(node));
     if ((states & sdk_variant_focused) != 0) {
@@ -114,34 +138,23 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y(node, sdk_role_tablist, sdk_slot_count);
 }
 
-static uint32_t pressed_tab(SdkNode node, SdkPoint where, uint32_t count) {
-    uint32_t pending = tab_at(where, sdk_width(sdk_child_size(node)) / count, count) + 1;
-    sdk_set_state(node, selected_tab(node) | pending << pending_shift);
-    return 1;
-}
-
-static uint32_t released_tab(SdkNode node, uint32_t inside) {
-    uint32_t pending = sdk_state(node) >> pending_shift;
-    uint32_t chosen = inside != 0 && pending > 0 ? pending - 1 : selected_tab(node);
-    sdk_set_state(node, chosen);
-    return 1;
+static uint32_t arrow_key(SdkNode node, uint32_t key) {
+    uint32_t selected = selected_tab(node);
+    if (key == sdk_key_left) {
+        return select_tab(node, selected > 0 ? selected - 1 : 0);
+    }
+    return key == sdk_key_right ? select_tab(node, selected + 1 < tab_count(node) ? selected + 1 : selected) : 0;
 }
 
 uint32_t basic_tabs_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t count = tab_count(node);
-    uint32_t selected = selected_tab(node);
-    if (kind == sdk_event_press && count > 0) {
-        return pressed_tab(node, argument, count);
+    switch (kind) {
+    case sdk_event_part: return count > 0 ? tab_part(node, tab_at(argument, sdk_width(sdk_child_size(node)) / count, count)) : 0;
+    case sdk_event_press: return count > 0 ? 1 : 0;
+    case sdk_event_release: return argument != 0 ? select_tab(node, tab_of(node, sdk_pressed_part())) : 1;
+    case sdk_event_key: return arrow_key(node, argument);
+    default: return 0;
     }
-    if (kind == sdk_event_release) {
-        return released_tab(node, argument);
-    }
-    if (kind != sdk_event_key || (argument != sdk_key_left && argument != sdk_key_right)) {
-        return 0;
-    }
-    uint32_t next = argument == sdk_key_left ? (selected > 0 ? selected - 1 : 0) : (selected + 1 < count ? selected + 1 : selected);
-    sdk_set_state(node, next);
-    return 1;
 }
 
 static bool modal_open(SdkNode node) {
