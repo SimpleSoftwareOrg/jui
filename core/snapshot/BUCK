@@ -14,6 +14,7 @@ c_library(
         "//core/engine:engine",
         "//core/replay:replay",
     ],
+    small_wasm = True,
     visibility = ["PUBLIC"],
 )
 
