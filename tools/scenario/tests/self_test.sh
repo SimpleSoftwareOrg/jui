@@ -68,6 +68,16 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
+grep -q 'settles_long_wake \[ant-light-comfortable\] frame 5 (after line 10): settles: (no component): still animating 6 s after the last input' "$report" \
+  || broken "a wake-up that changes the screen passes settles"
+grep -q 'settles_clock_and_toast \[ant-light-comfortable\] frame .*: settles:' "$report" \
+  || broken "a running clock hides a Toast that closes a few seconds later"
+grep -q 'settles_clock_widens \[ant-light-comfortable\] frame .*: settles:' "$report" \
+  || broken "a clock whose figure moves its neighbour passes settles"
+OUT="$work/clock" "$root/tools/scenario/run.sh" "$root/scenarios/demo/run_status_stop.jsonl" > "$work/clock.report" \
+  || broken "a scenario with input and a running Elapsed clock fails settles"
+grep -q '^ok   scenarios/demo/run_status_stop.jsonl' "$work/clock.report" \
+  || broken "the clock and Stop scenario does not pass"
 mkdir -p "$work/messages"
 plain="$work/messages/stale.jsonl"
 reason='/components/1/value: Property value does not match its schema'
