@@ -25,7 +25,7 @@ labels the one above. The focus ring stays round the plot.
 | `Series` | `values`, `label`, `x`, `color` | — | nothing itself: one line, bar colour or point colour of its chart |
 | `LineChart` | `labels`, `area`, `decimals`, `min`, `max`, `height` | Series | a line per series, optionally with the area under it fading toward the axis |
 | `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
-| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right; a donut shows the total in the hole |
+| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right (when the height has no room for every entry, its last line is a plus and the number of the entries left out, which the slices still show on hover, tap and by key); a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
 | `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end, with a colour key under it (the ramp between the lowest and the highest value, `decimals` applied); row labels that would run into each other are left out, as on a category axis |
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
@@ -45,6 +45,10 @@ fit ends in an ellipsis.
 A press released on the plot, or Left, Right, Home and End, pins a category; a second press on it, or Escape, closes it. While the pointer
 reads another category the pinned one keeps its marks, and the card is back on it when the pointer leaves. A key shows its own category
 under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. The
+pinned category stays pinned by its label (LineChart, BarChart and PieChart): when the days move on, the card goes with its day, and it
+closes when that day is gone (#1317, `scenarios/packages/chart_kept.jsonl`). A press that is held
+while the days move on pins the day it began on, or nothing when that day is gone. Of two equal labels, as in a chart of two weeks, the one
+nearer to the old place counts. A chart without labels, a ScatterChart and a HeatMap count by the place. The
 pinned category is component state, so replay shows it; the hovered one is derived from the pointer in `paint` (`sdk_hover_point`) and
 stored nowhere. The tooltip card is drawn with the chart, after its series and inside the plot, so it stacks with the surface or overlay that holds the chart: a modal's scrim covers it (`scenarios/packages/tooltip_modal.jsonl`). The layer above the page (`sdk_layer`) is drawn after every overlay, over a modal's scrim.
 

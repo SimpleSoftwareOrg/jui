@@ -242,6 +242,8 @@ jobs:
           took 'swipe'
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
           took 'press'
+          OUT="$RUNNER_TEMP/out/both" node tools/scenario/explore/both.mjs --since "${BASE:-HEAD}" 2>&1 | tee "$reports/both.txt" || code=1
+          took 'both'
           OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
           took 'limits'
           wait "$self_test" || code=1
@@ -252,6 +254,7 @@ jobs:
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
+            "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
             "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"

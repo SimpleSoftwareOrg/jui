@@ -39,16 +39,17 @@
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
-// A scenario that live_excluded.tsv names for this pass is played too and must still fail: once it passes, its line is red (a
+// A scenario whose header's `notLive` names this pass is played too and must still fail: once it passes, it is red (a
 // `sometimes:` pass may pass or fail, and is counted). No line excuses a hang, and a `sometimes:` line no exception. Any other
 // scenario that fails is played twice more and is red only when one of those fails too; else it is named in the job summary. A
 // scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // After its last line each live scenario must come to rest in the browser too (rest.mjs, #1089): no animation frame and no timer waits in the
 // page or a worker, and a second look finds nothing drawn and no message sent since. The last lines say how many were judged.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
-import { appendFileSync, existsSync, mkdirSync, renameSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { readScenario } from '../../../tools/scenario/js/compile.mjs';
 import { consoleEvents, launch, serve, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
@@ -57,16 +58,16 @@ import { modeLabel, summaryOf, failureLine } from './live/report.mjs';
 import { Live } from './live/player.mjs';
 import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.mjs';
 
-// scenario (below scenarios/, without .jsonl) to the reason and issue, for the lines that name this pass. A pass written
-// `sometimes:PASS` names a difference that comes and goes: such a run is played and may pass or fail, and says which.
-function excluded() {
-  const lines = readFileSync(join(root, 'platform/web/tests/live_excluded.tsv'), 'utf8').split('\n').slice(1).filter(Boolean);
-  const found = lines.map((line) => line.split('\t')).map(([scenario, passes, issue, reason]) => {
+// The reason why this pass does not play the scenario, from its header's `notLive`. A pass written `sometimes:PASS` names a difference
+// that comes and goes: such a run is played and may pass or fail, and says which.
+function excuseOf(path) {
+  const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  for (const [passes, why] of Object.entries(header.notLive ?? {})) {
     const named = passes.split(',');
     const sometimes = named.includes(`sometimes:${passName}`);
-    return sometimes || passes === 'all' || named.includes(passName) ? [scenario, { why: `${issue}: ${reason}`, sometimes }] : null;
-  });
-  return new Map(found.filter(Boolean));
+    if (sometimes || passes === 'all' || named.includes(passName)) return { why: why.replace(' ', ': '), sometimes };
+  }
+  return undefined;
 }
 
 async function within(limit, name, run) {
@@ -95,7 +96,6 @@ async function main() {
     return browser;
   };
   let { chrome, session } = await open();
-  const excuses = excluded();
   let known = 0;
   const varying = { passed: 0, failed: 0 };
   let failed = fontFailures.length;
@@ -146,7 +146,7 @@ async function main() {
     for (const [index, path] of paths.entries()) {
       if (!take(index)) continue;
       taken += 1;
-      const excuse = excuses.get(relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, ''));
+      const excuse = excuseOf(path);
       const sometimes = excuse?.sometimes === true;
       const started = Date.now();
       let outcome = await play(path);
@@ -191,7 +191,7 @@ async function main() {
       if (broke) console.log(`${summary.replace(/^ok  /, 'FAIL')}, mode ${modeLabel(outcome.touch)}, ${failedAt}`);
       else if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
       else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
-      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of its line in platform/web/tests/live_excluded.tsv (${excuse.why})`);
+      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of the notLive in its header (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
@@ -211,7 +211,7 @@ async function main() {
     server.close();
   }
   console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
-  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by live_excluded.tsv and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
+  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed`);
   // a player that came when the others had taken everything ran nothing, and that is no failure
   const none = !ran && (!queue || taken > 0);
   if (none) console.log('FAIL live scenarios: none ran');

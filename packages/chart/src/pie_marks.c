@@ -47,8 +47,8 @@ SdkPoint chart_pie_spoke(const ChartPie *pie, uint32_t turn, uint32_t reach) {
 
 static uint32_t legend_at(const ChartPie *pie, SdkPoint point) {
     bool beside = pie->legend_width > 0 && sdk_left(point) >= sdk_left(pie->legend) && sdk_top(point) >= sdk_top(pie->legend);
-    uint32_t row = beside ? (sdk_top(point) - sdk_top(pie->legend)) / chart_more(pie->line, 1) : pie->count;
-    return row < pie->count ? row + 1 : 0;
+    uint32_t row = beside ? (sdk_top(point) - sdk_top(pie->legend)) / chart_more(pie->line, 1) : pie->listed;
+    return row < pie->listed ? row + 1 : 0;
 }
 
 static uint32_t slice_at(const ChartPie *pie, uint32_t turn) {
@@ -153,11 +153,12 @@ static uint32_t moved_slice(const ChartPie *pie, uint32_t chosen, uint32_t key) 
 }
 
 uint32_t chart_pie_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    chart_follow(node);
     ChartPie pie = chart_pie_of(node, 0, sdk_child_size(node));
-    if (pie.count == 0 || kind > sdk_event_key) {
+    if (pie.count == 0 || !chart_takes(kind)) {
         return 0;
     }
     uint32_t chosen = chart_selected(node, pie.count);
-    uint32_t wanted = kind == sdk_event_press ? chart_pie_at(&pie, argument) : moved_slice(&pie, chosen, argument);
-    return chart_mark_event(node, kind, argument, (ChartPick){chosen, wanted});
+    uint32_t wanted = kind != sdk_event_key ? chart_pie_at(&pie, argument) : moved_slice(&pie, chosen, argument);
+    return chart_label_event(node, kind, argument, (ChartPick){chosen, wanted});
 }

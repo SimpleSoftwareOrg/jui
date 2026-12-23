@@ -30,6 +30,11 @@ to its end (#970, #967).
   same floor, before the `Row` or `Card` scrolls. In a `Column` without a `weight` of its own it is at most as high as the `Column`
   (`given_row_lists.jsonl`, `packages/given_row_views.jsonl`, #1126).
   `scenarios/basic/weight_*.jsonl`, `scenarios/basic/tabs_scrolls.jsonl`.
+- The parts of a `Row` are measured at the width they get, so a text beside a mark or a button has all its lines and the `Row` is as high as
+  they are (#1152). When the parts together are wider than the `Row`, those with a `weight` give way, then one more: the
+  widest of the others that can. A Button cannot, nor can a component of a package that takes less than it is offered (a Drawer, a rail). Of
+  two long texts without a `weight` only the wider gives way. No part is measured below three controls (`control_height`).
+  `scenarios/basic/row_share.jsonl`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 
@@ -120,6 +125,8 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
   The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
   the core. `scenarios/basic/choice_filter.jsonl`.
+- The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
+  take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
 

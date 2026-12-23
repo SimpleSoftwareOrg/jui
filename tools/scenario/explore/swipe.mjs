@@ -21,7 +21,7 @@ const none = 4294967295;
 const stepMicroseconds = 16000;
 const restMicroseconds = 2000000;
 const holdMicroseconds = 400000;
-const viewport = [320, 480];
+export const viewport = [320, 480];
 const distance = 60;
 const leastDistance = 24;
 const edge = 4;
@@ -52,13 +52,18 @@ export class Sweep {
   }
 
   async start(page = 0) {
+    return (await this.play(await this.opened(page))).at(-1);
+  }
+
+  // A new runner and the lines that show the opening, `page` pages down; they are not played yet.
+  async opened(page) {
     await this.close();
     this.stepper = new Stepper(this.context);
     this.time = this.opening.time;
     this.lines = [{ scenario: this.opening.header }, ...this.opening.lines];
     this.check = { expect: { data: dataOf(this.opening.lines.flatMap((line) => (line.agent === 'start' ? createAgent(this.opening.header.agent).start() : [line]))).data } };
     const down = Array.from({ length: page }, () => this.wheel({ point: middle }, pageStep)).flat();
-    return (await this.play([this.check, ...down])).at(-1);
+    return [this.check, ...down];
   }
 
   async play(lines) {
@@ -213,7 +218,7 @@ export function everyOpening(root, matrix) {
 }
 
 export function argumentsOf(list) {
-  const options = { matrix: 'ant-light-touch', pointer: 'touch', jobs: 4, out: null, files: [] };
+  const options = { matrix: 'ant-light-touch', pointer: 'touch', jobs: 4, out: null, since: null, files: [] };
   for (let index = 0; index < list.length; index += 1) {
     const word = list[index];
     if (!word.startsWith('--')) options.files.push(word);

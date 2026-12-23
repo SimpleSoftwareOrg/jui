@@ -134,7 +134,7 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
 
 void sdk_focus_scope(SdkNode node, uint32_t trap) {
     JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
-    if (frame == 0) {
+    if (frame == 0 || frame->again[frame->current] != 0) {
         return;
     }
     if (frame->scope_mark_count >= jui_scope_cap) {

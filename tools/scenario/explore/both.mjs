@@ -1,0 +1,466 @@
+// tools/scenario/explore/both.mjs, rule both_at_once (#1222, #1280, #1317): the agent writes while a person acts, and the person's act keeps its
+// meaning. Each opening is shown in a small phone's window (320 x 480, as in swipe.mjs) and the sweep goes down the page.
+//   press    a tap on the first controls of each type, once on a quiet page and then for each thing the agent writes and each moment. The
+//            action and the data are those of the control that stood under the pointer in the last picture. A mouse may also do nothing.
+//              front  components: a text of three lines in front of the page's children     before   in one batch before the press
+//              grow   data: a text that is there grows to three lines                        between  after the press, and drawn
+//              rows   one more entry in front of every bound list and of all options         lift     in one batch before the lift
+//              other  every row keeps its id and gets other contents; only the action is compared
+//              anew   the surface is deleted and built again; doing nothing is right too
+//              log    three lines for every LogView
+//   letters  two letters typed into a field; the text of `front` comes between them. Then the agent writes the field's own value with a
+//            word in front: the next letter still lands behind the same letters.
+//   glide    a flick in the middle of the page; the text of `front` comes while it glides. The page glides on as far as it would have.
+//   then     two actions, the first keys and the second ones of `turns`; `rows` comes between them and is drawn. What is chosen, where the
+//            keyboard stands and what a tab or a card shows are those of a quiet page, and the second action leaves the same.
+//   read     a wheel scrolls the page, then `rows` comes: what stands in the window, and a grid's first row, stay.
+//
+// RUNNER=... node both.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [--since REV] [SCENARIO.jsonl ...]   (default: every scenario, one
+// per distinct opening, as at night; --since REV: the openings in `watched` and the scenarios that changed since REV, as on a pull request)
+// Known findings stand in `known` below with their issue; an entry that excuses nothing, in a run without named files, fails as stale. The
+// last line says how much was judged; nothing at all fails. Writes OUT/both.json and exits 1 on a finding.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Press, sweep } from './press.mjs';
+import { pool, sdkEnums } from './reach.mjs';
+import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
+import { flagNames } from '../js/invariants.mjs';
+import { contextOf } from './twins.mjs';
+
+const restMicroseconds = 2000000;
+const tapMicroseconds = 60000;
+const readStep = 60;
+const flickMoves = 5;
+const flickStep = 12;
+const glideFrames = 12;
+const glideMicroseconds = 32000;
+const wall = 1766000000000;
+const glideSlack = 2;
+const noteId = 'both-note';
+const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const olderId = 'both-older';
+const newer = 'new ';
+// Components that have parts, the keys of a first action after the tap and those of the second. `shows`: their card or page shows what was chosen.
+const turns = [
+  [/^(ChoicePicker|DataGrid)$/, ['ArrowDown'], ['Enter']],
+  [/^DataGrid$/, ['Space'], ['ArrowUp', 'ArrowUp', 'shift and Space']],
+  [/^Tabs$|Chart$|^HeatMap$/, [], ['ArrowRight']],
+];
+// What a card says without the place of its value and its share of the whole: both move with a new entry.
+const said = (text) => text.replace(/^\d+: /, '').replace(/, [\d.]+%$/, '');
+const shows = /^Tabs$|Chart$|^HeatMap$/;
+const marks = ['checked', 'selected', 'current', 'active'].reduce((sum, name) => sum + 2 ** flagNames.indexOf(name), 0);
+const rowFlags = 4;
+const word = '77';
+const short = 'One line';
+const long = 'One line\nand another\nand one more';
+const offWindow = 'out of the window';
+const version = '1.0';
+const whats = ['front', 'grow', 'rows', 'other', 'anew', 'log'];
+const whens = ['before', 'between', 'lift'];
+const pointers = { touch: 'a finger', mouse: 'a mouse' };
+// Openings that have shown a fault of this kind, one or two for each fault.
+const watched = [
+  'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
+  'basic/scroll_caret', 'basic/tabs', 'basic/weight_fits', 'packages/chart_touch', 'packages/cursor', 'packages/form_reach',
+  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_menu', 'packages/table_header',
+  'packages/table_pressed_moves_touch',
+].map((name) => `scenarios/${name}.jsonl`);
+const rowsPart = ['ChoicePicker', 'DataGrid'];
+const known = [
+  { issue: 1222, covers: (control, finding) => finding.startsWith('letters: the agent writes a word') },
+  { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
+  { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (before|between|lift): another action$/.test(finding) },
+  { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow) .*: another data$/.test(finding) },
+  { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
+  { issue: 1317, covers: ({ type }, finding) => /^(List|DataGrid)$/.test(type) && finding.startsWith('read:') },
+];
+const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
+
+// A copy of an entry that is another one: its names and texts are its own.
+const fresh = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => [key, names.has(key) && typeof value === 'string' ? `${newer}${value}` : value]));
+
+// The same entry with other contents.
+const changed = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => {
+  if (key === 'id' || key === 'key') return [key, value];
+  return [key, typeof value === 'string' ? `${newer}${value}` : typeof value === 'number' ? value + 1 : value];
+}));
+
+const plotted = ['labels', 'values', 'rowLabels', 'columnLabels'];
+const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry);
+
+export class Both extends Press {
+  constructor(context, enums, openings) {
+    super(context, enums, openings);
+    Object.assign(this, { fields: 0, glides: 0, taps: 0, pictures: new Map(), messages: [] });
+  }
+
+  surfaceOf({ slot }) {
+    return this.stepper.names.components[slot]?.surfaceId;
+  }
+
+  sent(surfaceId) {
+    return this.messages.filter((message) => Object.values(message).some((body) => body?.surfaceId === surfaceId));
+  }
+
+  components(surfaceId) {
+    return new Map(this.sent(surfaceId).flatMap(({ updateComponents }) => updateComponents?.components ?? []).map((each) => [each.id, each]));
+  }
+
+  // A page whose children may be any component; those of a DataGrid are its columns.
+  root(surfaceId) {
+    const root = this.components(surfaceId).get('root');
+    return Array.isArray(root?.children) && root.component !== 'DataGrid' ? root : null;
+  }
+
+  // The agent's text in front of the page's children.
+  front(surfaceId, text = long) {
+    const root = this.root(surfaceId);
+    const note = { id: noteId, component: 'Text', '@catalogId': basic, text };
+    return root && [{ version, updateComponents: { surfaceId, components: [{ ...root, children: [noteId, ...root.children.filter((id) => id !== noteId)] }, note] } }];
+  }
+
+  // The same text, bound to the data model; it is there from the start with one line, and grows.
+  grow(surfaceId) {
+    return this.root(surfaceId) && [{ version, updateDataModel: { surfaceId, path: `/${noteId}`, value: long } }];
+  }
+
+  // One more entry in front of all that has places: every array of objects in the data model, the labels and values of a chart, options, tabs
+  // and the children a List names one by one.
+  rows(surfaceId) {
+    const messages = [];
+    const all = [...this.components(surfaceId).values()];
+    const model = this.model(surfaceId);
+    this.arrays(surfaceId, '', model, messages);
+    for (const path of new Set(all.flatMap((each) => plotted.map((name) => each[name]?.['@path'])).filter((each) => each?.startsWith('/')))) {
+      const value = path.slice(1).split('/').reduce((at, name) => at?.[name], model);
+      if (!Array.isArray(value) || value.length === 0) continue;
+      this.shifted.push(path);
+      messages.push({ version, updateDataModel: { surfaceId, path, value: [ahead(value[0]), ...value] } });
+    }
+    const components = all.map((each) => this.longer(each)).filter(Boolean);
+    if (components.length > 0) messages.push({ version, updateComponents: { surfaceId, components: [...components, { id: olderId, component: 'Text', '@catalogId': basic, text: short }] } });
+    return messages.length > 0 ? messages : null;
+  }
+
+  longer(each) {
+    if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
+    if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
+    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
+  }
+
+  // The data model as the page's messages leave it.
+  model(surfaceId) {
+    const whole = { '': {} };
+    for (const { updateDataModel } of this.sent(surfaceId)) {
+      if (!updateDataModel) continue;
+      const names = ['', ...(updateDataModel.path ?? '').replace(/\/$/, '').split('/').slice(1).map((name) => name.replace(/~1/g, '/').replace(/~0/g, '~'))];
+      const last = names.pop();
+      const parent = names.reduce((at, name) => (at[name] ??= {}), whole);
+      parent[last] = structuredClone(updateDataModel.value);
+    }
+    return whole[''];
+  }
+
+  arrays(surfaceId, path, value, messages, turned = (rows) => [fresh(rows[0]), ...rows]) {
+    if (path !== '' && Array.isArray(value) && value.length > 0 && value.every((each) => each !== null && typeof each === 'object' && !Array.isArray(each))) {
+      this.shifted.push(path);
+      messages.push({ version, updateDataModel: { surfaceId, path, value: turned(value) } });
+    } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      for (const [key, each] of Object.entries(value)) this.arrays(surfaceId, `${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`, each, messages, turned);
+    }
+  }
+
+  // Every row keeps its id and says something else.
+  other(surfaceId) {
+    const messages = [];
+    this.arrays(surfaceId, '', this.model(surfaceId), messages, (rows) => rows.map(changed));
+    return messages.length > 0 ? messages : null;
+  }
+
+  // The page goes and comes again, with the text in front.
+  anew(surfaceId) {
+    return this.root(surfaceId) && [{ version, deleteSurface: { surfaceId } }, ...this.sent(surfaceId).filter((message) => !message.deleteSurface), ...this.front(surfaceId)];
+  }
+
+  log(surfaceId) {
+    const logs = [...this.components(surfaceId).values()].filter(({ component }) => component === 'LogView');
+    return logs.length > 0 && this.root(surfaceId) ? logs.map(({ id }) => ({ version, juiAppendLog: { surfaceId, componentId: id, lines: long.split('\n') } })) : null;
+  }
+
+  // The page as it opens, for `grow` with the short text on it. Its picture is kept: the next time its lines are only played with what follows.
+  async shown(pointer, page, grows) {
+    this.opening = this.openings[pointer];
+    const lines = await this.opened(page);
+    if (grows) lines.push({ version, updateDataModel: { surfaceId: grows, path: `/${noteId}`, value: short } }, ...this.front(grows, { '@path': `/${noteId}` }), this.check);
+    const key = `${pointer} ${page} ${grows}`;
+    if (this.pictures.has(key)) return { rest: this.pictures.get(key), lines };
+    this.pictures.set(key, (await this.play(lines)).at(-1));
+    return { rest: this.pictures.get(key), lines: [] };
+  }
+
+  // `what` the agent writes and `when`: directly before the press, between press and lift, or with the lift; the first and the last come in
+  // one batch with the input, no frame is drawn between them.
+  async tap(control, pointer, page, what, when) {
+    this.shifted = [];
+    const messages = what ? this[what](control.surfaceId) : [];
+    if (!messages) return null;
+    const { rest, lines } = await this.shown(pointer, page, what === 'grow' ? control.surfaceId : '');
+    const place = rest.places.find(([slot, item]) => slot === control.slot && item === control.item);
+    const point = place ? control.inside.map((at, axis) => at + place[2 + axis]) : control.point;
+    if (point.some((at, axis) => at >= viewport[axis])) return null;
+    const batch = (at) => (when === at ? messages : []);
+    const down = this.at({ pointer: ['down', ...point] }, when === 'before' ? tapMicroseconds : restMicroseconds);
+    const up = this.at({ pointer: ['up', ...point] }, tapMicroseconds);
+    const results = await this.play([...lines, ...batch('before'), down, this.check, ...batch('between'), this.check, ...batch('lift'), up, this.check]);
+    const [pressed, pushed, lifted] = results.slice(-3);
+    this.taps += 1;
+    return { rest, down: pressed, lifted, place, point, gone: !this.inWindow(control, point, rest, when === 'between' ? pushed : lifted) };
+  }
+
+  // Whether the point that was pressed still stands in the window, wherever the control went.
+  inWindow({ slot, item }, point, rest, pushed) {
+    const [was, now] = [rest, pushed].map(({ places }) => places.find(([own, each]) => own === slot && each === item));
+    return was !== undefined && now !== undefined && point.every((at, axis) => at + now[2 + axis] - was[2 + axis] < viewport[axis]);
+  }
+
+  // What the person sent; the window a grid asks for by itself is not.
+  facts(result) {
+    const facts = super.facts(result);
+    return { ...facts, action: JSON.stringify(JSON.parse(facts.action).filter(({ name }) => name !== 'jui.visibleRange')) };
+  }
+
+  // The data as it would be without the entries that came in front.
+  data(result) {
+    const entries = Object.entries(result.data).flatMap(([path, value]) => {
+      const base = this.shifted.find((each) => path.startsWith(`${each}/`));
+      if (!base) return this.shifted.includes(path) ? [] : [[path, value]];
+      const [index, ...rest] = path.slice(base.length + 1).split('/');
+      return Number(index) > 0 ? [[[base, Number(index) - 1, ...rest].join('/'), value]] : [];
+    });
+    return new Map(entries.map(([path, value]) => [path, JSON.stringify(value)]));
+  }
+
+  differing(quiet, busy) {
+    const words = this.facts(quiet).action === this.facts(busy).action ? [] : ['action'];
+    const one = new Map(Object.entries(quiet.data).map(([path, value]) => [path, JSON.stringify(value)]));
+    const other = this.data(busy);
+    const longer = (path) => path === `/${noteId}` || this.shifted.some((each) => path === each || path.startsWith(`${each}/`));
+    const differs = [...new Set([...one.keys(), ...other.keys()])].some((path) => one.get(path) !== other.get(path) && (!longer(path) || (one.has(path) && other.has(path))));
+    return differs ? [...words, 'data'] : words;
+  }
+
+  async presses(controls, page, pointer) {
+    for (const found of controls) {
+      const { slot, index, point } = found;
+      const control = { ...found, item: this.resting[index][1], inside: point.map((at, axis) => at - this.resting[index][2 + axis]), surfaceId: this.surfaceOf(found) };
+      const quiet = await this.tap(control, pointer, page, null, null);
+      // The text of one line that grows has moved the control already; what no longer shows there cannot be pressed.
+      const moved = await this.tap(control, pointer, page, 'grow', null);
+      const there = moved && this.differing(quiet.lifted, moved.lifted).length === 0;
+      for (const what of whats.filter((each) => each !== 'grow' || there)) for (const when of whens) await this.judged(control, pointer, page, { what, when, quiet });
+      if (pointer === 'touch' && control.text) await this.letters(control, page);
+      if (pointer === 'touch') await this.later(control, page);
+    }
+    if (pointer !== 'touch' || controls.length === 0) return;
+    await this.glide(page);
+    await this.read(page);
+  }
+
+  async judged(control, pointer, page, { what, when, quiet }) {
+    const busy = await this.tap(control, pointer, page, what, when);
+    if (!busy) return;
+    const words = this.differing(quiet.lifted, busy.lifted).filter((word) => what !== 'other' || word === 'action');
+    const nothing = busy.lifted.actions.length === 0 && this.differing(quiet.rest, busy.lifted).length === 0;
+    const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
+    if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
+    const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
+    this.note(control, `${nothing ? 'nothing happens' : `another ${words.join(' and ')}`}${where}`, `press, ${pointers[pointer]}, ${what} ${when}:`);
+  }
+
+  // Two actions, and between them one more entry comes in front of all that has places. What was chosen, where the keyboard stands and what a
+  // card or a tab shows is the same as on a quiet page, and so is what the second action does.
+  async later(control, page) {
+    this.shifted = [];
+    const messages = this.rows(control.surfaceId);
+    if (!messages) return;
+    for (const [type, first, second] of turns.filter(([each]) => each.test(control.type))) {
+      const [quiet, busy] = [await this.twice(control, page, first, [], second), await this.twice(control, page, first, messages, second)];
+      const how = `then, a finger${first.map((key) => ` and ${key}`).join('')}, rows:`;
+      const chosen = shows.test(control.type) ? this.brought(quiet) : [];
+      const [wanted, kept] = [quiet.look, busy.look].map((result) => this.kept(result, chosen));
+      if (kept !== wanted) this.note(control, `${kept} instead of ${wanted}`, how);
+      const words = this.differing(quiet.done, busy.done);
+      if (words.length > 0) this.note(control, `${second.at(-1)} leaves another ${words.join(' and ')}`, how);
+    }
+  }
+
+  async twice(control, page, first, messages, second) {
+    const { rest, lines } = await this.shown('touch', page, '');
+    const down = this.at({ pointer: ['down', ...control.point] }, restMicroseconds);
+    const up = this.at({ pointer: ['up', ...control.point] }, tapMicroseconds);
+    const [before, after] = [first, second].map((keys) => keys.flatMap((key) => [this.at({ key: key.split(' and ').reverse() }), this.check]));
+    const results = await this.play([...lines, down, up, this.check, ...before, ...messages, this.check, ...after]);
+    this.taps += 1;
+    return { rest, look: results.at(-1 - second.length), done: results.at(-1) };
+  }
+
+  // The names of what is chosen or active, and which of the texts that the first action brought are there.
+  kept({ a11yRows, nodes }, chosen) {
+    const named = a11yRows.filter(({ numbers }) => numbers[rowFlags] & marks).map(({ numbers: [slot, row, , , flags], name }) => {
+      const cells = a11yRows.filter(({ numbers }) => numbers[0] === slot && numbers[1] === row).map((each) => each.name);
+      return `${flagNames.filter((unused, bit) => flags & marks & 2 ** bit).join(' ')} ${name || cells.join(' ')}`;
+    });
+    const there = new Set(nodes.flatMap((node) => node.texts).map(said));
+    return JSON.stringify([...named, ...chosen.filter((text) => there.has(text))]);
+  }
+
+  brought({ rest, look }) {
+    const before = new Set(rest.nodes.flatMap((node) => node.texts).map(said));
+    return [...new Set(look.nodes.flatMap((node) => node.texts).map(said))].filter((text) => text && !before.has(text));
+  }
+
+  // The page is scrolled by a wheel, then one more entry comes in front: what is read stays where it is.
+  async read(page) {
+    const surfaceId = this.stepper.names.surfaces[0];
+    const scrolls = [...this.components(surfaceId).values()].filter(({ component, children }) => component === 'DataGrid' || (component === 'List' && Array.isArray(children)));
+    const messages = this.rows(surfaceId);
+    if (scrolls.length === 0 || !messages) return;
+    const rest = await this.fresh('touch', page);
+    const [before] = await this.play(this.wheel({ point: middle }, readStep));
+    if (this.travels([rest, before]).every((step) => !step) && this.firstRow(rest) === this.firstRow(before)) return;
+    const [after] = await this.play([...messages, this.check]);
+    const [step] = this.travels([before, after]);
+    const how = 'read: a page scrolled by the wheel, rows:';
+    if (step) this.note({ id: scrolls[0].id, type: scrolls[0].component }, `what stands there moves by ${-step} px`, how);
+    if (this.firstRow(before) !== this.firstRow(after)) this.note({ id: scrolls[0].id, type: scrolls[0].component }, `${this.firstRow(after)} is the first row instead of ${this.firstRow(before)}`, how);
+  }
+
+  firstRow({ a11yRows }) {
+    return a11yRows.find(({ name }) => name)?.name ?? '';
+  }
+
+  fieldOf(control, result) {
+    const at = result.a11y.findIndex(([slot]) => slot === control.slot);
+    return { text: result.nodes[at]?.texts[1] ?? null, caret: result.edit?.selection[1] ?? null };
+  }
+
+  pathOf({ surfaceId, id }) {
+    const path = this.components(surfaceId).get(id)?.value?.['@path'];
+    return path?.startsWith('/') ? path : null;
+  }
+
+  async typed(control, page, between) {
+    await this.fresh('touch', page);
+    await this.play([this.at({ pointer: ['down', ...control.point] }, restMicroseconds), this.at({ pointer: ['up', ...control.point] }, tapMicroseconds), this.check]);
+    const [first] = await this.play([this.at({ type: '1' }), this.check]);
+    const before = this.fieldOf(control, first);
+    const message = between(before);
+    const [written] = message.length > 0 ? await this.play(message) : [first];
+    const [second] = await this.play([this.at({ type: '2' }), this.check]);
+    return { before, written: this.fieldOf(control, written), after: this.fieldOf(control, second) };
+  }
+
+  async letters(control, page) {
+    const quiet = await this.typed(control, page, () => []);
+    if (quiet.after.caret === null || quiet.after.text === quiet.before.text) return;
+    this.fields += 1;
+    const same = ({ after }) => JSON.stringify(after);
+    const front = this.front(control.surfaceId);
+    const pushed = front ? await this.typed(control, page, () => [...front, this.check]) : quiet;
+    if (same(quiet) !== same(pushed)) this.note(control, `leaves ${same(pushed)}, on a quiet page ${same(quiet)}`, 'letters: a text that pushes the field between two letters');
+    const path = this.pathOf(control);
+    if (!path) return;
+    const surfaceId = control.surfaceId;
+    const busy = await this.typed(control, page, ({ text }) => [{ version, updateDataModel: { surfaceId, path, value: `${word}${text}` } }, this.check]);
+    if (busy.written.text !== `${word}${busy.before.text}`) return;
+    const wanted = `${word}${quiet.after.text}`;
+    if (busy.after.text !== wanted) this.note(control, `leaves ${JSON.stringify(busy.after.text)}, wanted ${JSON.stringify(wanted)}`, 'letters: the agent writes a word in front of the text between two letters');
+  }
+
+  frame() {
+    const started = this.opening.lines.findLast((line) => line.frame)?.frame ?? wall;
+    return this.at({ frame: started + Math.round((this.time + glideMicroseconds) / 1000) }, glideMicroseconds);
+  }
+
+  async flick(page, surfaceId, text) {
+    await this.fresh('touch', page);
+    const [x, y] = middle;
+    const down = this.at({ pointer: ['down', x, y] }, restMicroseconds);
+    const path = Array.from({ length: flickMoves }, (unused, index) => this.at({ pointer: ['move', x, y - (index + 1) * flickStep] }));
+    const up = this.at({ pointer: ['up', x, y - flickMoves * flickStep] });
+    const drawn = await this.play([down, ...path, up, ...(text ? this.front(surfaceId) : []), this.frame(), this.check]);
+    return [...drawn, ...await this.play(Array.from({ length: glideFrames }, () => [this.frame(), this.check]).flat())];
+  }
+
+  // How far the page moves up from each picture to the next, by a target that both show; null when they share none.
+  travels(pictures) {
+    return pictures.slice(1).map(({ places }, index) => {
+      const tops = new Map(places.map(([slot, item, , top]) => [`${slot} ${item}`, top]));
+      const same = pictures[index].places.find(([slot, item]) => tops.has(`${slot} ${item}`));
+      return same ? same[3] - tops.get(`${same[0]} ${same[1]}`) : null;
+    });
+  }
+
+  async glide(page) {
+    const surfaceId = this.stepper.names.surfaces[0];
+    if (!this.root(surfaceId)) return;
+    const quiet = this.travels(await this.flick(page, surfaceId, null));
+    const far = (steps, others) => steps.reduce((sum, step, index) => sum + (step === null || others[index] === null ? 0 : step), 0);
+    if (far(quiet, quiet) <= glideSlack) return;
+    this.glides += 1;
+    const busy = this.travels(await this.flick(page, surfaceId, long));
+    const [wanted, glided] = [far(quiet, busy), far(busy, quiet)];
+    if (glided < wanted - glideSlack) this.note({ id: 'root', type: 'page' }, `glides ${glided} px further, on a quiet page ${wanted}`, 'glide: a page the agent writes into');
+  }
+
+  chosen(rest) {
+    this.resting = rest.places;
+    this.messages = [...this.stepper.messages];
+    return super.chosen(rest);
+  }
+
+  note(control, problem, how) {
+    const entry = known.find(({ covers }) => covers(control, `${how} ${problem}`));
+    if (entry) this.known.add(entry.issue);
+    else this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
+  }
+}
+
+// The openings a pull request plays: `watched`, and the scenarios it adds or changes.
+function openingsSince(root, base) {
+  const list = execFileSync('git', ['diff', '--name-only', '--diff-filter=AMR', base, 'HEAD', '--', 'scenarios/*.jsonl'], { cwd: root, encoding: 'utf8' });
+  return [...new Set([...watched, ...list.split('\n').filter(Boolean)])].map((file) => join(root, file));
+}
+
+async function main() {
+  const root = join(fileURLToPath(import.meta.url), '../../../..');
+  const options = argumentsOf(process.argv.slice(2));
+  if (!process.env.RUNNER) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
+  const out = options.out ?? process.env.OUT ?? join(root, 'buck-out/both');
+  mkdirSync(out, { recursive: true });
+  const context = contextOf(root, { runner: process.env.RUNNER, out, matrix: options.matrix });
+  const enums = sdkEnums(root);
+  const chosen = options.since ? openingsSince(root, options.since) : everyOpening(root, options.matrix);
+  const files = options.files.length ? options.files : chosen;
+  const started = Date.now();
+  const results = await pool(files, options.jobs, (file) => sweep(context, enums, file.replace(`${root}/`, ''), file, options, Both));
+  writeFileSync(join(out, 'both.json'), `${JSON.stringify(results, null, 1)}\n`);
+  for (const { name, findings } of results) for (const finding of findings) console.log(`${name}: both_at_once: ${finding}`);
+  const sum = (word) => results.reduce((total, each) => total + each[word], 0);
+  const bad = results.filter((each) => each.findings.length > 0).length;
+  const used = new Set(results.flatMap((each) => each.known));
+  const stale = options.files.length ? [] : known.filter(({ issue }) => !used.has(issue));
+  for (const { issue } of stale) console.log(`both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
+  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  process.exit(bad > 0 || stale.length > 0 || sum('pressed') === 0 ? 1 : 0);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`both_at_once: ${error.message}`);
+    process.exit(2);
+  });
+}

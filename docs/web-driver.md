@@ -112,6 +112,14 @@ The core module exports (all integers):
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
+**What a frame hands to the core, and in what order** (`collect` in `render_host.js`):
+
+1. the person's pointer records that stand before their first other record: they meant the picture that was on the screen (#1283)
+2. the agent's messages, each only when its `commit` is there. A message of more than 32 KiB comes in parts, and the core would draw the first
+   ones (#1263). Until the rest is in, everything else goes on over the last whole page. When 250 ms pass without a new part, what is there is
+   handed over as it is
+3. the rest of the person's records, so a key lands in the newest text and nobody's own order changes
+
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
 library, so it builds and is tested on every platform; a `__attribute__((import_name))` would not compile outside wasm). The driver takes
 the buffer after `start`, `accept` and `frame` (`jui_web_commands()`, `jui_web_commands_take()`: fixed rows of five words, operation first,
@@ -238,7 +246,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
     that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
   - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
     last edit, the message places the textarea and leaves its text alone. After a text or a key record the render side always answers
-    once (the agent's records of a frame are read before the person's, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+    once (the agent's records of a frame are read before the person's keys, so a key lands in the newest text), so what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
   - An obscured field's textarea is empty after each input.
 
   Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
@@ -358,10 +366,10 @@ failed, counted from 1, and the first failing one where that is another, or that
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
-  `platform/web/tests/live_excluded.tsv` names what the web does not play yet: scenario, passes (`mouse`, `touch`, `webgl`, `webkit` or
-  `all`), issue and reason. A named scenario is played too and must still fail; once it passes, its line is red. A pass
+  A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,
+  `touch`, `webgl`, `webkit`. Such a scenario is played too and must still fail; once it passes, it is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
-  every line. A page that is hidden at a check or at the scenario's end counts as a hang
+  such a scenario. A page that is hidden at a check or at the scenario's end counts as a hang
   (`the page went hidden at line N`). A scenario that has not
   ended after `LIVE_LIMIT` seconds (300) fails with the line it was at, and the next one gets a new browser. A scenario no
   line names that fails is played twice more in a new page: it is red when either of those fails; when both pass, the job summary names it

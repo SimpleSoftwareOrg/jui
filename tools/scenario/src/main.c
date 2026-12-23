@@ -48,13 +48,31 @@ static bool extra_frame(void) {
     return (extra_state >> lcg_bit) % 2 != 0;
 }
 
+static bool news;
+
+static bool protocol_kind(uint32_t kind) {
+    return kind < records_kind_pointer || kind == records_kind_log_append;
+}
+
+static void show_news(JuiBytes record, uint32_t kind) {
+    RecordsPointer pointer;
+    news = news || protocol_kind(kind);
+    if (stepping || !news || kind != records_kind_pointer || record.length < sizeof pointer) {
+        return;
+    }
+    memcpy(&pointer, record.bytes, sizeof pointer);
+    if (pointer.phase == records_pointer_down) {
+        session_settle();
+        news = false;
+    }
+}
+
 static void around_record(uint32_t kind, bool before) {
     bool input = kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
     if (before && input && (run_options & option_checks_only) == 0) {
         session_settle();
     }
-    bool protocol = kind < records_kind_pointer || kind == records_kind_log_append;
-    if (!before && !protocol && (run_options & option_extra_frames) != 0 && extra_frame()) {
+    if (!before && !protocol_kind(kind) && (run_options & option_extra_frames) != 0 && extra_frame()) {
         session_frame();
     }
     bool traced = kind == records_kind_pointer || kind == records_kind_frame;
@@ -93,6 +111,7 @@ static void apply_batch(JuiBytes batch, bool burst) {
         uint32_t kind = read_word(batch.bytes + offset + sizeof(uint32_t));
         if (!burst) {
             around_record(kind, true);
+            show_news(record, kind);
         }
         apply_record(record, kind);
         around_record(kind, false);
@@ -104,6 +123,7 @@ static void apply_batch(JuiBytes batch, bool burst) {
 static bool run_check(const Check *check) {
     static char path[path_capacity];
     session_frame();
+    news = false;
     JuiEngine *engine = session_engine();
     int written = snprintf(path, sizeof path, "%s/check-%u.txt", check->directory, check->index);
     FILE *file = stepping ? stdout : written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;

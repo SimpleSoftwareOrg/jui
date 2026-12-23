@@ -224,6 +224,28 @@ static uint32_t extent_of(SdkNode child, uint32_t axis, Content *content) {
     return least + more;
 }
 
+static uint32_t given_to(uint32_t child, uint32_t over, Content *content) {
+    uint32_t least = sdk_token(sdk_token_control_height) * jui_weight_floor;
+    uint32_t wide = sdk_width(sdk_child_size(child));
+    uint32_t given = weight_of(child) > 0 ? extent_of(child, sdk_axis_horizontal, content) : wide - context_min(over, wide);
+    return given > least ? given : least;
+}
+
+void jui_frame_row_shares(JuiFrame *frame, uint32_t node, uint32_t filler) {
+    Stack stack = stack_of(sdk_token_gap << sdk_stack_gap_shift);
+    Content content = content_of(node, stack);
+    uint32_t room = sdk_width(frame->max[node]);
+    uint32_t over = content.main > room ? content.main - room : 0;
+    share_out(stack, room, &content);
+    for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node] && room < context_unbounded; child++) {
+        uint32_t given = in_flow(child) ? given_to(child, child == filler ? over : 0, &content) : sdk_pack_mask;
+        if (given < sdk_width(frame->size[child])) {
+            frame->max[child] = sdk_size(given, sdk_height(frame->max[child]));
+            frame->again[child] = 1;
+        }
+    }
+}
+
 void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout) {
     Stack stack = stack_of(layout);
     Content content = content_of(node, stack);

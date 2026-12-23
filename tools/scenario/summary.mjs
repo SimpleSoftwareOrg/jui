@@ -1,7 +1,7 @@
 // tools/scenario/summary.mjs [--base REV] LABEL=REPORT ...: a short markdown summary of the scenario checks of a CI job, for
-// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, explore/swipe.mjs, explore/press.mjs, explore/limits.mjs, tests/self_test.sh, or any
+// $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, explore/swipe.mjs, explore/press.mjs, explore/both.mjs, explore/limits.mjs, tests/self_test.sh, or any
 // tool that prints `FAIL ...` lines and ends in a summary line); a missing report shows as not run. With --base, the known entries that
-// scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach`, `knownTwins`, `noTwins` and `variants` opt-outs), the lines that live_excluded.tsv gains and the gaps
+// scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach`, `knownTwins`, `noTwins`, `notLive` and `variants` opt-outs) and the gaps
 // that catalogs/hover.tsv gains are listed, so a reviewer sees every finding a PR excuses.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -10,13 +10,12 @@ import { fileURLToPath } from 'node:url';
 
 const listed = ['known', 'knownInVariants', 'knownLive', 'knownReach', 'knownTwins'];
 const hoverTable = 'catalogs/hover.tsv';
-const liveTable = 'platform/web/tests/live_excluded.tsv';
 const failureCap = 20;
 
 function checkRow(label, path) {
   if (!existsSync(path)) return { row: `| ${label} | not run | | |`, failures: [] };
   const lines = readFileSync(path, 'utf8').split('\n').filter((line) => line.trim());
-  const failures = lines.filter((line) => /^(FAIL |  )|^hover_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: press: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
+  const failures = lines.filter((line) => /^(FAIL |  )|^hover_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: press: |: both_at_once: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
   const last = lines.at(-1) ?? '';
   const passed = failures.length === 0 && !/^FAIL/.test(last);
   const opted = lines.filter((line) => line.includes('(opted out:')).length;
@@ -47,6 +46,7 @@ function entriesOf(text) {
   }
   const entries = listed.flatMap((field) => (header[field] ?? []).map((entry) => `${field}: ${entry}`));
   if (header.noTwins) entries.push(`noTwins: ${header.noTwins}`);
+  entries.push(...Object.entries(header.notLive ?? {}).map(([passes, why]) => `notLive: ${passes}: ${why}`));
   return [...entries, ...Object.entries(header.variants ?? {}).map(([variant, reason]) => `variants: ${variant}: ${reason}`)];
 }
 
@@ -63,16 +63,9 @@ function hoverGaps(text) {
   return rows.filter((fields) => fields[8] !== '-').map((fields) => `gap ${fields[8]}: ${fields[1]}.${fields[2]}`);
 }
 
-function liveExclusions(text) {
-  return text.split('\n').slice(1).filter(Boolean).map((line) => line.split('\t'))
-    .map(([scenario, passes, issue, reason]) => `${scenario} (${passes}) ${issue}: ${reason}`);
-}
-
 function newKnown(root, base) {
   const before = new Set(hoverGaps(baseText(root, base, hoverTable)));
   const added = hoverGaps(readFileSync(join(root, hoverTable), 'utf8')).filter((gap) => !before.has(gap)).map((gap) => `\`${hoverTable}\` ${gap}`);
-  const excluded = new Set(liveExclusions(baseText(root, base, liveTable)));
-  added.push(...liveExclusions(readFileSync(join(root, liveTable), 'utf8')).filter((line) => !excluded.has(line)).map((line) => `\`${liveTable}\` ${line}`));
   for (const path of scenarioFiles(root)) {
     const before = new Set(entriesOf(baseText(root, base, path)));
     for (const entry of entriesOf(readFileSync(join(root, path), 'utf8'))) if (!before.has(entry)) added.push(`\`${path}\` ${entry}`);
