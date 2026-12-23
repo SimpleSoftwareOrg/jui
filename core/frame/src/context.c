@@ -2,7 +2,19 @@
 
 #include "core/frame/scroll.h"
 
+#include <stddef.h>
 #include <string.h>
+
+enum {
+    utf8_tail_mask = 0xC0,
+    utf8_tail = 0x80,
+    cut_mark_bytes = 3,
+    whole_text_bytes = jui_frame_text_bytes - cut_mark_bytes,
+    in_place_limit = 1 << 18,
+    half = 2
+};
+
+_Static_assert(offsetof(JuiEngine, expr) < in_place_limit, "place_of finds each byte of the stores");
 
 bool context_node(uint32_t node) {
     return node < context_engine()->frame.nodes;
@@ -128,7 +140,7 @@ JuiBytes context_text(uint32_t node, uint32_t slot) {
 uint32_t context_keep_text(JuiBytes text) {
     JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = frame->text_used;
-    if (text.length > jui_frame_text_bytes - offset) {
+    if (text.length > 0 && offset + text.length > whole_text_bytes) {
         frame->refused++;
         return offset;
     }
@@ -168,15 +180,47 @@ bool context_shortened(uint32_t node) {
            (frame->marks.shortened[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
+static uint32_t cut_text(JuiFrame *frame, JuiBytes text) {
+    static const uint8_t mark[cut_mark_bytes] = {0xE2, 0x80, 0xA6};
+    uint32_t offset = context_min(frame->text_used, whole_text_bytes);
+    uint32_t kept = whole_text_bytes - offset;
+    memcpy(frame->text + offset, text.bytes, kept);
+    for (; kept > 0 && (text.bytes[kept] & utf8_tail_mask) == utf8_tail; kept--) {
+        frame->text[offset + kept - 1] = ' ';
+    }
+    memcpy(frame->text + whole_text_bytes, mark, sizeof mark);
+    frame->text_used = jui_frame_text_bytes;
+    return offset;
+}
+
+static uint32_t place_of(JuiBytes text) {
+    const uint8_t *stores = (const uint8_t *)context_engine();
+    uint32_t place = 0;
+    uint32_t step = in_place_limit / half;
+    while (stores + place != text.bytes && step > 0) {
+        if (stores + place + step <= text.bytes) {
+            place += step;
+        }
+        step /= half;
+    }
+    return stores + place == text.bytes ? place : in_place_limit;
+}
+
 static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
     JuiRect rect = {draw->point, draw->size};
-    if (draw->kind == jui_draw_text && text.length > 0 && jui_frame_unseen(frame, frame->current, rect)) {
+    uint32_t place = place_of(text);
+    bool unseen = draw->kind == jui_draw_text && jui_frame_unseen(frame, frame->current, rect);
+    if (text.length > 0 && (unseen || place < offsetof(JuiEngine, expr))) {
         frame->unread = jui_bytes_mix(frame->unread, text);
-        draw->text_offset = jui_text_unread;
-        draw->text_length = 0;
+        draw->text_offset = unseen ? jui_text_unread : jui_text_in_place + place;
+        draw->text_length = unseen ? 0 : text.length;
         return;
     }
     draw->text_offset = context_keep_text(text);
+    if (text.length > 0 && frame->text_used == draw->text_offset) {
+        draw->text_offset = cut_text(frame, text);
+        context_mark_shortened(frame->current);
+    }
     draw->text_length = frame->text_used - draw->text_offset;
 }
 

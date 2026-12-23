@@ -23,6 +23,7 @@ JuiApplyStatus kit_text(JuiEngine *engine, uint32_t slot, const char *key, const
 JuiApplyStatus kit_number(JuiEngine *engine, uint32_t slot, const char *key, double number);
 JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, const char *path);
 JuiApplyStatus kit_slot_bound(JuiEngine *engine, uint32_t slot, uint32_t key, const char *path);
+JuiApplyStatus kit_slot_program(JuiEngine *engine, uint32_t slot, uint32_t key, JuiBytes bytes);
 JuiApplyStatus kit_accessibility(JuiEngine *engine, uint32_t slot, const char *label, const char *description);
 JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path);
 typedef struct {

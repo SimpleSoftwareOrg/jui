@@ -363,12 +363,19 @@ DriverReport driver_report(void) {
     return driver.report;
 }
 
-JuiBytes driver_text(void) {
-    JuiBytes text = {driver.engine.frame.text, driver.engine.frame.text_used};
-    return text;
+uint32_t driver_texts(void) {
+    return driver.engine.frame.draw_count;
+}
+
+JuiBytes driver_text(uint32_t index) {
+    const JuiDraw *draw = &driver.engine.frame.draws[index];
+    return draw->kind == jui_draw_text ? jui_engine_draw_text(&driver.engine, draw) : (JuiBytes){0, 0};
 }
 
 bool driver_text_new(void) {
+    if (driver.engine.frame.applied) {
+        return false;
+    }
     bool changed = driver.read_digest != driver.engine.frame.digest;
     driver.read_digest = driver.engine.frame.digest;
     return changed;

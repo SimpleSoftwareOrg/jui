@@ -7,7 +7,7 @@
 #include "records/records.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
-enum { call_limit = 64, screen_records = 5 };
+enum { call_limit = 64, screen_records = 5, long_letters = 6000 };
 
 static RecordsWriter writer;
 static uint32_t used;
@@ -28,11 +28,11 @@ static void end(void) {
     used = records_writer_finish(&writer) > 0 ? writer.used : 0;
 }
 
-static void put_surface(void) {
+static void put_surface(uint32_t width, uint32_t height) {
     records_writer_open(&writer, jui_core_inbox(), jui_web_inbox_capacity(), 1);
     RecordsViewport *viewport = start(records_kind_viewport);
-    viewport->width = 200;
-    viewport->height = 100;
+    viewport->width = width;
+    viewport->height = height;
     viewport->scale = 1024;
     end();
     RecordsCatalog *catalog = start(records_kind_catalog);
@@ -85,7 +85,7 @@ static uint32_t run_until_idle(void) {
 static void open_with_font(ctest_t *test) {
     jui_web_start();
     CHECK(test, jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len));
-    put_surface();
+    put_surface(200, 100);
     put_text("Total Pay");
     CHECK_EQ_U64(test, jui_web_accept(used), screen_records);
 }
@@ -111,6 +111,62 @@ static void new_letters_arrive_before_the_frame_that_shows_them(ctest_t *test) {
     CHECK_EQ_U64(test, tiles_after_draw, 0);
 }
 
+static const char *long_text(void) {
+    static char letters[long_letters + 1];
+    for (uint32_t i = 0; i < long_letters; i++) {
+        letters[i] = i % 8 == 7 ? ' ' : (char)('a' + i % 5);
+    }
+    return letters;
+}
+
+static void show(const char *words) {
+    records_writer_open(&writer, jui_core_inbox(), jui_web_inbox_capacity(), 1);
+    put_text(words);
+    (void)jui_web_accept(used);
+}
+
+static uint32_t instances_of(ctest_t *test, const char *words) {
+    show(words);
+    CHECK(test, run_until_idle() < call_limit);
+    return last_draw_count;
+}
+
+static void open_large(ctest_t *test) {
+    jui_web_start();
+    CHECK(test, jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len));
+    put_surface(1000, 1200);
+    put_text("Pay");
+    CHECK_EQ_U64(test, jui_web_accept(used), screen_records);
+}
+
+static void a_record_between_two_parts_starts_the_frame_anew(ctest_t *test) {
+    open_large(test);
+    uint32_t short_one = instances_of(test, "Pay");
+    CHECK(test, instances_of(test, long_text()) != short_one);
+    CHECK(test, draws > 1);
+    show("Pay");
+    CHECK(test, run_until_idle() < call_limit);
+    show(long_text());
+    draws = 0;
+    for (uint32_t calls = 0; draws == 0 && calls < call_limit; calls++) {
+        CHECK_EQ_U64(test, jui_web_frame(), jui_core_frame_batch);
+        take_commands();
+    }
+    CHECK_EQ_U64(test, instances_of(test, "Pay"), short_one);
+    CHECK_EQ_U64(test, draws, 1);
+}
+
+static void a_record_while_glyphs_are_made_starts_the_frame_anew(ctest_t *test) {
+    open_large(test);
+    uint32_t short_one = instances_of(test, "Pay");
+    show("Quiz of the long night");
+    CHECK_EQ_U64(test, jui_web_frame(), jui_core_frame_batch);
+    CHECK_EQ_U64(test, instances_of(test, "Pay"), short_one);
+    CHECK_EQ_U64(test, draws, 1);
+}
+
 CTEST_SUITE("web_frame",
             { "draws_text_only_once_its_glyphs_are_in_the_atlas", draws_text_only_once_its_glyphs_are_in_the_atlas },
-            { "new_letters_arrive_before_the_frame_that_shows_them", new_letters_arrive_before_the_frame_that_shows_them })
+            { "new_letters_arrive_before_the_frame_that_shows_them", new_letters_arrive_before_the_frame_that_shows_them },
+            { "a_record_between_two_parts_starts_the_frame_anew", a_record_between_two_parts_starts_the_frame_anew },
+            { "a_record_while_glyphs_are_made_starts_the_frame_anew", a_record_while_glyphs_are_made_starts_the_frame_anew })

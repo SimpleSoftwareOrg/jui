@@ -88,3 +88,7 @@ void jui_frame_name_stops(JuiEngine *engine) {
         }
     }
 }
+
+JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw) {
+    return jui_frame_words(&engine->frame, draw);
+}

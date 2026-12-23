@@ -158,14 +158,18 @@ JuiApplyStatus kit_bound(JuiEngine *engine, uint32_t slot, const char *key, cons
     return with_program(engine, slot, key);
 }
 
+JuiApplyStatus kit_slot_program(JuiEngine *engine, uint32_t slot, uint32_t key, JuiBytes bytes) {
+    RecordsProperty *record = property(slot, "", records_value_program);
+    record->key = key;
+    record->text = tail(bytes.bytes, bytes.length);
+    return finish(engine);
+}
+
 JuiApplyStatus kit_slot_bound(JuiEngine *engine, uint32_t slot, uint32_t key, const char *path) {
     records_program_reset(&program_writer);
     op_text(records_op_path, path);
     uint32_t length = records_program_finish(&program_writer, program, sizeof program);
-    RecordsProperty *record = property(slot, "", records_value_program);
-    record->key = key;
-    record->text = tail(program, length);
-    return finish(engine);
+    return kit_slot_program(engine, slot, key, (JuiBytes){program, length});
 }
 
 JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, const char *path) {
