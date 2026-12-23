@@ -119,13 +119,14 @@ static bool well_formed(const DateText *text, const char *format) {
     if (text->length > sizeof text->bytes || held(text, format, length) != length) {
         return false;
     }
+    return format == date_day ? text->length == length : zone_tail(text, length);
+}
+
+static bool exists(const DateText *text, const char *format) {
     if (format != date_clock && !real_day(text)) {
         return false;
     }
-    if (format == date_day) {
-        return text->length == length;
-    }
-    return real_clock(text, format == date_clock ? 0 : date_day_length + 1) && zone_tail(text, length);
+    return format == date_day || real_clock(text, format == date_clock ? 0 : date_day_length + 1);
 }
 
 static uint32_t bound_length(SdkNode node, uint32_t slot, const char *format, DateText *bound) {
@@ -147,6 +148,9 @@ uint32_t basic_date_fault(SdkNode node) {
     }
     if (!well_formed(&value, format)) {
         return basic_date_unshaped;
+    }
+    if (!exists(&value, format)) {
+        return basic_date_unreal;
     }
     uint32_t low = bound_length(node, jui_basic_date_min, format, &bound);
     bool outside = low > 0 && memcmp(value.bytes, bound.bytes, low) < 0;
@@ -228,6 +232,8 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         put_text(format);
     } else if (fault == basic_date_outside) {
         put_range(node, format);
+    } else if (fault == basic_date_unreal) {
+        put_text("No such day or time");
     } else {
         put_text("Write it as ");
         put_text(example_of(format));

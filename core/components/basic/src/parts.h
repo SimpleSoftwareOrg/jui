@@ -12,6 +12,7 @@ enum {
     basic_date_fine = 0,
     basic_date_unshaped = 1,
     basic_date_outside = 2,
+    basic_date_unreal = 3,
     basic_icon_unknown = 19,
     basic_icon_refresh = 38
 };
