@@ -26,7 +26,8 @@ library never grows. The component and its cache keys belong to the core lane; t
    - `images_fit(source, room)` gives the decode target: the size the image is drawn at, times the scale. It keeps the aspect
      ratio, never enlarges, and stays within the band.
    - Every platform decoder below can decode straight to a target size, so a 12-megapixel photo never exists in memory at full
-     size.
+     size. One exception: on the web a fit other than `fill` (below) decodes the source at its full size for a moment, about 48 MB
+     for a 12-megapixel photo, to learn that size.
    - One image may take at most the whole band. A larger image is decoded smaller and drawn scaled up by the sampler.
 4. **Pixels are premultiplied RGBA8.** That is what linear filtering needs and what every decoder below can produce.
    - The shader's `image_colour` and the CPU rasteriser's `shade` path read the texel as premultiplied colour.
@@ -44,6 +45,16 @@ library never grows. The component and its cache keys belong to the core lane; t
 | Web | `createImageBitmap(blob, {resizeWidth, resizeHeight, premultiplyAlpha: 'premultiply'})` in the render worker, asked for by `host_atlas_image(url, length, origin, size)`; the worker calls the core's `jui_web_image_ready(origin, size, loaded)` when the pixels are in | `copyExternalImageToTexture` into the slot's area. The CPU copy is skipped. |
 | Android | `AImageDecoder` with `setTargetSize` and `ANDROID_BITMAP_FORMAT_RGBA_8888` (premultiplied by default) | decode into the staging rows, then `images_write`, then upload the area it returns |
 | Linux | the system's `libpng16`, `libjpeg` (turbo) and `libwebp`, opened at run time like `libxkbcommon`, with scaled decoding where the format has it (JPEG DCT scaling, then a box filter) | `images_write`, then upload the area |
+
+## Fit
+
+`Image.fit` means what CSS `object-fit` means, with the picture centred. An `Image` without `fit` has the catalog's default,
+`fill`: the picture is stretched to the box. The core does not know a picture's natural size, so the fit goes to the host with the
+request, together with the width of the box in CSS px, and the host draws into the slot with it: `cover` takes the middle part,
+`contain` leaves transparent margins, `none` shows one source pixel per CSS px and `scaleDown` the smaller of `none` and
+`contain`. The fit is part of the pool's key. For a fit other than `fill` the web host decodes the source once at its natural size
+to learn that size, and frees it before the upload. When the pool gives a smaller slot than the box, the picture keeps its place
+and size on screen and is less sharp.
 
 ## Formats
 
