@@ -9,10 +9,15 @@ static uint32_t phase_of(const RecordsHeader *header) {
     return header->kind == records_kind_pointer ? pointer->phase : records_pointer_up;
 }
 
+static bool page_behind(const JuiEngine *engine, const RecordsHeader *header) {
+    bool selects = phase_of(header) == records_pointer_move && engine->focus.selecting;
+    bool new_words = engine->edit_noted.length != 0;
+    return (header->kind != records_kind_pointer || selects) && (engine->tree_unsettled || new_words);
+}
+
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header) {
     uint32_t phase = phase_of(header);
     bool judged_as_shown = phase == records_pointer_down && engine->data_unsettled;
     bool picks_an_item = phase == records_pointer_up && engine->data_unsettled;
-    bool stale_tree = header->kind != records_kind_pointer && engine->tree_unsettled;
-    return settle_user_input(header->kind) && !judged_as_shown && (engine->input_unsettled || picks_an_item || stale_tree);
+    return settle_user_input(header->kind) && !judged_as_shown && (engine->input_unsettled || picks_an_item || page_behind(engine, header));
 }

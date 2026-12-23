@@ -233,6 +233,9 @@ static void build_settled(JuiEngine *engine) {
         rebuild(engine);
         scopes_settle(engine);
     }
+    if (jui_frame_editor_carry(engine)) {
+        rebuild(engine);
+    }
 }
 
 void frame_now(JuiEngine *engine) {

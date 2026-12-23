@@ -268,6 +268,12 @@ typedef struct {
 } JuiFrame;
 
 typedef struct {
+    uint32_t length;
+    uint32_t row;
+    uint32_t item;
+} JuiEditNoted;
+
+typedef struct {
     uint32_t row;
     uint32_t item;
     uint32_t list;
@@ -377,6 +383,7 @@ typedef struct {
     bool text_refused;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
+    JuiEditNoted edit_noted;
     _Alignas(8) uint8_t local[jui_local_bytes];
     uint8_t payload[jui_payload_bytes];
     JuiWindowReport windows[jui_window_cap];

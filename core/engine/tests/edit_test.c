@@ -427,6 +427,54 @@ static void a_held_double_click_keeps_its_word(ctest_t *test) {
     CHECK(test, text_is("x beta"));
 }
 
+typedef struct {
+    const char *was;
+    const char *now;
+    uint32_t places[2];
+    uint32_t wanted[2];
+} Carried;
+
+static const Carried carried[] = {
+    {"two cups ", "three cups ", {9, 9}, {11, 11}}, {"Ann", "77Ann", {3, 3}, {5, 5}}, {"one", "", {2, 1}, {0, 0}}, {"one two", "one three", {6, 5}, {9, 5}},
+    {"one two", "1 two", {7, 4}, {5, 2}},           {"аб", "вгаб", {2, 1}, {4, 3}},   {"ab", "a", {2, 2}, {1, 1}}, {"a", "ab", {1, 1}, {2, 2}},
+    {"two", "tweo", {2, 2}, {3, 3}},                {"two", "tweo", {3, 2}, {4, 2}},  {"two", "tweo", {2, 0}, {3, 0}}, {"two", "tweo", {0, 2}, {0, 3}},
+};
+
+static void screen_at(const char *text, uint32_t caret, uint32_t anchor) {
+    screen(0, text);
+    engine.focus.caret = caret;
+    engine.focus.anchor = anchor;
+}
+
+static void the_caret_goes_with_the_text_the_agent_writes(ctest_t *test) {
+    for (uint32_t i = 0; i < sizeof carried / sizeof carried[0]; i++) {
+        screen_at(carried[i].was, carried[i].places[0], carried[i].places[1]);
+        kit_data_text(&engine, "/text", carried[i].now);
+        jui_engine_frame(&engine);
+        CHECK(test, engine.focus.caret == carried[i].wanted[0] && engine.focus.anchor == carried[i].wanted[1]);
+    }
+}
+
+static void a_letter_in_one_batch_with_new_text_lands_at_its_place(ctest_t *test) {
+    screen_at("two cups", 8, 8);
+    kit_data_text(&engine, "/text", "three cups");
+    kit_type(&engine, "!");
+    CHECK(test, text_is("three cups!"));
+}
+
+static void a_drag_goes_on_from_its_letter_in_new_text(ctest_t *test) {
+    screen(0, "two cups");
+    kit_pointer(&engine, records_pointer_down, 90, 2);
+    engine.focus.pressed_row = engine.focus.row;
+    engine.focus.anchor = 4;
+    jui_engine_frame(&engine);
+    kit_data_text(&engine, "/text", "three cups");
+    kit_pointer(&engine, records_pointer_move, 60, 2);
+    kit_pointer(&engine, records_pointer_move, 10, 2);
+    CHECK_EQ_U64(test, engine.focus.anchor, 6);
+    CHECK_EQ_U64(test, engine.focus.caret, 1);
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "every_editor_of_a_long_page_keeps_its_flags", every_editor_of_a_long_page_keeps_its_flags },
@@ -446,4 +494,7 @@ CTEST_SUITE("edit",
             { "composed_text_right_after_a_press_reaches_the_field", composed_text_right_after_a_press_reaches_the_field },
             { "a_key_right_after_a_press_edits_the_pressed_field", a_key_right_after_a_press_edits_the_pressed_field },
             { "composed_text_after_a_press_goes_to_the_second_field", composed_text_after_a_press_goes_to_the_second_field },
-            { "a_held_double_click_keeps_its_word", a_held_double_click_keeps_its_word })
+            { "a_held_double_click_keeps_its_word", a_held_double_click_keeps_its_word },
+            { "the_caret_goes_with_the_text_the_agent_writes", the_caret_goes_with_the_text_the_agent_writes },
+            { "a_letter_in_one_batch_with_new_text_lands_at_its_place", a_letter_in_one_batch_with_new_text_lands_at_its_place },
+            { "a_drag_goes_on_from_its_letter_in_new_text", a_drag_goes_on_from_its_letter_in_new_text })

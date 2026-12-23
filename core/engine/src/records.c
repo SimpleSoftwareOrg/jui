@@ -197,6 +197,9 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
 }
 
 static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
+    if (!engine->data_unsettled) {
+        jui_frame_editor_note(engine);
+    }
     engine->data_unsettled = true;
     if (kind == records_kind_data_write) {
         const RecordsDataWrite *write = view;

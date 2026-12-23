@@ -128,6 +128,7 @@ bool edit_masked(uint32_t node) {
 bool edit_open(Edit *edit) {
     JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
+    engine->edit_noted.length = 0;
     if (!jui_frame_editor_at(engine, node) || (edit_flags() & edit_key_editor) != 0) {
         return false;
     }
@@ -285,29 +286,76 @@ void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style) 
     underline_run(rect, start_x, end_x, sdk_height(rect.size));
 }
 
-static uint32_t common_prefix(JuiBytes now, JuiBytes was, uint32_t shorter) {
+typedef struct {
+    JuiBytes was;
+    JuiBytes now;
+    uint32_t start;
+    uint32_t was_end;
+    uint32_t now_end;
+} Replaced;
+
+static bool replaced_part(JuiBytes was, JuiBytes now, Replaced *part) {
+    uint32_t shorter = context_min(now.length, was.length);
     uint32_t prefix = 0;
     while (prefix < shorter && now.bytes[prefix] == was.bytes[prefix]) {
         prefix++;
-    }
-    return prefix;
-}
-
-void edit_follow(const Edit *old) {
-    JuiEngine *engine = context_engine();
-    JuiBytes now = context_text(engine->frame.editor_node, engine->focus.slot);
-    JuiBytes was = edit_text(old);
-    uint32_t shorter = now.length < was.length ? now.length : was.length;
-    uint32_t prefix = common_prefix(now, was, shorter);
-    if (prefix == shorter && now.length == was.length) {
-        return;
     }
     uint32_t suffix = 0;
     while (suffix < shorter - prefix && now.bytes[now.length - 1 - suffix] == was.bytes[was.length - 1 - suffix]) {
         suffix++;
     }
-    uint32_t caret = jui_bytes_points_before(now, now.length - suffix);
-    engine->frame.editor_changed = true;
-    engine->focus.caret = caret;
-    engine->focus.anchor = caret;
+    *part = (Replaced){was, now, prefix, was.length - suffix, now.length - suffix};
+    return prefix < shorter || now.length != was.length;
+}
+
+void edit_follow(const Edit *old) {
+    JuiEngine *engine = context_engine();
+    JuiBytes now = context_text(engine->frame.editor_node, engine->focus.slot);
+    Replaced part;
+    if (replaced_part(edit_text(old), now, &part)) {
+        uint32_t caret = jui_bytes_points_before(now, part.now_end);
+        engine->frame.editor_changed = true;
+        engine->focus.caret = caret;
+        engine->focus.anchor = caret;
+    }
+}
+
+void jui_frame_editor_note(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    Edit edit;
+    uint32_t noted = edit_open(&edit) ? edit.length + 1 : 0;
+    engine->edit_noted = (JuiEditNoted){noted, engine->focus.row, engine->focus.item};
+}
+
+static bool noted_here(JuiEngine *engine, JuiEditNoted noted) {
+    bool same = noted.length != 0 && noted.row == engine->focus.row && noted.item == engine->focus.item;
+    return same && jui_frame_editor_at(engine, engine->frame.editor_node);
+}
+
+static uint32_t carried(const Replaced *part, uint32_t place, uint32_t other) {
+    uint32_t byte = jui_bytes_point_at(part->was, place);
+    bool before = byte < part->start || (byte == part->start && place < other);
+    uint32_t end = byte < part->was_end ? part->now_end : byte - part->was_end + part->now_end;
+    return before ? place : jui_bytes_points_before(part->now, end);
+}
+
+bool jui_frame_editor_carry(JuiEngine *engine) {
+    JuiEditNoted noted = engine->edit_noted;
+    engine->edit_noted.length = 0;
+    if (!noted_here(engine, noted)) {
+        return false;
+    }
+    JuiBytes was = {engine->edit, noted.length - 1};
+    JuiBytes now = context_text(engine->frame.editor_node, engine->focus.slot);
+    JuiFocus *focus = &engine->focus;
+    Replaced part;
+    if (!replaced_part(was, now, &part)) {
+        return false;
+    }
+    uint32_t caret = carried(&part, focus->caret, focus->anchor);
+    uint32_t anchor = carried(&part, focus->anchor, focus->caret);
+    bool moved = caret != focus->caret || anchor != focus->anchor;
+    focus->caret = caret;
+    focus->anchor = anchor;
+    return moved;
 }

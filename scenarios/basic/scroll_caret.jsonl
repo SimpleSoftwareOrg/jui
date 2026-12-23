@@ -19,7 +19,7 @@
 {"expect": {"data": {"/cells/0": "aXeta gamma"}, "caret": [31, 173, 1, 22]}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/cells/0", "value": "alpha beta gamma"}}
 {"scroll": [120, 184, 0, 20]}
-{"expect": {"golden": "across", "caret": [6, 173, 1, 22]}}
+{"expect": {"golden": "across", "caret": [44, 173, 1, 22]}}
 {"pointer": ["down", 2, 184], "time": 3000000}
 {"pointer": ["move", 20, 184]}
 {"pointer": ["move", 42, 184]}

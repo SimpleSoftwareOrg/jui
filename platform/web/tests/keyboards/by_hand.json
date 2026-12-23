@@ -30,8 +30,11 @@
       [["input", "s", "s", 1, 1, "insertText"]], [["input", "t", "t", 1, 1, "insertText"]], [["key", "Backspace"]]] },
     { "name": "one emoji takes the place of another", "text": "tea \ud83d\ude00", "caret": 6, "groups": [
       [["input", "\ud83d\ude01", "tea \ud83d\ude01", 6, 6, "insertReplacementText"]]] },
-    { "name": "the agent writes, then a letter at the caret", "until": "#1222: the caret keeps its number", "held": true, "text": "two cups", "caret": 8, "end": "three cupxs", "groups": [
+    { "name": "the agent writes, then a letter at the caret", "held": true, "text": "two cups", "caret": 8, "end": "three cupsx", "groups": [
       [["input", " ", "two cups ", 9, 9, "insertText"]], { "agent": "three cups" }, [["input", "x", "two cups x", 10, 10, "insertText"]]] },
+    { "name": "the agent's echo of each letter comes late, then a letter", "text": "two ", "caret": 4, "end": "two abc", "groups": [
+      [["input", "a", "two a", 5, 5, "insertText"]], [["input", "b", "two ab", 6, 6, "insertText"]], { "agent": "two a" }, { "agent": "two ab" },
+      [["input", "c", "two abc", 7, 7, "insertText"]]] },
     { "name": "a word is replaced past the end of the shorter text that the agent wrote", "held": true, "text": "two cups of tea", "caret": 15, "end": "ééawful", "groups": [
       [["input", "s", "two cups of teas", 16, 16, "insertText"]], { "agent": "éé" }, [["input", "awful", "two cups awful teas", 14, 14, "insertReplacementText"]]] },
     { "name": "a word is replaced between the two bytes of letters that the agent wrote", "held": true, "text": "two cups of tea", "caret": 15, "end": "éééééawful", "groups": [
