@@ -1,5 +1,5 @@
 import * as layout from './records_layout.js';
-import { listenText, mirror, untouched } from './text_input.js';
+import { createTextInput } from './text_input.js';
 
 // Records and the channels (docs/web-driver.md).
 export const { layoutVersion, layoutHash, kind } = layout;
@@ -16,7 +16,8 @@ export const modifier = layout.enum_modifier;
 export const button = layout.enum_button;
 export const a11yKind = layout.enum_a11y;
 
-const { headerBytes, alignment, sizes, fields } = layout;
+export const { headerBytes } = layout;
+const { alignment, sizes, fields } = layout;
 const encoder = new TextEncoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
@@ -272,7 +273,7 @@ const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 function createInput(canvas, send) {
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '', composing: false, mirror: '', mirrored: false, start: 0, end: 0, base: 0, tail: 0, before: '', word: '', update: null, writing: false, caret: [0, 0] };
+  const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -287,13 +288,12 @@ function createInput(canvas, send) {
     schedule();
   };
   const textarea = createTextarea(canvas);
-  const input = { batch, textarea, state, add, flush };
+  const input = { batch, textarea, state, add, flush, text: createTextInput(textarea, batch, add) };
   [canvas, textarea].forEach((target) => listenPointer(canvas, input, target));
   for (const target of [textarea, canvas]) {
     listenKeys(target, input);
     listenClipboard(target, input);
   }
-  listenText(textarea, input);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
     if (document.activeElement !== textarea && !textarea.caught) canvas.focus(still);
@@ -313,11 +313,11 @@ function createInput(canvas, send) {
       if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
-    imeArea: (x, y, width, height, edit) => {
+    imeArea: (x, y, width, height, edit, seen) => {
       follow(canvas, textarea, edit);
       textarea.place = () => placeTextarea(textarea, canvas, dpr(), x, y, width, height);
       textarea.place();
-      if (edit.text !== undefined && (!state.composing || untouched(textarea, state))) mirror(textarea, state, edit);
+      if (edit.text !== undefined) input.text.show(edit, seen);
     },
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => textarea.remove(),
@@ -390,19 +390,19 @@ const copyRequest = 1;
 const pasteRequest = 2;
 
 function listenKeys(target, input) {
-  const { batch, add, state } = input;
+  const { batch, add, text } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => event.ctrlKey || event.metaKey;
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || state.composing || clip(event)) return;
+    if (event.isComposing || text.composing() || clip(event)) return;
     if (!typed(event) || target !== input.textarea) event.preventDefault();
     send(keyPhase.down, event);
     if (typed(event) && target !== input.textarea) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || state.composing || clip(event)) return;
+    if (event.isComposing || text.composing() || clip(event)) return;
     send(keyPhase.up, event);
   });
 }
@@ -410,7 +410,7 @@ function listenKeys(target, input) {
 function listenClipboard(target, input) {
   const { batch, add, state, textarea } = input;
   const answer = (event) => {
-    const text = target === textarea && state.mirrored && !state.composing ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
+    const text = target === textarea && input.text.mirrors() ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : state.selection;
     event.clipboardData.setData('text/plain', text);
     event.preventDefault();
     return text;
@@ -716,7 +716,7 @@ function connect(canvas, config, listener) {
 
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
-  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
+  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') {

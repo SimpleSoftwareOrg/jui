@@ -172,13 +172,25 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each
   `ime_area` the render side reads `jui_web_edit_state()` and the textarea mirrors the focused editor: its text and selection
-  (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret. Typed text is
-  what the input event put in place of the mirrored selection; an input that changed anything else (an autocorrect replacing a word)
-  selects the whole text with a `selection` record and commits the textarea's new value. Composition is the part between the
-  text before and after its region: the selection at `compositionstart`, or, when an IME reopens the composition on an existing
-  word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
-  span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
-  preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
+  (empty for a masked field), so an IME, a soft keyboard's autocorrect and the browser see the text around the caret.
+  **The textarea leads** (#1199): what an input event leaves in it stays there, and the core gets the one piece that differs from the
+  text before the event. Writing the old text back between two keys, as the driver once did, makes a phone's keyboard lose its place.
+  - Letters typed at the caret or over the selection are a `commit`. Letters deleted beside a lone caret are a `delete_surrounding`, and a
+    deleted selection is a Delete key. These count from the core's own caret, so they are right even in a text that the agent has just
+    changed. A selection made in the textarea goes out as a `selection` record before the input that uses it, but not the one that
+    an Android keyboard makes around the letters beside the caret just before it deletes them.
+  - Everything else (a suggestion or a correction in the place of a word, a double space that becomes a full stop) names its piece by its
+    place in the text: a `compose_region` record and a `commit`, which are one step to undo. When the agent changes the same text at
+    that moment, the place can hold other letters than the ones the keyboard meant. It is held to the text and to whole letters.
+  - Every `ime` message says with `seen` which input record the core had read when it was written. While that is older than the textarea's
+    last edit, the message places the textarea and leaves its text alone. After a text record the render side always answers once, so
+    what the core did not take (a letter beyond a field's length) goes away again. Leaving the textarea ends the wait.
+  - An obscured field's textarea is empty after each input.
+
+  Composition is the part between the text before and after its region: the selection at `compositionstart`, or, when an IME reopens the
+  composition on an existing word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets
+  the caret, else the span the first composition input changed. A region over existing text goes to the core as a `compose_region` record
+  first, so the preedit and the commit replace the word instead of adding to it.
 - **no frame twice** (#868, #1090): when all the records since the last frame are pointer records and the clock's `frame` records, or the core
   itself asked to be called again (a glide, a fading scrollbar, an accessibility update in several parts), `jui_web_frame` builds the frame as
   always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends no `draw`, no tile and no upload;
@@ -211,7 +223,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   gives it up when the caret moves, both without an `input` event. Until a letter changes, such a composition sends nothing, and text and
   selection go both ways as without one. When the letters do change, the marked word (the `compositionupdate` before the first `input`)
   is the region that is replaced, and what is committed is what the textarea then holds there. `tests/same_text_test.mjs` plays event
-  lists recorded from real keyboards (`tests/keyboards/`) and compares the field, the textarea and the data after each group.
+  lists recorded from real keyboards, and some written by hand (`tests/keyboards/`), and compares the field, the textarea and the data
+  after each group, once more with answers that come 500 ms late, and for the agent's writes with answers held back until the keys are in.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing.

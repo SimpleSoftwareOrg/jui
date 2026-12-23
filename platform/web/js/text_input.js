@@ -1,26 +1,9 @@
-import { bytesBefore, clock, committed, longestText, microseconds, textPhase } from './main.js';
+import { bytesBefore, clock, committed, keyCode, keyPhase, longestText, textPhase } from './main.js';
 
 // The text input of the hidden textarea (docs/web-driver.md): what a keyboard does in it becomes text records.
+const maskedEdit = 1;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-// An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
-// Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
-export const untouched = (textarea, state) => state.composing && state.base === null && (state.writing || textarea.value === state.before);
-
-export function mirror(textarea, state, edit) {
-  const bytes = encoder.encode(edit.text);
-  const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
-  state.mirror = state.before = edit.text;
-  state.mirrored = true;
-  state.start = unit(Math.min(edit.start, edit.end));
-  state.end = unit(Math.max(edit.start, edit.end));
-  state.caret = [state.start, state.end];
-  state.writing = true;
-  if (textarea.value !== edit.text) textarea.value = edit.text;
-  if (textarea.selectionStart !== state.start || textarea.selectionEnd !== state.end) textarea.setSelectionRange(state.start, state.end);
-  state.writing = false;
-}
 
 function regionOf(text, word, start, end) {
   for (let at = Math.max(0, end - word.length); word && at <= start; at++) if (text.startsWith(word, at)) return [at, at + word.length];
@@ -29,72 +12,137 @@ function regionOf(text, word, start, end) {
 
 const keeps = (before, value, from, to) => value.length >= from + before.length - to && value.startsWith(before.slice(0, from)) && value.endsWith(before.slice(to));
 
+// Two units of a letter outside the basic plane (an emoji) stay together: a piece never begins or ends between them.
+const splits = (text, at) => at > 0 && at < text.length && text.codePointAt(at - 1) > 0xffff;
+const whole = (text, head, tail) => [head - splits(text, head), text.length - tail + splits(text, text.length - tail)];
+
 function changedRegion(before, value, start, end) {
   let [head, tail] = [0, 0];
   while (head < start && before[head] === value[head]) head++;
   while (tail < before.length - end && tail < value.length - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
-  return [head, before.length - tail];
+  return whole(before, head, tail);
 }
 
-export function listenText(textarea, input) {
-  const { batch, add, state } = input;
-  const commit = (event, text) => {
-    const kept = text.slice(0, longestText);
-    if (kept) add(() => committed(batch, microseconds(event), kept));
+// The one piece in which `value` differs from `before`: the selection, where the text around it stayed, else what lies between the longest
+// equal beginning and the longest equal end.
+function difference(before, value, start, end) {
+  if (keeps(before, value, start, end)) return [start, end];
+  const most = Math.min(before.length, value.length);
+  let [head, tail] = [0, 0];
+  while (head < most && before[head] === value[head]) head++;
+  while (tail < most - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
+  return whole(before, head, tail);
+}
+
+// The textarea leads (#1199): what the keyboard left in it stays there, and the core gets the piece that differs. Until the core has seen the
+// last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
+// `mirror`, `start` and `end` are the text and the selection that the core was told last, or told the page last.
+export function createTextInput(textarea, batch, add) {
+  const state = { mirror: '', mirrored: false, masked: false, start: 0, end: 0, asked: 0, writing: false };
+  // The composition: the text and the selection before it, the word it began on, and what of the text lies before and after it. Until a letter
+  // changes, `base` is null.
+  let part = null;
+  const tell = (write) => { add(write); state.asked = batch.sequence; };
+  const text = (phase, start, end, string = '') => tell(() => batch.text(clock(), phase, start, end, string));
+  const commit = (string) => { if (string) tell(() => committed(batch, clock(), string.slice(0, longestText))); };
+  const erase = () => [keyPhase.down, keyPhase.up].forEach((phase) => tell(() => batch.key(clock(), phase, keyCode('Delete'), 0, 0)));
+  const at = (units) => bytesBefore(state.mirror, units);
+  const write = (value, start, end) => {
+    state.writing = true;
+    if (textarea.value !== value) textarea.value = value;
+    if (textarea.selectionStart !== start || textarea.selectionEnd !== end) textarea.setSelectionRange(start, end);
+    state.writing = false;
   };
-  const follow = () => {
+
+  // An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
+  // Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
+  const busy = () => part !== null && (part.base !== null || (!state.writing && textarea.value !== part.before));
+
+  const show = (edit, seen) => {
+    if (seen < state.asked || busy()) return;
+    const bytes = encoder.encode(edit.text);
+    const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;
+    const [start, end] = [unit(Math.min(edit.start, edit.end)), unit(Math.max(edit.start, edit.end))];
+    Object.assign(state, { mirror: edit.text, mirrored: true, masked: (edit.flags & maskedEdit) !== 0, start, end });
+    if (part) Object.assign(part, { before: edit.text, caret: [start, end] });
+    write(edit.text, start, end);
+  };
+
+  const select = () => {
     const { selectionStart, selectionEnd, selectionDirection } = textarea;
     if (state.writing || document.activeElement !== textarea || (selectionStart === state.start && selectionEnd === state.end)) return;
-    state.caret = [state.start, state.end] = [selectionStart, selectionEnd];
-    const [anchor, caret] = [selectionStart, selectionEnd].map((units) => bytesBefore(state.mirror, units));
-    add(() => batch.text(clock(), textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]), ''));
+    [state.start, state.end] = [selectionStart, selectionEnd];
+    if (part) part.caret = [selectionStart, selectionEnd];
+    const [anchor, caret] = [at(selectionStart), at(selectionEnd)];
+    text(textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]));
   };
-  document.addEventListener('selectionchange', () => {
-    if (!state.composing || untouched(textarea, state)) follow();
-  });
-  const restore = () => {
-    textarea.value = state.mirror;
-    textarea.setSelectionRange(state.start, state.end);
+
+  const keep = (caret) => {
+    if (state.masked) write('', 0, 0);
+    state.mirror = textarea.value;
+    state.start = state.end = Math.min(caret, state.mirror.length);
+    select();
   };
-  const settle = (event, value) => {
-    const { before, word, caret: [start, end] } = state;
+
+  // Letters typed at the caret or over the selection go as they are, and a deletion beside a lone caret by its distance from it: they are right
+  // even in a text that the agent has just changed. A piece that takes the place of another one goes by its place in the text, as one step
+  // to undo.
+  const replace = (from, to, piece) => {
+    const { start, end } = state;
+    const selected = from === start && to === end;
+    if (!selected && piece) text(to > from ? textPhase.compose_region : textPhase.selection, at(from), at(to));
+    if (piece) return commit(piece);
+    if (start === end && from <= start && to >= end) return text(textPhase.delete_surrounding, at(start) - at(from), at(to) - at(end));
+    if (!selected) text(textPhase.selection, at(from), at(to));
+    return erase();
+  };
+
+  const settle = (value) => {
+    const { before, word, caret: [start, end] } = part;
     let [from, to] = regionOf(before, word, start, end);
     if (!keeps(before, value, from, to)) [from, to] = changedRegion(before, value, start, end);
-    [state.base, state.tail] = [from, before.length - to];
-    if (to > from) add(() => batch.text(microseconds(event), textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to), ''));
+    [part.base, part.tail] = [from, before.length - to];
+    if (to > from) text(textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to));
   };
+
+  const compose = () => {
+    const { value, selectionStart, selectionEnd } = textarea;
+    if (part.base === null) settle(value);
+    const composed = value.slice(part.base, value.length - part.tail);
+    const within = (index) => bytesBefore(composed, index - part.base);
+    text(textPhase.preedit, within(selectionStart), within(selectionEnd), composed);
+  };
+
+  const type = () => {
+    const { value } = textarea;
+    const [from, to] = difference(state.mirror, value, state.start, state.end);
+    const stop = value.length - (state.mirror.length - to);
+    if (value !== state.mirror) replace(from, to, value.slice(from, stop));
+    keep(stop);
+  };
+
+  document.addEventListener('selectionchange', () => busy() || select());
+  textarea.addEventListener('blur', () => { state.asked = 0; });
+  // A keyboard deletes beside the caret by selecting the letters first; that selection is not the person's, and the core need not hear of it.
+  const besideCaret = ({ inputType }) => inputType.startsWith('delete') && state.start === state.end && textarea.selectionStart <= state.start && textarea.selectionEnd >= state.end;
+  textarea.addEventListener('beforeinput', (event) => part || besideCaret(event) || select());
   textarea.addEventListener('compositionstart', (event) => {
-    state.composing = true;
-    Object.assign(state, { before: textarea.value, word: event.data || '', update: null, caret: [textarea.selectionStart, textarea.selectionEnd], base: null });
+    select();
+    part = { before: textarea.value, word: event.data || '', update: null, caret: [textarea.selectionStart, textarea.selectionEnd], base: null, tail: 0 };
   });
   textarea.addEventListener('compositionupdate', (event) => {
-    if (state.base === null) [state.word, state.update] = [state.update ?? state.word, event.data];
+    if (part?.base === null) [part.word, part.update] = [part.update ?? part.word, event.data];
   });
-  textarea.addEventListener('compositionend', (event) => {
-    const idle = untouched(textarea, state);
-    state.composing = false;
-    if (idle) return;
-    if (state.base === null) settle(event, textarea.value);
-    add(() => batch.text(microseconds(event), textPhase.preedit, 0, 0, ''));
-    commit(event, textarea.value.slice(state.base, textarea.value.length - state.tail));
-    restore();
-  });
-  textarea.addEventListener('input', (event) => {
-    const { value, selectionStart, selectionEnd } = textarea;
-    if (state.composing || event.isComposing) {
-      if (state.base === null) settle(event, value);
-      const composed = value.slice(state.base, value.length - state.tail);
-      const at = (index) => bytesBefore(composed, index - state.base);
-      add(() => batch.text(microseconds(event), textPhase.preedit, at(selectionStart), at(selectionEnd), composed));
-      return;
+  textarea.addEventListener('compositionend', () => {
+    const { value } = textarea;
+    if (busy()) {
+      if (part.base === null) settle(value);
+      text(textPhase.preedit, 0, 0);
+      commit(value.slice(part.base, value.length - part.tail));
+      keep(value.length - part.tail);
     }
-    const before = state.mirror;
-    let [head, tail] = [state.start, before.length - state.end];
-    if (!value.startsWith(before.slice(0, head)) || !value.endsWith(before.slice(state.end)) || value.length < head + tail) {
-      [head, tail] = [0, 0];
-      add(() => batch.text(microseconds(event), textPhase.selection, 0, encoder.encode(before).length, ''));
-    }
-    commit(event, value.slice(head, value.length - tail));
-    restore();
+    part = null;
   });
+  textarea.addEventListener('input', () => (part ? compose() : type()));
+  return { show, composing: () => part !== null, mirrors: () => state.mirrored && part === null };
 }
