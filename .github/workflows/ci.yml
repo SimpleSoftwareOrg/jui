@@ -215,7 +215,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" \
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, nothing_lost and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, hold_acts, nothing_lost and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -237,6 +237,8 @@ jobs:
           took 'settings'
           OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           took 'swipe'
+          OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
+          took 'press'
           OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
           took 'limits'
           wait "$self_test" || code=1
@@ -246,6 +248,7 @@ jobs:
             "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"

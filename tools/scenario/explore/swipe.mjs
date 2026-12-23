@@ -11,6 +11,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createAgent } from '../../../demo/agent/agent.mjs';
 import { openingOf, pool, sdkEnums } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
 import { dataOf } from './twin_page.mjs';
@@ -26,7 +27,7 @@ const leastDistance = 24;
 const edge = 4;
 const moves = 6;
 const itemsPerComponent = 2;
-const middle = viewport.map((side) => side / 2);
+export const middle = viewport.map((side) => side / 2);
 const swipesPerControl = 3;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
@@ -34,10 +35,10 @@ const known = [
   { issue: 1082, covers: ({ type }) => type === 'Slider' },
   { issue: 1099, covers: ({ id }, problem) => /^button_(default|primary|borderless)$/.test(id) && problem === still },
 ];
-const pageStep = 400;
-const emptyPages = 3;
+export const pageStep = 400;
+export const emptyPages = 3;
 
-const placesOf = (result) => result.places.map((place) => place.slice(0, 4).join(' ')).join('\n');
+export const placesOf = (result) => result.places.map((place) => place.slice(0, 4).join(' ')).join('\n');
 
 export function phoneOpening(file, matrix, pointer = 'touch') {
   const opening = openingOf(file, 100, matrix);
@@ -45,7 +46,7 @@ export function phoneOpening(file, matrix, pointer = 'touch') {
   return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks' }, lines: [{ viewport }, ...lines] };
 }
 
-class Sweep {
+export class Sweep {
   constructor(context, enums, opening) {
     Object.assign(this, { context, enums, opening, findings: new Map(), known: new Set(), swiped: 0, seen: new Set() });
   }
@@ -55,7 +56,7 @@ class Sweep {
     this.stepper = new Stepper(this.context);
     this.time = this.opening.time;
     this.lines = [{ scenario: this.opening.header }, ...this.opening.lines];
-    this.check = { expect: { data: dataOf(this.opening.lines) } };
+    this.check = { expect: { data: dataOf(this.opening.lines.flatMap((line) => (line.agent === 'start' ? createAgent(this.opening.header.agent).start() : [line]))).data } };
     const down = Array.from({ length: page }, () => this.wheel({ point: middle }, pageStep)).flat();
     return (await this.play([this.check, ...down])).at(-1);
   }
@@ -80,7 +81,7 @@ class Sweep {
       this.at({ pointer: ['up', ...path.at(-1)] }, holdMicroseconds), this.check];
   }
 
-  controls(result) {
+  controls(result, least = leastDistance) {
     const counts = new Map();
     const types = new Map(this.stepper.messages.flatMap((message) => message.updateComponents?.components ?? []).map(({ id, component }) => [id, component]));
     const roles = new Map(result.a11y.map(([slot, item, , flags]) => [`${slot} ${item}`, { flags }]));
@@ -90,7 +91,7 @@ class Sweep {
       const seen = hidden === 0 && width > 0 && point[0] > 0 && point[0] < viewport[0] && point[1] < viewport[1] - edge;
       const live = seen && (result.modal === none || index >= result.modal) && ((flags ?? 0) & this.enums.away) === 0;
       const reach = Math.min(distance, point[1] - edge);
-      if (!live || reach < leastDistance || this.seen.has(slot) || (counts.get(slot) ?? 0) >= itemsPerComponent) return [];
+      if (!live || reach < least || this.seen.has(slot) || (counts.get(slot) ?? 0) >= itemsPerComponent) return [];
       counts.set(slot, (counts.get(slot) ?? 0) + 1);
       const type = types.get(this.idOf(slot));
       return [{ slot, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach }];
@@ -211,7 +212,7 @@ export function everyOpening(root, matrix) {
   });
 }
 
-function argumentsOf(list) {
+export function argumentsOf(list) {
   const options = { matrix: 'ant-light-touch', pointer: 'touch', jobs: 4, out: null, files: [] };
   for (let index = 0; index < list.length; index += 1) {
     const word = list[index];
