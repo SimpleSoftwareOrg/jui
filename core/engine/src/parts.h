@@ -119,6 +119,8 @@ uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
 void tab_move(JuiEngine *engine, bool backward);
 bool tab_resume(JuiEngine *engine);
 bool tab_fixup(JuiEngine *engine);
+uint32_t parts_focused_node(const JuiEngine *engine);
+bool parts_activates_nothing(const JuiEngine *engine, uint32_t key);
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
 bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);

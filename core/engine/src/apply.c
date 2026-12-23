@@ -239,6 +239,7 @@ void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->input_unsettled = false;
     engine->data_unsettled = false;
+    engine->tree_unsettled = false;
     notice_place(engine);
     build_settled(engine);
     resume_tab(engine);
