@@ -6,21 +6,24 @@
 enum {
     slot_list,
     slot_item,
+    slot_child,
     item_count = 4,
+    long_count = 90,
+    small_step = 5,
     key_down = records_key_named_base + records_named_arrow_down,
     key_space = ' '
 };
 
 static JuiEngine engine;
 
-static void put_list(const char *mode) {
+static void put_items(const char *mode, uint32_t count) {
     static char path[32];
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, 200, 300);
     kit_data_container(&engine, "/items", records_value_array);
     kit_data_container(&engine, "/picked", records_value_array);
-    for (uint32_t i = 0; i < item_count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         snprintf(path, sizeof path, "/items/%u/id", i);
         kit_data_number(&engine, path, 10 + i);
         snprintf(path, sizeof path, "/items/%u/name", i);
@@ -33,6 +36,10 @@ static void put_list(const char *mode) {
     kit_bound(&engine, slot_list, "juiSelection", "/picked");
     kit_text(&engine, slot_list, "juiSelectionMode", mode);
     jui_engine_frame(&engine);
+}
+
+static void put_list(const char *mode) {
+    put_items(mode, item_count);
 }
 
 static uint32_t item_top(uint32_t index) {
@@ -88,7 +95,45 @@ static void selection_writes_stay_out_of_the_undo_history(ctest_t *test) {
     CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), 0);
 }
 
+static void scroll_past(ctest_t *test, uint32_t steps) {
+    uint32_t row = engine.focus.row;
+    uint32_t item = engine.focus.item;
+    for (uint32_t i = 0; i < steps; i++) {
+        kit_scroll(&engine, 5, 50, small_step);
+        jui_engine_frame(&engine);
+        uint32_t builds = engine.builds;
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, engine.builds, builds + 1);
+        CHECK(test, engine.focus.row == row && engine.focus.item == item);
+    }
+}
+
+static void a_focused_item_above_the_view_costs_no_layout(ctest_t *test) {
+    put_items("single", long_count);
+    kit_click(&engine, 5, item_top(item_count));
+    jui_engine_frame(&engine);
+    scroll_past(test, long_count);
+}
+
+static void a_focused_child_above_the_view_costs_no_layout(ctest_t *test) {
+    uint32_t children[long_count];
+    put_list("single");
+    for (uint32_t i = 0; i < long_count; i++) {
+        children[i] = slot_child + i;
+        kit_component(&engine, children[i], "child", "TextField");
+    }
+    kit_component(&engine, slot_list, "root", "List");
+    kit_children(&engine, slot_list, children, long_count);
+    jui_engine_frame(&engine);
+    kit_click(&engine, 5, item_top(1));
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_child + 1));
+    scroll_past(test, long_count);
+}
+
 CTEST_SUITE("selection",
+            { "a_focused_item_above_the_view_costs_no_layout", a_focused_item_above_the_view_costs_no_layout },
+            { "a_focused_child_above_the_view_costs_no_layout", a_focused_child_above_the_view_costs_no_layout },
             { "items_announce_their_selection", items_announce_their_selection },
             { "single_mode_keeps_one", single_mode_keeps_one },
             { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history })
