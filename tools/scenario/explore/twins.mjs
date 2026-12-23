@@ -111,7 +111,8 @@ class Twins {
   async start() {
     await this.close();
     this.pages = [new Page(this.context, this.opening, true, this.pageOf), new Page(this.context, this.opening, false, this.pageOf)];
-    const data = dataOf(this.pages.flatMap((page) => page.lines));
+    const { data, cut } = dataOf(this.pages.flatMap((page) => page.lines));
+    this.cut = cut;
     for (const page of this.pages) page.check = { expect: { data } };
     return this.play([{ expect: {} }]);
   }
@@ -212,7 +213,7 @@ export async function judge(context, name, opening, pageOf = twinPage) {
     error = caught.message;
   }
   await twins.close();
-  return { name, judged: twins.judged, findings: twins.findings, error, left: twins.refused };
+  return { name, judged: twins.judged, findings: twins.findings, error, left: twins.refused, cut: twins.cut };
 }
 
 async function main() {
@@ -233,8 +234,9 @@ async function main() {
   }
   const judged = results.reduce((sum, each) => sum + each.judged, 0);
   const left = results.filter((each) => each.left).map((each) => each.name);
+  const cut = results.filter((each) => each.cut > 0).map((each) => `${each.name} ${each.cut}`);
   const bad = results.filter((each) => each.findings.length > 0 || each.error || (each.judged === 0 && !each.left)).length;
-  console.log(`twins: ${judged} cases judged in ${files.length} openings, ${left.length} without room for two copies (${left.join(', ') || 'none'}), ${bad} fail, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`twins: ${judged} cases judged in ${files.length} openings, ${left.length} without room for two copies (${left.join(', ') || 'none'}), ${cut.length} with data places not compared (${cut.join(', ') || 'none'}), ${bad} fail, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || judged === 0 ? 1 : 0);
 }
 

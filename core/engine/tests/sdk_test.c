@@ -8,10 +8,11 @@ enum {
     slot_slider,
     slot_hidden,
     slot_item = 3,
-    fake_row = 100000,
     scale = 1000,
     key_tab = records_key_named_base + 3
 };
+
+static const uint32_t anchor_word = 2147483648u;
 
 static JuiEngine engine;
 
@@ -59,9 +60,9 @@ static void listed_screen(void) {
     jui_frame_enter(&engine);
 }
 
-static void fill_item_states(uint32_t count) {
+static void fill_item_states(uint32_t node, uint32_t count) {
     for (uint32_t i = 0; i < count; i++) {
-        JuiItemState state = {fake_row + i, 0, 1};
+        JuiItemState state = {engine.frame.row[node], engine.frame.item[node] ^ anchor_word, 1};
         engine.item_states.items[i] = state;
     }
     engine.item_states.count = count;
@@ -70,12 +71,12 @@ static void fill_item_states(uint32_t count) {
 static void item_state_overflow_is_refused(ctest_t *test) {
     listed_screen();
     uint32_t node = kit_node_of(&engine, slot_item);
-    fill_item_states(jui_item_state_cap - 1);
+    fill_item_states(node, jui_item_state_cap - 1);
     sdk_set_state(node, 1);
     CHECK_EQ_U64(test, sdk_state(node), 1);
     CHECK_EQ_U64(test, engine.item_states.dropped, 0);
     sdk_set_state(node, 0);
-    fill_item_states(jui_item_state_cap);
+    fill_item_states(node, jui_item_state_cap);
     sdk_set_state(node, 1);
     CHECK_EQ_U64(test, sdk_state(node), 0);
     CHECK_EQ_U64(test, engine.item_states.dropped, 1);

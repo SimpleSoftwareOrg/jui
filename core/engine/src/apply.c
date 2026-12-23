@@ -90,6 +90,7 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     definition.id_hash = jui_bytes_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
+    jui_frame_moved_states_forget(engine, record->component, record->surface);
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
 }
 

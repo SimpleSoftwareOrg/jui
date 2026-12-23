@@ -55,7 +55,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
-| Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 104 | 1 |
+| Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
+| Kept state of nodes: the state word, anchor and flags of an item of a List, and the offset of every scrolled List, Row, Column, Card or DataGrid (#1021) | `core/frame/states.h` `jui_item_state_cap` | 256 | 3,080 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 | Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line | 10,272 | 50 lines (`packages/log`) |
 
@@ -156,6 +157,9 @@ measurement: guards, not targets.
 
 - A List of 100,000 items (#15) is laid out a window at a time (`jui_list_window`) and its data come a window at a time into an array with a
   declared length ([windowing.md](windowing.md)); a List over a plain array is still bounded by the data model (about 2,000 scalar items).
+- Kept state (`jui_item_state_cap`): a value of 0 takes no entry. When all 256 are in use, the oldest whose component and item have no node
+  in the frame goes: a row opened long ago and scrolled away is closed when it comes back, or a List in it starts at its top again. When
+  all 256 are on the page the new one is refused and counted in `frame.refused`.
 - Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
   [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
   needs the ring from the start.

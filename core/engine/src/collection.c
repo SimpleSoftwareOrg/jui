@@ -110,7 +110,7 @@ static void scroll_to_item(JuiEngine *engine, uint32_t container, uint32_t item)
     const JuiScroll *scroll = jui_frame_scroll_of(&engine->frame, container);
     uint32_t offset = item * jui_component_extent(&engine->tables, row);
     uint32_t limit = scroll != 0 ? jui_scroll_limit(scroll) : offset;
-    jui_component_set_state(&engine->tables, engine->frame.row[container], offset < limit ? offset : limit);
+    jui_frame_scroll_to(engine, container, offset < limit ? offset : limit);
 }
 
 static void focus_item(JuiEngine *engine, uint32_t container, uint32_t item) {

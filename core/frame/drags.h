@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/frame/states.h"
 #include "core/sdk/sdk.h"
 
 enum { jui_drag_area_cap = 32 };
@@ -33,5 +34,48 @@ typedef struct {
     uint32_t item;
     bool active;
 } JuiCapture;
+
+typedef struct {
+    JuiPlace place;
+    uint32_t axis;
+    uint32_t start;
+    uint32_t start_offset;
+    uint32_t last;
+    uint32_t velocity;
+    uint64_t motion_clock;
+    uint32_t fling_duration;
+    uint32_t fling_distance;
+    uint32_t travelled;
+    bool forward;
+    bool pressed;
+    bool dragging;
+    bool gliding;
+    uint32_t extent;
+    int64_t start_pull;
+    int32_t over;
+    uint32_t speed;
+    uint32_t travel;
+    uint32_t carried;
+    bool carried_forward;
+    bool springing;
+    bool held;
+    bool hovering;
+    uint32_t spring_age;
+    int64_t spring_place;
+    int64_t spring_speed;
+    bool thumb;
+    uint32_t grab;
+    JuiPlace bar;
+    bool bar_hold;
+    uint64_t bar_hold_at;
+    bool bar_seen;
+    JuiPlace moved;
+    uint64_t moved_at;
+    uint64_t shown_at;
+    SdkPoint mouse;
+    bool mouse_known;
+    bool hover_again;
+    JuiPan pan;
+} JuiDrag;
 
 #endif

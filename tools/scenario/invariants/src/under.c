@@ -2,8 +2,8 @@
 
 static bool touched(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
-    uint32_t row = engine->frame.row[scroll->node];
-    return drag->bar_row == row || ((drag->thumb || drag->dragging) && drag->row == row);
+    bool held = (drag->thumb || drag->dragging) && jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    return held || jui_frame_stands(&engine->frame, scroll->node, drag->bar);
 }
 
 static JuiRect strip_of(const JuiFrame *frame, const JuiScroll *scroll, uint32_t room) {
