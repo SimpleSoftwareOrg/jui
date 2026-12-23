@@ -4,44 +4,45 @@
 tools/web/minify.sh SRC OUT
 ```
 
-Runs esbuild (`0.28.2`) on each top-level `SRC/*.js` file (no bundling, no recursion) via stdin and writes `OUT/<basename>`:
-
-```sh
-"$ESBUILD" --minify --format=esm --target=es2022 --legal-comments=none --log-level=warning < "$file" > "$out/$(basename "$file")"
-```
+Runs esbuild `0.28.2` on each `.js` file directly in `SRC` and writes `OUT/<same name>`: one file each, ES modules, no bundling, target ES2022.
 
 ## Arguments and environment
 
-- `SRC`: input directory containing `.js` files (required; no `nullglob`, so no match passes literal `*.js`).
-- `OUT`: output directory (required); created with `mkdir -p` only after the version check passes.
-- `JUI_TOOLS_CACHE`: cache base directory for `esbuild-0.28.2`; defaults to `<checkout>/buck-out/jui-tools` (`../..` from `tools/web`). Ignored when `ESBUILD` is non-empty.
-- `ESBUILD`: esbuild binary path or command name to run instead of the cached binary.
+- `SRC` (required): the directory with the `.js` files. If it holds none, the script ends with exit code 1 and
+  `SRC/*.js: No such file or directory`; an empty `OUT` is there by then.
+- `OUT` (required): the output directory. It is made only after the version check has passed.
+- `JUI_TOOLS_CACHE`: the folder that holds `esbuild-0.28.2`; by default `buck-out/jui-tools` in this checkout. Not used when `ESBUILD` is set.
+- `ESBUILD`: a path or command name of an esbuild to run instead of the cached one.
 
-## Tool source and checks
+## Where the tool comes from and what is checked
 
-- **Downloaded** (only when `ESBUILD` is unset/empty and `$cache/package/bin/esbuild` is missing or not executable): fetches `https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz` to `$cache/package.tgz` with `curl -fsSL --retry 5 --retry-all-errors`. Checks its base64 SHA-512 (`openssl dgst -sha512 -binary | base64 -w0`) against the pinned integrity string; on mismatch, prints `minify: <url> does not match the pinned SHA-512` to stderr, removes `package.tgz`, and exits `1`. On match, extracts `package/bin/esbuild` into `$cache` (keeping `package.tgz`).
-- **Already cached** (`ESBUILD` unset/empty and `$cache/package/bin/esbuild` is executable): reused directly without downloading or checking SHA-512.
-- **Provided** (`ESBUILD` set and non-empty): used directly without downloading or checking SHA-512.
-- **Version check** (every run, all three paths, before `mkdir -p "$out"`): runs `"$ESBUILD" --version` and requires stdout to equal `0.28.2`; otherwise prints `minify: $ESBUILD is not version 0.28.2` to stderr and exits `1`.
+- **Downloaded**, when `ESBUILD` is unset or empty and the cache has no esbuild that can be run: the npm package `@esbuild/linux-x64`. Its SHA-512
+  must be the one pinned in the script; otherwise the package is removed and the script exits with 1.
+- **Already in the cache:** used without a download. The SHA-512 is not checked again.
+- **Given by `ESBUILD`:** used without a download and without a SHA-512 check.
 
-The downloaded package is Linux x86-64 only; other hosts must set `ESBUILD`.
+Whichever it is, on every run `--version` must print `0.28.2`; otherwise the script says `minify: <tool> is not version 0.28.2` and exits with 1.
+The package is for Linux x86-64; other hosts must set `ESBUILD`.
 
-## Minimum browser versions for ES2022
+## Browsers that read the output
 
-First version of each browser supporting these four ES2022 features targeted by `--target=es2022`:
+The first version that knows each of these parts of ES2022:
 
-| Feature | Chrome | Firefox | Safari |
-| --- | --- | --- | --- |
-| Public class fields | 72 | 75 | 14.1 |
-| Private methods | 84 | 90 | 15 |
-| Class static blocks | 94 | 93 | 16.4 |
-| Top-level `await` | 89 | 89 | 15 |
-| All four (lowest) | 94 | 93 | 16.4 |
+| Part | Chrome | Firefox | Safari, in part | Safari, complete |
+| --- | --- | --- | --- | --- |
+| Public class fields | 72 | 75 | 14.1 (a) | 16 |
+| Private methods | 84 | 90 | | 15 |
+| Class static blocks | 94 | 93 | | 16.4 |
+| Top-level `await` | 89 | 89 | 15 (b) | 27 |
+| **All four** | **94** | **93** | **16.4 (b)** | **27** |
 
-Safari versions as the source gives them; if the source splits a part (static and instance fields), the later version is taken.
+- (a) Parentheses in a field's initial value can cause a `ReferenceError`. Safari 14 knows instance fields only, no static ones.
+- (b) Several modules cannot import the same module with a top-level `await` at the same time.
 
-Sources (single web search; no single page covered all four):
-- Public class fields: stackoverflow.com (Firefox listed as 69 instance / 75 static)
-- Private methods: babeljs.io (Chrome), netlify.app (Firefox, Safari)
-- Class static blocks: caniuse.com
-- Top-level `await`: caniuse.com (webkit.org notes full spec-compliant module loader support in Safari 27)
+Where the source splits a part (static and instance fields), the later version is taken.
+Source: the compatibility tables of MDN, read on 23 December 2026:
+
+- <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields#browser_compatibility>
+- <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements#browser_compatibility>
+- <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Static_initialization_blocks#browser_compatibility>
+- <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await#browser_compatibility>

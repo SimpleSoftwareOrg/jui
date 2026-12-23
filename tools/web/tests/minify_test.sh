@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# tools/web/tests/minify_test.sh: tools/web/minify.sh is deterministic, shrinks every module, and keeps the exports other modules and the page import.
+# tools/web/tests/minify_test.sh: tools/web/minify.sh is deterministic, shrinks every module, keeps the exports other modules and the page import,
+# and refuses a tool of another version.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
