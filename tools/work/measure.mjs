@@ -1,5 +1,5 @@
 // node tools/work/measure.mjs STAGE RUNNER OUT.json: the work of the web core for one frame, in millions of counted instructions, for what a
-// person or an agent does on six pages (pages.mjs). STAGE is the stage of platform/web/tests/run.sh (jui.wasm, catalogs/, fonts/, js/), RUNNER the
+// person or an agent does on the pages of pages.mjs. STAGE is the stage of platform/web/tests/run.sh (jui.wasm, catalogs/, fonts/, js/), RUNNER the
 // native scenario runner. Every page runs natively first, as a scenario does: no message is refused and the page ends as its `expect` says. That
 // run also says when each frame came and what it drew. Then the same records go to the metered core and its packages (meter.mjs), and every
 // frame must draw the same.

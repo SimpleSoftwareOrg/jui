@@ -199,8 +199,9 @@ measurement: guards, not targets.
 ## Work for one action (#1270, `work`)
 
 `tools/work/run.sh` (build wasm32 job) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
-one typed letter, on eight pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
-letters, a grid that holds 48 of 100,000 rows, the till, a table and a long list of heavy cards (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
+one typed letter, on nine pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
+letters, a grid that holds 48 of 100,000 rows, the till, a table, a long list of
+heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
 package; the shipped files stay as they are. The same modules give the same number every time.
 
@@ -208,6 +209,8 @@ package; the shipped files stay as they are. The same modules give the same numb
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
   min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
   the exception, those of the first picture (below).
+- **Over a frame on purpose:** `work_lines_scroll` (23.53) is a `Row` of 300 lines that nobody sends. It shows whether the cost follows the parts or
+  the parts times the lines, so its ceiling is its number plus 5 %, 24.7.
 - **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`. It counts up to the
   ceiling. A line that main has caught up with is printed as spent; whoever changes a budget next deletes it.
 

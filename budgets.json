@@ -341,6 +341,7 @@
         "work_window_end": 2.27,
         "work_window_arrives": 6.97,
         "work_window_leaves": 5.43,
+        "work_lines_scroll": 24.70,
         "work_till_stream": 4.85,
         "work_till_move": 1.86,
         "work_table_stream": 6.43,
