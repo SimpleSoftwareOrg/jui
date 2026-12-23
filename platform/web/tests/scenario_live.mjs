@@ -184,7 +184,7 @@ function planOf(name, path) {
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
   const timed = timedSteps(steps);
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : process.env.LIVE_RENDER_MAIN ? 'main' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
@@ -243,6 +243,8 @@ class Live {
   async letGo() {
     if (this.heldFrom === undefined || this.timed) return;
     this.heldFrom = undefined;
+    // LIVE_LAG=ms: a player behind the scenario, as on a slow runner or through Playwright, when it lets the clock go.
+    if (process.env.LIVE_LAG) await sleep(Number(process.env.LIVE_LAG));
     await this.page('hold(null)');
   }
 

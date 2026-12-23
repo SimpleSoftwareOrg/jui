@@ -1,7 +1,9 @@
 import { encode, wake } from './render_host.js';
 
 const rowAlignment = 256;
-const realNow = performance.now.bind(performance);
+// From the prototype: a test player replaces performance.now on the page, and this module may be loaded after that (the renderer on the
+// page loads it in the same global), so the object's own now is not the real clock.
+const realNow = Performance.prototype.now.bind(performance);
 const bytesPerPixel = 4;
 const frameTries = 400;
 const frameWait = 5;
