@@ -1,4 +1,6 @@
 #include "context.h"
+
+#include "core/frame/refuse.h"
 #include "core/frame/panels.h"
 
 static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
@@ -136,7 +138,7 @@ void sdk_focus_scope(SdkNode node, uint32_t trap) {
         return;
     }
     if (frame->scope_mark_count >= jui_scope_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_marks, jui_scope_cap, node);
         return;
     }
     frame->scope_marks[frame->scope_mark_count].node = node;
@@ -231,7 +233,7 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
         return;
     }
     if (frame->description_count >= jui_description_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_descriptions, jui_description_cap, node);
         context_mark_shortened(node);
         return;
     }

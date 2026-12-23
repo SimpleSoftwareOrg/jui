@@ -90,6 +90,6 @@ JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw) {
     if (place < offsetof(JuiEngine, expr)) {
         return (JuiBytes){(const uint8_t *)frame - offsetof(JuiEngine, frame) + place, draw->text_length};
     }
-    bool kept = draw->text_offset + draw->text_length <= frame->text_used;
+    bool kept = draw->text_offset == jui_text_unread || draw->text_offset + draw->text_length <= frame->text_used;
     return (JuiBytes){frame->text + draw->text_offset, kept ? draw->text_length : 0};
 }

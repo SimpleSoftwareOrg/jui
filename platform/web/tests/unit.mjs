@@ -3,7 +3,7 @@ import { until } from './browser.mjs';
 import { readFileSync } from 'node:fs';
 import { keyCode, openLink } from '../js/main.js';
 import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } from '../js/main.js';
-import { actionForKey, decodeUpdate, flag } from '../js/main.js';
+import { actionForKey, again, decodeUpdate, flag, setAway } from '../js/main.js';
 import { glNotices } from './browser.mjs';
 import { fontGapFailures } from './font_gap.mjs';
 
@@ -146,6 +146,30 @@ assert.deepEqual(fontGapFailures(shipped, served('sans-latin', 'sans-greek', 'mo
 assert.deepEqual(fontGapFailures(shipped.slice(0, 2), served('sans-latin', 'sans-greek'), mono), ['font_gap.mjs names mono-latin, which is not shipped']);
 console.log('ok   only the named font gap is excused, and a stale one fails');
 
+// A file of the start: tried again after a pause, not while the page is hidden or offline, and not when the error ends it.
+{
+  const { setTimeout: real } = globalThis;
+  globalThis.setTimeout = (call, delay, ...given) => real(call, delay / 100, ...given);
+  const outcome = (name, attempt) => again(name, attempt).catch((error) => error.message);
+  let asked = 0;
+  assert.equal(await outcome('one', async () => { if (++asked < 3) throw Error('no'); return 'come'; }), 'come');
+  assert.equal(asked, 3);
+  assert.equal(await outcome('two', async () => { asked += 1; throw Object.assign(Error(404), { reason: 'fetch' }); }), 'two: 404');
+  assert.equal(asked, 4);
+  assert.equal(await outcome('three', async () => { asked += 1; throw Error(503); }), 'three: 503');
+  assert.equal(asked, 9);
+  assert.equal(await outcome('four', () => new Promise(() => {})), 'four: no answer');
+  assert.equal(await outcome('late', (tried) => (tried ? new Promise(() => {}) : new Promise((done) => setTimeout(done, 15000, 'late')))), 'late');
+  setAway(true);
+  const waiting = outcome('five', async () => { if (++asked === 10) throw Error('no'); return 'come'; });
+  await new Promise((done) => real(done, 100));
+  assert.equal(asked, 10);
+  setAway(false);
+  assert.equal(await waiting, 'come');
+  globalThis.setTimeout = real;
+  console.log('ok   a file of the start is tried again, and rests while the page is hidden or offline');
+}
+
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
 const { sourcesOf, splitOpenUrls, wake } = await import('../js/render_host.js');
@@ -193,6 +217,31 @@ assert.deepEqual(read, [dataWrite, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
+// Each page names every module it will load in a modulepreload line (docs/web-driver.md, "Preload lines"): one left out is found only
+// when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
+const fromSite = (path) => (path.startsWith('agent/') ? `../../../demo/agent/${path.slice(6, -3)}.mjs` : path.startsWith('js/') ? `../${path}` : `../../../site/${path}`);
+const staged = (path) => `../${path}`;
+for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged]]) {
+  const found = new Set(['js/render_host.js', 'js/transport.js']);
+  const walk = (path) => {
+    const source = readFileSync(new URL(place(path), import.meta.url), 'utf8');
+    for (const [, name] of source.matchAll(/^(?:import|export) [^']*?from '(\.[^']+)';/gm)) {
+      const next = new URL(name.replace(/\.mjs$/, '.js'), `file:///${path}`).pathname.slice(1);
+      if (!found.has(next)) {
+        found.add(next);
+        walk(next);
+      }
+    }
+  };
+  walk(script);
+  const named = [...readFileSync(new URL(page, import.meta.url), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(([, href]) => href);
+  assert.deepEqual(named.sort(), [...found].sort(), `the modulepreload lines of ${page.replaceAll('../', '')}`);
+  // Modules only: WebKit loads a preloaded file of the other kind a second time when it is asked for while it is still coming
+  // (protocol.wasm, 54 KB compressed, twice in 4 loads of 4).
+  assert.doesNotMatch(readFileSync(new URL(page, import.meta.url), 'utf8'), /rel="preload"[^>]*as="fetch"/, `${page.replaceAll('../', '')} preloads no file for a fetch`);
+}
+console.log('ok   every page names the modules it loads in modulepreload lines');
+
 // A wait follows a page that goes on working and gives up on one that stands still, saying what the page did.
 const working = (answers) => {
   let asked = 0;
@@ -201,7 +250,7 @@ const working = (answers) => {
     return { result: { result: { value } } };
   } };
 };
-assert.equal(await until(working({ after: 8, progress: (asked) => asked }), 'ready', 100, 'a late page', 5000), 'x');
+assert.equal(await until(working({ after: 24, progress: (asked) => asked }), 'ready', 500, 'a late page', 5000), 'x');
 await assert.rejects(until(working({ after: 1000, progress: () => 1 }), 'ready', 100, 'the field'),
   /timeout waiting for the field after \d+ ms: frames drawn 3, last console error: error: boom/);
 console.log('ok   a wait follows the page\'s progress and names what the page did when it gives up');

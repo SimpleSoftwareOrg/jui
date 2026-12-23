@@ -52,8 +52,10 @@ uint32_t jui_web_font_commit(uint32_t file) {
     }
     uint32_t room = sizeof window - reserved_start;
     used = reserved_start + (aligned(reserved_length) < room ? aligned(reserved_length) : room);
-    jui_replay_set_font(core_replay(), handed, render_digest(0, bytes, reserved_length));
-    handed++;
+    if (core_replay()->header.entries == 0) {
+        jui_replay_set_font(core_replay(), handed, render_digest(0, bytes, reserved_length));
+        handed++;
+    }
     core_redraw();
     return jui_core_font_ok;
 }

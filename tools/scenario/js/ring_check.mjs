@@ -53,7 +53,8 @@ export function checkRing({ table, ringCheck, session, compiled, header, out, id
   const known = new KnownViolations({ known: [...(header.known ?? []), ...(header.knownLive ?? [])] });
   const findings = readFindings(out);
   if (findings.length) savePictures(out);
-  const failures = gaps.length ? [`replay gap at ${gaps[0]}; ${gaps.length} frames differ`] : [];
+  const note = run.stderr.trim();
+  const failures = gaps.length ? [`replay gap at ${gaps[0]}; ${gaps.length} frames differ${note && ` (${note})`}`] : [];
   for (const finding of findings) {
     const id = compiled.names.components[finding.slot]?.componentId ?? (finding.slot === none ? '(no component)' : `slot ${finding.slot}`);
     if (known.excuse(finding, id)) continue;
@@ -63,7 +64,7 @@ export function checkRing({ table, ringCheck, session, compiled, header, out, id
     failures.push(`browser frame ${finding.frame} (after ${inputBefore(table, entries, finding.cause)}): ${finding.rule}: ${text}: `
       + `${invariantDetail(finding)} (${where})${picture}`);
   }
-  return { status: run.status, gaps, findings, failures };
+  return { status: run.status, gaps, findings, failures, note };
 }
 
 function main() {
@@ -86,6 +87,7 @@ function main() {
   const options = flags.includes('--touch') ? ringOptions.touch : 0;
   const result = checkRing({ table, ringCheck, session, compiled, header, out, ids, options, nativeFindings });
   for (const failure of result.failures) console.log(failure);
+  if (result.note) console.error(result.note);
   const frames = /frames (\d+)/.exec(existsSync(join(out, 'ring.txt')) ? readFileSync(join(out, 'ring.txt'), 'utf8') : '')?.[1] ?? 0;
   console.error(`ring_check: ${frames} frames, ${result.gaps.length} differ, ${result.findings.length} invariant findings, ${result.failures.length} failures`);
   process.exit(result.status === 0 || result.status === 3 ? (result.gaps.length ? 3 : result.failures.length ? 1 : 0) : 2);

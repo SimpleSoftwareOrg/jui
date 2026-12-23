@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 #include "core/frame/names.h"
 
 static JuiValue member(JuiEngine *engine, const JuiValue *object, const char *key) {
@@ -41,7 +42,7 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
         return;
     }
     if (frame->description_count >= jui_description_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_descriptions, jui_description_cap, node);
         context_mark_shortened(node);
         return;
     }
@@ -129,7 +130,7 @@ void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot) {
     }
     JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
     if (mark == 0) {
-        context_engine()->frame.refused++;
+        jui_frame_refuse(&context_engine()->frame, jui_limit_names, jui_name_cap, node);
         return;
     }
     mark->source = source;
@@ -142,7 +143,7 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
     }
     JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
     if (mark == 0) {
-        context_engine()->frame.refused++;
+        jui_frame_refuse(&context_engine()->frame, jui_limit_names, jui_name_cap, node);
         return;
     }
     if (slot == sdk_ref_scratch) {
@@ -216,7 +217,7 @@ void sdk_a11y_child_state(SdkNode child, uint32_t flags) {
     }
     JuiMarks *marks = &context_engine()->frame.marks;
     if (marks->child_state_count >= jui_child_state_cap) {
-        context_engine()->frame.refused++;
+        jui_frame_refuse(&context_engine()->frame, jui_limit_elements, jui_child_state_cap, child);
         return;
     }
     JuiChildState state = {child, flags};

@@ -18,12 +18,14 @@
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-4", "name": "Run 4"}]}}
 {"expect": {}}
+{"pointer": ["move", 250, 16], "time": 5600000}
 {"pointer": ["up", 250, 16], "time": 5700000}
 {"expect": {"actions": []}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-4", "name": "Run 4"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}]}}
 {"expect": {}}
 {"pointer": ["down", 250, 16], "time": 8000000}
 {"expect": {}}
+{"pointer": ["move", 250, 16], "time": 8600000}
 {"pointer": ["up", 250, 16], "time": 8700000}
 {"expect": {"actions": [{"name": "discard", "context": {"run": "run-4"}}]}}
 {"pointer": ["down", 250, 16], "time": 11000000}
@@ -38,6 +40,7 @@
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}]}}
 {"expect": {}}
+{"pointer": ["move", 250, 16], "time": 14600000}
 {"pointer": ["up", 250, 16], "time": 14700000}
 {"expect": {"actions": []}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-4", "name": "Run 4"}, {"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}]}}

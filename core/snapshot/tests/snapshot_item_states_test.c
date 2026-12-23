@@ -14,7 +14,7 @@ enum {
     test_changes = 2,
     test_history_bytes = 24,
     test_caret = 5,
-    test_state_entry_bytes = 1145,
+    test_state_entry_bytes = 1153,
     entry_length_back = 4
 };
 

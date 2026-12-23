@@ -190,8 +190,7 @@ static bool shadow_matches(const JuiEngine *engine, uint64_t data) {
 }
 
 static bool wake_can_animate(const JuiEngine *engine) {
-    return engine->wake_at > engine->clock && !engine->drag.gliding && !engine->drag.springing &&
-           !engine->long_press.armed && !jui_scroll_bar_fading(engine);
+    return engine->wake_at > engine->clock && !engine->drag.gliding && !engine->drag.springing && !jui_scroll_bar_fading(engine);
 }
 
 bool timeline_wake_only_clock(JuiEngine *engine, uint64_t data) {

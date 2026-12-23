@@ -166,12 +166,38 @@ static uint32_t header_pressed(SdkNode grid, SdkPoint point) {
     return 1;
 }
 
-static uint32_t pressed(SdkNode grid, SdkPoint point) {
+static uint32_t row_at(SdkNode grid, SdkPoint point) {
     uint32_t line = table_row_height();
-    if (sdk_top(point) < line) {
+    return table_less(table_first_row(grid) + (sdk_top(point) - line) / line, table_row_count(grid));
+}
+
+static uint32_t part_of(SdkNode grid, SdkPoint point) {
+    uint32_t row = sdk_top(point) < table_row_height() ? table_row_count(grid) : row_at(grid, point);
+    return row < table_row_count(grid) ? table_row_part(grid, table_data_row(grid, row)) : 0;
+}
+
+static bool holds(SdkNode grid, uint32_t row) {
+    return row < table_row_count(grid) && table_row_part(grid, table_data_row(grid, row)) == sdk_pressed_part();
+}
+
+static bool to_pressed_row(SdkNode grid, uint32_t place) {
+    for (uint32_t step = 0; step <= table_row_count(grid); step++) {
+        bool above = step <= place && holds(grid, place - step);
+        if (above || holds(grid, place + step)) {
+            move_cursor(grid, above ? place - step : place + step);
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t pressed(SdkNode grid, SdkPoint point) {
+    if (sdk_top(point) < table_row_height()) {
         return header_pressed(grid, point);
     }
-    move_cursor(grid, table_first_row(grid) + (sdk_top(point) - line) / line);
+    if (!to_pressed_row(grid, row_at(grid, point))) {
+        return 1;
+    }
     bool check = multiple(grid) && (sdk_left(point) < table_check_column || table_shift_held());
     if (check) {
         (void)select_cursor(grid);
@@ -180,10 +206,8 @@ static uint32_t pressed(SdkNode grid, SdkPoint point) {
 }
 
 static uint32_t released(SdkNode grid, uint32_t inside) {
-    if (inside == 0 || mode_of(grid) != table_data_grid_selection_mode_single) {
-        return 0;
-    }
-    return select_cursor(grid);
+    bool picks = inside != 0 && mode_of(grid) == table_data_grid_selection_mode_single;
+    return picks && to_pressed_row(grid, table_cursor_row(grid)) ? select_cursor(grid) : 0;
 }
 
 static uint32_t key_pressed(SdkNode grid, uint32_t key) {
@@ -219,6 +243,7 @@ uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_press: return pressed(node, argument);
+    case sdk_event_part: return part_of(node, argument);
     case sdk_event_release: return released(node, argument);
     case sdk_event_key: return argument == sdk_key_enter ? picked(node) : key_pressed(node, argument);
     default: return 0;

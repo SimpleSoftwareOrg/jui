@@ -1,4 +1,17 @@
-import { headerBytes, kind, now, openReader, openWriter, RecordBatch, recordLength, wholePrefix } from './main.js';
+import { again, headerBytes, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, wholePrefix } from './main.js';
+
+// A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
+// that bytes come. A second try goes past the cache, which can hold a refusal.
+const passing = [408, 429];
+
+const load = (url, read, cache = 'default', begin = () => {}) => again(url, async (tried, alive, signal) => {
+  begin(tried);
+  const response = await fetch(url, { cache: tried ? 'reload' : cache, signal });
+  const { ok, status } = response;
+  if (!ok) throw Object.assign(Error(status), { reason: status < 500 && !passing.includes(status) && 'fetch' });
+  response.clone().body.pipeTo(new WritableStream({ write: alive })).catch(() => {});
+  return read(response);
+});
 
 export function splitOpenUrls(bytes) {
   const urls = [];
@@ -29,21 +42,14 @@ export function createWindows({ memoryPages, tableSlots }) {
   return { memory, table, imports: { env: { memory, __indirect_function_table: table } } };
 }
 
-const fail = (reason, error) => Object.assign(error instanceof Error ? error : new Error(String(error)), { reason });
+const fail = (reason, error) => Object.assign(Error(error), { reason });
 
-async function download(url, expected) {
-  const response = await fetch(url, { cache: 'force-cache' }).catch((error) => { throw fail('fetch', error); });
-  if (!response.ok) throw fail('fetch', response.status);
-  try {
-    if (!expected) return await WebAssembly.compileStreaming(response);
-    const bytes = await response.arrayBuffer();
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    if (!hash.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '').startsWith(expected)) throw fail('integrity', 'digest');
-    return await WebAssembly.compile(bytes);
-  } catch (error) {
-    throw error.reason ? error : fail('compile', error);
-  }
-}
+const download = (url, expected) => load(url, async (response) => {
+  const bytes = await response.arrayBuffer();
+  const hash = expected && new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  if (hash && !hash.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '').startsWith(expected)) throw fail('integrity', 'digest');
+  return WebAssembly.compile(bytes).catch((error) => { throw fail('compile', error); });
+}, 'force-cache').catch((error) => { throw error.reason ? error : fail('fetch', error); });
 
 export function createPackageLoader({ manifest, base, windows, core, register, report = () => {} }) {
   const compiled = new Map();
@@ -468,11 +474,8 @@ const densities = { touch: 0, comfortable: 1, compact: 2 };
 // 'refused' no room or already present, 'fetch' not served.
 const refused = 'refused';
 
-async function fetchBytes(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`font ${url}: ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
+const json = (response) => response.json();
+const readBytes = async (response) => new Uint8Array(await response.arrayBuffer());
 
 function handOne(state, file, bytes) {
   const exports = state.exports;
@@ -482,21 +485,31 @@ function handOne(state, file, bytes) {
   return { file, status: exports.jui_web_font_commit(file) };
 }
 
-async function loadFonts(config) {
+// `late` comes true when a font or their list needs a third try: the page does not wait for it any longer.
+function loadFonts(config) {
   const base = new URL(config.fonts, self.location.href);
-  const manifest = await (await fetch(base)).json();
-  const files = manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [];
-  return files.map((file) => [file, fetchBytes(new URL(manifest.files[file], base)).catch(() => null)]);
+  let give;
+  const late = new Promise((resolve) => { give = resolve; });
+  const begin = (tried) => { if (tried > 1) give(); };
+  const files = load(base, json, 'default', begin).then((manifest) => (manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [])
+    .map((file) => [file, load(new URL(manifest.files[file], base), readBytes, 'default', begin).catch(() => null)]));
+  return { files, late };
 }
 
-export async function handFonts(state, config, loads = config.fonts && loadFonts(config)) {
-  if (!loads || !state.exports.jui_web_font_reserve) return [];
+export async function handFonts(state, config, { files, late } = loadFonts(config)) {
   const results = [];
-  for (const [file, load] of await loads) {
-    const bytes = await load;
-    results.push(bytes ? handOne(state, file, bytes) : { file, status: 'fetch' });
+  const hand = (file, bytes) => (bytes ? handOne(state, file, bytes) : { file, status: 'fetch' });
+  for (const [file, load] of await files) {
+    const bytes = await Promise.race([load, late]);
+    results.push(bytes === undefined ? { file, status: 'late' } : hand(file, bytes));
+    if (bytes === undefined) load.then((come) => tellFonts(state, [hand(file, come)]));
   }
   return results;
+}
+
+function tellFonts(state, results) {
+  state.post({ type: 'fonts', results });
+  wake(state);
 }
 
 // Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent; with
@@ -528,7 +541,7 @@ async function openDriver(config) {
     return { driver: webgpu, ...(await webgpu.requestDevice(config)) };
   } catch (error) {
     if (config.webgl === false) throw error;
-    const driver = await import('./gl.js');
+    const driver = await again('gl.js', (tried) => import(`./gl.js${query(tried)}`));
     return { driver, ...(await driver.requestDevice(config)) };
   }
 }
@@ -539,14 +552,14 @@ export async function startRender(message, post, raf) {
   const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0,
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
-  state.module = WebAssembly.compileStreaming(fetch(config.core));
+  state.module = load(config.core, WebAssembly.compileStreaming);
   const layout = config.layout || config.packages;
   const fonts = config.fonts && loadFonts(config);
-  const windows = layout && fetch(layout).then((response) => response.json());
+  const windows = layout && load(layout, json);
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
-  const shader = config.shader && fetch(new URL(driver.shader || config.shader, config.shader)).then((response) => response.text());
+  const shader = config.shader && load(new URL(driver.shader || config.shader, config.shader), (response) => response.text());
   const manifest = await openWindows(state, config, windows);
   state.packagesBase = config.packages;
   if (shader) driver.createPipeline(state.gpu, await shader);
@@ -561,12 +574,14 @@ export async function startRender(message, post, raf) {
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
-  state.fontsPending = true;
-  handFonts(state, config, fonts).then((results) => {
-    state.fontsPending = false;
-    if (results.length) state.post({ type: 'fonts', results });
-    wake(state);
-  });
+  if (fonts && state.exports.jui_web_font_reserve) {
+    state.fontsPending = true;
+    const handed = handFonts(state, config, fonts).then((results) => tellFonts(state, results), (error) => post({ type: 'error', error: String(error) }));
+    Promise.race([handed, fonts.late]).then(() => {
+      state.fontsPending = false;
+      wake(state);
+    });
+  }
   state.adapter = info;
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
@@ -670,11 +685,17 @@ async function startProtocol(message) {
   wire.actions = openReader(message.actions);
   wire.actionInbox = new Uint8Array(chunkBytes);
   wire.actionUrl = message.config.actions;
-  if (message.config.packages) wire.catalogs = await fetch(message.config.packages).then((reply) => reply.json()).then((manifest) => manifest.supportedCatalogIds).catch(() => null);
-  if (message.config.protocol) {
-    wire.openTransport = (await import('./transport.js')).openTransport;
-    const { instance } = await WebAssembly.instantiateStreaming(fetch(message.config.protocol));
-    wire.exports = instance.exports;
+  const { packages, protocol } = message.config;
+  // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
+  const [catalogs, transport, compiled] = await Promise.all([
+    packages ? load(packages, json).then((manifest) => manifest.supportedCatalogIds).catch(() => null) : undefined,
+    protocol ? again('transport.js', (tried) => import(`./transport.js${query(tried)}`)) : undefined,
+    protocol ? load(protocol, WebAssembly.instantiateStreaming) : undefined,
+  ]);
+  wire.catalogs = catalogs;
+  if (protocol) {
+    wire.openTransport = transport.openTransport;
+    wire.exports = compiled.instance.exports;
     wire.exports.proto_start();
   }
   const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
@@ -693,16 +714,19 @@ async function probe() {
   postMessage({ type: 'probe', gpu: adapter !== null });
 }
 
+// Only Chrome's stack begins with the message, and the message names the file.
+const broken = (error) => postMessage({ type: 'error', error: `${error}\n${error.stack}` });
+
 async function debugCommand(message) {
   postMessage(await (await import('./debug.js')).run(worker, message));
 }
 
 if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'probe') probe();
+  if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; })
-      .catch((error) => postMessage({ type: 'error', error: String(error.stack || error) }));
+    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
   }
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
@@ -714,6 +738,10 @@ if (!self.document) onmessage = ({ data }) => {
   }
   if (data.type === 'debug') debugCommand(data);
   if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
-  if (data.type === 'protocol') wire.started = startProtocol(data);
+  if (data.type === 'away') setAway(data.away);
+  if (data.type === 'protocol') {
+    wire.started = startProtocol(data);
+    wire.started.catch(broken);
+  }
   if (data.type === 'stream') wire.started.then(() => stream(data.url, data.tag));
 };

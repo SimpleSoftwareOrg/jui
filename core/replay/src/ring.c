@@ -152,6 +152,15 @@ bool jui_replay_header(JuiBytes log, JuiReplayHeader *header) {
     return header->magic == jui_replay_magic && header->format == jui_replay_format;
 }
 
+bool jui_replay_fonts_late(const JuiReplayHeader *header) {
+    for (uint32_t slot = 0; slot < jui_replay_font_first; slot++) {
+        if (header->fonts[slot] == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool jui_replay_next(JuiBytes log, uint32_t *offset, JuiReplayEntry *entry) {
     uint32_t position = *offset < sizeof(JuiReplayHeader) ? sizeof(JuiReplayHeader) : *offset;
     if (position > log.length || log.length - position < jui_replay_entry_bytes) {

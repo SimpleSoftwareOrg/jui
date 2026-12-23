@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/refuse.h"
 #include "core/host/host.h"
 
 enum {
@@ -68,7 +69,7 @@ void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
     }
     JuiFrame *frame = &context_engine()->frame;
     if (frame->target_count >= jui_target_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_controls, jui_target_cap, node);
         return;
     }
     JuiTarget *target = &frame->targets[frame->target_count];
@@ -87,7 +88,7 @@ void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size) {
     JuiFrame *frame = &context_engine()->frame;
     JuiDragAreas *areas = &frame->drag_areas;
     if (areas->count >= jui_drag_area_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_marks, jui_drag_area_cap, node);
         return;
     }
     JuiDragArea area = {node, frame->row[node], frame->item[node], point, size};
@@ -119,6 +120,10 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
     marks->pointed_node = node;
     uint32_t pressed = press != 0 ? jui_pointed_press : jui_pointed_nothing;
     marks->pointed_cursor = press == sdk_hover_text ? jui_pointed_text : pressed;
+}
+
+uint32_t sdk_pressed_part(void) {
+    return context_engine()->long_press.part;
 }
 
 uint32_t sdk_pressed(SdkNode node) {
@@ -158,7 +163,7 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     }
     JuiFrame *frame = &context_engine()->frame;
     if (frame->a11y_count >= jui_a11y_cap) {
-        frame->refused++;
+        jui_frame_refuse(frame, jui_limit_elements, jui_a11y_cap, node);
         return;
     }
     JuiA11y *entry = &frame->a11y[frame->a11y_count];

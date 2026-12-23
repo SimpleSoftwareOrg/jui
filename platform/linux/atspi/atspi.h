@@ -13,7 +13,7 @@ typedef struct {
     const char *title;
 } AtspiPlace;
 
-enum { atspi_request_bytes = 2048 };
+enum { atspi_request_bytes = 2048, atspi_retry_micros = 10000000 };
 
 typedef struct {
     uint32_t action;
@@ -24,6 +24,9 @@ typedef struct {
 } AtspiRequest;
 
 bool atspi_open(const char *session_address);
+void atspi_watch(const char *session_address);
+void atspi_reopen(uint64_t now);
+uint64_t atspi_deadline(void);
 int atspi_descriptor(void);
 AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening);
 void atspi_close(void);

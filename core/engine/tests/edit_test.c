@@ -57,7 +57,8 @@ static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_text && seen_count < seen_capacity) {
         seen_points[seen_count++] = argument;
     }
-    return kind == sdk_event_text && sdk_text_edit(node, editor_slot, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
+    bool typed = kind == sdk_event_text && sdk_text_edit(node, editor_slot, sdk_edit_insert, argument) != sdk_node_none;
+    return typed || kind == sdk_event_press ? 1 : 0;
 }
 
 static const SdkComponent components[] = {{0, editor_measure, editor_paint, editor_event}};
@@ -412,6 +413,20 @@ static void composed_text_after_a_press_goes_to_the_second_field(ctest_t *test) 
     CHECK(test, path_is("/other", "578"));
 }
 
+static void a_held_double_click_keeps_its_word(ctest_t *test) {
+    screen(0, "alpha beta");
+    uint64_t second = engine.clock + 2 * jui_click_us;
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){2, 2, second});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){2, 2, second});
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){2, 2, second});
+    CHECK(test, kit_text_is(jui_frame_selection(&engine), "alpha"));
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){2, 2, second + jui_scroll_bar_hold_us});
+    CHECK(test, kit_text_is(jui_frame_selection(&engine), "alpha"));
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){2, 2, second + jui_scroll_bar_hold_us});
+    kit_type(&engine, "x");
+    CHECK(test, text_is("x beta"));
+}
+
 CTEST_SUITE("edit",
             { "read_only_fields_select_and_copy_but_never_change", read_only_fields_select_and_copy_but_never_change },
             { "every_editor_of_a_long_page_keeps_its_flags", every_editor_of_a_long_page_keeps_its_flags },
@@ -430,4 +445,5 @@ CTEST_SUITE("edit",
             { "malformed_utf8_reaches_input_text_as_replacement", malformed_utf8_reaches_input_text_as_replacement },
             { "composed_text_right_after_a_press_reaches_the_field", composed_text_right_after_a_press_reaches_the_field },
             { "a_key_right_after_a_press_edits_the_pressed_field", a_key_right_after_a_press_edits_the_pressed_field },
-            { "composed_text_after_a_press_goes_to_the_second_field", composed_text_after_a_press_goes_to_the_second_field })
+            { "composed_text_after_a_press_goes_to_the_second_field", composed_text_after_a_press_goes_to_the_second_field },
+            { "a_held_double_click_keeps_its_word", a_held_double_click_keeps_its_word })

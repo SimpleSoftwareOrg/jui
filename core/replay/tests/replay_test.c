@@ -36,6 +36,15 @@ static void entries_come_back_in_order(ctest_t *test) {
     read_back(test, log);
 }
 
+static void tells_a_font_that_was_not_there_from_the_start(ctest_t *test) {
+    jui_replay_init(&replay, 7);
+    for (uint32_t slot = 0; slot < jui_replay_font_first; slot++) {
+        CHECK(test, jui_replay_fonts_late(&replay.header));
+        jui_replay_set_font(&replay, slot, slot + 1);
+    }
+    CHECK(test, !jui_replay_fonts_late(&replay.header));
+}
+
 static void read_back(ctest_t *test, JuiBytes log) {
     uint32_t offset = 0;
     JuiReplayEntry entry;
@@ -122,6 +131,7 @@ static void log_append_is_a_protocol_record(ctest_t *test) {
 
 CTEST_SUITE("replay",
             { "entries_come_back_in_order", entries_come_back_in_order },
+            { "tells_a_font_that_was_not_there_from_the_start", tells_a_font_that_was_not_there_from_the_start },
             { "a_full_ring_drops_the_oldest", a_full_ring_drops_the_oldest },
             { "refuses_what_cannot_fit", refuses_what_cannot_fit },
             { "slices_join_to_the_export", slices_join_to_the_export },

@@ -52,6 +52,52 @@ of the same memory on demand. The core the page loads is `//catalogs/core:wasm`,
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
 memory (the test stub) is instantiated without imports and gets no packages.
 
+## Preload lines
+
+A browser finds the driver's modules one after the other: the page's script, the modules that imports, then the workers' script. Each step
+is a round of the network before the first frame. A page that embeds JUI names them in its HTML, and they are asked for together (paths as
+the page sees them):
+
+```html
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/records_layout.js">
+<link rel="modulepreload" href="js/text_input.js">
+<link rel="modulepreload" href="js/render_host.js">
+<link rel="modulepreload" href="js/transport.js">
+```
+
+No line names the wasm, the manifest, the font list or the shader, though the workers ask for them late too. WebKit loads a preloaded
+file a second time when it is asked for while it is still coming, by the page or by a worker, which on a phone's network is nearly always
+(measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
+for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
+
+`gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
+font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
+although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
+holds their number.
+
+## A file that does not come
+
+Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js`, `gl.js` and the script of
+the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
+imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
+for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
+past the browser's cache, which can keep a refusal (`force-cache` served a 503 of the
+package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
+page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
+
+Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
+comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+**Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
+signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has
+its status. A session that began without all its fonts cannot be replayed exactly, because the replay has them from the first frame. The ring's
+header therefore names only the fonts that were there before the first record, and `ring_check` and `jui-replay` say "fonts came late or not at all, the
+replay is not exact" (`jui_replay_fonts_late`).
+
+`tests/start_files_test.mjs` spoils each file: refused once, late, in drops, never answered, not there.
+
 ## ABI between the driver and the core
 
 The core module exports (all integers):
@@ -63,7 +109,7 @@ The core module exports (all integers):
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
-| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after`, an armed long press, a held scrollbar or one that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
+| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -118,7 +164,7 @@ RAM; it holds one family whole: regular and strong in Latin, Cyrillic and Greek,
 The driver does this in `js/render_host.js` when the page passes `fonts`, the URL of a manifest that `tools/fonts/web_fonts.sh OUT` writes
 with the chunks (`files` in the core's file order, `families.noto` and `families.roboto` in hand-in order, `default`; `fontFamily`
 picks one, else the theme's family). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
-No frame is drawn before the fonts are handed in (or have failed): a frame before them would lay text out without its faces, which the
+No frame is drawn before the fonts are handed in, have failed, or need a third try (above): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
 **Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
@@ -155,6 +201,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
+- **still down** (#1125): 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
+  page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
+  while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
+  busy: it waits 300 ms more, at most three times, so that a release that waited comes first. A host that feeds pointer records itself (`jui.inject`) sends this `move` too; without it a long press comes only at the release.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise
   the canvas has the focus and takes the keys itself (a printable key on it is also committed from the keydown, so a key typed right
   after Tab into a field is not lost). iOS opens the on-screen keyboard whenever a textarea takes focus inside a gesture, so a tap on a
@@ -205,8 +255,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
   The digest is taken when the last part of a big frame has gone out, which is right only because `render_host.js` draws all parts in one
   loop and no input reaches the core between them; if that loop ever yields, take the digest before the first part.
-- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar, the iOS scrollbar in the half
-  second it stands still before it fades) does not answer "again" and does not draw on the clock's frame records before it is due.
+- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, the iOS scrollbar in the half second it stands still
+  before it fades) does not answer "again" and does not draw on the clock's frame records before it is due.
   `jui_web_frame` looks again when the frame record's time reaches the engine's next wake-up
   (`jui_engine_wake_at`), and `jui_web_wake_ms` tells the driver how long to wait before its next frame; animations due now still answer
   "again" every animation frame.

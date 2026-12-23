@@ -250,6 +250,13 @@ const batchCapacity = 65536;
 const wheelLineScale = 16;
 export const longestText = 16000;
 const pointerUnit = 64;
+// What the core's holds last (250 and 500 ms) and one more, since a timer drops the fraction of its delay.
+const holdTimes = [251, 501];
+const lateMs = 20;
+const graceMs = 300;
+const graceTries = 3;
+const slop = 8;
+const rests = (press, event) => Math.abs(event.clientX - press.clientX) <= slop && Math.abs(event.clientY - press.clientY) <= slop;
 const scaleUnit = 1024;
 const still = { preventScroll: true };
 const maskedEdit = 1;
@@ -384,16 +391,29 @@ function placeEditor({ element, editing, field: over }, canvas, scale, x, y, wid
 
 function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
-  const send = (phase, event, deltaX, deltaY) => {
+  const send = (phase, event, deltaX, deltaY, time = microseconds(event)) => {
     const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(microseconds(event), phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       state.buttons | (event.pointerType === 'touch' ? button.touch : 0), modifiersOf(event)));
+    if (phase === pointerPhase.down) state.press = state.last = event;
+    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+  };
+  // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
+  // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
+  // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
+  // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
+  const stillDown = (press, due, tries) => {
+    const now = performance.now();
+    if (state.press !== press || !state.last || now < due - lateMs) return;
+    if (now - due < lateMs || tries === 0) send(pointerPhase.move, state.last, 0, 0, clock());
+    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1);
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
     input.editor.caught = input.editor.gliding;
     send(pointerPhase.down, event, 0, 0);
+    holdTimes.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries));
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
   target.addEventListener('pointermove', (event) => send(pointerPhase.move, event, units(event.movementX), units(event.movementY)));
@@ -711,8 +731,55 @@ function replayUrl(config) {
   return config.replay || null;
 }
 
-function worker() {
-  return new Worker(new URL('render_host.js', import.meta.url), { type: 'module' });
+// The files of the start (docs/web-driver.md): what does not come is asked for again after a pause, and not while the page is hidden or
+// offline. A try ends when nothing new arrives for `quiet` ms; `alive` says that something did. A slow one that comes all the same is taken. An
+// error with a `reason` is not tried again.
+const quiet = 10000;
+const tries = 5;
+const firstPause = 500;
+const held = { back: [] };
+
+export function setAway(away) {
+  held.away = away;
+  if (!away) held.back.splice(0).forEach((call) => call());
+}
+
+export async function again(name, attempt) {
+  let come;
+  const first = new Promise((resolve) => { come = resolve; });
+  for (let tried = 0;; tried++) {
+    const control = new AbortController();
+    const { signal } = control;
+    let timer;
+    const alive = () => { clearTimeout(timer); timer = setTimeout(() => control.abort(Error('no answer')), quiet); };
+    alive();
+    try {
+      return await Promise.race([first, attempt(tried, alive, signal).then((got) => { come(got); return got; }), new Promise((resolve, reject) => { signal.onabort = () => reject(signal.reason); })]);
+    } catch (error) {
+      if (error.reason || tried > tries - 2) throw Object.assign(Error(`${name}: ${error.message}`), { reason: error.reason });
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((done) => setTimeout(done, firstPause << tried));
+    if (held.away) await new Promise((done) => held.back.push(done));
+  }
+}
+
+// A script is asked for by another name each time: a request for the same one waits for the first, and a browser may keep that a module failed.
+export const query = (tried) => (tried ? `?${tried}` : '');
+
+// A worker whose script has come: one whose script fails would take the ports it is given with it.
+async function worker() {
+  const all = [];
+  const taken = await again('render_host.js', (tried) => new Promise((resolve, reject) => {
+    const one = new Worker(new URL(`render_host.js${query(tried)}`, import.meta.url), { type: 'module' });
+    all.push(one);
+    one.onmessage = () => resolve(one);
+    one.onerror = () => reject(Error('no worker'));
+    one.postMessage({ type: 'loaded' });
+  }));
+  all.forEach((one) => one === taken || one.terminate());
+  return taken;
 }
 
 function chooseRenderer(render) {
@@ -782,8 +849,7 @@ function save(session, { mime, name, bytes, end }) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
-function startProtocol(session) {
-  const protocol = worker();
+function startProtocol(session, protocol) {
   const { recordsOut, actionsIn } = session.ends;
   protocol.onmessage = ({ data }) => session.listener('protocol', data);
   protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
@@ -827,8 +893,18 @@ export async function startJui(canvas, options = {}) {
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
   const session = connect(canvas, config, listener);
-  const protocol = startProtocol(session);
-  const render = worker();
+  const life = new AbortController();
+  let helpers = [];
+  const follow = () => {
+    setAway(document.hidden || !navigator.onLine);
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
+  };
+  for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
+  follow();
+  helpers = await Promise.all([worker(), worker()]);
+  follow();
+  const [protocol, render] = helpers;
+  startProtocol(session, protocol);
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};
@@ -865,9 +941,9 @@ export async function startJui(canvas, options = {}) {
     return mainState?.upload(mainState, url, keepalive);
   };
   const leave = () => { uploadReplay(true); };
-  addEventListener('pagehide', leave);
+  addEventListener('pagehide', leave, life);
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
-  addEventListener('popstate', back);
+  addEventListener('popstate', back, life);
   return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { removeEventListener('pagehide', leave); removeEventListener('popstate', back); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
