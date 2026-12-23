@@ -146,10 +146,11 @@ uint32_t dbus_size(const uint8_t *bytes, uint32_t length) {
     if (length < dbus_fixed_bytes) {
         return 0;
     }
-    uint64_t fields = word_at(bytes, fields_at);
-    uint64_t total = (dbus_fixed_bytes + fields + quad - 1) / quad * quad + word_at(bytes, body_length_at);
-    bool readable = bytes[0] == little && bytes[3] == protocol_version && total <= dbus_message_bytes;
-    return readable ? (uint32_t)total : UINT32_MAX;
+    uint32_t fields = word_at(bytes, fields_at);
+    uint32_t body = word_at(bytes, body_length_at);
+    bool readable = bytes[0] == little && bytes[3] == protocol_version && fields <= dbus_wire_array_bytes && body <= dbus_wire_bytes;
+    uint32_t total = readable ? aligned(dbus_fixed_bytes + fields, quad) + body : 0u;
+    return readable && total <= dbus_wire_bytes ? total : UINT32_MAX;
 }
 
 static void in_align(DbusIn *reader, uint32_t alignment) {
