@@ -25,7 +25,10 @@ enum {
     long_lines = 40,
     long_text = 700,
     short_text = 20,
-    short_texts = 4
+    short_texts = 4,
+    line_letters = 3,
+    fewest_lines = 60,
+    most_lines = 200
 };
 
 static JuiEngine engine;
@@ -176,7 +179,31 @@ static void a_text_longer_than_a_batch_goes_on_at_its_line(ctest_t *test) {
     CHECK(test, work_of_page(text_batch_cap) <= drawing.total * work_limit);
 }
 
+static uint32_t letters_drawn(uint32_t lines) {
+    JuiFrame *frame = &engine.frame;
+    frame->text_used = lines * (line_letters + 1) - 1;
+    for (uint32_t i = 0; i < frame->text_used; i++) {
+        frame->text[i] = i % (line_letters + 1) == line_letters ? '\n' : 'a';
+    }
+    JuiBytes text = {frame->text, frame->text_used};
+    SdkSize size = jui_host_text_size(text, sdk_style_body, page_width);
+    frame->draws[0] = (JuiDraw){jui_draw_text, 0, size, sdk_style_body, 0, frame->text_used, 0, 1};
+    frame->draw_count = 1;
+    frame->digest = lines;
+    engine.viewport = sdk_size(side, sdk_height(size));
+    return sdk_height(size) == lines * line_height && jui_draw_settle(&drawing, &engine, whole, whole_cap) ? paint_whole() : 0;
+}
+
+static void a_text_of_any_length_has_its_height_and_all_its_letters(ctest_t *test) {
+    CHECK(test, page_of_text());
+    engine.frame.scroll_count = 0;
+    for (uint32_t lines = fewest_lines; lines <= most_lines; lines++) {
+        CHECK_EQ_U64(test, letters_drawn(lines), lines * line_letters);
+    }
+}
+
 CTEST_SUITE("draw_batches",
+            {"a_text_of_any_length_has_its_height_and_all_its_letters", a_text_of_any_length_has_its_height_and_all_its_letters},
             {"a_text_longer_than_a_batch_goes_on_at_its_line", a_text_longer_than_a_batch_goes_on_at_its_line},
             {"the_batches_are_the_frame_in_pieces", the_batches_are_the_frame_in_pieces},
             {"all_batches_together_cost_no_more_than_three_paintings", all_batches_together_cost_no_more_than_three_paintings},

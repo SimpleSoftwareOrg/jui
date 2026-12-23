@@ -4,9 +4,7 @@
 #include "text/edit/edit.h"
 
 enum {
-    line_capacity = 64,
     pixel_limit = 65535,
-    space_byte = 0x20,
     halves = 2
 };
 
@@ -29,7 +27,6 @@ static const Words words[sdk_style_count] = {
     [sdk_style_removed] = {sdk_token_font_size_body, sdk_token_line_height_body},
 };
 
-static struct text_line line_storage[line_capacity];
 static const struct render_colour no_colour = {0, 0, 0, 0};
 
 static int32_t subpixels(uint32_t pixels_wide) {
@@ -56,36 +53,28 @@ static struct text_span span_of(JuiBytes text) {
     return span;
 }
 
-static int32_t widest_line(const struct text_style *style, struct text_span span, const struct text_lines *lines) {
-    int32_t widest = 0;
-    for (uint32_t i = 0; i < lines->count; i++) {
-        uint32_t end = lines->items[i].end;
-        while (end > lines->items[i].start && span.bytes[end - 1] == space_byte) {
-            end--;
-        }
-        struct text_span part = {span.bytes + lines->items[i].start, end - lines->items[i].start};
-        int32_t width = text_width(style, part);
-        widest = width > widest ? width : widest;
-    }
-    return widest;
+static struct text_line line_from(const struct text_style *chosen, JuiBytes text, uint32_t start, uint32_t max_width) {
+    return text_next_line(chosen, span_of(text), start, subpixels(max_width > 0 ? max_width : pixel_limit));
 }
 
 SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
     struct text_style chosen = style_of(style);
-    uint32_t line = jui_host_token(words_of(style)->line);
+    uint32_t height = jui_host_token(words_of(style)->line);
     if (chosen.font == NULL) {
         return fallback_text_size(text, style, max_width);
     }
-    if (text.length == 0) {
-        return sdk_size(0, line);
+    if (max_width == 0 || text.length == 0) {
+        return sdk_size(pixels(text_width(&chosen, span_of(text))), height);
     }
-    struct text_span span = span_of(text);
-    struct text_lines lines = {line_storage, line_capacity, 0};
-    bool wrapped = max_width > 0 && text_wrap(&chosen, span, subpixels(max_width), &lines) && lines.count > 0;
-    if (!wrapped) {
-        return sdk_size(pixels(text_width(&chosen, span)), line);
-    }
-    return sdk_size(pixels(widest_line(&chosen, span, &lines)), line * lines.count);
+    uint32_t count = 0;
+    int32_t widest = 0;
+    struct text_line line = {0, 0, 0};
+    do {
+        line = line_from(&chosen, text, line.end, max_width);
+        widest = line.width > widest ? line.width : widest;
+        count++;
+    } while (line.end < text.length);
+    return sdk_size(pixels(widest), height * count < pixel_limit ? height * count : pixel_limit);
 }
 
 uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index) {
@@ -112,20 +101,8 @@ uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
     return jui_bytes_points_before(text, byte);
 }
 
-static bool wrap_block(const struct text_style *chosen, JuiBytes text, uint32_t max_width, struct text_lines *lines) {
-    return text_wrap(chosen, span_of(text), subpixels(max_width > 0 ? max_width : pixel_limit), lines) && lines->count > 0;
-}
-
 static uint32_t rounded(int32_t amount) {
     return amount > 0 ? ((uint32_t)amount + render_subpixels / halves) / render_subpixels : 0;
-}
-
-static uint32_t line_holding(const struct text_lines *lines, uint32_t byte) {
-    uint32_t found = 0;
-    for (uint32_t i = 0; i < lines->count; i++) {
-        found = lines->items[i].start <= byte ? i : found;
-    }
-    return found;
 }
 
 static struct text_span line_span(JuiBytes text, const struct text_line *line) {
@@ -135,32 +112,30 @@ static struct text_span line_span(JuiBytes text, const struct text_line *line) {
 
 uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index) {
     struct text_style chosen = style_of(style);
-    if (chosen.font == NULL) {
+    if (chosen.font == NULL || text.length == 0) {
         return fallback_text_point(text, style, max_width, index);
     }
-    struct text_lines lines = {line_storage, line_capacity, 0};
-    if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
-        return sdk_point(0, 0);
-    }
     uint32_t byte = jui_bytes_point_at(text, index);
-    uint32_t line = line_holding(&lines, byte);
-    int32_t caret = text_caret(&chosen, line_span(text, &lines.items[line]), byte - lines.items[line].start);
-    return sdk_point(rounded(caret), line * jui_host_token(words_of(style)->line));
+    uint32_t top = 0;
+    struct text_line line = line_from(&chosen, text, 0, max_width);
+    while (line.end <= byte && line.end < text.length) {
+        line = line_from(&chosen, text, line.end, max_width);
+        top += jui_host_token(words_of(style)->line);
+    }
+    return sdk_point(rounded(text_caret(&chosen, line_span(text, &line), byte - line.start)), top);
 }
 
 uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t point) {
     struct text_style chosen = style_of(style);
-    if (chosen.font == NULL) {
+    if (chosen.font == NULL || text.length == 0) {
         return fallback_text_hit(text, style, max_width, point);
     }
-    struct text_lines lines = {line_storage, line_capacity, 0};
-    if (text.length == 0 || !wrap_block(&chosen, text, max_width, &lines)) {
-        return 0;
+    struct text_line line = line_from(&chosen, text, 0, max_width);
+    for (uint32_t above = sdk_top(point) / jui_host_token(words_of(style)->line); above > 0 && line.end < text.length; above--) {
+        line = line_from(&chosen, text, line.end, max_width);
     }
-    uint32_t line = sdk_top(point) / jui_host_token(words_of(style)->line);
-    line = line < lines.count ? line : lines.count - 1;
-    struct text_span span = line_span(text, &lines.items[line]);
+    struct text_span span = line_span(text, &line);
     uint32_t byte = text_hit(&chosen, span, subpixels(sdk_left(point)));
-    bool wrapped = line + 1 < lines.count && span.length > 0 && byte >= span.length;
-    return jui_bytes_points_before(text, lines.items[line].start + (wrapped ? text_edit_previous_cluster(span, byte) : byte));
+    bool wrapped = line.end < text.length && byte >= span.length;
+    return jui_bytes_points_before(text, line.start + (wrapped ? text_edit_previous_cluster(span, byte) : byte));
 }

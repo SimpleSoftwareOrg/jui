@@ -96,6 +96,9 @@ The 8 KiB of a frame hold what is on screen, so a List may hold more text than t
 
 What does not fit is dropped, counted in `frame.refused`, and its accessible node is marked `shortened`.
 
+A text has as many lines as it needs (#1130): each line is found from the one before, and none is kept. Its height ends at 65,535 pixels, the largest a
+frame can name.
+
 ### RAM review (2026-12-19)
 
 Before it, 4,316 bytes were left in the core's window (8,471 before the chart point pool). Every cap was checked against its largest use in all scenarios. The caps of the
