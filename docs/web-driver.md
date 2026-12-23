@@ -214,12 +214,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
-  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits,
-  `copy` and `cut` answer with the textarea's own selection, so a selection the core has not published yet still copies what is
-  selected; otherwise they answer with the selection last published by the core. `cut` then deletes the selection in the core (a
-  Delete key record) only when it copied non-empty text. During a composition both answer with the
-  selection last published by the core. In an obscured field, a password input, the browser sends neither event and leaves the clipboard as
-  it is; `paste` becomes a text commit at the caret, one undo step (the core merges a
+  iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
+  itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
+  that comes before the core's answer meets the new text. Otherwise, and during a composition, the driver answers `copy` and `cut` with the
+  selection last published by the core, sends a Delete key record for a `cut` that copied something, and makes a `paste` a text commit at
+  the caret. In an obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
+  A paste is one undo step (the core merges a
   commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`
   (op 13: requests, the copied bytes) and are answered with `navigator.clipboard` where the browser allows it (a gesture, a focused

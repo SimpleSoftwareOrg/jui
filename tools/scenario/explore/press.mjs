@@ -24,7 +24,7 @@ const focusedFlag = 128;
 const checksPerControl = 5;
 const controlsPerType = 2;
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
-const known = [{ issue: 1250, covers: ({ type }, finding) => type === 'Keypad' && finding.startsWith('tap_stays') }];
+const known = [];
 
 export class Press extends Sweep {
   constructor(context, enums, openings) {

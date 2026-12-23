@@ -47,6 +47,7 @@ JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const Pro
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
 bool build_nodes(JuiEngine *engine, bool only_if_it_fits);
+void build_reset(JuiFrame *frame);
 void build_frame(JuiEngine *engine);
 typedef struct {
     uint32_t list;
@@ -109,6 +110,9 @@ bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
 uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
 void parts_cancel_press(JuiEngine *engine);
+void parts_focus_reset(JuiFocus *focus);
+void parts_drag_reset(JuiDrag *drag);
+void parts_page_gone(JuiEngine *engine);
 uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
 bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount);

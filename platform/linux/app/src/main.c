@@ -13,6 +13,7 @@
 #include "app.h"
 #include "exit_code.h"
 #include "platform/linux/atspi/atspi.h"
+#include "platform/linux/atspi/portal.h"
 #include "platform/linux/wayland/open/xkb_open.h"
 #include "records/records.h"
 #include "theme/theme_axes.h"
@@ -26,7 +27,7 @@ enum {
     red = 0,
     blue = 2,
     script_wait_ms = 20,
-    poll_extra = 3,
+    poll_extra = 4,
     stop_backstop_ms = 800
 };
 
@@ -208,6 +209,11 @@ static int32_t wait_ms(bool scripted) {
         uint64_t left = app.hold.until > app.now ? (app.hold.until - app.now) / millis + 1 : 0;
         wait = wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
     }
+    uint64_t limit = portal_deadline();
+    if (limit != 0) {
+        uint64_t left = limit > app.now ? (limit - app.now) / millis + 1 : 0;
+        wait = wait < 0 || (uint64_t)wait > left ? (int32_t)left : wait;
+    }
     wait = app_status_wait(wait, app.disconnected);
     wait = frame_wanted() ? 0 : wait;
     return scripted && (wait < 0 || wait > script_wait_ms) ? script_wait_ms : wait;
@@ -285,11 +291,16 @@ static bool skip_upload(void) {
     return true;
 }
 
+static void open_links(void) {
+    portal_drain(app.now, (PortalQueue){client_link, client_link_taken});
+}
+
 static void step(bool scripted) {
     struct pollfd watched[poll_extra + client_poll_count] = {
         {wayland_fd(app.window), POLLIN, 0},
         {app.hold.until != 0 ? -1 : atspi_descriptor(), POLLIN, 0},
         {stop_pipe[0], POLLIN, 0},
+        {portal_descriptor(), portal_events(), 0},
     };
     uint32_t count = poll_extra + client_descriptors(watched + poll_extra, client_poll_count);
     wait_events(watched, count, wait_ms(scripted));
@@ -307,6 +318,7 @@ static void step(bool scripted) {
         next_frame();
     }
     serve_accessibility();
+    open_links();
     app_clipboard(&app);
     app.dirty = app_script_step(&app) || app.dirty;
     if (app_script_failed()) {
@@ -396,6 +408,7 @@ static bool start(LaunchOutcome *outcome) {
     if ((bridge == NULL || strcmp(bridge, "1") != 0) && atspi_open(getenv("DBUS_SESSION_BUS_ADDRESS"))) {
         fprintf(stderr, "jui: AT-SPI on the accessibility bus\n");
     }
+    portal_open(getenv("DBUS_SESSION_BUS_ADDRESS"));
     app.window = wayland_open(window_name());
     if (app.window == NULL) {
         fprintf(stderr, "jui: no Wayland compositor answered (WAYLAND_DISPLAY, XDG_RUNTIME_DIR)\n");
@@ -419,6 +432,7 @@ static void report(uint32_t messages) {
 static void close_handles(void) {
     client_close();
     atspi_close();
+    portal_close();
     wayland_close(app.window);
     if (stop_pipe[0] >= 0) {
         close(stop_pipe[0]);

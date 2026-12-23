@@ -7,6 +7,7 @@
 #include "serve.h"
 #include "accessible.h"
 #include "dbus.h"
+#include "shared.h"
 
 enum { event_cap = 64, hash_prime = 16777619 };
 
@@ -29,6 +30,7 @@ typedef struct {
 static struct {
     Bus bus;
     DbusOut out;
+    uint8_t inbox[bus_inbox_bytes];
     ServeContext context;
     char registry[bus_name_bytes];
     char address[bus_address_bytes];
@@ -77,6 +79,8 @@ static bool embed(void) {
 
 bool atspi_open(const char *session_address) {
     atspi.open = false;
+    bus_close(&atspi.bus);
+    bus_init(&atspi.bus, atspi.inbox, sizeof atspi.inbox);
     if (session_address == NULL || !bus_connect(&atspi.bus, session_address, &atspi.out)) {
         return false;
     }
@@ -89,6 +93,10 @@ bool atspi_open(const char *session_address) {
     atspi.focused = access_none;
     atspi.activated = false;
     return atspi.open;
+}
+
+DbusOut *atspi_buffer(void) {
+    return &atspi.out;
 }
 
 int atspi_descriptor(void) {
@@ -252,6 +260,9 @@ static void announce(const AccessTree *tree) {
 AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening) {
     atspi.context.tree = tree;
     atspi.context.place = place;
+    if (atspi.context.request.action == 0) {
+        bus_new_step(&atspi.bus);
+    }
     atspi.context.request = (AtspiRequest){0, 0, NULL, 0, 0};
     memset(atspi.context.request_text, 0, sizeof atspi.context.request_text);
     if (!atspi.open) {

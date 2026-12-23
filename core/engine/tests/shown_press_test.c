@@ -168,19 +168,23 @@ static void parts(void) {
     kit_typed(&engine, slot_item, catalog, kind_pad);
 }
 
-static void screen(const uint32_t *children, uint32_t count) {
+static void page(const uint32_t *children, uint32_t count) {
     static const uint32_t rows[] = {1, 2, 3};
-    told_count = 0;
-    now = 1000000;
-    jui_engine_init(&engine);
     kit_create(&engine);
-    kit_viewport(&engine, view_width, view_height);
-    kit_catalog(&engine, catalog, "https://example.org/pads.json", test_hash);
     kit_component(&engine, slot_root, "root", "List");
     kit_children(&engine, slot_root, children, count);
     parts();
     kit_data_text(&engine, "/note", "one two three four five six");
     order(rows, 3);
+}
+
+static void screen(const uint32_t *children, uint32_t count) {
+    told_count = 0;
+    now = 1000000;
+    jui_engine_init(&engine);
+    kit_viewport(&engine, view_width, view_height);
+    kit_catalog(&engine, catalog, "https://example.org/pads.json", test_hash);
+    page(children, count);
     jui_engine_register(&engine, &pads);
     draw();
 }
@@ -369,6 +373,77 @@ static void a_caret_lands_where_it_was_put(ctest_t *test) {
     CHECK_EQ_U64(test, caret_after(more), still);
 }
 
+static void anew(bool drawn) {
+    static const uint32_t children[] = {slot_gap, slot_second, slot_first, slot_empty, slot_menu};
+    told_count = 0;
+    kit_delete(&engine);
+    page(children, 5);
+    if (drawn) {
+        draw();
+    }
+}
+
+static void a_lift_on_a_new_page_presses_nothing(ctest_t *test) {
+    pads_screen();
+    finger(records_pointer_down, second_top);
+    anew(true);
+    CHECK_EQ_U64(test, engine.frame.targets[1].rect.point, sdk_point(0, pad_height + 2 * between));
+    finger(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+    finger(records_pointer_down, second_top);
+    anew(false);
+    finger(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+}
+
+static void a_press_on_a_page_that_went_presses_nothing(ctest_t *test) {
+    pads_screen();
+    anew(false);
+    mouse(records_pointer_down, second_top);
+    mouse(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+    anew(false);
+    finger(records_pointer_down, second_top);
+    draw();
+    finger(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+}
+
+static void open_page(bool drawn) {
+    pads_screen();
+    anew(false);
+    kit_data_number(&engine, "/open", more);
+    if (drawn) {
+        draw();
+    }
+}
+
+static void a_press_on_a_page_that_went_closes_nothing(ctest_t *test) {
+    open_page(true);
+    mouse(records_pointer_down, second_top);
+    CHECK_EQ_U64(test, times(sdk_event_dismiss), 1);
+    open_page(false);
+    mouse(records_pointer_down, second_top);
+    mouse(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+    open_page(false);
+    finger(records_pointer_down, second_top);
+    finger(records_pointer_up, second_top);
+    CHECK_EQ_U64(test, told_count, 0);
+}
+
+static void a_mouse_lift_on_a_new_page_releases_nothing(ctest_t *test) {
+    pads_screen();
+    slides();
+    mouse(records_pointer_down, second_top);
+    anew(true);
+    slides();
+    mouse(records_pointer_move, second_top + further);
+    mouse(records_pointer_up, second_top + further);
+    CHECK_EQ_U64(test, told_count, 0);
+    CHECK_EQ_U64(test, engine.focus.row, jui_row_none);
+}
+
 CTEST_SUITE("shown_press",
             { "a_finger_on_what_slides_goes_there_at_once", a_finger_on_what_slides_goes_there_at_once },
             { "a_press_goes_to_what_the_person_saw", a_press_goes_to_what_the_person_saw },
@@ -383,4 +458,8 @@ CTEST_SUITE("shown_press",
             { "what_a_new_panel_covers_is_not_pressed", what_a_new_panel_covers_is_not_pressed },
             { "a_press_on_nothing_presses_nothing_new", a_press_on_nothing_presses_nothing_new },
             { "a_press_on_nothing_still_scrolls", a_press_on_nothing_still_scrolls },
-            { "a_caret_lands_where_it_was_put", a_caret_lands_where_it_was_put })
+            { "a_caret_lands_where_it_was_put", a_caret_lands_where_it_was_put },
+            { "a_lift_on_a_new_page_presses_nothing", a_lift_on_a_new_page_presses_nothing },
+            { "a_press_on_a_page_that_went_presses_nothing", a_press_on_a_page_that_went_presses_nothing },
+            { "a_press_on_a_page_that_went_closes_nothing", a_press_on_a_page_that_went_closes_nothing },
+            { "a_mouse_lift_on_a_new_page_releases_nothing", a_mouse_lift_on_a_new_page_releases_nothing })

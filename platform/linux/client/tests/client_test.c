@@ -41,6 +41,13 @@ static const char context_body[] =
     "{\"id\":\"move\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\",\"component\":\"MenuItem\",\"label\":\"Move table\","
     "\"action\":{\"event\":{\"name\":\"move\"}}}]}}\n";
 
+static const char link_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
+    "\"action\":{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"https://example.org/pull/614\"}}}},"
+    "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Open it\"}]}}\n";
+static const char link_url[] = "https://example.org/pull/614";
+
 struct server {
     int listener;
     int peer;
@@ -396,10 +403,47 @@ static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
     close(server.listener);
 }
 
+static bool link_waits(void) {
+    JuiBytes link = client_link();
+    return link.length == sizeof link_url - 1 && memcmp(link.bytes, link_url, link.length) == 0;
+}
+
+static void a_press_keeps_its_link_for_the_window(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(link_body));
+    const AccessNode *button = wait_for("Open it");
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    static AccessNode pressed;
+    pressed = *button;
+    uint32_t served = server.served;
+    CHECK_EQ_U64(test, client_link().length, 0);
+    for (uint32_t press = 0; press < 3; press++) {
+        pointer(records_pointer_down, &pressed);
+        pointer(records_pointer_up, &pressed);
+        round_trip();
+        round_trip();
+    }
+    CHECK(test, link_waits());
+    client_link_taken();
+    CHECK(test, link_waits());
+    client_link_taken();
+    CHECK_EQ_U64(test, client_link().length, 0);
+    client_link_taken();
+    CHECK_EQ_U64(test, client_link().length, 0);
+    CHECK_EQ_U64(test, server.served, served);
+    CHECK_EQ_U64(test, client_report().transport.actions_sent, 0);
+    client_close();
+    close(server.listener);
+}
+
 CTEST_SUITE("linux_client",
             {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
             {"toast_expires_on_its_wake_without_input_or_message", toast_expires_on_its_wake_without_input_or_message},
             {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
             {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},
-            {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame})
+            {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame},
+            {"a_press_keeps_its_link_for_the_window", a_press_keeps_its_link_for_the_window})
