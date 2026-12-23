@@ -191,8 +191,11 @@ static uint32_t load_steps(const char *path, const char *directory) {
 }
 
 int main(int count, char **arguments) {
+    if (count == argument_out && strcmp(arguments[argument_steps], "messages") == 0) {
+        return runner_messages(stdin, stdout) ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
     if (count != argument_count) {
-        return fputs("usage: runner STEPS|- OUT THEME MODE DENSITY\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
+        return fputs("usage: runner STEPS|- OUT THEME MODE DENSITY, or runner messages\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
     }
     Theme theme = {runner_number(arguments[argument_theme]), runner_number(arguments[argument_mode]), runner_number(arguments[argument_density])};
     bool themed = runner_fonts() && session_theme(&theme);

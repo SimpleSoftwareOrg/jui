@@ -1,87 +1,87 @@
-catalog	component	part	verdict	shows	cursor	touch	keyboard	gap	probe	reason
-*	*	disabled	none		default	-	-	-	basic/disabled.jsonl#name@50,80 basic/disabled.jsonl#agree@50,50 basic/disabled.jsonl#level@50,80 basic/disabled.jsonl#day@50,80 basic/disabled.jsonl#size@10,80 packages/pos_states.jsonl#t_off@50,50 packages/edit.jsonl#undo@50,50	A disabled control must not promise that a press does something. Button's failed check is the exception below
-*	*	cut_text	hint	the whole text	-	long_press	focus	#873	basic/text_truncation.jsonl#root@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
-basic	Text	body	none		default	-	-	-	gallery#text_body@50,50	Text to read; a reaction would promise an action
-basic	Row	box	none		default	-	-	-	gallery#button_row@99,50	Layout only
-basic	Column	box	none		default	-	-	-	gallery#texts_body@99,99	Layout only
-basic	List	gap	none		default	-	-	-	gallery#list_items@99,2	Layout and scrolling only
-basic	List	selectable_item	feedback		pointer	press	focus	-	basic/selection.jsonl#item[2]@50,50	A press selects the row; a band marks it under the pointer, not on a selected row, where the pointer cursor says it
-basic	Card	box	none		default	-	-	-	gallery#texts@99,50	A surface, not a control: Basic's Card has no action
-basic	Divider	line	none		default	-	-	-	gallery#divider_h@50,50	Decoration
-basic	Button	enabled	feedback		pointer	press	focus	-	gallery#button_default@50,50	A press acts
-basic	Button	icon_only	feedback+hint	its accessible name	pointer	long_press	focus	#873	basic/icon_names.jsonl#pay@50,50	An icon alone does not say what it does; a sighted user gets the name a screen reader already has
-basic	Button	check_failed	hint	the failed check's message	default	long_press	name	#873	basic/states.jsonl#off@50,50	The reason exists as data and is shown nowhere at the button
-basic	Button	busy	none		default	-	-	-	basic/button_busy.jsonl:busy#stop@50,50	The progress mark already says why it waits
-basic	TextField	box	feedback		text	tap	focus	-	gallery#field_filled@50,80	A press edits
-basic	TextField	read_only	none		text	-	-	#884	gallery#field_read@50,80	A press does not edit; the text cursor says that the text can be selected
-basic	CheckBox	row	feedback		pointer	press	focus	-	gallery#check_off@50,50	A press toggles
-basic	Icon	mark	none		default	-	-	-	basic/icon_names.jsonl#cart@50,50	A sign beside a text; an icon that carries meaning alone belongs in a Tooltip
-basic	Image	box	none		default	-	-	-	gallery_more#image_feature@50,50	The description replaces the picture; it adds nothing for who sees it
-basic	Slider	thumb	feedback		pointer	press	focus	-	gallery_more#slider_volume@50,80	A press or a drag sets the value; the mark that reacts is the thumb
-basic	DateTimeInput	box	feedback		text	tap	focus	-	gallery_more#date_day@50,80	A press edits
-basic	ChoicePicker	option	feedback		pointer	press	arrows	-	basic/states.jsonl#chips@10,80;30,80	Each option acts alone, and nothing shows which one a press would take
-basic	ChoicePicker	filter	feedback		text	press	focus	-	gallery_more#choice_filter@50,15	The filter is a text field: a press puts the typing there, so it answers as a TextField does
-basic	Tabs	tab	feedback		pointer	press	arrows	-	gallery_more#tabs_bar@10,10;90,10	A press takes one tab, so only the tab under the pointer reacts
-basic	Modal	trigger	feedback		pointer	press	focus	-	basic/states_more.jsonl#modal@50,50	A press opens; a Button trigger reacts by itself, any other trigger does not
-basic	Video	box	none		default	-	-	-	gallery_more#media_video@50,50	It cannot play yet (#587), so it must not look as if it could
-basic	AudioPlayer	box	none		default	-	-	-	gallery_more#media_audio@50,50	As Video
-chart	Series	self	none		default	-	-	-	-	Draws nothing itself; its chart reacts
-chart	LineChart	plot	hint	category, each series' name and exact value	default	tap	arrows	-	gallery_chart#line!@30,50;70,50	Values between the ticks cannot be read from the picture
-chart	LineChart	legend	none		default	-	-	-	gallery_chart#line!@5,2	Names only; it filters nothing
-chart	BarChart	plot	hint	category, each series' name and exact value	default	tap	arrows	-	gallery_chart#bars_stacked!@30,50;70,50	As LineChart; a stacked part has no readable height at all
-chart	PieChart	slice	hint	label, exact value, share	default	tap	arrows	-	gallery_chart#pie!@20,30;20,70	The picture shows no number; a legend row picks its slice, which helps with thin ones
-chart	ScatterChart	point	hint	series, x and value	default	tap	arrows	-	gallery_chart#scatter!@45,45	Two axes to read at once; the nearest point within 24 px
-chart	HeatMap	cell	hint	row label, column label, exact value	default	tap	arrows	-	gallery_chart#heat!@30,30;70,70	A shade is not a number
-chart	Kpi	card	none		default	-	-	-	gallery_chart#kpi_revenue!@10,30	The figure is printed; the card does nothing
-chart	Kpi	trend	none		default	-	-	-	gallery_chart#kpi_revenue!@50,90	The sparkline shows a shape; its points have no labels a hint could name
-display	Tree	box	none		default	-	-	-	gallery_display#tree@99,99	The items react
-display	TreeItem	row	feedback		pointer	press	focus	-	gallery_display#cola@50,50	A press opens or selects
-display	Timeline	line	none		default	-	-	-	gallery_display#timeline@1,50	A record to read
-display	TimelineItem	row	none		default	-	-	-	gallery_display#t_ordered@50,50	As Timeline
-display	QRCode	symbol	none		default	-	-	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
-edit	HistoryButton	enabled	feedback		pointer	press	focus	-	packages/edit.jsonl:typed#undo@50,50	A press acts
-form	Select	field	feedback		pointer	press	focus	-	gallery_form#select_one@50,80	A press opens the list
-form	SelectOption	row	feedback		pointer	press	focus	-	packages/form_select.jsonl:open#tea@50,50	A press chooses
-form	AutoComplete	field	feedback		text	tap	focus	-	gallery_form#guest@50,80	A press edits
-form	DateRangePicker	field	feedback		pointer	press	focus	-	gallery_form#stay@50,80	A press opens the month
-form	DateRangePicker	day	feedback		pointer	press	arrows	-	packages/form_range_narrow.jsonl#stay@20,70;50,70	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
-form	Calendar	day	feedback		pointer	press	arrows	-	gallery_form#day@42,60;50,60	Each day acts alone; a day outside min and max does not react
-form	Calendar	paging_arrow	feedback		pointer	press	arrows	-	gallery_form#day@39,7	A press turns the month
-form	MoneyInput	field	feedback		text	tap	focus	-	gallery_form#deposit@50,80	A press edits
-form	Form	box	none		default	-	-	-	gallery_form#booking@99,99	Layout only
-form	FormItem	label	none		default	-	-	-	gallery_form#deposit_item@2,50	A label; the field reacts
-log	LogView	lines	none		default	-	-	-	packages/log.jsonl:tail#out@50,50	Text to read; a press on a line does nothing
-log	LogView	jump	feedback		pointer	press	focus	-	packages/log.jsonl:held#out@50,98	A press goes to the newest line; only the bar reacts, not the lines above it
-nav	NavHost	page	none		default	-	-	-	gallery_nav#host@99,99	Shows a page
-nav	NavItem	item	feedback		pointer	press	focus	-	gallery_nav#rail_orders@50,50	A press navigates
-nav	NavBar	bar	none		default	-	-	-	gallery_nav#bar@1,50	The items react
-nav	NavigationRail	rail	none		default	-	-	-	gallery_nav#rail@50,99	The items react
-nav	Drawer	panel	none		default	-	-	-	gallery_nav#side@50,99	The items react
-nav	Breadcrumb	separator	none		default	-	-	-	gallery_nav#crumbs@99,50	A level reacts by itself when it is a Button; the last one is where you are
-nav	Steps	step	none		default	-	-	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
-overlay	Dialog	card	none		default	-	-	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
-overlay	Sheet	panel	none		default	-	-	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
-overlay	Popover	anchor	feedback		pointer	press	focus	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
-overlay	Menu	anchor	feedback		pointer	press	focus	-	packages/overlay_states.jsonl#menu@5,50	As Popover
-overlay	MenuItem	row	feedback		pointer	press	focus	-	packages/overlay_menu.jsonl:open#m_edit@50,50	A press acts
-overlay	ContextMenu	target	none		default	long_press	context_key	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover
-overlay	Tooltip	anchor	hint	its text	-	long_press	focus	touch:#873	packages/overlay_states.jsonl#tip@5,50	This is what the component is for
-overlay	Toast	card	hold	nothing; its timer waits	default	-	focus	-	packages/overlay_states.jsonl#toast@30,50	Time to read (WCAG 2.2.1); the card itself does nothing
-overlay	Toast	action_or_close	feedback		pointer	press	focus	-	packages/overlay_toast_close.jsonl#toast@95,30	Only the action and the close mark act, and nothing sets them apart from the message
-pos	Keypad	key	feedback		pointer	press	arrows	-	gallery_pos#pad@16,40;50,40	Each key acts alone; today no key reacts
-pos	Keypad	readout	none		default	-	-	-	gallery_pos#pad@50,4	Shows the value
-pos	ProductGrid	gap	none		default	-	-	-	gallery_pos#grid@99,99	Layout only
-pos	ProductTile	enabled	feedback		pointer	press	focus	-	gallery_pos#tile_beer@50,50	A press adds the product
-pos	CartLine	stepper	feedback		pointer	press	arrows	-	gallery_pos#line_beer@2,50	Minus and plus act alone; today neither reacts
-pos	CartLine	text	none		default	-	-	-	gallery_pos#line_beer@60,50	Name, note and price to read
-table	DataGrid	row	feedback		default	press	arrows	-	gallery_table#grid@50,40;50,70;50,22	A band across the row guides the eye over wide tables, and a press selects it; a selected row answers too
-table	DataGrid	row_check	feedback		pointer	press	arrows	-	gallery_table#grid@2,22;2,40	The checkbox of a row selects or clears it
-table	DataGrid	select_all	feedback		pointer	press	focus	-	gallery_table#grid@2,4	A press selects or clears every row; hover marks the checkbox only, not the header row
-table	DataColumn	header	feedback		pointer	press	focus	-	gallery_table#col_name@30,50	A press sorts
-table	DataColumn	resize_edge	feedback		column_resize	drag	-	-	gallery_table#col_name@99,50	The cursor is the only sign that the edge can be dragged
-table	DataPager	cell	feedback		pointer	press	arrows	-	gallery_table#pager@2,50;6,50	Each page acts alone; today the whole pager lights up as one button
-table	DataPager	current_page	none		default	-	-	-	gallery_table#pager@8,50	The page already shown: a press on it changes nothing
-table	DataPager	gap_or_end	none		default	-	-	-	gallery_table#pager@90,50	The ellipsis, the empty rest of the row and an arrow at its end do nothing
-table	Descriptions	box	none		default	-	-	-	gallery_table#order@50,2	Text to read
-table	DescriptionItem	cell	none		default	-	-	-	gallery_table#who@50,50	Text to read
-table	Statistic	figure	none		default	-	-	-	gallery_table#stat_guests@50,50	The figure is printed in full
+catalog	component	part	verdict	shows	cursor	touch	keyboard	platform_keyboard	gap	probe	reason
+*	*	disabled	none		default	-	-	none	-	basic/disabled.jsonl#name@50,80 basic/disabled.jsonl#agree@50,50 basic/disabled.jsonl#level@50,80 basic/disabled.jsonl#day@50,80 basic/disabled.jsonl#size@10,80 packages/pos_states.jsonl#t_off@50,50 packages/edit.jsonl#undo@50,50	A disabled control must not promise that a press does something. Button's failed check is the exception below
+*	*	cut_text	hint	the whole text	-	long_press	focus	none	#873	basic/text_truncation.jsonl#root@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
+basic	Text	body	none		default	-	-	none	-	gallery#text_body@50,50	Text to read; a reaction would promise an action
+basic	Row	box	none		default	-	-	none	-	gallery#button_row@99,50	Layout only
+basic	Column	box	none		default	-	-	none	-	gallery#texts_body@99,99	Layout only
+basic	List	gap	none		default	-	-	none	-	gallery#list_items@99,2	Layout and scrolling only
+basic	List	selectable_item	feedback		pointer	press	focus	none	-	basic/selection.jsonl#item[2]@50,50	A press selects the row; a band marks it under the pointer, not on a selected row, where the pointer cursor says it
+basic	Card	box	none		default	-	-	none	-	gallery#texts@99,50	A surface, not a control: Basic's Card has no action
+basic	Divider	line	none		default	-	-	none	-	gallery#divider_h@50,50	Decoration
+basic	Button	enabled	feedback		pointer	press	focus	none	-	gallery#button_default@50,50	A press acts
+basic	Button	icon_only	feedback+hint	its accessible name	pointer	long_press	focus	none	#873	basic/icon_names.jsonl#pay@50,50	An icon alone does not say what it does; a sighted user gets the name a screen reader already has
+basic	Button	check_failed	hint	the failed check's message	default	long_press	name	none	#873	basic/states.jsonl#off@50,50	The reason exists as data and is shown nowhere at the button
+basic	Button	busy	none		default	-	-	none	-	basic/button_busy.jsonl:busy#stop@50,50	The progress mark already says why it waits
+basic	TextField	box	feedback		text	tap	focus	text	-	gallery#field_filled@50,80	A press edits
+basic	TextField	read_only	none		text	-	-	none	#884	gallery#field_read@50,80	A press does not edit; the text cursor says that the text can be selected
+basic	CheckBox	row	feedback		pointer	press	focus	none	-	gallery#check_off@50,50	A press toggles
+basic	Icon	mark	none		default	-	-	none	-	basic/icon_names.jsonl#cart@50,50	A sign beside a text; an icon that carries meaning alone belongs in a Tooltip
+basic	Image	box	none		default	-	-	none	-	gallery_more#image_feature@50,50	The description replaces the picture; it adds nothing for who sees it
+basic	Slider	thumb	feedback		pointer	press	focus	none	-	gallery_more#slider_volume@50,80	A press or a drag sets the value; the mark that reacts is the thumb
+basic	DateTimeInput	box	feedback		text	tap	focus	text	-	gallery_more#date_day@50,80	A press edits
+basic	ChoicePicker	option	feedback		pointer	press	arrows	none	-	basic/states.jsonl#chips@10,80;30,80	Each option acts alone, and nothing shows which one a press would take
+basic	ChoicePicker	filter	feedback		text	press	focus	text	-	gallery_more#choice_filter@50,15	The filter is a text field: a press puts the typing there, so it answers as a TextField does
+basic	Tabs	tab	feedback		pointer	press	arrows	none	-	gallery_more#tabs_bar@10,10;90,10	A press takes one tab, so only the tab under the pointer reacts
+basic	Modal	trigger	feedback		pointer	press	focus	none	-	basic/states_more.jsonl#modal@50,50	A press opens; a Button trigger reacts by itself, any other trigger does not
+basic	Video	box	none		default	-	-	none	-	gallery_more#media_video@50,50	It cannot play yet (#587), so it must not look as if it could
+basic	AudioPlayer	box	none		default	-	-	none	-	gallery_more#media_audio@50,50	As Video
+chart	Series	self	none		default	-	-	-	-	-	Draws nothing itself; its chart reacts
+chart	LineChart	plot	hint	category, each series' name and exact value	default	tap	arrows	none	-	gallery_chart#line!@30,50;70,50	Values between the ticks cannot be read from the picture
+chart	LineChart	legend	none		default	-	-	none	-	gallery_chart#line!@5,2	Names only; it filters nothing
+chart	BarChart	plot	hint	category, each series' name and exact value	default	tap	arrows	none	-	gallery_chart#bars_stacked!@30,50;70,50	As LineChart; a stacked part has no readable height at all
+chart	PieChart	slice	hint	label, exact value, share	default	tap	arrows	none	-	gallery_chart#pie!@20,30;20,70	The picture shows no number; a legend row picks its slice, which helps with thin ones
+chart	ScatterChart	point	hint	series, x and value	default	tap	arrows	none	-	gallery_chart#scatter!@45,45	Two axes to read at once; the nearest point within 24 px
+chart	HeatMap	cell	hint	row label, column label, exact value	default	tap	arrows	none	-	gallery_chart#heat!@30,30;70,70	A shade is not a number
+chart	Kpi	card	none		default	-	-	none	-	gallery_chart#kpi_revenue!@10,30	The figure is printed; the card does nothing
+chart	Kpi	trend	none		default	-	-	none	-	gallery_chart#kpi_revenue!@50,90	The sparkline shows a shape; its points have no labels a hint could name
+display	Tree	box	none		default	-	-	none	-	gallery_display#tree@99,99	The items react
+display	TreeItem	row	feedback		pointer	press	focus	none	-	gallery_display#cola@50,50	A press opens or selects
+display	Timeline	line	none		default	-	-	none	-	gallery_display#timeline@1,50	A record to read
+display	TimelineItem	row	none		default	-	-	none	-	gallery_display#t_ordered@50,50	As Timeline
+display	QRCode	symbol	none		default	-	-	none	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
+edit	HistoryButton	enabled	feedback		pointer	press	focus	none	-	packages/edit.jsonl:typed#undo@50,50	A press acts
+form	Select	field	feedback		pointer	press	focus	none	-	gallery_form#select_one@50,80	A press opens the list
+form	SelectOption	row	feedback		pointer	press	focus	none	-	packages/form_select.jsonl:open#tea@50,50	A press chooses
+form	AutoComplete	field	feedback		text	tap	focus	text	-	gallery_form#guest@50,80	A press edits
+form	DateRangePicker	field	feedback		pointer	press	focus	none	-	gallery_form#stay@50,80	A press opens the month
+form	DateRangePicker	day	feedback		pointer	press	arrows	none	-	packages/form_range_narrow.jsonl#stay@20,70;50,70	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
+form	Calendar	day	feedback		pointer	press	arrows	none	-	gallery_form#day@42,60;50,60	Each day acts alone; a day outside min and max does not react
+form	Calendar	paging_arrow	feedback		pointer	press	arrows	none	-	gallery_form#day@39,7	A press turns the month
+form	MoneyInput	field	feedback		text	tap	focus	number	-	gallery_form#deposit@50,80	A press edits
+form	Form	box	none		default	-	-	none	-	gallery_form#booking@99,99	Layout only
+form	FormItem	label	none		default	-	-	none	-	gallery_form#deposit_item@2,50	A label; the field reacts
+log	LogView	lines	none		default	-	-	none	-	packages/log.jsonl:tail#out@50,50	Text to read; a press on a line does nothing
+log	LogView	jump	feedback		pointer	press	focus	none	-	packages/log.jsonl:held#out@50,98	A press goes to the newest line; only the bar reacts, not the lines above it
+nav	NavHost	page	none		default	-	-	none	-	gallery_nav#host@99,99	Shows a page
+nav	NavItem	item	feedback		pointer	press	focus	none	-	gallery_nav#rail_orders@50,50	A press navigates
+nav	NavBar	bar	none		default	-	-	none	-	gallery_nav#bar@1,50	The items react
+nav	NavigationRail	rail	none		default	-	-	none	-	gallery_nav#rail@50,99	The items react
+nav	Drawer	panel	none		default	-	-	none	-	gallery_nav#side@50,99	The items react
+nav	Breadcrumb	separator	none		default	-	-	none	-	gallery_nav#crumbs@99,50	A level reacts by itself when it is a Button; the last one is where you are
+nav	Steps	step	none		default	-	-	none	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
+overlay	Dialog	card	none		default	-	-	none	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
+overlay	Sheet	panel	none		default	-	-	none	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
+overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
+overlay	Menu	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#menu@5,50	As Popover
+overlay	MenuItem	row	feedback		pointer	press	focus	none	-	packages/overlay_menu.jsonl:open#m_edit@50,50	A press acts
+overlay	ContextMenu	target	none		default	long_press	context_key	none	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover
+overlay	Tooltip	anchor	hint	its text	-	long_press	focus	none	touch:#873	packages/overlay_states.jsonl#tip@5,50	This is what the component is for
+overlay	Toast	card	hold	nothing; its timer waits	default	-	focus	none	-	packages/overlay_states.jsonl#toast@30,50	Time to read (WCAG 2.2.1); the card itself does nothing
+overlay	Toast	action_or_close	feedback		pointer	press	focus	none	-	packages/overlay_toast_close.jsonl#toast@95,30	Only the action and the close mark act, and nothing sets them apart from the message
+pos	Keypad	key	feedback		pointer	press	arrows	none	-	gallery_pos#pad@16,40;50,40	Each key acts alone; today no key reacts
+pos	Keypad	readout	none		default	-	-	none	-	gallery_pos#pad@50,4	Shows the value
+pos	ProductGrid	gap	none		default	-	-	none	-	gallery_pos#grid@99,99	Layout only
+pos	ProductTile	enabled	feedback		pointer	press	focus	none	-	gallery_pos#tile_beer@50,50	A press adds the product
+pos	CartLine	stepper	feedback		pointer	press	arrows	none	-	gallery_pos#line_beer@2,50	Minus and plus act alone; today neither reacts
+pos	CartLine	text	none		default	-	-	none	-	gallery_pos#line_beer@60,50	Name, note and price to read
+table	DataGrid	row	feedback		default	press	arrows	none	-	gallery_table#grid@50,40;50,70;50,22	A band across the row guides the eye over wide tables, and a press selects it; a selected row answers too
+table	DataGrid	row_check	feedback		pointer	press	arrows	none	-	gallery_table#grid@2,22;2,40	The checkbox of a row selects or clears it
+table	DataGrid	select_all	feedback		pointer	press	focus	none	-	gallery_table#grid@2,4	A press selects or clears every row; hover marks the checkbox only, not the header row
+table	DataColumn	header	feedback		pointer	press	focus	none	-	gallery_table#col_name@30,50	A press sorts
+table	DataColumn	resize_edge	feedback		column_resize	drag	-	none	-	gallery_table#col_name@99,50	The cursor is the only sign that the edge can be dragged
+table	DataPager	cell	feedback		pointer	press	arrows	none	-	gallery_table#pager@2,50;6,50	Each page acts alone; today the whole pager lights up as one button
+table	DataPager	current_page	none		default	-	-	none	-	gallery_table#pager@8,50	The page already shown: a press on it changes nothing
+table	DataPager	gap_or_end	none		default	-	-	none	-	gallery_table#pager@90,50	The ellipsis, the empty rest of the row and an arrow at its end do nothing
+table	Descriptions	box	none		default	-	-	none	-	gallery_table#order@50,2	Text to read
+table	DescriptionItem	cell	none		default	-	-	none	-	gallery_table#who@50,50	Text to read
+table	Statistic	figure	none		default	-	-	none	-	gallery_table#stat_guests@50,50	The figure is printed in full

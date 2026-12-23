@@ -38,13 +38,18 @@ records. The compiler writes children records the way the protocol binary does (
 type's Child-typed locations:
 - For the basic catalog it reads the locations from the protocol's own tables (`protocol/catalogs/basic.c`), along with the catalog hash,
   the type count, type indices and property indices. It refuses what the protocol binary refuses there: a component without one of its
-  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`), so every
-  scenario is valid A2UI and can also play live in the browser.
+  required properties (a Button without `action`) and an enumeration string the catalog does not list (an unknown icon `name`).
 - For a catalog under `catalogs/` it derives them from `catalog.json`.
 - A top-level location (`child`, `children`, Modal's `trigger` and `content`) becomes one `children` record named after it, and no
   `property` record.
 - A location inside a property (Tabs' `tabs/*/child`) keeps the property and adds one `children` record per component id, named by its
   pointer (`tabs/1/child`) and keyed by the property.
+
+Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
+(`runner messages`: messages on stdin, `INDEX REPLY` for each refusal on stdout). A message that is refused there never reaches the page in
+a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios.
@@ -57,7 +62,9 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 ### Expectations
 
-All keys are optional; `{"expect": {}}` still checks the defaults.
+All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
+scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
 
 | Key | Checks |
 |---|---|
@@ -70,6 +77,7 @@ All keys are optional; `{"expect": {}}` still checks the defaults.
 | `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it), and `box` (`[left, top, width, height]`, after scrolling, as drawn); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`), and with a `name` and a `box` a mirror element of that name must cover that box (#838) |
 | `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row; `"row": "header"` for a DataGrid's header box), the role, name, `position` (row index, row count, column index, column count), `level`, whether it is the active descendant, and `flags` as for `a11y` |
 | `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
+| `keyboard` | `"none"`, `"text"` or `"number"`: the platform keyboard the core asks for: something edits and has no keys of its own (`sdk_editor_own_keys`, [sdk.md](sdk.md)). Native, and in the live web test a focused textarea and its `inputmode` |
 | `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
@@ -239,6 +247,7 @@ One row per part that behaves differently, tab-separated, next to its component'
 - `touch`, `keyboard`: how a hint is reached without a mouse (`tap`, `long_press`; `focus`, `arrows`, or `name`: only a screen reader gets
   it). The check does the same gesture and the same keys (for `arrows` ArrowRight, then ArrowDown, then line by line as in a grid) and wants the same text, so a hint that
   only a mouse can reach fails. For the other verdicts the two columns are documentation.
+- `platform_keyboard`: `none`, `text` or `number`: the keyboard a tap at the probe's first point asks the platform for (#1016).
 - `gap`: `-`, or `#N`, the open issue because of which the part does not do this yet. The row must then still fail its verdict: once
   the part behaves, the check fails with `fixed: remove gap #N`, and the pull request that fixed it puts `-` there. `touch:#N` excuses only
   the touch way. The job summary lists the gaps a pull request adds.

@@ -1,10 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Compiler, Interner } from './a2ui.mjs';
+import { expectKeys, rowKeys, rowsKeys } from './check.mjs';
+import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
-import { keyCode, modifierBits } from './keys.mjs';
+import { keyCode, modifierBits, named } from './keys.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, seedShift: 16 };
+const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'nativeOnly', 'known', 'knownInVariants',
+  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux'];
+const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
@@ -23,6 +28,27 @@ export function readScenario(path) {
   return entries;
 }
 
+function onlyKnown(place, given, known) {
+  const unknown = Object.keys(given ?? {}).filter((key) => !known.includes(key));
+  if (unknown.length) throw new Error(`${place}: unknown key ${unknown.join(', ')}, so nothing would check it; known: ${known.join(', ')}`);
+}
+
+function checkKeys(expect) {
+  onlyKnown('expect', expect, expectKeys);
+  for (const [id, wanted] of Object.entries(expect.a11y ?? {})) onlyKnown(`expect a11y ${id}`, wanted, a11yKeys);
+  for (const [id, wanted] of Object.entries(expect.a11yRows ?? {})) {
+    onlyKnown(`expect a11yRows ${id}`, wanted, rowsKeys);
+    for (const entry of wanted.entries ?? []) onlyKnown(`expect a11yRows ${id} entry`, entry, rowKeys);
+  }
+}
+
+// A scenario checks something, and what its last input does is checked too.
+export function uncheckedEnd(entries) {
+  const last = entries.findLastIndex(({ value }) => value.expect !== undefined);
+  if (last < 0) return 'it has no expect line, so it checks nothing';
+  return last < entries.length - 1 ? `line ${entries[last + 1].line}: nothing checks what comes after the last expect` : null;
+}
+
 export function compileScenario(table, entries, createAgent = null, variant = {}) {
   const steps = [];
   const checks = [];
@@ -32,6 +58,11 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   let current = 0;
   const lines = [];
   const taps = [];
+  const messages = [];
+  const send = (message) => {
+    messages.push({ line: current, message });
+    compiler.message(message);
+  };
   const interner = new Interner(table);
   const record = (kind, values) => {
     lines[sequence] = current;
@@ -53,13 +84,13 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   for (const { line, value } of entries) {
     current = line;
     try {
-      if (value.version !== undefined) compiler.message(value);
+      if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
         if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
         const answered = value.actions ?? lastActions;
-        const messages = value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action));
-        for (const message of messages) compiler.message(message);
+        for (const message of value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action))) send(message);
       } else if (value.expect !== undefined) {
+        checkKeys(value.expect);
         lastActions = value.expect.actions ?? [];
         flush();
         steps.push(checkStep(checks.length, value.expect));
@@ -76,13 +107,14 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         flush();
         steps.push(tapStep(interner, value.tap));
         taps.push(line);
-      } else if (value.scenario === undefined) inputRecord(input, value);
+      } else if (value.scenario !== undefined) onlyKnown('scenario', value.scenario, headerKeys);
+      else inputRecord(input, value);
     } catch (error) {
       throw new Error(`line ${line}: ${error.message}`);
     }
   }
   flush();
-  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps };
+  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages };
 }
 
 function cadenceOptions({ cadence, seed = 0, reach = false }) {
@@ -117,7 +149,7 @@ function inputRecord(input, entry) {
     record('pointer', { time, phase: table.enums.pointer_cancel, pointer: 0, pos_x: 0, pos_y: 0 });
   } else if (entry.pointer) {
     const [phase, x, y, ...modifiers] = entry.pointer;
-    record('pointer', { time, phase: table.enums[`pointer_${phase}`], pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
+    record('pointer', { time, phase: named(table, 'pointer', phase), pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
       buttons: modifiers.includes('right') ? rightButton : 0, modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {
     const [x, y, delta, across = 0] = entry.scroll;
@@ -127,15 +159,15 @@ function inputRecord(input, entry) {
     const [name, ...modifiers] = Array.isArray(entry.key) ? entry.key : [entry.key];
     record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: modifierBits(table, modifiers) });
   } else if (entry.preferences) {
+    onlyKnown('preferences', entry.preferences, preferenceKeys);
     const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100, scroll = 'android' } = entry.preferences;
-    record('preferences', { time, scheme: table.enums[`scheme_${scheme}`], contrast: table.enums[`contrast_${contrast}`], motion: table.enums[`motion_${motion}`], text_scale: textScale,
-      scroll: table.enums[`scroll_${scroll}`] });
+    record('preferences', { time, scheme: named(table, 'scheme', scheme), contrast: named(table, 'contrast', contrast), motion: named(table, 'motion', motion),
+      text_scale: textScale, scroll: named(table, 'scroll', scroll) });
   } else if (entry.type !== undefined) {
     record('text', { time, phase: table.enums.text_commit, text: entry.type });
   } else if (entry.ime) {
     const { phase, text = '', start = 0, end = 0 } = entry.ime;
-    if (table.enums[`text_${phase}`] === undefined) throw new Error(`unknown ime phase ${phase}`);
-    record('text', { time, phase: table.enums[`text_${phase}`], cursor_start: start, cursor_end: end, text });
+    record('text', { time, phase: named(table, 'text', phase), cursor_start: start, cursor_end: end, text });
   } else {
     throw new Error(`unknown step: ${JSON.stringify(entry)}`);
   }
