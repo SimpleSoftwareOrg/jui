@@ -13,6 +13,7 @@ const variants = {
   missing: (manifest) => { manifest.packages.chart = 'missing.wasm'; delete manifest.sha256.chart; },
   notWasm: (manifest) => { manifest.packages.chart = 'manifest.json'; delete manifest.sha256.chart; },
   tampered: (manifest) => { manifest.sha256.chart = '0'.repeat(64); },
+  missingExport: () => {},
 };
 
 async function trial(variant, extra) {
@@ -25,7 +26,9 @@ async function trial(variant, extra) {
   exports.core_scene(48, 4, 24);
   exports.core_frame();
   const before = { placeholders: exports.core_placeholders(), quads: exports.core_quad_count() };
-  const loader = createPackageLoader({ manifest, base: location.href, windows, core: { exports }, register: exports.core_register });
+  const coreExports = { ...exports };
+  if (variant === 'missingExport') delete coreExports.sdk_data_value;
+  const loader = createPackageLoader({ manifest, base: location.href, windows, core: { exports: coreExports }, register: exports.core_register });
   loader.prefetch(manifest.surface.catalogs);
   const results = await loader.loadAll([...manifest.surface.catalogs, ...extra]);
   exports.core_frame();
