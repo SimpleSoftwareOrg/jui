@@ -4,7 +4,7 @@
 # Chrome cannot reach a real GPU; the test also refuses any adapter that is not SwiftShader.
 # CLANG (default: the pinned LLVM of the build, //tools/llvm:llvm; any clang with the wasm32 target and ld.lld beside it) builds the packages spike's
 # toy for the package loader tests (packages/).
-# scenario_live.mjs then plays every scenario under scenarios/ through the driver as a user meets it; live_excluded.tsv names those the web
+# scenario_live.mjs then plays every scenario under scenarios/ through the driver as a user meets it; the `notLive` headers name those the web
 # does not play yet, by pass, with issue and reason, and each of them must still fail. They run twice: by mouse, then by touch on a mobile
 # viewport (LIVE_TOUCH=1). WebGL2 plays a chosen set of them on a pull request and all of them in the nightly (LIVE_ALL=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver

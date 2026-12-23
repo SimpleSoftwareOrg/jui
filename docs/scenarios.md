@@ -305,6 +305,7 @@ RUNNER=... node tools/scenario/explore/twins.mjs [SCENARIO.jsonl ...]
 - A known finding goes in the scenario header as `"knownTwins": ["componentId#issue"]`, or `"opening#issue"` for the page as it opens and
   the Tab walk. An entry that excuses nothing fails.
 - `"noTwins": "reason"` marks an opening that does not fit twice into the core's stores. Without it such an opening fails, and with it one that fits.
+- `"notLive": {"PASSES": "#N reason"}` names a scenario the web does not play yet (docs/web-driver.md, the live tests).
 - The last line says how many cases were judged and names the openings without room. An opening that judged nothing fails.
 - `tools/scenario/tests/twins_test.mjs` holds pages that are wrong on purpose; each must fail with its message.
 

@@ -8,7 +8,7 @@ import { keyCode, modifierBits, named } from './keys.mjs';
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
-  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
+  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -31,6 +31,15 @@ export function readScenario(path) {
 function onlyKnown(place, given, known) {
   const unknown = Object.keys(given ?? {}).filter((key) => !known.includes(key));
   if (unknown.length) throw new Error(`${place}: unknown key ${unknown.join(', ')}, so nothing would check it; known: ${known.join(', ')}`);
+}
+
+// "notLive": {"PASSES": "#N why the web does not play it"}, PASSES `all` or some of mouse,touch,webgl,webkit, each maybe `sometimes:`
+const livePass = '(sometimes:)?(mouse|touch|webgl|webkit)';
+function checkNotLive(given = {}) {
+  for (const [passes, why] of Object.entries(given)) {
+    if (!new RegExp(`^(all|${livePass}(,${livePass})*)$`).test(passes)) throw new Error(`notLive: ${passes} is not all or some of mouse,touch,webgl,webkit, each maybe sometimes:`);
+    if (!/^#\d+ .{10}/.test(why)) throw new Error(`notLive ${passes}: "#N reason", the issue and why the web does not play it`);
+  }
 }
 
 function checkKeys(expect) {
@@ -111,7 +120,10 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
       } else if (value.a11y !== undefined) {
         flush();
         steps.push(a11yStep(table, interner, value.a11y));
-      } else if (value.scenario !== undefined) onlyKnown('scenario', value.scenario, headerKeys);
+      } else if (value.scenario !== undefined) {
+        onlyKnown('scenario', value.scenario, headerKeys);
+        checkNotLive(value.scenario.notLive);
+      }
       else inputRecord(input, value);
     } catch (error) {
       throw new Error(`line ${line}: ${error.message}`);
