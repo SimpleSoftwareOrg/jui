@@ -54,4 +54,5 @@ c_library(
         "//records:records",
     ],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )

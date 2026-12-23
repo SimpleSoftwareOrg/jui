@@ -15,7 +15,7 @@ load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 
 PackageInfo = provider(fields = ["name", "window", "catalog", "wasm"])
 
-_FSL_FLAGS = ["-std=c17", "-O2", "-ftrivial-auto-var-init=zero", "-fstrict-flex-arrays=3"]
+_FSL_FLAGS = ["-ffreestanding", "-std=c17", "-O2", "-ftrivial-auto-var-init=zero", "-fstrict-flex-arrays=3"]
 
 def _archives(label, deps):
     archives = []

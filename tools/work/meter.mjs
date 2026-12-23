@@ -2,11 +2,12 @@
 // it wraps), and otherwise does what the module does. Every straight run of instructions adds its number to the count before it runs:
 //   - one for each instruction that computes, reads, writes, jumps or calls, and one for each call of a function of the module;
 //   - nothing for what a compiler turns into no code of its own: constants, reading and writing locals, block, loop, else, end, drop, nop;
-//   - memory.copy and memory.fill: one, and one more for every 16 bytes (`bulkShift`).
+//   - memory.copy and memory.fill: 17, and one more for every 16 bytes (`bulkFixed`, `bulkShift`; docs/limits.md says why).
 // No clock and no processor takes part, so the same module with the same input gives the same count on every machine.
 // The reader knows the instructions of our builds (clang, wasm32, no SIMD, no threads) and refuses any other.
 
 const magicBytes = 8;
+const bulkFixed = 16;
 const bulkShift = 4;
 const section = { custom: 0, import: 2, global: 6, export: 7, code: 10 };
 const external = { function: 0, table: 1, memory: 2, global: 3 };
@@ -108,6 +109,7 @@ function meteredBody(bytes, from, to, globals) {
       flush(before);
       out.push(...set(globals.length), ...get(globals.work), ...get(globals.length), code.i32Const, bulkShift, code.i32ShiftRight, code.i32Add,
         ...set(globals.work), ...get(globals.length));
+      work += bulkFixed;
     }
     if (!free.has(opcode)) work += 1;
     if (endsRun.has(opcode)) flush(reader.at);
