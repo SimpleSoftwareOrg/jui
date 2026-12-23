@@ -1,4 +1,4 @@
-{"scenario": {"title": "A person with a keyboard in an open Menu (#1179): the first item has the focus, ArrowDown goes to the next, and Tab closes the Menu and goes to what opened it, then on over the page", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A person with a keyboard in an open Menu (#1179): the first item has the focus, ArrowDown goes to the next and ArrowUp back, and Tab from the first closes the Menu and goes to what opened it, then on over the page", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true}}}
@@ -6,6 +6,8 @@
 {"expect": {"focus": "edit"}}
 {"key": "ArrowDown"}
 {"expect": {"focus": "void"}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "edit"}}
 {"key": "Tab"}
 {"expect": {"focus": "menu", "data": {"/menu": false}, "actions": []}}
 {"key": "Tab"}
