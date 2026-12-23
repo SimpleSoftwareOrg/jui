@@ -45,15 +45,6 @@ uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point) {
     return panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
 }
 
-uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
-    for (uint32_t i = 0; i < frame->target_count; i++) {
-        if (frame->targets[i].row == row && frame->targets[i].item == item) {
-            return i;
-        }
-    }
-    return jui_row_none;
-}
-
 static SdkPoint relative(const JuiFrame *frame, const JuiTarget *target, SdkPoint point) {
     SdkPoint inner = point;
     bool seen = jui_frame_content_point(frame, target->node, point, &inner);
@@ -154,6 +145,9 @@ static SdkPoint press_settled(JuiEngine *engine, const JuiTarget *target, uint32
 }
 
 static SdkPoint press(JuiEngine *engine, const PointerInput *pointer) {
+    if (engine->frame.nodes == 0) {
+        return pointer->point;
+    }
     uint32_t index = target_at(&engine->frame, pointer->point);
     uint32_t panel = panel_at(&engine->frame, pointer->point, index);
     const JuiTarget *target = index != jui_row_none && panel == jui_row_none ? &engine->frame.targets[index] : 0;

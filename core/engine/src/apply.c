@@ -77,7 +77,10 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(&engine->routing, record->surface);
     jui_frame_history_forget(engine, record->surface);
-    engine->surface = engine->surface == record->surface ? any_surface(&engine->tables) : engine->surface;
+    if (engine->surface == record->surface) {
+        parts_page_gone(engine);
+        engine->surface = any_surface(&engine->tables);
+    }
     return jui_apply_ok;
 }
 
@@ -284,17 +287,6 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     return status;
 }
 
-static void focus_reset(JuiFocus *focus) {
-    memset(focus, 0, sizeof *focus);
-    focus->row = jui_row_none;
-    focus->item = jui_row_none;
-    focus->list = jui_row_none;
-    focus->pressed_row = jui_row_none;
-    focus->hover_row = jui_row_none;
-    focus->hover_item = jui_row_none;
-    focus->hover_at = sdk_hover_none;
-}
-
 static void host_records_reset(JuiEngine *engine) {
     memset(&engine->viewport_record, 0, sizeof engine->viewport_record);
     memset(&engine->preferences_record, 0, sizeof engine->preferences_record);
@@ -318,7 +310,7 @@ static void stores_init(JuiEngine *engine) {
 void jui_engine_init(JuiEngine *engine) {
     stores_init(engine);
     memset(&engine->frame, 0, sizeof engine->frame);
-    focus_reset(&engine->focus);
+    parts_focus_reset(&engine->focus);
     catalogs_reset(engine);
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, 1);
     engine->surface = jui_row_none;
