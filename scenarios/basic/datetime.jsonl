@@ -1,4 +1,4 @@
-{"scenario": {"title": "DateTimeInput: label and value from the model, typing edits the ISO text, other characters are refused"}}
+{"scenario": {"title": "DateTimeInput: label and value from the model, typing edits the ISO text, what is typed or pasted stays, wrong or not (#1187)"}}
 {"viewport": [320, 160]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-19", "time": ""}}}
@@ -6,6 +6,6 @@
 {"expect": {"golden": "start", "data": {"/day": "2026-12-19"}}}
 {"tap": "time"}
 {"type": "18:30x"}
-{"expect": {"golden": "typed", "data": {"/time": "18:30"}}}
+{"expect": {"golden": "typed", "data": {"/time": "18:30x"}}}
 {"key": "Backspace"}
-{"expect": {"data": {"/time": "18:3"}}}
+{"expect": {"data": {"/time": "18:30"}}}

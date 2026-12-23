@@ -57,7 +57,7 @@ another field (`runId`, `key`) stay with the position as before, until their dat
   - IME and undo.
 - TextField itself keeps only two jobs:
   - placing the caret on a single press;
-  - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes digits, `-`, `:` and `T`.
+  - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes anything, and shows what is wrong (below).
 - `obscured` sets `sdk_editor_masked`: the text is drawn as bullets and is never copied. Its edits are not in the undo history (#909): undo and
   redo do nothing while it has the focus, and undo in another field takes back that field's edits only. If the same data path has edits in
   the history, because the field was shown before or another field is bound to it, the next obscured edit forgets the whole history.
@@ -131,7 +131,7 @@ in Ant light and Material dark.
 Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
-- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. What is typed is not yet judged against the format or `min` and `max` (#1187).
+- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. A value that is no date or time of that kind, or lies outside `min` and `max`, is shown like a failed check: a red box, announced as invalid, and a line below with a fixed example ("2026-12-31", "14:30"), or the range ("2027-06-01 – 2027-06-30"). It is judged when the focus leaves the field, or as soon as it is as long as the format; a `@checks` message of the page comes first. Seconds, fractions and a time zone are accepted on a time. The value stays bound as typed: a failed field holds no action, a date no more than any other. A page holds its Button with `@checks` on the same data, `regex` for the shape; no catalog function compares dates yet, so a date out of range reaches the agent, which has to check it.
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box, and is
   announced as invalid; the message line is part of the measured height.
