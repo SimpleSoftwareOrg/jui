@@ -1,5 +1,6 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
-# on the runner itself (.github/ci/local.buckconfig): no farm, no build cache, no Actions cache, no secret. `ci green` is the one check to
+# on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
+# LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
 # runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
 # builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in two jobs; `gate` runs
@@ -79,6 +80,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Build and test ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
@@ -187,6 +189,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The scenario runner and the ring check, alone
         run: |
           . .github/ci/took.sh
@@ -274,6 +277,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
@@ -313,6 +317,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
         run: |
           start=$SECONDS
@@ -343,6 +348,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -387,6 +393,7 @@ jobs:
         run: platform/linux/vulkan/build.sh plain
       - name: Gate and pinned Buck2 for the Linux window (.github/ci/setup.sh)
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: The demo agent's gallery in the Linux window on Weston in Xvfb, clipboard included, Vulkan on lavapipe against the CPU rasteriser, read and clicked over AT-SPI, and the rows' frame time (platform/linux/smoke.sh, #55, #71)
         env:
           JUI_RENDER_CACHE: ${{ runner.temp }}/render
@@ -482,6 +489,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
       - name: a2ui at the commit of conformance/a2ui.version, shallow, by sha
         run: |
           commit="$(tr -d '[:space:]' < conformance/a2ui.version)"
