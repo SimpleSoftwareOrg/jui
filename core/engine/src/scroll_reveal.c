@@ -11,20 +11,16 @@ const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node) {
     return 0;
 }
 
-static uint32_t reveal_step(uint32_t top, uint32_t bottom, uint32_t view_top, uint32_t view_bottom) {
-    return parts_min(bottom - view_bottom, top - view_top);
-}
-
 static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
     uint32_t top = scroll_along(rect.point, scroll->axis);
     uint32_t bottom = top + scroll_along(rect.size, scroll->axis);
     uint32_t view_top = scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder;
     uint32_t view_bottom = view_top + scroll_along(scroll->rect.size, scroll->axis);
     uint32_t left = 0;
-    if (top < view_top) {
-        left = scroll_by(engine, scroll, view_top - top, true);
-    } else if (bottom > view_bottom) {
-        left = scroll_by(engine, scroll, reveal_step(top, bottom, view_top, view_bottom), false);
+    if (top < view_top && bottom < view_bottom) {
+        left = scroll_by(engine, scroll, parts_min(view_top - top, view_bottom - bottom), true);
+    } else if (top > view_top && bottom > view_bottom) {
+        left = scroll_by(engine, scroll, parts_min(bottom - view_bottom, top - view_top), false);
     }
     (void)left;
 }
