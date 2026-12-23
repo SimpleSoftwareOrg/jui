@@ -30,6 +30,14 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "rest",
+    srcs = ["src/rest.c"],
+    headers = ["src/rest.h"],
+    exported_deps = ["//core/engine:engine"],
+    deps = ["//core/draw:draw"],
+)
+
 c_binary(
     name = "runner",
     srcs = [
@@ -54,6 +62,7 @@ c_binary(
     ],
     deps = [
         ":fonts",
+        ":rest",
         "//tools/scenario/invariants:invariants",
         "//core/draw:cpu",
         "//core/engine:engine",
@@ -121,6 +130,17 @@ c_test(
         "//core/host:text",
         "//core/sdk:sdk",
         "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "rest_test",
+    srcs = ["tests/rest_test.c"],
+    deps = [
+        ":rest",
+        "//core/host:text",
+        "//core/sdk:sdk",
+        "//records:records",
     ],
 )
 
