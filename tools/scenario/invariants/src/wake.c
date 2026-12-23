@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/names.h"
 #include "pass.h"
 
 enum {
@@ -13,6 +14,7 @@ typedef struct {
 } DrawChange;
 
 static _Alignas(8) JuiEngine shadow_engine;
+static uint64_t name_hashes[jui_a11y_cap];
 
 static void shadow_copy(const JuiEngine *engine) {
     memcpy(&shadow_engine, engine, sizeof shadow_engine);
@@ -50,6 +52,23 @@ static bool bytes_equal(JuiBytes left, JuiBytes right) {
 static JuiBytes slice_of(const JuiFrame *frame, uint32_t offset, uint32_t length) {
     JuiBytes bytes = {frame->text + offset, length};
     return bytes;
+}
+
+static uint64_t shadow_name_hash(const JuiA11y *entry) {
+    JuiBytes name = jui_frame_name(&shadow_engine, entry->node, entry->text_offset, entry->text_length);
+    uint64_t hash = 1469598103934665603ull;
+    for (uint32_t index = 0; index < name.length; index++) {
+        hash = (hash ^ name.bytes[index]) * 1099511628211ull;
+    }
+    return hash;
+}
+
+static void copy_with_names(const JuiEngine *engine) {
+    shadow_copy(engine);
+    for (uint32_t index = 0; index < shadow_engine.frame.a11y_count; index++) {
+        name_hashes[index] = shadow_name_hash(&shadow_engine.frame.a11y[index]);
+    }
+    shadow_copy(engine);
 }
 
 static bool same_draw_head(const JuiDraw *left, const JuiDraw *right) {
@@ -106,8 +125,7 @@ static bool a11y_match(const JuiFrame *before, const JuiFrame *after, const Draw
         const JuiA11y *left = &before->a11y[index];
         const JuiA11y *right = &after->a11y[index];
         bool same_shape = left->node == right->node && left->role == right->role && left->flags == right->flags;
-        bool same_text = bytes_equal(slice_of(before, left->text_offset, left->text_length),
-                                     slice_of(after, right->text_offset, right->text_length));
+        bool same_text = name_hashes[index] == shadow_name_hash(right);
         bool same_value = bytes_equal(slice_of(before, left->value_offset, left->value_length),
                                       slice_of(after, right->value_offset, right->value_length));
         if (!same_shape || !same_text || !a11y_value_ok(left, change, same_value)) {
@@ -180,7 +198,7 @@ bool timeline_wake_only_clock(JuiEngine *engine, uint64_t data) {
     if (!wake_can_animate(engine)) {
         return false;
     }
-    shadow_copy(engine);
+    copy_with_names(engine);
     bool only = true;
     for (uint32_t ticks = 0; only && ticks < wake_horizon_ticks && wake_can_animate(&shadow_engine); ticks++) {
         only = shadow_tick(shadow_engine.wake_at) && shadow_matches(engine, data);
