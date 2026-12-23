@@ -40,7 +40,7 @@ static void fill(const JuiEngine *engine, const JuiEditState *state) {
     words[word_top] = device(engine, sdk_top(state->caret.point));
     words[word_width] = device(engine, sdk_width(state->caret.size));
     words[word_height] = device(engine, sdk_height(state->caret.size));
-    words[word_flags] = state->flags;
+    words[word_flags] = state->flags | (engine->focus.muted ? (uint32_t)sdk_editor_disabled : 0);
     words[word_letters] = jui_bytes_hash(state->text);
 }
 
