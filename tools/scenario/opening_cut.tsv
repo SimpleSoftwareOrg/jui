@@ -31,10 +31,7 @@ packages/edit	again	its Row scrolls sideways (#328)
 packages/edit_states	again	its Row scrolls sideways (#328)
 packages/edit_states_material	again	its Row scrolls sideways (#328)
 packages/form_actions	save	its Row scrolls sideways (#328)
-packages/nav	settings	#968: the NavBar does not shrink its items
-packages/nav_history	staff	#968: the NavBar does not shrink its items
 packages/nav_history	jump	its Row scrolls sideways (#328)
-packages/nav_host	staff	#968: the NavBar does not shrink its items
 packages/nav_host	jump	its Row scrolls sideways (#328)
 packages/nav_reach	d_staff	the Row of a rail and a Drawer scrolls sideways
 packages/nav_side	d_home	the Row of a rail and a Drawer scrolls sideways
@@ -48,9 +45,4 @@ hosts/factory_overview	run_reload	its Row scrolls sideways (#328); #1128
 hosts/factory_overview	run_publish	its Row scrolls sideways (#328); #1128
 hosts/factory_overview	run_discard	its Row scrolls sideways (#328); #1128
 hosts/factory_start_form	run_reload	its Row scrolls sideways (#328); #1128
-hosts/club/channels	_go_channels	#1313: a NavBar item is wider than its share
-hosts/club/door	_go_channels	#1313: a NavBar item is wider than its share
-hosts/club/today	_go_channels	#1313: a NavBar item is wider than its share
-hosts/club/today_wide	_go_channels	#1313: a NavBar item is wider than its share
-hosts/club/week	_go_channels	#1313: a NavBar item is wider than its share
 hosts/factory_patch	patch_next	its Row scrolls sideways (#328); #1128

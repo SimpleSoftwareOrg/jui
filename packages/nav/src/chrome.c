@@ -161,10 +161,35 @@ SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
     return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : sdk_width(items), sdk_height(items));
 }
 
+static uint32_t shown_items(SdkNode node) {
+    uint32_t shown = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        shown += sdk_child_size(sdk_child(node, i)) != 0 ? 1 : 0;
+    }
+    return shown;
+}
+
+static uint32_t item_share(uint32_t width, uint32_t shown) {
+    uint32_t share = shown > 0 ? width / shown : 0;
+    return share < nav_bar_item_most ? share : nav_bar_item_most;
+}
+
+static void place_shares(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t shown = shown_items(node);
+    uint32_t share = item_share(sdk_width(size), shown);
+    uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), share * shown);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t width = sdk_child_size(child) != 0 ? share : 0;
+        sdk_place(child, sdk_point(left, sdk_top(point)), width != 0 ? sdk_size(width, sdk_height(size)) : 0);
+        left += width;
+    }
+}
+
 void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_surface);
     mark_items(node, nav_nav_bar_route, 0);
-    sdk_stack_place(node, point, size, bar_layout());
+    place_shares(node, point, size);
     sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }
 
