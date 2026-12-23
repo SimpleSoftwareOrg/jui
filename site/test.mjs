@@ -82,13 +82,13 @@ async function findingsPage(session, base, site) {
 async function touchScenario(session, base) {
   await session.send('Page.navigate', { url: `${base}/index.html?view=scenario:basic/touch_field` });
   await until(session, 'window.siteReady', 30000, 'the site with a scenario');
-  const fields = `[...document.querySelectorAll('#stage [role=textbox],#stage input,#stage textarea:not(.jui-input)')]`;
+  const fields = `[...document.querySelectorAll('#stage [role=textbox],#stage input:not(.jui-input),#stage textarea:not(.jui-input)')]`;
   await until(session, `${fields}.length || null`, 30000, 'the text fields of the scenario');
   const place = () => evaluate(session, `${fields}.map((field) => Math.round(field.getBoundingClientRect().y)).slice(0, 8)`);
   const before = await place();
   await evaluate(session, 'document.getElementById("next").click()');
   const moved = await until(session, `${fields}.some((field, index) => Math.abs(field.getBoundingClientRect().y - ${JSON.stringify(before)}[index]) > 50) || null`, 10000, 'the scroll').catch(() => false);
-  check('the scenario player swipes with a finger: the List scrolls and no field takes the focus', moved && await evaluate(session, 'document.activeElement.tagName !== "TEXTAREA"'),
+  check('the scenario player swipes with a finger: the List scrolls and no field takes the focus', moved && await evaluate(session, '!document.activeElement.matches(".jui-input")'),
     `${before} then ${await place()}`);
 }
 

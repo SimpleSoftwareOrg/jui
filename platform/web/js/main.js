@@ -289,11 +289,12 @@ function createInput(canvas, send) {
     schedule();
   };
   const input = { batch, state, add, flush };
+  const life = new AbortController();
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
   const editor = input.editor = createEditor(canvas, (element) => {
     element.addEventListener('mousedown', () => editor.editing && element.focus(still));
     listen(element);
-    return createTextInput(element, batch, add);
+    return createTextInput(element, batch, add, life);
   });
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
@@ -321,7 +322,7 @@ function createInput(canvas, send) {
       if (edit.text !== undefined) editor.text.show(edit, seen);
     },
     route: (text) => add(() => batch.route(clock(), text)),
-    destroy: () => editor.remove(),
+    destroy: () => { life.abort(); editor.remove(); },
   };
 }
 

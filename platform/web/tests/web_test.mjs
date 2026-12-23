@@ -81,7 +81,7 @@ async function textScenario(jui, label) {
   await mouse(jui, 'mousePressed', 320, 88, 1);
   await mouse(jui, 'mouseReleased', 320, 88, 0);
   await page(jui, 'document.activeElement && document.activeElement.tagName');
-  await until(jui.session, 'document.activeElement.tagName === "TEXTAREA" ? "x" : null', 5000, 'textarea focus');
+  await until(jui.session, 'document.activeElement.matches(".jui-input") ? "x" : null', 5000, 'textarea focus');
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a' });
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
   const typed = await waitStat(jui, stat.key, (value) => value >= 2, 'key records');

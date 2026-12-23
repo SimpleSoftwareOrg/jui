@@ -36,7 +36,7 @@ function difference(before, value, start, end) {
 // The textarea leads (#1199): what the keyboard left in it stays there, and the core gets the piece that differs. Until the core has seen the
 // last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
 // `mirror`, `start` and `end` are the text and the selection that the core was told last, or told the page last.
-export function createTextInput(textarea, batch, add) {
+export function createTextInput(textarea, batch, add, life) {
   const state = { mirror: '', mirrored: false, start: 0, end: 0, asked: 0, writing: false };
   // The composition: the text and the selection before it, the word it began on, and what of the text lies before and after it. Until a letter
   // changes, `base` is null.
@@ -128,12 +128,12 @@ export function createTextInput(textarea, batch, add) {
     keep(stop);
   };
 
-  document.addEventListener('selectionchange', () => busy() || select());
+  document.addEventListener('selectionchange', () => busy() || select(), life);
   textarea.addEventListener('blur', () => {
     state.asked = 0;
     if (masked) forget();
   });
-  if (masked) document.addEventListener('visibilitychange', () => document.hidden && forget());
+  if (masked) document.addEventListener('visibilitychange', () => document.hidden && forget(), life);
   // A keyboard deletes beside the caret by selecting the letters first; that selection is not the person's, and the core need not hear of it.
   const besideCaret = ({ inputType }) => inputType.startsWith('delete') && state.start === state.end && textarea.selectionStart <= state.start && textarea.selectionEnd >= state.end;
   textarea.addEventListener('beforeinput', (event) => part || besideCaret(event) || select());

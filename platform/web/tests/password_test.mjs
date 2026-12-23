@@ -22,6 +22,7 @@ const messages = [
     { id: 'shown', component: 'Text', text: { '@path': '/secret' } }] } },
   { version: '1.0', updateDataModel: { surfaceId: 'main', value: { before: '', secret: '', after: '' } } },
 ];
+const hidden = "Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden";
 const plain = 'textarea/off';
 const password = 'password/one-time-code';
 const boxes = `(() => { const found = [...document.querySelectorAll('[role=textbox]')].map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x + width / 2, y + height * 0.65]; });
@@ -93,12 +94,21 @@ async function main() {
     await check('Shift and Tab give the keys back to it', { takes: password, holds: '', shown: 'ab' });
     await evaluate(session, 'document.execCommand("undo")');
     await check('its own undo brings nothing back', { takes: password, holds: '', shown: 'ab' });
-    await evaluate(session, `document.activeElement.value = 'half'; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden`);
+    await evaluate(session, `document.activeElement.value = 'half'; ${hidden}`);
     await check('nothing stays in it when the page goes into the background', { takes: password, holds: '', shown: 'ab' });
     await type('c');
     await check('and the next letter still reaches the field, in the place of what Tab had selected', { holds: '', shown: 'c' });
     await tap(after);
     await check('a tap into a plain field gives the textarea the keys again', { takes: plain, left: nothing });
+    const stopped = await evaluate(session, `(() => {
+      const input = document.querySelector('input.jui-input');
+      window.jui.stop();
+      input.value = 'untouched';
+      ${hidden};
+      return input.value + ', ' + document.querySelectorAll('.jui-input').length + ' left';
+    })()`);
+    if (stopped !== 'untouched, 0 left') failed++;
+    console.log(`${stopped === 'untouched, 0 left' ? 'ok  ' : 'FAIL'} password: a stopped page has neither of the two elements and no listener that holds them: ${stopped}`);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL password: console: ${lines.join(' | ')}`); failed++; }
   } finally {
