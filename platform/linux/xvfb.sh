@@ -16,7 +16,8 @@ start_xvfb() {
     kill -0 "$xserver" 2> /dev/null || state="ended"
     echo "$who: Xvfb did not start (attempt $attempt of 2, $state); its log:" >&2
     cat "$out/xvfb.log" >&2
-    kill "$xserver" 2> /dev/null || true
+    # -9: a hung server may ignore a plain kill, and the wait below would then never end
+    kill -9 "$xserver" 2> /dev/null || true
     wait "$xserver" 2> /dev/null || true
   done
   return 1
