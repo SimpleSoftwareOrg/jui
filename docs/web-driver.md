@@ -68,7 +68,7 @@ the page sees them):
 
 No line names the wasm, the manifest, the font list or the shader, though the workers ask for them late too. WebKit loads a preloaded
 file a second time when it is asked for while it is still coming, by the page or by a worker, which on a phone's network is nearly always
-(measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice). Modules are not doubled. A line
+(measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
 `gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a

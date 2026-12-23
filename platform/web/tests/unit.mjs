@@ -212,6 +212,9 @@ for (const [page, script, place] of [['../../../site/index.html', 'site.js', fro
   walk(script);
   const named = [...readFileSync(new URL(page, import.meta.url), 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(([, href]) => href);
   assert.deepEqual(named.sort(), [...found].sort(), `the modulepreload lines of ${page.replaceAll('../', '')}`);
+  // Modules only: WebKit loads a preloaded file of the other kind a second time when it is asked for while it is still coming
+  // (protocol.wasm, 54 KB compressed, twice in 4 loads of 4).
+  assert.doesNotMatch(readFileSync(new URL(page, import.meta.url), 'utf8'), /rel="preload"[^>]*as="fetch"/, `${page.replaceAll('../', '')} preloads no file for a fetch`);
 }
 console.log('ok   every page names the modules it loads in modulepreload lines');
 
