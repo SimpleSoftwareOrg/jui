@@ -134,8 +134,8 @@ for Ant, Roboto for Material. Light and dark still follow `prefers-color-scheme`
 
 `file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
 12 the icon font (`core/host/fonts.h`, the same order as `tools/fonts/chunks/faces.tsv`). Ant uses 0–5 and 12, Material 6–12. Hand Latin
-first: text in a script whose chunk is not there yet is measured with fixed advances and drawn without glyphs, and the next frame after
-a commit lays out again. `jui_web_start` empties the window, so the driver hands the chunks after it. The replay log header records the
+first. The driver draws no frame before all chunks are handed in, so a script never shows as missing while its chunk loads. A sign that no
+chunk has is drawn as U+FFFD ([sdk.md](sdk.md)); a frame after a commit lays out again. `jui_web_start` empties the window, so the driver hands the chunks after it. The replay log header records the
 64-bit digest of each committed chunk in the order of commits (up to 8).
 
 The driver writes the `frame` record (time, wall clock, counter) into the core's inbox once per frame, so a log of the inbox replays a run.
