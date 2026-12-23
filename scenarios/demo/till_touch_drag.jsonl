@@ -1,6 +1,6 @@
 {"scenario": {"title": "Till by touch: a finger pressed on a product and dragged across Clear and Pay without lifting draws no hover look on them, and lifting over Pay sends nothing (#713)", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "agent": "till", "pointer": "touch"}}
 {"viewport": [360, 640]}
-{"frame": 1766000000000}
+{"frame": 1766000000000, "time": 0}
 {"agent": "start"}
 {"expect": {}}
 {"pointer": ["down", 100, 216], "time": 2000000}
