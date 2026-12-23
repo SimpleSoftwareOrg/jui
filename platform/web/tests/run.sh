@@ -12,7 +12,7 @@
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
-# starts at the release (frame times on the document's time base).
+# starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).

@@ -63,7 +63,7 @@ The core module exports (all integers):
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
-| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after`, an armed long press or a held scrollbar), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
+| `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after`, an armed long press, a held scrollbar or one that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 It imports only `env.memory` and `env.__indirect_function_table` (the shared windows). Everything the core asks of the host goes into a command buffer in its own memory (`platform/web/host`, a plain C
@@ -178,16 +178,19 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   word (Android keyboards' `setComposingRegion`, #839), that word: `compositionstart`'s `data` where it meets the caret, else the
   span the first composition input changed. A region over existing text goes to the core as a `compose_region` record first, so the
   preedit and the commit replace the word instead of adding to it. The textarea goes back to the mirror after each input.
-- **idle moves** (#868): when all the records since the last frame are pointer moves with no button held (and the clock's `frame` records),
-  `jui_web_frame` builds the frame as always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends
-  no `draw`, no tile and no upload, and answers 0. Every other cause draws as before: any other record, an answered `again`, a theme, a font,
-  an image or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
+- **no frame twice** (#868, #1090): when all the records since the last frame are pointer records and the clock's `frame` records, or the core
+  itself asked to be called again (a glide, a fading scrollbar, an accessibility update in several parts), `jui_web_frame` builds the frame as
+  always and compares `jui_draw_digest` with that of the last frame it drew. When they are equal it sends no `draw`, no tile and no upload;
+  a pending clipboard, save or route call still goes out, and it answers "again" only when it must be called again. Every other cause draws:
+  any other record (a viewport of the same size too, the browser may have cleared the canvas), glyphs still missing, a theme, a font, an image
+  or a package that came, a refused record, a draw that did not go out, `jui_web_redraw`. `jui_draw_digest` (`core/draw/draw.h`)
   is the frame digest and what the painter reads besides: viewport and scale, the theme's tokens, clips, scroll offsets and scrollbars. A new
   input of the painter goes into it; the `same_picture` rule ([scenarios.md](scenarios.md)) catches one that is left out.
   The digest is taken when the last part of a big frame has gone out, which is right only because `render_host.js` draws all parts in one
   loop and no input reaches the core between them; if that loop ever yields, take the digest before the first part.
-- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar) does not answer "again" and does not draw
-  on the clock's frame records before it is due. `jui_web_frame` draws when the frame record's time reaches the engine's next wake-up
+- **wake-ups** (#655): a pending future wake-up (`sdk_wake_after`, a long press, a held scrollbar, the iOS scrollbar in the half
+  second it stands still before it fades) does not answer "again" and does not draw on the clock's frame records before it is due.
+  `jui_web_frame` looks again when the frame record's time reaches the engine's next wake-up
   (`jui_engine_wake_at`), and `jui_web_wake_ms` tells the driver how long to wait before its next frame; animations due now still answer
   "again" every animation frame.
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
