@@ -125,6 +125,11 @@ export class Checker {
     if (expect.saved !== undefined && !matches(expect.saved, result.saved ?? null)) {
       this.fail(check, `saved: expected ${JSON.stringify(expect.saved)}, got ${JSON.stringify(result.saved ?? null)}`);
     }
+    if (expect.opened !== undefined) {
+      const opened = result.records.map((bytes) => decodeRecord(this.table, new Uint8Array(bytes)))
+        .filter((record) => record.kind === 'open_url').map((record) => new TextDecoder().decode(record.url));
+      if (!matches(expect.opened, opened)) this.fail(check, `opened: expected ${JSON.stringify(expect.opened)}, got ${JSON.stringify(opened)}`);
+    }
     if (expect.golden !== undefined) this.checkGolden(check, result);
   }
 

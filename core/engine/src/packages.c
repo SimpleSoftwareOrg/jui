@@ -95,13 +95,21 @@ static bool refused_input(const JuiEngine *engine, uint32_t node, uint32_t kind)
     return kind < sdk_event_count && (inputs >> kind & 1) != 0 && jui_frame_disabled(&engine->frame, node);
 }
 
+static bool activates(uint32_t kind, uint32_t argument) {
+    bool keyed = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
+    return keyed || kind == sdk_event_press || (kind == sdk_event_release && argument != 0);
+}
+
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     const SdkComponent *part = refused_input(engine, node, kind) ? 0 : part_of(engine, node);
     if (part == 0 || part->event == 0) {
         return 0;
     }
     JuiEngine *outer = call_part(engine, node);
+    bool before = engine->activating;
+    engine->activating = activates(kind, argument);
     uint32_t used = part->event(node, kind, argument);
+    engine->activating = before;
     jui_frame_call_close(outer);
     return used;
 }

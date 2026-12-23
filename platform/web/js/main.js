@@ -774,6 +774,10 @@ function connect(canvas, config, listener) {
   return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 
+export function openLink(host, url) {
+  host.open(url, '_blank', 'noopener,noreferrer');
+}
+
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit);
@@ -782,6 +786,7 @@ function hostMessage(session, data) {
   else if (data.type === 'cursor') canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code];
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.type === 'save') save(session, data);
+  else if (data.type === 'open_url') openLink(window, data.url);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
   else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
   listener('render', data);

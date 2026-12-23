@@ -179,7 +179,7 @@ function js_fields(kind,   j, text) {
   sub(/, $/, "", text)
   return text
 }
-function js_kind(kind) { return kind == 1 || kind_direction[kind] == "platform" }
+function js_kind(kind) { return kind == 1 || kind_direction[kind] == "platform" || kind_name[kind] == "open_url" }
 function js_type(type) { return type ~ /^(index|option):/ ? "u32" : type }
 function javascript(   i, j, text, group) {
   printf "export const layoutVersion = %d;\nexport const layoutHash = @HASH@n;\nexport const headerBytes = 16;\nexport const alignment = 8;\n", format > js_file

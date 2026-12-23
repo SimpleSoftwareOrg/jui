@@ -195,7 +195,8 @@ enum {
     records_kind_agent_call = 23,
     records_kind_route = 24,
     records_kind_log_append = 25,
-    records_kind_count = 26
+    records_kind_open_url = 26,
+    records_kind_count = 27
 };
 
 typedef struct {
@@ -431,6 +432,11 @@ typedef struct {
     uint32_t reserved;
     RecordsSpan lines;
 } RecordsLogAppend;
+
+typedef struct {
+    RecordsHeader header;
+    RecordsSpan url;
+} RecordsOpenUrl;
 
 enum {
     records_pops_fixed = 0,

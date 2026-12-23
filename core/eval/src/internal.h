@@ -7,6 +7,7 @@ typedef struct {
     JuiExpr *expr;
     const JuiData *data;
     JuiValue arguments;
+    const JuiRoute *route;
 } EvalCall;
 
 typedef enum {
@@ -68,5 +69,8 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
 bool eval_email_valid(JuiBytes text);
+bool eval_url_openable(JuiBytes url);
+void route_open_ready(JuiRouting *routing, uint32_t surface, JuiBytes url);
+void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message);
 
 #endif

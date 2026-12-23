@@ -330,6 +330,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->wall = 0;
     overlays_reset(engine);
     engine->input_cause = 0;
+    engine->activating = false;
     engine->protocol_sequence = 0;
     jui_frame_content_changed(engine);
     host_records_reset(engine);
@@ -345,6 +346,7 @@ uint32_t jui_engine_take_requests(JuiEngine *engine) {
 
 static void route_flush(JuiEngine *engine) {
     JuiRouteError error;
+    route_open_flush(engine);
     jui_eval_route_send(&engine->routing, &engine->writer, engine->protocol_sequence);
     while (jui_eval_route_error(&engine->routing, &error)) {
         RecordsError *record = records_writer_start(&engine->writer, records_kind_error, engine->protocol_sequence);

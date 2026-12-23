@@ -286,6 +286,102 @@ static void open_url_needs_activation(ctest_t *test) {
     CHECK_EQ_U64(test, sent(), 0);
 }
 
+static void open_url_keeps_the_https_url_and_refuses_other_schemes(ctest_t *test) {
+    JuiValue result;
+    JuiBytes url = {0, 0};
+    JuiBytes message = {0, 0};
+    uint32_t surface = 0;
+    reset_all();
+    route.activated = true;
+    routing.collect_open = true;
+    single("openUrl", "url", "https://example.com/pull/614");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_value);
+    CHECK(test, jui_eval_route_take_open(&routing, &url));
+    const char *wanted = "https://example.com/pull/614";
+    CHECK(test, url.length == strlen(wanted) && memcmp(url.bytes, wanted, url.length) == 0);
+    single("openUrl", "url", "http://example.com/plain");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
+    CHECK(test, jui_eval_route_take_refusal(&routing, &surface, &message));
+    const char *refused = "Unsupported URL scheme: http";
+    CHECK(test, message.length == strlen(refused) && memcmp(message.bytes, refused, strlen(refused)) == 0);
+    CHECK_EQ_U64(test, sent(), 0);
+}
+
+static void open_url_without_activation_is_refused_only_in_an_action(ctest_t *test) {
+    JuiValue result;
+    JuiBytes message = {0, 0};
+    uint32_t surface = 0;
+    reset_all();
+    single("openUrl", "url", "https://example.com");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
+    CHECK(test, !jui_eval_route_take_refusal(&routing, &surface, &message));
+    reset_all();
+    route.activated = true;
+    routing.collect_open = true;
+    single("openUrl", "url", "mailto:a@example.com");
+    CHECK_EQ_U64(test, run(&result).state, jui_routed_failed);
+    CHECK(test, jui_eval_route_take_refusal(&routing, &surface, &message));
+    CHECK(test, message.length > 0);
+}
+
+static bool opens(const char *text, uint32_t length) {
+    JuiValue result;
+    JuiBytes url = {0, 0};
+    JuiBytes message = {0, 0};
+    uint32_t surface = 0;
+    reset_all();
+    route.activated = true;
+    routing.collect_open = true;
+    static char copy[4096];
+    memcpy(copy, text, length);
+    copy[length] = 0;
+    single("openUrl", "url", copy);
+    bool routed = run(&result).state == jui_routed_value;
+    bool taken = jui_eval_route_take_open(&routing, &url);
+    bool refused = jui_eval_route_take_refusal(&routing, &surface, &message);
+    return routed && taken && !refused;
+}
+
+static void open_url_refuses_what_it_would_have_to_mend(ctest_t *test) {
+    static const char *const refused[] = {
+        "",
+        " https://example.org",
+        "\nhttps://example.org",
+        "https://example.org/a\r\nb",
+        "https://example.org/a b",
+        "https://example.org/\xff",
+        "https://example.org/\xc0\xaf",
+        "https://example.org/\xe2\x80\xae",
+        "https://example.org/\xc2\xa0",
+        "https://good.example@evil.example/",
+        "https://ex\xc3\xa4mple.org/",
+        "https:evil.example",
+        "https:/admin",
+        "https:\\\\evil.example",
+        "https://",
+        "https:",
+        "https:///path",
+        "https://:443/",
+        "http://example.org",
+    };
+    static const char *const allowed[] = {"https://example.org", "HTTPS://Example.ORG:8443/a?b=1#c", "https://example.org/caf\xc3\xa9"};
+    for (uint32_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+        CHECK(test, !opens(refused[i], (uint32_t)strlen(refused[i])));
+    }
+    for (uint32_t i = 0; i < sizeof allowed / sizeof allowed[0]; i++) {
+        CHECK(test, opens(allowed[i], (uint32_t)strlen(allowed[i])));
+    }
+}
+
+static void open_url_stops_at_two_thousand_and_forty_eight_bytes(ctest_t *test) {
+    static char url[4096];
+    static const char start[] = "https://example.org/";
+    memset(url, 'a', sizeof url);
+    memcpy(url, start, sizeof start - 1);
+    CHECK(test, opens(url, jui_route_open_bytes));
+    CHECK(test, !opens(url, jui_route_open_bytes + 1));
+}
+
 static int first_call_is(const char *ident) {
     const RecordsAgentCall *call = sent_call(0);
     JuiBytes found = {records_span_bytes(&call->header, call->call_id), call->call_id.length};
@@ -365,6 +461,10 @@ CTEST_SUITE("route",
             {"some_calls_never_route", some_calls_never_route},
             {"renderer_calls_are_answered", renderer_calls_are_answered},
             {"open_url_needs_activation", open_url_needs_activation},
+            {"open_url_refuses_what_it_would_have_to_mend", open_url_refuses_what_it_would_have_to_mend},
+            {"open_url_stops_at_two_thousand_and_forty_eight_bytes", open_url_stops_at_two_thousand_and_forty_eight_bytes},
+            {"open_url_keeps_the_https_url_and_refuses_other_schemes", open_url_keeps_the_https_url_and_refuses_other_schemes},
+            {"open_url_without_activation_is_refused_only_in_an_action", open_url_without_activation_is_refused_only_in_an_action},
             {"each_routing_keeps_its_own_calls", each_routing_keeps_its_own_calls},
             {"reset_starts_serials_and_scopes_at_one", reset_starts_serials_and_scopes_at_one},
             {"a_damaged_book_is_not_valid", a_damaged_book_is_not_valid},
