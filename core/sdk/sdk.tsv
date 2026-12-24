@@ -222,7 +222,8 @@ enum	sdk_event	change	9
 enum	sdk_event	drag	10
 enum	sdk_event	route	11
 enum	sdk_event	part	12
-enum	sdk_event	count	13
+enum	sdk_event	rows	13
+enum	sdk_event	count	14
 enum	sdk_key	enter	1
 enum	sdk_key	space	2
 enum	sdk_key	backspace	3
@@ -332,6 +333,8 @@ fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis
+type	SdkRows	struct { uint32_t first; uint32_t shown; uint32_t count; }
+fn	void	sdk_scroll_rows	SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows
 fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size
 fn	void	sdk_hide	SdkNode child
 fn	uint32_t	sdk_text_hash	SdkNode node, uint32_t slot

@@ -1,0 +1,41 @@
+#include "context.h"
+#include "core/frame/refuse.h"
+#include "core/frame/scroll.h"
+
+JuiScroll *jui_frame_rows(JuiFrame *frame, uint32_t index) {
+    return &frame->scrolls[jui_scroll_cap - 1 - index];
+}
+
+const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place) {
+    for (uint32_t i = 0; i < frame->rows_count; i++) {
+        const JuiScroll *rows = &frame->scrolls[jui_scroll_cap - 1 - i];
+        if (jui_frame_stands(frame, rows->node, place)) {
+            return rows;
+        }
+    }
+    return 0;
+}
+
+static JuiScroll *next_rows(JuiFrame *frame, uint32_t node) {
+    if (frame->scroll_count + frame->rows_count >= jui_scroll_cap) {
+        jui_frame_refuse(frame, jui_limit_scrolls, jui_scroll_cap, node);
+        return 0;
+    }
+    frame->rows_count++;
+    return jui_frame_rows(frame, frame->rows_count - 1);
+}
+
+void sdk_scroll_rows(SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows) {
+    if (!context_node(node) || rows->shown == 0 || rows->count <= rows->shown || sdk_height(size) < rows->shown) {
+        return;
+    }
+    JuiScroll *scroll = next_rows(&context_engine()->frame, node);
+    if (scroll == 0) {
+        return;
+    }
+    uint32_t row = sdk_height(size) / rows->shown;
+    uint32_t last = context_min(rows->count - rows->shown, (UINT32_MAX - sdk_height(size)) / row);
+    uint32_t offset = context_min(rows->first, last) * row;
+    uint32_t content = sdk_height(size) + last * row;
+    *scroll = (JuiScroll){.node = node, .rect = {point, size}, .content = content, .offset = offset, .axis = sdk_axis_vertical, .row = row};
+}

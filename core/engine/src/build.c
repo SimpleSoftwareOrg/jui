@@ -309,6 +309,12 @@ static void reset_semantics(JuiFrame *frame) {
     frame->applied = false;
 }
 
+static void reset_scrolls(JuiFrame *frame) {
+    frame->scroll_count = 0;
+    frame->rows_count = 0;
+    frame->shift_node = jui_row_none;
+}
+
 void build_reset(JuiFrame *frame) {
     frame->nodes = 0;
     frame->draw_count = 0;
@@ -317,7 +323,7 @@ void build_reset(JuiFrame *frame) {
     frame->clip_count = 0;
     frame->target_count = 0;
     reset_semantics(frame);
-    frame->scroll_count = 0;
+    reset_scrolls(frame);
     reset_marks(frame);
     frame->ink_count = 0;
     frame->overlay_count = 0;
@@ -326,7 +332,6 @@ void build_reset(JuiFrame *frame) {
     frame->refused = 0;
     frame->crowded = false;
     frame->current = 0;
-    frame->shift_node = jui_row_none;
     reset_inputs(frame);
 }
 

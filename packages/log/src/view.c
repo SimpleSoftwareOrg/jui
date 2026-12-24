@@ -148,6 +148,8 @@ void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
     paint_body(node, point, &layout);
+    SdkRows rows = {layout.top - layout.low, layout.kept - layout.last, layout.kept - layout.low};
+    sdk_scroll_rows(node, point, sdk_size(sdk_width(size), rows.shown * log_line_height()), &rows);
     if (layout.jump) {
         paint_jump(node, point, size);
     }
