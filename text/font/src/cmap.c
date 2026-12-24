@@ -1,5 +1,7 @@
 #include "internal.h"
 
+#include <stddef.h>
+
 enum {
     word_bytes = 2,
     long_bytes = 4,
@@ -18,7 +20,16 @@ enum {
     groups_at = 16,
     group_bytes = 12,
     group_glyph_at = 8,
+    known_glyph_count = 128,
+    half_bits = 16,
 };
+
+struct known_glyph {
+    const struct font_face *face;
+    uint32_t found;
+};
+
+static struct known_glyph known_glyphs[known_glyph_count];
 
 static const uint32_t glyph_mask = 0xFFFFu;
 static const uint32_t basic_plane_end = 0xFFFFu;
@@ -101,7 +112,13 @@ static uint32_t group_glyph(const struct font_face *face, uint32_t table, uint32
     return 0;
 }
 
-uint32_t font_glyph(const struct font_face *face, uint32_t codepoint) {
+void glyphs_forget(void) {
+    for (uint32_t index = 0; index < known_glyph_count; index++) {
+        known_glyphs[index].face = NULL;
+    }
+}
+
+static uint32_t read_glyph(const struct font_face *face, uint32_t codepoint) {
     uint32_t table = face->character_map;
     if (table == 0) {
         return 0;
@@ -113,4 +130,15 @@ uint32_t font_glyph(const struct font_face *face, uint32_t codepoint) {
         glyph = segment_glyph(face, table, codepoint);
     }
     return glyph < face->glyph_count ? glyph : 0;
+}
+
+uint32_t font_glyph(const struct font_face *face, uint32_t codepoint) {
+    if (codepoint > basic_plane_end) {
+        return read_glyph(face, codepoint);
+    }
+    struct known_glyph *known = &known_glyphs[(codepoint + face->size) % known_glyph_count];
+    if (known->face != face || known->found >> half_bits != codepoint) {
+        *known = (struct known_glyph){face, codepoint << half_bits | read_glyph(face, codepoint)};
+    }
+    return known->found & glyph_mask;
 }

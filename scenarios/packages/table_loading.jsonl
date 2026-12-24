@@ -1,0 +1,8 @@
+{"scenario": {"title": "A DataGrid whose rows path has no value yet says nothing: it is still loading, so \"No rows\" never flashes at the start (#1366)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["own", "plain"]}, {"id": "own", "accessibility": {"label": "own"}, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/own"}, "children": ["ownc"], "emptyText": "No orders yet"}, {"id": "ownc", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}, {"id": "plain", "accessibility": {"label": "plain"}, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/plain"}, "children": ["plainc"]}, {"id": "plainc", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}]}}
+{"expect": {"golden": "loading", "a11y": {"own": {"role": "grid", "description": ""}, "plain": {"role": "grid", "description": ""}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"own": [{"id": "1", "name": "Tea"}], "plain": []}}}
+{"frame": 1, "time": 1000000}
+{"expect": {"golden": "loaded", "a11y": {"own": {"role": "grid", "description": ""}, "plain": {"role": "grid", "description": "No rows"}}}}

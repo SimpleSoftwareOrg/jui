@@ -303,6 +303,14 @@ static uint32_t surface_of(SdkNode node) {
     return jui_component_surface(&engine->tables, engine->frame.row[node]);
 }
 
+void sdk_history_step(SdkNode node) {
+    JuiHistory *line = context_node(node) ? history() : 0;
+    if (line != 0 && line->done > 0) {
+        line->changes[line->done - 1].kind = jui_change_other;
+        line->changes[line->done - 1].cause = 0;
+    }
+}
+
 uint32_t sdk_undo(SdkNode node) {
     return jui_frame_undo(context_engine(), surface_of(node)) ? 1 : 0;
 }

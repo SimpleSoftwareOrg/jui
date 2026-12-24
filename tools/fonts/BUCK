@@ -77,6 +77,27 @@ c_test(
 )
 
 c_test(
+    name = "signs_test",
+    srcs = ["tests/signs_test.c"],
+    deps = [
+        "//text/font:font",
+        "//tools/fonts/chunks:advances",
+        "//tools/fonts/chunks:noto_regular_cyrillic",
+        "//tools/fonts/chunks:noto_regular_greek",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_semibold_cyrillic",
+        "//tools/fonts/chunks:noto_semibold_greek",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:roboto_medium_cyrillic",
+        "//tools/fonts/chunks:roboto_medium_greek",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_regular_cyrillic",
+        "//tools/fonts/chunks:roboto_regular_greek",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
     name = "text_test",
     srcs = ["tests/text_test.c"],
     deps = [

@@ -33,11 +33,12 @@ enum {
     value_placement_bits = 3,
     value_advance_bit = 4,
     known_pair_count = 256,
-    known_pair_spread = 31,
+    known_pair_shift = 24,
     glyph_bits = 16,
 };
 
 static const uint32_t not_found = 0xFFFFFFFFu;
+static const uint32_t pair_spread = 0x9E3779B1u;
 
 struct known_pair {
     const struct font_face *face;
@@ -217,8 +218,8 @@ void kerning_forget(void) {
 }
 
 int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right) {
-    struct known_pair *known = &known_pairs[(left * known_pair_spread + right + face->size) % known_pair_count];
     uint32_t glyphs = left << glyph_bits | right;
+    struct known_pair *known = &known_pairs[(glyphs + face->size) * pair_spread >> known_pair_shift];
     if (known->face != face || known->glyphs != glyphs) {
         *known = (struct known_pair){face, glyphs, read_kerning(face, left, right)};
     }

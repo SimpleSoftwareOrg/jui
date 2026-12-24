@@ -203,11 +203,11 @@ static void paint_message(SdkNode node, SdkPoint field, SdkSize box, uint32_t fa
     uint32_t failed = shown_check(node, fault);
     SdkPoint below = sdk_point(sdk_left(field), sdk_top(field) + sdk_height(box));
     if (failed != 0) {
-        sdk_text_draw(node, sdk_option(checks_slot(node), failed - 1, sdk_option_message), below, sdk_style_caption | sdk_text_one_line);
+        sdk_text_draw(node, sdk_option(checks_slot(node), failed - 1, sdk_option_message), below, sdk_style_note | sdk_text_one_line);
         return;
     }
     if (fault != basic_date_fine && note(node, fault)) {
-        sdk_text_draw(node, sdk_ref_scratch, below, sdk_style_caption | sdk_text_one_line);
+        sdk_text_draw(node, sdk_ref_scratch, below, sdk_style_note | sdk_text_one_line);
     }
 }
 
@@ -265,7 +265,13 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
     if (!accepts(node, code_point)) {
         return 0;
     }
-    return sdk_text_edit(node, slot, sdk_edit_insert, code_point) != sdk_node_none ? 1 : 0;
+    if (sdk_text_edit(node, slot, sdk_edit_insert, code_point) == sdk_node_none) {
+        return 0;
+    }
+    if (is_date(node)) {
+        basic_date_from_dotted(node);
+    }
+    return 1;
 }
 
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {

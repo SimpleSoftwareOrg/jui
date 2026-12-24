@@ -206,13 +206,16 @@ package; the shipped files stay as they are. The same modules give the same numb
 
 - **Two limits.** A pull request's own run holds each number to main's plus 5 % (main: the commit the run was merged with, from the ledger;
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
-  min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). `work_club_scroll` is the exception: it is over a
-  frame (20.84) and must fall. Its ceiling is that number plus 5 %, 21.9; once it is under 20, the ceiling becomes 20.
+  min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
+  the exception, those of the first picture (below).
 - **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`. It counts up to the
   ceiling. A line that main has caught up with is printed as spent; whoever changes a budget next deletes it.
 
 - **The number** `work_<page>_<action>` is the dearest frame of the action, in millions of instructions, with the records that led to it.
   The first step of an action is not counted, because it may draw letters for the first time.
+- **The first picture** is counted by two numbers of their own: `work_club_open`, the frame that opens the page of cards, and
+  `work_new_letters`, a frame with 50 letters nobody has drawn yet. Both are seven to eight frames long, nearly all of it making the letters
+  (#1102). Their budgets are the number of the day plus 5 %; they hold what is there and are no target.
 - **What counts:** every WebAssembly instruction that computes, reads, writes, jumps or calls. Constants, locals and the ends of blocks do
   not. `memory.copy` and `memory.fill`, one instruction for much work, count 17, and one more for every 16 bytes. That fits the time:
   five builds of one core, in Chrome and in WebKit, put one of them at 9 to 31 instructions, 19 on average, bytes included (#1316).

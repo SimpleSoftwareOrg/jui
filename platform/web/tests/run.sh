@@ -25,7 +25,7 @@
 #   mouse   the live scenarios by mouse on WebGPU, but for the touch pages ("pointer": "touch" or "device": "phone" in the header):
 #           those are a touch run in every pass, so only the touch pass plays them
 #   touch   the same by touch
-#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
+#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs and device_lost_test.mjs, on WebGPU and on WebGL2
 #   live    both, their scenarios dealt out together by length; what CI runs (mouse and touch are for a run by hand)
 #   core    the driver's tests on the core, the frame-time tests among them: they stay alone on their runner
 #   page    the tests of the page in the browser, the fling test and the packages
@@ -228,8 +228,12 @@ JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
 fi
+if first_shard; then
+JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
+fi
 if last_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
+node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost" "$icd"
 fi
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \

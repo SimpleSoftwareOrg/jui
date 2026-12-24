@@ -111,6 +111,20 @@ static void new_letters_arrive_before_the_frame_that_shows_them(ctest_t *test) {
     CHECK_EQ_U64(test, tiles_after_draw, 0);
 }
 
+static void a_lost_device_gets_every_letter_and_the_frame_again(ctest_t *test) {
+    open_with_font(test);
+    CHECK(test, run_until_idle() < call_limit);
+    uint32_t letters = tiles;
+    uint32_t shown = last_draw_count;
+    CHECK_EQ_U64(test, run_until_idle(), 0);
+    jui_web_device_lost();
+    CHECK(test, run_until_idle() < call_limit);
+    CHECK_EQ_U64(test, tiles, letters);
+    CHECK_EQ_U64(test, draws, 1);
+    CHECK_EQ_U64(test, tiles_after_draw, 0);
+    CHECK_EQ_U64(test, last_draw_count, shown);
+}
+
 static const char *long_text(void) {
     static char letters[long_letters + 1];
     for (uint32_t i = 0; i < long_letters; i++) {
@@ -168,5 +182,6 @@ static void a_record_while_glyphs_are_made_starts_the_frame_anew(ctest_t *test) 
 CTEST_SUITE("web_frame",
             { "draws_text_only_once_its_glyphs_are_in_the_atlas", draws_text_only_once_its_glyphs_are_in_the_atlas },
             { "new_letters_arrive_before_the_frame_that_shows_them", new_letters_arrive_before_the_frame_that_shows_them },
+            { "a_lost_device_gets_every_letter_and_the_frame_again", a_lost_device_gets_every_letter_and_the_frame_again },
             { "a_record_between_two_parts_starts_the_frame_anew", a_record_between_two_parts_starts_the_frame_anew },
             { "a_record_while_glyphs_are_made_starts_the_frame_anew", a_record_while_glyphs_are_made_starts_the_frame_anew })
