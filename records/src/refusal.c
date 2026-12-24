@@ -49,10 +49,8 @@ static bool from_protocol(uint32_t kind) {
 
 static uint32_t refusal_text(uint32_t kind, char *text) {
     const char *name = refusal_kinds[kind];
-    uint32_t middle = 0;
-    while (middle < refusal_name_cap && name[middle] != 0) {
-        middle++;
-    }
+    uint32_t length = strlen(name) & UINT32_MAX;
+    uint32_t middle = length < refusal_name_cap ? length : refusal_name_cap;
     memcpy(text, refusal_head, refusal_head_bytes);
     memcpy(text + refusal_head_bytes, name, middle);
     memcpy(text + refusal_head_bytes + middle, refusal_tail, refusal_tail_bytes);

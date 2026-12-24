@@ -81,6 +81,7 @@ void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message)
 bool eval_letter(uint8_t byte);
 bool eval_alphanumeric(uint8_t byte);
 bool eval_same_folded(JuiBytes text, const char *word);
+uint32_t eval_folded_among(JuiBytes text, const char *words, uint32_t width, uint32_t count);
 bool eval_scan_digit(const EvalScan *scan);
 int32_t eval_scan_number(EvalScan *scan, uint32_t digits);
 bool eval_scan_take(EvalScan *scan, uint8_t byte);

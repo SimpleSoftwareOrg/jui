@@ -19,14 +19,14 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
-| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
+| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). It hands no picture over, only an `expect` does (`{"expect": {}}` is enough): a press after the agent wrote twice with a frame line and no `expect` between is refused, because nobody saw the page in between. The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
 | `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
-| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
+| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449), 0 is none; bit 30 (1073741824) holds the regular expressions back, a mask without it gives them (#265) |
 | `{"tap": "componentId"}`, `{"tap": ["componentId", item]}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"a11y": ["activate", TARGET, argument]}`, `{"a11y": ["activate", TARGET, 0, [row, column]]}` | assistive technology acts on the component's node (an `a11y_action` record, [records.md](records.md#accessibility-actions)): `focus`, `activate`, `set_value`, `increment`, `decrement`, `dismiss`, `scroll_forward`, `scroll_backward` or `long_press`; TARGET is written as for `tap`, `argument` is 0 when left out; `[row, column]` picks one of the component's row entries (`a11yRows` below). After `set_value` (argument: the text's length in bytes) a `type` line gives the text. A frame is drawn before the step. The live web test acts on the mirror's element instead |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
@@ -227,6 +227,11 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 
 ## A list with many entries
 
+`tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
+component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
+by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
+scroll, each with its reason; `known` names the issue of what is still open.
+
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
@@ -254,6 +259,10 @@ first tap does. Buttons are one part, and a Slider ends where the pointer lifts,
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
+
+`tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
+page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
+from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
 
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
@@ -583,7 +592,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
-  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load;
+  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
+  regular expressions were not there yet ([packages.md](packages.md#the-regular-expressions-as-a-late-file)); the web core notes that first;
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
   (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live

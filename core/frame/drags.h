@@ -78,6 +78,7 @@ typedef struct {
     SdkPoint mouse;
     bool mouse_known;
     bool hover_again;
+    uint64_t hover_due;
     JuiPan pan;
 } JuiDrag;
 

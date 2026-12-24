@@ -59,6 +59,28 @@ check "the eighth property skips weight to slot 8" \
   test "$("$catalog" json "$work/wide.json" | jq -c '[.components[0].properties[] | select(.name == "f" or .name == "e") | .slot]')" = '[6,8]'
 jq '.components.Pane.properties += {g: {}, h: {}, i: {}, j: {}, k: {}, l: {}, m: {}, n: {}}' "$work/wide.json" > "$work/wider.json"
 check "more than 15 properties fail" fails "$catalog" hash "$work/wider.json"
+printf '%s\ncore\t4096\t8\t1024\nnav\t2048\t4\t512\nregex\t1024\t2\t256\n' "$header" > "$work/parts.tsv"
+printf 'nav' > "$work/nav.wasm"
+printf 'regex' > "$work/regex.wasm"
+release() { rm -rf "$work/release"; bash "$here/../release.sh" "$windows" "$catalog" "$work/parts.tsv" basic "$work/release" nav "$work/catalog.json" "$work/nav.wasm" "$@"; }
+whole() { "$here/../release_check.sh" "$work/release"; }
+release regex - "$work/regex.wasm"
+check "a release with its files is whole" whole
+check "a part has no hash and is not advertised" test "$(jq -c '[.catalogs.regex, (.supportedCatalogIds | index("regex"))]' "$work/release/manifest.json")" = '[{"package":"regex","slot":1},null]'
+printf 'x' >> "$work"/release/regex.*.wasm
+check "a release with another regex file fails" fails whole
+rm "$work"/release/regex.*.wasm
+check "a release without the regex file fails" fails whole
+mkdir "$work/js"
+printf 'import("./pictures.js" + again)' > "$work/js/main.js"
+: > "$work/js/pictures.js"
+scripts() { "$here/../release_check.sh" "$work/release" "$work/js"; }
+release regex - "$work/regex.wasm"
+check "a release with its scripts is whole" scripts
+rm "$work/js/pictures.js"
+check "a release without a script that another one loads fails" fails scripts
+release
+check "a release whose manifest leaves out the regex fails" fails whole
 check "the committed generated files are current" "$here/../check.sh"
 probe="$here/../../../catalogs/nav/probe_$$.c"
 : > "$probe"

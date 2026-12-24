@@ -43,6 +43,7 @@ const JuiData *runner_shadow_data(void) {
 
 void runner_shadow_open(void) {
     jui_data_init(&shadow);
+    jui_eval_regex_set(regex_package());
     last_status = jui_expr_ok;
     call_kept = false;
     acted_length = 0;

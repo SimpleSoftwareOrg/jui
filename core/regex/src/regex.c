@@ -19,3 +19,9 @@ JuiRegexVerdict jui_regex_test(JuiBytes pattern, JuiBytes value) {
     }
     return regex_run(&space, value, length) ? jui_regex_found : jui_regex_missing;
 }
+
+static const JuiRegexPart part = {jui_regex_mark, jui_regex_test};
+
+const JuiRegexPart *regex_package(void) {
+    return &part;
+}

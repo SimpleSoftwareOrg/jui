@@ -1,5 +1,7 @@
 #include "route.h"
 
+#include <string.h>
+
 enum {
     reason_cap = 192
 };
@@ -12,10 +14,12 @@ JuiBytes jui_eval_reason(void) {
 }
 
 static void note(JuiBytes text) {
-    for (uint32_t i = 0; i < text.length && reason.length < reason_cap; i++) {
-        reason_text[reason.length] = text.bytes[i];
-        reason.length++;
+    uint32_t left = reason_cap - reason.length;
+    uint32_t length = text.length < left ? text.length : left;
+    if (length > 0) {
+        memcpy(reason_text + reason.length, text.bytes, length);
     }
+    reason.length += length;
 }
 
 void eval_note_clear(void) {

@@ -8,12 +8,7 @@ static const char *const function_names[] = {
 };
 
 EvalFunction eval_function_of(JuiBytes name) {
-    for (EvalFunction function = eval_required; function < eval_function_count; function++) {
-        if (jui_bytes_is(name, function_names[function])) {
-            return function;
-        }
-    }
-    return eval_function_count;
+    return jui_bytes_among(name, function_names, eval_function_count);
 }
 
 static JuiExprStatus checked(const EvalCall *call, EvalFunction function, JuiValue *result) {

@@ -49,7 +49,7 @@
 {"type": "2"}
 {"key": "Backspace"}
 {"key": "Tab"}
-{"expect": {"golden": "left", "a11y": {"name": {"flags": {"invalid": true}, "description": "Say who you are"}, "mail": {"flags": {"invalid": true}, "description": "Enter an email like ana@x.bg"}, "agree": {"flags": {"invalid": true}, "description": "Agree first"}, "level": {"flags": {"invalid": true}, "description": "At least one guest"}, "extras": {"flags": {"invalid": true}, "description": "Pick an extra"}, "day": {"flags": {"invalid": true}, "description": "Choose a day"}}}}
+{"expect": {"golden": "left", "a11y": {"name": {"flags": {"invalid": true}, "description": "Say who you are"}, "mail": {"flags": {"invalid": true}, "description": "Enter an email like ana@x.bg"}, "agree": {"flags": {"invalid": true}, "description": "Agree first"}, "level": {"flags": {"invalid": true}, "description": "At least one guest"}, "extras": {"flags": {"invalid": true}, "description": "Pick an extra"}, "day": {"flags": {"invalid": true}, "description": "YYYY-MM-DD. Choose a day"}}}}
 {"tap": "name"}
 {"type": "Bo"}
 {"key": "Tab"}

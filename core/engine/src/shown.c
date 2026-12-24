@@ -21,17 +21,18 @@ static uint32_t start_of(const JuiShown *shown, uint32_t picture) {
 
 static void drop_oldest(JuiShown *shown) {
     uint32_t first = shown->pictures[0].count;
-    memmove(shown->targets, &shown->targets[first], (start_of(shown, shown->count) - first) * sizeof shown->targets[0]);
+    shown->used -= first;
+    memmove(shown->targets, &shown->targets[first], shown->used * sizeof shown->targets[0]);
     shown->count--;
     memmove(shown->pictures, &shown->pictures[1], shown->count * sizeof shown->pictures[0]);
 }
 
 static void add(JuiShown *shown, const JuiShownTarget *entry) {
     JuiShownPicture *picture = &shown->pictures[shown->count];
-    uint32_t place = start_of(shown, shown->count) + picture->count;
-    picture->cropped = place == jui_shown_cap;
+    picture->cropped = shown->used == jui_shown_cap;
     if (!picture->cropped) {
-        shown->targets[place] = *entry;
+        shown->targets[shown->used] = *entry;
+        shown->used++;
         picture->count++;
     }
 }
@@ -77,7 +78,7 @@ static void add_panels(JuiEngine *engine, uint32_t first_target) {
 static void keep(JuiEngine *engine) {
     JuiShown *shown = &engine->shown;
     const JuiFrame *frame = &engine->frame;
-    while (shown->count > 0 && (shown->count == jui_shown_pictures || start_of(shown, shown->count) + frame->target_count > jui_shown_cap)) {
+    while (shown->count > 0 && (shown->count == jui_shown_pictures || shown->used + frame->target_count > jui_shown_cap)) {
         drop_oldest(shown);
     }
     shown->pictures[shown->count] = (JuiShownPicture){0, 0, false, false};
@@ -134,6 +135,7 @@ void shown_handed(JuiEngine *engine) {
     JuiShown *shown = &engine->shown;
     if (shown->acted) {
         shown->count = 0;
+        shown->used = 0;
         shown->acted = false;
     }
     JuiShownPicture *last = shown->count > 0 ? &shown->pictures[shown->count - 1] : 0;
@@ -153,8 +155,7 @@ static uint32_t picture_at(const JuiShown *shown, uint64_t time) {
 
 static uint32_t act_shown(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
     const JuiShown *shown = &engine->shown;
-    uint32_t end = start_of(shown, shown->count);
-    for (uint32_t i = start_of(shown, picture_at(shown, time)); i < end; i++) {
+    for (uint32_t i = start_of(shown, picture_at(shown, time)); i < shown->used; i++) {
         if (shown->targets[i].row == row && shown->targets[i].item == item) {
             return shown->targets[i].act;
         }

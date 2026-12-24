@@ -21,6 +21,7 @@ c_library(
         "src/focused.c",
         "src/input.c",
         "src/notice.c",
+        "src/openers.c",
         "src/open_url.c",
         "src/overlay.c",
         "src/packages.c",
@@ -427,6 +428,19 @@ c_test(
 )
 
 c_test(
+    name = "page_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/page_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "gutter_test",
     srcs = [
         "tests/gutter_test.c",
@@ -651,6 +665,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/turn_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
+    name = "openers_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/openers_test.c",
     ],
     deps = [
         ":engine",

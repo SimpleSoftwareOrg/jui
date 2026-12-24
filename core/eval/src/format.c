@@ -13,26 +13,27 @@ enum {
 };
 
 typedef struct {
-    const char *code;
-    const char *symbol;
-} Currency;
-
-typedef struct {
     uint32_t decimals;
     uint32_t minor;
     bool currency;
 } AmountForm;
 
-static const Currency currencies[] = {
-    {"USD", "$"},   {"EUR", "\xe2\x82\xac"}, {"GBP", "\xc2\xa3"},     {"JPY", "\xc2\xa5"}, {"CAD", "CA$"},
-    {"AUD", "A$"},  {"CNY", "CN\xc2\xa5"},   {"INR", "\xe2\x82\xb9"}, {"KRW", "\xe2\x82\xa9"}, {"BRL", "R$"},
-    {"MXN", "MX$"}, {"HKD", "HK$"},          {"NZD", "NZ$"},          {"TWD", "NT$"},      {"ILS", "\xe2\x82\xaa"},
+enum { currency_count = 15 };
+
+static const char *const currency_codes[currency_count] = {
+    "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CNY", "INR", "KRW", "BRL", "MXN", "HKD", "NZD", "TWD", "ILS",
 };
 
-static const char uncommon_codes[][sizeof "jpy"] = {
-    "jpy", "krw", "vnd", "clp", "isk", "ugx", "xaf", "xof", "bif", "djf", "gnf", "kmf", "pyg", "rwf",
-    "uyi", "vuv", "xpf", "bhd", "kwd", "omr", "jod", "tnd", "iqd", "lyd",
+static const char *const currency_symbols[currency_count] = {
+    "$",          "\xe2\x82\xac", "\xc2\xa3", "\xc2\xa5", "CA$", "A$", "CN\xc2\xa5", "\xe2\x82\xb9", "\xe2\x82\xa9", "R$", "MX$", "HK$", "NZ$", "NT$",
+    "\xe2\x82\xaa",
 };
+
+enum { code_width = 4, uncommon_count = 24 };
+
+static const char uncommon_codes[] =
+    "jpy\0krw\0vnd\0clp\0isk\0ugx\0xaf\0xof\0bif\0djf\0gnf\0kmf\0"
+    "pyg\0rwf\0uyi\0vuv\0xpf\0bhd\0kwd\0omr\0jod\0tnd\0iqd\0lyd\0";
 
 static const uint8_t no_break_space[] = "\xc2\xa0";
 static const char *const plural_names[] = {"zero", "one", "two"};
@@ -55,12 +56,8 @@ static void upper_since(JuiExpr *expr, uint32_t start) {
 }
 
 static const char *symbol_of(JuiBytes code) {
-    for (uint32_t i = 0; i < sizeof currencies / sizeof currencies[0]; i++) {
-        if (jui_bytes_is(code, currencies[i].code)) {
-            return currencies[i].symbol;
-        }
-    }
-    return 0;
+    uint32_t place = jui_bytes_among(code, currency_codes, currency_count);
+    return place < currency_count ? currency_symbols[place] : 0;
 }
 
 static bool put_symbol(const EvalCall *call, JuiValue currency) {
@@ -121,12 +118,11 @@ JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) 
 }
 
 static uint32_t minor_digits(JuiBytes code) {
-    for (uint32_t i = 0; i < sizeof uncommon_codes / sizeof uncommon_codes[0]; i++) {
-        if (eval_same_folded(code, uncommon_codes[i])) {
-            return i < first_with_three ? 0 : three_decimals;
-        }
+    uint32_t place = eval_folded_among(code, uncommon_codes, code_width, uncommon_count);
+    if (place == uncommon_count) {
+        return currency_decimals;
     }
-    return currency_decimals;
+    return place < first_with_three ? 0 : three_decimals;
 }
 
 JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {

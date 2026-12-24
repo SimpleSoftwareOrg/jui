@@ -7,7 +7,8 @@ tools/packages/link.sh. A package library depends on the core (//core/frame, whi
 natively; in the window module the SDK stays undefined and becomes the package's imports (env.sdk_*, nothing else). The module
 imports the memory and the table, and its data and stack lie in the window that catalogs/windows.tsv gives `window`: the link fails
 when it leaves its window. `closure = True` links the deps' whole static closure instead: for the core (`window = "core"`), whose
-exports must then include every SDK function the packages import. A package names its catalog (`catalog`, catalogs/<name>/catalog.json), which the release reads.
+exports must then include every SDK function the packages import. A package names its catalog (`catalog`, catalogs/<name>/catalog.json), which the release reads;
+a part of the core that loads late has none (`part = True`).
 """
 
 load("@gate//rules:wasm.bzl", "to_wasm32")
@@ -65,7 +66,7 @@ def _window_module_impl(ctx):
         identifier = ctx.attrs.window,
     )
     providers = [DefaultInfo(default_output = out)]
-    if ctx.attrs.catalog:
+    if ctx.attrs.catalog or ctx.attrs.part:
         providers.append(PackageInfo(name = ctx.attrs.window, window = ctx.attrs.window, catalog = ctx.attrs.catalog, wasm = out))
     return providers
 
@@ -76,6 +77,7 @@ window_module = rule(
         "closure": attrs.bool(default = False),
         "deps": attrs.list(attrs.transition_dep(cfg = to_wasm32)),
         "exports": attrs.list(attrs.string()),
+        "part": attrs.bool(default = False),
         "table": attrs.source(default = "//catalogs:windows.tsv"),
         "window": attrs.string(),
         "_cc": attrs.exec_dep(default = "toolchains//:wasm_cc", providers = [RunInfo]),
@@ -95,7 +97,7 @@ def _package_release_impl(ctx):
     rows = []
     for dep in ctx.attrs.packages:
         info = dep[PackageInfo]
-        rows.extend([info.name, info.catalog, info.wasm])
+        rows.extend([info.name, info.catalog or "-", info.wasm])
     ctx.actions.run(
         cmd_args("bash", ctx.attrs._release, ctx.attrs._windows, ctx.attrs._catalog, ctx.attrs.table, ctx.attrs.basic_id, out.as_output(), rows),
         category = "package_release",

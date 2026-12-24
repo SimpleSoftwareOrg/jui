@@ -11,6 +11,8 @@ export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpand
   'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 
+import { untold } from '../invariants/rules/told.mjs';
+
 const folder = new URL('../invariants/rules/', import.meta.url);
 export const invariantRules = readdirSync(folder).filter((name) => name.endsWith('.mjs')).map((name) => name.slice(0, -4)).sort();
 const loaded = await Promise.all(invariantRules.map((name) => import(new URL(`${name}.mjs`, folder))));
@@ -71,11 +73,22 @@ function instance(compiled, finding) {
   return { id, text: finding.item === none ? id : `${id} item ${finding.item}` };
 }
 
+// A finding of `told` that stands already: an author's own accessibility label replaces the drawn words, and the types of the table are
+// the known gaps. Every version of the component counts, since a later message may give its id another type. `messages` are the agent's.
+export function notToldYet(finding, names, messages) {
+  const own = finding.rule === 'told' ? names.components[finding.slot] : undefined;
+  if (!own) return false;
+  return messages.flatMap((message) => message.updateComponents?.surfaceId === own.surfaceId ? message.updateComponents.components : [])
+    .filter((written) => written.id === own.componentId)
+    .some((written) => (written.accessibility ?? written['@accessibility'])?.label !== undefined || Object.hasOwn(untold, written.component));
+}
+
 export function invariantFailures({ compiled, known, out, label, findings }) {
   const failures = [];
   for (const finding of findings) {
     const { id, text } = instance(compiled, finding);
     if (known.excuse(finding, id)) continue;
+    if (notToldYet(finding, compiled.names, compiled.messages.map((each) => each.message))) continue;
     const line = lineOf(compiled, finding.cause);
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
     failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${invariantDetail(finding)}${picture}`);

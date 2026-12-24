@@ -33,6 +33,7 @@ typedef struct {
     JuiShownTarget targets[jui_shown_cap];
     JuiShownPicture pictures[jui_shown_pictures];
     uint32_t count;
+    uint32_t used;
     bool acted;
 } JuiShown;
 

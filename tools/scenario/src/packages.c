@@ -77,6 +77,7 @@ uint32_t packages_load(JuiEngine *engine) {
 }
 
 void packages_bind(JuiEngine *engine, uint32_t bound) {
+    jui_eval_regex_set((bound & jui_eval_no_regex) != 0 ? 0 : regex_package());
     for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
         JuiBytes name = {engine->catalog_name[slot], engine->catalog_name_length[slot]};
         const SdkPackage *package = (bound >> slot & 1) != 0 && engine->packages[slot] == 0 ? native_package(name) : 0;

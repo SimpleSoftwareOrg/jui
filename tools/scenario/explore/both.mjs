@@ -84,11 +84,12 @@ const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
   'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
   'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
-  'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu',
+  'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/slide_off',
   'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
   { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
+  { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
@@ -123,9 +124,11 @@ export class Both extends Press {
     return new Map(this.sent(surfaceId).flatMap(({ updateComponents }) => updateComponents?.components ?? []).map((each) => [each.id, each]));
   }
 
-  // A page whose children may be any component; those of a DataGrid are its columns.
+  // A page whose children may be any component; those of a DataGrid are its columns, and those of a NavHost its pages, by the place of their route.
   root(surfaceId) {
-    const root = this.components(surfaceId).get('root');
+    const components = this.components(surfaceId);
+    const first = components.get('root');
+    const root = first?.component === 'NavHost' ? first.children.map((id) => components.get(id)).find((page) => Array.isArray(page?.children)) : first;
     return Array.isArray(root?.children) && root.component !== 'DataGrid' ? root : null;
   }
 

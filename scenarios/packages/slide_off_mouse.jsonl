@@ -1,0 +1,137 @@
+{"scenario": {"title": "A mouse that lets go on another part of the same control presses nothing (#1622): keys, days, pages, options, the two ends of a stepper. Inside the same part, and back on it, it presses", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [390, 1000]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sum": 7, "day": "2026-12-24", "page": 2, "milk": ["oat"], "count": 3}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pad", "day", "pager", "chips", "line"]}, {"id": "pad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "value": {"@path": "/sum"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", ""], "max": 99999, "label": "Amount"}, {"id": "day", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}}, {"id": "pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 10, "total": 50}, {"id": "chips", "component": "ChoicePicker", "label": "Milk", "variant": "multipleSelection", "displayStyle": "chips", "options": [{"label": "Oat milk", "value": "oat"}, {"label": "Soy milk", "value": "soy"}, {"label": "No milk", "value": "none"}], "value": {"@path": "/milk"}}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Water", "quantity": {"@path": "/count"}, "price": "€2.50", "min": 0}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 61, 64], "time": 3000000}
+{"pointer": ["move", 127, 64], "time": 3020000}
+{"pointer": ["move", 193, 64], "time": 3040000}
+{"pointer": ["move", 259, 64], "time": 3060000}
+{"pointer": ["move", 325, 64], "time": 3080000}
+{"pointer": ["up", 325, 64], "time": 3100000}
+{"pointer": ["down", 61, 64], "time": 5100000}
+{"pointer": ["move", 62, 64], "time": 6000000}
+{"pointer": ["move", 127, 64], "time": 6020000}
+{"pointer": ["move", 193, 64], "time": 6040000}
+{"pointer": ["move", 259, 64], "time": 6060000}
+{"pointer": ["move", 325, 64], "time": 6080000}
+{"pointer": ["up", 325, 64], "time": 6100000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 61, 64], "time": 8100000}
+{"pointer": ["move", 127, 52], "time": 8120000}
+{"pointer": ["move", 193, 40], "time": 8140000}
+{"pointer": ["move", 259, 28], "time": 8160000}
+{"pointer": ["move", 325, 16], "time": 8180000}
+{"pointer": ["up", 325, 16], "time": 8200000}
+{"pointer": ["down", 61, 64], "time": 10200000}
+{"pointer": ["move", 62, 64], "time": 11100000}
+{"pointer": ["move", 127, 52], "time": 11120000}
+{"pointer": ["move", 193, 40], "time": 11140000}
+{"pointer": ["move", 259, 28], "time": 11160000}
+{"pointer": ["move", 325, 16], "time": 11180000}
+{"pointer": ["up", 325, 16], "time": 11200000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 122, 518], "time": 13200000}
+{"pointer": ["move", 158, 518], "time": 13220000}
+{"pointer": ["move", 194, 518], "time": 13240000}
+{"pointer": ["move", 230, 518], "time": 13260000}
+{"pointer": ["move", 266, 518], "time": 13280000}
+{"pointer": ["up", 266, 518], "time": 13300000}
+{"pointer": ["down", 122, 518], "time": 15300000}
+{"pointer": ["move", 123, 518], "time": 16200000}
+{"pointer": ["move", 158, 518], "time": 16220000}
+{"pointer": ["move", 194, 518], "time": 16240000}
+{"pointer": ["move", 230, 518], "time": 16260000}
+{"pointer": ["move", 266, 518], "time": 16280000}
+{"pointer": ["up", 266, 518], "time": 16300000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 46, 632], "time": 18300000}
+{"pointer": ["move", 78, 632], "time": 18320000}
+{"pointer": ["move", 110, 632], "time": 18340000}
+{"pointer": ["move", 142, 632], "time": 18360000}
+{"pointer": ["move", 175, 632], "time": 18380000}
+{"pointer": ["up", 175, 632], "time": 18400000}
+{"pointer": ["down", 46, 632], "time": 20400000}
+{"pointer": ["move", 47, 632], "time": 21300000}
+{"pointer": ["move", 78, 632], "time": 21320000}
+{"pointer": ["move", 110, 632], "time": 21340000}
+{"pointer": ["move", 142, 632], "time": 21360000}
+{"pointer": ["move", 175, 632], "time": 21380000}
+{"pointer": ["up", 175, 632], "time": 21400000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 43, 700], "time": 23400000}
+{"pointer": ["move", 89, 700], "time": 23420000}
+{"pointer": ["move", 135, 700], "time": 23440000}
+{"pointer": ["move", 181, 700], "time": 23460000}
+{"pointer": ["move", 227, 700], "time": 23480000}
+{"pointer": ["up", 227, 700], "time": 23500000}
+{"pointer": ["down", 43, 700], "time": 25500000}
+{"pointer": ["move", 44, 700], "time": 26400000}
+{"pointer": ["move", 89, 700], "time": 26420000}
+{"pointer": ["move", 135, 700], "time": 26440000}
+{"pointer": ["move", 181, 700], "time": 26460000}
+{"pointer": ["move", 227, 700], "time": 26480000}
+{"pointer": ["up", 227, 700], "time": 26500000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 18, 748], "time": 28500000}
+{"pointer": ["move", 33, 748], "time": 28520000}
+{"pointer": ["move", 49, 748], "time": 28540000}
+{"pointer": ["move", 64, 748], "time": 28560000}
+{"pointer": ["move", 80, 748], "time": 28580000}
+{"pointer": ["up", 80, 748], "time": 28600000}
+{"pointer": ["down", 18, 748], "time": 30600000}
+{"pointer": ["move", 19, 748], "time": 31500000}
+{"pointer": ["move", 33, 748], "time": 31520000}
+{"pointer": ["move", 49, 748], "time": 31540000}
+{"pointer": ["move", 64, 748], "time": 31560000}
+{"pointer": ["move", 80, 748], "time": 31580000}
+{"pointer": ["up", 80, 748], "time": 31600000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 18, 748], "time": 33600000}
+{"pointer": ["move", 76, 748], "time": 33620000}
+{"pointer": ["move", 134, 748], "time": 33640000}
+{"pointer": ["move", 192, 748], "time": 33660000}
+{"pointer": ["move", 250, 748], "time": 33680000}
+{"pointer": ["up", 250, 748], "time": 33700000}
+{"pointer": ["down", 18, 748], "time": 35700000}
+{"pointer": ["move", 19, 748], "time": 36600000}
+{"pointer": ["move", 76, 748], "time": 36620000}
+{"pointer": ["move", 134, 748], "time": 36640000}
+{"pointer": ["move", 192, 748], "time": 36660000}
+{"pointer": ["move", 250, 748], "time": 36680000}
+{"pointer": ["up", 250, 748], "time": 36700000}
+{"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 20, 64], "time": 38700000}
+{"pointer": ["move", 41, 64], "time": 38720000}
+{"pointer": ["move", 62, 64], "time": 38740000}
+{"pointer": ["move", 83, 64], "time": 38760000}
+{"pointer": ["move", 105, 64], "time": 38780000}
+{"pointer": ["up", 105, 64], "time": 38800000}
+{"expect": {"data": {"/sum": 77, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 61, 64], "time": 40800000}
+{"pointer": ["move", 127, 64], "time": 40820000}
+{"pointer": ["move", 193, 64], "time": 40840000}
+{"pointer": ["move", 259, 64], "time": 40860000}
+{"pointer": ["move", 325, 64], "time": 40880000}
+{"pointer": ["move", 259, 64], "time": 40900000}
+{"pointer": ["move", 193, 64], "time": 40920000}
+{"pointer": ["move", 127, 64], "time": 40940000}
+{"pointer": ["move", 61, 64], "time": 40960000}
+{"pointer": ["up", 61, 64], "time": 40980000}
+{"expect": {"data": {"/sum": 777, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 114, 512], "time": 42980000}
+{"pointer": ["move", 118, 515], "time": 43000000}
+{"pointer": ["move", 122, 518], "time": 43020000}
+{"pointer": ["move", 126, 521], "time": 43040000}
+{"pointer": ["move", 130, 524], "time": 43060000}
+{"pointer": ["up", 130, 524], "time": 43080000}
+{"expect": {"data": {"/sum": 777, "/day": "2026-12-22", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"pointer": ["down", 8, 700], "time": 45080000}
+{"pointer": ["move", 25, 700], "time": 45100000}
+{"pointer": ["move", 43, 700], "time": 45120000}
+{"pointer": ["move", 60, 700], "time": 45140000}
+{"pointer": ["move", 78, 700], "time": 45160000}
+{"pointer": ["up", 78, 700], "time": 45180000}
+{"expect": {"data": {"/sum": 777, "/day": "2026-12-22", "/page": 2, "/milk": {"$count": 0}, "/count": 3}}}
