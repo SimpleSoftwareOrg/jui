@@ -73,6 +73,8 @@ static void money_follows_the_locale(ctest_t *test) {
     uint8_t text[form_money_bytes];
     uint32_t length = form_money_text(-123456, money_in("en-US", "USD"), text, form_money_bytes);
     CHECK_EQ_MEM(test, text, length, "-$1,234.56", 10);
+    length = form_money_text(25047, money_in("en-IE", "EUR"), text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "\xE2\x82\xAC" "250.47", 9);
     length = form_money_text(123456, money_in("de-DE", "EUR"), text, form_money_bytes);
     CHECK_EQ_MEM(test, text, length, "1.234,56 \xE2\x82\xAC", 12);
     length = form_money_text(123456, money_in("bg-BG", "BGN"), text, form_money_bytes);
@@ -139,6 +141,8 @@ static void currencies_know_their_digits(ctest_t *test) {
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"JPY"), 0);
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"KWD"), 3);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"RWF"), 0);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"XPF"), 0);
 }
 
 static void dates_parse_and_format(ctest_t *test) {

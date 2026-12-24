@@ -35,6 +35,13 @@ label), its value the figure as drawn with prefix and suffix ("€1234.56"), and
 
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
+`formatMinorUnits(value, currency)` writes an amount in minor units, as a `money` column and a Statistic with `precision` 2 take it, in a Text
+([form.md](form.md)), for example the total under a grid:
+
+```json
+{"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "args": {"value": {"@path": "/total"}, "currency": "EUR"}}
+```
+
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
 `fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
 line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
