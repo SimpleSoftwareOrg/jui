@@ -61,6 +61,8 @@ The package builds for the web and natively, registers with the core, and runs i
   does what `back` does and keeps the key only when the stack had a route (`scenarios/packages/nav_deeplink.jsonl`, which also opens
   a deep link: the first data model's `/nav/route` and `/nav/stack`). With nothing focused and no overlay open the NavHost takes the
   Escape too: it names itself with `sdk_escape_target` in `paint` (core #310; `scenarios/packages/nav_back_unfocused.jsonl`);
+- coming back to a page, the control that opened the other page has the focus again, before any Tab. Its row is gone: the row in its place, else
+  the one before, else the list itself, where Enter does nothing. The last eight pages are kept, fewer while dialogs are open (#1562; `scenarios/packages/nav_focus_back.jsonl`);
 - `Breadcrumb` (navigation role) and `Steps` are complete; Breadcrumb levels are the children's own Buttons, so they take keys.
 
 SDK additions this catalog needs (core lane, `core/sdk`):

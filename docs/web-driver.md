@@ -58,7 +58,8 @@ screen reader activates still counts: its nodes are there and say what they are.
   rounded corners) the second canvas does not have: put it on an element around the canvas. The worker's animation frames then come from the page.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
-  front again (or `online`), or the person taps the blank page: then the tries begin anew.
+  front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
+  has `lost: true` in that message and can say so; the demo site does (`site/site.js`).
 - Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card, and
   a browser that has WebGPU in workers but no CSS anchors (Firefox before 147): the second canvas would lie in the wrong place there.
 
@@ -143,7 +144,8 @@ colours. The words are in `main.js`. The look, the button and the file's name ar
 not come either, the words stand there alone.
 
 **A host with words of its own** sets `startLine: false` and listens for `start: true` and `drawn` in `onMessage`. When `main.js` itself does not
-come, nothing of this runs: that case is the host's.
+come, nothing of this runs: that case is the host's. The demo site shows one way: a few lines of script in the page itself, with the `error` event
+of its module and a timer (`site/index.html`).
 
 **Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
 signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has

@@ -266,6 +266,15 @@ static void a_page_opens_without_red(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void a_list_without_rows_has_the_focus_itself(ctest_t *test) {
+    focused_scope(sdk_role_group, 0);
+    engine.frame.scope_mark_count = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.focus.keyboard = jui_focus_shown;
+    CHECK(test, broke("focus_in_tree"));
+    engine.focus.keyboard = jui_focus_pointed;
+}
+
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
@@ -530,6 +539,7 @@ CTEST_SUITE("invariants",
             { "focus_without_its_node", focus_without_its_node },
             { "a_dialog_has_the_focus_itself", a_dialog_has_the_focus_itself },
             { "a_page_opens_without_red", a_page_opens_without_red },
+            { "a_list_without_rows_has_the_focus_itself", a_list_without_rows_has_the_focus_itself },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
             { "unnamed_focus_stops", unnamed_focus_stops },

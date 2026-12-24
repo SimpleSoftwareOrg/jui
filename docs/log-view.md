@@ -156,7 +156,7 @@ make one build, and `core/log/tests/log_test.c` that 1,000,000 lines use the sam
 | `jui_log_line_bytes` | the line is cut and ends in "…" | the "…" | no |
 | `jui_log_cap` logs | the `log_append` for a new log is refused like any core refusal | nothing new | yes: `VALIDATION_FAILED` "The renderer refused a log_append record" ([records.md](records.md#core-refusals)), since the agent passed the documented number of logs |
 | a malformed append: a field missing or of the wrong type, a line with `\n`, `\r` or `\u0000` | the protocol refuses the message | nothing | yes: `VALIDATION_FAILED` with the field's path inside the message (`/lines/3`, as `updateDataModel` reports `/juiWindow/length`) |
-| a surface that is not active | the protocol refuses the message, as it does `updateDataModel` | nothing | yes: `INTEGRITY_ERROR` "Surface is not active" |
+| a surface that is not active | the protocol refuses the message, as it does `updateDataModel` | nothing | yes: `INTEGRITY_ERROR` "Surface is not active; send createSurface first" |
 
 ## The component
 
