@@ -127,7 +127,9 @@ export function configure(canvas, device, options) {
   return { device, lost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [], pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
 }
 
+// Gives the promise of what is wrong with the shader: WebGPU says it only to those who ask.
 export function createPipeline(gpu, source) {
+  gpu.device.pushErrorScope('validation');
   const module = gpu.device.createShaderModule({ code: source });
   const blend = { color: premultiplied, alpha: premultiplied };
   gpu.pipeline = gpu.device.createRenderPipeline({
@@ -138,6 +140,7 @@ export function createPipeline(gpu, source) {
   });
   if (!gpu.atlas) createAtlasPage(gpu, 1);
   gpu.bindGroup = null;
+  return gpu.device.popErrorScope();
 }
 
 const createPage = (gpu, width, height) => gpu.device.createTexture({ size: [width, height], format: 'rgba8unorm',
@@ -530,7 +533,8 @@ function frame(state) {
 }
 
 function present(state, tick) {
-  state.drawn++;
+  // A frame with a broken shader counts, and shows nothing.
+  if (!state.drawn++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
   if (!state.debug) return;
   const submitted = now();
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
@@ -690,10 +694,12 @@ export async function startRender(message, post, raf) {
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
-  const shader = config.shader && load(new URL(driver.shader || config.shader, config.shader), (response) => response.text());
+  const file = config.shader && new URL(driver.shader || config.shader, config.shader);
+  const shader = file && load(file, (response) => response.text());
   const manifest = await openWindows(state, config, windows);
   state.packagesBase = config.packages;
-  if (shader) driver.createPipeline(state.gpu, state.shader = await shader);
+  state.shader = await shader;
+  state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
@@ -714,6 +720,8 @@ export async function startRender(message, post, raf) {
     });
   }
   state.adapter = info;
+  const wrong = await state.fault;
+  if (wrong) throw Error(`${file}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
   return state;
@@ -812,7 +820,7 @@ async function probe() {
 }
 
 // Only Chrome's stack begins with the message, and the message names the file.
-const broken = (error) => postMessage({ type: 'error', error: `${error}\n${error.stack}` });
+const broken = (error) => postMessage({ type: 'error', start: true, error: `${error}\n${error.stack}` });
 
 async function debugCommand(message) {
   postMessage(await (await import('./debug.js')).run(worker, message));
