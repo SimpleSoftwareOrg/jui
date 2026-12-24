@@ -1,8 +1,6 @@
 #include "parts.h"
 
-enum {
-    scope_notice = 2
-};
+#include <string.h>
 
 static uint32_t mark_of(const JuiFrame *frame, uint32_t row, uint32_t item) {
     for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
@@ -23,37 +21,60 @@ static uint32_t scope_of(const JuiEngine *engine, uint32_t node) {
     return jui_scope_cap;
 }
 
+void scope_drop(JuiEngine *engine, uint32_t index) {
+    engine->scope_count--;
+    memmove(&engine->scopes[index], &engine->scopes[index + 1], (engine->scope_count - index) * sizeof engine->scopes[0]);
+}
+
+bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap) {
+    const JuiFocus *focus = &engine->focus;
+    for (uint32_t i = 0; engine->scope_count >= jui_scope_cap && i < jui_scope_cap; i++) {
+        if (engine->scopes[i].trap == jui_scope_page) {
+            scope_drop(engine, i);
+        }
+    }
+    if (engine->scope_count >= jui_scope_cap) {
+        return false;
+    }
+    engine->scopes[engine->scope_count] = (JuiScope){row, item, focus->row, focus->item, trap, focus->list, focus->index};
+    engine->scope_count++;
+    return true;
+}
+
+void scope_return(JuiEngine *engine, const JuiScope *scope) {
+    JuiFocus *focus = &engine->focus;
+    focus->row = scope->opener_row;
+    focus->item = scope->opener_item;
+    focus->list = scope->list;
+    focus->index = scope->index;
+    focus->keyboard = focus->keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
+    focus->caret = 0;
+    focus->anchor = 0;
+}
+
 static void close_scope(JuiEngine *engine, uint32_t index) {
     const JuiScope *scope = &engine->scopes[index];
-    if (parts_focused_node(engine) == jui_row_none) {
-        engine->focus.row = scope->opener_row;
-        engine->focus.item = scope->opener_item;
-        engine->focus.keyboard = engine->focus.keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
-        engine->focus.caret = 0;
-        engine->focus.anchor = 0;
+    if (scope->trap < jui_scope_page && parts_focused_node(engine) == jui_row_none) {
+        scope_return(engine, scope);
     }
-    for (uint32_t i = index; i + 1 < engine->scope_count; i++) {
-        engine->scopes[i] = engine->scopes[i + 1];
-    }
-    engine->scope_count--;
+    scope_drop(engine, index);
 }
 
 static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
-    if (engine->scope_count >= jui_scope_cap) {
+    uint32_t row = engine->frame.row[mark->node];
+    uint32_t item = engine->frame.item[mark->node];
+    if (!scope_add(engine, row, item, mark->trap)) {
         engine->frame.refused++;
         return;
     }
-    JuiScope scope = {engine->frame.row[mark->node], engine->frame.item[mark->node], engine->focus.row, engine->focus.item, mark->trap};
-    engine->scopes[engine->scope_count] = scope;
-    engine->scope_count++;
     uint32_t first = input_first_within(engine, mark->node);
     bool alone = first == jui_row_none;
     if (alone && mark->trap == 0) {
         return;
     }
     input_focus_target(engine, first);
-    engine->focus.row = alone ? scope.row : engine->focus.row;
-    engine->focus.item = alone ? scope.item : engine->focus.item;
+    engine->focus.row = alone ? row : engine->focus.row;
+    engine->focus.item = alone ? item : engine->focus.item;
     engine->focus.keyboard = engine->focus.keyboard == jui_focus_shown && !alone ? jui_focus_shown : jui_focus_opened;
 }
 
@@ -63,23 +84,24 @@ static bool on_notice(const JuiFrame *frame, uint32_t index) {
 }
 
 void scopes_notice(JuiEngine *engine, const JuiTarget *target) {
-    const JuiFocus *focus = &engine->focus;
-    JuiScope scope = {target->row, target->item, focus->row, focus->item, scope_notice};
     if (!on_notice(&engine->frame, parts_target_of(&engine->frame, target->row, target->item))) {
         return;
     }
     JuiScope *last = engine->scope_count > 0 ? &engine->scopes[engine->scope_count - 1] : 0;
-    if (last != 0 && last->trap == scope_notice) {
+    if (last != 0 && last->trap == jui_scope_notice) {
         last->row = target->row;
         last->item = target->item;
-    } else if (engine->scope_count < jui_scope_cap) {
-        engine->scopes[engine->scope_count] = scope;
-        engine->scope_count++;
+    } else {
+        (void)scope_add(engine, target->row, target->item, jui_scope_notice);
     }
 }
 
-static bool scope_ended(const JuiEngine *engine, const JuiScope *scope) {
-    if (scope->trap == scope_notice) {
+static bool scope_ended(JuiEngine *engine, uint32_t index) {
+    const JuiScope *scope = &engine->scopes[index];
+    if (scope->trap >= jui_scope_page) {
+        return openers_settle(engine, index);
+    }
+    if (scope->trap == jui_scope_notice) {
         return parts_focused_node(engine) == jui_row_none || engine->focus.row != scope->row || engine->focus.item != scope->item;
     }
     return mark_of(&engine->frame, scope->row, scope->item) == jui_scope_cap;
@@ -87,7 +109,7 @@ static bool scope_ended(const JuiEngine *engine, const JuiScope *scope) {
 
 void scopes_settle(JuiEngine *engine) {
     for (uint32_t i = engine->scope_count; i > 0; i--) {
-        if (scope_ended(engine, &engine->scopes[i - 1])) {
+        if (scope_ended(engine, i - 1)) {
             close_scope(engine, i - 1);
         }
     }

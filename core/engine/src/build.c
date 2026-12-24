@@ -269,7 +269,7 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
     bool list = parts_is_list(engine, engine->frame.row[node]);
     uint32_t first = list ? anchor_start(engine, node, source.count, template_found(engine, node, &source)) : 0;
     bool own = engine->focus.item != jui_row_none && parts_holds_focus(engine, source.row);
-    uint32_t held = own ? item_focused(engine, &source) : jui_row_none;
+    uint32_t held = own ? item_focused(engine, node, &source) : jui_row_none;
     if (held != jui_row_none && held < first) {
         add_kept(engine, node, &source, held);
     }
