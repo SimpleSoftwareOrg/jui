@@ -14,7 +14,14 @@ static const char cyclic_text[] = "The component is its own ancestor; the render
 
 static const char fixed_text[] = "The property this input writes has no path; the input is read-only";
 
-enum { fixed_bytes = sizeof fixed_text - 1, unknown_bytes = sizeof unknown_text - 1, cyclic_bytes = sizeof cyclic_text - 1 };
+static const char unheld_text[] = "The value is no number this input can hold; the input is read-only";
+
+enum {
+    unknown_bytes = sizeof unknown_text - 1,
+    cyclic_bytes = sizeof cyclic_text - 1,
+    fixed_bytes = sizeof fixed_text - 1,
+    unheld_bytes = sizeof unheld_text - 1
+};
 
 static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
 static const Diagnosis cyclic_reference = {records_code_cyclic_reference, jui_note_cyclic, cyclic_text, cyclic_bytes};
@@ -68,6 +75,12 @@ static const Diagnosis fixed_input = {records_code_invalid_action, jui_note_fixe
 
 void diagnose_fixed(JuiEngine *engine, uint32_t node) {
     report(engine, engine->frame.row[node], &fixed_input);
+}
+
+static const Diagnosis unheld_input = {records_code_data_error, jui_note_unheld, unheld_text, unheld_bytes};
+
+void diagnose_unheld(JuiEngine *engine, uint32_t node) {
+    report(engine, engine->frame.row[node], &unheld_input);
 }
 
 bool diagnose_node(JuiEngine *engine, uint32_t node) {

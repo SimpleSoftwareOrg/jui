@@ -28,6 +28,25 @@ static int64_t rounded_whole(JuiNumber number) {
     return number.mantissa;
 }
 
+static const int64_t whole_limit = 9007199254740991;
+
+int64_t jui_expr_whole(JuiValue value) {
+    if (value.type != jui_type_number || value.number.scale > jui_data_scale_cap) {
+        return 0;
+    }
+    int64_t whole = rounded_whole(value.number);
+    whole = whole > whole_limit ? whole_limit : whole;
+    return whole < -whole_limit ? -whole_limit : whole;
+}
+
+bool jui_expr_held(JuiValue value, int64_t most) {
+    if (value.type != jui_type_number || value.number.scale > jui_data_scale_cap) {
+        return value.type == jui_type_null;
+    }
+    int64_t whole = rounded_whole(value.number);
+    return whole <= most && whole >= -most;
+}
+
 int32_t jui_expr_integer(JuiValue value) {
     if (value.type == jui_type_bool) {
         return value.flag ? 1 : 0;
