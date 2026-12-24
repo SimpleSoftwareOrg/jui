@@ -42,14 +42,22 @@ bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length
 void sink_close(Sink *sink, uint32_t written, uint32_t length);
 void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size);
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
+uint32_t snapshot_typed_size(const JuiSnapshotHistory *saved);
+bool snapshot_typed_restore(JuiTyped *typed, const uint8_t *bytes, uint32_t size);
 void snapshot_state(Sink *sink, JuiEngine *engine);
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
 uint32_t snapshot_kept_size(uint32_t lengths);
 bool snapshot_kept_fits(uint32_t lengths);
 uint32_t snapshot_kept(Sink *sink, const JuiEngine *engine);
 void snapshot_kept_restore(JuiEngine *engine, uint32_t lengths, const uint8_t *bytes);
+void snapshot_rows_restore(JuiEngine *engine, uint32_t rows, const uint8_t *bytes);
 uint32_t snapshot_routing_size(const JuiRouteBook *book);
 void snapshot_routing(Sink *sink, const JuiRouteBook *book);
 bool snapshot_routing_restore(JuiRouting *routing, JuiBytes bytes);
+void snapshot_notice(const JuiEngine *engine, JuiSnapshotState *state);
+uint32_t snapshot_told_size(const JuiEngine *engine);
+void snapshot_told(Sink *sink, const JuiEngine *engine, uint32_t length);
+bool snapshot_told_fits(uint32_t length);
+bool snapshot_told_restore(JuiEngine *engine, const uint8_t *bytes, uint32_t length);
 
 #endif

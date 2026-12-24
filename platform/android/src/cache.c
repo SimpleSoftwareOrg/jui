@@ -23,23 +23,10 @@ struct cache_state {
 
 static struct cache_state cache;
 
-static bool exception_cleared(JNIEnv *env, const char *what) {
-    if (!(*env)->ExceptionCheck(env)) {
-        return false;
-    }
-    (*env)->ExceptionClear(env);
-    android_note(what, 0, 0);
-    return true;
-}
-
 static jstring cache_path_of(JNIEnv *env, jobject activity) {
-    jclass activity_class = (*env)->GetObjectClass(env, activity);
-    jmethodID directory_of = (*env)->GetMethodID(env, activity_class, "getCacheDir", "()Ljava/io/File;");
-    jobject file = directory_of == NULL ? NULL : (*env)->CallObjectMethod(env, activity, directory_of);
-    jclass file_class = file == NULL ? NULL : (*env)->GetObjectClass(env, file);
-    jmethodID absolute = file_class == NULL ? NULL : (*env)->GetMethodID(env, file_class, "getAbsolutePath", "()Ljava/lang/String;");
-    jobject path = absolute == NULL ? NULL : (*env)->CallObjectMethod(env, file, absolute);
-    return exception_cleared(env, "cache directory unknown") ? NULL : (jstring)path;
+    jobject file = android_call_object(env, activity, "getCacheDir", "()Ljava/io/File;");
+    jobject path = android_call_object(env, file, "getAbsolutePath", "()Ljava/lang/String;");
+    return android_cleared(env, "cache directory unknown") ? NULL : (jstring)path;
 }
 
 static bool join(char *target, const char *first, const char *second) {
@@ -63,7 +50,7 @@ bool android_cache_start(ANativeActivity *activity) {
     jstring path = cache_path_of(env, activity->clazz);
     const char *chars = path == NULL ? NULL : (*env)->GetStringUTFChars(env, path, NULL);
     if (chars == NULL) {
-        (void)exception_cleared(env, "cache directory unreadable");
+        (void)android_cleared(env, "cache directory unreadable");
         return false;
     }
     bool joined = join(cache.directory, chars, "fonts");

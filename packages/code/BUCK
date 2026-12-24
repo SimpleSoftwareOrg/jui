@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "code",
+    srcs = [
+        "src/package.c",
+        "src/diff_view.c",
+    ],
+    headers = ["code.h", "src/catalog.h"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_test(
+    name = "code_test",
+    srcs = ["tests/code_test.c"],
+    deps = [":code", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "diff_view_test",
+    srcs = ["tests/diff_view_test.c"],
+    deps = [":code", "//packages/shared:scene"],
+)

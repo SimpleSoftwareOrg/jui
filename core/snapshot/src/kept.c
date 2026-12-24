@@ -67,3 +67,14 @@ void snapshot_kept_restore(JuiEngine *engine, uint32_t lengths, const uint8_t *b
         next += length * word_bytes;
     }
 }
+
+void snapshot_rows_restore(JuiEngine *engine, uint32_t rows, const uint8_t *bytes) {
+    for (uint32_t i = 0; i < rows; i++) {
+        JuiSnapshotRow kept;
+        memcpy(&kept, bytes + i * sizeof kept, sizeof kept);
+        uint32_t row = jui_component_row(&engine->tables, kept.slot);
+        if (row != jui_row_none) {
+            jui_component_set_state(&engine->tables, row, kept.state);
+        }
+    }
+}

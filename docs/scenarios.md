@@ -52,7 +52,7 @@ Before a scenario plays, `run.sh` gives its messages, the agent's included, to t
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
 lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
-occur fails. The native run still applies a listed message, so check its effect in the browser only.
+occur fails, also in the live run, where no other error of the protocol may come. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
 one in a file or folder of messages, with the nearest known name; a host can run it over its own pages, and the `gate` job runs it over
@@ -232,7 +232,8 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 `tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
 component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
 by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
-scroll, each with its reason; `known` names the issue of what is still open.
+scroll, each with its reason; `known` names the issue of what is still open. Its second rule, `room_filled` (#1663), asks that a List with a
+`weight` takes the room of the page inside Card, Tabs and NavHost, and inside each of them in each other.
 
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
@@ -879,7 +880,8 @@ RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
 
 `tools/scenario/explore/editors.mjs` (`editors`, #1471, #1507) goes through every component of every catalog with Tab; whoever asks for the platform keyboard is an
 editor. In each, "select all, type X" must leave X and nothing else, and a tap at the start and at the end of the text, by mouse and by finger, must put the caret
-there. An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
+there. Then three letters are typed and an older value comes back from the agent, the one after the first letter or the whole model of before it: the next letter
+goes behind the three (`late`, #1610). An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
 once it does not. Not judged: a Keypad, which draws its own keys, and the first tap into a field at rest (`form_money`, `touch_first_long_press`).
 
 ```

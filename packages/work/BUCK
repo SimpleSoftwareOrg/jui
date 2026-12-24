@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "work",
+    srcs = [
+        "src/package.c",
+        "src/state_row.c",
+        "src/badge.c",
+        "src/pace_bar.c",
+        "src/sparkline.c",
+        "src/tree_list.c",
+        "src/palette.c",
+        "src/move_list.c",
+    ],
+    headers = ["work.h", "src/catalog.h"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_test(
+    name = "work_test",
+    srcs = ["tests/work_test.c"],
+    deps = [":work", "//packages/shared:scene", "//packages/shared:shared"],
+)
+
+c_test(
+    name = "state_row_test",
+    srcs = ["tests/state_row_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "badge_test",
+    srcs = ["tests/badge_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "pace_bar_test",
+    srcs = ["tests/pace_bar_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "sparkline_test",
+    srcs = ["tests/sparkline_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "tree_list_test",
+    srcs = ["tests/tree_list_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "palette_test",
+    srcs = ["tests/palette_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "move_list_test",
+    srcs = ["tests/move_list_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)

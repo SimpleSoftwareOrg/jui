@@ -49,6 +49,40 @@ check "the JSON gives every component weight at slot 7" \
 check "kinds follow the components" grep -qx '    test_mark = 1,' "$work/catalog.h"
 check "slots follow the properties" grep -qx '    test_pane_side = 1,' "$work/catalog.h"
 check "enumeration values count from 1" grep -qx '    test_pane_side_right = 2,' "$work/catalog.h"
+jq '."$defs" = {Word: {enum: ["low", "high"]}, Bound: {anyOf: [{"$ref": "#/$defs/Word"}, {"$ref": "common_types.json#/$defs/DataBinding"}]}}
+  | .components.Pane.properties.title = {"$ref": "#/$defs/Bound", description: "A word"}' "$work/catalog.json" > "$work/words.json"
+"$catalog" header "$work/words.json" test > "$work/words.h"
+check "a word that may be bound counts its values from 1 too" grep -qx '    test_pane_title_high = 2,' "$work/words.h"
+words() { jq -c --arg name "$1" '[.components[].properties[] | .. | objects | .["$ref"]? // empty] as $used | select(any($used[]; . == "#/$defs/" + $name)) | .["$defs"][$name].enum' "$here"/../../../catalogs/*/catalog.json | sort -u | wc -l; }
+check "a tone is one list of words in every catalog that has one" [ "$(words ToneWord)" = 1 ]
+check "a sign is one list of words in every catalog that has one" [ "$(words SignWord)" = 1 ]
+# Two branches that fill two neighbouring parts: each changes every line of its part in FILE and adds one below.
+root="$here/../../.."
+# An entry of a page or a base starts its line; the same word inside another entry is a property (`badge:` of a ProductTile).
+entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *.c) printf '^    {[A-Z]+, "%s"},' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
+filled() { awk -v entry="$(entry "$2" "$1")" '{hit = $0 ~ entry} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
+merges() { # merges FILE PARTS...
+  local file="$1" before="" part order
+  shift
+  mapfile -t order < <(for part in "$@"; do grep -nm1 -P "$(entry "$file" "$part")" "$file" | sed "s/:.*/ $part/"; done | sort -n | cut -d ' ' -f 2)
+  [ "${#order[@]}" = "$#" ] || { echo "$file has a line of ${order[*]} only"; return 1; }
+  for part in "${order[@]}"; do
+    filled "$part" "$file" > "$work/theirs"
+    [ -z "$before" ] || git merge-file -p "$work/ours" "$file" "$work/theirs" > /dev/null 2>&1 || { echo "$file: $before and $part collide"; return 1; }
+    before="$part"
+    mv "$work/theirs" "$work/ours"
+  done
+}
+printf '  %s\n' 'tiles: page({ two: 1 }),' '' 'one: page(),' '' 'two: page(),' 'three: page(),' | sed 's/^  $//' > "$work/tight.mjs"
+sed 's/^  three:/\n&/' "$work/tight.mjs" > "$work/apart.mjs"
+check "two entries with a blank line between them merge" merges "$work/apart.mjs" one two three
+check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
+mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
+mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
+for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs protocol/src/undrawn.c; do
+  check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
+done
+check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"
 hash="$("$catalog" hash "$work/catalog.json")"
 check "the hash is the first 8 bytes of the file's SHA-256" test "$hash" = "0x$(sha256sum < "$work/catalog.json" | cut -c1-16)"
 check "the header carries its low word" grep -qx "#define test_catalog_hash 0x${hash:10:8}u" "$work/catalog.h"

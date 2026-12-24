@@ -24,6 +24,7 @@
 #include "core/frame/scopes.h"
 #include "core/frame/shown.h"
 #include "core/frame/states.h"
+#include "core/frame/typed.h"
 #include "core/log/log.h"
 #include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
@@ -377,6 +378,7 @@ typedef struct {
     SdkSize viewport;
     uint32_t notice_height;
     JuiNotice notices[jui_surface_cap];
+    JuiTold told;
     uint32_t scale;
     uint64_t wall;
     uint32_t input_cause;
@@ -425,6 +427,7 @@ typedef struct {
     uint32_t clip_length;
     JuiHostCalls calls;
     JuiHistory history;
+    JuiTyped typed;
     uint32_t primary_modifier;
     JuiItemStates item_states;
     JuiLocalTexts local_texts;
@@ -445,6 +448,7 @@ uint64_t jui_frame_digest(const JuiFrame *frame);
 JuiSpace jui_frame_payload(const JuiEngine *engine);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
 void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind);
+void jui_told_line(JuiEngine *engine);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);

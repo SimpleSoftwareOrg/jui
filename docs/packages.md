@@ -37,6 +37,7 @@ loads it. Android and Linux have it built in.
 | `catalogs/motion.tsv` | what moves when a component changes its state, and for how long; a new component needs its rows ([scenarios.md](scenarios.md#motion)) |
 | `tools/scenario/gestures.tsv` | what a slide, a swipe, a hold, a double tap and Enter do with a component; a new component needs a place in a row for each ([gestures.md](gestures.md)) |
 | `catalogs/BUCK` | `:release`, the content-hashed modules and `manifest.json` (`package_release`) |
+| `packages/shared/` | no package: what several packages link, such as the words of `tone` and `sign` ([catalogs/work.md](catalogs/work.md)) |
 | `packages/<name>/` | the package library: `<name>.h` declares `<name>_package()`, the descriptor; `src/catalog.h` is generated |
 | `tools/packages/` | the generators, the link and its window check, the release step, their tests |
 
@@ -50,7 +51,8 @@ loads it. Android and Linux have it built in.
 - a property's **slot** is its place among the component's properties, leaving out `component`, `weight` (slot 7 of every component),
   and the child references (`child`, `children` and every property of type `Child` or `ChildList`), which become children records in
   that order. The first 7 take slots 0 to 6, the next 8 take slots 8 to 15 (slot 7 stays `weight`), so at most 15 per component;
-- an enumeration value reads as its index plus one through `sdk_number` (0: absent);
+- an enumeration value reads as its index plus one through `sdk_number` (0: absent). The values stand in the property's `enum`, also behind
+  a `$ref` into the catalog's `$defs` and in a branch of `anyOf`: a word that may also be bound, and then arrives as text;
 - the **catalog hash** is the one definition of [records.md](records.md#catalog-tables): the first 8 bytes, big-endian, of the SHA-256
   of the catalog's JSON Schema file as read (`catalog.sh hash`, `0x765eb70eb1d6c3de` for nav). The protocol's generated tables carry it
   and put it in the `catalog` record; the package descriptor carries its low 32 bits (`<name>_catalog_hash`); the core binds a package
@@ -92,7 +94,11 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 | log | 8 | 1004544..1005568 | 1024 | 513..545 | 256 |
 | dock | 9 | 1005568..1007616 | 2048 | 545..577 | 256 |
 | regex | 10 | 1007616..1020928 | 13312 | 577..581 | 256 |
-| total | | 0..1020928 | 1020928 of 1048576 (27648 free) | 581 slots | |
+| work | 11 | 1020928..1021952 | 1024 | 581..613 | 256 |
+| code | 12 | 1021952..1022976 | 1024 | 613..645 | 256 |
+| track | 13 | 1022976..1024000 | 1024 | 645..677 | 256 |
+| mark | 14 | 1024000..1025024 | 1024 | 677..709 | 256 |
+| total | | 0..1025024 | 1025024 of 1048576 (23552 free) | 709 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
@@ -115,28 +121,36 @@ that calls through the table (its depth would be unknown), fails to link. Measur
 | chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
 | dock | 2,048 | 1,328 | 256 | 160 | 1,584 | 464 |
+| work (stubs) | 1,024 | 176 | 256 | 0 | 432 | 592 |
+| code (stubs) | 1,024 | 64 | 256 | 0 | 320 | 704 |
+| track (stubs) | 1,024 | 80 | 256 | 0 | 336 | 688 |
+| mark (stubs) | 1,024 | 80 | 256 | 0 | 336 | 688 |
 | free pool | 65,536 | | | | | |
 
 The core's deepest stack counts its direct calls only (`+`: it calls the components through the table), so it keeps its 32 KiB. Rules:
 
 - A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare. Table has 5 KiB: its
   view of up to 256 rows (the row order and an 8-byte sort key per row, 2.5 KiB) and its buffers for the sort, filter and cell texts.
+- Each package has a window of its own because a page keeps every package that it has loaded, and any two can stand on one page: panels of a dock
+  show `work`, `code`, `track` and `mark` side by side. Those four have 1 KiB each, what the first rule gives their stubs; a part that needs
+  more takes it from the pool with its own pull request.
 - The window of `regex` (13 KiB: its workspace for one judgement is 11 KiB) came out of the core's, where that workspace lay before (#265).
 - The core window took 20 KiB from the pool when the core evaluator (#323) and the SDK text reading (#259) left it 46 KiB. The headroom
   of 64 KiB it had then is used up; it took 24 KiB more for text fields of 4 KiB (#611), wrapping rows (#1127) and a press that waits (#1284).
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
   slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory of its own: the
   shared memory is 16 whole pages (1 MiB), as it was before the core took those 24 KiB.
-- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 11 of
-  them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
-  a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
+- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 15 of
+  them taken, one by `regex`. Of the 16 catalogs 15 are taken too, one by Basic: one package more has a place in both. A slot costs
+  8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses a descriptor (`bounds`).
+  A new package adds its row and takes its window from the free pool as above.
 - CI prints `tools/packages/headroom.sh` for every window module (job `build wasm32`, step summary) and fails when a module does not
   fit its window or its stack its reserve; `budgets.json` holds each package's window (`window_bytes`, `window_used_bytes`).
 
 ## Build
 
 `window_module` (`tools/packages/package.bzl`) compiles the package library for wasm32 through the gate's transition and links the
-archive of that library only, with the gate's string functions, through `tools/packages/link.sh`:
+archives of its `deps` only (the library, and `//packages/shared:shared` where it uses it), with the gate's string functions, through `tools/packages/link.sh`:
 
 - `--import-memory --import-table`, the whole shared memory as minimum and maximum, `--global-base` and `--table-base` of the window,
   the window's stack size. wasm-ld 19 puts the stack right after the data, so the module's top is its initial stack pointer;
@@ -188,7 +202,11 @@ stays the 0.1 exit number; packages are budgeted apart.
 | pos | 2,127 | 14,336 | 368 | 1,024 |
 | chart | 4,723 | 40,960 | 432 | 1,024 |
 | edit | 798 | 6,144 | 352 | 1,024 |
-| dock | 4,931 | 6,144 | 1,584 | 2,048 |
+| dock | 4,931 | 5,178 | 1,584 | 2,048 |
+| work (stubs) | 484 | 14,336 | 432 | 1,024 |
+| code (stubs) | 354 | 8,192 | 320 | 1,024 |
+| track (stubs) | 375 | 10,240 | 336 | 1,024 |
+| mark (stubs) | 451 | 4,096 | 336 | 1,024 |
 
 ## Not done yet
 

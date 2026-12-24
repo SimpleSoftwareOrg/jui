@@ -26,6 +26,7 @@ typedef struct {
     uint32_t kind;
     uint32_t hint;
     uint32_t hint_caret;
+    uint64_t typed;
 } JuiSnapshotHistory;
 
 typedef struct {
@@ -75,6 +76,7 @@ typedef struct {
     uint32_t said;
     uint32_t say_next;
     uint32_t refused;
+    uint32_t told_bytes;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     uint32_t gutter_count;
