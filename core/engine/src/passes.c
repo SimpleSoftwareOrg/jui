@@ -474,11 +474,7 @@ static void paint_overlays(JuiEngine *engine) {
         jui_frame_overlay_panel(engine, order[i]);
         paint_layer(engine, order[i]);
     }
-}
-
-static void add_lines(JuiEngine *engine) {
     jui_told_line(engine);
-    notice_draw(engine);
 }
 
 void passes_run(JuiEngine *engine) {
@@ -498,6 +494,6 @@ void passes_run(JuiEngine *engine) {
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
     paint_overlays(engine);
-    add_lines(engine);
+    notice_draw(engine);
     jui_frame_name_stops(engine);
 }
