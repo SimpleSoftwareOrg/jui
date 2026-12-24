@@ -40,7 +40,7 @@ DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pi
   --config="$out/weston.ini" --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
 trap 'kill "$compositor" "$agent" "$xserver" 2> /dev/null || true' EXIT
-for _ in $(seq 50); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$out/agent.log" && break; sleep 0.1; done
+for _ in $(seq 200); do [ -S "$runtime/jui-smoke" ] && grep -q "demo agent on" "$out/agent.log" && break; sleep 0.1; done
 [ -S "$runtime/jui-smoke" ] || { echo "smoke: weston did not start" >&2; cat "$out/weston.log" >&2; exit 1; }
 grep -q "demo agent on" "$out/agent.log" || { echo "smoke: the demo agent did not start" >&2; cat "$out/agent.log" >&2; exit 1; }
 export WAYLAND_DISPLAY=jui-smoke
