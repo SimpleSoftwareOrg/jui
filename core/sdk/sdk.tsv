@@ -18,6 +18,8 @@ enum	sdk_value	slots	255
 enum	sdk_value	lifted	256
 enum	sdk_value	number	2048
 enum	sdk_value	wide	4096
+enum	sdk_value	passes	8192
+enum	sdk_value	scrolls	16384
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -366,6 +368,7 @@ fn	uint32_t	sdk_pressed_part	void
 fn	uint32_t	sdk_held	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_quiet	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_changed	SdkNode node
 fn	uint32_t	sdk_check_notes	SdkNode node
 fn	uint32_t	sdk_check_note	SdkNode node, uint32_t index
 fn	uint32_t	sdk_argument	uint32_t text
@@ -499,6 +502,7 @@ fn	uint32_t	sdk_modifiers	void
 fn	void	sdk_escape_target	SdkNode node
 fn	void	sdk_key_editor	SdkNode node, uint32_t flags
 enum	sdk_variant	error	16
+enum	sdk_rect	eases	65536
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	uint32_t	sdk_writes	SdkNode node, uint32_t slot

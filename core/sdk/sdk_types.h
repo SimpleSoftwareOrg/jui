@@ -29,6 +29,8 @@ enum {
     sdk_value_lifted = 256,
     sdk_value_number = 2048,
     sdk_value_wide = 4096,
+    sdk_value_passes = 8192,
+    sdk_value_scrolls = 16384,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -411,6 +413,7 @@ enum {
 
 enum {
     sdk_variant_error = 16,
+    sdk_rect_eases = 65536,
 };
 
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;

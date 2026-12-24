@@ -5,6 +5,9 @@ static uint64_t sooner(uint64_t first, uint64_t second) {
 }
 
 uint64_t jui_engine_wake_at(const JuiEngine *engine) {
+    if (engine->frame.ways.moving) {
+        return engine->clock;
+    }
     if (engine->drag.gliding || engine->drag.springing) {
         return engine->clock;
     }

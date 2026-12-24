@@ -1,6 +1,8 @@
 #include "ctest/ctest.h"
 #include "kit.h"
 
+#include "core/frame/motion.h"
+
 enum {
     slot_root,
     slot_plot,
@@ -188,7 +190,17 @@ static void numbers_and_items_draw_as_text(ctest_t *test) {
     CHECK_EQ_U64(test, found, 6);
 }
 
+static void a_boxs_way_is_not_taken_for_words(ctest_t *test) {
+    static const uint32_t begun[] = {0, 1, jui_text_in_place, jui_text_in_place + 4096, UINT32_MAX - 100, UINT32_MAX};
+    screen(3, false);
+    for (uint32_t i = 0; i < sizeof begun / sizeof begun[0]; i++) {
+        JuiDraw box = {.kind = jui_draw_rect, .text_offset = begun[i], .text_length = 3U << jui_motion_style_shift | 200U};
+        CHECK_EQ_U64(test, jui_engine_draw_text(&engine, &box).length, 0);
+    }
+}
+
 CTEST_SUITE("engine_shapes",
+            { "a_boxs_way_is_not_taken_for_words", a_boxs_way_is_not_taken_for_words },
             { "numbers_and_items_draw_as_text", numbers_and_items_draw_as_text },
             { "a_slot_bound_to_a_list_reads_its_numbers", a_slot_bound_to_a_list_reads_its_numbers },
             { "shapes_are_drawn_from_the_point_pool", shapes_are_drawn_from_the_point_pool },

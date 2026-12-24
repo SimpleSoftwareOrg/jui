@@ -12,7 +12,9 @@ enum {
     key_end = records_key_named_base + 10,
     key_page_down = records_key_named_base + 12,
     start_time = 1000000,
-    move_time = 8000
+    move_time = 8000,
+    two_frames = 33000,
+    long_wait = 1000000
 };
 
 static JuiEngine engine;
@@ -93,7 +95,7 @@ static void part_of_a_row_shifts_the_content(ctest_t *test) {
     JuiShift shift = jui_frame_content_shift(&engine.frame, item);
     CHECK_EQ_U64(test, shift.down, scroll->remainder);
     CHECK_EQ_U64(test, shift.across, 0);
-    CHECK_EQ_U64(test, jui_frame_content_shift(&engine.frame, scroll->node).down, 0);
+    CHECK_EQ_U64(test, jui_frame_outer_shift(&engine.frame, scroll->node).down, 0);
     SdkPoint inner = 0;
     CHECK(test, jui_frame_content_point(&engine.frame, item, sdk_point(50, 5), &inner));
     CHECK_EQ_U64(test, sdk_top(inner), 5 + scroll->remainder);
@@ -192,6 +194,39 @@ static uint32_t glide_speed_after(uint32_t flicks) {
     return engine.drag.gliding ? engine.drag.speed : 0;
 }
 
+static uint32_t went_in_the_frame_of_the_lift(uint64_t began, uint64_t lifted) {
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, start_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 120, start_time + move_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 100, start_time + 2 * move_time});
+    kit_tick(&engine, began);
+    uint32_t held = offset_now();
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 100, lifted});
+    return offset_now() - held;
+}
+
+static void a_glide_begins_in_the_frame_of_the_lift(ctest_t *test) {
+    uint64_t lifted = start_time + 2 * move_time;
+    uint64_t began = start_time + 4 * move_time;
+    items_screen();
+    CHECK(test, went_in_the_frame_of_the_lift(began, lifted) > 0);
+    ios_screen(records_motion_full);
+    CHECK(test, went_in_the_frame_of_the_lift(began, lifted) > 0);
+    ios_screen(records_motion_full);
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(began, began), 0);
+}
+
+static void a_lift_that_waited_begins_with_a_small_step(ctest_t *test) {
+    uint64_t lifted = start_time + 2 * move_time;
+    items_screen();
+    uint32_t soon = went_in_the_frame_of_the_lift(lifted + two_frames, lifted);
+    items_screen();
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(lifted + long_wait, lifted), soon);
+    ios_screen(records_motion_full);
+    soon = went_in_the_frame_of_the_lift(lifted + two_frames, lifted);
+    ios_screen(records_motion_full);
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(lifted + long_wait, lifted), soon);
+}
+
 static void a_fling_glides_like_ios(ctest_t *test) {
     ios_screen(records_motion_full);
     flick(150, 118);
@@ -247,6 +282,46 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     CHECK(test, !in_motion());
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), 0);
+}
+
+static void a_finger_that_catches_the_bounce_holds_it(ctest_t *test) {
+    ios_screen(records_motion_full);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 190, clock_now + 7 * move_time});
+    clock_now += 7 * move_time;
+    run_for(4);
+    int32_t caught = engine.drag.over;
+    CHECK(test, caught < 0);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, clock_now});
+    run_for(3);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, (uint64_t)caught);
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 98, clock_now});
+    CHECK(test, engine.drag.over > caught && engine.drag.over < 0);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 98, clock_now});
+    run_for(200);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK(test, !in_motion());
+}
+
+static uint32_t moved_after_catch(uint32_t scroll) {
+    items_screen();
+    clock_now = start_time;
+    kit_preferences(&engine, records_motion_full, scroll);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 150, clock_now});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 100, clock_now + move_time});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 100, clock_now + move_time});
+    clock_now += move_time;
+    run_for(4);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, clock_now});
+    uint32_t caught = run_for(2);
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 97, clock_now});
+    return offset_now() - caught;
+}
+
+static void a_caught_list_follows_the_first_move(ctest_t *test) {
+    CHECK_EQ_U64(test, moved_after_catch(records_scroll_ios), 3);
+    CHECK_EQ_U64(test, moved_after_catch(records_scroll_android), 3);
 }
 
 static void the_digest_sees_the_rubber_band(ctest_t *test) {
@@ -388,12 +463,16 @@ CTEST_SUITE("scroll",
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
+           { "a_glide_begins_in_the_frame_of_the_lift", a_glide_begins_in_the_frame_of_the_lift },
+           { "a_lift_that_waited_begins_with_a_small_step", a_lift_that_waited_begins_with_a_small_step },
            { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
            { "repeated_flicks_speed_up", repeated_flicks_speed_up },
            { "two_flicks_go_further", two_flicks_go_further },
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
+           { "a_finger_that_catches_the_bounce_holds_it", a_finger_that_catches_the_bounce_holds_it },
+           { "a_caught_list_follows_the_first_move", a_caught_list_follows_the_first_move },
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
            { "the_digest_sees_the_rubber_band", the_digest_sees_the_rubber_band },

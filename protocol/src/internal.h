@@ -214,6 +214,7 @@ bool number_literal_valid(const ProtocolText *text);
 
 void slots_open(ProtocolSlots *slots);
 ProtocolText slot_text(const Protocol *protocol, uint32_t slot);
+uint32_t hash_text(uint32_t hash, const ProtocolText *text);
 uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
 bool slot_room(const Protocol *protocol);
 uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
@@ -335,6 +336,7 @@ uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
 uint32_t protocol_fail_here(Protocol *protocol);
+uint32_t protocol_tell(Protocol *protocol);
 void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
 void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);

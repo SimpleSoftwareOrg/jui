@@ -80,9 +80,14 @@ pace.message();
 assert.deepEqual([{ key: 'Tab' }, { tap: 'open' }, { tap: 'open' }].map((step) => pace.before(step)), [stepMicroseconds, readMicroseconds, stepMicroseconds]);
 // two clicks close together with an expect between, the second stating its time: refused until a line pins the clock
 const clicks = (...first) => compileScenario(table, [...first, { expect: {} }, { pointer: ['down', 1, 1] }, { pointer: ['up', 1, 1] },
-  { expect: {} }, { pointer: ['down', 1, 1], time: 500000 }, { expect: {} }].map((value, index) => ({ line: index + 1, value }))).clickTooSoon;
+  { expect: {} }, { pointer: ['down', 1, 1], time: 500000 }, { expect: {} }].map((value, index) => ({ line: index + 1, value }))).unpinned;
 assert.match(clicks(), /^line \d: a click \d+ ms after the last one with an expect between: add \{"frame"/);
 assert.equal(clicks({ frame: 1766000000000, time: 0 }), null);
+// the list's late question after a clock line, and a scroll before any: refused until one stands before the scroll
+const asks = { expect: { actions: [{ name: 'jui.visibleRange' }] } };
+const late = (...first) => compileScenario(table, [...first, { scroll: [1, 1, 100] }, { frame: 1766000001000 }, asks].map((value, index) => ({ line: index + 1, value }))).unpinned;
+assert.match(late(), /^line 3: a jui\.visibleRange after a "frame" line, and line 1 acts before any/);
+assert.equal(late({ frame: 1766000000000 }), null);
 
 console.log('compile_test: ok');
 

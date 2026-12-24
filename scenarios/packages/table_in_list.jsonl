@@ -6,6 +6,7 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/groups/1/rows", "value": [{"id": "b0", "name": "b 0"}, {"id": "b1", "name": "b 1"}, {"id": "b2", "name": "b 2"}, {"id": "b3", "name": "b 3"}], "juiWindow": {"offset": 0, "length": 1000}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/groups", "componentId": "grid"}}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "rows"}, "children": ["name"], "@accessibility": {"label": "Rows"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name"}]}}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/groups/0/rows", "first": 0, "length": 1000}}, {"name": "jui.visibleRange", "context": {"path": "/groups/1/rows", "first": 0, "length": 1000}}]}}
+{"frame": 1766000000000}
 {"scroll": [100, 150, 900]}
 {"expect": {"actions": []}}
 {"frame": 1766000002000, "time": 2000000}

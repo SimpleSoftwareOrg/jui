@@ -99,7 +99,7 @@ static bool in_every_view(const JuiDraw *draw) {
         if (!jui_frame_within(frame, draw->node, scroll->node)) {
             continue;
         }
-        JuiShift own = jui_frame_content_shift(frame, scroll->node);
+        JuiShift own = jui_frame_outer_shift(frame, scroll->node);
         int64_t left = (int64_t)sdk_left(scroll->rect.point) - own.across;
         int64_t top = (int64_t)sdk_top(scroll->rect.point) - own.down;
         bool across = overlaps((int64_t)sdk_left(draw->point) - shift.across, sdk_width(draw->size), left, sdk_width(scroll->rect.size));

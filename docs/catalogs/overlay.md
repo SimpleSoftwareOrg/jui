@@ -63,6 +63,8 @@ beneath. A press outside sends `sdk_event_dismiss` to the menu, which closes it.
 nor an item, as after a Tab past the last item, the menu closes in `paint`, as Ant and Material close theirs. Tab and Shift+Tab never
 reach a package and overlays come after the page in Tab order, so Tab from an item steps to the next item first and leaves after the
 last one to the page start; closing straight away and moving on from the anchor needs the core (#363).
+A Popover is a small page: Tab and Shift+Tab walk through all its controls, and only Tab after the last or Shift+Tab before the first closes it (#1704,
+`overlay_popover_tab.jsonl`, with a Menu inside `overlay_popover_tab_menu.jsonl`, with a long List `overlay_popover_tab_list.jsonl`).
 
 Also missing, without a workaround in the package: flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
 anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor). A Basic `Button` anchor uses its presses
