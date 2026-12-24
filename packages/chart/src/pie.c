@@ -132,8 +132,7 @@ ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size) {
     pie.total = (uint32_t)chart_pie_total(node);
     pie.donut = sdk_number(node, chart_pie_chart_donut) != 0;
     pie.line = chart_caption_line();
-    uint32_t pie_least = chart_less(sdk_width(size) / chart_halves, pie.line * pie_lines);
-    pie.legend_width = chart_less(legend_width(node, pie.count), sdk_width(size) - pie_least);
+    pie.legend_width = chart_less(legend_width(node, pie.count), sdk_width(size) - chart_less(sdk_width(size) / chart_halves, pie.line * pie_lines));
     place_pie(&pie, point, size, 0);
     uint32_t diameter = chart_less(sdk_width(size) - chart_less(pie.legend_width, sdk_width(size)), sdk_height(size));
     if (pie.donut && !total_fits(&pie, pie.inner * chart_halves / chart_quarter)) {
