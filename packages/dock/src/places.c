@@ -1,26 +1,10 @@
 #include "layout.h"
 
-static uint32_t along(SdkSize size, bool row) {
-    return row ? sdk_width(size) : sdk_height(size);
-}
-
-static SdkSize sized(uint32_t main, uint32_t cross, bool row) {
-    return row ? sdk_size(main, cross) : sdk_size(cross, main);
-}
-
-uint32_t dock_more(uint32_t first, uint32_t second) {
-    return first > second ? first : second;
-}
-
-uint32_t dock_less(uint32_t first, uint32_t second) {
-    return first < second ? first : second;
-}
-
 static void join(DockNode *split, const DockNode *node) {
     bool row = split->kind == dock_row;
-    uint32_t main = along(split->least, row) + along(node->least, row) + (split->parts > 0 ? dock_gap : 0);
-    split->least = sized(main, dock_more(along(split->least, !row), along(node->least, !row)), row);
-    split->shares = (split->shares + node->share) & dock_half_mask;
+    uint32_t main = dock_along(split->least, row) + dock_along(node->least, row) + (split->parts > 0 ? dock_gap : 0);
+    split->least = dock_sized(main, dock_more(dock_along(split->least, !row), dock_along(node->least, !row)), row);
+    split->shares = split->shares + node->share;
     split->parts++;
 }
 
@@ -37,22 +21,15 @@ static void sum_least(DockLayout *layout) {
     }
 }
 
-static uint32_t extent_of(DockNode *split, const DockNode *node, uint32_t room) {
-    bool row = split->kind == dock_row;
-    uint32_t pool = room - along(split->least, row);
-    uint32_t before = pool * split->given / split->shares;
-    split->given = (split->given + node->share) & dock_half_mask;
-    return pool * split->given / split->shares - before + along(node->least, row);
-}
-
 static void place(DockNode *split, DockNode *node) {
     bool row = split->kind == dock_row;
-    uint32_t room = along(split->size, row);
-    uint32_t start = split->next;
-    uint32_t extent = extent_of(split, node, room);
-    split->next = (start + extent + dock_gap) & dock_half_mask;
-    node->point = sdk_point(sdk_left(split->point) + (row ? start : 0), sdk_top(split->point) + (row ? 0 : start));
-    node->size = sized(extent, along(split->size, !row), row);
+    uint32_t pool = dock_along(split->size - split->least, row);
+    uint32_t before = pool * split->given / split->shares;
+    split->given = split->given + node->share;
+    uint32_t extent = pool * split->given / split->shares - before + dock_along(node->least, row);
+    node->point = split->point + dock_sized(split->next, 0, row);
+    node->size = dock_sized(extent, dock_along(split->size, !row), row);
+    split->next = split->next + extent + dock_gap;
 }
 
 static bool too_small(const DockLayout *layout, SdkSize size) {
@@ -81,6 +58,7 @@ void dock_arrange(DockLayout *layout, uint32_t tab, SdkPoint point, SdkSize size
         stack(layout, tab);
         sum_least(layout);
     }
+    dock_hold_bar(layout);
     layout->nodes[0].point = point;
     layout->nodes[0].size = size;
     for (uint32_t i = 1; i < layout->node_count; i++) {
@@ -95,6 +73,18 @@ uint32_t dock_title_inset(uint32_t width, uint32_t text, uint32_t padding) {
     return dock_more(beside, dock_less(padding / dock_halves, width / dock_inset_parts));
 }
 
+uint32_t dock_bit_of(uint32_t tab) {
+    return tab < dock_known_most ? 1u << tab : 0;
+}
+
+uint32_t dock_tabs_in(const DockLayout *layout, uint32_t group) {
+    uint32_t tabs = 0;
+    for (uint32_t i = 0; i < layout->panel_count; i++) {
+        tabs |= layout->panels[i].group == group ? dock_bit_of(layout->panels[i].tab) : 0;
+    }
+    return tabs;
+}
+
 uint32_t dock_open_tab(const DockLayout *layout, uint32_t group) {
     uint32_t tab = layout->panels[layout->nodes[group].open].tab;
     for (uint32_t i = 0; i < layout->panel_count && tab == dock_nothing; i++) {
@@ -104,11 +94,6 @@ uint32_t dock_open_tab(const DockLayout *layout, uint32_t group) {
 }
 
 uint32_t dock_group_of(const DockLayout *layout, uint32_t tab) {
-    for (uint32_t i = 0; i < layout->node_count; i++) {
-        const DockNode *node = &layout->nodes[i];
-        if (node->kind == dock_group && node->parts > 0 && dock_open_tab(layout, i) == tab) {
-            return i;
-        }
-    }
-    return dock_nothing;
+    uint32_t group = dock_group_with(layout, tab);
+    return group != dock_nothing && dock_open_tab(layout, group) == tab ? group : dock_nothing;
 }

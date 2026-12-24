@@ -56,7 +56,7 @@ export function pageOf(all, component, given, state) {
     return !owner || owner.pack === 'basic' ? each : { ...each, '@catalogId': owner.catalog };
   });
   const basic = all.find((each) => each.pack === 'basic').catalog;
-  return [{ viewport }, { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  return [{ viewport: base.viewport ?? viewport }, { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
     { version: '1.0', updateDataModel: { surfaceId: 'main', value: { route: '/home', text: 'Words', rows: [], ...base.data, ...state } } },
     { version: '1.0', updateComponents: { surfaceId: 'main', components: tagged } },
     ...(component.name === 'LogView' ? [{ version: '1.0', juiAppendLog: { surfaceId: 'main', componentId: 'x', lines: ['+ added line', '- removed line', 'a plain line that is long enough to be cut or to wrap'] } }] : []),
@@ -74,13 +74,14 @@ function seen(result) {
 async function play(context, lines) {
   const stepper = new Stepper(context);
   const script = [{ scenario: {} }, ...lines, { expect: watched }];
+  const [wide, high] = lines[0].viewport;
   const trace = [];
   let time = step;
   try {
     let { result } = await stepper.advance(script);
     const refused = result.applied.refused + result.frameRefused;
     trace.push(seen(result));
-    const centres = result.places.filter(([, , left, top, width, height, hidden]) => !hidden && width > 0 && height > 0 && left + width / 2 < viewport[0] && top + height / 2 < viewport[1])
+    const centres = result.places.filter(([, , left, top, width, height, hidden]) => !hidden && width > 0 && height > 0 && left + width / 2 < wide && top + height / 2 < high)
       .map(([, , left, top, width, height]) => [Math.floor(left + width / 2), Math.floor(top + height / 2)]).slice(-tapsMost);
     const act = async (input) => {
       time += step * 20;
@@ -102,8 +103,8 @@ async function play(context, lines) {
       await act({ type: '7777' });
     }
     // Outside everything, and a rest on each place long enough for what waits (a hint, a long press).
-    await act({ pointer: ['down', 2, viewport[1] - 2] });
-    await act({ pointer: ['up', 2, viewport[1] - 2] });
+    await act({ pointer: ['down', 2, high - 2] });
+    await act({ pointer: ['up', 2, high - 2] });
     await act({ key: 'Tab' });
     for (const key of hands) await act({ key });
     return { refused, trace: trace.join('\n') };

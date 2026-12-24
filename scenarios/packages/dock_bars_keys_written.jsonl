@@ -1,0 +1,32 @@
+{"scenario": {"title": "An arrow key on a bar of a Dock moves the bar of the page as it is now: right after a new layout the line carries the new share and revision, and after the program wrote the text of the Dock the line still goes out; after a press the first arrow key only shows the mark", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(600:tabs(runs,alarms),400:column(500:tabs(cost),500:tabs(queue)))", "revision": 7}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "alarmsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}, "revision": {"@path": "/dock/plan/revision"}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "List", "children": ["runsC0", "runsC1"]}, {"id": "runsC0", "component": "Text", "text": "Run 418: building"}, {"id": "runsC1", "component": "Text", "text": "Run 417: passed"}, {"id": "alarmsC", "component": "List", "children": ["alarmsC0"]}, {"id": "alarmsC0", "component": "Text", "text": "Fan 2 is slow"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "Today 12.40"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "3 wait"}]}}
+{"frame": 1786000001000, "time": 1000000}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"expect": {"actions": []}}
+{"frame": 1786000001300, "time": 1300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(700:tabs(runs,alarms),300:column(500:tabs(cost),500:tabs(queue)))", "revision": 8}}}
+{"expect": {}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 750 at 8"}}]}}
+{"frame": 1786000001900, "time": 1900000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(750:tabs(runs,alarms),250:column(500:tabs(cost),500:tabs(queue)))", "revision": 9}}}
+{"expect": {}}
+{"frame": 1786000002200, "time": 2200000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/change", "value": "agent"}}
+{"expect": {}}
+{"key": "ArrowLeft"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 700 at 9"}}], "data": {"/dock/change": "share 1 700 at 9"}}}
+{"frame": 1786000003000, "time": 3000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(600:tabs(runs,alarms),400:column(500:tabs(cost),500:tabs(queue)))", "revision": 10}}}
+{"expect": {}}
+{"pointer": ["down", 558, 200], "time": 3100000}
+{"expect": {}}
+{"pointer": ["up", 558, 200], "time": 3200000}
+{"expect": {"actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 650 at 10"}}]}}

@@ -40,14 +40,12 @@ static bool in_name(uint32_t byte, uint32_t index) {
     return (byte >= 'a' && byte <= 'z') || (index > 0 && (is_digit(byte) || byte == '_'));
 }
 
-static bool stands_before(const DockLayout *layout, const DockPanel *panel) {
-    for (uint32_t i = 0; i < layout->panel_count; i++) {
-        const DockPanel *other = &layout->panels[i];
-        if (other->length == panel->length && memcmp(&layout->text[other->name], &layout->text[panel->name], panel->length) == 0) {
-            return true;
-        }
+static uint32_t panel_named(const DockLayout *layout, const uint8_t *name, uint32_t length) {
+    uint32_t i = 0;
+    while (i < layout->panel_count && (layout->panels[i].length != length || memcmp(&layout->text[layout->panels[i].name], name, length) != 0)) {
+        i++;
     }
-    return false;
+    return i;
 }
 
 static bool read_name(Reader *reader, uint32_t group) {
@@ -57,13 +55,11 @@ static bool read_name(Reader *reader, uint32_t group) {
         reader->place++;
     }
     uint32_t length = reader->place - start;
-    if (length == 0 || length > dock_name_most || layout->panel_count == dock_panels_most) {
+    bool fits = length > 0 && length <= dock_name_most && layout->panel_count < dock_panels_most;
+    if (!fits || panel_named(layout, &layout->text[start], length) < layout->panel_count) {
         return false;
     }
     DockPanel panel = {.name = start & dock_half_mask, .length = length & dock_byte_mask, .group = group & dock_byte_mask, .tab = dock_nothing};
-    if (stands_before(layout, &panel)) {
-        return false;
-    }
     layout->panels[layout->panel_count] = panel;
     layout->panel_count++;
     return true;
@@ -147,7 +143,7 @@ static bool read_part(Reader *reader) {
     if (share == 0 || !room_for(reader, kind)) {
         return false;
     }
-    layout->nodes[node].share = share & dock_half_mask;
+    layout->nodes[node].share = share;
     layout->nodes[node].kind = kind & dock_byte_mask;
     layout->nodes[node].parent = reader->split & dock_byte_mask;
     layout->node_count++;
@@ -158,14 +154,11 @@ static bool read_part(Reader *reader) {
 }
 
 static bool split_is_whole(const DockLayout *layout, uint32_t split) {
-    uint32_t parts = 0;
     uint32_t sum = 0;
     for (uint32_t i = split + 1; i < layout->node_count; i++) {
-        bool inside = layout->nodes[i].parent == split;
-        parts += inside ? 1 : 0;
-        sum += inside ? layout->nodes[i].share : 0;
+        sum += layout->nodes[i].parent == split ? layout->nodes[i].share : 0;
     }
-    return parts > 1 && sum == dock_whole;
+    return sum == dock_whole;
 }
 
 static bool splits_are_whole(const DockLayout *layout) {
@@ -182,6 +175,8 @@ static void clear(DockLayout *layout) {
     layout->node_count = 0;
     layout->panel_count = 0;
     layout->opened = dock_nothing;
+    layout->held = dock_nothing;
+    layout->moved = false;
     layout->stacked = false;
 }
 
@@ -201,18 +196,16 @@ void dock_one_group(DockLayout *layout, uint32_t tabs) {
     layout->node_count = 1;
     layout->nodes[0].share = dock_whole;
     layout->nodes[0].parts = count & dock_byte_mask;
-    layout->panel_count = count & dock_byte_mask;
+    layout->panel_count = count;
     for (uint32_t i = 0; i < count; i++) {
         layout->panels[i] = (DockPanel){.tab = i & dock_byte_mask};
     }
 }
 
 void dock_know(DockLayout *layout, uint32_t tab, const uint8_t *name, uint32_t length) {
-    for (uint32_t i = 0; i < layout->panel_count; i++) {
-        DockPanel *panel = &layout->panels[i];
-        if (panel->tab == dock_nothing && panel->length == length && memcmp(&layout->text[panel->name], name, length) == 0) {
-            panel->tab = tab & dock_byte_mask;
-            layout->nodes[panel->group].parts++;
-        }
+    uint32_t index = panel_named(layout, name, length);
+    if (index < layout->panel_count && layout->panels[index].tab == dock_nothing) {
+        layout->panels[index].tab = tab & dock_byte_mask;
+        layout->nodes[layout->panels[index].group].parts++;
     }
 }

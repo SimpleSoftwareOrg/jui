@@ -275,11 +275,12 @@
     "package_dock": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/dock:wasm",
+      "gz_why": "6.5 KiB, raised from 5,236 for the bars between the groups (#1391, 1,671 B): moving them by mouse and finger, by keyboard, the least sizes, the names for a screen reader, the line to the program and the line that says why a bar went back; each is a part a person needs. Only a page with a Dock loads the package, and the core does not grow",
       "ram_from": ["//packages/dock:dock"],
       "window": "dock",
       "budgets": {
         "owned_ram_bytes": 2048,
-        "gz_bytes": 5236,
+        "gz_bytes": 6656,
         "window_bytes": 2048,
         "window_used_bytes": 2048
       }

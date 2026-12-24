@@ -1,17 +1,17 @@
 # The `dock` catalog
 
-*Tickets #1389, #1390 · catalog id `io.github.simplesoftwareorg.jui.dock.v1` · schema [`catalogs/dock/catalog.json`](../../catalogs/dock/catalog.json)
+*Tickets #1389, #1390, #1391 · catalog id `io.github.simplesoftwareorg.jui.dock.v1` · schema [`catalogs/dock/catalog.json`](../../catalogs/dock/catalog.json)
 · package [`packages/dock`](../../packages/dock)*
 
 Panels beside each other and behind each other, placed by one short text. The agent writes the text; the package reads it and places the
-panels. A person opens the tabs. Nothing can be dragged yet: the text is the only thing that moves a panel.
+panels. A person opens the tabs and moves the bars between the groups. A tab cannot be dragged yet: only the text moves a panel.
 
 ## Components
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Dock` | `layout` (the text below), `change` (written: what the person has just done), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (sent after `change`) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of tabs and the content of its open tab. Role `tablist`, named by `@accessibility`; every tab is a `tab` with its title and its selected state |
-| `DockMark` | none | none | draws nothing: it stands for the mark a dragged tab will show |
+| `Dock` | `layout` (the text below), `change` (written: what the person has just done), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (sent after `change`), `revision` (the number of the text, for the lines that depend on what was seen) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of tabs and the content of its open tab. Role `tablist`, named by `@accessibility`; every tab is a `tab` with its title and its selected state, every bar a `separator` such as "Runs, Queue 60 %" |
+| `DockMark` | none | none | says for 6 s that a bar went back, because no answer came or because the bar is gone (role `status`, polite); else it draws nothing. It will also stand for the mark a dragged tab shows |
 
 Both take `weight`.
 
@@ -65,6 +65,44 @@ What the package does with a text:
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
   at most half of its height. A screen reader gets the whole title. Showing a cut one in full under the pointer is #873.
 
+## Bars
+
+The 12 px between two parts of a split are a bar with a thin line. It gives one of its neighbours what it takes from the other; all other
+groups keep their sizes, and nothing becomes smaller than its least size.
+
+- **By mouse.** A press in the gap takes the bar; a press inside a panel never does. The panels follow at once.
+- **By finger.** The bar is caught 16 px into the panels on both sides too, so it is 44 px wide. There a tap and a drag in another direction
+  belong to the panel, a drag across the bar to the bar: sideways at once, up and down after the finger has rested for 500 ms, because up
+  and down scrolls. **Limit:** where the finger comes down on a control of the panel itself (a Button, a DataGrid) that control keeps the
+  press, and the bar can be taken in its 12 px only. Beside the tabs the bar is 28 px wide to a finger, because a tab keeps its press.
+- **By keyboard.** Page Down and Page Up go from the marked tab through the bars and back to the tabs. On a bar the arrow keys move it by 5 %,
+  Right and Down to the end, and every step sends a line. A Dock without bars does not use Page Up and Page Down.
+- **By assistive technology.** Every bar is a `separator`, named by the open tabs beside it and the share of the first. `activate` marks it.
+- **What the program hears.** Letting go inside the Dock writes one line into `change` and sends `action`, once: `share BAR SHARE at REVISION`,
+  for instance `share 2 437 at 17`. The bars count from 1 in the order in which their commas stand in the text; a part that is not shown
+  counts too. The share is what the part before the bar gets of the two together, in thousandths rounded up, from 50 to 950: a
+  program that rounds its shares down gets the place the person saw. A step by key is a twentieth of the two together, so a step back gives
+  the old share; from a share outside 50 to 950 it leads to the nearer of the two. Without `revision` the line ends after the share.
+  `open NAME` never carries a revision: it does not depend on what else stood there.
+- **What the program answers.** A new `layout` and a new `revision` within 2 s, in one message: keep both in an object of their own and
+  replace that. It never writes `change`: a lift within 200 ms after that would be held back.
+- **Until the answer.** The panels stay as they were let go until a new text or revision comes. Until then no bar can be dragged and no arrow
+  key moves one. When nothing comes for 2 s the bar goes back and a line at the lower edge of the Dock says "Not moved: no answer".
+- **When the page changes in the drag.** The drag goes on under a new text as long as the bar stands between the same two parts (the same first
+  tab before it and after it); the line then carries the share under the new text and the new revision. When the bar is gone, or the Dock became
+  a stack, the drag ends and the line at the lower edge says "Not moved: the page has changed".
+- **A drag lasts as long as the Dock holds the press and the focus.** A second finger, a Tab, a new press after a lift that never came, or a
+  Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. The core
+  takes the second finger as a new press (#1873); when the first finger leads there, the drag goes on.
+- **When the program writes `change` right before the lift,** the lift is held back like a press on a tab: `change` keeps what the program
+  wrote, the bar goes back, the page says "Not sent: the page has just changed", and the next drag is sent.
+- **An arrow key is never held back:** it is a step from where the bar stands now, and its line carries the revision of that text. The first
+  arrow key in a Sheet that opened without a visible ring shows the ring and moves nothing.
+- **Nothing is sent** by Escape in the drag, a lost pointer, letting go outside the Dock and a bar that stands at the pixel where it stood. The bar is back
+  at its place each time.
+- **Without a DockMark** as first child the bars are shown, but nothing moves them.
+- **No bar** in a stack, and none where the part before it in the text is not shown: its share would go to a panel nobody sees.
+
 Not decided yet (#982, #995): the role `tablist` is on the whole Dock, as Basic's Tabs has it today, so the contents lie inside it, and the
 tabs come after the contents in the accessibility tree.
 
@@ -117,3 +155,15 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_two.jsonl`, `dock_five.jsonl`: several Docks on a page keep their opened tabs apart; the fifth keeps only the tab opened last.
 - `scenarios/packages/dock_list.jsonl`, `dock_list_five.jsonl`: a Dock in each item of a List: items go, come and change places.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.
+- `scenarios/packages/dock_bars.jsonl`: bars moved by mouse, the least sizes, and what sends nothing; `dock_bars_look.jsonl`: how it looks.
+- `scenarios/packages/dock_bars_finger.jsonl`: a finger beside a bar that drags, taps, scrolls and holds.
+- `scenarios/packages/dock_bars_keys.jsonl`: Page Down, Page Up and the arrow keys on bars.
+- `scenarios/packages/dock_bars_written.jsonl`, `dock_bars_written_touch.jsonl`: the program writes in the middle of a drag;
+  `dock_bars_keys_written.jsonl`: and right before an arrow key; `dock_bars_first_key.jsonl`: the first key in a Sheet.
+- `scenarios/packages/dock_bars_between.jsonl`: another panel comes between the two parts in the middle of a drag.
+- `scenarios/packages/dock_bars_stand.jsonl`: a click on a bar and a bar pulled back; `dock_bars_two_fingers.jsonl`: a second finger;
+  `dock_bars_away.jsonl`, `dock_bars_away_touch.jsonl`: the Dock leaves the page in a drag; `dock_bars_tab_key.jsonl`: Tab in a drag.
+- `scenarios/packages/dock_escape_sends_nothing.jsonl`, `dock_lost_pointer_sends_nothing.jsonl`: drags that are given up.
+- `scenarios/packages/dock_bars_past_the_end.jsonl`: letting go over a panel and over its Button.
+- `scenarios/packages/dock_unanswered.jsonl`: no answer for 2 s, and what the person is told.
+- `scenarios/packages/dock_bars_many.jsonl`: 8 groups and a DataGrid with 12 columns: no drag area is refused.
