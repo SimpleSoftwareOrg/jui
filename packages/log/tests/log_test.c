@@ -172,11 +172,11 @@ static void check_list_range(ctest_t *test, uint32_t *first, uint32_t *last, uin
         if (row->role != sdk_role_listitem) {
             continue;
         }
-        uint32_t index = row->position[0] - 1;
+        uint32_t index = row->down[0] - 1;
         if (found == 0) {
             *first = index;
         } else {
-            CHECK_EQ_U64(test, index, previous->position[0]);
+            CHECK_EQ_U64(test, index, previous->down[0]);
         }
         *last = index;
         previous = row;
