@@ -80,6 +80,8 @@ static StateMember state_members[] = {
     {STATE_NAME(meant), STATE_OFFSET(meant), STATE_SIZE(meant), STATE_ALIGNMENT(meant)},
     {STATE_NAME(history), STATE_OFFSET(history), STATE_SIZE(history), STATE_ALIGNMENT(history)},
     {STATE_NAME(theme), STATE_OFFSET(theme), STATE_SIZE(theme), STATE_ALIGNMENT(theme)},
+    {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
+    {STATE_NAME(reserved), STATE_OFFSET(reserved), STATE_SIZE(reserved), STATE_ALIGNMENT(reserved)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
@@ -281,6 +283,7 @@ static uint64_t member_hash(const StateMember *member) {
 
 static uint64_t items_hash(void) {
     const StateMember items[] = {{"state", 0, sizeof(JuiSnapshotState), 0},
+                                 {"move", 0, sizeof(JuiMotionKept), 0},
                                  {"scope", 0, sizeof(JuiScope), 0},
                                  {"item state", 0, sizeof(JuiSnapshotItemState), 0},
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},

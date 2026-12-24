@@ -1,0 +1,13 @@
+{"scenario": {"title": "The room of a message of several lines stays while the person corrects the field, so nothing below moves under the finger; it goes with the agent's answer (#1559)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ana", "error": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["form", "end"]}, {"id": "form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "layout": "vertical", "children": ["item"]}, {"id": "item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "error": {"@path": "/error"}, "child": "name"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "end", "component": "Text", "text": "End"}]}}
+{"expect": {"a11y": {"name": {"flags": {"invalid": false}, "description": ""}, "end": {"box": [0, 122, 360, 22]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/error", "value": "This name is taken by somebody else on this page. Take another one, or add a letter or a number behind it, so that people can tell the two of you apart."}}
+{"expect": {"a11y": {"name": {"flags": {"invalid": true}, "description": "This name is taken by somebody else on this page. Take another one, or add a letter or a number behind it, so that people can tell the two of you apart."}, "end": {"box": [0, 170, 360, 22]}}}}
+{"tap": "name"}
+{"type": "1"}
+{"expect": {"a11y": {"name": {"flags": {"invalid": false}, "description": ""}, "end": {"box": [0, 170, 360, 22]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/error", "value": ""}}
+{"expect": {"a11y": {"name": {"flags": {"invalid": false}, "description": ""}, "end": {"box": [0, 122, 360, 22]}}}}

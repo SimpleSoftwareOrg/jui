@@ -18,7 +18,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
-| `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
+| `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, the header's `motion`, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). It hands no picture over, only an `expect` does (`{"expect": {}}` is enough): a press after the agent wrote twice with a frame line and no `expect` between is refused, because nobody saw the page in between. The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
 | `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
@@ -31,6 +31,8 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"a11y": ["activate", TARGET, argument]}`, `{"a11y": ["activate", TARGET, 0, [row, column]]}` | assistive technology acts on the component's node (an `a11y_action` record, [records.md](records.md#accessibility-actions)): `focus`, `activate`, `set_value`, `increment`, `decrement`, `dismiss`, `scroll_forward`, `scroll_backward` or `long_press`; TARGET is written as for `tap`, `argument` is 0 when left out; `[row, column]` picks one of the component's row entries (`a11yRows` below). After `set_value` (argument: the text's length in bytes) a `type` line gives the text. A frame is drawn before the step. The live web test acts on the mirror's element instead |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
+
+A `{"frame": wall}` stands before the first input when a `jui.visibleRange` is expected after a later one: in the browser a list's question after its rest (#1685) would else carry the real time, and the compiler refuses such a scenario.
 
 A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
 (`tools/packages/catalog.sh json`): the `catalog` record carries its hash and type count, and the component carries its type index. Each
@@ -227,6 +229,11 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 
 ## A list with many entries
 
+`tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
+component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
+by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
+scroll, each with its reason; `known` names the issue of what is still open.
+
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
@@ -254,6 +261,10 @@ first tap does. Buttons are one part, and a Slider ends where the pointer lifts,
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
+
+`tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
+page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
+from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
 
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
@@ -464,6 +475,7 @@ is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pi
 | `still` | it moves without asking for the next frame: a browser would show it standing still |
 | `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
 | `reduced` | with reduced motion a picture shows it between its ends |
+| `end` | its last picture is not, item by item, the one with reduced motion |
 | `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
 | `nothing changes` | the steps change nothing, so the row judges nothing |
 
@@ -481,6 +493,13 @@ The columns, tab-separated:
   `type:TEXT`, `log:LINE`, `data:/PATH=JSON`. A step with `*` is judged; the others lead to it. Where a second step takes the first one back,
   the check also turns the change round half way.
 - `reason`: one line, why. A jump on purpose needs it most.
+
+**In a scenario no colour eases**, so that a picture does not depend on when it is taken; scrolling is as a person has it. `"motion": "full"` in
+the header lets colours ease too: `motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2). In the browser a page without it
+runs with reduced motion, so a page whose digest hangs on a glide says full as well. A page that says full gives its `frame` lines a `time`: only
+then the browser reads the runner's clock too. The runner then gets the time before each input, as every host sends it before it draws. The finding
+`end` above is what makes this safe. A way begins with the first picture after the change, and a `frame` line alone draws none: put an `expect`
+after it.
 
 A new component needs its rows, in three steps:
 
@@ -873,7 +892,9 @@ RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
 component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
 tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
 (a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
-change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again. On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again.
+Each input is played once more as the field of a FormItem with an error of the agent: the error is drawn until the hands change the value, then no more (#1559). On every frame of
+every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
 
 ```
 RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]

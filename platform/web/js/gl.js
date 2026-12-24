@@ -1,7 +1,5 @@
 import { drawParts, notePictures } from './render_host.js';
 
-export { decodePicture } from './render_host.js';
-
 export const shader = 'quad.glsl';
 
 const stride = 88;

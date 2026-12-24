@@ -248,6 +248,9 @@ export RING_CHECK
 OUT="$ring/session" node "$root/tools/scenario/js/ring_check.mjs" "$session/till.bin" "$root/scenarios/demo/till.jsonl" 2> "$ring/session.report" \
   || broken "ring_check does not replay a saved session (the ring, then its JSON) with the session's digests and no finding"
 grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.report" || broken "ring_check does not stop at the ring's entry count"
+report="$ring/many.report"
+OUT="$ring/many" "$root/tools/scenario/run.sh" "$root/tools/scenario/tests/ring/motion_many.jsonl" > "$report" 2>&1 \
+  || broken "more boxes on their way than a snapshot carries: the replay from it, or past it, draws something else (#1501)"
 case="$root/tools/scenario/tests/ring/late_regex.jsonl"
 report="$ring/late_regex.report"
 OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"
@@ -387,6 +390,10 @@ JUI_FINGER_STILL=1 finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.js
   || broken "finger_reaches passes rows that a finger does not scroll (exit $code)"
 JUI_FINGER_STILL=1 finger "$root/scenarios/packages/table_scroll.jsonl" && grep -q 'table_scroll.jsonl: finger_reaches: grid: columns: ' "$report" \
   || broken "finger_reaches passes columns that a finger does not move (exit $code)"
+code=0
+JUI_FINGER_STILL=1 OUT="$work/nest" node "$root/tools/scenario/explore/nest.mjs" "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'touch_field.jsonl: finger_leaves: f0 (TextField in List): swipes from .* the wheel goes on' "$report" \
+  || broken "finger_leaves passes a finger that moves nothing (exit $code)"
 JUI_PAGE_KEY=Home finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: page_down: ' "$report" \
   || broken "finger_reaches passes a list that Page Down does not scroll (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \

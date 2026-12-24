@@ -16,7 +16,7 @@
       "artefact": "//catalogs/core:wasm",
       "ram_from": ["//core:plain", "//render:render", "//render/shade:shade", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//records:records", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//platform/web/host:host"],
       "ships_dir": "platform/web/js",
-      "ships_except": ["debug.js", "gl.js", "record_stream.js", "signs.js", "start_line.js"],
+      "ships_except": ["debug.js", "gl.js", "pictures.js", "record_stream.js", "signs.js", "start_line.js"],
       "ships_minified": true,
       "budgets": {
         "owned_ram_bytes": 1048576,
@@ -30,21 +30,22 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "over": "//catalogs/core:wasm",
-      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 130 B to move in: what grows only here is seen",
+      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501), and 114 B to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
-      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,450: this one must not hold the plain core below its own limit",
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,700: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 146226,
-        "over_gz_bytes": 3450
+        "gz_bytes": 146476,
+        "over_gz_bytes": 3700
       }
     },
     "webgl2": {
-      "measured_by": "platform/web/gl/budget.sh in the gate job: platform/web/js/gl.js, the WebGL2 backend loaded only when WebGPU is missing, and platform/web/js/record_stream.js, loaded only by a page without a protocol, and platform/web/js/signs.js, loaded with the first emoji, and platform/web/js/start_line.js, loaded by a page that has not started (#1545)",
+      "measured_by": "platform/web/gl/budget.sh in the gate job: platform/web/js/gl.js, the WebGL2 backend loaded only when WebGPU is missing, and platform/web/js/record_stream.js, loaded only by a page without a protocol, and platform/web/js/signs.js, loaded with the first emoji, and platform/web/js/start_line.js, loaded by a page that has not started (#1545), and platform/web/js/pictures.js, loaded with the first Image (#265)",
       "budgets": {
         "js_gz_bytes": 6144,
         "record_stream_gz_bytes": 600,
         "signs_gz_bytes": 1000,
-        "start_line_gz_bytes": 450
+        "start_line_gz_bytes": 450,
+        "pictures_gz_bytes": 900
       }
     },
     "web_frame": {
@@ -402,6 +403,8 @@
         "work_club_up": 11.14,
         "work_club_move": 6.65,
         "work_club_open": 94.01,
+        "work_ease_stream": 8.64,
+        "work_ease_move": 7.29,
         "work_new_letters": 96.46
       }
     },

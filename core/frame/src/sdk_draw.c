@@ -26,7 +26,6 @@ static void under_text(JuiFrame *frame) {
 
 void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     JuiRect rect = {point, size};
-    JuiBytes none = {0, 0};
     JuiEngine *engine = context_engine();
     if (engine == 0) {
         return;
@@ -36,7 +35,7 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
     bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
     uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
-    context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
+    context_box(engine, rect, box | variants << sdk_variant_shift);
     bool caret = kind == sdk_box_caret && engine->frame.current == engine->frame.editor_node;
     engine->frame.caret_rect = caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {
@@ -184,6 +183,10 @@ static JuiA11y *a11y_of(JuiFrame *frame, SdkNode node) {
         }
     }
     return 0;
+}
+
+const JuiA11y *context_a11y(uint32_t node) {
+    return a11y_of(&context_engine()->frame, node);
 }
 
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {

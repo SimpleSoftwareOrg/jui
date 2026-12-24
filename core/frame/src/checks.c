@@ -84,6 +84,10 @@ uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
     return (flags >> context_flag_emptied & 1) == 0 && nothing(context_eval(node, slot)) ? 1 : 0;
 }
 
+uint32_t sdk_changed(SdkNode node) {
+    return context_node(node) ? context_local_flags(node) >> context_flag_changed & 1 : 0;
+}
+
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     if (!context_node(node)) {
         return 0;

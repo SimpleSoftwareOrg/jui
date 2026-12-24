@@ -1,0 +1,13 @@
+{"scenario": {"title": "A List inside a Form that is the page and higher than the window (#1611): the wheel scrolls the List to its end, then the Form, and the button below is reached", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ann", "guests": [{"name": "Guest 1"}, {"name": "Guest 2"}, {"name": "Guest 3"}, {"name": "Guest 4"}, {"name": "Guest 5"}, {"name": "Guest 6"}, {"name": "Guest 7"}, {"name": "Guest 8"}, {"name": "Guest 9"}, {"name": "Guest 10"}, {"name": "Guest 11"}, {"name": "Guest 12"}, {"name": "Guest 13"}, {"name": "Guest 14"}, {"name": "Guest 15"}, {"name": "Guest 16"}, {"name": "Guest 17"}, {"name": "Guest 18"}, {"name": "Guest 19"}, {"name": "Guest 20"}, {"name": "Guest 21"}, {"name": "Guest 22"}, {"name": "Guest 23"}, {"name": "Guest 24"}, {"name": "Guest 25"}, {"name": "Guest 26"}, {"name": "Guest 27"}, {"name": "Guest 28"}, {"name": "Guest 29"}, {"name": "Guest 30"}, {"name": "Guest 31"}, {"name": "Guest 32"}, {"name": "Guest 33"}, {"name": "Guest 34"}, {"name": "Guest 35"}, {"name": "Guest 36"}, {"name": "Guest 37"}, {"name": "Guest 38"}, {"name": "Guest 39"}, {"name": "Guest 40"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "children": ["who", "guests_item", "save_item"]}, {"id": "who", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Guest", "child": "name"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "guests_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Guests", "child": "guests"}, {"id": "guests", "component": "List", "children": {"componentId": "guest", "path": "/guests"}}, {"id": "guest", "component": "Text", "text": {"@path": "name"}}, {"id": "save_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Done", "child": "save"}, {"id": "save", "component": "Button", "child": "save_text", "action": {"event": {"name": "save"}}}, {"id": "save_text", "component": "Text", "text": "Save the table"}]}}
+{"expect": {}}
+{"scroll": [160, 300, 9000]}
+{"expect": {}}
+{"scroll": [160, 240, 9000]}
+{"expect": {}}
+{"pointer": ["down", 160, 440]}
+{"pointer": ["up", 160, 440]}
+{"expect": {"actions": [{"name": "save"}]}}

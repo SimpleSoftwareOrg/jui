@@ -517,6 +517,16 @@ static void a_scroll_must_run_along_the_cut(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void what_scrolls_whole_reaches_its_own_end(ctest_t *test) {
+    past_the_right_edge(sdk_axis_horizontal);
+    engine.frame.scrolls[0].node = first_node;
+    CHECK(test, broke("target_reachable"));
+    past_the_right_edge(sdk_axis_horizontal);
+    engine.frame.scrolls[0].node = first_node;
+    engine.frame.scrolls[0].whole = 1;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void a_full_frame_is_reported(ctest_t *test) {
     fresh(0);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
@@ -554,4 +564,5 @@ CTEST_SUITE("invariants",
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
             { "small_icons", small_icons },
             { "a_scroll_must_run_along_the_cut", a_scroll_must_run_along_the_cut },
+            { "what_scrolls_whole_reaches_its_own_end", what_scrolls_whole_reaches_its_own_end },
             { "a_full_frame_is_reported", a_full_frame_is_reported })

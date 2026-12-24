@@ -12,6 +12,7 @@
 #include "core/frame/hints.h"
 #include "core/frame/history.h"
 #include "core/frame/drags.h"
+#include "core/frame/ways.h"
 #include "core/frame/input.h"
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
@@ -153,6 +154,7 @@ typedef struct {
     int32_t over;
     uint32_t guessed;
     uint32_t row;
+    uint32_t whole;
 } JuiScroll;
 
 typedef struct {
@@ -233,6 +235,7 @@ typedef struct {
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
     uint32_t draw_count;
+    JuiWays ways;
     uint8_t text[jui_frame_text_bytes + jui_notice_text_bytes];
     uint32_t text_used;
     JuiReads reads;
@@ -289,6 +292,9 @@ typedef struct {
     JuiGutter gutters[jui_scroll_cap];
     uint32_t gutter_count;
     JuiHeading heading;
+    uint32_t own_node;
+    SdkSize own_box;
+    uint32_t own_height;
 } JuiFrame;
 
 typedef struct {
