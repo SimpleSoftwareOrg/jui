@@ -9,6 +9,20 @@ enum {
     route_failed = 2
 };
 
+static const uint32_t route_any = UINT32_MAX;
+
+typedef struct {
+    uint32_t states;
+    uint32_t surface;
+    uint32_t scope;
+    uint32_t serial;
+    uint64_t key;
+} RouteMatch;
+
+bool route_matches(const JuiRouteEntry *entry, const RouteMatch *match);
+JuiRouteEntry *route_pick(JuiRouteBook *book, const RouteMatch *match);
+void route_sweep(JuiRouteBook *book, const RouteMatch *match, uint32_t next);
+JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message);
 uint64_t route_mix_word(uint64_t hash, uint64_t word);
 uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program);
 void route_map_templates(JuiRouteScratch *scratch, JuiBytes program);
@@ -21,6 +35,7 @@ JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus eval_explained(JuiExprStatus status);
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route);
 EvalFunction eval_function_of(JuiBytes name);
+JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValue *result);
 void eval_note_clear(void);
 void eval_note_reset(const char *text, JuiBytes detail);
 
