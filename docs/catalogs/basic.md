@@ -102,6 +102,14 @@ another field (`runId`, `key`) stay with the position as before, until their dat
   - `readOnly` (boolean) sets `sdk_editor_read_only`. The text can still be selected and copied, but never changed.
   - `maxLength` (number of code points, 1 to 65,535) sets the editor's limit, so typing and pasting stop there.
 
+## An input without a path
+
+TextField, CheckBox, Slider, DateTimeInput and ChoicePicker write to the path in `value`. A value written in the page (`"value": "Ana"`), or a computed one, leaves them
+nowhere to write, so the input is read-only (#1500): it looks as before and tells a screen reader that it is read-only; one can focus it, select and copy its text; a press, a key or a letter
+changes nothing, no list opens and no keyboard comes up. Under the mouse it does not light up, and only a field for text changes the cursor. To let a person change it, give `value` a path and put the first value into the data model:
+`{"value": {"@path": "/name"}}`. The inputs of the other catalogs do the same: Select, AutoComplete, MoneyInput, Calendar and DateRangePicker ([form.md](form.md)),
+Keypad and CartLine ([pos.md](pos.md)), DataPager ([table.md](table.md)). `scenarios/packages/inputs_fixed.jsonl`.
+
 ## JUI extension properties
 
 Every JUI extension of Basic, on its own component type only (strict mode too). The protocol's Basic table adds them after each

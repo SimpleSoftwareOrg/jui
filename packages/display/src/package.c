@@ -1,12 +1,12 @@
 #include "parts.h"
 
 static const SdkComponent display_components[display_kind_count] = {
-    [display_tree] = {0, display_tree_measure, display_tree_paint, 0},
-    [display_tree_item] = {display_item_constrain, display_item_measure, display_item_paint, display_item_event},
-    [display_timeline] = {display_timeline_constrain, display_timeline_measure, display_timeline_paint, 0},
-    [display_timeline_item] = {display_event_constrain, display_event_measure, display_event_paint, 0},
-    [display_qrcode] = {0, display_qr_measure, display_qr_paint, 0},
-    [display_picture] = {0, display_picture_measure, display_picture_paint, 0},
+    [display_tree] = {0, display_tree_measure, display_tree_paint, 0, 0},
+    [display_tree_item] = {display_item_constrain, display_item_measure, display_item_paint, display_item_event, 0},
+    [display_timeline] = {display_timeline_constrain, display_timeline_measure, display_timeline_paint, 0, 0},
+    [display_timeline_item] = {display_event_constrain, display_event_measure, display_event_paint, 0, 0},
+    [display_qrcode] = {0, display_qr_measure, display_qr_paint, 0, 0},
+    [display_picture] = {0, display_picture_measure, display_picture_paint, 0, 0},
 };
 
 const SdkPackage display_descriptor = {

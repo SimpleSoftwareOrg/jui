@@ -39,6 +39,11 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     return path->bytes[0] == '/' || context_whole_path(node, *path, path);
 }
 
+uint32_t sdk_writes(SdkNode node, uint32_t slot) {
+    JuiBytes path = {0, 0};
+    return context_slot_path(node, slot, &path) ? 1 : 0;
+}
+
 void context_batch_open(LocalBatch *batch, uint32_t node) {
     JuiEngine *engine = context_engine();
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);

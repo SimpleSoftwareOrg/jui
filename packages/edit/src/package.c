@@ -31,7 +31,7 @@ static uint32_t redo(SdkNode node) {
 static const SdkFunction edit_calls[call_total] = {{text_undo, undo}, {text_redo, redo}};
 
 static const SdkComponent edit_components[edit_kind_count] = {
-    [edit_history_button] = {edit_button_constrain, edit_button_measure, edit_button_paint, edit_button_event},
+    [edit_history_button] = {edit_button_constrain, edit_button_measure, edit_button_paint, edit_button_event, 0},
 };
 
 const SdkPackage edit_descriptor = {.abi_hash = sdk_abi_hash,

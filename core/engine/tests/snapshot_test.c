@@ -342,7 +342,7 @@ static void marker_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
-static const SdkComponent marker_components[] = {{0, marker_measure, marker_paint, 0}};
+static const SdkComponent marker_components[] = {{0, marker_measure, marker_paint, 0, 0}};
 static const SdkPackage marker_package = {
     .abi_hash = sdk_abi_hash, .catalog_hash = marker_hash, .component_count = 1, .components = marker_components};
 

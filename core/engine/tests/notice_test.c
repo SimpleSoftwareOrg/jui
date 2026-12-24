@@ -83,7 +83,7 @@ static void filler_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
-static const SdkComponent components[] = {{0, filler_measure, filler_paint, 0}};
+static const SdkComponent components[] = {{0, filler_measure, filler_paint, 0, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = filler_hash, .component_count = 1, .components = components};
 
 static void fill(Fill kind, uint32_t count) {

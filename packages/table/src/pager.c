@@ -50,7 +50,7 @@ static uint32_t current_page(SdkNode node) {
 }
 
 static bool changer(SdkNode node) {
-    return sdk_number(node, table_data_pager_total) > changer_total;
+    return sdk_number(node, table_data_pager_total) > changer_total && sdk_writes(node, table_data_pager_page_size) != 0;
 }
 
 static uint32_t changer_width(SdkNode node) {
@@ -197,6 +197,9 @@ static PagerBox placed_box(const PagerLayout *layout, uint32_t index, SdkPoint o
 }
 
 static bool part_takes(SdkNode node, const PagerLayout *layout, uint32_t box) {
+    if (sdk_writes(node, table_data_pager_page) == 0) {
+        return false;
+    }
     if (box == 1) {
         return current_page(node) > 0;
     }
@@ -259,11 +262,11 @@ void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PagerLayout layout = layout_of(node, sdk_width(size));
     uint32_t next = layout.slots + 1;
     paint_back(node, &layout, point, size);
-    paint_turn(placed_box(&layout, 0, point), icon_back, current_page(node) > 0);
+    paint_turn(placed_box(&layout, 0, point), icon_back, part_takes(node, &layout, 1));
     for (uint32_t slot = 0; slot < layout.slots; slot++) {
         paint_page(node, placed_box(&layout, slot + 1, point), slot_page(node, slot, layout.slots));
     }
-    paint_turn(placed_box(&layout, next, point), icon_forward, current_page(node) + 1 < page_count(node));
+    paint_turn(placed_box(&layout, next, point), icon_forward, part_takes(node, &layout, next + 1));
     if (layout.changer > 0) {
         paint_changer(node, placed_box(&layout, next + 1, point));
     }

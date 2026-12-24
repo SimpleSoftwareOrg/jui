@@ -72,8 +72,8 @@ static uint32_t pad_event(SdkNode node, uint32_t kind, uint32_t argument) {
 }
 
 static const SdkComponent components[] = {
-    [kind_gap] = {0, gap_measure, gap_paint, 0},
-    [kind_pad] = {0, pad_measure, pad_paint, pad_event},
+    [kind_gap] = {0, gap_measure, gap_paint, 0, 0},
+    [kind_pad] = {0, pad_measure, pad_paint, pad_event, 0},
 };
 
 static const SdkPackage pads = {
