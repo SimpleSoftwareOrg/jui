@@ -58,11 +58,13 @@ check "a tone is one list of words in every catalog that has one" [ "$(words Ton
 check "a sign is one list of words in every catalog that has one" [ "$(words SignWord)" = 1 ]
 # Two branches that fill two neighbouring parts: each changes every line of its part in FILE and adds one below.
 root="$here/../../.."
-filled() { awk -v part="$1" '{hit = $0 ~ "(^|[ \t])" part "[:\t]"} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
+# An entry of a page or a base starts its line; the same word inside another entry is a property (`badge:` of a ProductTile).
+entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
+filled() { awk -v entry="$(entry "$2" "$1")" '{hit = $0 ~ entry} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
 merges() { # merges FILE PARTS...
   local file="$1" before="" part order
   shift
-  mapfile -t order < <(for part in "$@"; do grep -nm1 -P "(^|[ \t])$part[:\t]" "$file" | sed "s/:.*/ $part/"; done | sort -n | cut -d ' ' -f 2)
+  mapfile -t order < <(for part in "$@"; do grep -nm1 -P "$(entry "$file" "$part")" "$file" | sed "s/:.*/ $part/"; done | sort -n | cut -d ' ' -f 2)
   [ "${#order[@]}" = "$#" ] || { echo "$file has a line of ${order[*]} only"; return 1; }
   for part in "${order[@]}"; do
     filled "$part" "$file" > "$work/theirs"
@@ -71,6 +73,10 @@ merges() { # merges FILE PARTS...
     mv "$work/theirs" "$work/ours"
   done
 }
+printf '  %s\n' 'tiles: page({ two: 1 }),' '' 'one: page(),' '' 'two: page(),' 'three: page(),' | sed 's/^  $//' > "$work/tight.mjs"
+sed 's/^  three:/\n&/' "$work/tight.mjs" > "$work/apart.mjs"
+check "two entries with a blank line between them merge" merges "$work/apart.mjs" one two three
+check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
 mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
 mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
 for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs; do
