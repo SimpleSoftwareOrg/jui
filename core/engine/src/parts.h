@@ -195,6 +195,8 @@ bool parts_reachable(const JuiFrame *frame, uint32_t node);
 void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back);
 void input_tick(JuiEngine *engine);
 bool input_hover_again(JuiEngine *engine);
+void input_scrolled(JuiEngine *engine, uint32_t node);
+uint64_t input_hover_wake(const JuiEngine *engine);
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
 void route_flush(JuiEngine *engine);
 uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);

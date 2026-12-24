@@ -160,14 +160,24 @@ static bool hover_is_under(uint32_t left, uint32_t top) {
     return seen != jui_row_none && hovered_item() == seen && engine.frame.digest == drawn;
 }
 
+static bool only_rest_hovers(uint64_t since) {
+    kit_tick(&engine, since + jui_hover_rest_us - 1);
+    bool early = hovered_item() != jui_row_none;
+    kit_tick(&engine, since + jui_hover_rest_us);
+    return !early && hover_is_under(50, 10);
+}
+
 static void a_wheel_step_hovers_the_row_that_comes_under_the_pointer(ctest_t *test) {
     buttons_screen(records_scroll_desktop);
     kit_pointer(&engine, records_pointer_move, 50, 10);
     uint32_t before = hovered_item();
     CHECK(test, before != jui_row_none);
+    uint64_t since = engine.clock;
     kit_scroll(&engine, 50, 10, 120);
-    CHECK(test, hovered_item() != before);
-    CHECK(test, hover_is_under(50, 10));
+    CHECK_EQ_U64(test, hovered_item(), jui_row_none);
+    CHECK(test, jui_engine_wake_at(&engine) <= since + jui_hover_rest_us);
+    CHECK(test, only_rest_hovers(since));
+    CHECK(test, engine.focus.hover_item != before);
 }
 
 static void a_left_pointer_is_not_hovered_again(ctest_t *test) {
@@ -190,7 +200,7 @@ static void a_glide_after_a_touch_hovers_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, hovered_item(), jui_row_none);
 }
 
-static void a_glide_under_a_resting_mouse_hovers_each_row_it_brings(ctest_t *test) {
+static void a_glide_under_a_resting_mouse_hovers_once_it_is_over(ctest_t *test) {
     buttons_screen(records_scroll_android);
     kit_pointer(&engine, records_pointer_move, 50, 80);
     uint32_t before = hovered_item();
@@ -198,11 +208,15 @@ static void a_glide_under_a_resting_mouse_hovers_each_row_it_brings(ctest_t *tes
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 40, 1008000});
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 10, 1016000});
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 10, 1016000});
-    for (uint64_t time = 1040000; time < 1400000; time += 16000) {
+    CHECK(test, engine.drag.gliding);
+    uint64_t time = 1016000;
+    while (engine.drag.gliding && time < 9000000) {
+        time += 16000;
         kit_tick(&engine, time);
+        CHECK_EQ_U64(test, hovered_item(), jui_row_none);
     }
-    CHECK(test, hovered_item() != before);
-    CHECK(test, hover_is_under(50, 10));
+    CHECK(test, only_rest_hovers(time));
+    CHECK(test, engine.focus.hover_item != before);
 }
 
 static void a_held_button_waits_for_the_release(ctest_t *test) {
@@ -334,7 +348,7 @@ CTEST_SUITE("sdk_input",
             { "a_wheel_step_hovers_the_row_that_comes_under_the_pointer", a_wheel_step_hovers_the_row_that_comes_under_the_pointer },
             { "a_left_pointer_is_not_hovered_again", a_left_pointer_is_not_hovered_again },
             { "a_glide_after_a_touch_hovers_nothing", a_glide_after_a_touch_hovers_nothing },
-            { "a_glide_under_a_resting_mouse_hovers_each_row_it_brings", a_glide_under_a_resting_mouse_hovers_each_row_it_brings },
+            { "a_glide_under_a_resting_mouse_hovers_once_it_is_over", a_glide_under_a_resting_mouse_hovers_once_it_is_over },
             { "a_held_button_waits_for_the_release", a_held_button_waits_for_the_release },
             { "the_hover_point_is_the_argument_of_a_press_there", the_hover_point_is_the_argument_of_a_press_there },
             { "a_leave_or_a_key_ends_the_hover_point", a_leave_or_a_key_ends_the_hover_point },
