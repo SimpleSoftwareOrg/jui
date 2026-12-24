@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 static const uint8_t no_bytes[1] = {0};
 
@@ -33,6 +33,13 @@ static void session_open(Protocol *protocol) {
     protocol->action_metadata.held = false;
 }
 
+static void json_reset(ProtocolJsonOut *json) {
+    json->drained = 0;
+    json->used = 0;
+    json->answering = false;
+    json->left_out = false;
+}
+
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->allowed = config->strict ? 0 : protocol_allow_all;
@@ -49,13 +56,12 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     nodes_open(protocol);
     records_program_reset(&protocol->program);
     outbox_open(&protocol->outbox);
-    protocol->json.drained = 0;
-    protocol->json.used = 0;
+    json_reset(&protocol->json);
     write_hello(protocol);
 }
 
 static bool start_message(Protocol *protocol) {
-    if (!json_room(protocol, protocol_error_line_bytes) || !outbox_room_for_message(&protocol->outbox)) {
+    if ((!protocol->json.answering && !json_room(protocol, protocol_error_line_bytes)) || !outbox_room_for_message(&protocol->outbox)) {
         return false;
     }
     ProtocolMessage *message = &protocol->message;
@@ -279,4 +285,5 @@ const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length) {
 void protocol_json_drained(Protocol *protocol, uint32_t length) {
     uint32_t waiting = protocol->json.used - protocol->json.drained;
     protocol->json.drained += length < waiting ? length : waiting;
+    json_tell_left_out(protocol);
 }

@@ -188,7 +188,9 @@ bool android_ime_start(ANativeActivity *activity) {
     jclass view_class = find_view_class(ime.env, activity->clazz);
     bool started = view_class != NULL && bind(ime.env, view_class, activity->clazz) && android_listen(request_pipe, on_request);
     bool accessible = started && android_access_start(ime.env, view_class, ime.view);
-    android_note("ime view attached, accessibility", started ? 1 : 0, accessible ? 1 : 0);
+    if (!accessible) {
+        android_note("ime view or accessibility not attached", started ? 1 : 0, 0);
+    }
     return started;
 }
 

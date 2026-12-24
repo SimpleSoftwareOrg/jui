@@ -25,6 +25,7 @@ static void drop_json(Transport *transport) {
     for (uint32_t i = 0; i < length; i++) {
         transport->status.lines_dropped += lines[i] == '\n' ? 1 : 0;
     }
+    transport->protocol.json.left_out = false;
     protocol_json_drained(&transport->protocol, length);
 }
 
