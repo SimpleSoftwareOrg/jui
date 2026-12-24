@@ -133,6 +133,7 @@ bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
 uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
+uint32_t parts_item_key(const JuiEngine *engine, uint32_t child);
 void parts_cancel_press(JuiEngine *engine);
 void parts_focus_reset(JuiFocus *focus);
 void parts_drag_reset(JuiDrag *drag);

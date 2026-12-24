@@ -128,6 +128,7 @@ function placeOf(result, node) {
 }
 
 function expandTaps(lines, tree, scale, clock) {
+  let now = clock;
   return lines.flatMap((line) => {
     if (typeof line.tap !== 'string') return [line];
     const node = tree.byHandle.get(line.tap.replace(/^#/, ''));
@@ -140,7 +141,7 @@ function expandTaps(lines, tree, scale, clock) {
     const down = { pointer: ['down', ...point], ...(line.time ? { time: line.time } : {}) };
     const up = { pointer: ['up', ...point] };
     if (!line.hold) return [down, { ...up, hold: holdMicroseconds }];
-    return [down, { frame: clock + line.hold, hold: Math.round(line.hold * 1000) }, up];
+    return [down, { frame: now += line.hold, hold: Math.round(line.hold * 1000) }, up];
   });
 }
 

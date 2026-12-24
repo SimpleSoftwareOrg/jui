@@ -3,13 +3,13 @@
 // sends it one check at a time to one runner process. Every check's facts and the findings must be the same. Prints the time both took
 // and the time of replaying each prefix in batch mode, which is what the explorer does without stepping. One more runner takes the whole
 // scenario in one advance, as the explorer does when it goes back to a kept prefix: the last check and every finding must be the same.
-import { deepStrictEqual } from 'node:assert';
+import { deepStrictEqual, throws } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadTable } from '../js/records.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { matrixIds, play } from '../explore/play.mjs';
-import { Stepper } from '../explore/stepper.mjs';
+import { Stepper, checkClock } from '../explore/stepper.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 
@@ -80,6 +80,13 @@ async function main() {
   }
   process.exit(failed ? 1 : 0);
 }
+
+// The page's clock (#1418): a frame line may go up to a day on, and anywhere else only when it says so.
+const at = (...walls) => walls.map((frame) => ({ frame }));
+checkClock(at(5000, 5000, 5000 + 86400000, true));
+checkClock([...at(5000), { jump: true, frame: 1 }, ...at(2)]);
+throws(() => checkClock(at(5000, 4999)), /the page's clock stands at 5000/);
+throws(() => checkClock(at(5000, 5001 + 86400000)), /the page's clock stands at 5000/);
 
 main().catch((error) => {
   console.error(error);

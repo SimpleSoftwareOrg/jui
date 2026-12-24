@@ -56,11 +56,21 @@ function shortRows(page, drawn) {
   return [...cells].filter(([, count]) => count < most).map(([mark]) => mark);
 }
 
+// The rows that draw more cells than they tell a screen reader (#1405).
+function untoldRows(page, drawn, results) {
+  if (!page.cells || !page.spoken) return [];
+  const markIn = (text) => text.slice(0, Math.max(0, text.indexOf(page.cells)));
+  const told = countBy([...new Set(results.flatMap((result) => result.a11yRows.map(({ name }) => name)))], markIn);
+  const painted = countBy([...drawn.keys()].filter((text) => markIn(text) && !noteText.test(text)), markIn);
+  return [...painted].filter(([mark, count]) => told.has(mark) && count > told.get(mark)).map(([mark]) => mark);
+}
+
 // What a page of `texts` lost in a play: { refused: the protocol's errors, results: one per scroll position, errors: messages of error records }.
 export function lossesOf(page, { refused, results, errors }) {
   const drawn = new Map(results.flatMap(drawsOf).map((draw) => [draw.text, draw]));
   const seen = new Set([...drawn.keys()].map((text) => text.slice(0, page.texts[0].mark.length)));
-  const spoken = new Set(results.flatMap((result) => result.nodes.map(({ texts }) => texts[0].split(' ')[0])));
+  // a component's name, and the names of the rows a grid tells
+  const spoken = new Set(results.flatMap((result) => [...result.nodes.map(({ texts }) => texts[0].split(' ')[0]), ...result.a11yRows.map(({ name }) => (page.cells ? name.split(page.cells)[0] : name.split(' ')[0]))]));
   const whole = ({ text }) => drawn.has(text) && drawn.get(text).width * drawn.get(text).height >= text.length * letterArea;
   const marks = (list) => list.map(({ mark }) => mark);
   const total = page.texts.length;
@@ -75,6 +85,7 @@ export function lossesOf(page, { refused, results, errors }) {
     ...listed('cut', marks(page.texts.filter((each) => seen.has(each.mark) && !whole(each))), total, 'texts are cut or folded into too few lines'),
     ...listed('cells', shortRows(page, drawn), total, 'rows show fewer cells than the others'),
     ...listed('unread', page.spoken ? marks(page.texts.filter(({ mark }) => !spoken.has(mark))) : [], total, 'texts reach no screen reader'),
+    ...listed('untold', untoldRows(page, drawn, results), total, 'rows draw more cells than a screen reader gets'),
     ...(page.first && top !== page.first ? [{ kind: 'order', text: `after the presses "${top}" stands first, not "${page.first}"` }] : []),
   ];
   const note = [...drawn.keys()].some((text) => noteText.test(text));
@@ -159,7 +170,7 @@ async function lossesAt(context, name, view, size) {
   return { ...await lossesOn(context, `${name}-${size}`, page, view), size, texts: page.texts.length };
 }
 
-const kinds = ['message', 'record', 'frame', 'missing', 'cut', 'cells', 'unread', 'order'];
+const kinds = ['message', 'record', 'frame', 'missing', 'cut', 'cells', 'unread', 'untold', 'order'];
 
 export function readTable(path) {
   return readFileSync(path, 'utf8').split('\n').filter((line) => line && !line.startsWith('#')).flatMap((line) => {

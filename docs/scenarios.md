@@ -19,7 +19,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
-| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps) |
+| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
 | `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
@@ -240,7 +240,8 @@ RUNNER=... node tools/scenario/explore/swipe.mjs [SCENARIO.jsonl ...]
 
 ## A press that lasts
 
-`tools/scenario/explore/press.mjs` (#1230) presses the first two controls of each type on every opening, by finger and by mouse, for
+`tools/scenario/explore/press.mjs` (#1230) presses the first two controls of each type on every opening, by finger and by mouse (the mouse with the
+desktop scroll profile, as in `swipe.mjs`), for
 100 ms and for 700 ms at the same place:
 
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
@@ -290,7 +291,7 @@ A page may lose something only if it says so twice: a note on the page ("not sho
 that names the limit ("at most 256 ..."). Anything else is a finding.
 
 `tools/scenario/limits.tsv` lists where a page loses something today: page, windows, the first size of the page that loses, the issue and
-the kinds of loss. Each listed page is played at that size, where it must lose something and nothing the line does not name, and at the
+the kinds of loss (`unread`: a text no screen reader gets, a grid's row names counted; `untold`: a row draws more cells than it tells, #1405). Each listed page is played at that size, where it must lose something and nothing the line does not name, and at the
 size before, where it must lose nothing; a page without a line is played at its largest size. So a fix must take its line out or move it to the next size that loses,
 and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
 exact number from which each page loses.

@@ -5,7 +5,8 @@
 # (JuiAccess, the virtual nodes TalkBack reads; a node is named by its own and its children's text). Then, by `adb shell input tap` at a node's centre:
 #   1. the gallery's first text field (class android.widget.EditText): the input method reports the keyboard shown (dumpsys input_method);
 #   2. typed text (`input text`) reaches that field's accessibility text;
-#   3. the Primary button, with the keyboard still up: the keyboard hides and the agent receives the button's action.
+#   3. the keyboard's Done key hides the keyboard, the text stays, and a tap on the field shows the keyboard again (#1454);
+#   4. the Primary button, with the keyboard still up: the keyboard hides and the agent receives the button's action.
 # Prints one `ok`/`FAIL` line per check and writes OUT (one JSON object with every check) and OUT.log (the app's log and the agent's).
 # Exit 0 when every check holds. Needs adb, node and an emulator that already booted (platform/android/tests/emulator.sh starts one).
 set -euo pipefail
@@ -50,6 +51,11 @@ for node in tree.parse(sys.argv[1]).iter("node"):
             print((left + right) // 2, (top + bottom) // 2)
             break
 ' "$work/tree.xml" "$1" "$2"
+}
+
+# the centre of the key at the lower right of the image's own keyboard: Done in a field of one line
+done_key() {
+  adb shell wm size | tr -d '\r' | awk -F'[ x]' '/Physical/ { print int($(NF - 1) * 0.92), int($NF * 0.957) }'
 }
 
 keyboard_shown() {
@@ -104,6 +110,15 @@ if [ -n "$field" ] && [ -n "$button" ]; then
     dump && grep -q 'jui283' "$work/tree.xml" && typed=1 && break
   done
   check "typed text reaches the field" "$typed"
+  for _ in $(seq 25); do adb shell dumpsys window InputMethod | grep -q 'isVisible=true' && break; sleep 0.4; done
+  # shellcheck disable=SC2046
+  adb shell input tap $(done_key)
+  check "Done hides the keyboard" "$(wait_for hidden && echo 1 || echo 0)"
+  check "the text is still there after Done" "$(sleep 1; dump && grep -q 'jui283' "$work/tree.xml" && echo 1 || echo 0)"
+  # the page may have moved for the keyboard: the field is where its text is now
+  # shellcheck disable=SC2046
+  adb shell input tap $(centre_of android.widget.EditText jui283)
+  check "a tap on the same field shows the keyboard again" "$(wait_for shown && echo 1 || echo 0)"
   before="$(grep -c '"sourceComponentId":"button_primary"' "$work/agent.log" || true)"
   dump || true
   button="$(centre_of android.widget.Button Primary)"

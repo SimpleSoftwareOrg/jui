@@ -176,6 +176,14 @@ final class JuiConnection extends BaseInputConnection {
         return true;
     }
 
+    @Override
+    public boolean performEditorAction(int action) {
+        finishComposingText();
+        boolean done = super.performEditorAction(action);
+        input.show(false);
+        return done;
+    }
+
     private static int letter(int id) {
         switch (id) {
             case android.R.id.selectAll:
