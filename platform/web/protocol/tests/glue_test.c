@@ -226,7 +226,7 @@ static void errors_wait_for_a_take(ctest_t *test) {
     CHECK_EQ_U64(test, proto_failures(), 1);
     uint32_t length = proto_json_take();
     static const char expected[] = "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\","
-                                   "\"message\":\"Malformed JSON or a string over the string cap\"}}\n";
+                                   "\"message\":\"Malformed JSON\"}}\n";
     CHECK_EQ_MEM(test, proto_json_outbox_address(), length, expected, strlen(expected));
     CHECK_EQ_U64(test, proto_json_take(), 0);
     CHECK(test, describe(&first));

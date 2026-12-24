@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "runner.h"
 
 enum {
@@ -39,11 +41,20 @@ static bool found_line(FILE *stream, const Invariants *checks, const InvariantFo
                    checks->cause, found->detail, image ? 1u : 0u) > 0;
 }
 
+static bool pictured(const Invariants *checks) {
+    for (uint32_t i = 0; i < checks->found_count; i++) {
+        if (strcmp(checks->found[i].rule, "told") != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void runner_found(const Invariants *checks, const JuiEngine *engine) {
     if (found_file == 0) {
         return;
     }
-    bool image = image_of(engine, checks->frames);
+    bool image = pictured(checks) && image_of(engine, checks->frames);
     for (uint32_t i = 0; i < checks->found_count; i++) {
         found_failed |= !found_line(found_file, checks, &checks->found[i], image);
         found_failed |= found_echo != 0 && !found_line(found_echo, checks, &checks->found[i], image);

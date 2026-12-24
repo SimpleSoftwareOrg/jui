@@ -66,7 +66,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_dock catalog_dock_wasm32
+            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_dock catalog_dock_wasm32 package_regex
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -262,12 +262,15 @@ jobs:
           took 'many'
           OUT="$RUNNER_TEMP/out/rows" node tools/scenario/explore/rows.mjs 2>&1 | tee "$reports/rows.txt" || code=1
           took 'rows'
+          OUT="$RUNNER_TEMP/out/turn" node tools/scenario/explore/turn.mjs 2>&1 | tee "$reports/turn.txt" || code=1
+          took 'turn'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
             "every list with many entries (many.mjs)=$reports/many.txt" \
-            "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" \
+            "every phone turned there and back (turn.mjs)=$reports/turn.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'
@@ -298,7 +301,7 @@ jobs:
             "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: settings, editors, swipe_scrolls, hold_acts, both_at_once and nothing_lost
+      - name: settings, editors, swipe_scrolls, gesture_kept, hold_acts, both_at_once and nothing_lost
         if: matrix.checks == 'gestures'
         run: |
           . .github/ci/took.sh
@@ -310,6 +313,8 @@ jobs:
           took 'editors'
           OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           took 'swipe'
+          OUT="$RUNNER_TEMP/out/gestures" node tools/scenario/explore/gestures.mjs 2>&1 | tee "$reports/gestures.txt" || code=1
+          took 'gestures'
           OUT="$RUNNER_TEMP/out/cut" node tools/scenario/explore/cut.mjs 2>&1 | tee "$reports/cut.txt" || code=1
           took 'cut'
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
@@ -323,6 +328,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
+            "a gesture does what its row promises (gestures.mjs)=$reports/gestures.txt" \
             "a cut text can be read whole (cut.mjs)=$reports/cut.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \

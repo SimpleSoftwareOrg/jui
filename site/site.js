@@ -86,9 +86,18 @@ function onMessage(source, data) {
   if (data.type === 'action' && data.json) onAction(data.json);
   else if (data.type === 'streamed' && state.feed) state.feed.streamed(data.tag);
   else if (data.type === 'protocol-error') logLine(`protocol: ${data.json}`, true);
-  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (!state.started && noDevice.test(data.error)) noRenderer(data.error); }
+  else if (data.type === 'error') { logLine(`${source}: ${data.error}`, true); if (data.lost) pageStopped(); else if (!state.started && noDevice.test(data.error)) noRenderer(data.error); }
   else if (data.type === 'ready' && source === 'render') { state.started = true; element('where').textContent = `drawn ${state.jui?.inWorker === false ? 'on the main thread' : 'in a worker'} with ${data.adapter?.vendor === 'webgl2' ? 'WebGL2' : 'WebGPU'}`; }
   else if (data.type === 'package' && !data.loaded) logLine(`package ${data.catalog}: ${data.reason}`, true);
+}
+
+// The graphics are given up (docs/web-driver.md, "A lost device"): the same things bring them back that main.js listens for.
+function pageStopped() {
+  sayLoading('This page has stopped. Tap here to bring it back.');
+  const back = new AbortController();
+  for (const type of ['pointerdown', 'visibilitychange', 'online']) {
+    addEventListener(type, () => { back.abort(); element('loading').hidden = true; }, { signal: back.signal });
+  }
 }
 
 function preferencesFor(mode) {
@@ -305,7 +314,7 @@ async function saveSession() {
 async function firstMessages() {
   const [kind, name] = view.split(':');
   if (kind === 'scenario') {
-    const plan = parseScenario(await fetch(`scenarios/${name}.jsonl`).then((reply) => reply.text()));
+    const plan = parseScenario(await fetch(`scenarios/${name}.jsonl`).then((reply) => (reply.ok ? reply.text() : Promise.reject(new Error(`${name}: ${reply.status}`)))));
     sizeCanvas(plan.viewport);
     return { messages: plan.steps[0]?.messages ?? [], plan };
   }
@@ -320,6 +329,7 @@ async function start() {
   applyMode();
   const { messages, plan } = await firstMessages();
   const controls = plan ? scenarioControls(plan) : null;
+  endWait(false);
   state.feed = createFeed();
   const stream = URL.createObjectURL(new Blob([jsonLines(messages)], { type: 'application/jsonl' }));
   state.jui = await startJui(canvas, {
@@ -334,4 +344,8 @@ async function start() {
   await choices;
 }
 
-window.siteReady = start().then(() => true, (error) => { logLine(String(error.stack || error), true); return false; });
+window.siteReady = start().then(() => true, (error) => {
+  logLine(String(error.stack || error), true);
+  if (!state.feed) endWait(true);
+  return false;
+});

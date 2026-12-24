@@ -20,6 +20,7 @@
 #include "core/frame/reads.h"
 #include "core/frame/rect.h"
 #include "core/frame/rows.h"
+#include "core/frame/scopes.h"
 #include "core/frame/shown.h"
 #include "core/frame/states.h"
 #include "core/log/log.h"
@@ -76,6 +77,7 @@ enum {
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,
     jui_scroll_bar_opaque = 255,
+    jui_hover_rest_us = 100000,
     jui_scroll_bar_hold_us = 250000,
     jui_scroll_bar_appear_us = 100000,
     jui_scroll_bar_still_us = 500000,
@@ -350,28 +352,6 @@ typedef struct {
 } JuiEditState;
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t first;
-    uint32_t count;
-} JuiWindowReport;
-
-typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t layer;
-    uint32_t sequence;
-} JuiOpenOverlay;
-
-typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t opener_row;
-    uint32_t opener_item;
-    uint32_t trap;
-} JuiScope;
-
-typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -464,6 +444,7 @@ JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_find(const JuiFrame *frame, uint32_t row, uint32_t item);
 uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);

@@ -383,6 +383,25 @@ static void null_texels_hands_over_upload(ctest_t *test) {
     CHECK(test, text_atlas_take_upload(&atlas, &upload));
 }
 
+static void two_atlases_make_their_glyphs_in_turn(ctest_t *test) {
+    static struct text_atlas title;
+    const struct glyph_spec specs[] = {{100, 100}, {200, 200}};
+    struct text_atlas_upload upload = {0};
+    CHECK(test, init_atlas_with_font(side, NULL, specs, 2));
+    CHECK(test, text_atlas_reset(&title, texels, side));
+    CHECK_EQ_U64(test, text_atlas_add_face(&title, &face), 0);
+    CHECK(test, text_atlas_lookup(&atlas, 0, 0) != NULL);
+    const struct text_atlas_glyph *letter = text_atlas_lookup(&title, 0, 1);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 1);
+    CHECK_EQ_U64(test, text_atlas_step(&title, 1), 0);
+    CHECK_EQ_U64(test, letter->state, text_atlas_waiting);
+    CHECK(test, !text_atlas_take_upload(&title, &upload));
+    CHECK(test, text_atlas_take_upload(&atlas, &upload));
+    CHECK_EQ_U64(test, text_atlas_step(&title, 1), 1);
+    CHECK_EQ_U64(test, letter->state, text_atlas_ready);
+    CHECK_EQ_U64(test, text_atlas_step(&atlas, 1), 0);
+}
+
 static void slot_capacity_full_refuses_lookup(ctest_t *test) {
     static const struct glyph_spec specs[1] = {{100, 100}};
     CHECK(test, init_atlas_with_font(side, texels, specs, 1));
@@ -411,4 +430,5 @@ CTEST_SUITE("atlas",
             {"blank_and_oversized_glyphs", blank_and_oversized_glyphs},
             {"dirty_and_view_track_rendered_tiles", dirty_and_view_track_rendered_tiles},
             {"null_texels_hands_over_upload", null_texels_hands_over_upload},
+            {"two_atlases_make_their_glyphs_in_turn", two_atlases_make_their_glyphs_in_turn},
             {"slot_capacity_full_refuses_lookup", slot_capacity_full_refuses_lookup})

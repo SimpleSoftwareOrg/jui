@@ -38,3 +38,5 @@ core/src/glyphs.c	holding	host storage: core_atlas_reset clears, next_tile sets 
 core/src/glyphs.c	slab	scratch: send_tile packs tightly pitched rows of each glyph tile into it before passing the slice to host_atlas_tile within upload_round, and it stays static because jui_core_upload_bytes exceeds the gate's 512-byte stack frame limit.
 core/src/glyphs.c	slab_used	scratch: upload_round zeroes and send_tile advances the byte cursor inside slab within one upload_round call.
 core/src/web.c	engine	host storage: jui_web_start initializes the single JuiEngine instance owned by the web host entry module.
+text/atlas/src/tiles.c	holder	scratch: hand_over sets it to the atlas whose tile lies in shared_job until text_atlas_take_upload or text_atlas_forget clears it, and while it is set text_atlas_step makes no glyph for any atlas.
+text/atlas/src/tiles.c	shared_job	scratch: the work space of the one glyph that is being made, for every atlas of the process (on Linux the page's and the title bar's); a tile stays in it only while holder names its atlas, and it stays static because its 55,032 bytes exceed the gate's 512-byte stack frame limit.

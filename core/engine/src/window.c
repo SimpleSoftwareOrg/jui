@@ -41,8 +41,9 @@ static uint32_t bound_array(const JuiEngine *engine, uint32_t node, JuiBytes *pa
 
 static Seen seen_in(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    Seen seen = {{node, 0, 0, 0, {0, 0}}, false};
-    seen.range.length = jui_data_declared(&engine->data, bound_array(engine, node, &seen.range.path));
+    Seen seen = {{node, 0, 0, 0, 0, {0, 0}}, false};
+    seen.range.array = bound_array(engine, node, &seen.range.path);
+    seen.range.length = jui_data_declared(&engine->data, seen.range.array);
     uint32_t end = frame->first[node] + frame->count[node];
     for (uint32_t child = frame->first[node]; seen.range.length > 0 && child < end; child++) {
         if (!jui_frame_hidden(frame, child) && shown(frame, node, child)) {
@@ -73,7 +74,7 @@ void window_report(JuiEngine *engine) {
 
 void window_reset(JuiEngine *engine) {
     for (uint32_t i = 0; i < jui_window_cap; i++) {
-        engine->windows[i] = (JuiWindowReport){jui_row_none, jui_row_none, jui_row_none, 0};
+        engine->windows[i] = (JuiWindowReport){jui_row_none, jui_row_none, jui_row_none, 0, 0, 0, 0};
     }
     engine->windows_asked = 0;
     engine->action_count = 0;

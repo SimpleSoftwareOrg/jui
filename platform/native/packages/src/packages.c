@@ -98,6 +98,7 @@ PackagesVerdict packages_settle(JuiEngine *engine, const PackagesList *list, Rec
 
 uint32_t packages_bind(JuiEngine *engine, const PackagesList *list, uint32_t mask) {
     uint32_t count = 0;
+    jui_eval_regex_set((mask & jui_eval_no_regex) != 0 ? NULL : regex_package());
     for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
         JuiBytes name = {engine->catalog_name[slot], engine->catalog_name_length[slot]};
         bool wanted = (mask >> slot & 1u) != 0 && engine->packages[slot] == NULL;

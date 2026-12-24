@@ -5,8 +5,9 @@
 // may leave the page while saving. With RUNNER (the native scenario runner) the file converts to a scenario (from_replay.mjs, #278) whose
 // native frames have the session's digests from the first on (#379). --save FILE keeps the download (the fixture of tools/scenario/tests/sessions).
 // The scenario player plays a scenario of touch with a finger (#677). The meter (?meter=1, #1089) must show a page at rest as 0, and a loop of frames, a timer chain and a frame drawn twice as what they are.
+// Without site.js, main.js or its scenario the page says so and offers "Reload", and says when the graphics are given up (#1253).
 // It prints the time from navigation to the first frame with content (the first accessibility update of the render side, #668).
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate, launch, serve, until } from '../platform/web/tests/browser.mjs';
@@ -197,6 +198,58 @@ async function meterPage(session, base, server) {
   console.log(rest?.text ?? '');
 }
 
+const loading = '(() => { const box = document.getElementById("loading"); return box && !box.hidden ? box.innerText : ""; })()';
+const offers = `(() => { const said = ${loading}; return /Reload$/.test(said) ? said : null; })()`;
+
+// What a person sees when a file of the page does not come, and that "Reload" helps once it is there.
+async function missingFile(session, base, file, view) {
+  renameSync(join(site, file), join(site, `${file}.away`));
+  let said = '';
+  try {
+    await session.send('Page.navigate', { url: `${base}/index.html?view=${view}&without=${file}` });
+    said = await until(session, offers, 9000, 'the words').catch(() => '');
+  } finally {
+    renameSync(join(site, `${file}.away`), join(site, file));
+  }
+  check(`without ${file} the page says so at once and offers "Reload"`, /could not start/.test(said), said);
+  check(`without ${file} it says so once`, await evaluate(session, 'document.querySelectorAll("#stage [role=alert]").length') === 0);
+  await tap(session, await evaluate(session, centre('#again', 0)) ?? [0, 0]);
+  const came = await until(session, `window.firstFrame && ${loading} === "" || null`, 30000, 'the page').catch(() => false);
+  check(`"Reload" brings the page once ${file} is there`, came === true, String(came));
+}
+
+// A file that is never answered: after 10 s the page offers "Reload"; when it comes after all, the page goes on by itself.
+async function silentFile(session, base) {
+  await session.send('Fetch.enable', { patterns: [{ urlPattern: '*/site.js' }] });
+  const from = session.events.length;
+  await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&silent` });
+  const early = await until(session, `${loading} || null`, 5000, 'the page').catch(() => '');
+  const late = await until(session, offers, 20000, 'the words').catch(() => '');
+  check('a page that gets no answer offers "Reload" after 10 s', early.trim() === 'Loading…' && /still loading/.test(late), `${early} / ${late}`);
+  for (const { method, params } of session.events.slice(from)) if (method === 'Fetch.requestPaused') await session.send('Fetch.continueRequest', { requestId: params.requestId });
+  const came = await until(session, `window.firstFrame && ${loading} === "" || null`, 30000, 'the page').catch(() => false);
+  check('and goes on by itself when the answer comes', came === true, String(came));
+  await session.send('Fetch.disable');
+}
+
+// The graphics given up (#1370): the words stand on the page, and a tap on them brings the picture back and takes them away.
+async function pictureGone(session) {
+  // The site has no debug commands: it gets them for this one check. Chrome does not outlive the end of its graphics process again and again.
+  copyFileSync(join(root, 'platform/web/js/debug.js'), join(site, 'js/debug.js'));
+  try {
+    for (const end = Date.now() + 60000; Date.now() < end && !(await evaluate(session, loading)); await sleep(500)) {
+      await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
+    }
+  } finally {
+    rmSync(join(site, 'js/debug.js'));
+  }
+  const said = await evaluate(session, loading);
+  check('when the graphics are given up the page says what to do', /Tap here/.test(said) && !/Reload/.test(said), said);
+  await tap(session, await evaluate(session, centre('#loading-text', 0)) ?? [0, 0]);
+  await sleep(3000);
+  check('a tap on the words takes them away, and they stay away', await evaluate(session, loading) === '', await evaluate(session, loading));
+}
+
 async function main() {
   const server = await serve(site);
   const { chrome, session } = await launch(profile, icd);
@@ -251,6 +304,11 @@ async function main() {
   } finally {
     const base = `http://127.0.0.1:${server.address().port}/plain`;
     await touchScenario(session, base).catch((error) => check('a scenario of touch', false, error.message));
+    await silentFile(session, base).catch((error) => check('no answer', false, error.message));
+    for (const [file, view] of [['site.js', 'screen:till'], ['js/main.js', 'screen:till'], ['scenarios/basic/touch_field.jsonl', 'scenario:basic/touch_field']]) {
+      await missingFile(session, base, file, view).catch((error) => check(`without ${file}`, false, error.message));
+    }
+    await pictureGone(session).catch((error) => check('the picture gone', false, error.message));
     await meterPage(session, base, server).catch((error) => check('the meter', false, error.message));
     await findingsPage(session, base, site).catch((error) => check('the findings page', false, error.message));
     chrome.kill('SIGTERM');

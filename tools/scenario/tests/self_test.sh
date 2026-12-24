@@ -161,6 +161,8 @@ printf '%s\n' '{"preferences": {"textscale": 150}}' '{"expect": {}}' > "$work/ke
 printf '%s\n' '{"viewport": [100, 100]}' > "$work/keys/none.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {}}' '{"key": "Tab"}' > "$work/keys/after.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {"golden": "empty"}}' > "$work/keys/blank.jsonl"
+word() { echo '{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "'"$1"'"}]}}'; }
+printf '%s\n' "$(word one)" '{"frame": 1766000000000}' "$(word two)" '{"pointer": ["down", 9, 9]}' '{"expect": {}}' > "$work/keys/unseen.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"counts": 9}}}}' > "$work/keys/rows.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"entries": [{"row": 0, "selected": true}]}}}}' > "$work/keys/row.jsonl"
 code=0
@@ -171,7 +173,8 @@ for unknown in 'header.jsonl: line 1: scenario: unknown key knownTwin,' 'expect.
   'a11y.jsonl: line [0-9]*: expect a11y field_filled: unknown key label,' 'rows.jsonl: line 1: expect a11yRows notes: unknown key counts,' \
   'row.jsonl: line 1: expect a11yRows notes entry: unknown key selected,' 'phase.jsonl: line 1: unknown pointer dwon' \
   'modifier.jsonl: line 1: unknown modifier shfit' 'scheme.jsonl: line 1: unknown scheme drak' 'preference.jsonl: line 1: preferences: unknown key textscale,' \
-  'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank'; do
+  'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank' \
+  'unseen: line 4: the page that line 3 replaces was never handed over'; do
   grep -q "^  $unknown" "$report" || broken "a scenario that checks less than it says passes, or its report lacks the reason: $unknown"
 done
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
@@ -245,6 +248,12 @@ export RING_CHECK
 OUT="$ring/session" node "$root/tools/scenario/js/ring_check.mjs" "$session/till.bin" "$root/scenarios/demo/till.jsonl" 2> "$ring/session.report" \
   || broken "ring_check does not replay a saved session (the ring, then its JSON) with the session's digests and no finding"
 grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.report" || broken "ring_check does not stop at the ring's entry count"
+case="$root/tools/scenario/tests/ring/late_regex.jsonl"
+report="$ring/late_regex.report"
+OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"
+{ cat "$ring/late_regex/ring/late_regex/ant-light-comfortable/replay.log"; printf '{"version":"self-test","matrix":"ant-light-comfortable","device":"desktop"}'; } > "$ring/late_regex.bin"
+OUT="$ring/late_regex_convert" node "$root/tools/scenario/js/from_replay.mjs" "$ring/late_regex.bin" --messages "$case" > "$ring/late_regex.jsonl" 2> "$report" \
+  || broken "a session in which the regular expressions come late does not convert to a scenario with the same digests"
 case="$root/tools/scenario/tests/ring/browser_cadence.jsonl"
 OUT="$ring/batched" "$root/tools/scenario/run.sh" "$case" > "$ring/batched.report" || broken "the ring case fails natively at its own cadence"
 sed -e 's/, "cadence": "checks"//' "$case" > "$ring/drawn.jsonl"
@@ -353,6 +362,8 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
   || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
+  || broken "gesture_kept passes a wrong row of tools/scenario/gestures.tsv, or fails it without its message"
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \

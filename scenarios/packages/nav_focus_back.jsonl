@@ -1,0 +1,50 @@
+{"scenario": {"title": "Back from a page by keyboard (#1562): right after Enter on Close the row that opened the page has the focus, that one of equal rows, and Tab goes on from it. The row is gone: the next one has it, else the one before, else the list, from where Tab goes on behind it", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "list"}, "orders": [{"id": "o1", "name": "Table 1"}, {"id": "o2", "name": "Table 2"}, {"id": "o3", "name": "Table 3"}, {"id": "o4", "name": "Table 4"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["host"]}, {"id": "host", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "route": {"@path": "/nav/route"}, "routes": ["list", "order", "guest"], "children": ["list", "detail", "guest"]}, {"id": "list", "component": "Column", "children": ["discard", "orders", "new"]}, {"id": "discard", "component": "Button", "child": "discard_t", "action": {"event": {"name": "discard"}}}, {"id": "discard_t", "component": "Text", "text": "Discard"}, {"id": "orders", "component": "Column", "children": {"path": "/orders", "componentId": "order"}}, {"id": "order", "component": "Button", "child": "order_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "order"}}}}, {"id": "order_t", "component": "Text", "text": {"@path": "name"}}, {"id": "new", "component": "Button", "child": "new_t", "action": {"event": {"name": "new"}}}, {"id": "new_t", "component": "Text", "text": "New order"}, {"id": "detail", "component": "Column", "children": ["close", "who"]}, {"id": "close", "component": "Button", "child": "close_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "close_t", "component": "Text", "text": "Close"}, {"id": "who", "component": "Button", "child": "who_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "guest"}}}}, {"id": "who_t", "component": "Text", "text": "Guest"}, {"id": "guest", "component": "Column", "children": ["home", "done"]}, {"id": "home", "component": "Button", "child": "home_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "list"}}}}, {"id": "home_t", "component": "Text", "text": "All orders"}, {"id": "done", "component": "Button", "child": "done_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "discard"}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 0]}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 1]}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"focus": ["order", 1]}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 2]}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": ["order", 1]}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/orders", "value": [{"id": "o1", "name": "Table 1"}, {"id": "o3", "name": "Table 3"}, {"id": "o4", "name": "Table 4"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"focus": ["order", 1], "golden": "next_row"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/orders", "value": [{"id": "o1", "name": "Table 1"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"focus": ["order", 0]}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/orders", "value": []}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"focus": "orders"}}
+{"key": "Enter"}
+{"expect": {"focus": "orders", "data": {"/nav/route": "list"}}}
+{"key": "Tab"}
+{"expect": {"focus": "new"}}
