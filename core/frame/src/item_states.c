@@ -105,8 +105,12 @@ uint32_t sdk_state(SdkNode node) {
     return item ? context_state_kept(engine, node, 0) : jui_component_state(&engine->tables, engine->frame.row[node]);
 }
 
+static bool held_back(void) {
+    return context_engine()->focus.keyboard == jui_focus_unseen;
+}
+
 void sdk_set_state(SdkNode node, uint32_t value) {
-    if (!context_node(node)) {
+    if (!context_node(node) || held_back()) {
         return;
     }
     JuiEngine *engine = context_engine();
@@ -132,7 +136,7 @@ uint32_t sdk_mark(SdkNode node) {
 }
 
 void sdk_set_mark(SdkNode node, uint32_t value) {
-    if (context_node(node)) {
+    if (context_node(node) && !held_back()) {
         keep_word(node, mark_bit, value);
     }
 }
