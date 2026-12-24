@@ -1,4 +1,5 @@
 #include "press.h"
+#include "shown.h"
 
 enum {
     right_button = 2
@@ -93,6 +94,24 @@ static SdkPoint press_settled(JuiEngine *engine, const JuiTarget *target, uint32
     return moved.point;
 }
 
+static JuiLongPress held_as_shown(JuiEngine *engine, const JuiShownTarget *seen, const PointerInput *pointer) {
+    JuiLongPress held = {pointer->time, pointer->point, seen->origin, seen->row, seen->item, seen->part, true, true};
+    SdkPoint point = pointer->point;
+    const JuiTarget *target = held_target(&engine->frame, &held, &point);
+    held.part = seen->part != 0 ? seen->part : part_at(engine, target, point);
+    return held;
+}
+
+static void arm_finger(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
+    JuiShownTarget seen = {.row = jui_row_none};
+    ShownFound found = shown_find(engine, pointer->point, pointer->time, &seen);
+    arm_long_press(engine, found == shown_unknown ? target : 0, pointer);
+    if (found == shown_target) {
+        engine->long_press = held_as_shown(engine, &seen, pointer);
+    }
+    engine->long_press.finger = true;
+}
+
 SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return pointer->point;
@@ -102,8 +121,7 @@ SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer) {
     const JuiTarget *target = index != jui_row_none && panel == jui_row_none ? &engine->frame.targets[index] : 0;
     engine->long_press.part = part_at(engine, target, pointer->point);
     if ((pointer->buttons & records_button_touch) != 0) {
-        arm_long_press(engine, target, pointer);
-        engine->long_press.finger = true;
+        arm_finger(engine, target, pointer);
     } else if (engine->data_unsettled) {
         return press_settled(engine, target, panel, pointer);
     } else {

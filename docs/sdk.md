@@ -206,9 +206,23 @@ first one. The hover follows the new frame. A press on a scroll bar takes
 the bar where it was. A component
 that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) is asked which part is under the point when the
 pointer comes down: `sdk_event_part`, the point as argument. It answers with a number that stays with the part, a hash of its key, or 0
-for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift. Two cases are open: data
-that came in but are not drawn yet when the pointer comes down count for the part (#1283), and a press that waits while a new frame is
-being computed is judged on that frame (#1284).
+for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift. One case is open: data
+that came in but are not drawn yet when the pointer comes down count for the part (#1283).
+
+**A finger means what stood there 200 ms before it came down (#1284).** A person needs about that long to see a change and to stop a
+finger that is on its way. So when the agent changes the page, the core first keeps where each control and each row of a DataGrid
+stands in the picture that goes (`core/engine/src/shown.c`), and a finger is looked up in the oldest picture that was still on the
+screen in the last 200 ms. The press goes to that control or row where it is now. When it is gone, or the surface was built anew,
+nothing is pressed, never what took its place.
+- What the person did counts as seen at once: after a tap, a key, a scroll or a new window size only the new picture counts. A menu
+  the person opened takes a tap right away.
+- Only a finger is judged like this. A mouse shows what it points at, so it presses what is under it.
+- A picture is kept at most every 40 ms. In the worst case the agent changes the page 39 ms after the last kept picture: that picture
+  is not kept, and the finger is judged by its neighbour, up to 40 ms off.
+- The core keeps six pictures and 200 controls in all ([limits.md](limits.md)). A page with more than 33 controls in view has fewer
+  pictures and so a shorter memory; what does not fit at all is judged as it stands now.
+- The action still carries the data of now, also when they changed during the press (#1334). An action that cannot be undone should
+  carry in its context what the person saw, for example the row's version, and the host should compare it.
 
 **A page that is deleted (#1292)** takes its press, its focus and the open overlays with it, and with the focus goes the phone's
 keyboard. To change a page while a person types into it, update its components; do not delete the surface and create it again.

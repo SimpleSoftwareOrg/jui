@@ -161,6 +161,7 @@ void table_build_view(SdkNode grid) {
     }
     uint32_t key = table_view_key(grid);
     view_touch(slot, revision);
+    slot->followed = false;
     if (!same || slot->key != key) {
         table_rebuild_view(slot, grid, key);
         view_builds++;
@@ -180,6 +181,21 @@ uint32_t table_view_builds(void) {
 uint32_t table_row_count(SdkNode grid) {
     viewed(grid);
     return views[view_active].count;
+}
+
+bool table_followed(SdkNode grid) {
+    viewed(grid);
+    const TableView *slot = &views[view_active];
+    bool here = slot->followed_state == sdk_state(grid) && slot->followed_mark == sdk_mark(grid);
+    return slot->followed && here && slot->revision == sdk_content_revision();
+}
+
+void table_note_followed(SdkNode grid) {
+    viewed(grid);
+    TableView *slot = &views[view_active];
+    slot->followed = slot->revision == sdk_content_revision();
+    slot->followed_state = sdk_state(grid);
+    slot->followed_mark = sdk_mark(grid);
 }
 
 uint32_t table_data_row(SdkNode grid, uint32_t index) {

@@ -109,7 +109,10 @@ no numbers and no shared list; `tools/scenario/tests/rules_test.mjs` checks that
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip. They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
 
-The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
+The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The first press after a message
+of the agent comes 250 ms later unless it has a `time`: the core judges a finger by the picture of 200 ms before it (#1284). The runner and the
+browser's player take these times from one file, `tools/scenario/js/pace.mjs`. Two taps on one text field need a `time` of their own: within
+500 ms they pick a word. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
 
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
@@ -252,7 +255,8 @@ RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
 and compares what the two leave behind. The messages put a text in front, let one grow, put an entry in front of rows, options, tabs, chart
 values and named children, give every row other contents under the same id, or delete the page and build it anew.
 
-- `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift;
+- `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
+  message drawn 60 ms before it (#1284);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows

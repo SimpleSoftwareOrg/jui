@@ -48,6 +48,9 @@ typedef struct {
     uint32_t count;
     uint32_t recent;
     uint32_t revision;
+    uint32_t followed_state;
+    uint32_t followed_mark;
+    bool followed;
     bool ordered;
     uint8_t order[table_sort_cap];
 } TableView;
@@ -72,6 +75,8 @@ void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
 void table_view_sort(TableView *slot, SdkNode grid);
 uint32_t table_view_builds(void);
 uint32_t table_data_row(SdkNode grid, uint32_t index);
+bool table_followed(SdkNode grid);
+void table_note_followed(SdkNode grid);
 uint32_t table_sort_mark(SdkNode column);
 bool table_shift_held(void);
 bool table_row_known(SdkNode grid, uint32_t row);

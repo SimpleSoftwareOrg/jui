@@ -212,6 +212,39 @@ static bool seen_through(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     return true;
 }
 
+typedef struct {
+    int32_t start;
+    int32_t end;
+} Span;
+
+static Span span_cut(Span span, uint32_t start, uint32_t length, int32_t moved) {
+    int32_t first = (int32_t)start - moved;
+    int32_t last = first + (int32_t)length;
+    return (Span){span.start > first ? span.start : first, span.end < last ? span.end : last};
+}
+
+static void cut(Span *spans, JuiRect rect, JuiShift shift) {
+    spans[0] = span_cut(spans[0], sdk_left(rect.point), sdk_width(rect.size), shift.across);
+    spans[1] = span_cut(spans[1], sdk_top(rect.point), sdk_height(rect.size), shift.down);
+}
+
+bool jui_frame_shown_rect(const JuiFrame *frame, uint32_t node, JuiRect *rect) {
+    Span spans[both_axes] = {{0, sdk_pack_mask}, {0, sdk_pack_mask}};
+    cut(spans, *rect, jui_frame_content_shift(frame, node));
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        const JuiScroll *scroll = &frame->scrolls[i];
+        if (encloses(frame, scroll->node, node)) {
+            cut(spans, scroll->rect, jui_frame_content_shift(frame, scroll->node));
+        }
+    }
+    if (spans[0].end <= spans[0].start || spans[1].end <= spans[1].start) {
+        return false;
+    }
+    rect->point = sdk_point((uint32_t)spans[0].start, (uint32_t)spans[1].start);
+    rect->size = sdk_size((uint32_t)(spans[0].end - spans[0].start), (uint32_t)(spans[1].end - spans[1].start));
+    return true;
+}
+
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner) {
     *inner = shifted_point(frame, node, point);
     return seen_through(frame, node, point);

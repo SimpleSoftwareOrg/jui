@@ -19,6 +19,7 @@ int32_t jui_signed_part(int64_t value);
 uint32_t jui_unsigned_part(int64_t value);
 uint32_t jui_unsigned_of(uint64_t value);
 bool jui_frame_unseen(const JuiFrame *frame, uint32_t node, JuiRect rect);
+bool jui_frame_shown_rect(const JuiFrame *frame, uint32_t node, JuiRect *rect);
 bool jui_frame_content_point(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkPoint *inner);
 bool jui_scroll_point(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point, SdkPoint *inner);
 JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node);
