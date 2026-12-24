@@ -46,7 +46,13 @@ uint32_t form_serial_in(SdkNode node, uint32_t slot) {
         text[month_bytes + form_halves] = '1';
         used = form_date_bytes;
     }
-    return used == form_date_bytes && form_date_parse(text, used, &date) && date.year > 0 ? form_serial(date) : 0;
+    if (used == form_date_bytes && form_date_parse(text, used, &date) && date.year > 0) {
+        return form_serial(date);
+    }
+    if (used > 0) {
+        sdk_unshown(node);
+    }
+    return 0;
 }
 
 void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t length) {

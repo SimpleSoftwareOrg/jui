@@ -4,9 +4,9 @@
 
 static const uint8_t digit_glyphs[] = "0123456789";
 
-uint32_t items_digits(uint8_t *out, uint32_t number) {
+uint32_t items_digits(uint8_t *out, uint64_t number) {
     uint32_t count = 1;
-    for (uint32_t rest = number / items_decimal_base; rest > 0; rest /= items_decimal_base) {
+    for (uint64_t rest = number / items_decimal_base; rest > 0; rest /= items_decimal_base) {
         count++;
     }
     for (uint32_t i = count; i > 0; i--) {

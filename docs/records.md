@@ -216,7 +216,10 @@ How the core handles them (`core/engine/src/access.c`, #959), one scenario per a
   already, it sends Enter, which takes the part that the arrow keys have chosen.
 - `focus`, and every action that needs the focus, scrolls the node into view and selects a field's text, as Tab does.
 - `increment` and `decrement` send Right and Left to a node of role `slider`, and nothing to others; `argument` counts up to 100.
-- `scroll_forward` and `scroll_backward` move the scroll container at or around the node; `argument` counts up to 100 pages.
+- `scroll_forward` and `scroll_backward` move the scroll container at or around the node; `argument` counts up to 100 pages. A component that tells rows
+  (`sdk_a11y_row`: DataGrid, LogView) moves by the rows told, not by the rows in view: the last two rows told stay, so whoever reads on misses none (#1677).
+  The cursor stays while it is in view, the selection always. The flags `sdk_a11y_reads_on` and `sdk_a11y_reads_back` on the container say where more is to come;
+  on Android they give the node the scroll actions, by which TalkBack goes on past the last row.
 - `set_value` selects the field's whole value, and the `text` commit that follows replaces it. With `argument` 0 the value is cleared.
 
 ### Child locations

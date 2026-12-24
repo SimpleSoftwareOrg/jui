@@ -96,6 +96,7 @@ void sdk_a11y_row_text(uint32_t entry, uint32_t slot);
 void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count);
 void sdk_a11y_row_state(uint32_t entry, uint32_t flags);
 void sdk_a11y_row_level(uint32_t entry, uint32_t level);
+uint32_t sdk_a11y_row_from(SdkNode node);
 uint32_t sdk_path_point(SdkPoint point);
 void sdk_stroke(uint32_t first, uint32_t count, uint32_t colour, uint32_t pen);
 void sdk_fill(uint32_t first, uint32_t count, uint32_t colour);
@@ -158,5 +159,8 @@ uint32_t sdk_log_line(SdkNode node, uint32_t index);
 uint32_t sdk_heading_space(SdkNode node);
 uint32_t sdk_heading(SdkNode node, uint32_t slot);
 void sdk_edge(SdkNode node);
+void sdk_unshown(SdkNode node);
+uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format);
+int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index);
 
 #endif

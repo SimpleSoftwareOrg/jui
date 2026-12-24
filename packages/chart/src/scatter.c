@@ -186,14 +186,14 @@ ChartTipRow chart_scatter_row(SdkNode node, uint32_t mark, uint32_t order) {
     Dot dot = dot_of(node, mark);
     bool named = sdk_text_length(dot.series, chart_series_label) > 0;
     ChartTipRow row = {.node = dot.series, .name = chart_series_label, .present = order > 0 || named};
-    row.format = chart_format(node, chart_scatter_chart_decimals);
     row.colour = order == (named ? 0 : 1) ? chart_series_colour(dot.series, dot.order) : 0;
     if (order == 0) {
         return row;
     }
-    row.figure = true;
     row.letter = order == 1 ? 'x' : 'y';
-    row.value = order == 1 ? dot_x(&dot) : dot_value(&dot);
+    row.slot = order == 1 ? chart_series_x : chart_series_values;
+    row.item = dot.index + 1;
+    row.format = chart_format(node, chart_scatter_chart_decimals);
     return row;
 }
 

@@ -131,6 +131,7 @@ static uint32_t view_index(uint64_t identity) {
 
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
+    slot->sized = false;
     slot->identity = sdk_identity(grid);
     slot->key = key;
     slot->ordered = total <= table_sort_cap;
@@ -144,6 +145,7 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
 static void view_touch(TableView *slot, uint32_t revision) {
     view_clock++;
     slot->recent = view_clock;
+    slot->sized = slot->sized && slot->revision == revision;
     slot->revision = revision;
 }
 
@@ -190,6 +192,14 @@ bool table_noted(SdkNode grid) {
         noted |= table_column_sort(sdk_child(grid, i)) == table_sort_asked;
     }
     return noted;
+}
+
+bool table_figures_known(SdkNode grid) {
+    viewed(grid);
+    TableView *slot = &views[view_active];
+    bool known = slot->sized;
+    slot->sized = slot->ordered;
+    return known;
 }
 
 uint32_t table_view_builds(void) {
