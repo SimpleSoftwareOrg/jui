@@ -220,7 +220,7 @@ static void fill_theme(JuiSnapshotTheme *target) {
     target->text_scale_percent = saved.text_scale_percent;
 }
 
-static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
+static void fill_state(JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
     state->layout_hash = jui_snapshot_layout_hash;
     state->sequence = engine->protocol_sequence;
@@ -292,7 +292,7 @@ static void fill_parts(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_history(&engine->history, &state->history);
 }
 
-void snapshot_state(Sink *sink, const JuiEngine *engine) {
+void snapshot_state(Sink *sink, JuiEngine *engine) {
     static JuiSnapshotState state;
     fill_state(engine, &state);
     state.records = sink->records;

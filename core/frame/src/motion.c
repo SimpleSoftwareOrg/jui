@@ -70,28 +70,21 @@ static bool carried(const JuiDraw *draw) {
     return draw->kind == jui_draw_rect && (pressed || draw->text_length != 0);
 }
 
-uint32_t jui_motion_keep(const JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]) {
-    const JuiFrame *frame = &engine->frame;
+uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]) {
+    JuiFrame *frame = &engine->frame;
     uint32_t count = 0;
-    for (uint32_t i = 0; i < frame->draw_count && count < jui_motion_kept_cap; i++) {
-        const JuiDraw *draw = &frame->draws[i];
-        if (carried(draw)) {
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        JuiDraw *draw = &frame->draws[i];
+        if (count < jui_motion_kept_cap && carried(draw)) {
             kept[count] = (JuiMotionKept){i, *draw};
             kept[count].draw.node = jui_component_slot_id(&engine->tables, frame->row[draw->node]);
             kept[count].draw.clip = frame->item[draw->node];
             count++;
+        } else {
+            draw->kind = 0;
         }
     }
     return count;
-}
-
-void jui_motion_forget(JuiFrame *frame) {
-    uint32_t count = 0;
-    for (uint32_t i = 0; i < frame->draw_count; i++) {
-        bool stays = count < jui_motion_kept_cap && carried(&frame->draws[i]);
-        count += stays ? 1 : 0;
-        frame->draws[i].kind = stays ? (uint32_t)jui_draw_rect : 0;
-    }
 }
 
 void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count) {

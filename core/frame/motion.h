@@ -16,8 +16,7 @@ typedef struct {
 } JuiMotionKept;
 
 void jui_motion_reset(JuiFrame *frame);
-uint32_t jui_motion_keep(const JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]);
-void jui_motion_forget(JuiFrame *frame);
+uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]);
 void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count);
 
 #endif

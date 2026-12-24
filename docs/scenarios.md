@@ -417,6 +417,7 @@ is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pi
 | `still` | it moves without asking for the next frame: a browser would show it standing still |
 | `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
 | `reduced` | with reduced motion a picture shows it between its ends |
+| `end` | its last picture is not, item by item, the one with reduced motion |
 | `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
 | `nothing changes` | the steps change nothing, so the row judges nothing |
 
@@ -434,6 +435,11 @@ The columns, tab-separated:
   `type:TEXT`, `log:LINE`, `data:/PATH=JSON`. A step with `*` is judged; the others lead to it. Where a second step takes the first one back,
   the check also turns the change round half way.
 - `reason`: one line, why. A jump on purpose needs it most.
+
+**Scenarios play with reduced motion**, so that a picture does not depend on when it is taken. `"motion": "full"` in the header plays with it:
+`motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2) and the pages about gliding and springing back, which reduced motion
+switches off. The finding `end` above is what makes that safe. In a page that plays full, a way begins with the first picture after the change, and
+a `frame` line alone draws none: put an `expect` after it.
 
 A new component needs its rows, in three steps:
 

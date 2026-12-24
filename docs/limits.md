@@ -230,6 +230,8 @@ package; the shipped files stay as they are. The same modules give the same numb
   `work_new_letters`, a frame with 50 letters nobody has drawn yet. They are the two known numbers over a frame, about four and a half frames
   each, nearly all of it making the letters (#1102). That is allowed because it happens once for a letter, not in every frame: the page
   stands still for that moment and then shows the finished text. Their budgets are the number of the day plus 5 %.
+- **Everything in motion:** `work_ease_stream` turns 256 CheckBoxes at once, as many as a page may have, and each eases to its new colour (#1501);
+  `work_ease_move` is the pointer on the same page. A picture on the way costs what any other picture of the page does.
 - **What counts:** every WebAssembly instruction that computes, reads, writes, jumps or calls. Constants, locals and the ends of blocks do
   not. `memory.copy` and `memory.fill`, one instruction for much work, count 17, and one more for every 16 bytes. That fits the time:
   five builds of one core, in Chrome and in WebKit, put one of them at 9 to 31 instructions, 19 on average, bytes included (#1316).
