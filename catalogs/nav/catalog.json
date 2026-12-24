@@ -162,7 +162,14 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "height": 48
+          }
+        }
+      }
     },
     "NavigationRail": {
       "type": "object",
@@ -185,7 +192,14 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 80
+          }
+        }
+      }
     },
     "Drawer": {
       "type": "object",
@@ -221,7 +235,14 @@
       "required": [
         "component",
         "children"
-      ]
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 256
+          }
+        }
+      }
     },
     "Breadcrumb": {
       "type": "object",
