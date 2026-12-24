@@ -153,6 +153,8 @@ window_module(
         "sdk_disable",
         "sdk_disabled",
         "sdk_writes",
+        "sdk_opener",
+        "sdk_opens",
         "sdk_a11y_name_from",
         "sdk_a11y_hint",
         "sdk_a11y_child_state",

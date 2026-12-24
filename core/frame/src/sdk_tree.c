@@ -98,9 +98,17 @@ bool jui_frame_left_out(const JuiFrame *frame, uint32_t node) {
     return node < frame->nodes && (frame->left_out[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
+static bool marked(const uint32_t *words, uint32_t node) {
+    return (words[node / jui_mark_bits] >> (node % jui_mark_bits) & 1) != 0;
+}
+
+static void mark(uint32_t *words, uint32_t node) {
+    words[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
+}
+
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
-        if ((frame->marks.disabled[walked / jui_mark_bits] >> (walked % jui_mark_bits) & 1) != 0) {
+        if (marked(frame->marks.disabled, walked)) {
             return true;
         }
     }
@@ -118,12 +126,39 @@ bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node) {
 
 void sdk_disable(SdkNode node) {
     if (context_node(node)) {
-        context_engine()->frame.marks.disabled[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
+        mark(context_engine()->frame.marks.disabled, node);
     }
 }
 
 uint32_t sdk_disabled(SdkNode node) {
     return context_node(node) && jui_frame_disabled(&context_engine()->frame, node) ? 1 : 0;
+}
+
+bool jui_frame_opening(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && marked(frame->marks.opening, node);
+}
+
+SdkNode sdk_opener(SdkNode node, uint32_t opens) {
+    JuiMarks *marks = &context_engine()->frame.marks;
+    uint32_t anchor = sdk_child(node, 0);
+    while (anchor != sdk_node_none && !marked(marks->opening, anchor)) {
+        mark(opens == sdk_opens_menu ? marks->menus : marks->panels, anchor);
+        anchor = sdk_child_count(anchor) == 1 ? sdk_child(anchor, 0) : sdk_node_none;
+    }
+    return anchor;
+}
+
+uint32_t sdk_opens(SdkNode node) {
+    JuiMarks *marks = &context_engine()->frame.marks;
+    if (!context_node(node)) {
+        return sdk_opens_nothing;
+    }
+    uint32_t panel = marked(marks->panels, node) ? sdk_opens_panel : sdk_opens_nothing;
+    uint32_t opens = marked(marks->menus, node) ? sdk_opens_menu : panel;
+    if (opens != sdk_opens_nothing) {
+        mark(marks->opening, node);
+    }
+    return opens;
 }
 
 void sdk_hide(SdkNode child) {

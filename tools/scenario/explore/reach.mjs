@@ -28,7 +28,8 @@ const walkBatch = 32;
 const arrowCap = 40;
 const interactiveNames = ['button', 'checkbox', 'textbox', 'tab', 'menuitem', 'link', 'radio', 'switch', 'slider', 'date_time', 'combobox',
   'columnheader', 'option', 'treeitem'];
-const compositeNames = ['tablist', 'menu', 'list', 'listbox', 'tree', 'grid', 'radiogroup'];
+// An open Menu whose anchor is a Button (#1483) is no stop itself: its first item is.
+const compositeNames = ['tablist', 'menu', 'menuitem', 'list', 'listbox', 'tree', 'grid', 'radiogroup'];
 const arrows = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'];
 const kinds = {
   keyboard: 'no Tab, Shift+Tab or arrow key reaches it',

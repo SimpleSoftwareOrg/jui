@@ -4,6 +4,7 @@ c_library(
     name = "invariants",
     srcs = [
         "src/access.c",
+        "src/anchor.c",
         "src/centred.c",
         "src/choice.c",
         "src/contrast.c",

@@ -477,6 +477,7 @@ bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);
+bool jui_frame_opening(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
 void jui_frame_scrim(JuiEngine *engine, uint32_t node);
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);

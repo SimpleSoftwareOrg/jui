@@ -57,6 +57,9 @@ typedef struct {
 typedef struct {
     uint32_t disabled[jui_mark_words];
     uint32_t shortened[jui_mark_words];
+    uint32_t panels[jui_mark_words];
+    uint32_t menus[jui_mark_words];
+    uint32_t opening[jui_mark_words];
     JuiNameFrom names[jui_name_cap];
     uint32_t name_count;
     JuiChildState child_states[jui_child_state_cap];

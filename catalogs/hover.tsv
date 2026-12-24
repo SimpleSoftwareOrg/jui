@@ -64,7 +64,7 @@ nav	Breadcrumb	separator	none		default	-	-	none	-	gallery_nav#crumbs@99,50	A lev
 nav	Steps	step	none		default	-	-	none	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
 overlay	Dialog	card	none		default	-	-	none	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
 overlay	Sheet	panel	none		default	-	-	none	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
-overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
+overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Row, an Icon) gives no sign; a Button as the anchor is judged as a Button (#1483)
 overlay	Menu	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#menu@5,50	As Popover
 overlay	MenuItem	row	feedback		pointer	press	focus	none	-	packages/overlay_menu.jsonl:open#m_edit@50,50	A press acts
 overlay	ContextMenu	target	none		default	long_press	context_key	none	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover

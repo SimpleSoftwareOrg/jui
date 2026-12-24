@@ -191,7 +191,9 @@ void press_end(JuiEngine *engine, const PointerInput *pointer) {
         bool stays = held->finger && pointer->time < held->down + jui_long_press_us && select_near(held->point, pointer->point);
         bool inside = stays || reaches(&engine->frame, target->node, target->rect, pointer->point);
         uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
-        (void)handled;
+        if (handled == 0 && inside && jui_frame_opening(&engine->frame, target->node)) {
+            handled = parts_bubble(engine, engine->frame.parent[target->node], sdk_event_release, 1);
+        }
         if (inside) {
             collection_release(engine, target, pointer->modifiers);
         }

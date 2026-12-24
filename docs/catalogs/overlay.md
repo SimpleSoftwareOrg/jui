@@ -65,12 +65,18 @@ reach a package and overlays come after the page in Tab order, so Tab from an it
 last one to the page start; closing straight away and moving on from the anchor needs the core (#363).
 
 Also missing, without a workaround in the package: flipping a panel that has no room (the viewport size in `constrain`/`paint` of a node that is not lifted), and the
-anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor). A Basic `Button` anchor uses its presses
-and Enter, so they do not reach a Popover or Menu around it: an anchor is a Text, an Icon or a Row; a Button anchor sends its own action.
+anchor's own description (`sdk_a11y_description` describes the Tooltip node, not its anchor).
 `duration` reads 0 when absent (the schema's default is 4000), so an absent duration keeps the toast.
 
+The anchor is best a Basic `Button` (#1483). It is then the one control: it has the focus, tells a screen reader that it opens
+something and whether that is open, and its press, Enter or `juiShortcut` opens the Menu or Popover, also when a Tooltip is around it.
+The Basic catalog wants an `action` on every Button. This one is not sent, and the core does not report it: the report would come for
+every page that is right. While one of its checks fails the Button opens nothing. A Button that opens a Menu draws an arrow after its
+words, none beside a lone icon. An Icon or a Row with one works as the anchor too, and is then pressed through the Menu or Popover
+itself. Bare words as the anchor work, but look like text: the scenarios refuse them (`anchor_looks_pressable`).
+
 On a phone (or in any density whose control height is 44 px or more) a Popover's or Menu's anchor box is at least the control
-height, with the anchor centred in it, so a Text anchor is a 44 px target (#309; `scenarios/packages/overlay_phone.jsonl`).
+height, with the anchor centred in it, so an Icon as the anchor is a 44 px target (#309; `scenarios/packages/overlay_phone.jsonl`).
 
 Scenarios (`scenarios/packages/`): `overlay.jsonl` (gallery: an open Menu, an error Toast, a Tooltip on hover, a Popover opened from
 its anchor and closed by Escape and by a press outside), `overlay_dialog.jsonl` (open, Tab trapped, Escape, the focus back on the
