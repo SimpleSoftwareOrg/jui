@@ -220,14 +220,32 @@ static bool past_slop(const JuiDrag *drag, SdkPoint point) {
     return across > jui_scroll_slop || down > jui_scroll_slop;
 }
 
+static bool goes_on(const JuiEngine *engine, const JuiScroll *scroll, bool back) {
+    const JuiDrag *drag = &engine->drag;
+    bool pulled = drag->over != 0 && jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    return pulled || (back ? scroll->offset > 0 : scroll->offset < jui_scroll_limit(scroll));
+}
+
+static const JuiScroll *onward(const JuiEngine *engine, SdkPoint start, uint32_t way, bool back) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t first = innermost(frame, start, frame->scroll_count, way);
+    uint32_t index = first;
+    while (index != jui_row_none && !goes_on(engine, &frame->scrolls[index], back)) {
+        index = innermost(frame, start, index, way);
+    }
+    index = index != jui_row_none ? index : first;
+    return index != jui_row_none ? &frame->scrolls[index] : 0;
+}
+
 static const JuiScroll *chosen(JuiEngine *engine, SdkPoint point, bool across) {
     SdkPoint start = engine->drag.pan.start;
-    const JuiScroll *scroll = under(engine, start, across ? sdk_scroll_sideways : upright);
+    bool back = across ? sdk_left(point) > sdk_left(start) : sdk_top(point) > sdk_top(start);
+    const JuiScroll *scroll = onward(engine, start, across ? sdk_scroll_sideways : upright, back);
     const JuiScroll *rows = rows_under(&engine->frame, start, across ? under(engine, start, any_way) : scroll);
     if (across) {
         return scroll != 0 ? scroll : rows;
     }
-    scroll = rows_open(rows, sdk_top(point) > sdk_top(start)) ? rows : scroll;
+    scroll = rows_open(rows, back) ? rows : scroll;
     return scroll != 0 ? scroll : under(engine, start, any_way);
 }
 

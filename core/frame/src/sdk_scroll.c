@@ -104,20 +104,21 @@ void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
     jui_frame_scroll_to(engine, scroll->node, scroll->offset);
 }
 
-void jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
+JuiScroll *jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
     JuiScroll *scroll = jui_frame_scroll_add(&engine->frame, node, rect, axis);
     if (scroll != 0) {
         uint32_t own = along(engine->frame.size[node], scroll->axis);
         scroll->content = own > along(rect.size, scroll->axis) ? own : jui_frame_reach(&engine->frame, node, scroll->axis);
         jui_frame_scroll_clamp(engine, scroll);
     }
+    return scroll;
 }
 
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis) {
     JuiRect rect = {point, size};
     if (context_node(node)) {
         sdk_clip(node, point, size);
-        jui_frame_scroll_register(context_engine(), node, rect, axis);
+        (void)jui_frame_scroll_register(context_engine(), node, rect, axis);
     }
 }
 

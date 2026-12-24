@@ -97,8 +97,10 @@ static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full, bool mov
     if (node != 0) {
         sdk_clip(node, rect.point, rect.size);
     }
-    jui_frame_scroll_register(engine, node, rect, sdk_axis_vertical);
-    frame->scrolls[frame->scroll_count - parts_min(frame->scroll_count, 1)].whole |= moves ? 1 : 0;
+    JuiScroll *scroll = jui_frame_scroll_register(engine, node, rect, sdk_axis_vertical);
+    if (scroll != 0) {
+        scroll->whole = moves ? 1 : 0;
+    }
 }
 
 static void row_scroll(JuiEngine *engine, uint32_t node) {
@@ -113,7 +115,7 @@ static void row_scroll(JuiEngine *engine, uint32_t node) {
     }
     frame->size[node] = sdk_size(content, sdk_height(rect.size));
     sdk_clip(node, rect.point, rect.size);
-    jui_frame_scroll_register(engine, node, rect, sdk_axis_horizontal);
+    (void)jui_frame_scroll_register(engine, node, rect, sdk_axis_horizontal);
 }
 
 static void default_constraints(JuiFrame *frame, uint32_t node, SdkSize max) {
@@ -307,6 +309,7 @@ static void measure_pass(JuiEngine *engine, uint32_t first) {
 #ifdef JUI_FRAME_COST
     uint64_t measure_started = frame_cost_now();
 #endif
+    engine->frame.own_box = 0;
     for (uint32_t node = engine->frame.nodes - 1; node > first; node--) {
         if (in_round(&engine->frame, node)) {
             measure_node(engine, node);
@@ -327,6 +330,7 @@ static void measure_inside(JuiEngine *engine, uint32_t node, uint32_t width) {
     frame->max[node] = sdk_size(width + sure_gutter(engine, node) + page_space(engine, node), sdk_height(frame->max[node]));
     constrain_pass(engine, node);
     measure_pass(engine, node);
+    frame->own_box = 0;
     frame->current = node;
 }
 

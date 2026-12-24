@@ -48,7 +48,6 @@ const fits = {
 const known = [
   { names: ['Dialog', 'Sheet', 'Drawer'], issue: '#930' },
   { names: ['Popover'], issue: '#930 (wheel, finger) and #1704 (Tab)' },
-  { names: ['List'], holder: 'Descriptions', issue: '#1329' },
   { names: ['Tabs'], holder: 'Modal', issue: '#1731' },
 ];
 

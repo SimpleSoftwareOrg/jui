@@ -260,6 +260,10 @@ a wheel step down and across at points over every component, in a phone's window
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
 
+`tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
+page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
+from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
+
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
 it at. The texts that stay cut until #873 shows a hint stand by name in the script: a new one fails, and so does one that is cured and still

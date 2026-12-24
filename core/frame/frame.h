@@ -290,6 +290,9 @@ typedef struct {
     JuiGutter gutters[jui_scroll_cap];
     uint32_t gutter_count;
     JuiHeading heading;
+    uint32_t own_node;
+    SdkSize own_box;
+    uint32_t own_height;
 } JuiFrame;
 
 typedef struct {

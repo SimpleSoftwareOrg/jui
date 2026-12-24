@@ -87,6 +87,11 @@ SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box) {
     if (passes_place(engine, node) || parts_says(engine, engine->frame.row[node], sdk_value_scrolls)) {
         return box;
     }
-    uint32_t own = sdk_height(parts_measure(engine, node, box));
-    return own < sdk_height(box) + page_least ? box : sdk_size(sdk_width(box), own);
+    JuiFrame *frame = &engine->frame;
+    if (frame->own_node != node || frame->own_box != box) {
+        frame->own_node = node;
+        frame->own_box = box;
+        frame->own_height = sdk_height(parts_measure(engine, node, box));
+    }
+    return frame->own_height < sdk_height(box) + page_least ? box : sdk_size(sdk_width(box), frame->own_height);
 }

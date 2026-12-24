@@ -6,12 +6,16 @@ enum {
     slot_root,
     slot_first,
     slot_second,
+    slot_list,
+    slot_held,
+    slot_words,
     stack_catalog = 1,
     stack_hash = 0x5147,
     view_width = 300,
     tall = 2000,
     least_moved = 4,
     sizes = 3,
+    many_lines = 100,
     record_bytes = 256
 };
 
@@ -112,4 +116,65 @@ static void a_few_pixels_too_high_do_not_scroll(ctest_t *test) {
     (void)jui_host_preferences(records_scheme_light, 0, records_motion_full, texts[0]);
 }
 
-CTEST_SUITE("page", { "a_few_pixels_too_high_do_not_scroll", a_few_pixels_too_high_do_not_scroll })
+static void weigh(uint32_t slot) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, record_bytes, 1);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->surface = kit_surface;
+    record->component = slot;
+    record->key = sdk_slot_weight;
+    record->value = records_value_number;
+    record->number = 1;
+    apply(&writer);
+}
+
+static void lists_and_a_page(uint32_t lists) {
+    static uint32_t children[jui_scroll_cap + 1];
+    static uint32_t lines[many_lines];
+    for (uint32_t i = 0; i < lists; i++) {
+        children[i] = slot_list;
+    }
+    for (uint32_t i = 0; i < many_lines; i++) {
+        lines[i] = slot_words;
+    }
+    children[lists] = slot_held;
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, view_width, tall);
+    kit_catalog(&engine, stack_catalog, "https://example.org/stack.json", stack_hash);
+    (void)jui_engine_register(&engine, &stack);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, lists + 1);
+    kit_component(&engine, slot_list, "list", "List");
+    kit_children(&engine, slot_list, lines, 1);
+    kit_component(&engine, slot_words, "words", "Text");
+    kit_text(&engine, slot_words, "text", "Table");
+    kit_typed(&engine, slot_held, stack_catalog, 0);
+    kit_children(&engine, slot_held, lines, many_lines);
+    weigh(slot_held);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t moved_whole(uint32_t *node) {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < engine.frame.scroll_count; i++) {
+        *node = engine.frame.scrolls[i].whole != 0 ? engine.frame.scrolls[i].node : *node;
+        count += engine.frame.scrolls[i].whole != 0 ? 1 : 0;
+    }
+    return count;
+}
+
+static void a_page_without_a_place_in_the_table_marks_no_other(ctest_t *test) {
+    uint32_t node = jui_row_none;
+    lists_and_a_page(jui_scroll_cap - 1);
+    CHECK_EQ_U64(test, engine.frame.scroll_count, jui_scroll_cap);
+    CHECK_EQ_U64(test, moved_whole(&node), 1);
+    CHECK_EQ_U64(test, node, kit_node_of(&engine, slot_held));
+    lists_and_a_page(jui_scroll_cap);
+    CHECK_EQ_U64(test, engine.frame.scroll_count, jui_scroll_cap);
+    CHECK_EQ_U64(test, moved_whole(&node), 0);
+}
+
+CTEST_SUITE("page",
+            { "a_few_pixels_too_high_do_not_scroll", a_few_pixels_too_high_do_not_scroll },
+            { "a_page_without_a_place_in_the_table_marks_no_other", a_page_without_a_place_in_the_table_marks_no_other })
