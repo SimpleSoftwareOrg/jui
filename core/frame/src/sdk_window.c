@@ -10,6 +10,7 @@ static const uint8_t key_count[] = "count";
 static const uint8_t key_length[] = "length";
 
 enum {
+    rest_ms = 100,
     range_members = 4,
     action_members = 2,
     windows_all = (1 << jui_window_cap) - 1,
@@ -28,7 +29,7 @@ static uint32_t report_of(JuiEngine *engine, uint32_t node) {
         spare = spare == jui_window_cap && (live >> i & 1) == 0 ? i : spare;
     }
     if (spare < jui_window_cap) {
-        engine->windows[spare] = (JuiWindowReport){row, item, jui_row_none, 0};
+        engine->windows[spare] = (JuiWindowReport){row, item, jui_row_none, 0, 0, 0, 0};
     }
     return spare;
 }
@@ -59,10 +60,40 @@ static uint32_t range_payload(JuiEngine *engine, const JuiVisibleRange *seen, Ju
     return records_program_finish(writer, space.bytes, space.capacity);
 }
 
+static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32_t count) {
+    bool hole = false;
+    for (uint32_t i = first; i < first + count && !hole; i++) {
+        uint32_t item = jui_data_item(data, array, i);
+        hole = item == jui_data_none || jui_data_kind(data, item) == jui_kind_absent;
+    }
+    return hole;
+}
+
+void jui_frame_wake(JuiEngine *engine, uint64_t due) {
+    engine->wake_at = engine->wake_at == 0 || due < engine->wake_at ? due : engine->wake_at;
+}
+
+static bool window_asks(JuiEngine *engine, JuiWindowReport *report, const JuiVisibleRange *seen) {
+    if (report->seen_first != seen->first || report->seen_count != seen->count) {
+        report->seen_first = seen->first;
+        report->seen_count = seen->count;
+        report->seen_since = engine->clock;
+    }
+    if (report->first == seen->first && report->count == seen->count) {
+        return false;
+    }
+    uint64_t rested = report->seen_since + rest_ms * jui_us_per_ms;
+    if (engine->clock >= rested || !any_hole(&engine->data, seen->array, report->first, report->count)) {
+        return true;
+    }
+    jui_frame_wake(engine, rested);
+    return false;
+}
+
 bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen) {
     uint32_t place = report_of(engine, seen->node);
     engine->windows_asked |= place < jui_window_cap ? 1u << place : windows_waiting;
-    if (place == jui_window_cap || (engine->windows[place].first == seen->first && engine->windows[place].count == seen->count)) {
+    if (place == jui_window_cap || !window_asks(engine, &engine->windows[place], seen)) {
         return true;
     }
     JuiBytes path = seen->path;
@@ -78,29 +109,20 @@ bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen) {
 void jui_frame_windows_turn(JuiEngine *engine) {
     uint32_t asked = engine->windows_asked & windows_all;
     if ((engine->windows_asked & windows_waiting) != 0 && asked != windows_all) {
-        engine->wake_at = engine->clock + 1;
+        jui_frame_wake(engine, engine->clock + 1);
     }
     engine->windows_asked = asked << jui_window_cap;
 }
 
-static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32_t count) {
-    bool hole = false;
-    for (uint32_t i = first; i < first + count && !hole; i++) {
-        uint32_t item = jui_data_item(data, array, i);
-        hole = item == jui_data_none || jui_data_kind(data, item) == jui_kind_absent;
-    }
-    return hole;
-}
-
 void sdk_visible_range(SdkNode node, uint32_t slot, uint32_t first, uint32_t count) {
     JuiEngine *engine = context_engine();
-    JuiVisibleRange seen = {node, first, count, 0, {0, 0}};
+    JuiVisibleRange seen = {node, first, count, 0, 0, {0, 0}};
     if (!context_slot_path(node, slot, &seen.path)) {
         return;
     }
-    uint32_t array = jui_data_find(&engine->data, engine->frame.context[node], seen.path);
-    seen.length = jui_data_declared(&engine->data, array);
-    if (seen.length > 0 && any_hole(&engine->data, array, first, count) && !jui_frame_window_send(engine, &seen)) {
+    seen.array = jui_data_find(&engine->data, engine->frame.context[node], seen.path);
+    seen.length = jui_data_declared(&engine->data, seen.array);
+    if (seen.length > 0 && any_hole(&engine->data, seen.array, first, count) && !jui_frame_window_send(engine, &seen)) {
         engine->frame.refused++;
     }
 }

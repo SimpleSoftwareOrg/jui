@@ -381,7 +381,7 @@ static void the_resting_pointer_survives_a_snapshot(ctest_t *test) {
     kit_pointer(&engine, records_pointer_move, 20, 10);
     kit_scroll(&engine, 20, 10, 30);
     CHECK(test, restore(snapshot_log()));
-    CHECK(test, twin.drag.mouse_known && twin.drag.hover_again);
+    CHECK(test, twin.drag.mouse_known && twin.drag.hover_again && twin.drag.hover_due == engine.drag.hover_due);
     CHECK_EQ_U64(test, twin.drag.mouse, sdk_point(20, 10));
     jui_engine_frame(&engine);
     jui_engine_frame(&twin);

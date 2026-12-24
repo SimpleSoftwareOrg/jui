@@ -58,6 +58,7 @@ export class Scene {
     this.lines = [{ scenario: { title: probe.page, trace: 'paint', ...header } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
     this.time = this.lines.length * frameMs;
     this.wall = wallOf(this.lines);
+    this.look = { expect: {} };
   }
 
   async ask(lines) {

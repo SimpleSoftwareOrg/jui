@@ -72,6 +72,25 @@ export function uncheckedEnd(entries) {
   return last < entries.length - 1 ? `line ${entries[last + 1].line}: nothing checks what comes after the last expect` : null;
 }
 
+// The core judges a press by what the person has seen (#1284), and the runner hands a picture over only at an expect: a frame line moves the
+// clock. An agent that writes, waits for a frame line and writes again means that the first page stood there. Without an expect nobody saw it,
+// and the press after it is judged as on another page.
+export function unseenPage(entries) {
+  let [drawn, changed, ticked, unseen] = [false, false, false, 0];
+  for (const { line, value } of entries) {
+    if (value.expect !== undefined) [changed, ticked, unseen] = [false, false, 0];
+    else if (value.version !== undefined || value.agent !== undefined) {
+      if (ticked) unseen = line;
+      drawn ||= Boolean(value.agent ?? value.updateComponents ?? value.createSurface?.components);
+      [changed, ticked] = [drawn, false];
+    } else if (value.frame !== undefined) ticked = changed;
+    else if (unseen && (value.tap !== undefined || value.pointer?.[0] === 'down')) {
+      return `line ${line}: the page that line ${unseen} replaces was never handed over, so the press is not judged by it: put {"expect": {}} before line ${unseen}`;
+    }
+  }
+  return null;
+}
+
 export function compileScenario(table, entries, createAgent = null, variant = {}) {
   const steps = [];
   const checks = [];
@@ -140,7 +159,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         batch = [];
       } else if (value.packages === 'load') {
         flush();
-        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, 0]) });
+        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, value.bound === undefined ? 1 : 0]) });
       } else if (value.tap !== undefined) {
         const at = input.now(value);
         flush();

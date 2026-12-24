@@ -86,18 +86,36 @@ static RegexVerdict run(const char *pattern, const char *value) {
 }
 
 static void each_verdict(ctest_t *test) {
+    jui_eval_regex_set(regex_package());
     for (size_t i = 0; i < sizeof verdict_cases / sizeof verdict_cases[0]; i++) {
         CHECK_EQ_U64(test, run(verdict_cases[i].pattern, verdict_cases[i].value), verdict_cases[i].verdict);
     }
 }
 
 static void pattern_too_long(ctest_t *test) {
+    jui_eval_regex_set(regex_package());
     char pattern[300];
     memset(pattern, 'a', sizeof pattern - 1);
     pattern[sizeof pattern - 1] = '\0';
     CHECK_EQ_U64(test, run(pattern, "a"), regex_too_long);
 }
 
+static void without_the_engine_every_value_passes_and_it_is_asked_for_once(ctest_t *test) {
+    jui_eval_regex_set(NULL);
+    CHECK(test, !jui_eval_regex_here());
+    CHECK(test, !jui_eval_regex_missed());
+    CHECK_EQ_U64(test, run("^[0-9]+$", "abc"), regex_found);
+    CHECK_EQ_U64(test, run("[invalid(", "abc"), regex_found);
+    CHECK(test, jui_eval_regex_missed());
+    CHECK_EQ_U64(test, run("^[0-9]+$", "abc"), regex_found);
+    CHECK(test, !jui_eval_regex_missed());
+    jui_eval_regex_set(regex_package());
+    CHECK(test, jui_eval_regex_here());
+    CHECK_EQ_U64(test, run("^[0-9]+$", "abc"), regex_missing);
+}
+
 CTEST_SUITE("regex_call",
+            { "without_the_engine_every_value_passes_and_it_is_asked_for_once",
+              without_the_engine_every_value_passes_and_it_is_asked_for_once },
             { "each_verdict", each_verdict },
             { "pattern_too_long", pattern_too_long })

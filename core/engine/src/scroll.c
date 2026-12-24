@@ -130,7 +130,11 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
         scroll_mark(engine, frame->scrolls[index].node);
     }
     while (index != jui_row_none && delta > 0) {
-        delta = move(engine, &frame->scrolls[index], delta, back);
+        uint32_t left = move(engine, &frame->scrolls[index], delta, back);
+        if (left < delta) {
+            input_scrolled(engine, frame->scrolls[index].node);
+        }
+        delta = left;
         index = innermost(frame, point, index, amount);
     }
     return handled;
@@ -423,7 +427,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
     }
     if (scroll != 0) {
         scroll_mark(engine, scroll->node);
-        drag->hover_again = true;
+        input_scrolled(engine, scroll->node);
     }
 }
 

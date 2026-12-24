@@ -6,15 +6,13 @@
 
 #include "app.h"
 #include "core/sdk/sdk.h"
+#include "platform/linux/app/src/script_text.h"
 #include "platform/linux/app/src/wheel.h"
 
-enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
+enum { deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
 
 struct script_state {
-    char text[script_bytes];
-    uint32_t length;
-    uint32_t offset;
-    uint32_t line;
+    struct script_text text;
     uint64_t deadline;
     bool loaded;
     bool done;
@@ -39,17 +37,8 @@ static const struct {
 };
 
 bool app_script_open(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (file == NULL) {
-        return false;
-    }
-    size_t read = fread(script.text, 1, script_bytes - 1, file);
-    bool whole = feof(file) != 0;
-    fclose(file);
-    script.text[read] = 0;
-    script.length = (uint32_t)read;
-    script.loaded = whole;
-    return whole;
+    script.loaded = script_text_open(&script.text, path);
+    return script.loaded;
 }
 
 bool app_script_done(void) {
@@ -61,21 +50,17 @@ bool app_script_failed(void) {
 }
 
 static bool next_line(void) {
-    while (script.offset < script.length) {
-        char *start = script.text + script.offset;
-        char *end = memchr(start, '\n', script.length - script.offset);
-        uint32_t length = end != NULL ? (uint32_t)(end - start) : script.length - script.offset;
-        script.offset += length + 1;
-        script.line++;
-        if (length == 0 || start[0] == '#' || length >= app_line_bytes) {
+    struct script_line line;
+    while (script_text_next(&script.text, &line)) {
+        if (line.length == 0 || line.start[0] == '#' || line.length >= app_line_bytes) {
             continue;
         }
-        char *space = memchr(start, ' ', length);
-        uint32_t head = space != NULL ? (uint32_t)(space - start) : length;
-        memcpy(script.command, start, head);
+        const char *space = memchr(line.start, ' ', line.length);
+        uint32_t head = space != NULL ? (uint32_t)(space - line.start) : line.length;
+        memcpy(script.command, line.start, head);
         script.command[head] = 0;
-        uint32_t rest = space != NULL ? length - head - 1 : 0;
-        memcpy(script.argument, start + head + (space != NULL ? 1 : 0), rest);
+        uint32_t rest = space != NULL ? line.length - head - 1 : 0;
+        memcpy(script.argument, line.start + head + (space != NULL ? 1 : 0), rest);
         script.argument[rest] = 0;
         return true;
     }
@@ -83,7 +68,7 @@ static bool next_line(void) {
 }
 
 static void fail(const struct app_state *app, const char *why) {
-    fprintf(stderr, "script: line %u: %s %s: %s\n", script.line, script.command, script.argument, why);
+    fprintf(stderr, "script: line %u: %s %s: %s\n", script.text.line, script.command, script.argument, why);
     for (uint32_t i = 0; i < app->access.count; i++) {
         const AccessNode *node = &app->access.nodes[i];
         fprintf(stderr, "script:   node %u role %u flags %x at %d,%d %dx%d name \"%s\" value \"%s\"\n", node->identity, node->role, node->flags, node->left, node->top, node->width,

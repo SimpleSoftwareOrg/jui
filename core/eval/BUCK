@@ -10,6 +10,7 @@ c_library(
         "src/logic.c",
         "src/numbers.c",
         "src/open_url.c",
+        "src/pattern.c",
         "src/reason.c",
         "src/route.c",
         "src/route_names.c",
@@ -24,8 +25,7 @@ c_library(
         "src/internal.h",
         "src/route.h",
     ],
-    deps = ["//core/regex:regex"],
-    exported_deps = ["//core/expr:expr"],
+    exported_deps = ["//core/expr:expr", "//core/regex:regex"],
     small_wasm = True,
     visibility = ["PUBLIC"],
 )
