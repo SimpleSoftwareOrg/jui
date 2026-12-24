@@ -315,7 +315,7 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
         return 0;
     }
     if (is_date(node)) {
-        basic_date_take(node, false);
+        basic_date_from_typed(node);
     }
     return 1;
 }
@@ -323,11 +323,10 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t slot = value_slot(node);
     if (kind == sdk_event_press) {
-        uint32_t caret = sdk_text_edit(node, slot, sdk_edit_caret, 0) + sdk_text_edit(node, slot, sdk_edit_anchor, 0);
-        bool words = is_date(node) && caret == 0 && basic_date_worded(node);
+        bool words = is_date(node) && sdk_text_edit(node, slot, sdk_edit_caret, 0) == 0 && basic_date_worded(node);
         uint32_t used = basic_editor_press(node, slot, value_style(node), argument);
         if (words) {
-            sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_text_length(node, slot));
+            sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_byte_end);
         }
         return used;
     }

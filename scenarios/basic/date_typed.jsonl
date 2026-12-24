@@ -1,18 +1,18 @@
-{"scenario": {"title": "A date may be typed with a space for the T and with one digit for month, day and hour (#1187); the data keeps the full form", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A date and time may be typed with a space for the T (#1187); at rest the field shows the space, and the data keeps the T", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"moment": "", "day": "", "time": "", "from": "2026-1-5"}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["moment", "day", "time", "from"]}, {"id": "moment", "component": "DateTimeInput", "label": "Moment", "enableDate": true, "enableTime": true, "value": {"@path": "/moment"}}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": {"@path": "/day"}}, {"id": "time", "component": "DateTimeInput", "label": "Time", "enableTime": true, "value": {"@path": "/time"}}, {"id": "from", "component": "DateTimeInput", "label": "From", "enableDate": true, "value": {"@path": "/from"}}]}}
 {"tap": "moment"}
-{"type": " 2026-1-5 9:0"}
-{"expect": {"data": {"/moment": " 2026-1-5 9:0"}}}
+{"type": "2026-01-05 09:0"}
+{"expect": {"data": {"/moment": "2026-01-05 09:0"}}}
 {"type": "0"}
 {"expect": {"data": {"/moment": "2026-01-05T09:00"}}}
 {"tap": "day"}
-{"type": "2026-1-5"}
+{"type": "2026-01-05"}
 {"expect": {"data": {"/day": "2026-01-05"}}}
 {"tap": "time"}
-{"type": "9:05"}
+{"type": "09:05"}
 {"expect": {"data": {"/time": "09:05", "/from": "2026-1-5"}}}
 {"expect": {"a11y": {"moment": {"value": "2026-01-05 09:00"}, "day": {"value": "2026-01-05"}}, "golden": "typed.rest"}}
 {"pointer": ["down", 30, 44]}

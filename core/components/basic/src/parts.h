@@ -70,7 +70,7 @@ uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
 const char *basic_date_format(SdkNode node);
 uint32_t basic_date_keyboard(SdkNode node);
 uint32_t basic_date_fault(SdkNode node);
-void basic_date_take(SdkNode node, bool left);
+void basic_date_from_typed(SdkNode node);
 bool basic_date_worded(SdkNode node);
 bool basic_date_judged(SdkNode node);
 void basic_put_text(const char *text);
