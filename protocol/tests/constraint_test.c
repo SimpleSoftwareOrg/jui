@@ -112,6 +112,42 @@ static void what_a_person_may_have_typed_is_never_quoted(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 
+static const char wide_strings[] = "Wide\000mode";
+static const uint16_t wide_names[200] = {0};
+static const CatalogType wide_types[] = {{0, catalog_type_declared | catalog_type_closed, 0, 1, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty wide_properties[] = {{5, catalog_kind_enum, 0, 0, 200, 0}};
+static const ProtocolCatalog wide = {"wide", "1.0", wide_strings, wide_names, wide_types, wide_properties, NULL, 1, 0, catalog_open_functions,
+                                     NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
+static const ProtocolCatalog *const wide_list[] = {&wide};
+
+static void open_wide(void) {
+    harness_open(&protocol, false, wide_list, 1);
+    harness_reset(&capture);
+    input_start();
+    input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"wide\",\"components\":[{\"id\":\"root\",\"component\":\"Wide\"");
+}
+
+static void a_list_that_is_cut_says_so(ctest_t *test) {
+    open_wide();
+    input_put(",\"mode\":\"none\"}]}}\n");
+    harness_run(&protocol, input_text(), 0, &capture);
+    CHECK(test, capture_has(&capture, "root (Wide): \\\"mode\\\" is \\\"none\\\"; one of Wide, Wide, "));
+    CHECK(test, capture_has(&capture, "Wide, Wide, ...\"}}"));
+}
+
+static void findings_that_do_not_fit_are_counted(ctest_t *test) {
+    open_wide();
+    for (uint32_t i = 100; i < 160; i++) {
+        input_put(",\"k");
+        input_number(i);
+        input_put("\":1");
+    }
+    input_put("}]}}\n");
+    harness_run(&protocol, input_text(), 0, &capture);
+    CHECK(test, capture_has(&capture, "root (Wide): \\\"k100\\\" is unknown; one of mode; \\\"k101\\\" is unknown"));
+    CHECK(test, capture_has(&capture, "\\\"k129\\\" is unknown; one of mode; \\\"k130\\\" is unknown; one of ...; and 29 more\"}}"));
+}
+
 static void basic_options_keep_their_members(ctest_t *test) {
     ProtocolConfig config = protocol_config_default();
     harness_open(&protocol, false, config.catalogs, config.catalog_count);
@@ -180,6 +216,8 @@ CTEST_SUITE("constraint",
             {"several_findings_come_in_one_answer", several_findings_come_in_one_answer},
             {"only_a_short_value_is_quoted", only_a_short_value_is_quoted},
             {"what_a_person_may_have_typed_is_never_quoted", what_a_person_may_have_typed_is_never_quoted},
+            {"a_list_that_is_cut_says_so", a_list_that_is_cut_says_so},
+            {"findings_that_do_not_fit_are_counted", findings_that_do_not_fit_are_counted},
             {"basic_options_keep_their_members", basic_options_keep_their_members},
             {"a_refused_list_says_how_many_entries_fit", a_refused_list_says_how_many_entries_fit},
             {"only_a_list_that_takes_a_path_is_told_to_bind", only_a_list_that_takes_a_path_is_told_to_bind})

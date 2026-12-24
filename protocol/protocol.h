@@ -300,6 +300,7 @@ typedef struct {
     ProtocolResult result;
     uint32_t answer_used;
     uint32_t answer_count;
+    uint32_t answer_left;
     uint8_t said[protocol_answer_cap];
     uint8_t key_path[protocol_error_path_cap];
     uint8_t data_path[protocol_data_path_cap];
