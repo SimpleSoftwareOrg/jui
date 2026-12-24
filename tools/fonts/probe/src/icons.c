@@ -40,7 +40,7 @@ static uint32_t draw_row(struct text_canvas *canvas, int32_t size, int32_t top) 
 static uint32_t draw_sheet(void) {
     struct render_surface surface = {sheet_width, sheet_height, atlas_side, atlas_side};
     render_list_reset(&list, storage, instance_capacity, &surface);
-    struct text_canvas canvas = {&list, &atlas};
+    struct text_canvas canvas = {.list = &list, .atlas = &atlas};
     uint32_t missing = 0;
     int32_t top = margin;
     for (uint32_t index = 0; index < size_count; index++) {

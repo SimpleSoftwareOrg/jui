@@ -7,7 +7,7 @@
 #include "theme/theme_axes.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 
-enum { viewport_width = 480, viewport_height = 320, unit_scale = 1024, subpixels = 64, idle_frames = 700, frame_step = 16000 };
+enum { viewport_width = 480, viewport_height = 320, unit_scale = 1024, subpixels = 64, idle_frames = 700, frame_step = 16000, long_note = 3000, presses = 8 };
 
 static const char session_text[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
@@ -30,8 +30,10 @@ static _Alignas(8) uint8_t scratch[256];
 static _Alignas(8) uint8_t recorded[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint64_t clock_micros;
 
+static const char *told = session_text;
+
 static JuiBytes session(void) {
-    JuiBytes bytes = {(const uint8_t *)session_text, (uint32_t)strlen(session_text)};
+    JuiBytes bytes = {(const uint8_t *)told, (uint32_t)strlen(told)};
     return bytes;
 }
 
@@ -115,6 +117,41 @@ static void a_recorded_session_replays_to_the_same_digests(ctest_t *test) {
     CHECK(test, verdict.found == verdict.expected && verdict.found != 0);
 }
 
+static uint32_t press(void) {
+    send_input(records_kind_pointer, records_pointer_down, 12);
+    send_input(records_kind_pointer, records_pointer_up, 12);
+    uint32_t sent = driver_outgoing().length;
+    driver_sent(sent);
+    return sent;
+}
+
+static void actions_over_the_outbox_replay_to_the_same_digests(ctest_t *test) {
+    static char long_session[sizeof session_text + long_note];
+    const char *context = strstr(session_text, "{}}}") + 1;
+    memset(long_session, 'n', sizeof long_session - 1);
+    size_t head = (size_t)(context - session_text);
+    memcpy(long_session, session_text, head);
+    memcpy(long_session + head, "\"note\":\"", 8);
+    long_session[head + long_note - 1] = '"';
+    memcpy(long_session + head + long_note, context, strlen(context) + 1);
+    told = long_session;
+    clock_micros = 0;
+    CHECK(test, open_session());
+    frame();
+    uint32_t sent = 0;
+    for (uint32_t i = 0; i < presses; i++) {
+        sent += press();
+    }
+    CHECK(test, sent > presses * (long_note - 16));
+    CHECK(test, sent > jui_outbox_bytes);
+    frame();
+    frame();
+    JuiBytes log = {recorded, jui_replay_export(driver_replay(), recorded, sizeof recorded)};
+    CHECK(test, replay_start(&app_list, material));
+    CHECK_EQ_U64(test, replay_check(log, session()).status, replay_same);
+    told = session_text;
+}
+
 static void a_changed_digest_is_a_divergence_at_its_frame(ctest_t *test) {
     JuiBytes log = record_session(3);
     uint32_t place = first_frame(log);
@@ -162,7 +199,8 @@ static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
     CHECK(test, verdict.frames >= 1);
 }
 
-CTEST_SUITE("native_replay", {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
+CTEST_SUITE("native_replay", {"actions_over_the_outbox_replay_to_the_same_digests", actions_over_the_outbox_replay_to_the_same_digests},
+            {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
             {"a_changed_digest_is_a_divergence_at_its_frame", a_changed_digest_is_a_divergence_at_its_frame},
             {"another_build_is_refused", another_build_is_refused}, {"a_system_font_is_not_replayable", a_system_font_is_not_replayable},
             {"a_full_ring_replays_from_the_newest_snapshot", a_full_ring_replays_from_the_newest_snapshot})

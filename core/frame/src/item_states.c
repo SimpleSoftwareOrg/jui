@@ -65,7 +65,7 @@ static uint32_t added(JuiEngine *engine) {
 static void keep_with(JuiEngine *engine, const JuiItemState *state, JuiAnchor anchor) {
     JuiItemStates *states = &engine->item_states;
     uint32_t index = index_of(states, (JuiPlace){state->row, state->item});
-    bool empty = (state->value | anchor.index | anchor.place | anchor.mean) == 0;
+    bool empty = (state->value | anchor.index | anchor.key | anchor.place | anchor.mean) == 0;
     if (empty && index < jui_item_state_cap) {
         forget(states, index);
     }

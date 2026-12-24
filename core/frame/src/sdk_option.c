@@ -1,3 +1,4 @@
+#include "core/frame/acts.h"
 #include "items.h"
 
 #include <string.h>
@@ -114,14 +115,14 @@ uint32_t sdk_list_has(SdkNode item, SdkNode owner, uint32_t target, uint32_t sou
 
 void sdk_list_flip(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
     OptionText chosen;
-    if (keep_item(item, owner, source, &chosen)) {
+    if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, false);
     }
 }
 
 void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
     OptionText chosen;
-    if (keep_item(item, owner, source, &chosen)) {
+    if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, true);
     }
 }

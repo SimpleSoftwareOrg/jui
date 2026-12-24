@@ -1,0 +1,13 @@
+{"scenario": {"title": "Lines arrive while a finger is down on a LogView that follows its end: they wait until the finger is up, then it follows again (#1317)", "matrix": ["ant-light-touch"], "pointer": "touch", "noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused"}}
+{"viewport": [320, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.log.v1"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "LogView", "label": "Build output"}]}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "root", "lines": ["line 0", "line 1", "line 2", "line 3", "line 4", "line 5", "line 6", "line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13", "line 14", "line 15", "line 16", "line 17", "line 18", "line 19", "line 20", "line 21", "line 22", "line 23", "line 24", "line 25", "line 26", "line 27", "line 28", "line 29"]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 18, "name": "line 18"}, {"row": 29, "name": "line 29"}], "count": 12}}}}
+{"pointer": ["down", 160, 150]}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "root", "lines": ["line 30", "line 31", "line 32", "line 33", "line 34", "line 35", "line 36", "line 37", "line 38", "line 39"]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 18, "name": "line 18"}, {"row": 29, "name": "line 29"}], "count": 12}}}}
+{"pointer": ["up", 160, 150]}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 28, "name": "line 28"}, {"row": 39, "name": "line 39"}], "count": 12}}}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "root", "lines": ["line 40", "line 41", "line 42", "line 43", "line 44"]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 33, "name": "line 33"}, {"row": 44, "name": "line 44"}], "count": 12}}}}

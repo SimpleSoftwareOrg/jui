@@ -1,0 +1,46 @@
+{"scenario": {"title": "The first long press into a text field selects the word under the finger, as a later one does (#1504): each of three words, in TextFields below and beside each other, in one with several lines and in an AutoComplete; first without focus, then with it", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"a": "one two three", "b": "one two three", "c": "one two three", "s1": "one two three", "s2": "one two three", "l": "zero zero\none two three", "g": "one two three"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["a", "b", "c", "pair", "l", "g"]}, {"id": "a", "component": "TextField", "label": "A", "value": {"@path": "/a"}}, {"id": "b", "component": "TextField", "label": "B", "value": {"@path": "/b"}}, {"id": "c", "component": "TextField", "label": "C", "value": {"@path": "/c"}}, {"id": "pair", "component": "Row", "children": ["s1", "s2"]}, {"id": "s1", "component": "TextField", "label": "S1", "value": {"@path": "/s1"}, "weight": 1}, {"id": "s2", "component": "TextField", "label": "S2", "value": {"@path": "/s2"}, "weight": 1}, {"id": "l", "component": "TextField", "label": "L", "value": {"@path": "/l"}, "variant": "longText"}, {"id": "g", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "G", "value": {"@path": "/g"}}]}}
+{"expect": {"edit": null}}
+{"pointer": ["down", 38, 54], "time": 3000000}
+{"pointer": ["move", 38, 54], "time": 3501000}
+{"pointer": ["up", 38, 54], "time": 3700000}
+{"expect": {"focus": "a", "edit": {"selection": [0, 3]}}}
+{"pointer": ["down", 71, 140], "time": 5000000}
+{"pointer": ["move", 71, 140], "time": 5501000}
+{"pointer": ["up", 71, 140], "time": 5700000}
+{"expect": {"focus": "b", "edit": {"selection": [4, 7]}}}
+{"pointer": ["down", 113, 226], "time": 7000000}
+{"pointer": ["move", 113, 226], "time": 7501000}
+{"pointer": ["up", 113, 226], "time": 7700000}
+{"expect": {"focus": "c", "edit": {"selection": [8, 13]}}}
+{"pointer": ["down", 38, 226], "time": 9000000}
+{"pointer": ["move", 38, 226], "time": 9501000}
+{"pointer": ["up", 38, 226], "time": 9700000}
+{"expect": {"focus": "c", "edit": {"selection": [0, 3]}}}
+{"pointer": ["down", 71, 226], "time": 11000000}
+{"pointer": ["move", 71, 226], "time": 11501000}
+{"pointer": ["up", 71, 226], "time": 11700000}
+{"expect": {"focus": "c", "edit": {"selection": [4, 7]}}}
+{"pointer": ["down", 270, 312], "time": 13000000}
+{"pointer": ["move", 270, 312], "time": 13501000}
+{"pointer": ["up", 270, 312], "time": 13700000}
+{"expect": {"focus": "s2", "edit": {"selection": [4, 7]}}}
+{"pointer": ["down", 38, 312], "time": 15000000}
+{"pointer": ["move", 38, 312], "time": 15501000}
+{"pointer": ["up", 38, 312], "time": 15700000}
+{"expect": {"focus": "s1", "edit": {"selection": [0, 3]}}}
+{"pointer": ["down", 71, 422], "time": 17000000}
+{"pointer": ["move", 71, 422], "time": 17501000}
+{"pointer": ["up", 71, 422], "time": 17700000}
+{"expect": {"focus": "l", "edit": {"selection": [14, 17]}}}
+{"pointer": ["down", 38, 508], "time": 19000000}
+{"pointer": ["move", 38, 508], "time": 19501000}
+{"pointer": ["up", 38, 508], "time": 19700000}
+{"expect": {"focus": "g", "edit": {"selection": [0, 3]}}}
+{"pointer": ["down", 71, 508], "time": 21000000}
+{"pointer": ["move", 71, 508], "time": 21501000}
+{"pointer": ["up", 71, 508], "time": 21700000}
+{"expect": {"focus": "g", "edit": {"selection": [4, 7]}}}

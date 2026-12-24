@@ -8,7 +8,7 @@
 #include "text/atlas/atlas.h"
 #include "text/font/font.h"
 
-enum text_limits { text_face_capacity = 6, text_size_limit = 16383, text_replacement = 0xFFFD };
+enum text_limits { text_unknown_kept = 4, text_font_whole = 3, text_face_capacity = 6, text_size_limit = 16383, text_replacement = 0xFFFD };
 
 struct text_font {
     const struct font_face *faces[text_face_capacity];
@@ -46,9 +46,17 @@ struct text_pen {
     int32_t baseline;
 };
 
+struct text_unknown {
+    uint32_t count;
+    uint32_t owner;
+    uint32_t signs[text_unknown_kept];
+};
+
 struct text_canvas {
     struct render_list *list;
     struct text_atlas *atlas;
+    struct text_unknown *unknown;
+    uint32_t owner;
 };
 
 uint32_t text_decode(struct text_span span, uint32_t *offset);

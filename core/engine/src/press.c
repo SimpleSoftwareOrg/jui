@@ -103,13 +103,14 @@ static JuiLongPress held_as_shown(JuiEngine *engine, const JuiShownTarget *seen,
 }
 
 static void arm_finger(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
-    JuiShownTarget seen = {.row = jui_row_none};
+    JuiShownTarget seen = {.row = jui_shown_ground};
     ShownFound found = shown_find(engine, pointer->point, pointer->time, &seen);
     arm_long_press(engine, found == shown_unknown ? target : 0, pointer);
     if (found == shown_target) {
         engine->long_press = held_as_shown(engine, &seen, pointer);
     }
     engine->long_press.finger = true;
+    engine->meant.unseen = found == shown_nothing && (target != 0 || seen.item == shown_deleted);
 }
 
 SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer) {
@@ -120,14 +121,26 @@ SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer) {
     uint32_t panel = input_panel_at(&engine->frame, pointer->point, index);
     const JuiTarget *target = index != jui_row_none && panel == jui_row_none ? &engine->frame.targets[index] : 0;
     engine->long_press.part = part_at(engine, target, pointer->point);
+    SdkPoint pressed = pointer->point;
     if ((pointer->buttons & records_button_touch) != 0) {
         arm_finger(engine, target, pointer);
     } else if (engine->data_unsettled) {
-        return press_settled(engine, target, panel, pointer);
+        pressed = press_settled(engine, target, panel, pointer);
     } else {
         press_on(engine, target, panel, pointer);
     }
-    return pointer->point;
+    shown_expect(engine, engine->long_press.row, engine->long_press.item, pointer->time);
+    return pressed;
+}
+
+static void refuse_unseen(JuiEngine *engine, const JuiLongPress *held) {
+    uint32_t index = input_target_of_at(&engine->frame, held->point, 0);
+    if (index != jui_row_none) {
+        const JuiTarget *target = &engine->frame.targets[index];
+        engine->meant.told = (JuiPlace){target->row, target->item};
+        engine->meant.told_at = held->down;
+    }
+    jui_frame_say(engine, jui_row_none, jui_said_changed);
 }
 
 void press_held(JuiEngine *engine, uint64_t time) {
@@ -138,6 +151,10 @@ void press_held(JuiEngine *engine, uint64_t time) {
     if (held.armed && held.finger && !gone) {
         PointerInput pointer = {jui_pointer_down, point, 0, time, 0, 0};
         bool unseen = engine->press_shown.unseen;
+        if (engine->meant.unseen) {
+            refuse_unseen(engine, &held);
+            return;
+        }
         press_on(engine, target, target != 0 ? jui_row_none : input_panel_at(&engine->frame, pointer.point, jui_row_none), &pointer);
         engine->press_shown.unseen = unseen;
         engine->long_press = held;
@@ -196,6 +213,7 @@ void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
     overlays_dismiss_outside(engine, target->node);
     engine->long_press.part = part_at(engine, target, point);
     press_target(engine, target, &tap);
+    shown_expect(engine, target->row, target->item, engine->clock);
     engine->long_press.armed = false;
     engine->press_shown.unseen = false;
     press_end(engine, &tap);
@@ -224,11 +242,21 @@ static bool give_to_area(JuiEngine *engine, SdkPoint point) {
     return taken;
 }
 
+static void focus_held(JuiEngine *engine, uint64_t time) {
+    JuiFocus before = engine->focus;
+    press_held(engine, time);
+    uint32_t index = parts_focused_target(engine);
+    bool moved = engine->focus.row != before.row || engine->focus.item != before.item;
+    if (moved && index != jui_row_none && parts_edits_text(&engine->frame, engine->frame.targets[index].node)) {
+        frame_now(engine);
+    }
+}
+
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiLongPress *held = &engine->long_press;
     held->armed = held->armed && rests(engine, point);
     if (held->armed && time >= held->down + jui_long_press_us) {
-        press_held(engine, time);
+        focus_held(engine, time);
         SdkPoint pressed = held->point;
         const JuiTarget *target = held_target(&engine->frame, held, &pressed);
         held->armed = false;

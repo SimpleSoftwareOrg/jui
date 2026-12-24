@@ -7,7 +7,6 @@ enum {
     hash_byte_mask = 255
 };
 
-static const uint32_t fnv_basis = 2166136261u;
 static const uint32_t fnv_prime = 16777619u;
 
 static uint32_t hash_bytes(uint32_t hash, TableBytes text) {
@@ -48,7 +47,7 @@ static uint32_t hash_columns(uint32_t hash, SdkNode grid) {
 }
 
 static SdkNode column_of(SdkNode grid, TableBytes field) {
-    uint32_t hash = hash_bytes(fnv_basis, field);
+    uint32_t hash = hash_bytes(table_hash_basis, field);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
         if (sdk_text_hash(column, table_data_column_field) == hash && sdk_text_length(column, table_data_column_field) == field.length) {
@@ -97,7 +96,7 @@ static uint32_t hash_bound(uint32_t hash, SdkNode grid, TableBytes text, bool fi
 
 uint32_t table_view_key(SdkNode grid) {
     TableBytes filter = table_control_bytes(grid, table_data_grid_filter);
-    uint32_t hash = hash_text(fnv_basis, filter);
+    uint32_t hash = hash_text(table_hash_basis, filter);
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     hash = hash_columns(hash, grid);
     hash = hash_bits(hash, total);

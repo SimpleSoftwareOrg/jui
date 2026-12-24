@@ -79,6 +79,20 @@ static void lines_inside_their_component(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void the_line_below_the_page_ends_in_the_window(ctest_t *test) {
+    uint32_t line = jui_host_token(sdk_token_line_height_caption);
+    uint32_t lines = line + line;
+    for (uint32_t gone = 0; gone <= 1; gone++) {
+        fresh();
+        engine.notice_height = lines;
+        JuiDraw *text = drawn(jui_draw_text, sdk_style_caption, sdk_size(side, lines));
+        text->point = sdk_point(0, view_side + gone);
+        engine.frame.size[first_node] = sdk_size(side, view_side);
+        CHECK(test, gone == 0 ? invariants_frame(&checks, &engine) == 0 : broke("lines_inside", gone));
+    }
+}
+
 CTEST_SUITE("inside",
             { "texts_inside_their_card", texts_inside_their_card },
-            { "lines_inside_their_component", lines_inside_their_component })
+            { "lines_inside_their_component", lines_inside_their_component },
+            { "the_line_below_the_page_ends_in_the_window", the_line_below_the_page_ends_in_the_window })

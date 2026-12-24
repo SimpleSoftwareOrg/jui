@@ -170,7 +170,7 @@ static void button_click_emits_action(ctest_t *test) {
     kit_data_number(&engine, "/total", 12.5);
     kit_frame(&engine, 1234);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, kit_click(&engine, 20, 40), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_click_at(&engine, (KitPlace){20, 40, jui_shown_us}), jui_apply_ok);
     const RecordsAction *action = first_action();
     CHECK(test, action != 0);
     if (action == 0) {
@@ -193,7 +193,7 @@ static void a_press_held_across_six_updates_still_acts(ctest_t *test) {
     till(&engine, 3);
     kit_data_number(&engine, "/total", 12.5);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, kit_pointer(&engine, records_pointer_down, 20, 40), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_pointer_at(&engine, records_pointer_down, (KitPlace){20, 40, 300000}), jui_apply_ok);
     for (uint32_t i = 0; i < 6; i++) {
         put_controls(&engine);
         put_items(&engine, 4 + i);
@@ -202,7 +202,7 @@ static void a_press_held_across_six_updates_still_acts(ctest_t *test) {
         jui_engine_frame(&engine);
     }
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
-    CHECK_EQ_U64(test, kit_pointer(&engine, records_pointer_up, 20, 40), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_pointer_at(&engine, records_pointer_up, (KitPlace){20, 40, 400000}), jui_apply_ok);
     const RecordsAction *action = first_action();
     CHECK(test, action != 0 && action->component == slot_pay);
 }

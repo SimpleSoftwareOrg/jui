@@ -51,9 +51,12 @@ static bool nearly_dropped(const JuiReplay *replay) {
     return replay->since_snapshot > ring_nearly_full && replay->since_snapshot - replay->snapshot_bytes > ring_part;
 }
 
+static bool acted(const JuiEngine *engine, const JuiReplay *replay) {
+    return replay->actions_seen != 0 && engine->writer.sequence != replay->actions_seen;
+}
+
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
-    bool acted = replay->actions_seen != 0 && engine->writer.sequence != replay->actions_seen;
-    if ((replay->boundaries & jui_replay_boundary_surface) != 0 || acted) {
+    if ((replay->boundaries & jui_replay_boundary_surface) != 0 || acted(engine, replay)) {
         return true;
     }
     bool composing = engine->focus.compose_end > engine->focus.compose_start;
@@ -66,8 +69,9 @@ void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
         (void)written;
     }
     jui_engine_frame(engine);
+    bool sent = acted(engine, replay);
     replay->actions_seen = engine->writer.sequence;
-    bool noted = jui_replay_note_digest(replay, engine->frame.digest, jui_engine_outbox(engine).length > 0);
+    bool noted = jui_replay_note_digest(replay, engine->frame.digest, sent || jui_engine_outbox(engine).length > 0);
     (void)noted;
 }
 

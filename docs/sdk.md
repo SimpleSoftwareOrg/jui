@@ -118,6 +118,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_composing(node)` | 1 while `node` is the focused editor and an IME composition is open: a change notice in between (`""`, `"I"`) is a composing one; the committed text comes after the composition ends |
 | | `sdk_focus_visible(node)` | 1 when the node has the focus and the last input was a key (draw the focus ring only then) |
 | | `sdk_hovered(node)`, `sdk_pressed(node)` | 1 when the pointer is over the node's target, or the node's target took the press that is still down. A press released before any frame drew it stays pressed for one drawn frame (#371) |
+| | `sdk_held(node)` | 1 while a press on the node is down, a drag of its rows (`sdk_scroll_rows`) goes on or they still glide. A component that would move its content by itself (new rows in front, the end of a log) leaves it where it is until then. A drag of the scroll bar does not count. It is not for the look of a press (`sdk_pressed`) and not for hiding or showing anything while a finger is down |
 | | `sdk_pressed_part()` | what the component answered to `sdk_event_part` for the press in hand, 0 for nothing. A component that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) finds a part by the point. Data that arrive during the press can put another part there, so at `sdk_event_press` and `sdk_event_release` it looks for the part with this answer and not for the point or a number it kept. No such part any more: do nothing (#1283) |
 | | `sdk_hover_point(node)` | where the pointer is on the hovered node: relative to its `sdk_focus` rectangle, packed as the argument of `sdk_event_press`, so a component that is one target reads the part under the pointer in `paint` with the mapping of its press (a chart's category, #867). `sdk_hover_none` when the node is not hovered, and from any key until the next pointer move: the last input wins, and Escape dismisses a hint under a resting pointer. Derived, never an event: draw from it, store nothing |
 | | `sdk_hover_takes(node, press)` | for a node that is one target with several parts: call it in `paint` with 1 when a press at `sdk_hover_point(node)` would act, so the mouse cursor is the pointer, with `sdk_hover_text` over a part that takes text (the text cursor; give it the hover state of a field), and with 0 when it would not (a gap, a label, a disabled part), so the cursor stays the default. It does nothing unless the node is hovered. Without the call the cursor follows the node's role. Draw the hover look of that part from the same mapping as the press (`sdk_variant_hover` on its box, or a `sdk_box_button_borderless` box behind it) |
@@ -235,8 +236,30 @@ nothing is pressed, never what took its place.
   is not kept, and the finger is judged by its neighbour, up to 40 ms off.
 - The core keeps six pictures and 200 controls in all ([limits.md](limits.md)). A page with more than 33 controls in view has fewer
   pictures and so a shorter memory; what does not fit at all is judged as it stands now.
-- The action still carries the data of now, also when they changed during the press (#1334). An action that cannot be undone should
-  carry in its context what the person saw, for example the row's version, and the host should compare it.
+
+**An action whose data have just changed is not sent (#1334).** With each control the picture keeps a hash of its action, the context
+evaluated. A finger, a mouse, Enter and a screen reader's activation are held to the hash of 200 ms before; at the lift or the key the
+action is evaluated again. When the two differ, nothing is sent: the person reads "Not sent: the page has just changed", and the agent gets
+an `INVALID_ACTION` error with the same words. For a ChoicePicker the hash is that of the option the keyboard stands on: when it is gone,
+Enter chooses nothing.
+- For 500 ms after a refusal the same control refuses again, whatever its data say now: the second click of a double click was decided
+  before the line could be read. Pressing on does not make the time longer, and the agent gets no second error. A held Enter or Space never
+  sends after a refusal, only a new press of the key does.
+- From then on, within 5 s, the next press on the same control goes through, whatever has changed meanwhile: the person has read the line
+  and decided again. So a page whose values never rest can still be used. After that press, after 5 s or on another control the check is
+  fresh.
+- Choosing a row of a DataGrid is never refused, only its action is.
+- What the person did, another row's data and a value that is not in the context stop nothing.
+- A finger on a control that was not there 200 ms before gets the same line, without an error.
+- The hash has 16 bits: one changed byte is always noticed, two actions that differ in more look the same once in 65,536.
+- What is compared is what would be sent: a function in the context counts with its result. `@index` changes when a row comes in front,
+  so an action that names its row by index is stopped, one that names it by id is not.
+- Put the version of the thing into the context (of the row, of the post), not a counter of the whole page: with a counter every message
+  stops every action.
+- The time comes from the `frame` record alone: a host sends it before the messages of that frame, as the web and the native host do.
+  Behind them, a message counts as old as the frame before, and a change that just came is not noticed.
+- It is a help for the person, not a lock: what it does not see stands in [limits.md](limits.md#what-is-lost-is-said). An approval should
+  still carry a version that the server checks.
 
 **A page that is deleted (#1292)** takes its press, its focus and the open overlays with it, and with the focus goes the phone's
 keyboard. To change a page while a person types into it, update its components; do not delete the surface and create it again.
@@ -288,7 +311,8 @@ every way, and opens nothing there. The mouse has a drag area from the press on.
 - By finger (`records_button_touch`, #677) the press itself does nothing to a text field: a drag that starts on it scrolls the page and
   leaves focus, caret and selection alone, also when it starts on the selection. The lift without a drag is the press: it focuses the
   field and sets the caret, the second selects the word, the third all. A long press focuses the field and selects the word, and
-  dragging on from there extends the selection (`touch_field`).
+  dragging on from there extends the selection (`touch_field`). When the field gets the focus only then, the core builds a frame before it looks
+  for the word: where a field's text begins is known once it was drawn as the editor (#1504, `touch_first_long_press`).
 - After an input record that changed the editor's text, the core sends the editor node `sdk_event_change` (one per record), so a
   package that leaves the editing to the core still learns of every change (an AutoComplete asking the agent for suggestions).
 - Read-only editors select and copy but never change, and draw no caret; disabled ones neither change nor select; a limit refuses what would make the text
