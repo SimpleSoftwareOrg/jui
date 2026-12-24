@@ -195,7 +195,7 @@ DISPLAY=":$(cat "$out/xvfb.display")" "${WESTON:-weston}" --backend=x11 --use-pi
   --config="$out/weston.ini" --idle-time=0 > "$out/weston.log" 2>&1 &
 compositor=$!
 
-for _ in $(seq 50); do [ -S "$runtime/jui-desktop-log" ] && grep -q "desktop log agent on" "$out/agent.log" && break; sleep 0.1; done
+for _ in $(seq 200); do [ -S "$runtime/jui-desktop-log" ] && grep -q "desktop log agent on" "$out/agent.log" && break; sleep 0.1; done
 [ -S "$runtime/jui-desktop-log" ] || { echo "desktop_log: weston did not start" >&2; cat "$out/weston.log" >&2; exit 1; }
 grep -q "desktop log agent on" "$out/agent.log" || { echo "desktop_log: agent did not start" >&2; cat "$out/agent.log" >&2; exit 1; }
 export WAYLAND_DISPLAY=jui-desktop-log

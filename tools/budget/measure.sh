@@ -13,6 +13,7 @@
 #   window_bytes, window_used_bytes   only for a target with `window` in budgets.json (a package of the web, linked into one window of
 #                        the shared memory by tools/packages): the window's size in catalogs/windows.tsv, and how much of it the module's
 #                        data and stack use (tools/packages/window.awk)
+#   over_gz_bytes        only for a target with `over` in budgets.json: gz_bytes less those of that artefact, measured the same way
 #   apk_bytes            only for a target with `package` in budgets.json: that target's output (the signed APK) as built
 #   js_bytes, js_gz_bytes, total_gz_bytes   only for a target with `ships_dir` (and `ships_except`) in budgets.json: the JS files of that
 #                        directory that ship with the artefact (every .js file but the ones named in `ships_except`), as they are and each
@@ -30,10 +31,11 @@ artefact="$(jq -r '.artefact' <<< "$spec")"
 mapfile -t ram_from < <(jq -r '.ram_from[]' <<< "$spec")
 mapfile -t package < <(jq -r '.package // empty' <<< "$spec")
 mapfile -t cpu_from < <(jq -r '.cpu_fallback_ram_from[]?' <<< "$spec")
+mapfile -t over < <(jq -r '.over // empty' <<< "$spec")
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" "${cpu_from[@]}" > "$work/listing"
+"$buck2" build "${flags[@]}" --target-platforms "$platform" --show-full-output "$artefact" "${ram_from[@]}" "${package[@]}" "${cpu_from[@]}" "${over[@]}" > "$work/listing"
 "$buck2" build "${flags[@]}" --show-full-output //tools/llvm:llvm > "$work/llvm"
 llvm="$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$work/llvm")/bin"
 
@@ -60,6 +62,13 @@ case "$built" in
   *) "$llvm/llvm-strip" --strip-all "$work/artefact" ;;
 esac
 gz="$(gzip -9 -n -c "$work/artefact" | wc -c)"
+over_gz=null
+if [ "${#over[@]}" -gt 0 ]; then
+  cp "$(output_of "${over[0]}")" "$work/other"
+  chmod u+w "$work/other"
+  "$llvm/llvm-strip" --strip-all "$work/other"
+  over_gz=$((gz - $(gzip -9 -n -c "$work/other" | wc -c)))
+fi
 br=null
 if command -v brotli > /dev/null; then br="$(brotli -q 11 -c "$work/artefact" | wc -c)"; fi
 memory=null
@@ -101,11 +110,12 @@ fi
 jq -n --arg target "$target" --arg platform "$platform" --arg artefact "$artefact" \
   --argjson ram "$ram" --argjson file "$(wc -c < "$built")" --argjson stripped "$(wc -c < "$work/artefact")" \
   --argjson gz "$gz" --argjson br "$br" --argjson memory "$memory" --argjson js "$js_bytes" --argjson jsgz "$js_gz" --argjson apk "$apk" --argjson cpu "$cpu" \
-  --argjson window "$window_bytes" --argjson used "$window_used" \
+  --argjson over "$over_gz" --argjson window "$window_bytes" --argjson used "$window_used" \
   '{target: $target, platform: $platform, artefact: $artefact, owned_ram_bytes: $ram, file_bytes: $file, stripped_bytes: $stripped,
     gz_bytes: $gz, br_bytes: $br} + (if $memory == null then {} else {linear_memory_bytes: $memory} end)
     + (if $js == null then {} else {js_bytes: $js, js_gz_bytes: $jsgz, total_gz_bytes: ($gz + $jsgz)} end)
     + (if $apk == null then {} else {apk_bytes: $apk} end)
+    + (if $over == null then {} else {over_gz_bytes: $over} end)
     + (if $cpu == null then {} else {cpu_fallback_owned_ram_bytes: $cpu} end)
     + (if $window == null then {} else {window_bytes: $window, window_used_bytes: $used} end)' > "$out"
 cat "$out"

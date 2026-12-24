@@ -7,7 +7,8 @@ import { convertSession } from '../../../../tools/scenario/js/from_replay.mjs';
 import { checkRing as replayRing, ringOptions } from '../../../../tools/scenario/js/ring_check.mjs';
 import { readFindings } from '../../../../tools/scenario/js/invariants.mjs';
 import { comeToRest, stayAtRest } from '../rest.mjs';
-import { stage, runner, ringCheck, ring, table } from './config.mjs';
+import { stage, runner, ringCheck, ring, table, core } from './config.mjs';
+import { coreFault } from './core_file.mjs';
 import { liveTheme, themeIds } from './native.mjs';
 
 function ringOf(bytes) {
@@ -25,8 +26,16 @@ function ringOf(bytes) {
   return { ...header, frames, whole: offset === bytes.length };
 }
 
+// On the plain core there is no ring to judge: the page only comes to rest.
 export async function checkRing(live, server, name) {
   const answer = await live.page('upload()');
+  const fault = coreFault(core, answer);
+  if (fault) {
+    live.fail(fault);
+    return;
+  }
+  live.coreSeen = true;
+  if (core === 'plain') return restBegins(live);
   const body = server.posts.get(`/plain/live/${name}/replay-sink`);
   if (!answer.uploaded || !body || body.length !== answer.bytes) {
     live.fail(`replay upload: ${JSON.stringify(answer)}, ${body ? body.length : 'no'} bytes arrived`);
@@ -61,7 +70,7 @@ async function restBegins(live) {
 }
 
 export async function restHolds(live, rest) {
-  if (!rest) return live.fail('at rest: not judged, the replay ring did not arrive');
+  if (!rest) return live.fail('at rest: not judged, the page has the wrong core or its replay ring did not arrive');
   for (const problem of await stayAtRest(live.session, rest, { wakes: wakesOf(live), least: restLeast })) live.fail(`at rest: ${problem}`);
   live.rested = true;
   return undefined;

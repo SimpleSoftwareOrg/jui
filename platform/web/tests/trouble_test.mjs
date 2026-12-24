@@ -11,6 +11,7 @@ import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { inflateSync } from 'node:zlib';
 import { evaluate, launch, serve, until } from './browser.mjs';
+import { coreFault, coreFiles, coreOf } from './live/core_file.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const pages = (process.env.PAGES || 'factory_start_form,factory_overview,posting_keys').split(',');
@@ -19,6 +20,7 @@ const side = Number(process.env.SIDE || 3);
 const gap = 2000;
 const lateMs = 300;
 const frameCount = 'window.juiMessages.filter((message) => message.type === "frame").length';
+const core = coreOf(process.env.LIVE_CORE); // the pages set no `replay`, as most hosts
 const known = []; // { issue, page, trouble }
 
 // Holds the animation frames of the page or of a worker while it is told to.
@@ -196,6 +198,8 @@ async function play(server, profileDir, trouble) {
     }
     await sleep(gap);
     const last = await steady(session);
+    const fault = coreFault(core, await evaluate(session, 'window.jui.uploadReplay()'));
+    if (fault) throw new Error(fault);
     const fields = await evaluate(session, fieldTexts);
     const actions = server.posts.join('').split('\n').filter(Boolean)
       // without the time, and the digest of the picture the person saw: a caret blinks, so two quiet runs differ in it
@@ -292,7 +296,7 @@ async function main() {
   const plays = await playAll(inner);
   // the first trouble of a page is what the others are judged by: quiet, unless TROUBLES leaves it out
   const failures = plays.filter((each) => judge(each, plays.find((first) => first.page === each.page).got)).length;
-  console.log(`trouble: ${plays.length} plays, ${side} side by side, ${failures} failed, ${((Date.now() - started) / 1000).toFixed(0)} s`);
+  console.log(`trouble: ${plays.length} plays, ${side} side by side, on ${coreFiles[core]}, ${failures} failed, ${((Date.now() - started) / 1000).toFixed(0)} s`);
   inner.close();
   process.exit(failures ? 1 : 0);
 }
