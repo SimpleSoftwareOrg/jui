@@ -115,6 +115,20 @@ static void slices_join_to_the_export(ctest_t *test) {
     CHECK_EQ_U64(test, jui_replay_slice(&replay, log.length + 5, joined, 64), 0);
 }
 
+static void a_restart_drops_all_and_asks_for_a_snapshot(ctest_t *test) {
+    static uint8_t bytes[1000];
+    jui_replay_init(&replay, 3);
+    jui_replay_restart(&replay);
+    CHECK_EQ_U64(test, replay.since_snapshot, 0);
+    CHECK(test, jui_replay_note_input(&replay, record_of(bytes, 700, 1)));
+    CHECK(test, jui_replay_note_input(&replay, record_of(bytes, 700, 2)));
+    jui_replay_restart(&replay);
+    CHECK_EQ_U64(test, replay.header.dropped, 2);
+    CHECK_EQ_U64(test, replay.header.entries, 0);
+    CHECK_EQ_U64(test, jui_replay_size(&replay), sizeof(JuiReplayHeader));
+    CHECK_EQ_U64(test, replay.since_snapshot, jui_replay_ring_bytes);
+}
+
 static void log_append_is_a_protocol_record(ctest_t *test) {
     _Alignas(8) uint8_t bytes[sizeof(RecordsLogAppend)];
     RecordsHeader header = {sizeof bytes, records_kind_log_append, 12, 0};
@@ -134,5 +148,6 @@ CTEST_SUITE("replay",
             { "tells_a_font_that_was_not_there_from_the_start", tells_a_font_that_was_not_there_from_the_start },
             { "a_full_ring_drops_the_oldest", a_full_ring_drops_the_oldest },
             { "refuses_what_cannot_fit", refuses_what_cannot_fit },
+            { "a_restart_drops_all_and_asks_for_a_snapshot", a_restart_drops_all_and_asks_for_a_snapshot },
             { "slices_join_to_the_export", slices_join_to_the_export },
             { "log_append_is_a_protocol_record", log_append_is_a_protocol_record })
