@@ -29,12 +29,11 @@ static bool described(const char *needle) {
 #define END "]}}\n"
 #define TEXT(ident) "{\"id\":\"" ident "\",\"component\":\"Text\",\"@catalogId\":\"" BASIC "\",\"text\":\"x\"}"
 #define REFUSED(code, path, message) "\"" code "\",\"surfaceId\":\"s\",\"path\":\"/components/0" path "\",\"message\":\"" message "\""
-#define MISMATCH "Property value does not match its schema"
-#define MISSING "Component is missing a required property"
+#define MISSING(name) "\\\"" name "\\\" is missing"
 #define ARGS "/action/functionCall/args"
 #define ABSENT_ARGUMENT "Function call is missing a required argument"
 #define WRONG_ARGUMENT "Argument does not match the function's schema"
-#define UNKNOWN REFUSED("VALIDATION_FAILED", "/component", "Unknown component type for the catalog")
+#define UNKNOWN(type) REFUSED("VALIDATION_FAILED", "/component", "root (" type "): Unknown component type for the catalog")
 
 static const char nav_surface[] =
     SURFACE(NAV) "{\"id\":\"root\",\"component\":\"NavHost\",\"route\":{\"@path\":\"/nav/route\"},\"routes\":[\"home\",\"form\"],"
@@ -120,7 +119,8 @@ static void basic_text_field_extensions(ctest_t *test) {
     CHECK(test, described("'maxLength'"));
     run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"Name\",\"value\":\"x\","
                     "\"readOnly\":\"yes\"}" END);
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/readOnly", MISMATCH)));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/readOnly",
+            "root (TextField): \\\"readOnly\\\" is a string; true or false or {\\\"@path\\\"}")));
 }
 
 #define SAVE "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"save\"}},"
@@ -136,12 +136,17 @@ static void basic_shortcut_and_selection_extensions(ctest_t *test) {
 }
 
 static void basic_extension_shapes_are_checked(ctest_t *test) {
-    static const char *const cases[][2] = {
-        {PICK "\"juiSelection\":\"selected\"}," SAVE "\"juiShortcut\":\"Mod+S\"},", "/juiSelection"},
-        {PICK "\"juiSelection\":{\"@call\":\"formatString\",\"args\":{\"value\":\"x\"}}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelection"},
-        {PICK "\"juiSelectionMode\":\"many\"}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode"},
-        {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode"},
-        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/juiShortcut"},
+    static const char *const cases[][3] = {
+        {PICK "\"juiSelection\":\"selected\"}," SAVE "\"juiShortcut\":\"Mod+S\"},", "/juiSelection",
+            "root (List): \\\"juiSelection\\\" is a string; {\\\"@path\\\"}"},
+        {PICK "\"juiSelection\":{\"@call\":\"formatString\",\"args\":{\"value\":\"x\"}}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelection",
+            "root (List): \\\"juiSelection\\\" is a call; {\\\"@path\\\"}"},
+        {PICK "\"juiSelectionMode\":\"many\"}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode",
+            "root (List): \\\"juiSelectionMode\\\" is \\\"many\\\"; one of single, multiple"},
+        {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode",
+            "root (List): \\\"juiSelectionMode\\\" is a path; one of single, multiple"},
+        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/juiShortcut",
+            "save (Button): \\\"juiShortcut\\\" is a number; a string or {\\\"@path\\\"}"},
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         input_start();
@@ -153,7 +158,7 @@ static void basic_extension_shapes_are_checked(ctest_t *test) {
         input_put(i + 1 == sizeof cases / sizeof cases[0] ? "/components/1" : "/components/0");
         input_put(cases[i][1]);
         CHECK(test, capture_has(&capture, input_text()));
-        CHECK(test, capture_has(&capture, MISMATCH));
+        CHECK(test, capture_has(&capture, cases[i][2]));
     }
 }
 
@@ -211,10 +216,11 @@ static void nav_refusals(ctest_t *test) {
                      "{\"id\":\"root\",\"component\":\"NavItem\",\"label\":\"Home\"}" END SURFACE(NAV)
                      "{\"id\":\"root\",\"component\":\"NavTabs\"}" END SURFACE(NAV)
                      "{\"id\":\"root\",\"component\":\"Breadcrumb\",\"separator\":\"dot\",\"children\":[]}" END);
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/routes", MISMATCH)));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/route", MISSING)));
-    CHECK(test, capture_has(&capture, UNKNOWN));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/separator", MISMATCH)));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/routes", "root (NavHost): \\\"routes\\\" is \\\"a\\\"; a list")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/route", "root (NavItem): " MISSING("route"))));
+    CHECK(test, capture_has(&capture, UNKNOWN("NavTabs")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/separator",
+            "root (Breadcrumb): \\\"separator\\\" is \\\"dot\\\"; one of slash, chevron")));
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
 
@@ -223,8 +229,8 @@ static void nav_calls_are_checked(ctest_t *test) {
                                   "\"action\":{\"functionCall\":{\"@call\":\"navigate\",\"args\":{\"replace\":true}}}}" END SURFACE(NAV)
                                   "{\"id\":\"root\",\"component\":\"NavItem\",\"label\":\"Home\",\"route\":\"home\","
                                   "\"action\":{\"functionCall\":{\"@call\":\"navigate\",\"args\":{\"route\":\"a\",\"replace\":\"yes\"}}}}" END);
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/route", ABSENT_ARGUMENT)));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/replace", WRONG_ARGUMENT)));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/route", "root (NavItem): " ABSENT_ARGUMENT)));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/replace", "root (NavItem): " WRONG_ARGUMENT)));
     CHECK_EQ_U64(test, protocol.errors, 2);
 }
 
@@ -245,9 +251,9 @@ static void overlay_refusals(ctest_t *test) {
     run_known(false, SURFACE(OVERLAY) "{\"id\":\"root\",\"component\":\"Toast\",\"message\":\"Hi\",\"open\":true,\"duration\":\"long\"}" END SURFACE(OVERLAY)
                      "{\"id\":\"root\",\"component\":\"Dialog\",\"children\":[]}" END SURFACE(OVERLAY)
                      "{\"id\":\"root\",\"component\":\"Modal\",\"trigger\":\"a\",\"content\":\"b\"}" END);
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/duration", MISMATCH)));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/open", MISSING)));
-    CHECK(test, capture_has(&capture, UNKNOWN));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/duration", "root (Toast): \\\"duration\\\" is \\\"long\\\"; a number")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/open", "root (Dialog): " MISSING("open"))));
+    CHECK(test, capture_has(&capture, UNKNOWN("Modal")));
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 
@@ -270,10 +276,10 @@ static void table_refusals(ctest_t *test) {
                      "{\"id\":\"root\",\"component\":\"PivotGrid\"}" END SURFACE(TABLE)
                      "{\"id\":\"root\",\"component\":\"DataPager\",\"page\":0,\"total\":1,"
                      "\"action\":{\"functionCall\":{\"@call\":\"exportCsv\",\"args\":{\"fileName\":\"a\"}}}}" END);
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/width", MISMATCH)));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/total", MISSING)));
-    CHECK(test, capture_has(&capture, UNKNOWN));
-    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/grid", ABSENT_ARGUMENT)));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/width", "root (DataColumn): \\\"width\\\" is \\\"wide\\\"; a number")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/total", "root (DataPager): " MISSING("total"))));
+    CHECK(test, capture_has(&capture, UNKNOWN("PivotGrid")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", ARGS "/grid", "root (DataPager): " ABSENT_ARGUMENT)));
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
 

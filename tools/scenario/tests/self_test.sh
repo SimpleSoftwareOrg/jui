@@ -136,11 +136,12 @@ grep -q 'not_expected .*: pageChanged: the line "Not sent: the page has just cha
 grep -q 'not_there .*: pageChanged: the line "Not sent: the page has just changed" is missing' "$report" || broken "a page without the line passes pageChanged"
 mkdir -p "$work/messages"
 plain="$work/messages/stale.jsonl"
-reason='/components/1/value: Property value does not match its schema'
+reason='/components/1/value: field_filled (TextField): "value" is an object; a string or {"@path"}'
+listed=${reason//\"/\\\\\"}
 sed -e 's/^{"expect".*/{"expect": {}}/' "$root/tools/scenario/tests/expect/a11y_texts.jsonl" > "$plain"
 sed -e 's|"value": {"@path": "/filled"}|"value": {"path": "/filled"}|' "$plain" > "$work/messages/refused.jsonl"
-sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
-sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$plain" > "$work/messages/unused.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$listed\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$listed\"], \"title\"|" "$plain" > "$work/messages/unused.jsonl"
 code=0
 OUT="$work/messages/out" "$root/tools/scenario/run.sh" "$work/messages"/*.jsonl > "$work/messages.report" || code=$?
 report="$work/messages.report"

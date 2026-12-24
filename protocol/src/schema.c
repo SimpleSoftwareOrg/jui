@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/told.h"
+#include "protocol/src/answer.h"
 
 enum {
     accepts_null = 1,
@@ -121,52 +121,8 @@ typedef struct {
     const CatalogType *entry;
 } SchemaScope;
 
-typedef struct {
-    uint32_t count;
-    ProtocolText key;
-    uint32_t item;
-    ProtocolText member;
-} SchemaFindings;
-
-static ToldPlace whole_place(const ProtocolText *key) {
-    return (ToldPlace){*key, RECORDS_NONE, {NULL, 0}};
-}
-
-static void note(SchemaFindings *findings, const ProtocolText *key) {
-    if (findings->count == 0) {
-        findings->key = *key;
-        findings->item = RECORDS_NONE;
-        findings->member = (ProtocolText){NULL, 0};
-    }
-    findings->count++;
-}
-
-static void note_members(SchemaFindings *findings, const ProtocolText *key, MemberFindings members) {
-    if (members.count == 0) {
-        return;
-    }
-    if (findings->count == 0) {
-        findings->key = *key;
-        findings->item = members.item;
-        findings->member = members.member;
-    }
-    findings->count += members.count;
-}
-
-static MemberFindings constraint_findings(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
-    MemberFindings found = {0, RECORDS_NONE, {NULL, 0}};
-    RecordsProperty record;
-    if (outbox_record_kind(&protocol->outbox, place) != records_kind_property) {
-        return found;
-    }
-    memcpy(&record, outbox_view(&protocol->outbox) + place, sizeof record);
-    if (record.value == records_value_number) {
-        ProtocolText key = record_key_text(protocol, place);
-        ToldPlace told = whole_place(&key);
-        found.count = told_bound(protocol, &told, record.number, &(ToldRow){catalog, row}) ? 1 : 0;
-        return found;
-    }
-    return (catalog->properties[row].flags & catalog_property_members) != 0 ? constraint_members(protocol, place, catalog, row) : found;
+static AnswerPlace whole_place(const ProtocolText *key) {
+    return (AnswerPlace){*key, RECORDS_NONE, {NULL, 0}};
 }
 
 static void store_key(Protocol *protocol, uint32_t place, uint32_t index) {
@@ -200,48 +156,49 @@ static void number_enum(Protocol *protocol, uint32_t place, const SchemaScope *s
     memcpy(bytes, &record, sizeof record);
 }
 
-static void check_envelope(Protocol *protocol, const ProtocolText *key, const CatalogType *entry, SchemaFindings *findings) {
+static void check_envelope(Protocol *protocol, const ProtocolText *key, const CatalogType *entry) {
     if (text_is(key, "@checks") && (entry->flags & catalog_type_checkable) == 0) {
-        ToldPlace place = whole_place(key);
-        told_plain(protocol, &place, "not for this component; its type is not checkable");
-        note(findings, key);
+        AnswerPlace place = whole_place(key);
+        answer_plain(protocol, &place, "not for this component; its type is not checkable");
     }
 }
 
-static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
+static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
+    if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
+        answer_unknown(protocol, place, &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
+    }
+}
+
+static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *scope) {
     ProtocolText key = record_key_text(protocol, place);
-    ToldPlace told = whole_place(&key);
-    ToldValue given = {shape_null, {NULL, 0}};
+    AnswerPlace whole = whole_place(&key);
+    AnswerValue given = {shape_null, {NULL, 0}};
     uint32_t index = catalog_member(scope->catalog, scope->entry->first, scope->entry->count, &key);
     if (index == RECORDS_NONE) {
-        if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
-            told_unknown(protocol, &told, &(ToldRows){scope->catalog, scope->entry->first, scope->entry->count});
-            note(findings, &key);
-        }
+        check_unknown(protocol, &whole, scope);
         return;
     }
     store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
     given.shape = record_shape(protocol, place, &given.literal);
-    const CatalogProperty *property = &scope->catalog->properties[scope->entry->first + index];
-    if (!kind_takes(scope->catalog, property, given.shape, &given.literal)) {
-        told_wrong(protocol, &told, &given, &(ToldRow){scope->catalog, scope->entry->first + index});
-        note(findings, &key);
+    AnswerRow row = {scope->catalog, scope->entry->first + index, NULL, 0};
+    if (answer_value(protocol, &whole, &given, &row)) {
         return;
     }
-    note_members(findings, &key, constraint_findings(protocol, place, scope->catalog, scope->entry->first + index));
+    const CatalogProperty *property = &scope->catalog->properties[row.row];
+    constraint_members(protocol, place, scope->catalog, row.row);
     number_enum(protocol, place, scope, property);
 }
 
-static void check_entry(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
+static void check_entry(Protocol *protocol, uint32_t place, const SchemaScope *scope) {
     ProtocolText key = record_key_text(protocol, place);
     if (outbox_record_kind(&protocol->outbox, place) == records_kind_children && location_is_nested(&key)) {
         return;
     }
     if (key.length > 0 && key.bytes[0] == '@') {
-        check_envelope(protocol, &key, scope->entry, findings);
+        check_envelope(protocol, &key, scope->entry);
         return;
     }
-    check_record(protocol, place, scope, findings);
+    check_record(protocol, place, scope);
 }
 
 static bool component_has(const Protocol *protocol, uint32_t place, const ProtocolText *name) {
@@ -256,41 +213,28 @@ static bool component_has(const Protocol *protocol, uint32_t place, const Protoc
     return false;
 }
 
-static void check_required(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
+static void check_required(Protocol *protocol, uint32_t place, const SchemaScope *scope) {
     for (uint32_t i = 0; i < scope->entry->count; i++) {
         const CatalogProperty *property = &scope->catalog->properties[scope->entry->first + i];
         ProtocolText name = catalog_text(scope->catalog, property->name);
         if ((property->flags & catalog_property_required) != 0 && !component_has(protocol, place, &name)) {
-            ToldPlace told = whole_place(&name);
-            told_plain(protocol, &told, "missing");
-            note(findings, &name);
+            AnswerPlace whole = whole_place(&name);
+            answer_plain(protocol, &whole, "missing");
         }
     }
-}
-
-static uint32_t report_findings(Protocol *protocol, const SchemaFindings *findings) {
-    if (findings->count == 0) {
-        return 0;
-    }
-    if (findings->count > 1) {
-        return protocol_fail_component(protocol, records_code_validation_failed, "", "");
-    }
-    ProtocolPlace place = {protocol->message.components, {NULL, 0}, findings->key, findings->item};
-    return protocol_fail_member(protocol, "", &place, &findings->member);
 }
 
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
-    told_open(protocol);
-    SchemaFindings findings = {0, {NULL, 0}, RECORDS_NONE, {NULL, 0}};
+    answer_open(protocol);
     if ((scope.entry->flags & catalog_type_declared) == 0) {
         return 0;
     }
     uint32_t cursor = place + outbox_record_length(outbox, place);
     for (; cursor < outbox->used && outbox_record_kind(outbox, cursor) != records_kind_component; cursor += outbox_record_length(outbox, cursor)) {
-        check_entry(protocol, cursor, &scope, &findings);
+        check_entry(protocol, cursor, &scope);
     }
-    check_required(protocol, place, &scope, &findings);
-    return report_findings(protocol, &findings);
+    check_required(protocol, place, &scope);
+    return answer_close(protocol);
 }

@@ -12,7 +12,7 @@ enum {
     protocol_record_outbox_bytes = 131072,
     protocol_record_reserve_bytes = 16384,
     protocol_json_outbox_bytes = 49152,
-    protocol_told_cap = 1024,
+    protocol_answer_cap = 1024,
     protocol_error_line_bytes = 4096,
     protocol_id_cap = 255,
     protocol_id_room = 256,
@@ -296,8 +296,9 @@ typedef struct {
     ProtocolName key;
     ProtocolComponent component;
     ProtocolResult result;
-    uint32_t told_used;
-    uint8_t told[protocol_told_cap];
+    uint32_t answer_used;
+    uint32_t answer_count;
+    uint8_t said[protocol_answer_cap];
     uint8_t key_path[protocol_error_path_cap];
     uint8_t data_path[protocol_data_path_cap];
     ProtocolFrame frames[protocol_frame_cap];

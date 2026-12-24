@@ -1,11 +1,11 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/told.h"
+#include "protocol/src/answer.h"
 
 enum { first_level = 2, decimal_base = 10, index_room = 12 };
 
-_Static_assert(sizeof ((Protocol *)0)->scratch >= protocol_told_cap + 1024, "said_with");
+_Static_assert(sizeof ((Protocol *)0)->scratch >= protocol_answer_cap + 1024, "said_with");
 
 static const uint8_t component_path[] = {'/', 'c', 'o', 'm', 'p', 'o', 'n', 'e', 'n', 't', 's', '/'};
 
@@ -179,8 +179,8 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     } else if (text == protocol_limits[protocol_limit_value_ops].message && message->component.entries > 0) {
         said_entries(&message->component, writer);
     }
-    writer_text(writer, text[0] != 0 && message->told_used > 0 ? "; " : "");
-    writer_raw(writer, message->told, message->told_used);
+    writer_text(writer, text[0] != 0 && message->answer_used > 0 ? "; " : "");
+    writer_raw(writer, message->said, message->answer_used);
     return (ProtocolText){writer->bytes, writer->used};
 }
 
@@ -194,7 +194,7 @@ static void refuse(Protocol *protocol, uint32_t code, const char *text) {
     protocol->errors += written ? 1 : 0;
     protocol->refused += written ? 0 : 1;
     message->failed = true;
-    told_open(protocol);
+    answer_open(protocol);
     shortage_begin(protocol, code, text);
 }
 
@@ -276,15 +276,21 @@ void place_path(Protocol *protocol, const ProtocolPlace *place) {
 }
 
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    ProtocolComponent *component = &protocol->message.component;
+    component->type.present = false;
+    component->ident.present = name_set(&component->ident, &place->component);
     place_path(protocol, place);
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_member(Protocol *protocol, const char *message, const ProtocolPlace *place, const ProtocolText *member) {
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {
     place_path(protocol, place);
     if (member->length > 0) {
         result_byte(&protocol->message.result, '/');
         result_bytes(&protocol->message.result, member->bytes, member->length);
     }
-    return report(protocol, records_code_validation_failed, message);
+}
+
+uint32_t protocol_fail_here(Protocol *protocol) {
+    return report(protocol, records_code_validation_failed, "");
 }
