@@ -363,7 +363,8 @@ static void fill_row(JuiA11yMirror *mirror, JuiEngine *engine, const JuiA11yRow 
     fill_box(out->words, seen_box(mirror, frame, (Box){entry->node, frame->inner[entry->node], {entry->point, entry->size}}), scale);
     out->name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
     out->words[field_name] = out->name.length;
-    memcpy(out->words + field_positions, entry->position, sizeof entry->position);
+    const uint32_t positions[jui_a11y_row_positions] = {entry->down[0], entry->down[1], entry->across[0], entry->across[1], entry->level};
+    memcpy(out->words + field_positions, positions, sizeof positions);
 }
 
 static void visit_rows(JuiA11yMirror *mirror, JuiEngine *engine) {
