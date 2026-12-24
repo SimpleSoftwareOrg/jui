@@ -40,6 +40,11 @@ deepStrictEqual(told(changed(picture(three), picture([...row(0, 11, 0), ...row(1
 deepStrictEqual(told(changed(picture(three.slice(0, 4)), picture([...row(0, 10, 0), ...row(1, 11, 40), ...row(2, 12, 80)]))), ['0 to 40', '10 to 50', '40 to 80', '50 to 90', 'new 0', 'new 10']);
 // A row with other words is still that row, at its place.
 deepStrictEqual(told(changed(picture(three), picture([...row(0, 11, 0), ...row(1, 22, 40), ...row(2, 13, 80)]))), ['50 to 50']);
+// Rows that all say the same, scrolled by half a row: of the last one only the first text is painted, before and after. It is another row
+// that is cut now, and nothing changed (packages/late_line_goes).
+const alike = (item, top, whole = true) => [text(21, 10, top, { slot: 5, item }), ...(whole ? [text(22, 10, top + 55, { slot: 5, item })] : [])];
+const cutRows = [picture([...alike(0, 0), ...alike(1, 80), ...alike(2, 160, false)], { clip: [0, 0, 400, 210] }), picture([...alike(0, -40), ...alike(1, 40), ...alike(2, 120), ...alike(3, 200, false)], { clip: [0, 0, 400, 210] })];
+deepStrictEqual(told(changed(...cutRows, [[0, 0], [0, -40]])), []);
 
 // Options of one component, no list items: three of four leave, the last one goes up with its mark (the finding on choice_kept).
 const option = (says, top, fill) => [box(0, top, 16, 16, { slot: 6, role: roles.option, fill }), text(says, 26, top, { slot: 6, role: roles.option })];

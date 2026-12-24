@@ -127,13 +127,23 @@ const byWords = ({ content }) => content;
 const vector = (old, now) => [now.raw[0] - old.raw[0], now.raw[1] - old.raw[1]];
 
 // The number of a list item is its place in the list, not its name: after a removed row the next one has it. What a row says names it. A row
-// with other words than before is still the row of its number, when no other row took them.
+// with other words than before is still the row of its number, when no other row took them. So is a row that says all it said and more, or
+// less: at the edge of the view only some of its texts are painted, and it then reads like another row that is cut there.
 function rowsAfter(before, after) {
-  const words = (items) => once([...group(texts(items).filter(({ item }) => item !== alone), ({ item }) => item)].map(([item, runs]) => ({ item, said: runs.map(byWords).join(' ') })), ({ said }) => said);
-  const [was, now] = [words(before.items), words(after.items)];
-  const found = new Map([...now].filter(([said]) => was.has(said)).map(([said, { item }]) => [item, was.get(said).item]));
+  const rows = (items) => new Map([...group(texts(items).filter(({ item }) => item !== alone), ({ item }) => item)].map(([item, runs]) => [item, runs.map(byWords)]));
+  const [was, now] = [rows(before.items), rows(after.items)];
+  const words = (all) => once([...all].map(([item, runs]) => ({ item, said: runs.join(' ') })), ({ said }) => said);
+  const [old, said] = [words(was), words(now)];
+  const stays = (item) => now.has(item) && (within(was.get(item), now.get(item)) || within(now.get(item), was.get(item)));
+  const found = new Map([...said].filter(([line]) => old.has(line) && !stays(old.get(line).item)).map(([line, { item }]) => [item, old.get(line).item]));
   const taken = new Set(found.values());
   return (item) => (item === alone ? 'one' : found.get(item) ?? (taken.has(item) ? `new ${item}` : item));
+}
+
+// Whether the longer list of texts holds every text of the shorter one, as often as it stands there.
+function within(few, many) {
+  const left = [...many];
+  return few.every((said) => left.includes(said) && left.splice(left.indexOf(said), 1));
 }
 
 // The ways of the texts that both pictures hold once: what a component's texts did, its boxes did too.
