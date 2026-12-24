@@ -31,6 +31,11 @@ static uint32_t edited(uint32_t length, const uint8_t *data) {
     return length - cut + added;
 }
 
+static bool kept_well(uint32_t settled) {
+    DockKept kept = dock_keep(&layout, settled);
+    return dock_recall(&layout, &kept) == settled;
+}
+
 static bool chosen_well(uint32_t state) {
     uint32_t settled = dock_settle(&layout, state);
     uint32_t held = settled >> dock_known_most;
@@ -42,13 +47,7 @@ static bool chosen_well(uint32_t state) {
             return false;
         }
     }
-    return (settled & dock_half_mask & ~held) == 0;
-}
-
-static bool kept_well(uint32_t state) {
-    uint32_t settled = dock_settle(&layout, state);
-    DockKept kept = dock_keep(&layout, settled);
-    return dock_recall(&layout, &kept) == settled;
+    return (settled & dock_half_mask & ~held) == 0 && kept_well(settled);
 }
 
 static bool marked_well(uint32_t mark, uint32_t opened) {
@@ -84,7 +83,7 @@ static void judge(uint32_t length, uint32_t seed) {
     }
     layout.bar = 1 + seed % 128;
     kit_keys(&layout, dock_known_most, seed);
-    bool chosen = chosen_well(seed * 31) && kept_well(seed * 31);
+    bool chosen = chosen_well(seed * 31);
     dock_arrange(&layout, seed % dock_known_most, sdk_point(seed % 7, seed % 5), size);
     bool placed = kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
     if (!chosen || !placed || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well()) {

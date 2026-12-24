@@ -1,5 +1,12 @@
 #include "parts.h"
 
+enum {
+    word_of_dock,
+    word_of_mark,
+    anchor_of_mark,
+    mark_of_mark
+};
+
 uint32_t dock_known_tabs(SdkNode node) {
     return dock_less(sdk_option_count(node, dock_dock_tabs), dock_known_most);
 }
@@ -37,15 +44,19 @@ static SdkNode second_place(SdkNode node) {
 
 uint32_t dock_state(SdkNode node, const DockLayout *layout) {
     SdkNode mark = second_place(node);
-    DockKept kept = {{sdk_state(node), sdk_state(mark), sdk_anchor(mark), sdk_mark(mark)}};
+    DockKept kept = {{0}};
+    kept.words[word_of_dock] = sdk_state(node);
+    kept.words[word_of_mark] = sdk_state(mark);
+    kept.words[anchor_of_mark] = sdk_anchor(mark);
+    kept.words[mark_of_mark] = sdk_mark(mark);
     return dock_recall(layout, &kept);
 }
 
 void dock_set_state(SdkNode node, const DockLayout *layout, uint32_t state) {
     SdkNode mark = second_place(node);
     DockKept kept = dock_keep(layout, state);
-    sdk_set_state(node, kept.words[0]);
-    sdk_set_state(mark, kept.words[1]);
-    sdk_set_anchor(mark, kept.words[2]);
-    sdk_set_mark(mark, kept.words[3]);
+    sdk_set_state(node, kept.words[word_of_dock]);
+    sdk_set_state(mark, kept.words[word_of_mark]);
+    sdk_set_anchor(mark, kept.words[anchor_of_mark]);
+    sdk_set_mark(mark, kept.words[mark_of_mark]);
 }

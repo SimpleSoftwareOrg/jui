@@ -44,6 +44,14 @@ static bool tells_apart(const DockLayout *layout, uint32_t salt) {
     return true;
 }
 
+static uint32_t fitting_salt(const DockLayout *layout) {
+    uint32_t salt = 0;
+    while (salt < salts - 1 && !tells_apart(layout, salt)) {
+        salt++;
+    }
+    return salt;
+}
+
 static uint32_t entry_with(const DockKept *kept, uint32_t print, uint32_t used) {
     uint32_t index = 0;
     while (index < entries_most && (entry_at(kept, index) >> 1 != print || (used >> index & 1) != 0)) {
@@ -68,11 +76,8 @@ uint32_t dock_recall(const DockLayout *layout, const DockKept *kept) {
 
 DockKept dock_keep(const DockLayout *layout, uint32_t state) {
     DockKept kept = {{0}};
-    uint32_t salt = 0;
+    uint32_t salt = fitting_salt(layout);
     uint32_t count = 0;
-    while (salt < salts - 1 && !tells_apart(layout, salt)) {
-        salt++;
-    }
     for (uint32_t i = 0; i < layout->known * dock_halves && count < entries_most; i++) {
         uint32_t tab = i % layout->known;
         uint32_t chosen = state >> tab & 1;
