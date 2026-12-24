@@ -1,4 +1,5 @@
 #include "ctest/ctest.h"
+#include <string.h>
 #include "core/core.h"
 
 #include "core/engine/engine.h"
@@ -25,6 +26,8 @@ enum {
     note_y = 110,
     empty_y = 290,
     most_eased = 20,
+    ease_frames = 14,
+    ease_begins = 17,
     full_queue = host_command_capacity
 };
 
@@ -280,6 +283,31 @@ static uint32_t release_drawn_every(uint64_t step) {
     return draws;
 }
 
+static void colours_of_release(uint64_t begun, uint64_t digests[ease_frames]) {
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    kit_tick_at(begun);
+    (void)pointer_to(records_pointer_down, 50, first_y);
+    kit_open();
+    kit_pointer(records_pointer_up, 50, first_y, 0);
+    (void)kit_send();
+    for (uint32_t i = 0; i < ease_frames; i++) {
+        (void)frame_drawn_once();
+        digests[i] = (uint64_t)jui_web_digest(1) << 32 | jui_web_digest(0);
+        kit_tick_at(kit_time() + 16667);
+    }
+}
+
+static void an_ease_is_the_same_at_any_time(ctest_t *test) {
+    uint64_t first[ease_frames];
+    uint64_t other[ease_frames];
+    colours_of_release(1000000, first);
+    CHECK(test, first[0] != first[1] && first[1] != first[2]);
+    for (uint32_t i = 1; i <= ease_begins; i++) {
+        colours_of_release(i == ease_begins ? UINT32_MAX - 60000ULL : 1000000ULL + i * 1027ULL, other);
+        CHECK(test, memcmp(first, other, sizeof first) == 0);
+    }
+}
+
 static void a_fast_screen_draws_an_ease_no_more_often(ctest_t *test) {
     uint32_t usual = release_drawn_every(16667);
     uint32_t fast = release_drawn_every(8333);
@@ -411,6 +439,7 @@ CTEST_SUITE("web_idle",
             { "a_late_font_draws", a_late_font_draws },
             { "a_resize_or_a_cleared_canvas_draws", a_resize_or_a_cleared_canvas_draws },
             { "a_tap_eases_then_rests", a_tap_eases_then_rests },
+            { "an_ease_is_the_same_at_any_time", an_ease_is_the_same_at_any_time },
             { "a_fast_screen_draws_an_ease_no_more_often", a_fast_screen_draws_an_ease_no_more_often },
             { "a_press_a_held_move_and_a_release_draw_what_changed", a_press_a_held_move_and_a_release_draw_what_changed },
             { "a_press_between_moves_is_never_skipped", a_press_between_moves_is_never_skipped },
