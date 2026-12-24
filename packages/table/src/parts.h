@@ -4,6 +4,8 @@
 #include "catalog.h"
 #include "packages/table/table.h"
 
+static const uint32_t table_hash_basis = 2166136261u;
+
 enum {
     table_halves = 2,
     table_hidden = 65535,

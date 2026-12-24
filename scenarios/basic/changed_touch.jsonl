@@ -1,0 +1,106 @@
+{"scenario": {"title": "An action whose context changed just before the tap or during it is not sent, and the page says so (#1334), as with a mouse; a row that moved is still the row that was seen, and nothing is sent by a tap on a control that was not there 200 ms before", "pointer": "touch", "matrix": ["ant-light-touch"]}}
+{"viewport": [320, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}], "agree": false, "name": "", "tick": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["rows", "agree", "name", "send"]}, {"id": "rows", "component": "List", "children": {"path": "/rows", "componentId": "go"}}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "pay", "context": {"id": {"@path": "id"}, "sum": {"@path": "sum"}}}}}, {"id": "go_t", "component": "Text", "text": {"@path": "sum"}}, {"id": "agree", "component": "CheckBox", "label": "Agree", "value": {"@path": "/agree"}}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send", "context": {"agree": {"@path": "/agree"}, "name": {"@path": "/name"}}}}}, {"id": "send_t", "component": "Text", "text": "Send"}]}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {}}
+{"frame": 1766000009000, "time": 9000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 25], "time": 10000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 99}}
+{"pointer": ["up", 100, 25], "time": 10060000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"pointer": ["down", 100, 25], "time": 11000000}
+{"pointer": ["up", 100, 25], "time": 11060000}
+{"expect": {"actions": [{"name": "pay", "context": {"id": "a", "sum": 99}}]}}
+{"frame": 1766000019000, "time": 19000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 25], "time": 20000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/1/sum", "value": 99}}
+{"pointer": ["up", 100, 25], "time": 20060000}
+{"expect": {"actions": [{"name": "pay", "context": {"id": "a", "sum": 10}}]}}
+{"frame": 1766000029000, "time": 29000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"frame": 1766000029970, "time": 29970000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 99}}
+{"expect": {}}
+{"pointer": ["down", 100, 25], "time": 30000000}
+{"pointer": ["up", 100, 25], "time": 30060000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"frame": 1766000039000, "time": 39000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 100, 25], "time": 40000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "n", "sum": 5}, {"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"pointer": ["up", 100, 25], "time": 40060000}
+{"expect": {"actions": [{"name": "pay", "context": {"id": "a", "sum": 10}}]}}
+{"frame": 1766000049000, "time": 49000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"frame": 1766000050000, "time": 50000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 101}}
+{"frame": 1766000050100, "time": 50100000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 102}}
+{"frame": 1766000050200, "time": 50200000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 103}}
+{"frame": 1766000050300, "time": 50300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 104}}
+{"frame": 1766000050400, "time": 50400000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 105}}
+{"frame": 1766000050500, "time": 50500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 106}}
+{"pointer": ["down", 100, 25], "time": 50550000}
+{"frame": 1766000050600, "time": 50600000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 107}}
+{"pointer": ["up", 100, 25], "time": 50610000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"frame": 1766000050700, "time": 50700000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 108}}
+{"frame": 1766000050800, "time": 50800000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 109}}
+{"frame": 1766000050900, "time": 50900000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 110}}
+{"frame": 1766000051000, "time": 51000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 111}}
+{"frame": 1766000051100, "time": 51100000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 112}}
+{"frame": 1766000051200, "time": 51200000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 113}}
+{"frame": 1766000051300, "time": 51300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 114}}
+{"frame": 1766000051400, "time": 51400000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 115}}
+{"frame": 1766000051500, "time": 51500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 116}}
+{"pointer": ["down", 100, 25], "time": 51550000}
+{"frame": 1766000051600, "time": 51600000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 117}}
+{"pointer": ["up", 100, 25], "time": 51610000}
+{"expect": {"actions": [{"name": "pay", "context": {"id": "a", "sum": 117}}]}}
+{"frame": 1766000060000, "time": 60000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"tap": "agree"}
+{"tap": "send"}
+{"expect": {"actions": [{"name": "send", "context": {"agree": true, "name": ""}}]}}
+{"tap": "name"}
+{"type": "Ann"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/tick", "value": 1}}
+{"tap": "send"}
+{"expect": {"actions": [{"name": "send", "context": {"agree": true, "name": "Ann"}}]}}
+{"frame": 1766000069000, "time": 69000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}]}}
+{"expect": {}}
+{"frame": 1766000069970, "time": 69970000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["rows", "agree", "name", "send", "new"]}, {"id": "new", "component": "Button", "child": "new_t", "action": {"event": {"name": "new"}}}, {"id": "new_t", "component": "Text", "text": "New"}]}}
+{"expect": {}}
+{"tap": "new", "time": 70000000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"expect": {"pageChanged": true}}
+{"frame": 1766000071000, "time": 71000000}
+{"tap": "new", "time": 72000000}
+{"expect": {"actions": [{"name": "new"}]}}

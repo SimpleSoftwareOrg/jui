@@ -114,6 +114,10 @@ void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note) {
     }
 }
 
+uint32_t jui_component_event(const JuiTables *tables, uint32_t row) {
+    return block_is_row(tables, row) ? (tables->flags[row] & jui_note_event) >> jui_note_event_shift : 0;
+}
+
 void jui_component_touch(JuiTables *tables, uint32_t row) {
     if (block_is_row(tables, row)) {
         tables->flags[row] |= flag_dirty;

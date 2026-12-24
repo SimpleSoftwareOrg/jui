@@ -132,7 +132,7 @@ The core module exports (all integers):
 |---|---|
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
-| `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_accept(length)` | applies the records; the count, with bit 31 set when one was refused, and with bit 30 when the core stopped after a record that sent an action while others wait: the driver takes the outbox and calls again with the same length, before it writes to the inbox, so every action has the whole outbox (16 KiB) for itself (#1450) |
 | `jui_web_device_lost(time_ms)` | the graphics device is gone since `time_ms` on the clock of the input records ("A lost device"): what is pressed from 200 ms later on is not taken |
 | `jui_web_device_returned()` | the driver has a new one: the core forgets which letters and pictures were on the old one, the next `jui_web_frame` sends them and draws, and from then on presses count again |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
@@ -355,7 +355,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
   in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
-  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`). Its
+  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`,
+  `tests/out_of_view_test.mjs`). Its
   `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
   does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
@@ -533,6 +534,9 @@ has the focus, take the focused node's name as their label; the canvas is not `a
 (a row entry, `sdk_a11y_row`), `row_index`, `row_count`, `column_index`, `column_count` and `level` (1-based, 0 = not given; `level` is a tree item's depth), then name,
 value and description bytes padded to a word (the description is the component's `@accessibility` description; the mirror sets it as
 `aria-description`). A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
+The box is what is seen of the component, cut by the scroll containers around it (#1448), so nothing scrolled away lies over what stands beside
+its container. An entry wholly out of view stays in the tree with no size, at the edge behind which it lies. The web mirror and Android give such
+a box 1 px, or a screen reader passes over it.
 Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
 moves, its direct children are placed again. A node whose name comes from its content (button, link, heading, ...) gets that name as
 text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`

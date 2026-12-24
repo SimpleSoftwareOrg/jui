@@ -200,6 +200,22 @@ wait_for_exit() {
   wait "$pid"
 }
 
+# Until the app catches SIGTERM: before install_signals() the signal ends it (143), and how long its launch takes is the machine's affair.
+wait_for_handler() {
+  local pid="$1"
+  local label="$2"
+  local key value end
+  end=$(($(date +%s%3N) + 5000))
+  while [ "$(date +%s%3N)" -lt "$end" ]; do
+    while read -r key value; do
+      [ "$key" != "SigCgt:" ] || { [ $((16#$value & 0x4000)) -eq 0 ] || return 0; break; }
+    done 2> /dev/null < "/proc/$pid/status" || true
+    sleep 0.005
+  done
+  echo "disconnect: $label: no SIGTERM handler after 5 s" >&2
+  return 1
+}
+
 stop_server() {
   local pid="$1"
   kill -TERM "$pid" 2> /dev/null || true
@@ -313,7 +329,7 @@ run_case_e() {
   "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  sleep 0.05
+  wait_for_handler "$app_pid" "case (e)" || { cat "$log" >&2 || true; exit 1; }
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid" 2> /dev/null || true
   wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
@@ -325,7 +341,7 @@ run_case_e() {
     cat "$log" >&2 || true
     exit 1
   fi
-  echo "disconnect: case (e) SIGTERM 50 ms after launch exited 0 in ${elapsed_ms}ms (limit ${stop_limit_ms}ms, promise ${promised_stop_ms}ms)"
+  echo "disconnect: case (e) SIGTERM as soon as it is caught exited 0 in ${elapsed_ms}ms (limit ${stop_limit_ms}ms, promise ${promised_stop_ms}ms)"
 }
 
 run_case_f() {

@@ -6,9 +6,10 @@ import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './i
 
 const none = 4294967295;
 const unknownSigns = 'Signs no font has: ';
-const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text' };
+const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text', pageChanged: 'Not sent: the page has just changed' };
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
+export const saysNote = (result, key) => result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notes[key])}`));
 export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'told', 'golden', ...Object.keys(notes)];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
@@ -37,7 +38,7 @@ export function keptList(written, path, matrix, list) {
 const lists = new Map();
 
 export function parseResult(text) {
-  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [] };
+  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [], seen: [] };
   for (const line of text.split('\n')) {
     const [word, ...rest] = line.split(' ');
     if (word === 'digest') result.digest = rest[0];
@@ -53,7 +54,7 @@ export function parseResult(text) {
     else if (word === 'place') result.places.push(rest.map(Number));
     else if (word === 'node') result.nodes.push({ numbers: rest.slice(0, 7).map(Number), texts: rest.slice(7, 10).map((hex) => (hex === '-' ? '' : Buffer.from(hex, 'hex').toString())) });
     else if (word === 'owners') result.owners = rest.map(Number);
-    else if (word === 'shifts') result.shifts = rest.map((pair) => pair.split(',').map(Number));
+    else if (word === 'shifts' || word === 'seen') result[word] = rest.map((numbers) => numbers.split(',').map(Number));
     else if (word === 'focus') result.focus = rest.map(Number);
     else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };
     else if (word === 'cursor') result.cursor = cursors[Number(rest[0])];
@@ -191,7 +192,7 @@ export class Checker {
   // The line that tells the person that something is missing or was not sent: only where the scenario says so.
   checkNote(check, result, key, words) {
     const expected = check.expect[key] ?? false;
-    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(words)}`));
+    const shown = saysNote(result, key);
     if (shown !== expected) this.fail(check, `${key}: the line "${words}" is ${shown ? 'shown' : 'missing'}`);
   }
 

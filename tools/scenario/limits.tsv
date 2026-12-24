@@ -5,4 +5,5 @@ chat	phone,desk,phone_200,desk_200	120	#1133	record,missing,unread
 chat_cyrillic	phone,desk,phone_200,desk_200	60	#1133	record,missing,unread
 answer	phone,desk,phone_200,desk_200	16000	#1133	message,missing
 answers_cyrillic	phone,desk,phone_200,desk_200	8000	#1133	message,missing
-table_sorted	phone,desk,phone_200,desk_200	400	#1148	order
+table_sorted	phone,phone_200	400	#1148	order
+table_sorted	desk,desk_200	50	#1148 #1405	order,untold

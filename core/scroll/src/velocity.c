@@ -7,7 +7,8 @@ enum {
     us_per_ms = 1000,
     half_ms = 500,
     ms_per_second = 1000,
-    speed_reach = 1000000
+    speed_reach = 1000000,
+    turn_least = 4
 };
 
 typedef struct {
@@ -102,6 +103,21 @@ static int64_t fit_line(const FitSums *sums) {
     return sums->count >= line_fewest && determinant != 0 ? per_second(numerator, determinant) : 0;
 }
 
+static int64_t last_way(const JuiVelocity *velocity) {
+    int64_t newest = velocity->place[slot_back(velocity, 0)];
+    for (uint32_t back = 1; back < velocity->count; back++) {
+        int64_t way = newest - velocity->place[slot_back(velocity, back)];
+        if (way >= turn_least || way <= -turn_least) {
+            return way;
+        }
+    }
+    return 0;
+}
+
+static bool against(int64_t slope, int64_t way) {
+    return (slope > 0 && way < 0) || (slope < 0 && way > 0);
+}
+
 int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
     uint64_t newest = velocity->time[slot_back(velocity, 0)];
     if (velocity->count == 0 || now < newest || now - newest > jui_velocity_stopped_us) {
@@ -112,5 +128,6 @@ int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
     if (!fit_curve(&sums, &slope)) {
         slope = fit_line(&sums);
     }
-    return within(slope, speed_reach);
+    bool thrown_back = against(slope, -sums.place) && against(slope, last_way(velocity));
+    return thrown_back ? 0 : within(slope, speed_reach);
 }

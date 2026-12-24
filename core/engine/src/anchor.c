@@ -51,11 +51,9 @@ static Scale scale_of(const JuiEngine *engine, const PartsBuilt *built) {
 }
 
 static void shift_by(JuiEngine *engine, uint32_t node, int64_t delta) {
-    JuiDrag *drag = &engine->drag;
-    if (jui_frame_stands(&engine->frame, node, drag->place)) {
-        drag->start_offset = jui_unsigned_part(drag->start_offset + delta);
-    }
-    jui_frame_scroll_to(engine, node, jui_unsigned_part(jui_frame_scrolled(engine, node) + delta));
+    uint32_t offset = jui_unsigned_part(jui_frame_scrolled(engine, node) + delta);
+    bool pressed = delta != 0 && engine->drag.pressed && jui_frame_stands(&engine->frame, node, engine->drag.place);
+    jui_frame_scroll_to(engine, node, pressed ? scroll_shifted(&engine->drag, offset) : offset);
 }
 
 static uint32_t first_place(JuiEngine *engine, const PartsBuilt *built, JuiScroll *scroll) {
@@ -81,12 +79,34 @@ static JuiAnchor leap(const JuiEngine *engine, const PartsBuilt *built, uint32_t
     return (JuiAnchor){index, 0, scaled(scale.place, index, scale.items), 0};
 }
 
+static bool finger_down(const JuiEngine *engine) {
+    return engine->drag.held || jui_engine_gliding(engine);
+}
+
+uint32_t anchor_key(const JuiEngine *engine, uint32_t node) {
+    bool in_use = jui_frame_scrolled(engine, node) > 0 || finger_down(engine) || engine->focus.keyboard;
+    return in_use ? jui_frame_anchor(engine, node).key : 0;
+}
+
+static bool finger_on(const JuiEngine *engine, uint32_t list) {
+    const JuiScroll *scroll = jui_frame_scroll_of(&engine->frame, list);
+    SdkPoint inner = 0;
+    bool under = scroll != 0 && jui_scroll_point(&engine->frame, scroll, engine->drag.mouse, &inner);
+    return finger_down(engine) && (under || jui_frame_anchor(engine, list).key != 0);
+}
+
+static bool keyboard_on(const JuiEngine *engine, uint32_t list) {
+    uint32_t focused = engine->focus.keyboard ? parts_focused_node(engine) : jui_row_none;
+    return focused != jui_row_none && jui_frame_within(&engine->frame, focused, list);
+}
+
 static JuiAnchor look(const JuiEngine *engine, const PartsBuilt *built, uint32_t offset) {
     uint32_t child = built->last;
     while (child > built->first && place_at(engine, built, child) > offset) {
         child--;
     }
-    return (JuiAnchor){built->index + child - built->first, offset > 0 ? engine->frame.item[child] : 0, place_at(engine, built, child), 0};
+    bool keyed = offset > 0 || finger_on(engine, built->list) || keyboard_on(engine, built->list);
+    return (JuiAnchor){built->index + child - built->first, keyed ? parts_item_key(engine, child) : 0, place_at(engine, built, child), 0};
 }
 
 static bool may_hide(const JuiEngine *engine, uint32_t from, uint32_t end) {
@@ -215,6 +235,10 @@ void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset) {
     (void)anchors_settle(engine, false);
 }
 
+void anchor_hold(JuiEngine *engine) {
+    (void)anchors_settle(engine, false);
+}
+
 void anchor_top(JuiEngine *engine, uint32_t node) {
     JuiAnchor anchor = {0, 0, 0, sdk_point(mean_known(jui_frame_anchor(engine, node)), place_known)};
     jui_frame_keep_scroll(engine, node, 0, &anchor);
@@ -228,10 +252,9 @@ static uint32_t steps_back(JuiAnchor anchor, uint32_t offset, uint32_t factor) {
     return mean > 0 ? parts_min(1 + (anchor.place - offset - 1) * factor / mean, anchor.index) : anchor.index;
 }
 
-uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, const ItemSource *source) {
+uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, uint32_t found) {
     JuiAnchor anchor = jui_frame_anchor(engine, node);
     uint32_t offset = jui_frame_scrolled(engine, node);
-    uint32_t found = source != 0 && anchor.key != 0 ? item_found(engine, source, anchor.index, anchor.key) : anchor.index;
     uint32_t index = parts_min(found != jui_row_none ? found : anchor.index, count > 0 ? count - 1 : 0);
     if (index != anchor.index || found == jui_row_none) {
         anchor.mean |= sdk_point(0, place_guessed);

@@ -9,11 +9,13 @@
 enum {
     jui_shown_cap = 200,
     jui_shown_pictures = 6,
-    jui_shown_us = 200000
+    jui_shown_us = 200000,
+    jui_shown_ground = UINT16_MAX
 };
 
 typedef struct {
-    uint32_t row;
+    uint16_t row;
+    uint16_t act;
     uint32_t item;
     uint32_t part;
     JuiRect rect;

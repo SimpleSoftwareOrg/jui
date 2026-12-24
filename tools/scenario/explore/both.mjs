@@ -14,7 +14,8 @@
 //   glide    a flick in the middle of the page; the text of `front` comes while it glides. The page glides on as far as it would have.
 //   then     two actions, the first keys and the second ones of `turns`; `rows` comes between them and is drawn. What is chosen, where the
 //            keyboard stands and what a tab or a card shows are those of a quiet page, and the second action leaves the same.
-//   read     a wheel scrolls the page, then `rows` comes: what stands in the window, and a grid's first row, stay.
+//   read     a wheel scrolls the page, then `rows` comes: what stands in the window, and the first row of a grid away from its top, stay.
+//   held     a finger comes down on the page at its very top, then `rows` comes: what stands in the window stays under the finger.
 //
 // RUNNER=... node both.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [--since REV] [SCENARIO.jsonl ...]   (default: every scenario, one
 // per distinct opening, as at night; --since REV: the openings in `watched` and the scenarios that changed since REV, as on a pull request)
@@ -28,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { Press, sweep } from './press.mjs';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
+import { saysNote } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
@@ -56,6 +58,7 @@ const said = (text) => text.replace(/^\d+: /, '').replace(/, [\d.]+%$/, '');
 const shows = /^Tabs$|Chart$|^HeatMap$/;
 const marks = ['checked', 'selected', 'current', 'active'].reduce((sum, name) => sum + 2 ** flagNames.indexOf(name), 0);
 const rowFlags = 4;
+const noItem = 0xffffffff;
 const word = '77';
 const short = 'One line';
 const long = 'One line\nand another\nand one more';
@@ -67,17 +70,15 @@ const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
-  'basic/scroll_caret', 'basic/tabs', 'basic/weight_fits', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
-  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_menu', 'packages/table_header',
-  'packages/table_pressed_moves_touch',
+  'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
+  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/table_header',
+  'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
-  { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (drawn|before|between|lift): another action$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
   { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
-  { issue: 1317, covers: ({ type }, finding) => /^(List|DataGrid)$/.test(type) && finding.startsWith('read:') },
 ];
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
@@ -277,11 +278,21 @@ export class Both extends Press {
     await this.read(page);
   }
 
+  left({ slot, item }, { point, lifted }) {
+    const now = lifted.places.find(([own, each]) => own === slot && each === item);
+    return now === undefined || point.some((at, axis) => at < now[2 + axis] || at >= now[2 + axis] + now[4 + axis]);
+  }
+
   async judged(control, pointer, page, { what, when, quiet }) {
     const busy = await this.tap(control, pointer, page, what, when);
     if (!busy) return;
+    // What the action carries was changed under the press: nothing is sent, and the page says so (#1334). Where nothing is sent anyway, nothing is refused.
+    const [silent, unsent] = [quiet, busy].map(({ lifted }) => this.facts(lifted).action === '[]');
+    if (['rows', 'other'].includes(what) && !silent && unsent && saysNote(busy.lifted, 'pageChanged')) return;
     const words = this.differing(quiet.lifted, busy.lifted).filter((word) => what !== 'other' || word === 'action');
-    const nothing = busy.lifted.actions.length === 0 && this.differing(quiet.rest, busy.lifted).length === 0;
+    // `other` writes the data itself: there a click may end in silence only when the control has moved away from under the mouse (#1440).
+    const still = what === 'other' ? this.left(control, busy) : this.differing(quiet.rest, busy.lifted).length === 0;
+    const nothing = unsent && still;
     const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
     if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
@@ -330,7 +341,8 @@ export class Both extends Press {
     return [...new Set(look.nodes.flatMap((node) => node.texts).map(said))].filter((text) => text && !before.has(text));
   }
 
-  // The page is scrolled by a wheel, then one more entry comes in front: what is read stays where it is.
+  // A wheel turns, then one more entry comes in front. The rule is for each part that scrolls by itself, the page or a grid: away from its
+  // top, what is read stays where it is; at its very top the new entry shows and the others go down.
   async read(page) {
     const surfaceId = this.stepper.names.surfaces[0];
     const scrolls = [...this.components(surfaceId).values()].filter(({ component, children }) => component === 'DataGrid' || (component === 'List' && Array.isArray(children)));
@@ -338,12 +350,32 @@ export class Both extends Press {
     if (scrolls.length === 0 || !messages) return;
     const rest = await this.fresh('touch', page);
     const [before] = await this.play(this.wheel({ point: middle }, readStep));
-    if (this.travels([rest, before]).every((step) => !step) && this.firstRow(rest) === this.firstRow(before)) return;
+    const paged = this.travels([rest, before]).some(Boolean);
+    const turned = this.firstRow(rest) !== this.firstRow(before) && !this.inItems(before);
+    if (!paged && !turned) return;
     const [after] = await this.play([...messages, this.check]);
     const [step] = this.travels([before, after]);
+    const [{ id, component: type }] = scrolls;
     const how = 'read: a page scrolled by the wheel, rows:';
-    if (step) this.note({ id: scrolls[0].id, type: scrolls[0].component }, `what stands there moves by ${-step} px`, how);
-    if (this.firstRow(before) !== this.firstRow(after)) this.note({ id: scrolls[0].id, type: scrolls[0].component }, `${this.firstRow(after)} is the first row instead of ${this.firstRow(before)}`, how);
+    if (paged && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
+    const [was, now] = [before, after].map((result) => this.firstRow(result));
+    if (turned && was !== now) this.note({ id, type }, `${now} is the first row instead of ${was}`, how);
+    if (paged) await this.held(page, { id, type }, messages);
+  }
+
+  // At the very top too nothing moves under a finger that is down. A page that has no room to scroll cannot do that.
+  async held(page, list, messages) {
+    await this.fresh('touch', page);
+    const [before] = await this.play([this.at({ pointer: ['down', ...middle] }, restMicroseconds), this.check]);
+    const [after] = await this.play([...messages, this.check]);
+    const [step] = this.travels([before, after]);
+    if (step) this.note(list, `what stands there moves by ${-step} px`, 'held: a finger is down at the top of the page, rows:');
+  }
+
+  // A grid in an item of a List: a new item in front brings a grid of its own, and the first row is one of that.
+  inItems({ a11yRows, places }) {
+    const slot = a11yRows.find(({ name }) => name)?.numbers[0];
+    return places.some(([own, item]) => own === slot && item !== noItem);
   }
 
   firstRow({ a11yRows }) {
@@ -406,7 +438,8 @@ export class Both extends Press {
   // How far the page moves up from each picture to the next, by a target that both show; null when they share none.
   travels(pictures) {
     return pictures.slice(1).map(({ places }, index) => {
-      const tops = new Map(places.map(([slot, item, , top]) => [`${slot} ${item}`, top]));
+      // A DataGrid has two places, its rows and all of it: the first of each name counts in both pictures.
+      const tops = new Map(places.map(([slot, item, , top]) => [`${slot} ${item}`, top]).reverse());
       const same = pictures[index].places.find(([slot, item]) => tops.has(`${slot} ${item}`));
       return same ? same[3] - tops.get(`${same[0]} ${same[1]}`) : null;
     });
@@ -432,7 +465,7 @@ export class Both extends Press {
 
   note(control, problem, how) {
     const entry = known.find(({ covers }) => covers(control, `${how} ${problem}`));
-    if (entry) this.known.add(entry.issue);
+    if (entry) this.known.add(known.indexOf(entry));
     else this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
   }
 }
@@ -462,14 +495,14 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const used = new Set(results.flatMap((each) => each.known));
   const met = new Set(results.filter(({ name }) => watched.includes(name)).flatMap((each) => each.known));
-  const stale = options.files.length ? [] : [...new Set(known.map(({ issue }) => issue))].filter((issue) => !met.has(issue));
-  for (const issue of stale) {
-    const elsewhere = results.find((each) => each.known.includes(issue));
+  const stale = options.files.length ? [] : known.map((entry, index) => index).filter((index) => !met.has(index));
+  for (const index of stale) {
+    const [{ issue }, elsewhere] = [known[index], results.find((each) => each.known.includes(index))];
     console.log(elsewhere
       ? `both_at_once: add ${elsewhere.name} to watched in tools/scenario/explore/both.mjs: no watched opening meets #${issue}, so a later pull request would call its entry stale`
       : `both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
   }
-  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || sum('pressed') === 0 ? 1 : 0);
 }
 

@@ -35,12 +35,21 @@ deepStrictEqual(await lostKinds('cells', short, 'desk'), ['cells']);
 deepStrictEqual(await lostKinds('order', { ...table(), presses: 1 }), ['order']);
 
 const text = { mark: 'm0000', text: 'm0000 hi' };
-const drawn = (words) => ({ draws: [`text 0 0 200 22 0 0 ${Buffer.from(words).toString('hex')}`], nodes: [], applied: { refused: 2 }, frameRefused: 0 });
+const drawn = (words) => ({ draws: [`text 0 0 200 22 0 0 ${Buffer.from(words).toString('hex')}`], nodes: [], a11yRows: [], applied: { refused: 2 }, frameRefused: 0 });
 const judged = (words, errors) => lossesOf({ texts: [text] }, { refused: [], results: [drawn(words)], errors }).silent;
 ok(judged('m0000 hi', []), 'a refused record passes in silence');
 ok(judged('2 rows are not shown', []), 'a note without an error to the agent passes');
 ok(judged('m0000 hi', ['A page holds at most 4,096 components']), 'an error without a note passes');
 ok(!judged('2 rows are not shown', ['A page holds at most 4,096 components']), 'a page that says what is missing, to both, fails');
+
+// A grid's rows: a row's name counts as told, and a row that draws more cells than it tells is untold (#1405).
+const grid = { texts: [{ mark: 'r0000', text: 'r0000c0' }], cells: 'c', spoken: true };
+const painted = (words) => `text 0 0 200 22 0 0 ${Buffer.from(words).toString('hex')}`;
+const gridLosses = (...told) => lossesOf(grid, { refused: [], errors: [], results: [{ draws: [painted('r0000c0'), painted('r0000c1')], nodes: [],
+  a11yRows: told.map((name) => ({ name })), applied: { refused: 0 }, frameRefused: 0 }] }).losses.map(({ kind }) => kind);
+deepStrictEqual(gridLosses('r0000c0', 'r0000c1'), []);
+deepStrictEqual(gridLosses('r0000c0'), ['untold']);
+deepStrictEqual(gridLosses(), ['unread']);
 
 const entry = { size: 60, issue: '#1', losses: ['missing'] };
 const played = (size, ...kinds) => ({ size, silent: kinds.length > 0, losses: kinds.map((kind) => ({ kind, text: `${kind} lost` })) });

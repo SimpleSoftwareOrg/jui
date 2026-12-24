@@ -113,6 +113,9 @@ struct render_list *driver_list(const struct render_surface *surface) {
 }
 
 static void apply_record(const uint8_t *bytes, uint32_t length) {
+    if (driver.replaying && driver.engine.action_count > 0) {
+        jui_engine_outbox_clear(&driver.engine);
+    }
     JuiBytes record = {bytes, length};
     (void)jui_replay_note_record(&driver.replay, record);
     JuiApplyStatus status = jui_engine_apply(&driver.engine, record);

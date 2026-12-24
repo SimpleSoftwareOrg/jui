@@ -170,7 +170,7 @@ static void button_click_emits_action(ctest_t *test) {
     kit_data_number(&engine, "/total", 12.5);
     kit_frame(&engine, 1234);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, kit_click(&engine, 20, 40), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_click_at(&engine, (KitPlace){20, 40, jui_shown_us}), jui_apply_ok);
     const RecordsAction *action = first_action();
     CHECK(test, action != 0);
     if (action == 0) {
@@ -186,6 +186,35 @@ static void button_click_emits_action(ctest_t *test) {
     CHECK(test, records_program_check(payload, action->payload.length, true));
     CHECK(test, payload_has_text(action, "pay") && payload_has_text(action, "total"));
     jui_engine_outbox_clear(&engine);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+}
+
+static void a_press_held_across_six_updates_still_acts(ctest_t *test) {
+    till(&engine, 3);
+    kit_data_number(&engine, "/total", 12.5);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, kit_pointer_at(&engine, records_pointer_down, (KitPlace){20, 40, 300000}), jui_apply_ok);
+    for (uint32_t i = 0; i < 6; i++) {
+        put_controls(&engine);
+        put_items(&engine, 4 + i);
+        kit_data_number(&engine, "/count", (double)i);
+        kit_frame(&engine, 2000 + i * 16000);
+        jui_engine_frame(&engine);
+    }
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+    CHECK_EQ_U64(test, kit_pointer_at(&engine, records_pointer_up, (KitPlace){20, 40, 400000}), jui_apply_ok);
+    const RecordsAction *action = first_action();
+    CHECK(test, action != 0 && action->component == slot_pay);
+}
+
+static void a_button_moved_away_while_held_gives_no_action(ctest_t *test) {
+    static const uint32_t moved[] = {slot_title, slot_list, slot_controls, slot_note};
+    till(&engine, 3);
+    CHECK_EQ_U64(test, kit_pointer(&engine, records_pointer_down, 20, 40), jui_apply_ok);
+    kit_children(&engine, slot_root, moved, 4);
+    jui_engine_frame(&engine);
+    CHECK(test, sdk_top(point_of(slot_controls)) > 40);
+    CHECK_EQ_U64(test, kit_pointer(&engine, records_pointer_up, 20, 40), jui_apply_ok);
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
 }
 
@@ -391,6 +420,8 @@ CTEST_SUITE("engine",
             { "each_child_location_keeps_its_child", each_child_location_keeps_its_child },
             { "draws_text_and_boxes", draws_text_and_boxes },
             { "button_click_emits_action", button_click_emits_action },
+            { "a_press_held_across_six_updates_still_acts", a_press_held_across_six_updates_still_acts },
+            { "a_button_moved_away_while_held_gives_no_action", a_button_moved_away_while_held_gives_no_action },
             { "press_outside_does_not_act", press_outside_does_not_act },
             { "check_box_writes_its_binding", check_box_writes_its_binding },
             { "field_edits_its_binding", field_edits_its_binding },
