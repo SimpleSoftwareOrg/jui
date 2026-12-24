@@ -75,7 +75,7 @@ for theme in "${themes[@]}"; do
     for mode in "${modes[@]}"; do
       for contrast in "${contrasts[@]}"; do
         echo "    {"
-        resolve "$theme" "$mode" "${densities[0]}" "scale=${scales[0]},contrast=$contrast,motion=${motions[0]}" | ${AWK:-awk} -f "$here/table.awk" -v kind=palette
+        resolve "$theme" "$mode" "${densities[0]}" "scale=${scales[0]},contrast=$contrast,motion=${motions[0]}" | ${AWK:-awk} -f "$here/table.awk" -v kind=palette "$directory/slots.txt" -
         echo "    },"
       done
     done
@@ -94,7 +94,7 @@ for theme in "${themes[@]}"; do
             [ "$first" = "$(resolve "$theme" "$mode" "$density" "$axes" | kind_lines metric)" ] || { echo "generate: $theme metrics differ between modes at $density/$axes" >&2; exit 2; }
           done
           echo "    { {"
-          echo "$first" | ${AWK:-awk} -f "$here/table.awk" -v kind=metrics
+          echo "$first" | ${AWK:-awk} -f "$here/table.awk" -v kind=metrics "$directory/slots.txt" -
           echo "    } },"
         done
       done
@@ -102,3 +102,5 @@ for theme in "${themes[@]}"; do
     echo "};"
   } > "$directory/src/${theme}_metrics.c"
 done
+awk '$NF == "spare" { spare++ } END { print "generate: " NR - spare " of " NR " slots are in the tables; the other " spare + 0 " are marked spare in slots.txt: a token that feeds only those changes nothing on screen yet" }' \
+  "$directory/slots.txt"

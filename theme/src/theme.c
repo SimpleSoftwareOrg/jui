@@ -61,13 +61,6 @@ uint32_t jui_theme_colour(const jui_theme_mode *mode, uint32_t slot) {
     return mode->palette->colour[slot];
 }
 
-uint32_t jui_theme_ratio(const jui_theme_mode *mode, uint32_t slot) {
-    if (mode == NULL || mode->palette == NULL || slot >= JUI_THEME_RATIO_COUNT) {
-        return 0;
-    }
-    return mode->palette->ratio[slot];
-}
-
 int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot) {
     if (mode == NULL || mode->metrics == NULL || slot >= JUI_THEME_METRIC_COUNT) {
         return 0;
