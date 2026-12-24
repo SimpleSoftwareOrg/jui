@@ -827,7 +827,9 @@ const broken = (error) => postMessage({ type: 'error', start: true, error: `${er
 // One with an id is answered also by an error, or the page's promise would stay open for good (#1705).
 const reply = (data, command) => start.then(command).catch((error) => ({ type: data.type, error })).then((result) => postMessage({ ...result, id: data.id }));
 
-if (!self.document) onmessage = ({ data }) => {
+// gl.js, signs.js and debug.js import './render_host.js', which after a failed first try is not the name the worker runs under: that second
+// copy of this module must not take the messages (#1751).
+if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'probe') probe();
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
@@ -846,7 +848,7 @@ if (!self.document) onmessage = ({ data }) => {
     start.then((state) => {
       state.exports.jui_web_redraw?.();
       wake(state);
-    });
+    }, () => {}); // a start that failed has said so
   }
   if (data.type === 'debug') reply(data, async (state) => (await import('./debug.js')).run(state, data));
   if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));

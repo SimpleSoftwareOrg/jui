@@ -184,6 +184,8 @@ node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-prof
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
 node --experimental-websocket "$here/start_window_test.mjs" "$stage" "$cache/chrome-profile-window" "$icd"
+node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second-gl" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
