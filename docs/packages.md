@@ -94,11 +94,11 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 | log | 8 | 1004544..1005568 | 1024 | 513..545 | 256 |
 | dock | 9 | 1005568..1007616 | 2048 | 545..577 | 256 |
 | regex | 10 | 1007616..1020928 | 13312 | 577..581 | 256 |
-| work | 11 | 1020928..1024000 | 3072 | 581..613 | 256 |
-| code | 12 | 1024000..1026048 | 2048 | 613..645 | 256 |
-| track | 13 | 1026048..1028096 | 2048 | 645..677 | 256 |
-| mark | 14 | 1028096..1029120 | 1024 | 677..709 | 256 |
-| total | | 0..1029120 | 1029120 of 1048576 (19456 free) | 709 slots | |
+| work | 11 | 1020928..1021952 | 1024 | 581..613 | 256 |
+| code | 12 | 1021952..1022976 | 1024 | 613..645 | 256 |
+| track | 13 | 1022976..1024000 | 1024 | 645..677 | 256 |
+| mark | 14 | 1024000..1025024 | 1024 | 677..709 | 256 |
+| total | | 0..1025024 | 1025024 of 1048576 (23552 free) | 709 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
@@ -121,9 +121,9 @@ that calls through the table (its depth would be unknown), fails to link. Measur
 | chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
 | dock | 2,048 | 1,152 | 256 | 96 | 1,408 | 640 |
-| work (stubs) | 3,072 | 176 | 256 | 0 | 432 | 2,640 |
-| code (stubs) | 2,048 | 64 | 256 | 0 | 320 | 1,728 |
-| track (stubs) | 2,048 | 80 | 256 | 0 | 336 | 1,712 |
+| work (stubs) | 1,024 | 176 | 256 | 0 | 432 | 592 |
+| code (stubs) | 1,024 | 64 | 256 | 0 | 320 | 704 |
+| track (stubs) | 1,024 | 80 | 256 | 0 | 336 | 688 |
 | mark (stubs) | 1,024 | 80 | 256 | 0 | 336 | 688 |
 | free pool | 65,536 | | | | | |
 
@@ -131,6 +131,9 @@ The core's deepest stack counts its direct calls only (`+`: it calls the compone
 
 - A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare. Table has 5 KiB: its
   view of up to 256 rows (the row order and an 8-byte sort key per row, 2.5 KiB) and its buffers for the sort, filter and cell texts.
+- Each package has a window of its own because a page keeps every package that it has loaded, and any two can stand on one page: panels of a dock
+  show `work`, `code`, `track` and `mark` side by side. Those four have 1 KiB each, what the first rule gives their stubs; a part that needs
+  more takes it from the pool with its own pull request.
 - The window of `regex` (13 KiB: its workspace for one judgement is 11 KiB) came out of the core's, where that workspace lay before (#265).
 - The core window took 20 KiB from the pool when the core evaluator (#323) and the SDK text reading (#259) left it 46 KiB. The headroom
   of 64 KiB it had then is used up; it took 24 KiB more for text fields of 4 KiB (#611), wrapping rows (#1127) and a press that waits (#1284).
@@ -200,9 +203,9 @@ stays the 0.1 exit number; packages are budgeted apart.
 | chart | 4,723 | 40,960 | 432 | 1,024 |
 | edit | 798 | 6,144 | 352 | 1,024 |
 | dock | 2,752 | 6,144 | 1,408 | 2,048 |
-| work (stubs) | 484 | 14,336 | 432 | 3,072 |
-| code (stubs) | 354 | 8,192 | 320 | 2,048 |
-| track (stubs) | 375 | 10,240 | 336 | 2,048 |
+| work (stubs) | 484 | 14,336 | 432 | 1,024 |
+| code (stubs) | 354 | 8,192 | 320 | 1,024 |
+| track (stubs) | 375 | 10,240 | 336 | 1,024 |
 | mark (stubs) | 451 | 4,096 | 336 | 1,024 |
 
 ## Not done yet

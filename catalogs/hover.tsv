@@ -112,6 +112,6 @@ track	Spans	label	none		default	-	-	none	-	packages/track_spans.jsonl#part@50,50
 
 track	StepMap	label	none		default	-	-	none	-	packages/track_step_map.jsonl#part@50,50	A stub that draws its label only (#1727)
 
-mark	MarkLayer	label	none		default	-	-	none	-	packages/mark_mark_layer.jsonl#part@50,50	A stub that draws its label only (#1718)
+mark	MarkLayer	label	none		default	-	-	none	-	packages/mark_mark_layer.jsonl#part@50,50	A stub that draws its label and what is inside it (#1718)
 
-mark	Compare	label	none		default	-	-	none	-	packages/mark_compare.jsonl#part@50,50	A stub that draws its label only (#1719)
+mark	Compare	label	none		default	-	-	none	-	packages/mark_compare.jsonl#part@50,50	A stub that draws its label and what is inside it (#1719)

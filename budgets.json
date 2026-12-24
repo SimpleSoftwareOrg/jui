@@ -300,10 +300,10 @@
       "ram_from": ["//packages/work:work", "//packages/shared:shared"],
       "window": "work",
       "budgets": {
-        "owned_ram_bytes": 3072,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 14336,
-        "window_bytes": 3072,
-        "window_used_bytes": 3072
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_code": {
@@ -312,10 +312,10 @@
       "ram_from": ["//packages/code:code", "//packages/shared:shared"],
       "window": "code",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 8192,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_track": {
@@ -324,10 +324,10 @@
       "ram_from": ["//packages/track:track", "//packages/shared:shared"],
       "window": "track",
       "budgets": {
-        "owned_ram_bytes": 2048,
+        "owned_ram_bytes": 1024,
         "gz_bytes": 10240,
-        "window_bytes": 2048,
-        "window_used_bytes": 2048
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
       }
     },
     "package_mark": {

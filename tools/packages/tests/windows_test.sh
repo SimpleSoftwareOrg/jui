@@ -59,7 +59,7 @@ check "a sign is one list of words in every catalog that has one" [ "$(words Sig
 # Two branches that fill two neighbouring parts: each changes every line of its part in FILE and adds one below.
 root="$here/../../.."
 # An entry of a page or a base starts its line; the same word inside another entry is a property (`badge:` of a ProductTile).
-entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
+entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *.c) printf '^    "%s",' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
 filled() { awk -v entry="$(entry "$2" "$1")" '{hit = $0 ~ entry} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
 merges() { # merges FILE PARTS...
   local file="$1" before="" part order
@@ -79,7 +79,7 @@ check "two entries with a blank line between them merge" merges "$work/apart.mjs
 check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
 mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
 mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
-for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs; do
+for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs protocol/src/undrawn.c; do
   check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
 done
 check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"

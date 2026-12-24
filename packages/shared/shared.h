@@ -36,8 +36,10 @@ uint32_t shared_row_field(SdkNode node, uint32_t slot, uint32_t row, const char 
 uint32_t shared_row_tone(SdkNode node, uint32_t slot, uint32_t row);
 uint32_t shared_row_sign(SdkNode node, uint32_t slot, uint32_t row);
 
-void shared_stub_hide_children(SdkNode node);
+void shared_stub_constrain_children(SdkNode node, SdkSize max);
 SdkSize shared_stub_measure(SdkNode node, uint32_t slot, SdkSize max);
 void shared_stub_paint(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
+SdkSize shared_stub_measure_all(SdkNode node, uint32_t slot, SdkSize max);
+void shared_stub_paint_all(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
 
 #endif

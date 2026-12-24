@@ -132,6 +132,6 @@ track	Spans	none	none	none	-	-	-	-	-	A stub that draws its label only (#1717)
 
 track	StepMap	none	none	none	-	-	-	-	-	A stub that draws its label only (#1727)
 
-mark	MarkLayer	none	none	none	-	-	-	-	-	A stub that draws its label only (#1718)
+mark	MarkLayer	none	none	none	-	-	-	-	-	A stub that draws its label and what is inside it (#1718)
 
-mark	Compare	none	none	none	-	-	-	-	-	A stub that draws its label only (#1719)
+mark	Compare	none	none	none	-	-	-	-	-	A stub that draws its label and what is inside it (#1719)

@@ -9,9 +9,10 @@ put in order.
 **Today every part is a stub**: names, properties and places are settled, and a part draws its `label` (a Badge its `text`) as text and
 nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
 its own ticket, which rewrites its section here. Its rows in `catalogs/hover.tsv`, `catalogs/motion.tsv`, `tools/scenario/gestures.tsv` and
-`tools/scenario/settings.tsv`, its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/scenario/explore/motion_pages.mjs`
+`tools/scenario/settings.tsv`, its name in `protocol/src/undrawn.c` (while it stands there the agent is told once that the part is not drawn yet),
+its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/scenario/explore/motion_pages.mjs`
 stand between blank lines, which stay: so two branches that fill two parts merge without a conflict (`tools/packages/tests/windows_test.sh`
-tries it for every two neighbours). A part that is filled loses its lines in `settings.tsv` and then often needs more in its base: a
+tries it for every two neighbours). A part that is filled loses its name in `undrawn.c` and the `refusedMessages` of its scenario, and its lines in `settings.tsv`, and then often needs more in its base: a
 property that is a list of objects, or one that shows only in another state (`emptyText` without rows), changes nothing until the base has
 `values`, or with `judgedWith` the data, that let it act.
 

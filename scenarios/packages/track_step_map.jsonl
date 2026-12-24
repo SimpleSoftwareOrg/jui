@@ -1,4 +1,4 @@
-{"scenario": {"title": "Track catalog: a StepMap with its properties shows its label as text and nothing else, until its own ticket fills it (#1727)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Track catalog: a StepMap with its properties shows its label as text and nothing else, until its own ticket fills it (#1727)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "refusedMessages": ["/components/1: part (StepMap): this type is not drawn yet; only its words and what is inside it are shown"]}}
 {"viewport": [400, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["part"]}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.track.v1", "component": "StepMap", "label": "Requests by step", "steps": [{"title": "Spec", "count": 1}, {"title": "Build", "count": 2, "wait": "20 min"}], "rows": {"@path": "/rows"}, "marks": {"@path": "/marks"}, "selection": {"@path": "/row"}}]}}

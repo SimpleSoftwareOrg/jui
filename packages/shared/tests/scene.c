@@ -12,6 +12,7 @@ enum {
     probe_hash = 1700,
     root_slot = 0,
     part_slot = 1,
+    held_slot = 2,
     record_bytes = 1024,
     path_bytes = 64,
     view_width = 400,
@@ -96,19 +97,19 @@ static void surface(void) {
     finish();
 }
 
-static void root_child(void) {
-    static const uint32_t children[] = {part_slot};
+static void list_children(uint32_t parent, const char *key, const uint32_t *children, uint32_t count) {
     RecordsChildren *record = begin(records_kind_children);
-    record->component = root_slot;
+    record->component = parent;
     record->key = RECORDS_NONE;
     record->template = RECORDS_NONE;
-    record->count = 1;
-    record->key_name = tail("children");
-    record->list = records_writer_tail(&writer, children, sizeof children);
+    record->count = count;
+    record->key_name = tail(key);
+    record->list = records_writer_tail(&writer, children, count * (uint32_t)sizeof children[0]);
     finish();
 }
 
 static void components(uint32_t kind) {
+    static const uint32_t children[] = {part_slot};
     RecordsComponent *root = begin(records_kind_component);
     root->component = root_slot;
     root->type = RECORDS_NONE;
@@ -121,7 +122,7 @@ static void components(uint32_t kind) {
     part->type = kind;
     part->component_id = tail("part");
     finish();
-    root_child();
+    list_children(root_slot, "children", children, 1);
 }
 
 void scene_open(const SdkPackage *package, uint32_t kind) {
@@ -129,6 +130,32 @@ void scene_open(const SdkPackage *package, uint32_t kind) {
     refused += status != jui_package_ok ? 1 : 0;
     surface();
     components(kind);
+}
+
+static void held_text(uint32_t slot, const char *text) {
+    RecordsComponent *component = begin(records_kind_component);
+    component->component = slot;
+    component->type = RECORDS_NONE;
+    component->component_id = tail(text);
+    component->type_name = tail("Text");
+    finish();
+    RecordsProperty *record = begin(records_kind_property);
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->value = records_value_string;
+    record->key_name = tail("text");
+    record->text = tail(text);
+    finish();
+}
+
+void scene_holds(const char *key, const char *const *texts, uint32_t count) {
+    uint32_t slots[scene_held_cap] = {0};
+    refused += count > scene_held_cap ? 1 : 0;
+    for (uint32_t i = 0; i < count && i < scene_held_cap; i++) {
+        slots[i] = held_slot + i;
+        held_text(slots[i], texts[i]);
+    }
+    list_children(part_slot, key, slots, count);
 }
 
 static RecordsProperty *property(uint32_t slot, uint32_t value) {
@@ -211,10 +238,23 @@ SdkNode scene_node(void) {
     return sdk_node_none;
 }
 
-bool scene_draws_only(const char *text) {
-    if (scene_node() == sdk_node_none || engine.frame.draw_count != 1) {
+static bool draws_text(const JuiDraw *draw, const char *text) {
+    JuiBytes drawn = jui_engine_draw_text(&engine, draw);
+    return draw->kind == jui_draw_text && drawn.length == length_of(text) && memcmp(drawn.bytes, text, drawn.length) == 0;
+}
+
+bool scene_draws(const char *const *texts, uint32_t count) {
+    if (scene_node() == sdk_node_none || engine.frame.draw_count != count) {
         return false;
     }
-    JuiBytes drawn = jui_engine_draw_text(&engine, &engine.frame.draws[0]);
-    return engine.frame.draws[0].kind == jui_draw_text && drawn.length == length_of(text) && memcmp(drawn.bytes, text, drawn.length) == 0;
+    bool same = true;
+    for (uint32_t i = 0; i < count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        same = same && draws_text(draw, texts[i]) && (i == 0 || sdk_top(draw->point) > sdk_top(draw[-1].point));
+    }
+    return same;
+}
+
+bool scene_draws_only(const char *text) {
+    return scene_draws(&text, 1);
 }

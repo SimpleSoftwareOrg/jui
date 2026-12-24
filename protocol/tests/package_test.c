@@ -23,6 +23,8 @@ static bool described(const char *needle) {
 #define NAV "io.github.simplesoftwareorg.jui.nav.v1"
 #define OVERLAY "io.github.simplesoftwareorg.jui.overlay.v1"
 #define TABLE "io.github.simplesoftwareorg.jui.table.v1"
+#define MARK "io.github.simplesoftwareorg.jui.mark.v1"
+#define TRACK "io.github.simplesoftwareorg.jui.track.v1"
 #define EDIT "io.github.simplesoftwareorg.jui.edit.v1"
 #define CREATE(surface, catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" surface "\",\"catalogId\":\"" catalog "\"}}\n"
 #define SURFACE(catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" catalog "\",\"components\":["
@@ -271,6 +273,19 @@ static void a_former_property_is_left_out_and_told(ctest_t *test) {
     CHECK(test, described("'root' 'DataColumn'\nproperty 0 0 'field'#0 'a'\n"));
 }
 
+#define UNDRAWN "this type is not drawn yet; only its words and what is inside it are shown"
+#define STEP_MAP(ident) "{\"id\":\"" ident "\",\"component\":\"StepMap\",\"label\":\"Steps\",\"steps\":{\"@path\":\"/s\"},\"rows\":{\"@path\":\"/r\"},\"marks\":{\"@path\":\"/m\"}}"
+#define COMPARE(ident) "{\"id\":\"" ident "\",\"component\":\"Compare\",\"@catalogId\":\"" MARK "\",\"label\":\"Two\",\"labels\":[],\"children\":[]}"
+
+static void a_part_that_is_not_drawn_yet_is_told_once_for_its_type(ctest_t *test) {
+    run_known(false, SURFACE(TRACK) STEP_MAP("root") "," STEP_MAP("two") "," COMPARE("three") "," COMPARE("four") END);
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "", "root (StepMap): " UNDRAWN)));
+    CHECK(test, capture_has(&capture, "three (Compare): " UNDRAWN));
+    CHECK(test, described("'root' 'StepMap'"));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
 static void table_surface_passes(ctest_t *test) {
     run_known(true, table_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
@@ -330,4 +345,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"a_former_property_is_left_out_and_told", a_former_property_is_left_out_and_told},
+            {"a_part_that_is_not_drawn_yet_is_told_once_for_its_type", a_part_that_is_not_drawn_yet_is_told_once_for_its_type},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

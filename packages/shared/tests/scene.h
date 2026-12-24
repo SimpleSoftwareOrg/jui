@@ -8,6 +8,10 @@
 #include "core/sdk/sdk.h"
 
 enum {
+    scene_held_cap = 4
+};
+
+enum {
     scene_probe_word = 0,
     scene_probe_rows = 1,
     scene_probe_label = 2
@@ -23,6 +27,8 @@ void scene_data_text(const char *path, const char *text);
 void scene_data_number(const char *path, double number);
 void scene_rows(const char *field, const char *const *words, uint32_t count);
 SdkNode scene_node(void);
+void scene_holds(const char *key, const char *const *texts, uint32_t count);
+bool scene_draws(const char *const *texts, uint32_t count);
 bool scene_draws_only(const char *text);
 
 #endif

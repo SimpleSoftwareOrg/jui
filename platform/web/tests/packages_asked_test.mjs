@@ -1,6 +1,6 @@
 // A page asks for the packages it uses and for no other: `a_page_without_them_loads_no_byte`, for work, code, track and mark (#1700). A page
 // for each of the four holds every part of the other three: those three are asked for once each and load, the fourth is not asked for, and
-// what the parts show as text is in the accessibility mirror. A page of Basic alone asks for no package at all.
+// what the parts show as text is in the accessibility mirror. A page of Basic alone asks for no package at all, and one page holds all four.
 // Each page has a server of its own: a package that the browser keeps from the page before would not be asked for.
 // Usage: node packages_asked_test.mjs STAGE PROFILE ICD
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ const parts = {
     Palette: { label: 'Find', open: nothing, rows: nothing }, MoveList: { label: 'Order', lists: [{ value: 'now', title: 'Now' }], rows: nothing, change: nothing } },
   code: { DiffView: { label: 'Changes', rows: nothing } },
   track: { Spans: { label: 'Run', rows: nothing, bars: nothing, from: 0, to: 9 }, StepMap: { label: 'Steps', steps: nothing, rows: nothing, marks: nothing } },
-  mark: { MarkLayer: { label: 'Page', child: 'hidden_one' }, Compare: { label: 'Before and now', labels: nothing, children: ['hidden_two', 'hidden_three'] } },
+  mark: { MarkLayer: { label: 'Page', child: 'inside_one' }, Compare: { label: 'Before and now', labels: nothing, children: ['inside_two', 'inside_three'] } },
 };
 const names = Object.keys(parts);
 const manifest = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8'));
@@ -24,11 +24,11 @@ const packages = Object.fromEntries(Object.entries(manifest.packages).map(([name
 
 function pageOf(packs) {
   const used = packs.flatMap((name) => Object.entries(parts[name]).map(([component, given]) => ({ id: component, '@catalogId': `io.github.simplesoftwareorg.jui.${name}.v1`, component, ...given })));
-  const hidden = packs.includes('mark') ? ['one', 'two', 'three'].map((each) => ({ id: `hidden_${each}`, component: 'Text', text: 'Hidden' })) : [];
+  const inside = packs.includes('mark') ? ['one', 'two', 'three'].map((each) => ({ id: `inside_${each}`, component: 'Text', text: `Inside ${each}` })) : [];
   const own = { id: 'own', component: 'Text', text: 'Basic' };
-  return { shown: ['Basic', ...used.map(({ text, label }) => text ?? label)],
+  return { shown: ['Basic', ...[...used, ...inside].map(({ text, label }) => text ?? label)],
     messages: [{ version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
-      { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['own', ...used.map(({ id }) => id)] }, own, ...used, ...hidden] } }] };
+      { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['own', ...used.map(({ id }) => id)] }, own, ...used, ...inside] } }] };
 }
 
 let failures = 0;
@@ -64,8 +64,10 @@ async function main() {
     check(`a_page_without_them_loads_no_byte: ${name}`, !asked.includes(name), `asked for ${asked.join()}`);
     check(`a page with all parts of ${others.join(', ')} asks for each once and loads it`, same(asked, others) && same(loaded.filter(([, ok]) => ok).map(([each]) => each), others), `asked for ${asked.join()}, told ${JSON.stringify(loaded)}`);
   }
+  const all = await play(session, 'all_four', names);
+  check('one page holds all parts of the four and loads each once', same(all.asked, names) && same(all.loaded.filter(([, ok]) => ok).map(([each]) => each), names), `asked for ${all.asked.join()}, told ${JSON.stringify(all.loaded)}`);
   chrome.kill('SIGKILL');
-  console.log(`packages asked: ${names.length + 1} pages, ${failures ? `${failures} checks fail` : 'all checks hold'}`);
+  console.log(`packages asked: ${names.length + 2} pages, ${failures ? `${failures} checks fail` : 'all checks hold'}`);
   process.exit(failures ? 1 : 0);
 }
 
