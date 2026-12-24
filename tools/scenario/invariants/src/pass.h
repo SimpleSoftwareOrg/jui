@@ -73,6 +73,8 @@ void rule_scrolls(const Pass *pass);
 void rule_refused(const Pass *pass);
 void rule_layouts(const Pass *pass);
 void rule_timeline(const Pass *pass);
+void rule_told(const Pass *pass);
+void rule_row_once(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
 void timeline_note(InvariantTimeline *timeline, JuiBytes record);

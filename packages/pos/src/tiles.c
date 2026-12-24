@@ -51,7 +51,11 @@ static void paint_badge(SdkNode node, SdkPoint point, uint32_t width) {
 }
 
 static void expose(SdkNode node) {
-    sdk_a11y(node, sdk_role_button, pos_product_tile_label);
+    sdk_scratch_clear();
+    pos_put_slot(node, pos_product_tile_label);
+    pos_put_text(", ");
+    pos_put_slot(node, pos_product_tile_price);
+    sdk_a11y(node, sdk_role_button, sdk_ref_scratch);
     sdk_a11y_state(node, disabled(node) ? sdk_a11y_disabled : 0, sdk_slot_count);
     if (sdk_text_length(node, pos_product_tile_badge) > 0) {
         sdk_a11y_description(node, pos_product_tile_badge);
