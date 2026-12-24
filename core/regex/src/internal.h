@@ -34,7 +34,9 @@ enum {
     regex_tail_bits = 6,
     regex_tail_value = 0x3F,
     regex_flag_words = 2,
-    regex_counter_words = 2
+    regex_counter_words = 2,
+    regex_surrogate_low = 0xD800,
+    regex_surrogate_high = 0xDFFF
 };
 
 static const uint32_t regex_none = UINT32_MAX;
@@ -152,6 +154,21 @@ typedef struct {
     RegexMachine machine;
 } RegexSpace;
 
+typedef struct {
+    RegexSpace *space;
+    RegexScanner scanner;
+} RegexParser;
+
+typedef struct {
+    uint32_t low;
+    uint32_t high;
+} RegexRange;
+
+typedef struct {
+    const RegexRange *ranges;
+    uint32_t count;
+} RegexTableView;
+
 bool regex_utf8_valid(JuiBytes text);
 uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
 uint32_t regex_peek(const RegexScanner *scanner);
@@ -160,16 +177,25 @@ uint32_t regex_next(RegexScanner *scanner);
 void regex_skip(RegexScanner *scanner);
 uint32_t regex_letter(const uint8_t *letters, uint32_t point);
 bool regex_eat(RegexScanner *scanner, uint32_t point);
+uint32_t regex_next_hex(RegexScanner *scanner);
 
 bool regex_read_escape(RegexScanner *scanner, bool in_class, RegexItem *item);
 bool regex_read_item(RegexScanner *scanner, RegexItem *item);
 bool regex_member(const RegexSpace *space, uint32_t index, uint32_t point);
+RegexScanner regex_class_scanner(const RegexSpace *space, const RegexToken *token);
+bool regex_both(const RegexSpace *space, uint32_t left, uint32_t right, uint32_t point);
 bool regex_meet(const RegexSpace *space, uint32_t left, uint32_t right);
+const RegexTableView *regex_table_view(uint32_t table);
+bool regex_table_has(uint32_t table, uint32_t point);
 bool regex_word(uint32_t point);
 
+void regex_fail(RegexParser *parser);
+void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags);
 bool regex_parse(RegexSpace *space, JuiBytes pattern);
 
 uint32_t regex_term_end(const RegexSpace *space, uint32_t index);
+bool regex_ends_alternative(const RegexSpace *space, uint32_t index);
+uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start);
 bool regex_charset(const RegexToken *token);
 bool regex_lookahead(const RegexToken *token);
 bool regex_quantified(const RegexToken *token);
@@ -184,6 +210,11 @@ JuiRegexVerdict regex_check(RegexSpace *space);
 uint32_t regex_encode(uint32_t code, uint32_t operand);
 uint32_t regex_code(uint32_t word);
 uint32_t regex_operand(uint32_t word);
+void regex_emit(RegexMachine *machine, uint32_t word);
+void regex_insert_slot(RegexMachine *machine, uint32_t place);
+uint32_t regex_allocate(RegexMachine *machine, uint32_t words);
+uint32_t regex_data_word(uint32_t top, uint32_t offset, bool sticky);
+void regex_copy_block(RegexMachine *machine, uint32_t source, uint32_t width);
 bool regex_compile(RegexSpace *space, uint32_t length);
 
 bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length);

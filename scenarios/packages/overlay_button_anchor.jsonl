@@ -1,0 +1,33 @@
+{"scenario": {"title": "A Button as the anchor (#1483): a press, Enter or its shortcut opens the Menu or Popover around it, also through a Tooltip, and does not send the Button's own action; a second press, by mouse, finger or Enter, closes it and does not open it again; the Button is the one Tab stop and tells a screen reader whether it is open; a Button that opens a Menu has an arrow after its words, none beside a lone icon; one whose check fails opens nothing", "matrix": ["ant-light-comfortable", "material-dark-touch"]}}
+{"viewport": [360, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"m": false, "mp": false, "mb": false, "mi": false, "mt": false, "p": false, "md": false, "yes": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "align": "start", "children": ["m", "mp", "mb", "mi", "mt", "p", "md", "after"]}, {"id": "m", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["b", "m_0", "m_1"], "open": {"@path": "/m"}}, {"id": "m_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "m_0"}}}, {"id": "m_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "m_1"}}}, {"id": "b", "component": "Button", "child": "b_t", "action": {"event": {"name": "b"}}, "juiShortcut": "Mod+K"}, {"id": "b_t", "component": "Text", "text": "Actions"}, {"id": "mp", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["bp", "mp_0", "mp_1"], "open": {"@path": "/mp"}}, {"id": "mp_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "mp_0"}}}, {"id": "mp_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "mp_1"}}}, {"id": "bp", "component": "Button", "child": "bp_t", "action": {"event": {"name": "bp"}}, "variant": "primary"}, {"id": "bp_t", "component": "Text", "text": "New order"}, {"id": "mb", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["bb", "mb_0", "mb_1"], "open": {"@path": "/mb"}}, {"id": "mb_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "mb_0"}}}, {"id": "mb_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "mb_1"}}}, {"id": "bb", "component": "Button", "child": "bb_t", "action": {"event": {"name": "bb"}}, "variant": "borderless"}, {"id": "bb_t", "component": "Text", "text": "More"}, {"id": "mi", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["bi", "mi_0", "mi_1"], "open": {"@path": "/mi"}}, {"id": "mi_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "mi_0"}}}, {"id": "mi_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "mi_1"}}}, {"id": "bi", "component": "Button", "child": "bi_t", "action": {"event": {"name": "bi"}}, "accessibility": {"label": "More actions"}}, {"id": "bi_t", "component": "Icon", "name": "moreVert"}, {"id": "mt", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["tt", "mt_0", "mt_1"], "open": {"@path": "/mt"}}, {"id": "mt_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "mt_0"}}}, {"id": "mt_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "mt_1"}}}, {"id": "tt", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "All actions", "child": "bt"}, {"id": "bt", "component": "Button", "child": "bt_t", "action": {"event": {"name": "bt"}}}, {"id": "bt_t", "component": "Text", "text": "In a tooltip"}, {"id": "p", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "children": ["pb", "p_c"], "open": {"@path": "/p"}}, {"id": "p_c", "component": "Card", "child": "p_ct"}, {"id": "p_ct", "component": "Text", "text": "Filter by table"}, {"id": "pb", "component": "Button", "child": "pb_t", "action": {"event": {"name": "pb"}}}, {"id": "pb_t", "component": "Text", "text": "Filter"}, {"id": "md", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["bd", "md_0", "md_1"], "open": {"@path": "/md"}}, {"id": "md_0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "md_0"}}}, {"id": "md_1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "md_1"}}}, {"id": "bd", "component": "Button", "child": "bd_t", "action": {"event": {"name": "bd"}}, "checks": [{"condition": {"@path": "/yes"}, "message": "No"}]}, {"id": "bd_t", "component": "Text", "text": "Not now"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After"}]}}
+{"expect": {"golden": "closed", "actions": []}}
+{"tap": "b"}
+{"expect": {"data": {"/m": true}, "actions": []}}
+{"tap": "b"}
+{"expect": {"data": {"/m": false}, "actions": []}}
+{"tap": "bt"}
+{"expect": {"data": {"/mt": true}, "actions": []}}
+{"expect": {"a11y": {"bt": {"role": "button", "flags": {"expanded": true}}}, "actions": []}}
+{"tap": "bt"}
+{"expect": {"data": {"/mt": false}, "actions": []}}
+{"tap": "pb"}
+{"expect": {"data": {"/p": true}, "actions": []}}
+{"key": "Escape"}
+{"expect": {"data": {"/p": false}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"data": {"/p": true}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"data": {"/p": false}, "actions": []}}
+{"tap": "pb"}
+{"expect": {"data": {"/p": true}, "actions": []}}
+{"tap": "pb"}
+{"expect": {"data": {"/p": false}, "actions": []}}
+{"key": "Tab"}
+{"expect": {"focus": "after", "actions": []}}
+{"tap": "bd"}
+{"expect": {"data": {"/md": false}, "actions": []}}
+{"key": ["K", "control"]}
+{"expect": {"data": {"/m": true}, "actions": []}}

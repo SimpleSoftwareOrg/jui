@@ -419,6 +419,12 @@ enum {
     sdk_rect_eases = 65536,
 };
 
+enum {
+    sdk_opens_nothing = 0,
+    sdk_opens_panel = 1,
+    sdk_opens_menu = 2,
+};
+
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
