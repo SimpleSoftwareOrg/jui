@@ -190,7 +190,7 @@ static const Golden goldens[] = {
     {"donut", pie_donut, 0xf3bf419a7365472cu, 0x125e4d05ce988ef6u},
     {"scatter", scatter, 0x6c9ffc8d7cdd26b9u, 0x7baef4bf42d7b7ffu},
     {"heat", heat, 0xd40f476405f917b2u, 0xa6c4a8edcaeed00bu},
-    {"kpi", kpi, 0xb006eadee26eab46u, 0x35595119ab027401u},
+    {"kpi", kpi, 0xb532cbdeecc73848u, 0x35d08a19ab98d717u},
 };
 
 static void every_chart_matches_its_golden(ctest_t *test) {

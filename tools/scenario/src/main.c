@@ -69,10 +69,14 @@ static void show_news(JuiBytes record, uint32_t kind) {
 
 static void around_record(uint32_t kind, bool before) {
     bool input = kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
-    if (before && input && (run_options & option_checks_only) == 0) {
+    bool every = (run_options & (option_full_motion | option_checks_only)) == option_full_motion && !protocol_kind(kind);
+    if (before && (input || every) && (run_options & option_checks_only) == 0) {
         session_settle();
     }
     if (!before && !protocol_kind(kind) && (run_options & option_extra_frames) != 0 && extra_frame()) {
+        session_frame();
+    }
+    if (!before && every) {
         session_frame();
     }
     bool traced = kind == records_kind_pointer || kind == records_kind_frame;

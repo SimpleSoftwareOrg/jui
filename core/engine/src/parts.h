@@ -87,6 +87,7 @@ typedef struct {
 bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 void diagnose_fixed(JuiEngine *engine, uint32_t node);
 void diagnose_unheld(JuiEngine *engine, uint32_t node);
+void diagnose_unread(JuiEngine *engine, uint32_t node);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
 

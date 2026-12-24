@@ -87,7 +87,7 @@ const windowed = [
   message('updateComponents', { components: [
     inTables('root', 'DataGrid', { rows: { '@path': '/rows' }, children: ['name', 'price'], '@accessibility': { label: 'Orders' } }),
     inTables('name', 'DataColumn', { field: 'name', title: 'Product' }),
-    inTables('price', 'DataColumn', { field: 'price', title: 'Price', kind: 'number' }),
+    inTables('price', 'DataColumn', { field: 'price', title: 'Price' }),
   ] }),
 ];
 
@@ -124,6 +124,20 @@ const lines = [
       { id: 'part', component: 'Text', text: 'The order for the table of twelve is ready at the bar' },
     ],
   }),
+];
+
+// 256 boxes that all ease at once when the agent turns them (#1501): a frame of it must cost about what any other frame of the page does.
+const boxRows = 16;
+const inRow = 16;
+const listOf = (count, name) => Array.from({ length: count }, (_, index) => `${name}${index}`);
+const boxes = [
+  message('createSurface', { catalogId: catalog }),
+  message('updateDataModel', { value: { on: false } }),
+  message('updateComponents', { components: [
+    { id: 'root', component: 'Column', children: listOf(boxRows, 'row') },
+    ...listOf(boxRows, 'row').map((id) => ({ id, component: 'Row', children: listOf(inRow, `${id}_`) })),
+    ...listOf(boxRows, 'row').flatMap((id) => listOf(inRow, `${id}_`)).map((id) => ({ id, component: 'CheckBox', label: '', value: { '@path': '/on' } })),
+  ] }),
 ];
 
 export const viewport = [390, 844];
@@ -213,6 +227,15 @@ export const pages = {
       scroll: { steps: wheel(160) },
       up: { before: [{ scroll: [195, 400, 60000] }], steps: wheel(-160, turnsUp) },
       move: { steps: hovers([100, 300], [100, 400], [100, 500], [100, 600]) },
+    },
+  },
+  ease: {
+    motion: 'full',
+    messages: boxes,
+    expect: { data: { '/on': false } },
+    actions: {
+      stream: { steps: [true, false, true, false].map((on) => message('updateDataModel', { path: '/on', value: on })) },
+      move: { steps: hovers([30, 60], [100, 60], [30, 120], [100, 120]) },
     },
   },
   new: {

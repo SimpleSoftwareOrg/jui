@@ -15,7 +15,7 @@
 #include "theme/theme_axes.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
-enum { request_bytes = 8192, url_bytes = 96, rounds = 400, wait_ms = 20, step_micros = 20000, texel_bytes = 4, scratch_bytes = 256 };
+enum { request_bytes = 8192, url_bytes = 96, rounds = 400, wait_ms = 20, step_micros = 20000, texel_bytes = 4, scratch_bytes = 256, eased_rounds = 15 };
 
 static const uint64_t idle_hour_micros = 3600000000ull;
 static const uint64_t idle_hour_wall = 1700003600000ull;
@@ -225,12 +225,22 @@ static bool still_after_a_move(const AccessNode *node) {
     return client_still(clock_now, 1700000000000u + clock_now / 1000);
 }
 
+static bool rests_after_easing(void) {
+    for (uint32_t round = 0; round < eased_rounds && client_next_at(true) <= clock_now; round++) {
+        clock_now += step_micros;
+        (void)client_step(clock_now, 1700000000000u + clock_now / 1000);
+        (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
+    }
+    return client_next_at(true) > clock_now;
+}
+
 static void idle_moves(ctest_t *test, const AccessNode *button) {
     CHECK(test, !still_after_a_move(button));
     uint32_t frames = client_report().frames;
     (void)client_frame(clock_now, 1700000000000u + clock_now / 1000, true);
     CHECK_EQ_U64(test, client_report().frames, frames);
     CHECK_EQ_U64(test, driver_cursor(), jui_cursor_pointer);
+    CHECK(test, rests_after_easing());
     CHECK(test, still_after_a_move(button));
     static AccessNode beside;
     beside = *button;
@@ -341,11 +351,12 @@ static void long_press_fires_at_its_wake_without_input(ctest_t *test) {
     CHECK(test, access_named(&tree, "Move table", false) == NULL);
     clock_now = due;
     CHECK(test, client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_still(clock_now, wall_now()));
     (void)client_frame(clock_now, wall_now(), true);
     take_access();
     CHECK(test, access_named(&tree, "Move table", false) != NULL);
+    CHECK(test, rests_after_easing());
+    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_step(clock_now, wall_now()));
     client_close();
     close(server.listener);

@@ -300,7 +300,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
         return false;
     }
-    if (!drag->dragging) {
+    if (engine->press.active) {
         parts_cancel_press(engine);
     }
     drag->dragging = true;
@@ -459,5 +459,5 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
 }
 
 bool jui_engine_animating(const JuiEngine *engine) {
-    return jui_engine_gliding(engine) || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
+    return jui_engine_gliding(engine) || engine->frame.ways.moving || engine->wake_at != 0 || jui_scroll_bar_fading(engine);
 }

@@ -151,6 +151,10 @@ void input_tick(JuiEngine *engine) {
     if (engine->wake_at != 0 && engine->clock >= engine->wake_at) {
         engine->wake_at = 0;
     }
+    const JuiDrag *drag = &engine->drag;
+    if (hover_waits(drag) && drag->hover_due != 0 && engine->clock >= drag->hover_due && !engine->tree_unsettled) {
+        hover(engine, drag->mouse);
+    }
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
@@ -182,10 +186,12 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
         engine->focus.keyboard = jui_focus_pointed;
         return;
     }
-    bool caught = catches(engine, pointer);
+    bool caught = catches(engine, pointer) && engine->focus.finger;
+    engine->drag.dragging = caught;
+    engine->drag.undecided = engine->drag.undecided && !caught;
     pan_press(engine, pointer->point);
     press_begin(engine, pointer);
-    engine->press.armed = engine->press.armed && !(caught && engine->press.finger);
+    engine->press.armed = engine->press.armed && !caught;
     if (capture_press(engine, pointer->point)) {
         engine->drag.pressed = false;
     }

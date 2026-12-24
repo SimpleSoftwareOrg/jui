@@ -8,7 +8,8 @@ enum {
     context_word = sizeof(uint32_t),
     context_unbounded = sdk_pack_mask,
     context_flag_emptied = 16,
-    context_flag_wrong = 17
+    context_flag_wrong = 17,
+    context_flag_changed = 18
 };
 
 typedef struct {
@@ -23,6 +24,7 @@ typedef struct {
     bool quiet;
     bool masked;
     bool emptied;
+    bool turned;
     uint32_t node;
 } LocalBatch;
 
@@ -57,7 +59,9 @@ JuiBytes context_cut_text(JuiBytes text);
 uint32_t context_share_text(JuiBytes text);
 void context_mark_shortened(uint32_t node);
 bool context_shortened(uint32_t node);
+void context_box(JuiEngine *engine, JuiRect rect, uint32_t box);
 bool context_in_hand(uint32_t node);
+const JuiA11y *context_a11y(uint32_t node);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_whole_path(uint32_t node, JuiBytes relative, JuiBytes *path);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);

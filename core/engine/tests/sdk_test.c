@@ -236,10 +236,10 @@ static void package_rows_enter_the_a11y_table(ctest_t *test) {
     sdk_a11y_row_state(entry, sdk_a11y_active);
     const JuiA11yRow *kept = &engine.frame.a11y_rows.rows[entry];
     CHECK_EQ_U64(test, jui_frame_name(&engine, node, kept->text_offset, kept->text_length).length, 4);
-    CHECK_EQ_U64(test, kept->position[1], 100000);
-    CHECK_EQ_U64(test, kept->position[3], 3);
+    CHECK_EQ_U64(test, kept->down[1], 100000);
+    CHECK_EQ_U64(test, kept->across[1], 3);
     sdk_a11y_row_level(entry, 2);
-    CHECK_EQ_U64(test, kept->position[4], 2);
+    CHECK_EQ_U64(test, kept->level, 2);
     CHECK_EQ_U64(test, kept->point, sdk_point(0, 40));
     CHECK_EQ_U64(test, kept->flags, sdk_a11y_active);
     uint32_t refused = engine.frame.refused;
