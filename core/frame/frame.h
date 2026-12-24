@@ -30,7 +30,7 @@ enum {
     jui_draw_cap = JUI_DRAW_CAP,
     jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
     jui_text_in_place = JUI_FRAME_TEXT_BYTES + 1,
-    jui_notice_text_bytes = 28,
+    jui_notice_text_bytes = 36,
     jui_target_cap = JUI_TARGET_CAP,
     jui_clip_cap = 64,
     jui_a11y_cap = JUI_A11Y_CAP,
@@ -209,6 +209,7 @@ typedef struct {
     uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t kept[jui_frame_node_cap / jui_frame_hidden_bits];
     uint8_t again[jui_frame_node_cap];
+    SdkSize flow[jui_frame_node_cap];
     JuiMarks marks;
     uint32_t current;
     uint32_t nodes;
@@ -395,6 +396,7 @@ typedef struct {
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
     uint32_t lost_acts;
+    uint32_t say_next;
     uint32_t protocol_sequence;
     uint32_t content_revision;
     RecordsViewport viewport_record;
@@ -438,7 +440,7 @@ JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete 
 uint64_t jui_frame_digest(const JuiFrame *frame);
 JuiSpace jui_frame_payload(const JuiEngine *engine);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
-void jui_frame_sent(JuiEngine *engine, uint32_t row, bool sent);
+void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
@@ -453,7 +455,8 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
-void jui_frame_row_shares(JuiFrame *frame, uint32_t node, uint32_t filler);
+uint32_t jui_frame_row_width(const JuiFrame *frame, uint32_t node);
+void jui_frame_row_shares(JuiFrame *frame, uint32_t node, bool fits);
 void jui_engine_outbox_clear(JuiEngine *engine);
 JuiBytes jui_frame_text(const JuiFrame *frame, uint32_t offset, uint32_t length);
 JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw);

@@ -377,6 +377,14 @@ JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height) 
     return finish(engine);
 }
 
+JuiApplyStatus kit_act_lost(JuiEngine *engine) {
+    RecordsError *record = begin(records_kind_error);
+    record->code = records_code_act_lost;
+    record->surface = RECORDS_NONE;
+    record->component = RECORDS_NONE;
+    return finish(engine);
+}
+
 JuiApplyStatus kit_a11y(JuiEngine *engine, uint32_t node, uint32_t action) {
     RecordsA11yAction *record = begin(records_kind_a11y_action);
     record->node = node;

@@ -30,7 +30,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Routing scratch (the arguments as a constant, a decoded answer, the canonical argument hash, the template map) and one renderer function's answer (`jui_eval_rpc`) | `core/eval/src/route_value.c`, `core/eval/src/rpc.c` | 64 values, 2 KiB | 7,320 | |
 | Open URL request (`JuiOpenUrl`, #614): the URL an activated action's `openUrl` evaluated, until the frame's `open_url` record | `core/eval/eval.h` `jui_route_open_bytes` | 2 KiB | 2,056 | 1 |
 | Local function names (#523: per catalog slot, the `catalog` record's `functions` and the bound package's functions, as 64-bit hashes; [sdk.md](sdk.md#package-entry)) | `core/eval/eval.h` `jui_route_name_cap` | 32 names | 392 | 5 (nav, edit, table) |
-| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 32,768 (16 columns) | 238 (gallery) |
+| Frame nodes (layout tree) | `core/frame/frame.h` `jui_frame_node_cap` | 512 | 35,328 (17 columns and a byte) | 238 (gallery) |
 | Draws | `jui_draw_cap` | 512 | 16,384 | 225 (gallery) |
 | Path points (chart lines, areas, fills: `sdk_path_point`) | `jui_point_cap` | 1,024 | 4,096 | 336 (the chart package's 7 by 24 heat map golden: two points a cell). Sized for one dashboard: a line chart of three 120-point series with their areas (360), eight 30-point sparklines (240), a 7 by 24 heat map (336) and two 14-bar charts (56), 992 points; held at 4 KiB or less by the lead's RAM decision |
 | Frame text: drawn texts that are computed (`formatString`, a number, a text cut with "…", a masked one) and lie in view, values, descriptions, and the accessible names that cannot be read later ([below](#frame-text)) | `jui_frame_text_bytes` | 8 KiB | 8,192 | 990 (gallery) |
@@ -94,11 +94,17 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 
 - **The person**: the line "Some content is not shown" at the lower edge. The page is laid out again in the same frame, as much shorter as the
   line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, or marks
-  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen.
+  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen. Nor does one that
+  lost only pictures: each keeps its grey box.
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
+  For pictures the number is how many of those in view have room ([images.md](images.md)); the web core tells it.
 
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
+
+The same line says "The last step may be lost" when the connection was cut between the act and the agent's answer
+([transport.md](transport.md)); if the cut took the page away, it says so on the first page of the new session. The agent gets no error for it.
+A component of the core that has something to say there calls `jui_frame_say` with one of `JuiSaid` (`core/frame/loss.h`).
 
 The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
 second time it stays until the surface is created anew or the window changes its size, so a stream does not make a page at the edge blink. The

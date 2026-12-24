@@ -31,10 +31,15 @@ to its end (#970, #967).
   (`given_row_lists.jsonl`, `packages/given_row_views.jsonl`, #1126).
   `scenarios/basic/weight_*.jsonl`, `scenarios/basic/tabs_scrolls.jsonl`.
 - The parts of a `Row` are measured at the width they get, so a text beside a mark or a button has all its lines and the `Row` is as high as
-  they are (#1152). When the parts together are wider than the `Row`, those with a `weight` give way, then one more: the
-  widest of the others that can. A Button cannot, nor can a component of a package that takes less than it is offered (a Drawer, a rail). Of
-  two long texts without a `weight` only the wider gives way. No part is measured below three controls (`control_height`).
-  `scenarios/basic/row_share.jsonl`.
+  they are (#1152). A `Row` whose parts do not fit side by side goes on in a line below, as many as it needs, so it does not scroll sideways
+  (#1127, #1128). `justify` and `align` hold for each line, so a part alone on its line stands at the start with `spaceBetween`, as in CSS,
+  and at the end with `end`. What scrolls sideways is a `List` with `direction` `horizontal`.
+  How far a part gives way before the next one goes below: one with a `weight` down to three controls (`control_height`), a `TextField` and a
+  `DateTimeInput` never below their label; of the parts without a `weight` one in each line, the one that can give most, down to the same
+  floor. A Button keeps its width, and so does a component of a package that takes less than it is offered (a Drawer, a rail) and has no
+  `weight`. So of two long texts without a `weight` only the wider gives way and the other keeps its full width; give both a `weight` to
+  share the line. A `Row` with a template shows at most the first 48 items (`jui_list_window`), in as many lines as they need.
+  `scenarios/basic/row_share.jsonl`, `core/engine/tests/wrap_test.c`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 

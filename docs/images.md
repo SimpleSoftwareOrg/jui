@@ -26,6 +26,7 @@ texels belong to the driver.
      texture. It is asked for again when it comes back.
    - **In view it stays:** when the pictures in view fill the budget alone, the newcomer keeps its placeholder and is asked for again
      when there is room.
+   - **Told once:** the agent then gets the error "At most 27 pictures in a frame; the rest is left out", with the number that have room.
    - A number is never used twice, so an answer that comes too late finds nothing.
 3. **Decoded at the size shown, never larger.**
    - The size asked for is the size drawn times the scale, at most 4,096 on the longer side.

@@ -237,7 +237,10 @@ async function main() {
   const cut = results.filter((each) => each.cut > 0).map((each) => `${each.name} ${each.cut}`);
   const bad = results.filter((each) => each.findings.length > 0 || each.error || (each.judged === 0 && !each.left)).length;
   console.log(`twins: ${judged} cases judged in ${files.length} openings, ${left.length} without room for two copies (${left.join(', ') || 'none'}), ${cut.length} with data places not compared (${cut.join(', ') || 'none'}), ${bad} fail, ${Math.round((Date.now() - started) / 100) / 10} s`);
-  process.exit(bad > 0 || judged === 0 ? 1 : 0);
+  // Named pages may all be without room for two copies: then there is nothing to judge. A run over every page that judged nothing is broken.
+  const empty = judged === 0 && !options.files.length;
+  if (judged === 0 && bad === 0 && !empty) console.log('twins: nothing to judge in the named pages');
+  process.exit(bad > 0 || empty ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

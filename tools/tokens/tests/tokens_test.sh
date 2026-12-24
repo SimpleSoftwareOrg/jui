@@ -39,6 +39,10 @@ covers() { # covers NAME REFERENCE COMMAND...: every line of the reference is a 
   if [ -z "$(grep -vxFf "$work/got" "$wanted" || true)" ]; then echo "ok   $name"; else echo "FAIL $name"; { grep -vxFf "$work/got" "$wanted" || true; } | head -10 | sed 's/^/     /'; failed=1; fi
 }
 
+at_least() { # at_least RESOLVED SLOT LEAST: the slot is there and not smaller
+  [ "$(cut -f2,3 "$1" | grep -P "^$2\t" | cut -f2)" -ge "$3" ]
+}
+
 make_matrix() { # make_matrix DIRECTORY THEME SEEDFILE: a matrix of THEME alone, over its own token files with the given seed file
   mkdir -p "$1/tokens/case"
   cp "$root/theme/slots.txt" "$1/slots.txt"
@@ -99,6 +103,12 @@ for theme in ant material; do
   done
   "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" light touch | grep -P '^metric\t(controlHeight|controlHitSize)\t' | cut -f3 | sort -u > "$work/touch"
   expect "$theme touch controls are 48 px" 0 test "$(cat "$work/touch")" = "48"
+  "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" dark compact > "$work/compact"
+  expect "$theme compact controls take a finger or a pointer in at least 24 px (WCAG 2.5.8)" 0 at_least "$work/compact" controlHitSize 24
+  "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" light comfortable > "$work/states"
+  expect "$theme says how strong a hovered part is" 0 at_least "$work/states" stateOpacityHover 1
+  expect "$theme has a focus ring of 2 px or more" 0 at_least "$work/states" focusRingWidth 2
+  expect "$theme has a hover colour that is seen" 1 grep -qP '^colour\tcolorStateHover\t[0-9a-f]{6}00$' "$work/states"
 done
 
 mkdir -p "$work/alias/tokens/case"
@@ -128,5 +138,11 @@ done
 for file in "$work"/generated/src/*_*.c "$work"/generated/src/registry.c; do
   expect "src/$(basename "$file") is current" 0 diff "$root/theme/src/$(basename "$file")" "$file"
 done
+
+# A slot that no program reads costs its bytes in every mode, so it is marked `spare` in slots.txt and has no place in the tables.
+grep -oP '^    \KJUI_THEME_(COLOUR|RATIO|METRIC|SHADOW)_\w+' "$root/theme/theme_slots.h" | grep -v '_COUNT$' | sort > "$work/placed"
+find "$root/core" "$root/render" "$root/platform" "$root/packages" -name '*.[ch]' -not -path '*/tests/*' -exec grep -ohP 'JUI_THEME_(COLOUR|RATIO|METRIC|SHADOW)_\w+' {} + \
+  | sort -u > "$work/read"
+expect "every slot in the tables is read by a program; mark the others spare in theme/slots.txt" 0 diff <(comm -23 "$work/placed" "$work/read") /dev/null
 
 exit "$failed"

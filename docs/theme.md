@@ -9,13 +9,20 @@ values and no component code.
 ```
 theme/tokens/<theme>/*.tokens.json   seed, light, dark and density files (DTCG 2025.10)
 theme/matrix.json                    themes, their files, and the axes (modes, densities, text scales, contrasts, motions)
-theme/slots.txt                      the slots: colour, ratio, metric, shadow (order = enum order of theme_slots.h)
+theme/slots.txt                      the slots: colour, ratio, metric, shadow (order = enum order of theme_slots.h); `spare`: not in the tables
   tools/tokens/resolve.sh            one theme x mode x density x axes -> slot values   (hct.awk, common.awk, ant.awk | material.awk)
   tools/tokens/generate.sh           -> theme_slots.h, theme_axes.h, src/<theme>_palettes.c, src/<theme>_metrics.c, src/registry.c (committed)
 ```
 
 `tools/tokens/tests/tokens_test.sh` fails when the committed files are stale. The resolver is POSIX awk (mawk and gawk give the same output), jq
 and bash. Run `tools/tokens/generate.sh theme/matrix.json` after changing tokens, slots or the matrix.
+
+**Spare slots.** The token files know 300 slots, the programs read fewer than 60. A slot whose line in `theme/slots.txt` ends in `spare` is
+resolved and tested like the others, but it has no name in `theme_slots.h` and no place in the tables: every place costs its bytes in every
+mode, in the web download and in memory (all 300: 2.8 KB gzip and 13.8 KB). Whoever writes a theme sees
+it there, beside the name, and in the last line of `generate.sh`: a token that feeds only spare slots changes nothing on screen yet. To
+read one, delete the word `spare` and run `tools/tokens/generate.sh`. `tokens_test.sh` fails when a slot in the tables is read by no program. No ratio is read today, so the tables
+hold none; the first one needs its column in `jui_theme_palette` and `table.awk` again.
 
 ## Tables
 
@@ -24,11 +31,11 @@ checks that on every table. So there are two table families, not one per combina
 
 | Family | Index | Content | Size now |
 |---|---|---|---|
-| `jui_theme_palette` | mode x contrast | 115 colours (0xRRGGBBAA), 6 ratios (thousandths), 3 shadows of 3 layers | 580 B, 8 per theme |
-| `jui_theme_metrics` | density x text scale x motion | 159 integers (pixels, milliseconds, thousandths) | 318 B, 18 per theme |
+| `jui_theme_palette` | mode x contrast | 35 colours (0xRRGGBBAA), 1 shadow of 3 layers | 176 B, 8 per theme |
+| `jui_theme_metrics` | density x text scale x motion | 21 integers (pixels, milliseconds, thousandths) | 42 B, 18 per theme |
 
-Both themes together: about 21 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
-the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_ratio`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
+Both themes together: about 4.3 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
+the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
 theme, mode, density and the user's preferences: `high_contrast`, `reduced_motion` and `text_scale_percent` (the nearest declared step, 100, 150 or
 200, is used).
 
@@ -63,8 +70,8 @@ density, the Ant high-contrast rules, interaction states, shape scale and type s
 Some component sizes differ between Ant and Material 3 by more than a ratio of the shared ladder, so a component cannot derive them
 without branching on the theme. These slots carry them, per density and text scale. Ant derives them from its alias tokens the way the
 antd 6 component styles do. Material 3 uses the component spec values; heights grow with the text scale like `controlHeight`, lose 8 px
-in compact density, and never drop below `controlHeight`. Nothing reads them yet: the render and core lanes wire them into paint and the
-components.
+in compact density, and never drop below `controlHeight`. Most are `spare` in `theme/slots.txt`: no component reads
+them yet, and a change to them is not seen.
 
 | Slot | Ant (comfortable) | Material 3 (comfortable) |
 |---|---|---|

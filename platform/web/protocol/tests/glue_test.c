@@ -308,6 +308,17 @@ static void restart_deletes_the_open_surfaces(ctest_t *test) {
     CHECK_EQ_U64(test, proto_failures(), 0);
 }
 
+static void a_lost_act_goes_to_the_core_as_an_error(ctest_t *test) {
+    proto_start();
+    proto_restart();
+    uint32_t length = proto_act_lost();
+    const RecordsError *record = (const void *)proto_outbox_address();
+    CHECK(test, length > record->header.length);
+    CHECK_EQ_U64(test, records_check((const uint8_t *)record, length), record->header.length);
+    CHECK_EQ_U64(test, record->header.kind, records_kind_error);
+    CHECK_EQ_U64(test, record->code, records_code_act_lost);
+}
+
 static void restart_without_surfaces_gives_nothing(ctest_t *test) {
     proto_start();
     capture_reset(&first);
@@ -375,6 +386,7 @@ CTEST_SUITE("glue",
             {"backpressure_loses_nothing", backpressure_loses_nothing},
             {"refusal_when_never_drained", refusal_when_never_drained},
             {"restart_deletes_the_open_surfaces", restart_deletes_the_open_surfaces},
+            {"a_lost_act_goes_to_the_core_as_an_error", a_lost_act_goes_to_the_core_as_an_error},
             {"restart_without_surfaces_gives_nothing", restart_without_surfaces_gives_nothing},
             {"discard_drops_a_partial_message", discard_drops_a_partial_message},
             {"package_catalogs_are_linked", package_catalogs_are_linked},

@@ -252,6 +252,35 @@ static void a_wall_with_more_pictures_than_places_stands_still(ctest_t *test) {
     }
 }
 
+static bool told(JuiBytes bytes, uint32_t from, const char *words) {
+    uint32_t length = (uint32_t)strlen(words);
+    for (uint32_t i = from; i + length <= bytes.length; i++) {
+        if (memcmp(bytes.bytes + i, words, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void the_agent_is_told_once_how_many_pictures_have_room(ctest_t *test) {
+    screen();
+    viewport(window_side, window_side, 1);
+    paint();
+    CHECK_EQ_U64(test, drawing.images.left, jui_row_none);
+    picture_count = wall_count;
+    paint();
+    CHECK_EQ_U64(test, drawing.images.shown, jui_draw_picture_cap);
+    CHECK_EQ_U64(test, drawing.images.left, jui_draw_picture_cap);
+    uint32_t before = jui_engine_outbox(&engine).length;
+    jui_engine_pictures_left(&engine, drawing.images.left, drawing.images.shown);
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    CHECK(test, told(outbox, before, "At most 64 pictures in a frame; the rest is left out"));
+    paint();
+    jui_engine_pictures_left(&engine, drawing.images.left, drawing.images.shown);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, outbox.length);
+    CHECK_EQ_U64(test, engine.notice_height, 0);
+}
+
 CTEST_SUITE("images",
             { "a_picture_is_asked_for_once_at_its_drawn_size", a_picture_is_asked_for_once_at_its_drawn_size },
             { "a_loaded_picture_replaces_its_placeholder", a_loaded_picture_replaces_its_placeholder },
@@ -261,4 +290,5 @@ CTEST_SUITE("images",
             { "a_picture_out_of_view_waits_when_there_is_no_room", a_picture_out_of_view_waits_when_there_is_no_room },
             { "the_picture_longest_out_of_view_makes_room", the_picture_longest_out_of_view_makes_room },
             { "a_picture_in_view_never_makes_room", a_picture_in_view_never_makes_room },
-            { "a_wall_with_more_pictures_than_places_stands_still", a_wall_with_more_pictures_than_places_stands_still })
+            { "a_wall_with_more_pictures_than_places_stands_still", a_wall_with_more_pictures_than_places_stands_still },
+            { "the_agent_is_told_once_how_many_pictures_have_room", the_agent_is_told_once_how_many_pictures_have_room })

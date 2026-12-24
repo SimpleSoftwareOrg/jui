@@ -12,7 +12,7 @@ const { openTransport } = await import(process.argv[3] ? pathToFileURL(process.a
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const restart = Symbol('restart');
-const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11 };
+const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12 };
 let failed = 0;
 
 function check(name, ok, detail = '') {
@@ -139,6 +139,7 @@ async function writeSlowly(response, bytes, pieces) {
   }
 }
 
+const held = [];
 const routes = {
   '/odd.jsonl': (request, response) => { response.writeHead(200, jsonl); writeSlowly(response, encoder.encode(screen), [7, 1, 13, 31, 2, 97]).then(() => response.end()); },
   '/tail.jsonl': (request, response) => response.writeHead(200, jsonl).end(screen.slice(0, -1)),
@@ -153,6 +154,14 @@ const routes = {
     response.write(cut);
     return pause(30).then(() => response.socket.destroy());
   },
+  '/lost.jsonl': (request, response, count) => {
+    response.writeHead(200, jsonl);
+    if (count > 1) return response.end(screen);
+    held.push(response.socket);
+    return response.write(screen);
+  },
+  '/lost/actions': () => pause(30).then(() => { for (const socket of held.splice(0)) socket.destroy(); }),
+  '/refused/actions': (request, response) => response.writeHead(500).end(),
   '/own.jsonl': (request, response) => {
     response.writeHead(200, jsonl);
     response.write(screen + late.slice(0, 50));
@@ -205,6 +214,10 @@ const sockets = {
     socket.write(frame(8, closeNormal));
   },
   '/ws/act': (socket) => sendLines(socket, screen),
+  '/ws/over': (socket) => {
+    sendLines(socket, screen);
+    socket.write(frame(8, closeNormal));
+  },
   '/ws/cut': (socket, count) => {
     if (count > 1) {
       sendLines(socket, screen);
@@ -372,6 +385,44 @@ async function disconnect(url, label) {
   run.transport.close();
 }
 
+const lostRecords = (run) => kindList(run.bytes()).filter((kind) => kind === kinds.error).length;
+
+async function lostActions() {
+  const run = start(`http://${origin}/lost.jsonl`, { actions: `http://${origin}/lost/actions` });
+  await until(() => same(run.bytes(), reference(screen)));
+  run.transport.sendActions(actionRecords(componentSlot(run.bytes(), 'go'), 2));
+  await until(() => run.state() === 'ended');
+  check('cut between tap and answer: the POST in flight and the one behind it are lost', run.transport.status().actionsLost === 2, JSON.stringify(run.transport.status()));
+  const order = kindList(run.bytes());
+  check('cut between tap and answer: the core is told once, after the old page and before the new one', lostRecords(run) === 1
+    && order.indexOf(kinds.delete) < order.indexOf(kinds.error) && order.indexOf(kinds.error) < order.lastIndexOf(kinds.component), order.join(' '));
+  run.transport.close();
+}
+
+async function refusedActions() {
+  const run = start(`http://${origin}/act.jsonl`, { actions: `http://${origin}/refused/actions` });
+  await until(() => run.state() === 'ended');
+  run.transport.sendActions(actionRecords(componentSlot(run.bytes(), 'go'), 1));
+  check('a refused POST: the core is told', await until(() => lostRecords(run) === 1), JSON.stringify(run.transport.status()));
+  check('a refused POST: lost and failed', run.transport.status().actionsLost === 1 && run.transport.status().actionsFailed === 1);
+  run.transport.close();
+}
+
+async function actionsAfterTheEnd() {
+  const run = start(`ws://${origin}/ws/over`);
+  await until(() => run.state() === 'ended');
+  const slot = componentSlot(run.bytes(), 'go');
+  run.transport.sendActions(actionRecords(slot, 1));
+  check('websocket, after the end: an action is lost and the core is told', await until(() => lostRecords(run) === 1) && run.transport.status().actionsLost === 1);
+  run.transport.close();
+  const mute = start(`http://${origin}/act.jsonl`);
+  await until(() => mute.state() === 'ended');
+  mute.transport.sendActions(actionRecords(slot, 1));
+  await pause(50);
+  check('http without an action URL: the page takes the actions, none is lost', mute.transport.status().actionsLost === 0 && lostRecords(mute) === 0);
+  mute.transport.close();
+}
+
 async function backoff() {
   const run = start(`http://${origin}/fail.jsonl`, { config: { retryFirst: 10, retryCap: 40 } });
   const delays = () => run.states.filter((state) => state.state === 'waiting').map((state) => state.retryIn);
@@ -391,7 +442,7 @@ async function openTimeout() {
   run.transport.close();
 }
 
-for (const test of [oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions,
+for (const test of [oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, actionsAfterTheEnd,
   () => disconnect(`http://${origin}/cut.jsonl`, 'http disconnect inside a message'),
   () => disconnect(`ws://${origin}/ws/cut`, 'websocket disconnect inside a message'), backoff, openTimeout]) {
   await test();
