@@ -220,6 +220,26 @@ static void text_copy_enforces_package_window(ctest_t *test) {
     jui_frame_package_windows_clear();
 }
 
+static void a_heading_is_read_once_and_never_out_of_date(ctest_t *test) {
+    kit_slider_screen(&engine);
+    kit_bound(&engine, slot_hidden, "text", "/word");
+    kit_data_text(&engine, "/word", "## Tonight");
+    jui_frame_enter(&engine);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
+    uint32_t before = engine.frame.text_evals;
+    CHECK_EQ_U64(test, sdk_heading(text, jui_basic_text_text), 2);
+    CHECK_EQ_U64(test, sdk_text_length(text, words), 7);
+    CHECK_EQ_U64(test, sdk_text_byte(text, words, 0), 'T');
+    CHECK_EQ_U64(test, engine.frame.text_evals - before, 1);
+    CHECK_EQ_U64(test, sdk_text_length(text, jui_basic_text_text), 10);
+    CHECK_EQ_U64(test, sdk_text_length(text, words), 7);
+    kit_data_text(&engine, "/word", "#1 table");
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_heading(text, jui_basic_text_text), 0);
+    CHECK_EQ_U64(test, sdk_text_length(text, words), 8);
+}
+
 CTEST_SUITE("sdk",
            { "text_copy_reads_distinct_bytes_at_offsets", text_copy_reads_distinct_bytes_at_offsets },
            { "range_inside_accepts_inside_and_zero_length", range_inside_accepts_inside_and_zero_length },
@@ -228,4 +248,5 @@ CTEST_SUITE("sdk",
            { "packages_read_bytes_and_row_fields", packages_read_bytes_and_row_fields },
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
            { "packages_write_a_row_field", packages_write_a_row_field },
-           { "local_texts_belong_to_their_node", local_texts_belong_to_their_node })
+           { "local_texts_belong_to_their_node", local_texts_belong_to_their_node },
+           { "a_heading_is_read_once_and_never_out_of_date", a_heading_is_read_once_and_never_out_of_date })

@@ -70,14 +70,16 @@ static float field_value(double distance, double range) {
 }
 
 static void sample_field(const struct msdf_shape *shape, struct msdf_tile *tile) {
-    struct msdf_hit hits[hit_count];
+    const struct msdf_hit *hits[hit_count];
+    struct msdf_probe probe;
     for (int32_t row = 0; row < tile->height; row++) {
+        msdf_probe_open(&probe, shape, tile);
         for (int32_t column = 0; column < tile->width; column++) {
             float *texel = tile->field + (row * tile->width + column) * msdf_channels;
             struct msdf_point centre = point_make((double)column + unit_half, (double)row + unit_half);
-            msdf_channel_hits(shape, tile, centre, hits);
+            msdf_channel_hits(&probe, centre, hits);
             for (int32_t channel = 0; channel < msdf_channels; channel++) {
-                texel[channel] = field_value(msdf_pseudo_distance(shape, &hits[channel], centre), tile->range);
+                texel[channel] = field_value(msdf_pseudo_distance(shape, hits[channel], centre), tile->range);
             }
         }
     }

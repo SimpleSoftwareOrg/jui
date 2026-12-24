@@ -9,6 +9,12 @@ A `Text` wraps at its bounded width. When its width is bounded and its height is
 and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
 unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
 
+**Headings (#1364).** A2UI lets a Text carry simple Markdown. A text of one line that begins with one to six `#` and a space is a heading:
+`# ` is the title of a page, `## ` and deeper the heading of a part. The signs are left out where it is drawn, measured, named and copied,
+its role is `heading`, and it leaves space above itself (`sdk_heading_space`). A paragraph that begins with `# ` by accident becomes a
+heading too. These stay as they are: `#1 table` (no space), seven signs, a text of more than one line, and what a person types into a
+TextField. The rest of Markdown is not read yet (#1374). `scenarios/basic/text_heading.jsonl`.
+
 ## The page
 
 A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it

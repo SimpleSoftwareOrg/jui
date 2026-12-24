@@ -326,6 +326,9 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
+- The browser's own (#1396): a wheel with Ctrl (the zoom, a touchpad's pinch), Ctrl/Cmd with `+`, `-`, `=`, `0` or `r`, and F5 are
+  not cancelled and never reach the core, so a `juiShortcut` on them does nothing on the web. A letter typed with AltGr (Windows says
+  Ctrl+Alt) is a typed letter.
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
