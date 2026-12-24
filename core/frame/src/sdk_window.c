@@ -75,9 +75,12 @@ static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32
     return hole;
 }
 
-static void grey_line(const JuiFrame *frame, SdkPoint point, SdkSize size) {
+static JuiRect grey_line(SdkPoint point, SdkSize size) {
     uint32_t line = context_min(sdk_token(sdk_token_font_size_body), sdk_height(size));
-    JuiRect bar = {point + sdk_point(0, (sdk_height(size) - line) / missing_half), sdk_size(sdk_width(size) / missing_half, line)};
+    return (JuiRect){point + sdk_point(0, (sdk_height(size) - line) / missing_half), sdk_size(sdk_width(size) / missing_half, line)};
+}
+
+static void grey_draw(const JuiFrame *frame, JuiRect bar) {
     if (!jui_frame_unseen(frame, frame->current, bar)) {
         sdk_rect(bar.point, bar.size, sdk_box_placeholder);
     }
@@ -102,10 +105,15 @@ static uint32_t mark_busy(JuiEngine *engine, const JuiVisibleRange *seen) {
 static void draw_missing(JuiEngine *engine, const JuiVisibleRange *seen) {
     const JuiScroll *rows = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, seen->node), sdk_axis_vertical);
     uint32_t left = mark_busy(engine, seen) + sdk_token(sdk_token_control_padding);
-    for (uint32_t i = 0; rows != 0 && i < seen->count; i++) {
+    if (rows == 0) {
+        return;
+    }
+    JuiRect bar = grey_line(sdk_point(left, sdk_top(rows->rect.point)), sdk_size(sdk_width(rows->rect.size), rows->row));
+    for (uint32_t i = 0; i < seen->count; i++) {
         if (missing(&engine->data, seen->array, seen->first + i)) {
-            grey_line(&engine->frame, sdk_point(left, sdk_top(rows->rect.point) + rows->row * i), sdk_size(sdk_width(rows->rect.size), rows->row));
+            grey_draw(&engine->frame, bar);
         }
+        bar.point += sdk_point(0, rows->row);
     }
 }
 
@@ -115,7 +123,7 @@ void jui_frame_missing(JuiFrame *frame, uint32_t node) {
     }
     sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     uint32_t inner = frame->count[node] > 0 ? frame->first[node] : node;
-    grey_line(frame, sdk_point(sdk_left(frame->point[inner]), sdk_top(frame->point[node])), frame->size[node]);
+    grey_draw(frame, grey_line(sdk_point(sdk_left(frame->point[inner]), sdk_top(frame->point[node])), frame->size[node]));
     for (uint32_t i = 0; i < frame->count[node]; i++) {
         jui_frame_hide(frame, frame->first[node] + i);
     }
