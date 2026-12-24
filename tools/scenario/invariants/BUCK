@@ -10,6 +10,7 @@ c_library(
         "src/editor.c",
         "src/facts.c",
         "src/focus.c",
+        "src/form_label.c",
         "src/gesture.c",
         "src/inside.c",
         "src/icons.c",

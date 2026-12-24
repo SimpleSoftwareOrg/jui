@@ -1,0 +1,9 @@
+{"scenario": {"title": "A Form's labels stand above its fields where a label would take more than a quarter of the form's width, else beside them, so a turned phone changes the layout in one frame (#1367): a finger that went down on a Button before the turn and lifts after it fires no other Button, and an item without a label keeps no row for one", "matrix": ["ant-light-touch"]}}
+{"viewport": [390, 844]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["form"]}, {"id": "form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "children": ["name_item", "book_item", "drop_item"]}, {"id": "name_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "child": "name"}, {"id": "name", "component": "TextField", "label": "Name", "value": "Ann"}, {"id": "book_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "", "child": "book"}, {"id": "book", "component": "Button", "child": "book_l", "action": {"event": {"name": "book"}}}, {"id": "book_l", "component": "Text", "text": "Book"}, {"id": "drop_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Table", "child": "drop"}, {"id": "drop", "component": "Button", "child": "drop_l", "action": {"event": {"name": "drop"}}}, {"id": "drop_l", "component": "Text", "text": "Drop"}]}}
+{"expect": {"golden": "narrow"}}
+{"pointer": ["down", 300, 160]}
+{"viewport": [844, 390]}
+{"pointer": ["up", 300, 160]}
+{"expect": {"golden": "wide", "actions": []}}
