@@ -17,11 +17,6 @@ static void read_keys(SdkNode node) {
     }
 }
 
-static void choose(SdkNode node, uint32_t state) {
-    dock_choose(&arranged, state);
-    dock_set_state(node, &arranged, state);
-}
-
 const DockLayout *dock_settled(SdkNode node) {
     SdkTextSpan text = {arranged.text, dock_text_most, 0};
     read_keys(node);
@@ -32,13 +27,18 @@ const DockLayout *dock_settled(SdkNode node) {
     } else {
         dock_one_group(&arranged, arranged.known);
     }
-    uint32_t state = dock_state(node, &arranged);
-    choose(node, good ? dock_settle(&arranged, state) : state);
+    uint32_t before = dock_state(node, &arranged);
+    uint32_t state = good ? dock_settle(&arranged, before) : before;
+    dock_choose(&arranged, state);
+    dock_set_state(node, &arranged, before == 0 ? 0 : state);
     return &arranged;
 }
 
 void dock_open(SdkNode node, uint32_t tab) {
-    choose(node, dock_pick(&arranged, dock_state(node, &arranged), tab));
+    uint32_t held = dock_settle(&arranged, 0);
+    uint32_t state = dock_pick(&arranged, dock_state(node, &arranged) | held, tab);
+    dock_choose(&arranged, state);
+    dock_set_state(node, &arranged, state);
 }
 
 static void flow_tabs(SdkNode node) {
@@ -61,6 +61,9 @@ const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
     dock_settled(node);
     arranged.bar = sdk_token(sdk_token_control_height) & dock_half_mask;
     dock_arrange(&arranged, dock_tab_of(node, sdk_anchor(node)), point, size);
+    if ((arranged.stacked || sdk_anchor(node) != 0) && dock_state(node, &arranged) == 0) {
+        dock_set_state(node, &arranged, dock_settle(&arranged, 0));
+    }
     if (arranged.stacked && arranged.opened != dock_nothing) {
         sdk_set_anchor(node, dock_part_of(node, arranged.opened));
     }

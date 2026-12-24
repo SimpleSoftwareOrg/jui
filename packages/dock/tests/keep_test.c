@@ -7,10 +7,7 @@
 enum {
     held_shift = dock_known_most,
     letters = 16,
-    few_groups = 3,
-    named_most = dock_panels_most,
-    few_sets = 20000,
-    many_sets = 200000,
+    sets = 20000,
     name_room = 16
 };
 
@@ -137,58 +134,68 @@ static uint32_t name_key(uint32_t set, uint32_t index) {
     return key_of(name);
 }
 
-static uint32_t wrong_openings(uint32_t sets, uint32_t groups, uint32_t newcomers, uint32_t named) {
+static void learn(uint32_t set, uint32_t names, uint32_t newcomers) {
+    layout.known = (names + newcomers) & dock_byte_mask;
+    for (uint32_t i = 0; i < names + newcomers; i++) {
+        layout.keys[i] = i < newcomers ? name_key(set, letters + i) : name_key(set, i - newcomers);
+    }
+}
+
+static uint32_t wrong_openings(uint32_t groups, uint32_t newcomers) {
     uint32_t wrong = 0;
+    uint32_t names = letters - newcomers;
+    uint32_t chosen = (1u << groups) - 1;
     for (uint32_t set = 0; set < sets; set++) {
-        uint32_t old = letters - newcomers;
-        layout.known = old & dock_byte_mask;
-        for (uint32_t i = 0; i < old; i++) {
-            layout.keys[i] = name_key(set, i);
-        }
-        stand(groups, named < old ? named : old);
-        uint32_t chosen = (1u << groups) - 1;
-        DockKept kept = dock_keep(&layout, held((1u << layout.panel_count) - 1, chosen));
-        layout.known = letters;
-        for (uint32_t i = 0; i < letters; i++) {
-            layout.keys[i] = i < newcomers ? name_key(set, letters + i) : name_key(set, i - newcomers);
-        }
+        learn(set, names, 0);
+        stand(groups, names);
+        DockKept kept = dock_keep(&layout, held((1u << names) - 1, chosen));
+        learn(set, names, newcomers);
         stand(groups, letters);
-        for (uint32_t i = 0; named < letters && i < newcomers; i++) {
-            layout.panels[i].tab = dock_nothing;
-        }
-        wrong += opened_by(&kept) == chosen << newcomers ? 0 : 1;
+        wrong += dock_recall(&layout, &kept) == held((1u << names) - 1, chosen) << newcomers ? 0 : 1;
     }
     return wrong;
 }
 
-static void newcomers_in_tabs_never_move_the_open_ones(ctest_t *test) {
-    CHECK_EQ_U64(test, wrong_openings(many_sets, dock_groups_most, letters - named_most, named_most), 0);
-}
-
-static void newcomers_in_the_text_never_move_three_open_ones(ctest_t *test) {
-    CHECK_EQ_U64(test, wrong_openings(many_sets, few_groups, letters - named_most, letters), 0);
-}
-
-static uint32_t taken_for_new(uint32_t sets, uint32_t names, uint32_t chosen) {
-    uint32_t missed = 0;
-    for (uint32_t set = 0; set < sets; set++) {
-        layout.known = names & dock_byte_mask;
-        for (uint32_t i = 0; i < names; i++) {
-            layout.keys[i] = name_key(set, i);
-        }
-        stand(1, names);
-        DockKept kept = dock_keep(&layout, held((1u << names) - 1, chosen));
-        layout.keys[names] = name_key(set, letters);
-        layout.known++;
-        stand(1, names + 1);
-        missed += dock_recall(&layout, &kept) >> held_shift >> names & 1;
+static void newcomers_never_move_the_open_tabs(ctest_t *test) {
+    for (uint32_t groups = 1; groups <= dock_groups_most; groups++) {
+        CHECK_EQ_U64(test, wrong_openings(groups, letters - dock_panels_most), 0);
     }
-    return missed;
 }
 
-static void a_new_panel_is_seldom_taken_for_an_old_one(ctest_t *test) {
-    CHECK(test, taken_for_new(few_sets, few_groups + few_groups, 1) < few_sets / 100);
-    CHECK(test, taken_for_new(few_sets, named_most - 1, 1) < few_sets / 20);
+static bool star_shows(uint32_t set, uint32_t groups) {
+    uint32_t names = groups + set % (dock_panels_most - groups);
+    learn(set, names, 0);
+    stand(groups, names);
+    DockKept kept = dock_keep(&layout, held((1u << names) - 1, (1u << groups) - 1));
+    learn(set, names, 1);
+    stand(groups, names + 1);
+    layout.nodes[0].open = 0;
+    dock_choose(&layout, dock_settle(&layout, dock_recall(&layout, &kept)));
+    return layout.nodes[0].open == 0;
+}
+
+static void a_new_star_always_comes_to_the_front(ctest_t *test) {
+    for (uint32_t groups = 1; groups <= dock_groups_most; groups++) {
+        uint32_t behind = 0;
+        for (uint32_t set = 0; set < sets; set++) {
+            behind += star_shows(set, groups) ? 0 : 1;
+        }
+        CHECK_EQ_U64(test, behind, 0);
+    }
+}
+
+static void what_was_held_stays_behind_the_open_tab(ctest_t *test) {
+    static const char *const before[] = {"runs", "alarms", "cost"};
+    static const char *const moved[] = {"cost", "runs", "alarms"};
+    know(before, 3);
+    DockKept kept = dock_keep(&layout, held(7, 2));
+    know(moved, 3);
+    layout.nodes[0].open = 0;
+    uint32_t state = dock_settle(&layout, dock_recall(&layout, &kept));
+    dock_choose(&layout, state);
+    CHECK_EQ_U64(test, state, held(7, 4));
+    CHECK_EQ_U64(test, layout.nodes[0].open, 2);
+    CHECK_EQ_U64(test, layout.opened, dock_nothing);
 }
 
 CTEST_SUITE("keep",
@@ -198,6 +205,6 @@ CTEST_SUITE("keep",
             { "multiple_is_not_taken_for_alarms", multiple_is_not_taken_for_alarms },
             { "isolated_is_not_taken_for_alarms", isolated_is_not_taken_for_alarms },
             { "sixteen_values_that_differ_in_the_last_letter", sixteen_values_that_differ_in_the_last_letter },
-            { "newcomers_in_tabs_never_move_the_open_ones", newcomers_in_tabs_never_move_the_open_ones },
-            { "newcomers_in_the_text_never_move_three_open_ones", newcomers_in_the_text_never_move_three_open_ones },
-            { "a_new_panel_is_seldom_taken_for_an_old_one", a_new_panel_is_seldom_taken_for_an_old_one })
+            { "newcomers_never_move_the_open_tabs", newcomers_never_move_the_open_tabs },
+            { "a_new_star_always_comes_to_the_front", a_new_star_always_comes_to_the_front },
+            { "what_was_held_stays_behind_the_open_tab", what_was_held_stays_behind_the_open_tab })

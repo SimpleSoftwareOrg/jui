@@ -56,10 +56,9 @@ What the package does with a text:
   where nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves
   out is forgotten. What a person opened belongs to the `value` of the tab: tabs that come, go or change places in `tabs` move it nowhere,
   and when the `value` itself is gone, its group shows the star or its first tab again. In the stack the tab opened last is in front. The
-  core keeps this with the `Dock` and its `DockMark`, so replay and snapshots hold it: 120 bits, of which the tabs a person opened take what
-  they need to be told apart (31 each for up to three groups, 15 each for eight). The names that the last text held share the rest, so with
-  many panels a new one with a star is now and then taken for an old one: its tab is there, but it does not come to the front by itself.
-  Moving the mark changes none of it.
+  core keeps this with the `Dock` as words of its own (`sdk_set_word`), the names as 32-bit hashes of their values, so replay and snapshots
+  hold it. Four Docks on a page can keep it, from the first tab a person opens or as soon as they are a stack; a fifth shows its starred
+  tabs, and the agent is told once. The items of a List share one memory. Moving the mark changes none of it.
 - **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
   at most half of its height. A screen reader gets the whole title. Showing a cut one in full under the pointer is #873.
@@ -98,4 +97,5 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
 - `scenarios/packages/dock_tabs_change.jsonl`, `dock_tabs_change_narrow.jsonl`: `tabs` changes and the layout text does not, wide and as a stack.
+- `scenarios/packages/dock_two.jsonl`, `dock_five.jsonl`: several Docks on a page keep their opened tabs apart; the fifth cannot keep them.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.
