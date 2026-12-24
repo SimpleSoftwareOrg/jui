@@ -68,12 +68,18 @@ class WebkitSession {
     for (const [bit, key] of modifierKeys) if (bits & bit) await (press ? this.page.keyboard.down(key) : this.page.keyboard.up(key));
   }
 
+  // Modifiers go down before a press and stay down until its release, as a person holds them: a second keydown after the press would turn
+  // the focus ring of a selection on again, which neither Chrome's protocol nor the native runner does (#1164).
   async mouse({ type, x, y, modifiers = 0, button = 'left', deltaX = 0, deltaY = 0 }) {
-    await this.modifiers(modifiers, true);
-    await this.page.mouse.move(x, y);
+    const held = this.held ?? 0;
+    if (!held) await this.modifiers(modifiers, true);
+    // where the scenario rested the mouse it presses and lifts without another move, as Chrome's protocol and the native runner do (#1164)
+    if (type === 'mouseMoved' || x !== this.rest?.[0] || y !== this.rest?.[1]) await this.page.mouse.move(x, y);
+    this.rest = type === 'mouseMoved' ? [x, y] : this.rest;
     if (type === 'mousePressed') await this.page.mouse.down({ button: mouseButtons[button] });
     if (type === 'mouseReleased') await this.page.mouse.up({ button: mouseButtons[button] });
-    await this.modifiers(modifiers, false);
+    this.held = type === 'mousePressed' ? modifiers : type === 'mouseReleased' ? 0 : held;
+    if (!this.held) await this.modifiers(held || modifiers, false);
   }
 
   // One event of the finger that the page sends.

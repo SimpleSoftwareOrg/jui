@@ -13,11 +13,13 @@
 {"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "c"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new2", "name": "New 2"}, {"id": "new1", "name": "New 1"}, {"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
 {"expect": {}}
+{"hover": [20, 240], "time": 11990000}
 {"pointer": ["down", 20, 240, "shift"], "time": 12000000}
 {"pointer": ["up", 20, 240, "shift"], "time": 12120000}
 {"expect": {"data": {"/picked": {"$count": 3}, "/picked/0": "c", "/picked/1": "d", "/picked/2": "e"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new1", "name": "New 1"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
 {"expect": {}}
+{"hover": [20, 100], "time": 12990000}
 {"pointer": ["down", 20, 100, "shift"], "time": 13000000}
 {"pointer": ["up", 20, 100, "shift"], "time": 13120000}
 {"expect": {"data": {"/picked": {"$count": 2}, "/picked/0": "c", "/picked/1": "d"}}}

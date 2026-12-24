@@ -87,6 +87,7 @@ static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta,
 }
 
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {
+    engine->drag.gliding = false;
     return move(engine, scroll, delta, back);
 }
 
@@ -104,7 +105,7 @@ static bool takes(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point
     bool sideways = (amount & sdk_scroll_sideways) != 0;
     bool fits = amount == 0 || sideways == (scroll->axis == sdk_axis_horizontal);
     SdkPoint inner = point;
-    return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0 && parts_reachable(frame, scroll->node);
+    return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0 && parts_reached(frame, scroll->node, point);
 }
 
 static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {

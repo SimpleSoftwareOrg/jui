@@ -1,3 +1,4 @@
+#include "core/frame/panels.h"
 #include "core/host/host.h"
 #include "parts.h"
 
@@ -55,6 +56,11 @@ bool parts_reachable(const JuiFrame *frame, uint32_t node) {
     return !modal;
 }
 
+bool parts_reached(const JuiFrame *frame, uint32_t node, SdkPoint point) {
+    uint32_t above = jui_frame_overlay_over(frame, point, sdk_size(1, 1));
+    return parts_reachable(frame, node) && (above == jui_overlay_cap || jui_frame_owner(frame, node) == above);
+}
+
 static SdkPoint inner_of(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point) {
     SdkPoint inner = point;
     bool seen = jui_scroll_point(frame, scroll, point, &inner);
@@ -67,7 +73,7 @@ static uint32_t bar_at(const JuiEngine *engine, SdkPoint point, JuiThumb *thumb)
     for (uint32_t i = jui_frame_bars(frame); i > 0; i--) {
         const JuiScroll *scroll = jui_frame_bar(frame, i - 1);
         SdkPoint inner = point;
-        bool inside = jui_scroll_point(frame, scroll, point, &inner) && parts_reachable(frame, scroll->node);
+        bool inside = jui_scroll_point(frame, scroll, point, &inner) && parts_reached(frame, scroll->node, point);
         if (inside && jui_scroll_thumb(scroll, thumb) && on_strip(scroll, thumb, inner, reach_of(engine, scroll))) {
             return i - 1;
         }

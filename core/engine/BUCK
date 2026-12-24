@@ -27,6 +27,7 @@ c_library(
         "src/packages.c",
         "src/pan.c",
         "src/page.c",
+        "src/pane.c",
         "src/passes.c",
         "src/press.c",
         "src/attribute.c",

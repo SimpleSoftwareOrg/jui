@@ -1,9 +1,11 @@
 #include "parts.h"
 
 static const SdkComponent form_components[form_kind_count] = {
-    [form_select] = {form_select_constrain, form_select_measure, form_select_paint, form_select_event, sdk_value_slot + form_select_value},
+    [form_select] = {form_select_constrain, form_select_measure, form_select_paint, form_select_event,
+                     sdk_value_scrolls_all | (sdk_value_slot + form_select_value)},
     [form_select_option] = {0, form_option_measure, form_option_paint, form_option_event, 0},
-    [form_auto_complete] = {form_suggest_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event, sdk_value_slot + form_auto_complete_value},
+    [form_auto_complete] = {form_suggest_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event,
+                            sdk_value_scrolls_all | (sdk_value_slot + form_auto_complete_value)},
     [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event, sdk_value_slot + form_date_range_picker_end},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event, 0},
     [form_money_input] = {form_money_constrain, form_money_measure, form_money_paint, form_money_event,
@@ -95,6 +97,5 @@ SdkPoint form_field_box_marked(SdkNode node, uint32_t label, FormBox box, uint32
 
 uint32_t form_states(SdkNode node) {
     uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
-    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
-    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
+    return states | (sdk_pressed(node) != 0 ? sdk_variant_pressed : 0);
 }

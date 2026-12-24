@@ -1,0 +1,14 @@
+{"scenario": {"title": "A finger after a mouse, as on a tablet with a trackpad (#1618): the hover and the tip leave with the finger's press, and come back with the mouse's next move", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["other", "tip"]}, {"id": "other", "component": "Button", "child": "other_t", "action": {"event": {"name": "other"}}}, {"id": "other_t", "component": "Text", "text": "Other"}, {"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Keeps a copy and sends nothing", "child": "save"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}]}}
+{"expect": {}}
+{"hover": [32, 80], "time": 2000000}
+{"frame": 1766000001500, "time": 3500000}
+{"expect": {"golden": "mouse"}}
+{"pointer": ["down", 180, 24], "time": 4000000}
+{"pointer": ["up", 180, 24], "time": 4100000}
+{"expect": {"actions": [{"name": "other"}], "golden": "finger"}}
+{"hover": [32, 80], "time": 5000000}
+{"frame": 1766000004500, "time": 6500000}
+{"expect": {"golden": "mouse_again"}}

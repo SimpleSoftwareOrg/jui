@@ -144,6 +144,11 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 24 px bound). `"pointer": "mouse"` marks a page about the mouse (a cursor, a drag from the press on): it is played natively and live by mouse,
 and the live web test leaves it out by touch. `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
+A mouse arrives somewhere before it presses, so a scenario has a `hover` at the place before a press with a modifier or `right`: without one it
+plays what no person can do, and WebKit, whose driver always moves the mouse there first, draws something else (#1618). A touch run may have a
+mouse, as a tablet with a trackpad does: hover may be drawn after a hover or a mouse's press, and not after the next finger's press.
+An `expect` with a `cursor` after a finger's press is judged as `"default"`.
+
 ## Variants
 
 `tools/scenario/variants.sh [SCENARIO.jsonl ...]` (`RELATIONS=cadence,density` picks some) runs each scenario in several variants on the
@@ -266,6 +271,10 @@ Known findings stand in its `known` table, per component and rule with an issue;
 `tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
 page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
 from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
+
+`tools/scenario/explore/over.mjs` (`under_a_toast`, #1561) opens a Toast over every opening in a window of 320 x 480. No control may have its
+middle under it, unless a finger can drag the control away. A page where fixed controls leave no free place in the lower half is counted and
+is no finding, since the Toast then stays at the bottom.
 
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
