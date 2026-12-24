@@ -86,7 +86,7 @@ static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
     if (numeric(type)) {
-        return sdk_number(grid, field);
+        return sdk_number_wide(grid, field);
     }
     TableBytes text = table_read_small(grid, field, cell_text, key_cap);
     return text_keyed(type) ? table_text_key(text) : table_digits_key(text);
@@ -108,7 +108,7 @@ static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes te
     uint32_t field = table_row_ref(grid, row, columns[index]);
     if (numeric(type) && clause.mark != table_filter_contains) {
         int64_t limit = number_bound(value, type);
-        return limit != INT64_MIN && table_number_passes(sdk_number(grid, field), clause.mark, limit);
+        return limit != INT64_MIN && table_number_passes(sdk_number_wide(grid, field), clause.mark, limit);
     }
     if (clause.mark != table_filter_contains) {
         return table_text_passes(table_read(grid, field, cell_text, table_cell_cap), clause.mark, value);

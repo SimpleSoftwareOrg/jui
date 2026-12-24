@@ -50,6 +50,7 @@ uint32_t feed_bytes(Transport *transport, TransportLink *link, const uint8_t *by
         link->stalled = blocked;
         return 0;
     }
+    transport->protocol.json.answering = link->role == link_action;
     uint32_t fed = protocol_feed(&transport->protocol, bytes, length);
     if (fed > 0) {
         link->last_byte = bytes[fed - 1];

@@ -149,6 +149,7 @@ void proto_discard(void) {
 uint32_t proto_restart(void) {
     drain_returned();
     proto_discard();
+    glue.protocol.json.left_out = false;
     protocol_json_drained(&glue.protocol, json_waiting());
     glue.restarting = !protocol_close_surfaces(&glue.protocol);
     glue.records_returned = glue.restarting ? 0 : records_waiting();

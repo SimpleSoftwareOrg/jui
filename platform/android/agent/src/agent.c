@@ -96,6 +96,7 @@ bool agent_open(const PackagesList *list, const char *screen, const char *server
     bool named = copy_name(agent.screen, screen) && copy_name(agent.call.server, server);
     bool linked = packages_protocol(list, &agent.linked);
     protocol_open(&agent.protocol, &agent.linked.config);
+    agent.protocol.json.answering = true;
     agent.report = (AgentReport){.catalogs = agent.linked.config.catalog_count};
     agent.feeding = (AgentBody){NULL, 0};
     agent.session = named && agent.screen[0] != 0;
@@ -162,8 +163,8 @@ static uint32_t take_line(void) {
     uint32_t line = (uint32_t)(end - json) + 1u;
     AgentBody body = {json, line};
     bool formatted = make_path("/", "/actions") && agent_call_format(&agent.call, fetch_post, agent.path, &body);
-    protocol_json_drained(&agent.protocol, line);
     uint32_t error = marked(json, line) ? (uint32_t)agent_error_posted : (uint32_t)agent_quiet;
+    protocol_json_drained(&agent.protocol, line);
     return formatted ? agent_posted | error : agent_post_failed;
 }
 

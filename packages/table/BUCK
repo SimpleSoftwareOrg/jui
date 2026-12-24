@@ -9,6 +9,7 @@ c_library(
         "src/clauses.c",
         "src/details.c",
         "src/export.c",
+        "src/figures.c",
         "src/format.c",
         "src/grid.c",
         "src/key.c",

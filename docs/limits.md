@@ -113,7 +113,9 @@ told "At most 256 rows without `action` are sorted or filtered", and the grid sa
 ([table.md](catalogs/table.md)).
 
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
-"At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
+"At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent. When the outbox is more
+than half full of actions that wait (#1819), the person reads "Not sent: too many steps waiting" and the agent "At most 16384 bytes of waiting
+actions; the last is not sent".
 
 It also says "Not sent: the page has just changed" when the data of an action changed just before the press or during it
 ([sdk.md](sdk.md#package-entry)); the agent gets `INVALID_ACTION`. That check does not see:
@@ -258,9 +260,9 @@ package; the shipped files stay as they are. The same modules give the same numb
 - Kept state (`jui_item_state_cap`): a value of 0 takes no entry. When all 256 are in use, the oldest whose component and item have no node
   in the frame goes: a row opened long ago and scrolled away is closed when it comes back, or a List in it starts at its top again. When
   all 256 are on the page the new one is refused and counted in `frame.refused`.
-- Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
-  [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
-  needs the ring from the start.
+- Snapshots for replay (#26) live in the replay ring, written at surface and action boundaries (no copy of the engine,
+  [scenarios.md](scenarios.md)). The data model of a page is one dense entry, a few bytes for each value beside its key and content (#1627). A page
+  that reaches several limits at once can still be over 57,344 B; then the session has times without a whole snapshot, and replay needs the ring from the start.
 - Replay ring build id (`platform/native/driver/src/record.c`): mixes in the log profile caps, adding `0` for the default caps so
   default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
   profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
@@ -368,7 +370,7 @@ before another shrinks needs the room of both.
 |---|---|---|
 | 1,024 entries (an insert probes at most 1,023 slots, 6,224 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
-| 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
+| 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it, but in the answer to an action ([transport.md](transport.md), Backpressure) |
 | 49,152 bytes | `protocol_json_outbox_bytes` | room for the largest action of the core (16 KiB) with every letter written as two, a line end for example (#1319). JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
 | 16,384 bytes | `protocol_record_reserve_bytes` | records waiting for render: above this, parsing pauses until render drains them |
 | 256 each | `records_cap_type`, `records_cap_key`, `records_cap_function` | the slots a record can carry for one catalog's component types, properties of a type and functions; the basic catalog uses 18, 7 and 14 |

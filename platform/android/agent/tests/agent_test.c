@@ -15,13 +15,14 @@
 #include "platform/android/agent/agent.h"
 
 enum { served_cap = 2, request_cap = 8192, reply_cap = 4096, viewport_side = 480, unit_scale = 1024, tap_spot = 640, step_limit = 64,
-       wake_micros = 50000 };
+       wake_micros = 50000, wrong_lines = 1000, rounds_each = 4 };
 
 static const char button_surface[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
     "\"action\":{\"event\":{\"name\":\"button\",\"context\":{\"variant\":\"primary\"}}}},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go\"}]}}\n";
 static const char expected_post[] = "POST /g/actions";
+static const char value_line[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"path\":\"/n\",\"value\":5}}\n";
 static const char expected_action[] = "\"action\":{\"name\":\"button\"";
 
 static const char *const basic_names[jui_basic_kind_count] = {
@@ -40,6 +41,9 @@ struct server_state {
     uint32_t count;
     const char *bodies[served_cap];
     char requests[served_cap][request_cap];
+    char request[request_cap];
+    uint32_t actions;
+    uint32_t left_out;
     char reply[reply_cap];
     char address[agent_name_bytes];
     pthread_t thread;
@@ -87,8 +91,11 @@ static void *serve(void *unused) {
         if (client < 0) {
             return NULL;
         }
-        read_request(client, server.requests[index]);
-        answer(client, server.bodies[index]);
+        char *request = index < served_cap ? server.requests[index] : server.request;
+        read_request(client, request);
+        server.actions += strstr(request, expected_action) != NULL ? 1u : 0u;
+        server.left_out += strstr(request, "errors were left out") != NULL ? 1u : 0u;
+        answer(client, index < served_cap ? server.bodies[index] : "");
         (void)close(client);
     }
     return NULL;
@@ -202,6 +209,49 @@ static void session_records_and_actions_round_trip(ctest_t *test) {
     CHECK_EQ_U64(test, agent_report().refused, 0);
 }
 
+static uint32_t fill(void) {
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    uint32_t sent = 0;
+    while (outbox.length > 0 && agent_send(outbox.bytes, outbox.length) == outbox.length) {
+        sent++;
+    }
+    return sent;
+}
+
+static void goes_on_after(ctest_t *test, const char *reply, uint32_t left_out) {
+    CHECK(test, start_server(button_surface, reply, UINT32_MAX));
+    CHECK(test, agent_open(&app_list, "g", server.address));
+    jui_engine_init(&engine);
+    CHECK(test, (step_until(agent_fed) & agent_fed) != 0);
+    CHECK(test, apply_records() > 0);
+    CHECK(test, tap());
+    uint32_t sent = fill();
+    CHECK(test, (step_until(agent_posted) & agent_posted) != 0);
+    sent += fill();
+    CHECK(test, sent > wrong_lines / rounds_each);
+    for (uint32_t round = 0; round < sent * rounds_each; round++) {
+        (void)agent_step();
+        (void)apply_records();
+    }
+    CHECK_EQ_U64(test, agent_report().refused, 0);
+    (void)shutdown(server.listener, SHUT_RDWR);
+    CHECK(test, stop_server());
+    CHECK_EQ_U64(test, server.actions, sent);
+    CHECK_EQ_U64(test, server.left_out, left_out);
+}
+
+static void a_message_that_meets_a_full_outbox_does_not_stop_the_sending(ctest_t *test) {
+    goes_on_after(test, value_line, 0);
+}
+
+static void errors_that_find_no_room_are_told_once(ctest_t *test) {
+    static char wrong[reply_cap];
+    for (uint32_t line = 0; line < wrong_lines; line++) {
+        memcpy(wrong + line * 3u, "{}\n", 4);
+    }
+    goes_on_after(test, wrong, 1);
+}
+
 static void a_failed_session_is_tried_again_later(ctest_t *test) {
     CHECK(test, start_server("", "", 0));
     CHECK(test, stop_server());
@@ -256,4 +306,6 @@ CTEST_SUITE("agent", {"fetch_reads_the_reply_body", fetch_reads_the_reply_body},
             {"a_wait_ends_with_a_wake", a_wait_ends_with_a_wake},
             {"upload_posts_the_pieces_in_order", upload_posts_the_pieces_in_order},
             {"unusable_servers_fail_with_a_reason", unusable_servers_fail_with_a_reason},
+            {"a_message_that_meets_a_full_outbox_does_not_stop_the_sending", a_message_that_meets_a_full_outbox_does_not_stop_the_sending},
+            {"errors_that_find_no_room_are_told_once", errors_that_find_no_room_are_told_once},
             {"session_records_and_actions_round_trip", session_records_and_actions_round_trip})

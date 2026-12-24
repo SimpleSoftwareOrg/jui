@@ -1,19 +1,28 @@
 #include "parts.h"
 
 enum {
-    money_decimals = 2
+    money_decimals = 2,
+    dash_lead = 0xE2
 };
 
+static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
+
+static bool figures(uint32_t type) {
+    return type == table_data_column_type_number || type == table_data_column_type_money;
+}
+
+bool table_holds_figures(SdkNode column) {
+    return figures(table_type(column));
+}
 
 static uint32_t align_of(SdkNode column, uint32_t type) {
     int32_t align = sdk_number(column, table_data_column_align);
     if (align > 0) {
         return (uint32_t)align;
     }
-    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
-    return figure ? table_data_column_align_end : table_data_column_align_start;
+    return figures(type) ? table_data_column_align_end : table_data_column_align_start;
 }
 
 uint32_t table_column_align(SdkNode column) {
@@ -26,12 +35,25 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     }
 }
 
-static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
+uint32_t table_figure_text(int64_t number, uint32_t type) {
     uint8_t digits[table_fixed_bytes];
     uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
-    uint32_t length = table_format_fixed(sdk_number(grid, field), precision, digits, table_fixed_bytes);
+    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
     table_put_scratch(digits, length);
     return sdk_ref_scratch;
+}
+
+static bool unsure(int64_t number) {
+    return number == 0 || number >= figure_most || number <= -figure_most;
+}
+
+static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
+    int64_t number = sdk_number_wide(grid, field);
+    uint32_t figure = unsure(number) ? sdk_figure(grid, field, 0, 0) : 0;
+    if (figure != 0 && sdk_text_byte(grid, figure, 0) == dash_lead) {
+        return figure;
+    }
+    return table_figure_text(number, type);
 }
 
 static uint32_t cell_room(uint32_t width) {
