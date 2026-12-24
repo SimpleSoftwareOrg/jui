@@ -1,6 +1,7 @@
 // More actions than the channel to the protocol worker holds: every one must reach the agent once, in the order of the presses. The protocol
 // worker stands still while the person presses on, so the ring (64 KiB, on a cross-origin isolated page) fills up; the rest must wait in line and
 // not get lost. When the worker goes on it finds more than its buffer takes in one turn, so a record that lies across that cut must stay whole.
+// The drawing worker stands still too, as on a busy phone, so one frame gets every press: the core holds 16 KiB of actions (#1450).
 // Usage: node full_channel_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +13,7 @@ const buttons = 20;
 const rounds = 2;
 const noteBytes = 3000;
 const ringBytes = 65536;
+const coreBytes = 16384;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const names = Array.from({ length: buttons }, (_, index) => `press${index}`);
 const pressed = Array.from({ length: rounds }, () => names).flat();
@@ -37,11 +39,10 @@ function check(what, ok, detail = '') {
 }
 
 async function press(session) {
-  await evaluate(session, 'window.still = new SharedArrayBuffer(4); jui.protocol.postMessage({ still })');
+  await evaluate(session, 'window.still = new SharedArrayBuffer(4); window.busy = new SharedArrayBuffer(4); jui.protocol.postMessage({ still }); jui.render.postMessage({ still: busy })');
   for (const name of pressed) {
     const [x, y] = await evaluate(session, `(() => { const { x, y, width, height } = [...document.querySelectorAll('[role=button]')].find((each) => (each.ariaLabel || each.textContent) === '${name}').getBoundingClientRect(); return [x + width / 2, y + height / 2]; })()`);
     for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
-    await evaluate(session, 'jui.debug({ command: "frame" }).then(() => true)'); // one action a frame: the core sends at most 16 KiB in one
   }
 }
 
@@ -57,10 +58,13 @@ async function main() {
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/coi/index.html?debug&protocol=protocol.wasm&stream=full_channel/page.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
     await until(session, `document.querySelectorAll('[role=button]').length === ${buttons} || null`, wait, 'the buttons');
     await press(session);
+    const release = (flag) => evaluate(session, `Atomics.store(new Int32Array(${flag}), 0, 1), Atomics.notify(new Int32Array(${flag}), 0)`);
+    await release('busy');
+    await evaluate(session, 'jui.debug({ command: "frame" }).then(() => true)');
     const early = await evaluate(session, `${sent}.length`);
     check('the presses are over while the protocol worker stands still', early === 0, `${early} actions`);
-    await evaluate(session, 'Atomics.store(new Int32Array(still), 0, 1), Atomics.notify(new Int32Array(still), 0)');
-    check('they are more than the channel holds', pressed.length * noteBytes > ringBytes);
+    await release('still');
+    check('they are more than the channel holds, and than the core holds in one frame', pressed.length * noteBytes > Math.max(ringBytes, coreBytes));
     await until(session, `${sent}.length >= ${pressed.length} || null`, wait, 'every action').catch(() => {});
     const arrived = await evaluate(session, `${sent}.map(({ name, context }) => name + ' ' + (context?.note?.length ?? 0))`);
     const wanted = pressed.map((name) => `${name} ${noteBytes}`);

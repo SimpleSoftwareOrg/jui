@@ -1,4 +1,4 @@
-#include "parts.h"
+#include "shown.h"
 
 #include "core/host/host.h"
 #include "text/layout/layout.h"
@@ -194,6 +194,7 @@ static JuiApplyStatus key_pressed(JuiEngine *engine, const RecordsKey *record) {
     if (record->phase == records_key_down && context_key(record->code, record->modifiers)) {
         input_context(engine);
     } else if (record->phase == records_key_down && mapped != 0) {
+        shown_expect(engine, engine->focus.row, engine->focus.item, record->time);
         input_key(engine, mapped);
     }
     return jui_apply_ok;

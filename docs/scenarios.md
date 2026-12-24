@@ -92,6 +92,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
+| `pageChanged` | `true`: what the person pressed had just changed, nothing was sent and the page draws the line "Not sent: the page has just changed" ([sdk.md](sdk.md#package-entry)); without the key the line fails the check |
 
 ### Invariants on every frame
 

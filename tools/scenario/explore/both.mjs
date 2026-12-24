@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { Press, sweep } from './press.mjs';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
+import { saysNote } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
@@ -69,14 +70,13 @@ const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
-  'basic/scroll_caret', 'basic/tabs', 'basic/weight_fits', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
-  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_menu', 'packages/table_header',
-  'packages/table_pressed_moves_touch',
+  'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
+  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/table_header',
+  'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
-  { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (drawn|before|between|lift): another action$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
   { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
 ];
@@ -278,11 +278,21 @@ export class Both extends Press {
     await this.read(page);
   }
 
+  left({ slot, item }, { point, lifted }) {
+    const now = lifted.places.find(([own, each]) => own === slot && each === item);
+    return now === undefined || point.some((at, axis) => at < now[2 + axis] || at >= now[2 + axis] + now[4 + axis]);
+  }
+
   async judged(control, pointer, page, { what, when, quiet }) {
     const busy = await this.tap(control, pointer, page, what, when);
     if (!busy) return;
+    // What the action carries was changed under the press: nothing is sent, and the page says so (#1334). Where nothing is sent anyway, nothing is refused.
+    const [silent, unsent] = [quiet, busy].map(({ lifted }) => this.facts(lifted).action === '[]');
+    if (['rows', 'other'].includes(what) && !silent && unsent && saysNote(busy.lifted, 'pageChanged')) return;
     const words = this.differing(quiet.lifted, busy.lifted).filter((word) => what !== 'other' || word === 'action');
-    const nothing = busy.lifted.actions.length === 0 && this.differing(quiet.rest, busy.lifted).length === 0;
+    // `other` writes the data itself: there a click may end in silence only when the control has moved away from under the mouse (#1440).
+    const still = what === 'other' ? this.left(control, busy) : this.differing(quiet.rest, busy.lifted).length === 0;
+    const nothing = unsent && still;
     const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
     if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';

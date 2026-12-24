@@ -102,6 +102,9 @@ static bool next_protocol(Stream *stream, JuiBytes *record) {
 }
 
 static void apply(JuiBytes record, uint32_t index, Tally *tally) {
+    if (engine.action_count > 0) {
+        jui_engine_outbox_clear(&engine);
+    }
     invariants_note(&checks, record);
     checks.cause = index;
     tally->refused += jui_engine_apply(&engine, record) != jui_apply_ok ? 1 : 0;

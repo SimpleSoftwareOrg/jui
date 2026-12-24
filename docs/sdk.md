@@ -236,8 +236,30 @@ nothing is pressed, never what took its place.
   is not kept, and the finger is judged by its neighbour, up to 40 ms off.
 - The core keeps six pictures and 200 controls in all ([limits.md](limits.md)). A page with more than 33 controls in view has fewer
   pictures and so a shorter memory; what does not fit at all is judged as it stands now.
-- The action still carries the data of now, also when they changed during the press (#1334). An action that cannot be undone should
-  carry in its context what the person saw, for example the row's version, and the host should compare it.
+
+**An action whose data have just changed is not sent (#1334).** With each control the picture keeps a hash of its action, the context
+evaluated. A finger, a mouse, Enter and a screen reader's activation are held to the hash of 200 ms before; at the lift or the key the
+action is evaluated again. When the two differ, nothing is sent: the person reads "Not sent: the page has just changed", and the agent gets
+an `INVALID_ACTION` error with the same words. For a ChoicePicker the hash is that of the option the keyboard stands on: when it is gone,
+Enter chooses nothing.
+- For 500 ms after a refusal the same control refuses again, whatever its data say now: the second click of a double click was decided
+  before the line could be read. Pressing on does not make the time longer, and the agent gets no second error. A held Enter or Space never
+  sends after a refusal, only a new press of the key does.
+- From then on, within 5 s, the next press on the same control goes through, whatever has changed meanwhile: the person has read the line
+  and decided again. So a page whose values never rest can still be used. After that press, after 5 s or on another control the check is
+  fresh.
+- Choosing a row of a DataGrid is never refused, only its action is.
+- What the person did, another row's data and a value that is not in the context stop nothing.
+- A finger on a control that was not there 200 ms before gets the same line, without an error.
+- The hash has 16 bits: one changed byte is always noticed, two actions that differ in more look the same once in 65,536.
+- What is compared is what would be sent: a function in the context counts with its result. `@index` changes when a row comes in front,
+  so an action that names its row by index is stopped, one that names it by id is not.
+- Put the version of the thing into the context (of the row, of the post), not a counter of the whole page: with a counter every message
+  stops every action.
+- The time comes from the `frame` record alone: a host sends it before the messages of that frame, as the web and the native host do.
+  Behind them, a message counts as old as the frame before, and a change that just came is not noticed.
+- It is a help for the person, not a lock: what it does not see stands in [limits.md](limits.md#what-is-lost-is-said). An approval should
+  still carry a version that the server checks.
 
 **A page that is deleted (#1292)** takes its press, its focus and the open overlays with it, and with the focus goes the phone's
 keyboard. To change a page while a person types into it, update its components; do not delete the surface and create it again.
