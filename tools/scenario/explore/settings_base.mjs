@@ -51,7 +51,8 @@ export const bases = {
   DateRangePicker: { x: { label: 'Stay', start: bound('/from'), end: bound('/to'), open: true }, data: { from: '2026-12-10', to: '2026-12-15' } },
   Calendar: { x: { value: bound('/date'), mode: 'range' }, data: { date: '2026-12-15' }, values: { marked: [['2026-12-20', '2026-12-21']], rangeEnd: ['2026-12-18'] } },
   MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' } },
-  Form: { x: { children: ['f'] }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
+  // The label stands beside its field only where it takes at most a quarter of the form (#1367): 60 px does on a phone, the default 120 does not.
+  Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },
   LogView: { x: { label: 'Log' } },
   NavHost: { x: { route: bound('/route'), routes: ['/home', '/more'], children: ['c', 'd'] }, also: words, data: { route: '/more' }, values: { stack: [bound('/stack')], route: ['/more'] } },
