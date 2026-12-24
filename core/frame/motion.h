@@ -16,6 +16,7 @@ typedef struct {
     JuiDraw draw;
 } JuiMotionKept;
 
+uint32_t jui_frame_open_line(const JuiEngine *engine, uint32_t caller);
 uint32_t jui_motion_share(uint32_t since, uint32_t now, uint32_t kind);
 uint32_t jui_motion_start(uint32_t now, uint32_t share, uint32_t kind);
 void jui_motion_way(JuiEngine *engine, uint32_t node, uint32_t share);

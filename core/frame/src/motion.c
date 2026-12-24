@@ -17,6 +17,16 @@ static bool stands_at_once(uint32_t before, uint32_t after) {
     return ((before ^ after) & (always | pressed)) != 0;
 }
 
+uint32_t jui_frame_open_line(const JuiEngine *engine, uint32_t caller) {
+    uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[caller]);
+    for (uint32_t i = 0; i < engine->open_count; i++) {
+        if (engine->open[i].component == component && engine->open[i].item == engine->frame.item[caller]) {
+            return i;
+        }
+    }
+    return jui_overlay_cap;
+}
+
 uint32_t jui_motion_share(uint32_t since, uint32_t now, uint32_t kind) {
     return jui_host_way(kind, (now - since) / step_us);
 }
