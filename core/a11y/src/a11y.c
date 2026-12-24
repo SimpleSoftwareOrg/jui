@@ -63,14 +63,8 @@ static uint64_t hash_node(const Node *node) {
     return mix_bytes(mix_bytes(mix_bytes(hash, node->name), node->value), node->description);
 }
 
-static uint32_t low_bits(uint64_t value, uint32_t mask) {
-    uint32_t words[2] = {0, 0};
-    memcpy(words, &value, sizeof value);
-    return words[0] & mask;
-}
-
 static uint32_t device(uint32_t value, uint32_t scale) {
-    return low_bits((uint64_t)value * scale / jui_scale_unit, id_mask);
+    return jui_low_half((uint64_t)value * scale / jui_scale_unit) & id_mask;
 }
 
 static uint32_t device_at(uint32_t value, int32_t shift, uint32_t scale) {
@@ -248,7 +242,7 @@ static void send(JuiA11yMirror *mirror, Node *node, uint32_t hint) {
     room = cut(node, field_name, &node->name, room);
     room = cut(node, field_description, &node->description, room);
     (void)cut(node, field_value, &node->value, room);
-    uint32_t hash = low_bits(hash_node(node), UINT32_MAX);
+    uint32_t hash = jui_low_half(hash_node(node));
     uint32_t old = old_index(mirror, node->words[field_id], hint);
     bool known = old < jui_a11y_entry_cap;
     if (known) {

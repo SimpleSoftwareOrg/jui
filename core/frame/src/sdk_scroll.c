@@ -3,49 +3,32 @@
 #include "core/frame/refuse.h"
 #include "core/host/host.h"
 
-enum { signed_bits = 31, unsigned_bits = 32, both_sides = 2, both_axes = 2 };
+#include <string.h>
+
+enum { both_sides = 2, both_axes = 2 };
 
 static int64_t limited(int64_t value, int64_t low, int64_t high) {
     return value < low ? low : (value > high ? high : value);
 }
 
+uint32_t jui_low_half(uint64_t value) {
+    uint32_t halves[sizeof value / sizeof(uint32_t)];
+    memcpy(halves, &value, sizeof halves);
+    return halves[0];
+}
+
 int32_t jui_signed_part(int64_t value) {
-    int64_t rest = limited(value < 0 ? -value : value, 0, INT32_MAX);
-    int32_t result = 0;
-    for (uint32_t bit = signed_bits; bit > 0; bit--) {
-        int64_t weight = (int64_t)1 << (bit - 1);
-        if (rest >= weight) {
-            result |= (int32_t)1 << (bit - 1);
-            rest -= weight;
-        }
-    }
-    return value < 0 ? -result : result;
+    int64_t bounded = limited(value, -INT32_MAX, INT32_MAX);
+    int32_t size = (int32_t)jui_low_half((uint64_t)(bounded < 0 ? -bounded : bounded));
+    return bounded < 0 ? -size : size;
 }
 
 uint32_t jui_unsigned_part(int64_t value) {
-    int64_t rest = limited(value, 0, UINT32_MAX);
-    uint32_t result = 0;
-    for (uint32_t bit = unsigned_bits; bit > 0; bit--) {
-        int64_t weight = (int64_t)1 << (bit - 1);
-        if (rest >= weight) {
-            result |= (uint32_t)1 << (bit - 1);
-            rest -= weight;
-        }
-    }
-    return result;
+    return jui_unsigned_of(value > 0 ? (uint64_t)value : 0);
 }
 
 uint32_t jui_unsigned_of(uint64_t value) {
-    uint64_t rest = value < UINT32_MAX ? value : UINT32_MAX;
-    uint32_t result = 0;
-    for (uint32_t bit = unsigned_bits; bit > 0; bit--) {
-        uint64_t weight = (uint64_t)1 << (bit - 1);
-        if (rest >= weight) {
-            result |= (uint32_t)1 << (bit - 1);
-            rest -= weight;
-        }
-    }
-    return result;
+    return jui_low_half(value < UINT32_MAX ? value : UINT32_MAX);
 }
 
 static int32_t shifted(int32_t total, int64_t value) {

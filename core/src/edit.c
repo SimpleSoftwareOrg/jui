@@ -26,7 +26,7 @@ static bool published;
 
 static uint32_t device(const JuiEngine *engine, uint32_t pixels) {
     uint64_t scaled = (uint64_t)pixels * engine->scale / jui_scale_unit;
-    return core_low_word(scaled);
+    return jui_low_half(scaled);
 }
 
 static void fill(const JuiEngine *engine, const JuiEditState *state) {

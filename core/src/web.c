@@ -327,7 +327,7 @@ uint32_t jui_web_wake_ms(void) {
         return 0;
     }
     uint64_t left = (wake - engine.clock + wake_rounding_us) / wake_us_per_ms;
-    return core_low_word(left < wake_ms_cap ? left : wake_ms_cap);
+    return jui_low_half(left < wake_ms_cap ? left : wake_ms_cap);
 }
 
 uint32_t jui_web_outbox(void) {
@@ -352,7 +352,7 @@ uint32_t jui_web_commands_take(void) {
 
 static bool spans(const JuiWindow *window, const void *first, uint32_t count, uint32_t size) {
     uint64_t span = (uint64_t)count * size;
-    return count == 0 || (span <= window->end && inside(window, core_address(first), core_low_word(span)));
+    return count == 0 || (span <= window->end && inside(window, core_address(first), jui_low_half(span)));
 }
 
 static bool text_inside(const JuiWindow *window, const char *text) {
@@ -408,5 +408,5 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
 }
 
 uint32_t jui_web_digest(uint32_t part) {
-    return core_low_word(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
+    return jui_low_half(part == 0 ? engine.frame.digest : engine.frame.digest >> word_bits);
 }
