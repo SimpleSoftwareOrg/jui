@@ -250,7 +250,9 @@ static void measure_node(JuiEngine *engine, uint32_t node) {
         return;
     }
     uint32_t space = page_space(engine, node);
-    SdkSize own = parts_measure(engine, node, less_wide(max, space));
+    frame->max[node] = less_wide(max, space);
+    SdkSize own = parts_measure(engine, node, frame->max[node]);
+    frame->max[node] = max;
     uint32_t width = sdk_width(own) + sure_gutter(engine, node) + (own != 0 ? space : 0);
     frame->size[node] = clamped(sdk_size(width, sdk_height(own) + bottom_gutter(engine, node, sdk_width(max))), max);
 }
@@ -280,7 +282,7 @@ static uint32_t least_width(const JuiEngine *engine, uint32_t node) {
     return (label > least ? label : least) + page_space(engine, node);
 }
 
-static void row_shares(JuiEngine *engine, uint32_t node) {
+static void row_shares_in(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     bool fits = jui_frame_row_width(frame, node) <= sdk_width(frame->max[node]);
     bool shares = !fits;
@@ -293,6 +295,14 @@ static void row_shares(JuiEngine *engine, uint32_t node) {
     if (shares) {
         jui_frame_row_shares(frame, node, fits);
     }
+}
+
+static void row_shares(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    SdkSize max = frame->max[node];
+    frame->max[node] = less_wide(max, page_space(engine, node));
+    row_shares_in(engine, node);
+    frame->max[node] = max;
 }
 
 static void measure_rows_again(JuiEngine *engine, uint32_t first) {
@@ -430,8 +440,11 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     uint32_t space = page_space(engine, node);
     frame->point[node] += sdk_point(space / list_across, 0);
     frame->size[node] = less_wide(frame->size[node], space);
+    SdkSize max = frame->max[node];
+    frame->max[node] = less_wide(max, space);
     jui_frame_selection_item(engine, node);
     paint_whole(engine, node);
+    frame->max[node] = max;
     after_paint(engine, node);
 }
 
