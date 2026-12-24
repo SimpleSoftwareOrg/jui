@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/motion.h"
 #include "core/frame/refuse.h"
 #include "core/frame/panels.h"
 #include "core/frame/scroll.h"
@@ -249,6 +250,8 @@ void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing) {
     JuiRect rect = {0, engine->viewport};
     JuiBytes none = {0, 0};
     frame->current = node;
-    context_draw(jui_draw_scrim, rect, missing, none);
+    if (missing < jui_motion_full) {
+        context_draw(jui_draw_scrim, rect, missing, none);
+    }
     frame->modal_first = frame->target_count;
 }

@@ -36,4 +36,6 @@
 {"pointer": ["move", 150, 113], "time": 5200000}
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
+{"expect": {}}
+{"frame": 1766000005800, "time": 5800000}
 {"expect": {"golden": "pulled"}}
