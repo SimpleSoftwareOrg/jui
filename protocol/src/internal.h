@@ -132,7 +132,6 @@ typedef struct {
     ProtocolText component;
     ProtocolText key;
     uint32_t item;
-    ProtocolText member;
 } ProtocolPlace;
 typedef struct {
     uint8_t *bytes;
@@ -335,6 +334,7 @@ uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
 uint32_t protocol_fail_here(Protocol *protocol);
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
 void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);

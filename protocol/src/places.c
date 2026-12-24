@@ -5,7 +5,7 @@
 
 ProtocolPlace graph_component_place(const Protocol *protocol, uint32_t slot) {
     uint32_t batch = protocol->graph.batch[slot];
-    ProtocolPlace place = {batch == UINT16_MAX ? RECORDS_NONE : batch, slot_text(protocol, slot), {NULL, 0}, RECORDS_NONE, {NULL, 0}};
+    ProtocolPlace place = {batch == UINT16_MAX ? RECORDS_NONE : batch, slot_text(protocol, slot), {NULL, 0}, RECORDS_NONE};
     return place;
 }
 

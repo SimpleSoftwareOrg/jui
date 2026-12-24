@@ -36,7 +36,7 @@ static uint32_t late_record(Protocol *protocol, uint32_t place, uint32_t compone
     if (property.value != records_value_program) {
         return 0;
     }
-    ProtocolPlace where = {component, {NULL, 0}, record_key_text(protocol, place), RECORDS_NONE, {NULL, 0}};
+    ProtocolPlace where = {component, {NULL, 0}, record_key_text(protocol, place), RECORDS_NONE};
     place_path(protocol, &where);
     return late_program(protocol, outbox_bytes(&protocol->outbox) + place + property.text.offset, property.text.length);
 }

@@ -159,13 +159,13 @@ static void number_enum(Protocol *protocol, uint32_t place, const SchemaScope *s
 static void check_envelope(Protocol *protocol, const ProtocolText *key, const CatalogType *entry) {
     if (text_is(key, "@checks") && (entry->flags & catalog_type_checkable) == 0) {
         AnswerPlace place = whole_place(key);
-        answer_plain(protocol, &place, "not for this component; its type is not checkable");
+        answer_plain(protocol, &place, "not for this component; its type is not checkable", NULL);
     }
 }
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
-        answer_wrong(protocol, place, NULL, &(AnswerRow){scope->catalog, scope->entry->first, answer_unknown, 0, scope->entry->count});
+        answer_plain(protocol, place, "unknown; one of ", &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
     }
 }
 
@@ -180,7 +180,7 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
     }
     store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
     given.shape = record_shape(protocol, place, &given.literal);
-    AnswerRow row = {scope->catalog, scope->entry->first + index, NULL, 0, 0};
+    AnswerRow row = {scope->catalog, scope->entry->first + index, NULL, 0};
     if (answer_value(protocol, &whole, &given, &row)) {
         return;
     }
@@ -219,7 +219,7 @@ static void check_required(Protocol *protocol, uint32_t place, const SchemaScope
         ProtocolText name = catalog_text(scope->catalog, property->name);
         if ((property->flags & catalog_property_required) != 0 && !component_has(protocol, place, &name)) {
             AnswerPlace whole = whole_place(&name);
-            answer_plain(protocol, &whole, "missing");
+            answer_plain(protocol, &whole, "missing", NULL);
         }
     }
 }

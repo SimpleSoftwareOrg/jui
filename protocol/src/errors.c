@@ -251,29 +251,16 @@ uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field) {
-    ProtocolResult *result = &protocol->message.result;
-    static const uint8_t prefix[] = "/components";
-    result->path_length = 0;
-    result_bytes(result, prefix, sizeof prefix - 1);
-    result_index(result, protocol->message.components);
-    if (field[0] != 0) {
-        result_byte(result, '/');
-        result_bytes(result, (const uint8_t *)field, text_size(field));
-    }
-    return report(protocol, code, message);
-}
-
 static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
-    static const uint8_t prefix[] = "/components";
     result->path_length = 0;
-    result_bytes(result, prefix, sizeof prefix - 1);
     if (place->index != RECORDS_NONE) {
+        result_bytes(result, component_path, sizeof component_path - 1);
         result_index(result, place->index);
-        return;
+    } else {
+        result_bytes(result, component_path, sizeof component_path);
+        result_bytes(result, place->component.bytes, place->component.length);
     }
-    result_byte(result, '/');
-    result_bytes(result, place->component.bytes, place->component.length);
+    result->key_start = result->path_length + 1;
 }
 
 void place_path(Protocol *protocol, const ProtocolPlace *place) {
@@ -286,10 +273,12 @@ void place_path(Protocol *protocol, const ProtocolPlace *place) {
     if (place->item != RECORDS_NONE) {
         result_index(result, place->item);
     }
-    if (place->member.length > 0) {
-        result_byte(result, '/');
-        result_bytes(result, place->member.bytes, place->member.length);
-    }
+}
+
+uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field) {
+    ProtocolPlace place = {protocol->message.components, {NULL, 0}, {(const uint8_t *)field, text_size(field)}, RECORDS_NONE};
+    place_path(protocol, &place);
+    return report(protocol, code, message);
 }
 
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
@@ -298,6 +287,14 @@ uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *mess
     component->ident.present = name_set(&component->ident, &place->component);
     place_path(protocol, place);
     return report(protocol, code, message);
+}
+
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {
+    place_path(protocol, place);
+    if (member->length > 0) {
+        result_byte(&protocol->message.result, '/');
+        result_bytes(&protocol->message.result, member->bytes, member->length);
+    }
 }
 
 uint32_t protocol_fail_here(Protocol *protocol) {
