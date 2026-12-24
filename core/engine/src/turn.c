@@ -8,16 +8,24 @@ static uint32_t below(const JuiFrame *frame, const JuiScroll *scroll, uint32_t n
     return sdk_top(frame->point[node]) - sdk_top(scroll->rect.point) - scroll->remainder;
 }
 
+static uint32_t rank_of(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node) {
+    uint32_t height = sdk_height(scroll->rect.size);
+    uint32_t top = below(frame, scroll, node);
+    if (top < height) {
+        return top + 1;
+    }
+    return top + sdk_height(frame->size[node]) - 1 < top ? height - top : UINT32_MAX;
+}
+
 static uint32_t part_in_sight(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiFrame *frame = &engine->frame;
     uint32_t focused = parts_focused_node(engine);
-    uint32_t height = sdk_height(scroll->rect.size);
-    uint32_t nearest = height + 1;
+    uint32_t nearest = UINT32_MAX;
     uint32_t part = scroll->node;
     for (uint32_t node = scroll->node + 1; node < frame->nodes; node++) {
-        uint32_t own = below(frame, scroll, node);
-        uint32_t rank = node == focused ? 0 : own + 1;
-        if (own < height && rank < nearest && !jui_frame_hidden(frame, node) && scroll_around(frame, node) == scroll) {
+        uint32_t rank = rank_of(frame, scroll, node);
+        rank = node == focused && rank < UINT32_MAX ? 0 : rank;
+        if (rank < nearest && !jui_frame_hidden(frame, node) && scroll_around(frame, node) == scroll) {
             part = node;
             nearest = rank;
         }
@@ -25,15 +33,17 @@ static uint32_t part_in_sight(const JuiEngine *engine, const JuiScroll *scroll) 
     return part;
 }
 
-void turn_keep(JuiEngine *engine) {
+void turn_keep(JuiEngine *engine, bool anew) {
     const JuiFrame *frame = &engine->frame;
     for (const JuiScroll *scroll = frame->scrolls; scroll < frame->scrolls + frame->scroll_count; scroll++) {
         bool page = scroll->axis == sdk_axis_vertical && !parts_is_list(engine, frame->row[scroll->node]);
-        if (page && scroll->offset > 0 && jui_frame_anchor(engine, scroll->node).key == 0) {
+        if (page && scroll->offset > 0 && (anew || jui_frame_anchor(engine, scroll->node).key == 0)) {
             uint32_t part = part_in_sight(engine, scroll);
             uint32_t name = jui_component_slot_id(&engine->tables, frame->row[part]) + 1;
-            JuiAnchor anchor = {sdk_width(scroll->rect.size), name, frame->item[part], below(frame, scroll, part)};
-            jui_frame_keep_scroll(engine, scroll->node, scroll->offset, &anchor);
+            uint32_t offset = jui_frame_scrolled(engine, scroll->node);
+            uint32_t top = below(frame, scroll, part) + scroll->offset - offset;
+            JuiAnchor anchor = {0, name, frame->item[part], top};
+            jui_frame_keep_scroll(engine, scroll->node, offset, &anchor);
         }
     }
 }
@@ -53,6 +63,7 @@ bool turn_settle(JuiEngine *engine, const JuiScroll *scroll) {
         int64_t place = (int64_t)sdk_top(frame->point[node]) - sdk_top(scroll->rect.point);
         offset = jui_frame_stands(frame, node, kept) ? parts_min(jui_unsigned_part(place - down), jui_scroll_limit(scroll)) : offset;
     }
-    jui_frame_keep_scroll(engine, scroll->node, offset, &anchor);
+    jui_frame_keep_scroll(engine, scroll->node, scroll->offset, &anchor);
+    anchor_shift(engine, scroll->node, (int64_t)offset - scroll->offset);
     return offset != scroll->offset;
 }
