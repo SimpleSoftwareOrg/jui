@@ -5,8 +5,11 @@
 # ended otherwise or is not named here. A job that is not there yet, has not ended, or cannot be read is waited for, GREEN_LIMIT seconds
 # (3600) at most: then red. Reads GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT and GH_TOKEN (actions: read). Writes to
 # GITHUB_OUTPUT `ok=true` or `ok=false`, and `judge=true` when the jobs that measure succeeded, so their budget numbers can be judged.
+# The calls: the workflow's token has 1,000 an hour for the whole repository, so it looks every 120 s while more than four jobs are waited
+# for, and every 30 s for the last four, to see the end soon.
+# A second attempt ("Re-run failed jobs"): attempts/2/jobs lists every job of the run, those not run again too, with run_attempt 2 and the
+# times and result of their first run (seen in run 51566403791, 24 December 2026), so they are not waited for as missing.
 set -uo pipefail
-every=45
 limit="${GREEN_LIMIT:-3600}"
 list="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
 
@@ -50,7 +53,7 @@ while :; do
   [ "${#waiting[@]}" != 0 ] || break
   if ((SECONDS - start >= limit)); then late="after $limit s"; break; fi
   echo "$((SECONDS - start)) s: waiting for ${#waiting[@]}: $(printf '%s, ' "${waiting[@]}")"
-  sleep "$every"
+  sleep "$((${#waiting[@]} > 4 ? 120 : 30))"
 done
 
 ok=true

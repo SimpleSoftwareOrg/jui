@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/ci/tests/green_test.sh: green.sh against a stand-in for gh: green only when every job of the run is there and succeeded (reused:
 # skipped), and red for one that failed, was cancelled or skipped, is missing, has not ended in time or cannot be read; it sees jobs that
-# come late and asks no more often than every 45 s. And its job names are those of ci.yml.
+# come late and looks every 120 s while more than four jobs are waited for, every 30 s for the last four. And its job names are those of ci.yml.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 at="$(mktemp -d)"
@@ -69,7 +69,12 @@ expect() {
   got="$(tr '\n' ' ' < "$at/out" 2> /dev/null)"
   [ "$got" = "ok=$ok judge=$judge " ] || { echo "green_test: $case: \"$got\", expected ok=$ok judge=$judge" >&2; tail -n 20 "$at/log" >&2; failed=1; }
   grep -qF -- "$text" "$at/log" || { echo "green_test: $case: the log lacks \"$text\"" >&2; tail -n 20 "$at/log" >&2; failed=1; }
-  if [ -f "$at/slept" ] && grep -qvx 45 "$at/slept"; then echo "green_test: $case: it did not sleep 45 s" >&2; failed=1; fi
+}
+# slept <case> <seconds between the looks of the case before>
+slept() {
+  local got
+  got="$(paste -sd' ' "$at/slept" 2> /dev/null)"
+  [ "$got" = "$2" ] || { echo "green_test: $1: slept \"$got\", expected \"$2\"" >&2; failed=1; }
 }
 
 green="$(listing)"
@@ -88,7 +93,19 @@ within=0 expect "a measuring job is missing" false false "vulkan is not there" "
 within=0 expect "a job has not ended" false true "fuzz has not ended (queued) after 0 s" "$(one fuzz '.status = "queued" | .conclusion = null')"
 within=0 expect "no job at all" false false "gate is not there" '{"jobs": []}'
 expect "a job comes late" true true "waiting for 1: fuzz" "$(without fuzz)" "$(one fuzz '.status = "in_progress" | .conclusion = null')" "$green"
-[ "$(wc -l < "$at/slept")" = 2 ] || { echo "green_test: a job comes late: not two waits" >&2; failed=1; }
+slept "a job comes late" "30 30"
+# unended <names...>: a green run in which these have not ended yet
+unended() {
+  local names
+  names="$(printf '"%s",' "$@")"
+  listing "map(if .name | IN(${names%,}) then .status = \"queued\" | .conclusion = null else . end)"
+}
+five="$(unended gate fuzz fonts vulkan conformance)"
+four="$(unended gate fuzz fonts vulkan)"
+expect "more than four, then four" true true "waiting for 4:" "$five" "$five" "$four" "$(unended gate)" "$green"
+slept "more than four, then four" "120 120 30 30"
+expect "nothing is listed yet" true true "waiting for 26:" '{"jobs": []}' "$green"
+slept "nothing is listed yet" "120"
 expect "a late job fails" false true "fuzz ended failure" "$(without fuzz)" "$(one fuzz '.conclusion = "failure"')"
 expect "an unread answer is asked again" true true "could not be read" error "$green"
 within=0 expect "never an answer" false false "gate is not there" error
