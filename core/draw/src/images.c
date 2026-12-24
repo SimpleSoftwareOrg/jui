@@ -20,11 +20,16 @@ void draw_images_open(JuiDrawing *drawing) {
     memset(&drawing->images, 0, sizeof drawing->images);
 }
 
+static void let_go(JuiPicture *picture) {
+    picture->gone = picture->number;
+    picture->state = state_free;
+}
+
 void jui_draw_images_lost(JuiDrawing *drawing) {
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
-        JuiPicture *picture = &drawing->images.pictures[i];
-        picture->gone = picture->state != state_free ? picture->number : picture->gone;
-        picture->state = state_free;
+        if (drawing->images.pictures[i].state != state_free) {
+            let_go(&drawing->images.pictures[i]);
+        }
     }
 }
 
@@ -101,8 +106,7 @@ static JuiPicture *place_for(JuiImages *images, uint64_t room) {
         if (away == NULL) {
             return NULL;
         }
-        away->gone = away->number;
-        away->state = state_free;
+        let_go(away);
         place = away;
     }
     return place;
@@ -240,12 +244,22 @@ bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiIma
     return next != NULL;
 }
 
+static bool told(JuiPicture *picture, uint32_t loaded) {
+    if (picture->state == state_asked) {
+        picture->state = loaded == jui_draw_image_loaded ? state_ready : state_failed;
+        return true;
+    }
+    if (picture->state != state_failed || loaded != jui_draw_image_again) {
+        return false;
+    }
+    let_go(picture);
+    return true;
+}
+
 bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded) {
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
-        JuiPicture *picture = &drawing->images.pictures[i];
-        if (picture->number == number && picture->state == state_asked) {
-            picture->state = loaded != 0 ? state_ready : state_failed;
-            return true;
+        if (drawing->images.pictures[i].number == number) {
+            return told(&drawing->images.pictures[i], loaded);
         }
     }
     return false;
