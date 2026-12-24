@@ -75,6 +75,8 @@ void basic_modal_constrain(SdkNode node, SdkSize max);
 SdkSize basic_modal_measure(SdkNode node, SdkSize max);
 void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t basic_modal_event(SdkNode node, uint32_t kind, uint32_t argument);
+bool basic_is_dialog(SdkNode node);
+bool basic_in_dialog(SdkNode node);
 uint32_t basic_tab_title(uint32_t slot, uint32_t index);
 
 #endif

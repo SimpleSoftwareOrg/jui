@@ -52,6 +52,41 @@ static void an_open_modal_mounts_its_content(ctest_t *test) {
     CHECK(test, mounted_at(kit_node_of(&engine, slot_content)));
 }
 
+static uint32_t focused_targets(uint32_t *node) {
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.target_count; i++) {
+        const JuiTarget *target = &engine.frame.targets[i];
+        bool same = target->row == engine.focus.row && target->item == engine.focus.item;
+        *node = same ? engine.frame.targets[i].node : *node;
+        found += same ? 1 : 0;
+    }
+    return found;
+}
+
+static uint32_t role_of(uint32_t node) {
+    uint32_t role = sdk_role_group;
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        role = engine.frame.a11y[i].node == node ? engine.frame.a11y[i].role : role;
+    }
+    return role;
+}
+
+static void an_open_modal_is_focused_on_its_dialog_only(ctest_t *test) {
+    screen();
+    uint32_t trigger = kit_node_of(&engine, slot_modal);
+    uint32_t row = engine.frame.row[trigger];
+    uint32_t node = 0;
+    kit_click(&engine, trigger_left, trigger_top);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, focused_targets(&node), 1);
+    CHECK_EQ_U64(test, node, engine.frame.parent[kit_node_of(&engine, slot_content)]);
+    CHECK_EQ_U64(test, engine.frame.parent[node], kit_node_of(&engine, slot_modal));
+    CHECK_EQ_U64(test, role_of(node), sdk_role_dialog);
+    CHECK_EQ_U64(test, engine.focus.row, row);
+    CHECK(test, engine.frame.item[node] != engine.frame.item[trigger]);
+    CHECK_EQ_U64(test, engine.frame.item[kit_node_of(&engine, slot_content)], engine.frame.item[trigger]);
+}
+
 static void a_cut_cycle_is_hidden_but_mounted(ctest_t *test) {
     static const uint32_t children[] = {slot_card};
     jui_engine_init(&engine);
@@ -70,4 +105,5 @@ static void a_cut_cycle_is_hidden_but_mounted(ctest_t *test) {
 CTEST_SUITE("mounted",
             { "a_closed_modal_does_not_mount_its_content", a_closed_modal_does_not_mount_its_content },
             { "an_open_modal_mounts_its_content", an_open_modal_mounts_its_content },
+            { "an_open_modal_is_focused_on_its_dialog_only", an_open_modal_is_focused_on_its_dialog_only },
             { "a_cut_cycle_is_hidden_but_mounted", a_cut_cycle_is_hidden_but_mounted })

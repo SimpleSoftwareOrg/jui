@@ -52,6 +52,9 @@ static uint32_t insert_rank(const JuiFrame *frame, uint32_t node, SdkPoint place
     if (frame->count[node] == 0) {
         return preorder[node] + 1;
     }
+    if (frame->parent[node] < frame->nodes && frame->row[frame->parent[node]] == frame->row[node]) {
+        return frame->nodes + 1;
+    }
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
         if (reads_after(frame->point[child], place)) {
             return preorder[child];
