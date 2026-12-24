@@ -156,6 +156,11 @@ static uint32_t bar_layout(void) {
     return nav_stack_word(sdk_axis_horizontal, sdk_justify_space_evenly, sdk_align_stretch);
 }
 
+void nav_edge_constrain(SdkNode node, SdkSize max) {
+    (void)max;
+    sdk_edge(node);
+}
+
 SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
     SdkSize items = sdk_stack_measure(node, max, bar_layout());
     return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : sdk_width(items), sdk_height(items));

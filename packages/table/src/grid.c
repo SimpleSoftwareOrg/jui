@@ -1,7 +1,8 @@
 #include "parts.h"
 
 enum {
-    body_window = 48
+    body_window = 48,
+    edge_width = 600
 };
 
 typedef struct {
@@ -78,7 +79,9 @@ static void measure_columns(SdkNode grid, uint32_t room) {
 }
 
 void table_grid_constrain(SdkNode node, SdkSize max) {
-    (void)max;
+    if (sdk_width(max) < edge_width) {
+        sdk_edge(node);
+    }
     sdk_scroller(node, sdk_axis_vertical);
     sdk_scroller(node, sdk_axis_horizontal);
 }

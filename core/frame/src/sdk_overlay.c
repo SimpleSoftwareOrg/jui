@@ -73,6 +73,7 @@ void sdk_overlay(SdkNode node, uint32_t layer) {
     }
     JuiEngine *engine = context_engine();
     JuiFrame *frame = &engine->frame;
+    sdk_edge(node);
     JuiOverlay overlay = {.node = node, .caller = frame->current < frame->nodes ? frame->current : node, .layer = layer};
     if (jui_frame_overlay_of(frame, node) == jui_overlay_cap && lift(frame, &overlay)) {
         viewport_constraints(engine, node);

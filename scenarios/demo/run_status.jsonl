@@ -1,4 +1,4 @@
-{"scenario": {"title": "Run status (#612): an Elapsed Statistic counts from the start the agent sent (since, Unix ms) on the frame wall clock alone, with no message per second; the agent appends steps to a Timeline through the data model (a template under Timeline) and updates Statistics for tokens in, tokens out and cost", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"page": true, "title": "Run status (#612): an Elapsed Statistic counts from the start the agent sent (since, Unix ms) on the frame wall clock alone, with no message per second; the agent appends steps to a Timeline through the data model (a template under Timeline) and updates Statistics for tokens in, tokens out and cost", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 640]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

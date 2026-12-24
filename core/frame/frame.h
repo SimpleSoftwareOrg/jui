@@ -68,6 +68,7 @@ enum {
     jui_round_again = 1,
     jui_round_inside = 2,
     jui_round_narrow = 4,
+    jui_round_edge = 8,
     jui_weight_floor = 3,
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,

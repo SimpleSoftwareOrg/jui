@@ -1,4 +1,4 @@
-{"scenario":{"title":"A real page of a club's staff screens, a second host of JUI (drafts of 23 December 2026): the channels, one of them stopped. Invented data, the messages as the window receives them","device":"phone","pointer":"touch","matrix":["ant-light-touch"]}}
+{"scenario":{"page":true,"title":"A real page of a club's staff screens, a second host of JUI (drafts of 23 December 2026): the channels, one of them stopped. Invented data, the messages as the window receives them","device":"phone","pointer":"touch","matrix":["ant-light-touch"]}}
 {"viewport":[390,844]}
 {"frame":1799316000000}
 {"version":"1.0","createSurface":{"surfaceId":"page","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

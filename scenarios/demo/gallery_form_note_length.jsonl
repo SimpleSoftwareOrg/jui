@@ -1,4 +1,4 @@
-{"scenario":{"title":"Gallery form: the Note field's 'Too long' comes from a length check (#801): typing past 40 characters shows it and disables Book, deleting back to 40 clears both","matrix":["ant-light-comfortable"],"agent":"gallery_form"}}
+{"scenario":{"page":true,"title":"Gallery form: the Note field's 'Too long' comes from a length check (#801): typing past 40 characters shows it and disables Book, deleting back to 40 clears both","matrix":["ant-light-comfortable"],"agent":"gallery_form"}}
 {"viewport":[1280,2400],"time":16000}
 {"frame":1766000000000,"time":32000}
 {"agent":"start"}

@@ -57,8 +57,14 @@ uint32_t log_text_width(SdkNode node) {
     return width > taken ? width - taken : 0;
 }
 
+enum {
+    log_edge_width = 600
+};
+
 void log_view_constrain(SdkNode node, SdkSize max) {
-    (void)max;
+    if (sdk_width(max) < log_edge_width) {
+        sdk_edge(node);
+    }
     sdk_scroller(node, sdk_axis_vertical);
 }
 

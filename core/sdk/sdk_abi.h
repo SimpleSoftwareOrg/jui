@@ -235,7 +235,8 @@ enum {
     sdk_abi_fn_sdk_log_line = (sdk_abi_fn_sdk_log_dropped * 31ULL + 704431968ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading_space = (sdk_abi_fn_sdk_log_line * 31ULL + 923234116ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading = (sdk_abi_fn_sdk_heading_space * 31ULL + 471916316ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_heading
+    sdk_abi_fn_sdk_edge = (sdk_abi_fn_sdk_heading * 31ULL + 532079661ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_edge
 };
 
 #endif
