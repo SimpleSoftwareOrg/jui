@@ -5,6 +5,12 @@
 
 enum { told_head = offsetof(JuiTold, text) };
 
+void snapshot_notice(const JuiEngine *engine, JuiSnapshotState *state) {
+    state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
+    state->say_next = engine->say_next;
+    state->refused = engine->surface < jui_surface_cap && engine->notices[engine->surface].refused ? 1 : 0;
+}
+
 uint32_t snapshot_told_size(const JuiEngine *engine) {
     return engine->told.count == 0 ? 0 : told_head + engine->told.length;
 }

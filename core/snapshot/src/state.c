@@ -217,12 +217,6 @@ static void fill_theme(JuiSnapshotTheme *target) {
     target->text_scale_percent = saved.text_scale_percent;
 }
 
-static void fill_notice(const JuiEngine *engine, JuiSnapshotState *state) {
-    state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
-    state->say_next = engine->say_next;
-    state->refused = engine->surface < jui_surface_cap && engine->notices[engine->surface].refused ? 1 : 0;
-}
-
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
     state->layout_hash = jui_snapshot_layout_hash;
@@ -235,7 +229,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_gutters(engine, state);
     state->scope_count = engine->scope_count;
     state->item_state_dropped = engine->item_states.dropped;
-    fill_notice(engine, state);
+    snapshot_notice(engine, state);
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
     state->clock = engine->clock;
