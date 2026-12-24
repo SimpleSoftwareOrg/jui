@@ -76,6 +76,8 @@ tabs come after the contents in the accessibility tree.
   ([sdk.md](../sdk.md), #1334): the tab does not open then, the text at `change` goes back to what it was, the person reads "Not sent: the page
   has just changed" and presses again. The text at `change` counts as well, so the agent reads it and leaves the writing to the Dock. A new
   `layout` alone stops no press.
+  Take the opening from the `context` of the action, not from the text at `change` read later: Ctrl+Z sets that text back and leaves the tab
+  open (#1753).
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its
   least sizes need.
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
