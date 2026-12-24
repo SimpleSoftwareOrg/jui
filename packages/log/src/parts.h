@@ -17,7 +17,9 @@ enum {
     log_decimal = 10,
     log_twice = 2,
     log_text_most = 6144,
-    log_side_step = 40
+    log_side_step = 40,
+    log_side_mask = 65535,
+    log_wide = 65536
 };
 
 typedef struct {
@@ -54,7 +56,10 @@ LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most)
 uint32_t log_row_bytes(SdkNode node, uint32_t index);
 LogBack log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
 LogLayout log_layout(SdkNode node, uint32_t height);
-uint32_t log_side(SdkNode node, const LogLayout *layout);
+uint32_t log_height(SdkNode node);
+LogLayout log_shown(SdkNode node, uint32_t *widest);
+uint32_t log_side(SdkNode node, uint32_t widest);
+uint32_t log_side_to(SdkNode node, uint32_t place);
 uint32_t log_slid(SdkNode node, uint32_t amount, bool back);
 void log_view_constrain(SdkNode node, SdkSize max);
 SdkSize log_view_measure(SdkNode node, SdkSize max);

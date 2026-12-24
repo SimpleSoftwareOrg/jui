@@ -25,6 +25,7 @@ typedef enum {
     eval_format_string,
     eval_format_number,
     eval_format_currency,
+    eval_format_minor_units,
     eval_format_date,
     eval_pluralize,
     eval_open_url,
@@ -68,6 +69,7 @@ JuiExprStatus eval_email_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result);
 JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
