@@ -178,6 +178,7 @@ static void an_amount_in_minor_units_formats(ctest_t *test) {
     reset_model();
     CHECK(test, minor_is(25047, "EUR", -1, "\xe2\x82\xac" "250.47"));
     CHECK(test, minor_is(-5, "usd", -1, "-$0.05"));
+    CHECK(test, minor_is(0, "EUR", -1, "\xe2\x82\xac" "0.00"));
     CHECK(test, minor_is(123456789, "GBP", -1, "\xc2\xa3" "1,234,567.89"));
     CHECK(test, minor_is(1500, "jpy", -1, "\xc2\xa5" "1,500"));
     CHECK(test, minor_is(1500, "XPF", -1, "XPF\xc2\xa0" "1,500"));
