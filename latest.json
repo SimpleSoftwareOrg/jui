@@ -1,5 +1,5 @@
 {
-  "commit": "c3ebfffe4311958b5a98c55fadc6c81a78d88249",
+  "commit": "c6102b3de3c085a21d5fbb6c1d6480695f8f0a09",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -187,8 +187,8 @@
     "native_frame": {
       "frames": 202,
       "dropped": 0,
-      "frame_us_median": 3571,
-      "frame_us_max": 52417,
+      "frame_us_median": 2949,
+      "frame_us_max": 45825,
       "scenario": "rows"
     },
     "package_chart": {
@@ -371,44 +371,44 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 10377,
-      "form_states_material_input_ns": 103343,
-      "form_states_material_lavapipe_us": 1102,
-      "form_states_material_message_ns": 94275,
+      "form_states_material_cpu_us": 8661,
+      "form_states_material_input_ns": 102462,
+      "form_states_material_lavapipe_us": 753,
+      "form_states_material_message_ns": 77423,
       "gallery_batches": 2,
-      "gallery_cpu_us": 17455,
-      "gallery_input_ns": 462896,
-      "gallery_lavapipe_us": 1562,
-      "gallery_message_ns": 781742,
+      "gallery_cpu_us": 15350,
+      "gallery_input_ns": 367067,
+      "gallery_lavapipe_us": 1121,
+      "gallery_message_ns": 653865,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 8285,
-      "nav_states_input_ns": 78287,
-      "nav_states_lavapipe_us": 785,
-      "nav_states_message_ns": 108993,
+      "nav_states_cpu_us": 7163,
+      "nav_states_input_ns": 81882,
+      "nav_states_lavapipe_us": 547,
+      "nav_states_message_ns": 93090,
       "rows_batches": 1,
-      "rows_cpu_us": 887,
-      "rows_input_ns": 242383,
-      "rows_lavapipe_us": 368,
-      "rows_message_ns": 225234,
+      "rows_cpu_us": 717,
+      "rows_input_ns": 195801,
+      "rows_lavapipe_us": 293,
+      "rows_message_ns": 172499,
       "states_batches": 1,
-      "states_cpu_us": 3999,
-      "states_input_ns": 72746,
-      "states_lavapipe_us": 585,
+      "states_cpu_us": 3423,
+      "states_input_ns": 75252,
+      "states_lavapipe_us": 430,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4760,
-      "states_material_input_ns": 67466,
-      "states_material_lavapipe_us": 632,
-      "states_material_message_ns": 93968,
-      "states_message_ns": 119858,
+      "states_material_cpu_us": 4093,
+      "states_material_input_ns": 73229,
+      "states_material_lavapipe_us": 461,
+      "states_material_message_ns": 79808,
+      "states_message_ns": 99779,
       "table_states_batches": 1,
-      "table_states_cpu_us": 5243,
-      "table_states_input_ns": 81322,
-      "table_states_lavapipe_us": 585,
-      "table_states_message_ns": 74051,
+      "table_states_cpu_us": 4531,
+      "table_states_input_ns": 87800,
+      "table_states_lavapipe_us": 463,
+      "table_states_message_ns": 62752,
       "till_batches": 1,
-      "till_cpu_us": 8932,
-      "till_lavapipe_us": 1079,
-      "till_message_ns": 172462
+      "till_cpu_us": 7716,
+      "till_lavapipe_us": 781,
+      "till_message_ns": 147198
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -419,9 +419,9 @@
       "gz_bytes": 141658,
       "br_bytes": 123280,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 50569,
-      "js_gz_bytes": 21011,
-      "total_gz_bytes": 162669
+      "js_bytes": 50175,
+      "js_gz_bytes": 20869,
+      "total_gz_bytes": 162527
     },
     "wasm32_recording": {
       "platform": "toolchains//:wasm32_release",
@@ -437,8 +437,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 8,
-      "frame_us_median": 2300,
-      "frame_us_max": 22500
+      "frame_us_median": 1000,
+      "frame_us_max": 22600
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -448,7 +448,8 @@
       "signs_gz_bytes": 829,
       "start_line_gz_bytes": 376,
       "pictures_gz_bytes": 657,
-      "tile_gz_bytes": 765
+      "tile_gz_bytes": 765,
+      "replay_gz_bytes": 378
     },
     "work": {
       "work_chat_stream": 4.723,
