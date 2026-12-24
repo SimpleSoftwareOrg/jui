@@ -102,12 +102,46 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js`, `signs.js`, `start_line.js` and `pictures.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
-second, a page that starts not the third, a page without an `Image` not the fourth. A page without a
+`gl.js`, `signs.js`, `start_line.js`, `pictures.js` and `tile.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
+second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
+
+## A canvas inside a longer page (#1738)
+
+A canvas that does not fill the window's width (or `startJui(canvas, { page: false })`) shares the wheel and the finger with the page around it. JUI takes a turn of the wheel or a swipe when something under it can still
+move that way; else it is the page's. After each frame the core says which directions are closed (`jui_engine_ways`, sent with the `cursor`
+command): under a mouse or a finger for that point, every scroller from the inside out, a `sdk_drag_area` open to the left and right for a
+finger; without either for the whole canvas; nothing is closed while JUI drags something, nor before the first `viewport` record. The parts behind a dialog do not count.
+
+`main.js` loads `js/tile.js` with the first closed direction. It sets the canvas's `touch-action` to `manipulation`, so a pinch over the
+canvas zooms the page, and decides at the first event of a turn of the wheel or at the first `touchmove` of a swipe, for all of it. The page
+gets only what something around the canvas can scroll on that axis: the document, or a box with `overflow` `auto` or `scroll`, whose content is
+longer than itself. It is asked each time, since pages grow. A box that only cuts off does not count, nor does a page that is locked by
+`overflow: hidden` on its body. Else JUI keeps the gesture, as on a page of its own: a button lets go when the finger slides off it.
+
+Three numbers are ours. The first two follow how Chrome seems to group a turn; none of them is measured:
+
+- 200 ms without a wheel event begin a new turn.
+- So does a pointer that has itself moved more than 10 CSS px from where the turn began. A page that slides under a resting pointer does not.
+- For 100 ms at a new place the core's word is still about the old one, and JUI keeps a turn that begins then. One turn too many for JUI is the
+  better mistake: the other one moves the page under the pointer.
+
+What follows from it:
+
+- A list that comes to its end keeps the rest of the turn, a touchpad's run-out too. The next one moves the page.
+- A turn that began beside the canvas stays the page's when the canvas comes under the pointer. An event that cannot be cancelled any more
+  never reaches the core: the browser already scrolls with it.
+- A swipe across is the page's only when nothing can move up or down either, since a thumb begins in an arc.
+- What the core said is one frame old. A list that has just come to its end may keep one turn too many.
+
+In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808). A frame with nothing to scroll itself keeps every gesture for JUI; a longer one
+scrolls, and at its end the browser hands the turn on to the outer page.
+
+All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
+Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it.
 
 ## A file that does not come
 
@@ -198,7 +232,7 @@ pointers into the core's memory valid until the core runs again):
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
 | `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
-| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends: the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
+| `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends, plus the closed directions of a canvas inside a longer page (from `jui_core_cursor_closed_shift` on: 1024 up, 2048 down, 4096 left, 8192 right; [below](#a-canvas-inside-a-longer-page-1738)): the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
 `jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
@@ -662,6 +696,13 @@ render worker reads the manifest, creates the shared `WebAssembly.Memory` and `T
 imports both) and instantiates the core against them. Manifest: `catalogs` (catalog id to `{ package, slot, hash }`), `packages` (package name to an
 immutable content-hashed URL, `name.<12 hex of sha256>.wasm`, served `immutable`), optional `sha256` (full digest per package, checked before
 compiling: `integrity`).
+
+The first picture with something on it waits for the packages asked for before it, so that nothing moves when they come (#1664); an empty page drawn
+before the first message does not count. The wait begins when that picture could be drawn. It ends when the last of them is registered or has
+failed, and after 200 ms (`longestHold`) at the latest. Until then the accessibility tree, `{ type: 'drawn' }` and the records of the agent and the
+person wait too. No later picture waits, nor does a page without packages; regular expressions, fonts and picture files hold nothing. Both waits
+share one mark, `waits`: packages are asked for only in a frame, no frame runs while the fonts come, and fonts are asked for once, at the start. So
+a package cannot end the wait for the fonts.
 
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the

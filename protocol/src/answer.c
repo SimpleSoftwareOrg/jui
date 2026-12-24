@@ -1,9 +1,9 @@
-#include "protocol/src/answer.h"
+#include "protocol/src/writing.h"
 
 #include <stddef.h>
 #include <string.h>
 
-enum { literal_shown = 48, names_room = 24, left_room = 32, words_exclusive = 2 };
+enum { literal_shown = 48, left_room = 32, words_exclusive = 2 };
 
 static const char *const shape_names[] = {
     [shape_null] = "null",
@@ -98,17 +98,6 @@ static void keep(Protocol *protocol, const ProtocolWriter *writer) {
     protocol->message.answer_left += writer->failed ? 1 : 0;
 }
 
-static void put_names(ProtocolWriter *writer, const AnswerRows *rows) {
-    const ProtocolCatalog *catalog = rows->catalog;
-    bool fits = true;
-    for (uint32_t i = rows->first; fits && i < rows->first + rows->count; i++) {
-        ProtocolText name = catalog_text(catalog, rows->listed ? catalog->names[i] : catalog->properties[i].name);
-        fits = writer->capacity - writer->used > name.length + names_room;
-        writer_text(writer, i == rows->first ? "" : ", ");
-        writer_raw(writer, fits ? name.bytes : (const uint8_t *)"...", fits ? name.length : sizeof "..." - 1);
-    }
-}
-
 static bool binds(const AnswerRow *row) {
     static const ProtocolText none = {NULL, 0};
     return kind_takes(row->catalog, &row->catalog->properties[row->row], shape_path, &none);
@@ -142,7 +131,7 @@ static void put_wanted(ProtocolWriter *writer, const AnswerPlace *place, const A
     bool members = !listed(row) && (property->flags & catalog_property_members) != 0;
     writer_text(writer, members ? " with " : "");
     if (members || listed(row)) {
-        put_names(writer, &(AnswerRows){row->catalog, property->first, property->count, !members});
+        answer_names(writer, &(AnswerRows){row->catalog, property->first, property->count, !members});
     }
     writer_text(writer, kind != catalog_kind_binding && binds(row) ? " or {\"@path\"}" : "");
 }
@@ -151,7 +140,7 @@ void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text
     ProtocolWriter writer = sentence(protocol, place);
     writer_text(&writer, text);
     if (rows != NULL) {
-        put_names(&writer, rows);
+        answer_names(&writer, rows);
     }
     keep(protocol, &writer);
 }

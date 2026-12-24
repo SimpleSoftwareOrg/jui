@@ -196,6 +196,8 @@ enum	sdk_a11y	positioned	2097152
 enum	sdk_a11y	protected	4194304
 enum	sdk_a11y	drawn_order	8388608
 enum	sdk_a11y	shortened	16777216
+enum	sdk_a11y	reads_on	33554432
+enum	sdk_a11y	reads_back	67108864
 enum	sdk_a11y_row	cap	192
 enum	sdk_option	label	0
 enum	sdk_option	value	1
@@ -393,6 +395,7 @@ fn	void	sdk_a11y_row_text	uint32_t entry, uint32_t slot
 fn	void	sdk_a11y_row_position	uint32_t entry, uint32_t axis, uint32_t index, uint32_t count
 fn	void	sdk_a11y_row_state	uint32_t entry, uint32_t flags
 fn	void	sdk_a11y_row_level	uint32_t entry, uint32_t level
+fn	uint32_t	sdk_a11y_row_from	SdkNode node
 enum	sdk_path	unit	4
 enum	sdk_path	none	65535
 enum	sdk_pen	width_mask	255
@@ -531,3 +534,8 @@ fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
 fn	uint32_t	sdk_heading_space	SdkNode node
 fn	uint32_t	sdk_heading	SdkNode node, uint32_t slot
 fn	void	sdk_edge	SdkNode node
+enum	sdk_ref	figure	247
+enum	sdk_format	unsigned	64
+fn	void	sdk_unshown	SdkNode node
+fn	uint32_t	sdk_figure	SdkNode node, uint32_t slot, uint32_t item, uint32_t format
+fn	int64_t	sdk_list_wide	SdkNode node, uint32_t slot, uint32_t index

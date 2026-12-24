@@ -106,7 +106,7 @@
         },
         "width": {
           "type": "integer",
-          "description": "The starting width in pixels; the user can resize the column (pointer drag or Alt+Left/Right). Default: from the header and the first rows, sharing the grid's width; on a narrow window a long value is cut with an ellipsis.",
+          "description": "The starting width in pixels; the user can resize the column (pointer drag or Alt+Left/Right). Default: from the header and the rows in view, sharing the grid's width; on a narrow window a long text is cut with an ellipsis. A `number` or `money` column has room for its longest number (above 256 rows, of the rows seen so far) and never gets narrower.",
           "minimum": 24
         },
         "align": {

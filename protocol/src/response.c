@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/writing.h"
 
 static const uint8_t response_id_path[] = "/functionCallId";
 static const uint8_t response_error_path[] = "/error";
@@ -68,16 +68,12 @@ static bool error_parts(const Protocol *protocol, ResponseError *error) {
     return found == error_complete;
 }
 
-static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, limit_message);
-}
-
 static uint32_t write_response(Protocol *protocol, uint32_t entry, const ResponseError *error) {
     ProtocolOutbox *outbox = &protocol->outbox;
     ProtocolText ident = name_text(&protocol->message.call_id);
     RecordsFunctionResult *result = outbox_start(outbox, records_kind_function_result);
     if (result == NULL) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     result->header.cause = protocol->calls.cause[entry];
     result->code = error->code;
@@ -85,7 +81,7 @@ static uint32_t write_response(Protocol *protocol, uint32_t entry, const Respons
     result->message = outbox_tail(outbox, error->message.bytes, error->message.length);
     uint32_t code = error->code == 0 ? program_store(protocol, &result->value) : 0;
     if (code == 0 && !outbox_finish(outbox)) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     return code;
 }

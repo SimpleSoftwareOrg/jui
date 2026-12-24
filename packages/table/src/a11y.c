@@ -32,6 +32,10 @@ static void choose_rows(SdkNode grid, uint32_t entry) {
     uint32_t top = table_first_row(grid);
     uint32_t cursor = table_cursor_row(grid);
     uint32_t before = cursor > top + whole / table_halves ? cursor - top - whole / table_halves : 0;
+    uint32_t reader = sdk_a11y_row_from(grid);
+    if (reader > 0) {
+        before = reader > top + header_rows + 1 ? reader - header_rows - 1 - top : 0;
+    }
     told.first = top + table_less(before, told.shown - whole);
     told.end = told.first + whole;
 }

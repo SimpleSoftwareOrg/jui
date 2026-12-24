@@ -40,4 +40,12 @@ typedef struct {
     uint64_t seen_since;
 } JuiWindowReport;
 
+typedef struct {
+    uint32_t top;
+    uint32_t first;
+    uint32_t last;
+    uint32_t bottom;
+    uint32_t total;
+} JuiToldRows;
+
 #endif

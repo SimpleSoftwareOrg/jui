@@ -320,6 +320,7 @@ void input_key(JuiEngine *engine, uint32_t key) {
     bool alone = unchosen && engine->focus.keyboard == jui_focus_opened && key != sdk_key_escape;
     engine->focus.keyboard = alone ? jui_focus_opened : jui_focus_shown;
     engine->focus.hover_at = sdk_hover_none;
+    engine->drag.told = 0;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         tab_move(engine, key == sdk_key_back_tab);
     } else if (!parts_activates_nothing(engine, key)) {
