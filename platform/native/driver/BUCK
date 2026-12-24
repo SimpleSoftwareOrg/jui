@@ -31,6 +31,7 @@ _exported = [
 c_library(
     name = "driver",
     srcs = [
+        "src/apply.c",
         "src/driver.c",
         "src/record.c",
     ],
@@ -47,6 +48,7 @@ c_library(
 c_library(
     name = "plain",
     srcs = [
+        "src/apply.c",
         "src/driver.c",
         "src/silent.c",
     ],
