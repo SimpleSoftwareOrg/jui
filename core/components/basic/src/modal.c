@@ -6,13 +6,14 @@ enum {
     dialog_width = 480,
     dialog_touch = 44,
     dialog_close = 1,
-    icon_close = 9
+    icon_close = 9,
+    component_shift = 32
 };
 
 bool basic_is_dialog(SdkNode node) {
     SdkNode parent = sdk_parent(node);
     return parent != sdk_node_none && sdk_kind(node) == jui_basic_modal && sdk_kind(parent) == jui_basic_modal &&
-           sdk_identity(parent) == sdk_identity(node);
+           sdk_identity(parent) >> component_shift == sdk_identity(node) >> component_shift;
 }
 
 bool basic_in_dialog(SdkNode node) {
@@ -167,7 +168,7 @@ static uint32_t dialog_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     if (kind != sdk_event_press) {
-        sdk_set_state(node, 0);
+        sdk_set_state(sdk_parent(node), 0);
     }
     return 1;
 }

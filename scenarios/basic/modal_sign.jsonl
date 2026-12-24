@@ -1,0 +1,21 @@
+{"scenario": {"title": "The close sign of a Modal is a control of its own (#1482): opened by a mouse that stays on the trigger, the sign takes neither its hover nor its press; it lights up under the pointer, and a press that leaves it before the lift does not close", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["top", "modal"]}, {"id": "top", "component": "Text", "text": "Page behind"}, {"id": "modal", "component": "Modal", "trigger": "open", "content": "c"}, {"id": "open", "component": "Text", "text": "Open"}, {"id": "c", "component": "Text", "text": "Only words"}]}}
+{"expect": {}}
+{"pointer": ["move", 20, 42], "time": 1000000}
+{"expect": {}}
+{"pointer": ["down", 20, 42], "time": 1100000}
+{"pointer": ["up", 20, 42], "time": 1160000}
+{"expect": {"golden": "opened", "a11y": {"modal": {"flags": {"expanded": true}}}}}
+{"pointer": ["move", 318, 138], "time": 1400000}
+{"expect": {"golden": "over", "a11y": {"modal": {"flags": {"expanded": true}}}}}
+{"pointer": ["down", 318, 138], "time": 1500000}
+{"expect": {}}
+{"pointer": ["move", 60, 300], "time": 1600000}
+{"pointer": ["up", 60, 300], "time": 1700000}
+{"expect": {"a11y": {"modal": {"flags": {"expanded": true}}}}}
+{"pointer": ["move", 318, 138], "time": 1900000}
+{"pointer": ["down", 318, 138], "time": 2000000}
+{"pointer": ["up", 318, 138], "time": 2100000}
+{"expect": {"a11y": {"modal": {"flags": {"expanded": false}}}}}

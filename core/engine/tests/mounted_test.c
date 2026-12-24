@@ -84,6 +84,9 @@ static void an_open_modal_is_focused_on_its_dialog_only(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.parent[node], kit_node_of(&engine, slot_modal));
     CHECK_EQ_U64(test, role_of(node), sdk_role_dialog);
     CHECK_EQ_U64(test, engine.focus.row, row);
+    CHECK_EQ_U64(test, engine.focus.item, engine.frame.item[node]);
+    CHECK(test, engine.frame.item[node] != engine.frame.item[trigger]);
+    CHECK_EQ_U64(test, engine.frame.item[kit_node_of(&engine, slot_content)], engine.frame.item[trigger]);
 }
 
 static void a_cut_cycle_is_hidden_but_mounted(ctest_t *test) {

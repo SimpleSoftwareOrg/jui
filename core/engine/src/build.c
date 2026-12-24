@@ -58,6 +58,16 @@ bool parts_is_list(const JuiEngine *engine, uint32_t row) {
     return is_kind(engine, row, jui_basic_list);
 }
 
+uint32_t parts_focus_item(const JuiEngine *engine) {
+    const JuiFocus *focus = &engine->focus;
+    bool modal = focus->row != jui_row_none && is_kind(engine, focus->row, jui_basic_modal);
+    bool dialog = false;
+    for (uint32_t i = 0; modal && i < engine->scope_count; i++) {
+        dialog |= engine->scopes[i].row == focus->row && engine->scopes[i].item == focus->item;
+    }
+    return dialog ? focus->item ^ jui_dialog_bit : focus->item;
+}
+
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node) {
     JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
     uint32_t template_slot = 0;
@@ -122,7 +132,7 @@ static void add_listed_child(JuiEngine *engine, uint32_t node, uint32_t row) {
 }
 
 static uint32_t held_listed(const JuiEngine *engine, uint32_t node, JuiBytes children, uint32_t skipped) {
-    if (engine->focus.item != engine->frame.item[node]) {
+    if (parts_focus_item(engine) != engine->frame.item[node]) {
         return jui_row_none;
     }
     for (uint32_t i = 0; i < skipped; i++) {
@@ -177,15 +187,23 @@ bool parts_is_dialog(const JuiEngine *engine, uint32_t node) {
     return is_kind(engine, frame->row[node], jui_basic_modal) && (above == jui_row_none || frame->row[above] != frame->row[node]);
 }
 
+static void add_beyond(JuiEngine *engine, uint32_t node, uint32_t row) {
+    uint32_t child = engine->frame.nodes;
+    add_listed_child(engine, node, row);
+    if (engine->frame.nodes > child) {
+        engine->frame.item[child] ^= jui_dialog_bit;
+    }
+}
+
 static void add_modal(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t content = listed_row(engine, children, 1);
     if (parts_is_dialog(engine, node)) {
-        add_listed_child(engine, node, content);
+        add_beyond(engine, node, content);
         return;
     }
     add_listed_child(engine, node, listed_row(engine, children, 0));
     if (content != jui_row_none && engine->frame.nodes > engine->frame.first[node]) {
-        add_listed_child(engine, node, engine->frame.row[node]);
+        add_beyond(engine, node, engine->frame.row[node]);
     }
 }
 
@@ -202,7 +220,7 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
     }
     frame->item[child] = item.key;
     frame->index[child] = item.index;
-    if (item.key == engine->focus.item) {
+    if (item.key == parts_focus_item(engine)) {
         engine->focus.list = source->base;
         engine->focus.index = item.index;
     }
@@ -210,7 +228,7 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
 
 static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t index) {
     keep(&engine->frame, engine->frame.nodes);
-    add_item(engine, node, source, (Item){index, engine->focus.item});
+    add_item(engine, node, source, (Item){index, parts_focus_item(engine)});
 }
 
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {

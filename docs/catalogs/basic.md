@@ -155,7 +155,9 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   reader is told the dialog's first text as its name, or the content's `@accessibility` label. An action inside does not close the
   `Modal`. `scenarios/basic/modal_close.jsonl`, `modal_long.jsonl`.
 - The dialog is a node of its own in the frame: the core builds the `Modal` a second time, as the parent of its content
-  (`parts_is_dialog`), so the sign has a place on the modal layer to draw, to press and to be read from.
+  (`parts_is_dialog`), so the sign has a place on the modal layer to draw, to press and to be read from. Its item is the `Modal`'s with
+  one bit turned (`jui_dialog_bit`), so that focus, hover and press of the trigger and of the sign are two things
+  (`scenarios/basic/modal_sign.jsonl`); whether it is open is the state of the `Modal` alone.
 
 ## Busy Button (#609)
 
