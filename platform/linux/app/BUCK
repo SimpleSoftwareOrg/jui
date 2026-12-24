@@ -123,6 +123,20 @@ c_test(
 )
 
 c_library(
+    name = "script_text",
+    srcs = ["src/script_text.c"],
+    headers = ["src/script_text.h"],
+    deps = [":fonts"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "script_text_test",
+    srcs = ["tests/script_text_test.c"],
+    deps = [":script_text"],
+)
+
+c_library(
     name = "replay",
     srcs = ["src/replay.c"],
     headers = ["src/replay_main.h"],

@@ -649,7 +649,7 @@ compiling: `integrity`).
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
-and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a function index outside the window.
+and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a component or function without its code (whether an index lies in the package's part of the table is not checked).
 The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` for each outcome and wakes the frame loop. Any failure
 (`unknown-catalog`, `fetch`, `compile`, `integrity`, `instantiate`, or the register status) leaves the slot unregistered, so the core draws
 placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
