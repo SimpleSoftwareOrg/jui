@@ -95,6 +95,7 @@ enum {
     records_device_other = 0,
     records_device_phone = 1,
     records_device_window = 2,
+    records_device_browser = 4,
     records_a11y_focus = 1,
     records_a11y_activate = 2,
     records_a11y_set_value = 3,
@@ -444,14 +445,6 @@ typedef struct {
     RecordsSpan url;
 } RecordsOpenUrl;
 enum {
-    records_pops_fixed = 0,
-    records_pops_count = 1,
-    records_pops_pairs = 2,
-    records_operand_none = 0,
-    records_operand_text = 1,
-    records_operand_number = 2,
-    records_operand_component = 3,
-    records_operand_function = 4,
     records_size_span = 8,
     records_size_word = 4,
     records_size_number = 8,

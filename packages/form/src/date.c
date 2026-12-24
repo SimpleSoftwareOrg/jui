@@ -125,24 +125,3 @@ uint32_t form_date_format(FormDate date, uint8_t *out) {
     digits_into(out, second_dash + 1, form_date_bytes, date.day);
     return form_date_bytes;
 }
-
-static uint32_t folded(uint8_t byte) {
-    return byte >= 'A' && byte <= 'Z' ? (uint32_t)byte - 'A' + 'a' : byte;
-}
-
-static bool starts_with(const uint8_t *text, uint32_t length, const uint8_t *query, uint32_t count) {
-    bool same = count <= length;
-    for (uint32_t i = 0; same && i < count; i++) {
-        same = folded(text[i]) == folded(query[i]);
-    }
-    return same;
-}
-
-bool form_prefix_match(const uint8_t *text, uint32_t length, const uint8_t *query, uint32_t count) {
-    bool found = count == 0;
-    for (uint32_t i = 0; i < length && !found; i++) {
-        bool word = i == 0 || text[i - 1] == ' ';
-        found = word && starts_with(text + i, length - i, query, count);
-    }
-    return found;
-}

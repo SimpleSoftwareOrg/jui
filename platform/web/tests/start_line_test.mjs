@@ -75,6 +75,8 @@ async function becomes(holds) {
 }
 
 const lines = async (session) => JSON.parse(await evaluate(session, 'JSON.stringify(window.lines ?? [])'));
+// The finished line: before it, the page may say that it is still loading, and the words come before the button and the file's name.
+const refused = (session, file) => becomes(async () => { const last = (await lines(session)).at(-1) ?? ''; return last.startsWith(words) && last.includes(file); });
 const drawn = (session) => evaluate(session, 'Boolean(window.juiMessages?.some(({ type }) => type === "a11y"))');
 
 // Everything a person needs of the line, read from the page.
@@ -101,7 +103,7 @@ async function judge(what, session, name) {
 async function fails(inner, file, spoil, more) {
   const what = `${file} ${spoil}`;
   const { session, close } = await open(inner, file, spoil, more);
-  const shown = await becomes(async () => { const last = (await lines(session)).at(-1) ?? ''; return last.startsWith(words) && last.includes(file); });
+  const shown = await refused(session, file);
   check(`${what}: the page says that it could not start`, shown, JSON.stringify(await lines(session)));
   if (shown) await judge(what, session, file);
   close();
@@ -109,7 +111,9 @@ async function fails(inner, file, spoil, more) {
 
 async function colours(inner) {
   const { session, state, close } = await open(inner, 'jui.wasm', 'absent');
-  await becomes(async () => (await lines(session)).length);
+  const shown = await refused(session, 'jui.wasm');
+  check('the line whose colours are judged is there', shown, JSON.stringify(await lines(session)));
+  if (!shown) { close(); return; }
   const backs = [];
   for (const [scheme, features] of [['light', []], ['dark', []], ['light dark', [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: 'dark' }]]]) {
     await session.send('Emulation.setEmulatedMedia', { features });
@@ -145,8 +149,8 @@ async function late(inner, file) {
 async function silent(inner, what, file, spoil, { more, stream, until = 'type === "a11y"' } = {}) {
   const { session, close } = await open(inner, file, spoil, more, stream, '', 1);
   const come = await becomes(() => evaluate(session, `Boolean(window.juiMessages?.some(({ type, start }) => ${until}))`));
-  await becomes(() => evaluate(session, 'performance.now() > 11000'));
-  check(`${what}: no line`, come && !(await lines(session)).length, `${come ? '' : 'the page did not come that far; '}${JSON.stringify(await lines(session))}`);
+  const waited = await becomes(() => evaluate(session, 'performance.now() > 11000'));
+  check(`${what}: no line`, come && waited && !(await lines(session)).length, `${come && waited ? '' : 'the page did not come that far; '}${JSON.stringify(await lines(session))}`);
   close();
 }
 

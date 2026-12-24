@@ -8,3 +8,5 @@
 {"expect": {"golden": "up", "data": {"/grid/sort": "name:asc"}}}
 {"tap": "name"}
 {"expect": {"golden": "down", "data": {"/grid/sort": "name:desc"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:ЯБЪЛ"}}
+{"expect": {"golden": "found"}}

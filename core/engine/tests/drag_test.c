@@ -54,11 +54,11 @@ static void a_drag_on_a_slider_moves_its_value(ctest_t *test) {
     kit_pointer(&engine, records_pointer_move, far_x, below_y);
     jui_engine_frame(&engine);
     CHECK(test, level() > pressed);
-    CHECK(test, engine.capture.active);
+    CHECK(test, engine.press.captured);
     kit_pointer(&engine, records_pointer_up, far_x, below_y);
     jui_engine_frame(&engine);
     int32_t released = level();
-    CHECK(test, !engine.capture.active);
+    CHECK(test, !engine.press.captured);
     kit_pointer(&engine, records_pointer_move, start_x, row_y);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, (uint64_t)level(), (uint64_t)released);
@@ -67,7 +67,7 @@ static void a_drag_on_a_slider_moves_its_value(ctest_t *test) {
 static void a_press_outside_any_area_captures_nothing(ctest_t *test) {
     level_screen();
     kit_pointer(&engine, records_pointer_down, start_x, below_y);
-    CHECK(test, !engine.capture.active);
+    CHECK(test, !engine.press.captured);
     kit_pointer(&engine, records_pointer_up, start_x, below_y);
 }
 
@@ -122,7 +122,7 @@ static void a_finger_along_a_slider_moves_its_value(ctest_t *test) {
     CHECK(test, level() > lower);
     CHECK_EQ_U64(test, passed(), 0);
     finger(records_pointer_up, far_x, below_y);
-    CHECK(test, !engine.capture.active);
+    CHECK(test, !engine.press.captured);
 }
 
 static void list_screen(void) {
@@ -190,7 +190,7 @@ static void a_slider_takes_a_finger_that_turns_where_nothing_scrolls(ctest_t *te
     level_screen();
     now = step_us;
     turn(row_y, sdk_point(0, first_way), sdk_point(long_way, first_way));
-    CHECK(test, engine.capture.active);
+    CHECK(test, engine.press.captured);
     CHECK(test, level() > 0);
 }
 
@@ -221,7 +221,7 @@ static void a_finger_stops_the_page_over_a_list_across(ctest_t *test) {
     engine.drag.gliding = true;
     finger(records_pointer_down, 200, list_y);
     CHECK(test, !engine.drag.gliding);
-    CHECK(test, !engine.long_press.armed);
+    CHECK(test, !engine.press.armed);
     finger(records_pointer_up, 200, list_y);
 }
 
@@ -239,7 +239,7 @@ static void a_slider_held_first_has_the_finger_every_way(ctest_t *test) {
     finger(records_pointer_down, 200, row_y);
     now += held_us;
     finger(records_pointer_move, 200, row_y);
-    CHECK(test, engine.capture.active);
+    CHECK(test, engine.press.captured);
     finger(records_pointer_move, far_x, low_y);
     CHECK(test, level() > 90);
     CHECK_EQ_U64(test, passed(), 0);

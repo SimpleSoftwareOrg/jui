@@ -3,11 +3,20 @@ load("@gate//rules:c.bzl", "c_android_so", "c_apk")
 apps = {
     "jui": "gallery",
     "jui_all": "desktop",
+    "jui_recording": "gallery",
+}
+
+# Only `jui_recording` holds the replay ring; the others leave out its code, its memory and its work in every frame (docs/linux.md, "Replay").
+drivers = {
+    "jui": "plain",
+    "jui_all": "plain",
+    "jui_recording": "driver",
 }
 
 probes = {
     "jui": [],
     "jui_all": ["JuiProbe.java"],
+    "jui_recording": [],
 }
 
 [
@@ -38,7 +47,7 @@ probes = {
             "//platform/android/agent:agent",
             "//platform/native/apps:" + packages,
             "//platform/android/cpu:cpu",
-            "//platform/native/driver:driver",
+            "//platform/native/driver:" + drivers[lib],
             "//platform/android/fetch:fetch",
             "//platform/android/input:input",
             "//platform/android/lifecycle:lifecycle",

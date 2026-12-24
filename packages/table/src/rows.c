@@ -155,6 +155,12 @@ static uint32_t panned(SdkNode grid, uint32_t argument) {
     return slid(grid, 1, back) != 0 ? width : 0;
 }
 
+static uint32_t shown_across(SdkNode grid, uint32_t place) {
+    uint32_t top = table_first_row(grid);
+    pack(grid, top, table_cursor_row(grid) - top, table_skip_at(grid, place));
+    return 1;
+}
+
 static uint32_t shown_from(SdkNode grid, uint32_t first) {
     uint32_t before = sdk_state(grid);
     keep(grid, first, table_cursor_row(grid));
@@ -310,6 +316,7 @@ uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_rows: return shown_from(node, argument);
+    case sdk_event_across: return shown_across(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_part: return part_of(node, argument);
     case sdk_event_release: return released(node, argument);

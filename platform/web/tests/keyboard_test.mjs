@@ -6,8 +6,10 @@
 //    nothing would be judged.
 // 2. a tap on that list at rest focuses the textarea inside its mousedown;
 // 3. so does a tap on a field that a streaming answer above it pushes up and down.
-// The two pages are opened over about:blank and each answers for its own console: Chrome once lost its GPU instance while one page took
-// over from the other ("Invalid Texture"; that this was the cause is read, not proven).
+// 4. a filterable ChoicePicker (#1513): a tap on an option opens no keyboard, also as the very first touch of the page, and a tap on the
+//    filter opens it at the first tap; an option after that closes it again.
+// The pages are opened over about:blank and each answers for its own console: Chrome once lost its GPU instance while one page took
+// over from another ("Invalid Texture"; that this was the cause is read, not proven).
 // KEYBOARD_LOG=1 prints each touch.
 import { createServer } from 'node:http';
 import { writeFile } from 'node:fs/promises';
@@ -43,6 +45,13 @@ const fields = surface({ rows: Array.from({ length: rowCount }, (unused, index) 
 const pushed = surface({ answer: 'One line', name: 'Some words' }, [
   { id: 'root', component: 'Column', children: ['answer', 'name'] },
   { id: 'answer', component: 'Text', text: { '@path': '/answer' } },
+  { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+]);
+
+const picker = surface({ drinks: [], name: '' }, [
+  { id: 'root', component: 'Column', children: ['drinks', 'name'] },
+  { id: 'drinks', component: 'ChoicePicker', label: 'Drinks', variant: 'multipleSelection', displayStyle: 'chips', filterable: true, value: { '@path': '/drinks' },
+    options: [{ label: 'Espresso', value: 'esp' }, { label: 'Tea', value: 'tea' }] },
   { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
 ]);
 
@@ -86,10 +95,10 @@ async function open(session, url) {
 }
 
 // A tap that is to open a field is waited for. One that is not (it stops a glide) has this one second to open a keyboard in.
-async function tapAt(session, y, opens = false) {
+async function tapAt(session, y, opens = false, x = 195) {
   const before = await evaluate(session, `(() => { window.typingInside = false; ${input}.blur(); return ${edited}; })()`);
   const touch = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await touch('touchStart', [{ x: 195, y }]);
+  await touch('touchStart', [{ x, y }]);
   await sleep(50);
   await touch('touchEnd', []);
   if (opens) await until(session, `window.typingInside && ${edited} !== ${JSON.stringify(before)} || null`, 20000, 'the field to open').catch(() => {});
@@ -102,6 +111,30 @@ async function tapAt(session, y, opens = false) {
 // The middle of the first text field below y.
 const fieldBelow = (session, y) => evaluate(session, `[...document.querySelectorAll('[data-jui-a11y] [role=textbox]')].map((field) => field.getBoundingClientRect())
   .map((field) => field.y + field.height / 2).find((middle) => middle > ${y})`);
+
+// The picker holds its label, the filter and one line of options, from the top. Each of the three places is the first touch of a page once.
+const onPicker = { 'an option': [30, 0.8], 'the space beside the options': [300, 0.8], 'the filter': [195, 0.45] };
+
+async function filterByFinger(session, url) {
+  const places = Object.keys(onPicker);
+  for (const start of places.keys()) {
+    await open(session, url);
+    await rest(session);
+    const { y, height } = await evaluate(session, `(({ y, height }) => ({ y, height }))(document.querySelector('[data-jui-a11y] [aria-label=Drinks]').getBoundingClientRect())`);
+    let edited = false;
+    for (const index of places.keys()) {
+      const place = places[(start + index) % places.length];
+      const [x, share] = onPicker[place];
+      const { inside, open: opens } = await tapAt(session, y + height * share, place === 'the filter', x);
+      const name = `${place}, touch ${index + 1} of the page`;
+      if (place === 'the filter') check(`${name}: opens the keyboard inside the gesture`, inside && opens, JSON.stringify({ inside, opens }));
+      // While a field is edited its canvas gives it the focus back in the mousedown, and the core takes it away with the touch.
+      else check(`${name}: no keyboard`, (edited || !inside) && !opens, JSON.stringify({ inside, opens }));
+      edited = place === 'the filter';
+    }
+    silent(session, 'of the filter');
+  }
+}
 
 async function rest(session) {
   let [last, same] = [null, 0];
@@ -135,10 +168,12 @@ async function main() {
   const { chrome, session, version } = await launch(profile, icd);
   try {
     await writeFile(join(stage, 'fields.jsonl'), fields);
+    await writeFile(join(stage, 'picker.jsonl'), picker);
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Emulation.setUserAgentOverride', { userAgent: iphone, platform: 'iPhone' });
     const page = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=`;
+    await filterByFinger(session, `${page}picker.jsonl`);
     await open(session, `${page}fields.jsonl`);
     await rest(session);
     await stopByFinger(session, 'nothing edited');

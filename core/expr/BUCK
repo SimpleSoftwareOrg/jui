@@ -9,6 +9,7 @@ c_library(
         "src/functions.c",
         "src/integer.c",
         "src/kept.c",
+        "src/spell.c",
         "src/stringify.c",
         "src/members.c",
     ],

@@ -21,6 +21,7 @@ c_library(
         "src/row_bars.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",
+        "src/sdk_fold.c",
         "src/sdk_layout.c",
         "src/sdk_lists.c",
         "src/acts.c",
@@ -44,7 +45,7 @@ c_library(
         "src/view.c",
         "src/write.c",
     ],
-    headers = ["acts.h", "calls.h", "caps.h", "drags.h", "editing.h", "frame.h", "hints.h", "history.h", "identity.h", "input.h", "loss.h", "marks.h", "meant.h", "names.h", "panels.h", "reads.h", "rect.h", "refuse.h", "rows.h", "scroll.h", "selection.h", "shown.h", "states.h", "view.h", "window.h"],
+    headers = ["acts.h", "calls.h", "caps.h", "drags.h", "editing.h", "frame.h", "hints.h", "history.h", "identity.h", "input.h", "loss.h", "marks.h", "meant.h", "names.h", "panels.h", "press.h", "reads.h", "rect.h", "refuse.h", "rows.h", "scroll.h", "selection.h", "shown.h", "states.h", "view.h", "window.h"],
     deps = ["//core/host:host", "gate//rt:require"],
     exported_deps = [
         "//core/data:data",

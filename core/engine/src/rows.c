@@ -6,7 +6,7 @@ const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScro
     uint32_t stop = around != 0 ? around->node : jui_row_none;
     uint32_t node = parts_node_at(frame, point);
     for (uint32_t depth = 0; node < frame->nodes && node != stop && depth < jui_frame_level_cap; depth++) {
-        const JuiScroll *rows = jui_frame_rows_at(frame, jui_frame_place(frame, node));
+        const JuiScroll *rows = jui_frame_rows_at(frame, jui_frame_place(frame, node), sdk_axis_vertical);
         if (rows != 0) {
             return rows;
         }
@@ -27,12 +27,13 @@ static void rows_to(JuiEngine *engine, const JuiScroll *scroll, int64_t place) {
     uint32_t row = scroll->row;
     uint32_t held = jui_unsigned_part(bounded(place, jui_scroll_limit(scroll)));
     uint32_t first = (held + row / halves) / row;
+    uint32_t axis = scroll->axis;
     engine->drag.rest = jui_signed_part(place - (int64_t)first * row);
     for (uint32_t i = 0; i < engine->frame.rows_count; i++) {
         JuiScroll *own = jui_frame_rows(&engine->frame, i);
-        if (own->node == scroll->node && own->offset != first * row) {
+        if (own->node == scroll->node && own->axis == axis && own->offset != first * row) {
             own->offset = first * row;
-            (void)parts_event(engine, own->node, sdk_event_rows, first);
+            (void)parts_event(engine, own->node, axis == sdk_axis_horizontal ? sdk_event_across : sdk_event_rows, first);
         }
     }
 }

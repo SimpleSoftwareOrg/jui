@@ -63,7 +63,8 @@ static bool range_allowed(JuiRange window, const void *pointer, uint32_t length)
     return length == 0 || (pointer != 0 && jui_frame_range_inside(window, pointer_address(pointer), length));
 }
 
-static bool span_allowed(const JuiEngine *engine, SdkNode node, const SdkTextSpan *span) {
+bool context_span_allowed(uint32_t node, const SdkTextSpan *span) {
+    const JuiEngine *engine = context_engine();
     uint32_t index = engine != 0 ? package_index(engine, node) : records_cap_catalog;
     if (index >= records_cap_catalog) {
         return true;
@@ -77,8 +78,7 @@ static bool span_allowed(const JuiEngine *engine, SdkNode node, const SdkTextSpa
 }
 
 uint32_t sdk_text_copy(SdkNode node, uint32_t slot, const SdkTextSpan *span) {
-    JuiEngine *engine = context_engine();
-    if (span != 0 && !span_allowed(engine, node, span)) {
+    if (span != 0 && !context_span_allowed(node, span)) {
         return 0;
     }
     JuiBytes text = context_text(node, slot);

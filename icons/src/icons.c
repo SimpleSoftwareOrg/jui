@@ -1,5 +1,11 @@
 #include "icons/src/internal.h"
 
+#include <string.h>
+
+enum { first_letter = 0x8080EE, last_byte_shift = 16, last_byte_values = 64 };
+
+_Static_assert(icons_count <= last_byte_values, "the icons differ in the last of their three UTF-8 bytes only");
+
 static bool same_name(const struct icons_name *known, struct text_span name) {
     if (known->length != name.length) {
         return false;
@@ -25,10 +31,17 @@ uint32_t icons_codepoint(uint32_t icon) {
     return icons_first_codepoint + (icon < icons_count ? icon : icons_fallback);
 }
 
+struct icons_letter icons_spelled(uint32_t icon) {
+    uint32_t bytes = first_letter + ((icons_codepoint(icon) - icons_first_codepoint) << last_byte_shift);
+    struct icons_letter letter;
+    memcpy(letter.utf8, &bytes, sizeof letter.utf8);
+    return letter;
+}
+
 uint32_t icons_draw(struct text_canvas *canvas, const struct text_font *font, struct icons_mark mark) {
-    const struct icons_name *known = &icons_names[mark.icon < icons_count ? mark.icon : icons_fallback];
+    struct icons_letter letter = icons_spelled(mark.icon);
     struct text_style style = {font, mark.size, mark.colour};
-    struct text_span span = {known->utf8, icons_utf8_length};
+    struct text_span span = {letter.utf8, sizeof letter.utf8};
     struct text_pen pen = {mark.left, mark.top + mark.size};
     return text_draw(canvas, &style, span, pen);
 }

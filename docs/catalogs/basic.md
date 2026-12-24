@@ -152,10 +152,15 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 
 - `options` is written out in the page and takes no `@path`: at most 51 options of `label` and `value`, or 16 KiB of text; one more refuses the message, and the
   refusal says how many fit. For a longer list take a `Select` of the form package.
-- A `filterable` ChoicePicker draws a field above its options. Letters typed while it has the focus filter the options by their labels
-  (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
-  The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
-  the core. `scenarios/basic/choice_filter.jsonl`.
+- A `filterable` ChoicePicker draws a field above its options, a text editor as a TextField is (#1513). What it says filters the options
+  by their labels: anywhere in the label, small and capital letters alike (Latin, Greek and Cyrillic). The text is not in the data model;
+  it takes up to 31 characters.
+  A press beside the options stands on them and not in the filter, so that it opens no keyboard. For a screen reader the filter is a text box
+  of its own inside the picker, with the picker's label.
+  Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
+  first one, a letter or Backspace goes back to the field. The filter stays when the focus leaves, but the core keeps two such texts in
+  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost. `scenarios/basic/choice_filter.jsonl`,
+  `choice_editor.jsonl`.
 - The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
@@ -191,10 +196,18 @@ in Ant light and Material dark.
 Every control draws hover, pressed and keyboard focus through the paint variants, except a read-only `TextField` (including one too long to edit here), which draws no hover look while keeping its text cursor, keyboard focus look, selection and copy. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
-- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. A value that is no date or time of that kind, or lies outside `min` and `max`, is shown like a failed check: a red box, announced as invalid, and a line below in the error colour that says what is wanted ("Write it as 2026-12-31", "No such day", "No such time" for a right form that names no real one, "From 2027-06-01 to 2027-06-30", "Up to …"), in English until a host can give the core its words (#1181). It is judged when the focus leaves the field, or as soon as it is as long as the format; a `@checks` message of the page comes first. A date typed or pasted as day.month.year with dots ("23.12.2026") is one day only and is taken as "2026-12-23"; other forms, with slashes too, stay as typed. Seconds, fractions and a time zone are accepted on a time. The value stays bound as typed: a failed field holds no action, a date no more than any other. A page holds its Button with `@checks` on the same data, `regex` for the shape; no catalog function compares dates yet, so a date out of range reaches the agent, which has to check it.
+- **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. A value that is no date or time of that kind, or lies outside `min` and `max`, is shown like a failed check: a red box, announced as invalid, and a line below in the error colour that says what is wanted ("Write it as 2026-12-31", "No such day", "No such time" for a right form that names no real one, "From 2027-06-01 to 2027-06-30", "Up to …"), in English until a host can give the core its words (#1181). It is judged when the checks of a field are (below), and also as soon as it is as long as the format; a `@checks` message of the page comes first. A date typed or pasted as day.month.year with dots ("23.12.2026") is one day only and is taken as "2026-12-23"; other forms, with slashes too, stay as typed. Seconds, fractions and a time zone are accepted on a time. The value stays bound as typed: a failed field holds no action, a date no more than any other. A page holds its Button with `@checks` on the same data, `regex` for the shape; no catalog function compares dates yet, so a date out of range reaches the agent, which has to check it.
 - **Checks on fields.** TextField and DateTimeInput read `@checks` from slot 8 (after `weight` at 7, core #453). While a check
   fails the field draws the error variant, shows the first failing check's message on one caption line under the box in the theme's error text colour, and is
-  announced as invalid; the message line is part of the measured height.
+  announced as invalid, with the message as its accessible description; the message line is part of the measured height. ChoicePicker, CheckBox and
+  Slider take `@checks` too: the ChoicePicker draws the message, a CheckBox and a Slider turn red and only announce it.
+- **When a field says that it is wrong** (#1559). TextField, DateTimeInput, ChoicePicker, CheckBox, Slider, and the Form package's MoneyInput
+  for `min` and `max`. Not while the person is at it: the message comes when the focus has left the field. From then on it follows every letter,
+  also when the person comes back. Closing the on-screen keyboard is no leaving, the field keeps the focus. A press is not disturbed: a field left by a press on another
+  control says it at the lift, so that nothing moves away under the finger. A page never opens with a field in red that holds nothing: no text,
+  `0`, `false` and an empty list are quiet until the person has emptied the field. A value that is there and wrong
+  from the start shows at once. A field that the agent empties, or an undo back to the empty start, is quiet again; a field the person has emptied stays wrong
+  when the agent writes the same nothing. What the field does not take at all is told while typing: "Too long: the rest was left out", "Not an amount".
 - **Disabled Button.** A Button with a failing `checks` or a true `juiBusy` is disabled:
   - it draws the disabled variant;
   - it takes no press;

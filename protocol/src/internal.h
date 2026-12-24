@@ -411,9 +411,8 @@ enum {
     xid_start = 2
 };
 
-extern const uint32_t xid_count;
-extern const uint32_t xid_starts[];
-extern const uint16_t xid_lengths[];
+extern const uint32_t xid_size;
+extern const uint8_t xid_steps[];
 uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
 bool xid_identifier(const uint8_t *bytes, uint32_t length);
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);

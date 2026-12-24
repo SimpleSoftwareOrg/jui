@@ -60,6 +60,12 @@ static void templates_compile(ctest_t *test) {
     }
 }
 
+static void a_function_of_another_catalog_compiles(ctest_t *test) {
+    run_template(false, "Due: ${formatMinorUnits(value: ${/due}, currency: 'EUR')}");
+    CHECK(test, described("[ s:value s:Due:  s:value path:/due s:currency s:EUR object:2 call:formatMinorUnits/1 concat:2" FORMAT));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+}
+
 static const char deep_template[] =
     "${${${${${${${${${${${${${${${${${${${${${${${${${"
     "${${${${${${${${${${${${${${${${${${${${${${${${${"
@@ -110,5 +116,6 @@ static void template_calls_are_checked(ctest_t *test) {
 
 CTEST_SUITE("template",
             {"templates_compile", templates_compile},
+            {"a_function_of_another_catalog_compiles", a_function_of_another_catalog_compiles},
             {"template_errors", template_errors},
             {"template_calls_are_checked", template_calls_are_checked})
