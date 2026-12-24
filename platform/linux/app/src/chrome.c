@@ -106,7 +106,7 @@ static void add_hit(struct app_chrome *chrome, uint32_t kind, struct app_hit pla
 static void words(struct app_state *app, const struct text_font *font, struct render_colour colour, struct app_hit place, const char *text) {
     struct text_style style = {font, app_device(app, place.height), colour};
     struct text_span span = {(const uint8_t *)text, (uint32_t)strlen(text)};
-    struct text_canvas canvas = {&app->chrome.list, &app->chrome.atlas};
+    struct text_canvas canvas = {.list = &app->chrome.list, .atlas = &app->chrome.atlas};
     struct text_pen pen = {app_device(app, place.left), app_device(app, place.top) + text_ascent(&style)};
     app->chrome.missing += text_draw(&canvas, &style, span, pen);
 }

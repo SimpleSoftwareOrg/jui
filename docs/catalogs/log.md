@@ -23,6 +23,9 @@ A view of the lines an agent streams with the `juiAppendLog` message: build outp
 5. Fifty lines past `maxLines` 40: the first row reads "10 earlier lines dropped".
 6. A `clear` starts a new run.
 
+While a finger or button is down on a log that follows its end, or it still glides, lines that arrive wait below; then it follows again
+(#1317, `scenarios/packages/log_held_at_end.jsonl`).
+
 `scenarios/packages/log_diff.jsonl` shows added, removed, plain and empty lines in light and dark of both themes, each
 visible row keeping its sign in the accessible text.
 

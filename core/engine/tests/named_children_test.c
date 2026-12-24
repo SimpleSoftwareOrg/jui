@@ -102,8 +102,11 @@ static void a_restored_page_finds_its_child_in_another_row(ctest_t *test) {
     CHECK_EQ_U64(test, more.point, before.point);
 }
 
+static uint64_t now;
+
 static void finger(uint32_t phase, uint32_t down) {
-    (void)kit_touch_at(&engine, phase, (KitPlace){.left = across, .top = down, .time = engine.clock + step_time});
+    now += step_time;
+    (void)kit_touch_at(&engine, phase, (KitPlace){.left = across, .top = down, .time = now});
 }
 
 static void touch(uint32_t phase, uint32_t down) {
@@ -168,7 +171,8 @@ static void a_list_that_springs_back_is_still_held(ctest_t *test) {
     (void)name_children(&engine, 0);
     CHECK_EQ_I64(test, height_of(older), pulled);
     for (uint32_t i = 0; i < 100; i++) {
-        (void)kit_tick(&engine, engine.clock + step_time);
+        now += step_time;
+        (void)kit_tick(&engine, now);
         jui_engine_frame(&engine);
     }
     CHECK_EQ_I64(test, height_of(older), rest);
@@ -185,6 +189,31 @@ static void the_row_with_the_keyboard_stays_in_view(ctest_t *test) {
     CHECK_EQ_I64(test, height_of(named), before);
 }
 
+static void flick_with(uint32_t from) {
+    at_the_top_under(records_scroll_android);
+    touch(records_pointer_down, 60);
+    touch(records_pointer_move, 150);
+    touch(records_pointer_move, 135);
+    (void)name_children(&engine, from);
+    touch(records_pointer_move, 110);
+    touch(records_pointer_move, 85);
+    finger(records_pointer_up, 85);
+}
+
+static void a_flick_right_after_new_rows_keeps_its_way_and_speed(ctest_t *test) {
+    flick_with(older);
+    uint32_t speed = engine.drag.velocity;
+    CHECK(test, speed > 0 && engine.drag.forward && jui_engine_gliding(&engine));
+    flick_with(0);
+    CHECK_EQ_U64(test, engine.drag.velocity, speed);
+    CHECK(test, engine.drag.forward && jui_engine_gliding(&engine));
+    int64_t lifted = height_of(older + 5);
+    now += step_time;
+    (void)kit_tick(&engine, now);
+    jui_engine_frame(&engine);
+    CHECK(test, height_of(older + 5) < lifted);
+}
+
 CTEST_SUITE("named_children",
             {"children_put_in_front_leave_what_is_read", children_put_in_front_leave_what_is_read},
             {"at_the_very_top_the_new_children_show", at_the_very_top_the_new_children_show},
@@ -192,4 +221,5 @@ CTEST_SUITE("named_children",
             {"under_a_finger_at_the_top_all_stays", under_a_finger_at_the_top_all_stays},
             {"a_finger_that_pulls_goes_on_from_where_it_is", a_finger_that_pulls_goes_on_from_where_it_is},
             {"a_list_that_springs_back_is_still_held", a_list_that_springs_back_is_still_held},
+            {"a_flick_right_after_new_rows_keeps_its_way_and_speed", a_flick_right_after_new_rows_keeps_its_way_and_speed},
             {"the_row_with_the_keyboard_stays_in_view", the_row_with_the_keyboard_stays_in_view})

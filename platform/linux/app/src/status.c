@@ -153,7 +153,7 @@ uint32_t app_status_draw_bar(struct app_status_bar *bar) {
     bar_box(bar, bar->height - 1, 1, status_line);
     struct text_style style = {bar->font, bar_device(bar->scale, status_text_height), status_ink};
     struct text_span span = {(const uint8_t *)bar->text, (uint32_t)strlen(bar->text)};
-    struct text_canvas canvas = {bar->list, bar->atlas};
+    struct text_canvas canvas = {.list = bar->list, .atlas = bar->atlas};
     struct text_pen pen = {bar_device(bar->scale, status_text_left), bar_device(bar->scale, status_text_top) + text_ascent(&style)};
     return text_draw(&canvas, &style, span, pen);
 }
@@ -169,7 +169,7 @@ static uint32_t paint_with_steps(struct text_atlas *atlas, void *context, app_st
 
 static uint32_t try_words(const struct app_status_title *title, const struct text_font *font, const char *words) {
     struct text_style style = {font, status_text_height * status_subpixel, status_ink};
-    struct text_canvas canvas = {title->list, title->atlas};
+    struct text_canvas canvas = {.list = title->list, .atlas = title->atlas};
     struct text_span span = {(const uint8_t *)words, (uint32_t)strlen(words)};
     struct text_pen pen = {0, text_ascent(&style)};
     return text_draw(&canvas, &style, span, pen);

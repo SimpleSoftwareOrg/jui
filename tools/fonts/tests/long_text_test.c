@@ -147,7 +147,7 @@ static uint32_t painted(struct render_instance *storage, uint32_t clip, int32_t 
     static struct render_list list;
     const struct render_surface surface = {page_width * pages, page_height * pages, atlas_side, atlas_side};
     render_list_reset(&list, storage, glyphs, &surface);
-    struct paint_target target = {{&list, &atlas}, jui_fonts_current(), scale, {NULL, 0}};
+    struct paint_target target = {{.list = &list, .atlas = &atlas}, jui_fonts_current(), scale, {NULL, 0}};
     frame.draws[0].clip = clip;
     (void)paint_frame(&target, &frame);
     return list.refused == 0 ? list.count : 0;
