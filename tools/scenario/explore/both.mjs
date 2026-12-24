@@ -75,6 +75,8 @@ const known = [
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
   { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (drawn|before|between|lift): another action$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
+  { issue: 1418, covers: ({ id, type }, finding) => id === 'day' && type === 'Calendar'
+    && /^press, a finger, (front|grow) drawn: another action and data$/.test(finding) },
   { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
   { issue: 1317, covers: ({ type }, finding) => /^(List|DataGrid)$/.test(type) && finding.startsWith('read:') },
 ];

@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "List children grow to their content (#840): a Card taller than the viewport keeps its height, so the next Card follows it instead of drawing under its text; a List and a DataGrid in the List scroll themselves and stay as tall as the viewport", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "List children grow to their content (#840): a Card taller than the viewport keeps its height, so the next Card follows it instead of drawing under its text; a List and a DataGrid in the List scroll themselves and stay as tall as the viewport", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [320, 300]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

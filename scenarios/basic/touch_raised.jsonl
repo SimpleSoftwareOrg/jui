@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A page that moves up under a resting finger (#1098): the option the finger went down on leaves the window at the top, and the option that lies there now is not chosen; nothing is", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A page that moves up under a resting finger (#1098): the option the finger went down on leaves the window at the top, and the option that lies there now is not chosen; nothing is", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [360, 480]}
 {"frame": 1766000000000, "time": 100000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

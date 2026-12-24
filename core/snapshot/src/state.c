@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x7ddd935ce2a0bd3bULL;
+const uint64_t jui_snapshot_layout_hash = 0xbb90d2122a59c2ddULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -46,6 +46,29 @@ static void fill_windows(const JuiEngine *engine, JuiSnapshotState *state) {
         state->windows[i].item = engine->windows[i].item;
         state->windows[i].first = engine->windows[i].first;
         state->windows[i].count = engine->windows[i].count;
+    }
+}
+
+_Static_assert((uint32_t)jui_snapshot_gutter_cap <= (uint32_t)jui_scroll_cap, "a frame holds every note of a snapshot");
+
+static uint32_t gutters_kept(uint32_t count) {
+    return count < jui_snapshot_gutter_cap ? count : jui_snapshot_gutter_cap;
+}
+
+static void fill_gutters(const JuiEngine *engine, JuiSnapshotState *state) {
+    const JuiFrame *frame = &engine->frame;
+    state->gutter_count = gutters_kept(frame->gutter_count);
+    for (uint32_t i = 0; i < state->gutter_count; i++) {
+        state->gutters[i] = frame->gutters[i];
+        state->gutters[i].row = slot_of(engine, frame->gutters[i].row);
+    }
+}
+
+static void restore_gutters(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->frame.gutter_count = state->gutter_count;
+    for (uint32_t i = 0; i < engine->frame.gutter_count; i++) {
+        engine->frame.gutters[i] = state->gutters[i];
+        engine->frame.gutters[i].row = row_of(engine, state->gutters[i].row);
     }
 }
 
@@ -211,6 +234,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->input_cause = engine->input_cause;
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
+    fill_gutters(engine, state);
     state->scope_count = engine->scope_count;
     state->item_state_dropped = engine->item_states.dropped;
     state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
@@ -373,6 +397,7 @@ static bool sized(const JuiSnapshotState *state, uint32_t length) {
     bool fits = state->local_bytes <= jui_snapshot_local_cap && state->item_state_count <= jui_item_state_cap && state->rows <= jui_row_cap;
     uint32_t items_end = scopes_end + state->local_bytes + state->item_state_count * saved_item_bytes;
     uint32_t rows_end = items_end + state->rows * sizeof(JuiSnapshotRow);
+    fits = fits && state->gutter_count <= jui_snapshot_gutter_cap;
     return fits && history_fits(&state->history) && length >= rows_end + history_size(&state->history);
 }
 
@@ -403,6 +428,7 @@ static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
 static void restore_heads(JuiEngine *engine, const JuiSnapshotState *state) {
     restore_focus(engine, state);
     restore_windows(engine, state);
+    restore_gutters(engine, state);
     restore_pointer(engine, state);
 }
 

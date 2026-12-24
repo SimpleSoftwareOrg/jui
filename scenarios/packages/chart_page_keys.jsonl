@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A chart in a scrolling page takes only the keys it acts on (#872): PageDown, Space, Enter and, but for the heat map, Up and Down go to the page and leave the pinned mark; Escape closes the pin", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "A chart in a scrolling page takes only the keys it acts on (#872): PageDown, Space, Enter and, but for the heat map, Up and Down go to the page and leave the pinned mark; Escape closes the pin", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [300, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shares": [4200, 2600, 3200], "names": ["Bar", "Kitchen", "Tickets"], "cells": [1, 2, 3, 4, 5, 6, 7, 8], "plan": [1, 1, 1], "spend": [12, 40, 70]}}}

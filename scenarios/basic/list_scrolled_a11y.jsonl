@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A List of fields scrolled by part of a row (#838): each a11y node's box is where the node is drawn, the scroll's sub-row rest taken off, natively and in the web mirror", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A List of fields scrolled by part of a row (#838): each a11y node's box is where the node is drawn, the scroll's sub-row rest taken off, natively and in the web mirror", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

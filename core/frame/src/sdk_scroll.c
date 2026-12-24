@@ -65,7 +65,7 @@ uint32_t jui_frame_reach(const JuiFrame *frame, uint32_t node, uint32_t axis) {
     uint32_t reach = 0;
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
         uint32_t end = along_start((JuiRect){frame->point[child], 0}, axis) + along(frame->size[child], axis);
-        bool flowed = !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
+        bool flowed = frame->size[child] != 0 && !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
         reach = flowed && end > start + reach ? end - start : reach;
     }
     return reach;

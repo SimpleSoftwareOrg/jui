@@ -14,6 +14,7 @@ c_library(
         "src/convert.c",
         "src/anchor.c",
         "src/crowd.c",
+        "src/gutter.c",
         "src/cursor.c",
         "src/diagnose.c",
         "src/capture.c",
@@ -367,6 +368,20 @@ c_test(
     deps = [
         ":engine",
         "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "gutter_test",
+    srcs = [
+        "tests/gutter_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
     ],
 )
 

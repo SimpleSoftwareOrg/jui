@@ -26,6 +26,9 @@ uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
 bool parts_keeps_name(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
+void gutters_recall(JuiFrame *frame);
+bool gutters_hold(JuiFrame *frame, uint32_t node, uint32_t height);
+void gutters_note(JuiFrame *frame, uint32_t node, uint32_t height);
 
 typedef struct {
     uint32_t kind;

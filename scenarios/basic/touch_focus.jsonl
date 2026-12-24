@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A finger that only scrolls leaves the focus where it is (#1098): the field keeps it through a swipe from a Button, from a Text and from empty ground; a resting finger shows the Button pressed; a tap moves the focus, and a tap on empty ground takes it away", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A finger that only scrolls leaves the focus where it is (#1098): the field keeps it through a swipe from a Button, from a Text and from empty ground; a resting finger shows the Button pressed; a tap moves the focus, and a tap on empty ground takes it away", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Some words"}}}

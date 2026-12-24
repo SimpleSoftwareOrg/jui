@@ -312,7 +312,7 @@ static void share_line(JuiFrame *frame, uint32_t node, Stack stack) {
         uint32_t given = extent_of(child, stack.axis, &content) - (child == filler ? context_min(over, slack_of(child)) : 0);
         if (given < wide) {
             frame->max[child] = sdk_size(given, sdk_height(frame->max[child]));
-            frame->again[child] = 1;
+            frame->again[child] |= jui_round_again;
         }
     }
 }
@@ -338,7 +338,7 @@ void jui_frame_row_shares(JuiFrame *frame, uint32_t node, bool fits) {
     for (Stack line = line_from(node, stack, 0); line.from < line.end; line = line_from(node, stack, line.end)) {
         share_line(frame, node, line);
     }
-    frame->again[node] |= last_line(node) > 0 ? 1 : 0;
+    frame->again[node] |= last_line(node) > 0 ? jui_round_again : 0;
 }
 
 static uint32_t place_child(SdkNode child, SdkPoint point, Stack stack, SdkSize room) {
