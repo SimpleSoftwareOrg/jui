@@ -22,6 +22,6 @@ uint32_t item_key(const JuiEngine *engine, const ItemSource *source, uint32_t in
 uint32_t item_found(const JuiEngine *engine, const ItemSource *source, uint32_t index, uint32_t key);
 uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, uint32_t found);
 uint32_t anchor_key(const JuiEngine *engine, uint32_t node);
-uint32_t item_focused(JuiEngine *engine, const ItemSource *source);
+uint32_t item_focused(JuiEngine *engine, uint32_t node, const ItemSource *source);
 
 #endif

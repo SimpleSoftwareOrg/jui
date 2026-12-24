@@ -82,7 +82,17 @@ uint32_t item_found(const JuiEngine *engine, const ItemSource *source, uint32_t 
     return same ? index : search(engine, source, key);
 }
 
-uint32_t item_focused(JuiEngine *engine, const ItemSource *source) {
+static uint32_t in_place_of(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t index) {
+    if (source->count == 0) {
+        opener_alone(engine, engine->frame.row[node], engine->frame.item[node]);
+        return jui_row_none;
+    }
+    uint32_t place = parts_min(index, source->count - 1);
+    engine->focus.item = item_key(engine, source, place);
+    return place;
+}
+
+uint32_t item_focused(JuiEngine *engine, uint32_t node, const ItemSource *source) {
     JuiFocus *focus = &engine->focus;
     uint32_t item = parts_focus_item(engine);
     bool known = focus->list == source->base;
@@ -90,7 +100,8 @@ uint32_t item_focused(JuiEngine *engine, const ItemSource *source) {
     if (!known && index >= source->count) {
         return jui_row_none;
     }
-    index = item_found(engine, source, index, item);
+    uint32_t found = item_found(engine, source, index, item);
+    index = known && found == jui_row_none && openers_due(engine) ? in_place_of(engine, node, source, index) : found;
     focus->index = known ? index : focus->index;
     focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
     return index;
