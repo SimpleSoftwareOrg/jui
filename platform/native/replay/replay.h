@@ -16,13 +16,15 @@ typedef enum {
     replay_no_snapshot = 4,
     replay_session_refused = 5,
     replay_system_font = 6,
-    replay_other_layout = 7
+    replay_other_layout = 7,
+    replay_after_secret = 8
 } ReplayStatus;
 
 typedef struct {
     uint32_t status;
     uint32_t frames;
     uint32_t from_snapshot;
+    uint32_t after_secret;
     uint64_t expected;
     uint64_t found;
 } ReplayVerdict;

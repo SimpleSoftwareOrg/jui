@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "core/components/basic/basic.h"
@@ -13,6 +14,13 @@ static const char session_text[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
     "\"action\":{\"event\":{\"name\":\"button\",\"context\":{}}}},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go now\"}]}}\n";
+
+static const char secret_text[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"pin\":\"\"}}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"pin\",\"shown\"]},"
+    "{\"id\":\"pin\",\"component\":\"TextField\",\"label\":\"PIN\",\"variant\":\"obscured\",\"value\":{\"@path\":\"/pin\"}},"
+    "{\"id\":\"shown\",\"component\":\"Text\",\"text\":%s}]}}\n";
 
 static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
@@ -46,6 +54,10 @@ static void send_input(uint32_t kind, uint32_t phase, int32_t across) {
         viewport->width = viewport_width;
         viewport->height = viewport_height;
         viewport->scale = unit_scale;
+    } else if (kind == records_kind_key) {
+        RecordsKey *key = records_writer_start(&writer, kind, RECORDS_NONE);
+        key->phase = phase;
+        key->code = records_key_named_base + records_named_tab;
     } else {
         RecordsPointer *pointer = records_writer_start(&writer, kind, RECORDS_NONE);
         pointer->phase = phase;
@@ -157,6 +169,48 @@ static void actions_over_the_outbox_replay_to_the_same_digests(ctest_t *test) {
     told = session_text;
 }
 
+static void type(const char *letters) {
+    uint32_t length = (uint32_t)strlen(letters);
+    RecordsWriter writer;
+    records_writer_open(&writer, scratch, sizeof scratch, 0);
+    RecordsText *text = records_writer_start(&writer, records_kind_text, RECORDS_NONE);
+    text->phase = records_text_commit;
+    text->text = records_writer_tail(&writer, (const uint8_t *)letters, length);
+    driver_input(scratch, records_writer_finish(&writer));
+}
+
+static uint32_t replay_of_a_pin(ctest_t *test, const char *shown) {
+    static char page[2048];
+    (void)snprintf(page, sizeof page, secret_text, shown);
+    told = page;
+    clock_micros = 0;
+    CHECK(test, open_session());
+    frame();
+    uint64_t empty = driver_digest();
+    send_input(records_kind_key, records_key_down, 0);
+    type("Zq7W");
+    JuiEditState state;
+    uint32_t field = 0;
+    CHECK(test, driver_edit_state(&state, &field));
+    frame();
+    CHECK(test, driver_digest() != empty);
+    frame();
+    JuiBytes log = {recorded, jui_replay_export(driver_replay(), recorded, sizeof recorded)};
+    CHECK(test, replay_start(&app_list, material));
+    ReplayVerdict verdict = replay_check(log, session());
+    CHECK_EQ_U64(test, verdict.frames, 3);
+    told = session_text;
+    return verdict.status;
+}
+
+static void a_secret_drawn_as_dots_replays_to_the_same_digests(ctest_t *test) {
+    CHECK_EQ_U64(test, replay_of_a_pin(test, "\"PIN\""), replay_same);
+}
+
+static void a_secret_shown_elsewhere_differs_and_says_why(ctest_t *test) {
+    CHECK_EQ_U64(test, replay_of_a_pin(test, "{\"@path\":\"/pin\"}"), replay_after_secret);
+}
+
 static void a_changed_digest_is_a_divergence_at_its_frame(ctest_t *test) {
     JuiBytes log = record_session(3);
     uint32_t place = first_frame(log);
@@ -225,6 +279,8 @@ static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
 CTEST_SUITE("native_replay", {"actions_over_the_outbox_replay_to_the_same_digests", actions_over_the_outbox_replay_to_the_same_digests},
             {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
             {"a_changed_digest_is_a_divergence_at_its_frame", a_changed_digest_is_a_divergence_at_its_frame},
+            {"a_secret_drawn_as_dots_replays_to_the_same_digests", a_secret_drawn_as_dots_replays_to_the_same_digests},
+            {"a_secret_shown_elsewhere_differs_and_says_why", a_secret_shown_elsewhere_differs_and_says_why},
             {"another_build_is_refused", another_build_is_refused}, {"a_system_font_is_not_replayable", a_system_font_is_not_replayable},
             {"letters_that_come_late_start_the_recording_anew", letters_that_come_late_start_the_recording_anew},
             {"a_full_ring_replays_from_the_newest_snapshot", a_full_ring_replays_from_the_newest_snapshot})

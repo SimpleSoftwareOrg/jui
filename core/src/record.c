@@ -25,9 +25,11 @@ static bool note_font(JuiBytes font) {
     return true;
 }
 
-static bool note_record(const JuiEngine *engine, JuiBytes record) {
-    bool first = replay.header.entries == 0 && !jui_eval_regex_here();
-    return (!first || jui_snapshot_note_packages(engine, &replay)) && jui_replay_note_record(&replay, record);
+static JuiApplyStatus apply_on_tape(JuiEngine *engine, JuiBytes record) {
+    if (replay.header.entries == 0 && !jui_eval_regex_here()) {
+        (void)jui_snapshot_note_packages(engine, &replay);
+    }
+    return jui_snapshot_record(engine, &replay, record);
 }
 
 static bool on_tape(const JuiEngine *engine, uint32_t moment, JuiBytes bytes) {
@@ -35,8 +37,6 @@ static bool on_tape(const JuiEngine *engine, uint32_t moment, JuiBytes bytes) {
         case core_started:
             jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
             return true;
-        case core_record_taken:
-            return note_record(engine, bytes);
         case core_package_added:
             return jui_snapshot_note_packages(engine, &replay);
         case core_font_added:
@@ -51,4 +51,4 @@ static void frame_on_tape(JuiEngine *engine) {
     jui_snapshot_frame(engine, &replay);
 }
 
-const CoreListener core_listener = {on_tape, frame_on_tape};
+const CoreListener core_listener = {on_tape, apply_on_tape, frame_on_tape};

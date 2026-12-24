@@ -48,7 +48,7 @@ struct driver_state {
 typedef struct {
     const JuiReplay *replay;
     void (*start)(void);
-    void (*record)(JuiBytes record);
+    JuiApplyStatus (*apply)(JuiEngine *engine, JuiBytes record);
     void (*packages)(const JuiEngine *engine);
     void (*font)(uint32_t file, JuiBytes font);
     void (*frame)(JuiEngine *engine);

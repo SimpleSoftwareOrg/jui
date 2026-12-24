@@ -251,6 +251,15 @@ grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.
 report="$ring/many.report"
 OUT="$ring/many" "$root/tools/scenario/run.sh" "$root/tools/scenario/tests/ring/motion_many.jsonl" > "$report" 2>&1 \
   || broken "more boxes on their way than a snapshot carries: the replay from it, or past it, draws something else (#1501)"
+case="$root/scenarios/basic/textfield_obscured_undo.jsonl"
+report="$ring/secret.report"
+OUT="$ring/secret" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the obscured field's scenario fails"
+{ cat "$ring/secret/basic/textfield_obscured_undo/ant-light-comfortable/replay.log"; printf '{"version":"self-test","matrix":"ant-light-comfortable","device":"desktop"}'; } > "$ring/secret.bin"
+OUT="$ring/secret_convert" node "$root/tools/scenario/js/from_replay.mjs" "$ring/secret.bin" --messages "$case" > "$ring/secret.jsonl" 2> "$report" \
+  || broken "dots of stand-ins do not draw what the dots of the letters drew (#1072)"
+grep -q 'from frame [0-9]* on stand-ins are played' "$report" || broken "the conversion does not say from where the letters are stand-ins (#1072)"
+! grep -q '"type":"y"' "$ring/secret.jsonl" || broken "a letter typed into an obscured field is in the recording (#1072)"
+grep -q '"type":"b"' "$ring/secret.jsonl" || broken "a letter typed into an ordinary field is not in the recording as it was typed (#1072)"
 case="$root/tools/scenario/tests/ring/late_regex.jsonl"
 report="$ring/late_regex.report"
 OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"

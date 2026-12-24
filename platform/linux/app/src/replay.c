@@ -8,6 +8,8 @@
 #include "platform/native/replay/replay.h"
 #include "theme/theme_axes.h"
 
+enum { replay_exit_after_secret = 3 };
+
 static _Alignas(8) uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint8_t session_bytes[replay_session_bytes];
 
@@ -25,7 +27,8 @@ static bool read_whole(const char *path, uint8_t *out, uint32_t capacity, uint32
 
 static const char *const verdicts[] = {"same", "unreadable", "another build (the log profile may differ)", "diverged", "no whole snapshot",
                                       "session refused", "not replayable: a system fallback font drew some text",
-                                      "not replayable: the snapshot was written with another state layout"};
+                                      "not replayable: the snapshot was written with another state layout",
+                                      "differs after a secret: the recording has stand-ins for what was typed there"};
 
 static int replay(struct app_state *app) {
     JuiBytes log = {log_bytes, 0};
@@ -47,6 +50,9 @@ static int replay(struct app_state *app) {
     fprintf(stderr, "jui: replay %s after %u frames%s, digest %016llx, recorded %016llx\n", verdicts[verdict.status], verdict.frames,
             verdict.from_snapshot != 0 ? " from the newest snapshot" : " from the start", (unsigned long long)verdict.found,
             (unsigned long long)verdict.expected);
+    if (verdict.status == replay_after_secret) {
+        return replay_exit_after_secret;
+    }
     return verdict.status == replay_same && verdict.frames > 0 ? 0 : 1;
 }
 
