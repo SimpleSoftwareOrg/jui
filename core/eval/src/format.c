@@ -7,6 +7,7 @@ enum {
     currency_decimals = 2,
     three_decimals = 3,
     first_with_three = 17,
+    decimal_base = 10,
     plural_two = 2,
     case_bit = 0x20
 };
@@ -82,6 +83,14 @@ static bool put_currency(const EvalCall *call, JuiNumber *number) {
     return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, eval_argument(call, "currency"));
 }
 
+static void move_point(JuiNumber *number, uint32_t places) {
+    number->scale += places;
+    while (number->scale > jui_data_scale_cap) {
+        number->mantissa /= decimal_base;
+        number->scale--;
+    }
+}
+
 static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
     JuiNumber number = {0, 0};
     JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing(eval_argument(call, "decimals"))};
@@ -90,7 +99,7 @@ static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiVal
     if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
         return jui_expr_ok;
     }
-    number.scale += form.minor;
+    move_point(&number, form.minor);
     if (!eval_decimals(call, form.decimals, &style.decimals)) {
         return eval_fail("decimals must be a number", text);
     }

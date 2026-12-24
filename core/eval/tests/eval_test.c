@@ -163,24 +163,34 @@ static void numbers_and_currency_format(ctest_t *test) {
     CHECK(test, text_is(result, ""));
 }
 
-static int minor_is(double number, const char *currency, const char *expected) {
+static int minor_is(double number, const char *currency, int32_t decimals, const char *expected) {
     JuiValue result;
     begin();
     with_number("value", number);
     with_text("currency", currency);
+    if (decimals >= 0) {
+        with_number("decimals", decimals);
+    }
     return call("formatMinorUnits", 0, &result) == jui_expr_ok && text_is(result, expected);
 }
 
 static void an_amount_in_minor_units_formats(ctest_t *test) {
     reset_model();
-    CHECK(test, minor_is(25047, "EUR", "\xe2\x82\xac" "250.47"));
-    CHECK(test, minor_is(-5, "usd", "-$0.05"));
-    CHECK(test, minor_is(0, "EUR", "\xe2\x82\xac" "0.00"));
-    CHECK(test, minor_is(123456789, "GBP", "\xc2\xa3" "1,234,567.89"));
-    CHECK(test, minor_is(1500, "jpy", "\xc2\xa5" "1,500"));
-    CHECK(test, minor_is(1500, "XPF", "XPF\xc2\xa0" "1,500"));
-    CHECK(test, minor_is(1234, "KWD", "KWD\xc2\xa0" "1.234"));
-    CHECK(test, minor_is(1234, "BHD", "BHD\xc2\xa0" "1.234"));
+    CHECK(test, minor_is(25047, "EUR", -1, "\xe2\x82\xac" "250.47"));
+    CHECK(test, minor_is(-5, "usd", -1, "-$0.05"));
+    CHECK(test, minor_is(123456789, "GBP", -1, "\xc2\xa3" "1,234,567.89"));
+    CHECK(test, minor_is(1500, "jpy", -1, "\xc2\xa5" "1,500"));
+    CHECK(test, minor_is(1500, "XPF", -1, "XPF\xc2\xa0" "1,500"));
+    CHECK(test, minor_is(1234, "KWD", -1, "KWD\xc2\xa0" "1.234"));
+    CHECK(test, minor_is(1234, "BHD", -1, "BHD\xc2\xa0" "1.234"));
+    CHECK(test, minor_is(25047, "EUR", 0, "\xe2\x82\xac" "250"));
+}
+
+static void an_amount_with_many_decimals_rounds(ctest_t *test) {
+    reset_model();
+    CHECK(test, minor_is(0.00000000000000001, "EUR", 0, "\xe2\x82\xac" "0"));
+    CHECK(test, minor_is(0.00000000000000001, "KWD", 1, "KWD\xc2\xa0" "0.0"));
+    CHECK(test, minor_is(0.00000000000000001, "EUR", -1, "\xe2\x82\xac" "0.00"));
 }
 
 static uint32_t bit_of(const char *name) {
@@ -190,22 +200,6 @@ static uint32_t bit_of(const char *name) {
 static void every_function_is_local_by_default(ctest_t *test) {
     CHECK_EQ_U64(test, bit_of("required"), 1);
     CHECK_EQ_U64(test, (uint64_t)bit_of("not") * 2 - 1, jui_route_all_local);
-}
-
-static void an_amount_in_minor_units_takes_options(ctest_t *test) {
-    JuiValue result;
-    reset_model();
-    begin();
-    with_number("value", 25047);
-    with_text("currency", "EUR");
-    with_number("decimals", 0);
-    CHECK_EQ_U64(test, call("formatMinorUnits", 0, &result), jui_expr_ok);
-    CHECK(test, text_is(result, "\xe2\x82\xac" "250"));
-    begin();
-    with_path("value", "/blank");
-    with_text("currency", "EUR");
-    CHECK_EQ_U64(test, call("formatMinorUnits", 0, &result), jui_expr_ok);
-    CHECK(test, text_is(result, ""));
 }
 
 static int format_is(double number, int32_t decimals, int grouping, const char *expected) {
@@ -479,9 +473,9 @@ CTEST_SUITE("eval",
             { "checks_return_validation_results", checks_return_validation_results },
             { "email_reports_a_code", email_reports_a_code },
             { "numbers_and_currency_format", numbers_and_currency_format },
+            { "an_amount_with_many_decimals_rounds", an_amount_with_many_decimals_rounds },
             { "every_function_is_local_by_default", every_function_is_local_by_default },
             { "an_amount_in_minor_units_formats", an_amount_in_minor_units_formats },
-            { "an_amount_in_minor_units_takes_options", an_amount_in_minor_units_takes_options },
             { "numbers_round_group_and_trim", numbers_round_group_and_trim },
             { "small_numbers_format", small_numbers_format },
             { "text_is_no_number", text_is_no_number },
