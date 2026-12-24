@@ -114,7 +114,7 @@ static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint poin
     paint_turn(marks, sdk_point(sdk_left(point) + column * (form_week_days - 1), sdk_top(point)), form_hit_next);
     for (uint32_t day = 0; day < form_week_days; day++) {
         sdk_scratch_clear();
-        put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, cramped(column) ? 1 : weekday_letters);
+        put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, cramped(column - sdk_token(sdk_token_gap)) ? 1 : weekday_letters);
         centered_scratch(node, sdk_point(sdk_left(point) + day * column, sdk_top(point) + side), sdk_size(column, side), sdk_style_caption);
     }
 }

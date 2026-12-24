@@ -6,6 +6,7 @@ enum {
 
 static const uint32_t pie_gap = 12;
 static const uint32_t legend_gap = 6;
+static const uint32_t pie_lines = 3;
 static const uint32_t donut_share = 60;
 static const uint32_t figure_share = 75;
 static const uint32_t turn_bits = 12;
@@ -49,9 +50,11 @@ static void pie_legend(const ChartPie *pie) {
         uint32_t top = sdk_top(pie->legend) + pie->line * index;
         uint32_t middle = (top + pie->line / chart_halves) * chart_quarter;
         chart_disc((left + chart_swatch) * chart_quarter, middle, chart_swatch, chart_colour(index));
-        uint32_t wide = pie->legend_width - (text_left - left) - pie_gap;
-        sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), sdk_point(text_left, top),
-                      sdk_style_caption | wide << sdk_text_width_shift);
+        uint32_t wide = pie->legend_width - chart_less(text_left - left + pie_gap, pie->legend_width);
+        if (wide > 0) {
+            sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), sdk_point(text_left, top),
+                          sdk_style_caption | wide << sdk_text_width_shift);
+        }
     }
     if (pie->listed < pie->count && pie->legend_width > 0) {
         legend_more(pie, text_left);
@@ -128,8 +131,9 @@ ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size) {
     ChartPie pie = {.node = node, .count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap)};
     pie.total = (uint32_t)chart_pie_total(node);
     pie.donut = sdk_number(node, chart_pie_chart_donut) != 0;
-    pie.legend_width = chart_less(legend_width(node, pie.count), sdk_width(size) / chart_halves);
     pie.line = chart_caption_line();
+    uint32_t pie_least = chart_less(sdk_width(size) / chart_halves, pie.line * pie_lines);
+    pie.legend_width = chart_less(legend_width(node, pie.count), sdk_width(size) - pie_least);
     place_pie(&pie, point, size, 0);
     uint32_t diameter = chart_less(sdk_width(size) - chart_less(pie.legend_width, sdk_width(size)), sdk_height(size));
     if (pie.donut && !total_fits(&pie, pie.inner * chart_halves / chart_quarter)) {
