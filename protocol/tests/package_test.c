@@ -71,7 +71,7 @@ static const char table_surface[] =
                    "\"selection\":{\"@path\":\"/selected\"},\"selectionMode\":\"multiple\",\"action\":{\"event\":{\"name\":\"open\"}},"
                    "\"children\":[\"name\"],\"weight\":1},"
                    "{\"id\":\"name\",\"component\":\"DataColumn\",\"field\":\"name\",\"title\":\"Name\",\"type\":\"money\",\"width\":120,"
-                   "\"align\":\"end\",\"pinned\":\"start\",\"editable\":false},"
+                   "\"align\":\"end\",\"pinned\":\"start\"},"
                    "{\"id\":\"total\",\"component\":\"Statistic\",\"title\":\"Total\",\"value\":{\"@path\":\"/total\"},\"precision\":2,"
                    "\"prefix\":\"EUR \",\"suffix\":\"\",\"trend\":\"up\"},"
                    "{\"id\":\"pager\",\"component\":\"DataPager\",\"page\":0,\"pageSize\":20,\"total\":{\"@path\":\"/count\"},"
@@ -88,7 +88,7 @@ typedef struct {
 static const KnownCatalog known_catalogs[] = {
     {NAV, &protocol_catalog_nav, 7, 2, 0x3f15911fff0a84b9u},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x009ad8b512f3ac55u},
-    {TABLE, &protocol_catalog_table, 6, 2, 0x7293a847582f96feu},
+    {TABLE, &protocol_catalog_table, 6, 2, 0x8db5ad7529c04594u},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0x6dacb2ac6c1cffb7u},
     {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0xd1d11d52ee999622u},
@@ -258,6 +258,11 @@ static void overlay_refusals(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 
+static void a_former_property_is_no_error(ctest_t *test) {
+    run_known(false, SURFACE(TABLE) "{\"id\":\"root\",\"component\":\"DataColumn\",\"field\":\"a\",\"editable\":true}" END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+}
+
 static void table_surface_passes(ctest_t *test) {
     run_known(true, table_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
@@ -316,4 +321,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"known_catalogs_fit_one_connection", known_catalogs_fit_one_connection}, {"basic_enums_stay_names", basic_enums_stay_names},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
+            {"a_former_property_is_no_error", a_former_property_is_no_error},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

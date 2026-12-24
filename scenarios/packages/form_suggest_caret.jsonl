@@ -1,0 +1,18 @@
+{"scenario": {"title": "After a suggestion of an AutoComplete is chosen, by click or by Enter, the caret stands behind the text and typing goes on there (#1742)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"ac": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["ac"]}, {"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Country", "value": {"@path": "/ac"}, "children": ["o1", "o2"]}, {"id": "o1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Belgium", "value": "Belgium"}, {"id": "o2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Bulgaria", "value": "Bulgaria"}]}}
+{"tap": "ac"}
+{"type": "B"}
+{"tap": "o1"}
+{"expect": {"data": {"/ac": "Belgium"}, "edit": {"selection": [7, 7], "compose": [0, 0]}, "focus": "ac"}}
+{"type": "!"}
+{"expect": {"data": {"/ac": "Belgium!"}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ac", "value": "Bul"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/ac": "Bulgaria"}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac"}}
+{"type": "n"}
+{"expect": {"data": {"/ac": "Bulgarian"}, "edit": {"selection": [9, 9], "compose": [0, 0]}, "focus": "ac"}}
