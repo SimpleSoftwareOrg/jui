@@ -17,8 +17,8 @@ static TextLook look_of(SdkNode node) {
     uint32_t style = text_style(node);
     uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
     uint32_t level = sdk_heading(node, jui_basic_text_text);
-    if (level == 0) {
-        return (TextLook){sdk_role_text, words, style, 0};
+    if (level == 0 || sdk_number(node, jui_basic_text_verbatim) != 0) {
+        return (TextLook){sdk_role_text, level == 0 ? words : jui_basic_text_text, style, 0};
     }
     return (TextLook){sdk_role_heading, words, level == 1 ? sdk_style_title : sdk_style_heading, sdk_heading_space(node)};
 }

@@ -51,7 +51,12 @@ done
 if [ $# = 1 ]; then
   current "$1/catalogs/basic/v1/catalog.json" basic
   grep -q '"tabs/\*/child" "\\000"' "$root/protocol/catalogs/basic.c" || fail "Tabs has no Child-typed location tabs/*/child"
-  tr -d ' \n' < "$root/protocol/catalogs/basic.c" | grep -qF 'protocol_catalog_basic_extensions[]="{\"TextField\":[\"readOnly\"' ||
+  "$python" -I -c 'import json, re, sys
+block = re.search(r"protocol_catalog_basic_extensions\[\]\s*=\s*((?:\"(?:\\.|[^\"\\])*\"\s*)+);", open(sys.argv[1]).read()).group(1)
+listed = json.loads("".join(json.loads("\"" + part + "\"") for part in re.findall(r"\"((?:\\.|[^\"\\])*)\"", block)))
+wanted = json.load(open(sys.argv[2]))
+sys.exit({name: sorted(listed[name]) for name in listed} != {name: sorted(wanted[name]) for name in wanted})' \
+    "$root/protocol/catalogs/basic.c" "$root/tools/catalog/basic_extensions.json" ||
     fail "protocol/catalogs/basic.c does not list the Basic extensions of tools/catalog/basic_extensions.json"
 fi
 

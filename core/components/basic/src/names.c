@@ -23,6 +23,7 @@ const char *const jui_basic_icon_names[jui_basic_icon_name_count] = {
 static const JuiBasicProperty text_properties[] = {
     {"text", jui_basic_text_text, 0, 0},
     {"variant", jui_basic_text_variant, text_variants, COUNT_OF(text_variants)},
+    {"juiVerbatim", jui_basic_text_verbatim, 0, 0},
 };
 
 static const JuiBasicProperty stack_properties[] = {

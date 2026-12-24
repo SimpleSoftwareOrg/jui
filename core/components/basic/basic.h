@@ -28,6 +28,7 @@ enum {
 enum {
     jui_basic_text_text = 0,
     jui_basic_text_variant = 1,
+    jui_basic_text_verbatim = 2,
     jui_basic_stack_justify = 0,
     jui_basic_stack_align = 1,
     jui_basic_list_direction = 0,

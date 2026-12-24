@@ -1,4 +1,7 @@
 {
+  "Text": {
+    "juiVerbatim": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text stands as it is: # signs make no heading."}
+  },
   "TextField": {
     "readOnly": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text can be selected and copied, never changed."},
     "maxLength": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "JUI extension: the most code points the field takes, 1 to 65,535."},

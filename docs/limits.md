@@ -335,7 +335,7 @@ object of `specification/v1_0/json/renderer_capabilities.json`, with the catalog
 {"1.0":{"supportedCatalogIds":["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]},
  "org_simplesoftware_jui_limits":{"messageDepth":50,"stringBytes":8192,"numberBytes":64, ...},
  "org_simplesoftware_jui_window":{},
- "org_simplesoftware_jui_basic":{"TextField":["readOnly","maxLength"],"Button":["juiShortcut"],"List":["juiSelection","juiSelectionMode"]}}
+ "org_simplesoftware_jui_basic":{"Text":["juiVerbatim"],"TextField":["readOnly","maxLength"],"Button":["juiShortcut"],"List":["juiSelection","juiSelectionMode"]}}
 ```
 
 The caps go under the key `org_simplesoftware_jui_limits` (`protocol_limits_key`). A2UI v1.0 asks third-party extensions to

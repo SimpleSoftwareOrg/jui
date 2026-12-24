@@ -15,6 +15,10 @@ its role is `heading`, and it leaves space above itself (`sdk_heading_space`). A
 heading too. These stay as they are: `#1 table` (no space), seven signs, a text of more than one line, and what a person types into a
 TextField. The rest of Markdown is not read yet (#1374). `scenarios/basic/text_heading.jsonl`.
 
+**`juiVerbatim` (#1434).** `"juiVerbatim": true` on a Text draws, measures, names and copies the text as it stands: no heading, and
+nothing else of Markdown; its role stays `text`. Use it where the page must show exactly what the data says: a message a person approves
+before it is sent, a name or note another person wrote, a command or a file name. `scenarios/basic/text_verbatim.jsonl`.
+
 ## The page
 
 A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it
@@ -105,6 +109,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 
 | Component | Property | Type | What it does |
 |---|---|---|---|
+| Text | `juiVerbatim` | DynamicBoolean | the text stands as it is: `#` signs make no heading ([Text](#text)) |
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
 | Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |

@@ -12,7 +12,8 @@ const columns = [{ id: 'c', component: 'DataColumn', field: 'name', title: 'Name
 const grid = { component: 'DataGrid', rows: bound('/rows'), rowKey: 'id', children: ['c', 'd'] };
 
 export const bases = {
-  Text: { x: { text: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' } },
+  // juiVerbatim shows only where the text would be a heading.
+  Text: { x: { text: bound('/words') }, data: { words: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' }, judgedWith: { juiVerbatim: { words: '# Words' } } },
   Image: { x: { url: 'pattern:200x400:a', description: 'Poster' } },
   Icon: { x: { name: 'home' } },
   Video: { x: { url: 'https://example.org/v.mp4', posterUrl: 'pattern:200x400:p' } },
