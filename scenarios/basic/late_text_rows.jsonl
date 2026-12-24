@@ -1,0 +1,19 @@
+{"scenario": {"title": "Two rows of a List typed in, and the whole list comes back as it was before: both keep their text. A row is known by its id, so when the row above goes nobody's text lands in another row; a row whose id stands behind the field is not known in time (#1610)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"id": "one", "name": ""}, {"id": "two", "name": ""}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": {"componentId": "f", "path": "/items"}}, {"id": "f", "component": "TextField", "label": "N", "value": {"@path": "name"}}]}}
+{"tap": ["f", 0], "time": 1000000}
+{"type": "Ann", "time": 1100000}
+{"tap": ["f", 1], "time": 1300000}
+{"type": "Bo", "time": 1400000}
+{"frame": 1766000001900, "time": 1900000}
+{"expect": {"data": {"/items/0/name": "Ann", "/items/1/name": "Bo"}}}
+{"frame": 1766000006000, "time": 6000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/items", "value": [{"id": "one", "name": ""}, {"id": "two", "name": ""}]}}
+{"expect": {"data": {"/items/0/name": "Ann", "/items/1/name": "Bo"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/items", "value": [{"id": "two", "name": ""}]}}
+{"expect": {"data": {"/items/0/name": ""}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/items", "value": [{"name": "", "id": "one"}, {"name": "", "id": "two"}]}}
+{"expect": {"data": {"/items/0/name": "", "/items/1/name": ""}}}

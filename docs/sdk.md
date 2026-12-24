@@ -64,6 +64,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_visible_range(node, slot, first, count)` | in `paint`: the rows `first`… `first + count - 1` of the windowed array bound to `slot` are on screen; when one of them is not loaded the core sends the `jui.visibleRange` action ([windowing.md](windowing.md)) once per change, as a List does (a package that draws its own rows: DataGrid) |
 | | `sdk_check_failed(node, slot)` | A2UI `checks`: the list of rules in the slot, each `{condition, message}`; 0 when no condition fails with severity `error`, else the 1-based index of the first that does, whose message is `sdk_option(slot, index - 1, sdk_option_message)`. A condition fails when it is false or a ValidationResult with `valid` not true; its `severity` (`error` when absent) decides: `warning` and `info` keep the control valid and enabled. The first call for a node in a frame also notes every failing check in `frame.marks.checks` (`JuiCheckNote`: node, `jui_severity_error`/`_warning`/`_info`, and the message as an offset and length in the frame text; at most `jui_check_note_cap` 32 a frame, overflow counted in `refused`). The message is the check's `message`, or the result's own `message` when the check has none or the condition is a `@path` binding whose result carries one (A2UI v1.0 CheckRule). A component with a failing error check is disabled |
 | | `sdk_quiet(node, slot)` | 1 while a field keeps what is wrong with it to itself, else 0; `slot` is the value the person sets (#1559). A field asks it before `sdk_check_failed` and before a fault it finds itself, and draws and announces nothing while it is 1. It is 1 while the field has the focus or a press is held, unless the field was announced as `sdk_a11y_invalid` before; and while the value holds nothing (no text, 0, false, an empty list) that the person did not leave there. The core keeps both for each component and list item (they are in the snapshot): what the person wrote last through the component was nothing, and the `sdk_a11y_invalid` that `sdk_a11y_state` was last given without focus and press. What holds a Button back is judged at once, without it |
+| | `sdk_changed(node)` | 1 on a component that gave a part of itself an error with `sdk_a11y_hint` and `sdk_a11y_invalid`, once the person has written a value through that part or anything in it; 0 again when a message of the agent writes data at a path the component reads, with the same words too, or sends the component itself (#1559). A boolean that is written by a node which is no check box (the `open` of a list) is no change. A FormItem draws the agent's `error` while it is 0. In a List the rows are not told apart by a relative path: a message for one row's `error` brings back the old error of another row as well |
 | | `sdk_check_notes(node)`, `sdk_check_note(node, index)` | the failing `error` checks noted for `node` this frame (see `sdk_check_failed`; none until the node has called it, as a TextField does when measured): their number, and the message of the `index`-th appended to the scratch text (`sdk_scratch_put`), 1 when it exists, else 0. A Form's summary lists a field's failed checks with them |
 | package texts | `sdk_model(text)`, `sdk_argument(text)` | references, taken by every call that takes a slot: the data-model value at the absolute path `texts[text]` of the package (in the node's surface), and the argument named `texts[text]` of the package function that is running |
 | | `sdk_argument_path(text)` | a reference, read and written like `sdk_model`, to the data-model value at the absolute path that the argument named `texts[text]` of the running package function holds as text (`incrementCounter`'s `path: "/counter"`); outside a call, or when the argument is not a text starting with `/`, it reads nothing and writes nothing |
@@ -452,6 +453,23 @@ records and replay sees only the keys that caused them.
 - The rule for agent updates is **clear**: an agent's `data_write` or `data_delete` on the history's surface, or deleting the surface,
   forgets the whole history, so undo never puts back a value over one the agent set. The history follows one surface: a local change on
   another surface starts a new history.
+
+**A late answer takes no letter away (#1610).** The core remembers what the person has typed over since the last action, in the last 8 fields
+that were typed in. When the agent writes one of these older values to such a field, alone, with its list or with the whole model, the field
+keeps the person's text, its caret and an open composition.
+
+- The value from before the first letter holds until 30 s after the last key in that field, the values in between for 3 s. In a field that
+  sends an action with every letter (AutoComplete) those hold 30 s as well, because the agent was told them.
+- It ends when the agent sends the newest value, when any other component sends an action, and when a surface is deleted. So a chat that
+  clears its field after a send is empty.
+- **A value the field never held shows at once,** and what was typed since is gone with it ("sofia b", and the agent corrects "sofia" to
+  "Sofia"). The caret stays behind the same letter. So do not correct a field while it is typed in; answer on the action.
+- To set a field back to what stood there a moment ago, answer an action, or write another value first and then the old one. A limit belongs into the field's `@checks`, not into a late write.
+- A row of a list is known by its `id`: put `id` before the row's other keys. A row that has moved to another index loses the letters
+  typed since, as before.
+- A late value alone leaves the undo history as it is; a list or a whole model clears it, as every update does.
+- A secret is remembered by its length only. A path of more than 80 bytes, a ninth field, and texts that together are longer than 4.6 KB
+  are not protected.
 
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
 anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the caller of the
