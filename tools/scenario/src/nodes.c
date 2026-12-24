@@ -1,6 +1,7 @@
 #include <inttypes.h>
 
 #include "core/frame/names.h"
+#include "core/frame/view.h"
 #include "runner.h"
 
 static uint32_t owner_of[jui_frame_node_cap];
@@ -86,6 +87,18 @@ static bool dump_shifts(FILE *file, const JuiFrame *frame) {
     return done && fputc('\n', file) != EOF;
 }
 
+static bool dump_seen(FILE *file, const JuiFrame *frame) {
+    bool done = fputs("seen", file) >= 0;
+    for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
+        uint32_t node = frame->a11y[i].node < frame->nodes ? frame->a11y[i].node : 0;
+        JuiView box = jui_view_cut(jui_view_of(jui_frame_visible_box(frame, node), jui_frame_content_shift(frame, node)),
+                                   jui_frame_view(frame, node, frame->clip[node]));
+        done = fprintf(file, " %" PRId32 ",%" PRId32 ",%" PRId32 ",%" PRId32, box.across.start, box.down.start, box.across.end - box.across.start,
+                       box.down.end - box.down.start) > 0;
+    }
+    return done && fputc('\n', file) != EOF;
+}
+
 bool runner_nodes(FILE *file, JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     map_owners(frame);
@@ -93,5 +106,5 @@ bool runner_nodes(FILE *file, JuiEngine *engine) {
     for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
         done = dump_node(file, engine, i);
     }
-    return done && dump_owners(file, frame) && dump_shifts(file, frame);
+    return done && dump_owners(file, frame) && dump_shifts(file, frame) && dump_seen(file, frame);
 }
