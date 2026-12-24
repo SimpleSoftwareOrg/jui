@@ -1,12 +1,17 @@
-{"scenario": {"title": "A regex that is not supported in a check: the check is off and the agent is told once for the component; a regex that is supported checks as before (#1582)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A regex that is not supported in a check: nothing is said before the regular expressions are there (a late file on the web), then the check is off and the agent is told once for the component; a regex that is supported checks as before (#1582)", "matrix": ["ant-light-comfortable"], "packages": "late"}}
 {"viewport": [360, 240]}
+{"packages": "load", "bound": 1073741824}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "dataModel": {"code": "b", "count": "12"}, "components": [{"id": "root", "component": "Column", "children": ["code", "count"]}, {"id": "code", "component": "TextField", "label": "Code", "value": {"@path": "/code"}, "@checks": [{"condition": {"@call": "regex", "args": {"value": {"@path": "/code"}, "pattern": "^(?<!a)c$"}}, "message": "A code is c"}]}, {"id": "count", "component": "TextField", "label": "Count", "value": {"@path": "/count"}, "@checks": [{"condition": {"@call": "regex", "args": {"value": {"@path": "/count"}, "pattern": "^[0-9]+$"}}, "message": "Digits only"}]}]}}
+{"expect": {"told": []}}
+{"packages": "load", "bound": 0}
 {"expect": {"told": [{"componentId": "code", "message": "A regex here is not supported (for example lookbehind, backreference, overlapping repeats, too long); its check is off"}], "a11y": {"code": {"role": "textbox", "flags": {"invalid": false}}}}}
 {"pointer": ["down", 100, 44]}
 {"pointer": ["up", 100, 44]}
 {"type": "x"}
+{"key": "Tab"}
 {"expect": {"told": [], "data": {"/code": "bx"}, "a11y": {"code": {"role": "textbox", "flags": {"invalid": false}}}}}
 {"pointer": ["down", 100, 106]}
 {"pointer": ["up", 100, 106]}
 {"type": "x"}
+{"key": "Tab"}
 {"expect": {"told": [], "data": {"/count": "12x"}, "a11y": {"count": {"role": "textbox", "flags": {"invalid": true}}}}}
