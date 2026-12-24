@@ -246,7 +246,7 @@ uint32_t jui_snapshot_bound(const JuiEngine *engine) {
     for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
         bound |= engine->packages[slot] != 0 ? 1u << slot : 0;
     }
-    return bound;
+    return jui_eval_regex_here() ? bound : bound | jui_eval_no_regex;
 }
 
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {

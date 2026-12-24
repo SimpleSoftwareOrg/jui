@@ -158,6 +158,7 @@ node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$ca
 fi
 if part page; then
 node --experimental-websocket "$here/start_files_test.mjs" "$stage" "$cache/chrome-profile-start-files" "$icd"
+node --experimental-websocket "$here/regex_test.mjs" "$stage" "$cache/chrome-profile-regex" "$icd"
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"

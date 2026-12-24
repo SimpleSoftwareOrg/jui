@@ -555,7 +555,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
-  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load;
+  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
+  regular expressions were not there yet ([packages.md](packages.md#the-regular-expressions-as-a-late-file)); the web core notes that first;
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
   (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live

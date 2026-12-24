@@ -13,6 +13,14 @@ typedef enum {
     jui_regex_adjacent
 } JuiRegexVerdict;
 
+enum { jui_regex_mark = 0x52454758 };
+
+typedef struct {
+    uint32_t mark;
+    JuiRegexVerdict (*test)(JuiBytes pattern, JuiBytes value);
+} JuiRegexPart;
+
 JuiRegexVerdict jui_regex_test(JuiBytes pattern, JuiBytes value);
+const JuiRegexPart *regex_package(void);
 
 #endif

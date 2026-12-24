@@ -66,7 +66,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32
+            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_regex
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}

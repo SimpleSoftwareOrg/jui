@@ -1,5 +1,5 @@
 name	memory_bytes	table_slots	stack_bytes
-core	1002496	256	32768
+core	989184	256	32768
 nav	1024	32	256
 overlay	1024	32	256
 table	5120	32	256
@@ -9,3 +9,4 @@ pos	1024	32	256
 chart	1024	32	256
 edit	1024	32	256
 log	1024	32	256
+regex	13312	4	256

@@ -6,6 +6,26 @@ Every JUI catalog but Basic ships as a package: one C library under `packages/<n
 ([sdk.md](sdk.md)), and its catalog under `catalogs/<name>/`. Natively an app links the packages it needs statically. On the web each
 package is its own `.wasm`, loaded into a fixed window of the render worker's one linear memory (the web loader, `createPackageLoader` in `platform/web/js/render_host.js`).
 
+> **Changed for everybody who serves the web core (#265): ship `regex.<hash>.wasm` too.** It lies beside the packages in the release and is
+> listed in its `manifest.json`. It holds the regular expressions of the core, about 6.6 KB with gzip, and also an app without packages
+> needs it. If it is missing, checks with a pattern are no longer judged on the page: every value passes, buttons act, and only the agent
+> judges. The page then says so: a line in the console and a message to `onMessage`, `{ type: 'package', catalog: 'regex', loaded: false, reason }`.
+
+## The regular expressions as a late file
+
+The web core has no regular expressions of its own. When a frame first judges a check with a `regex` call, the core asks for the file by the
+name `regex`, as it asks for a package by its catalog id ([web-driver.md](web-driver.md#package-loader-115)). A page without a pattern never
+loads it. Android and Linux have it built in.
+
+- **Until it is there, a pattern passes:** nothing is red, a button acts at once, and the agent judges what it gets, as it must anyway. The
+  same holds for ever when the file does not come. So there is no state in which a button could stay shut.
+- **When it comes** the page is drawn anew with the true verdicts. On a slow line that is about one round trip after the fields stand.
+- **After that** a judgement costs what it always did: the same code in the same memory.
+- **A recording says when it came:** bit 30 of the mask in a package entry (`jui_eval_no_regex`) means "not there yet", and a replay holds the
+  expressions back until then. Recordings from before have 0 there and are played with them from the start.
+- The module is `//catalogs/regex:wasm`, a `window_module` with `part = True`: it has a window but no catalog, so it stands in `catalogs` of the
+  manifest under its own name, without a hash, and not in `supportedCatalogIds`. Its limit is `package_regex` in `budgets.json`.
+
 | Path | What |
 |---|---|
 | `catalogs/<name>/catalog.json` | the catalog: an A2UI v1.0 catalog document with a JUI catalog id (`io.github.simplesoftwareorg.jui.<name>.v1`) |
@@ -57,17 +77,18 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 
 | window | slot | memory | bytes | table | stack |
 |---|---|---|---|---|---|
-| core | - | 1024..1003520 | 1002496 | 1..257 | 32768 |
-| nav | 0 | 1003520..1004544 | 1024 | 257..289 | 256 |
-| overlay | 1 | 1004544..1005568 | 1024 | 289..321 | 256 |
-| table | 2 | 1005568..1010688 | 5120 | 321..353 | 256 |
-| form | 3 | 1010688..1011712 | 1024 | 353..385 | 256 |
-| display | 4 | 1011712..1014784 | 3072 | 385..417 | 256 |
-| pos | 5 | 1014784..1015808 | 1024 | 417..449 | 256 |
-| chart | 6 | 1015808..1016832 | 1024 | 449..481 | 256 |
-| edit | 7 | 1016832..1017856 | 1024 | 481..513 | 256 |
-| log | 8 | 1017856..1018880 | 1024 | 513..545 | 256 |
-| total | | 0..1018880 | 1018880 of 1048576 (29696 free) | 545 slots | |
+| core | - | 1024..990208 | 989184 | 1..257 | 32768 |
+| nav | 0 | 990208..991232 | 1024 | 257..289 | 256 |
+| overlay | 1 | 991232..992256 | 1024 | 289..321 | 256 |
+| table | 2 | 992256..997376 | 5120 | 321..353 | 256 |
+| form | 3 | 997376..998400 | 1024 | 353..385 | 256 |
+| display | 4 | 998400..1001472 | 3072 | 385..417 | 256 |
+| pos | 5 | 1001472..1002496 | 1024 | 417..449 | 256 |
+| chart | 6 | 1002496..1003520 | 1024 | 449..481 | 256 |
+| edit | 7 | 1003520..1004544 | 1024 | 481..513 | 256 |
+| log | 8 | 1004544..1005568 | 1024 | 513..545 | 256 |
+| regex | 9 | 1005568..1018880 | 13312 | 545..549 | 256 |
+| total | | 0..1018880 | 1018880 of 1048576 (29696 free) | 549 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
@@ -95,12 +116,13 @@ The core's deepest stack counts its direct calls only (`+`: it calls the compone
 
 - A package window is its data and its 256-byte stack rounded up to whole KiB with at least 512 bytes to spare. Table has 5 KiB: its
   view of up to 256 rows (the row order and an 8-byte sort key per row, 2.5 KiB) and its buffers for the sort, filter and cell texts.
+- The window of `regex` (13 KiB: its workspace for one judgement is 11 KiB) came out of the core's, where that workspace lay before (#265).
 - The core window took 20 KiB from the pool when the core evaluator (#323) and the SDK text reading (#259) left it 46 KiB. The headroom
   of 64 KiB it had then is used up; it took 24 KiB more for text fields of 4 KiB (#611), wrapping rows (#1127) and a press that waits (#1284).
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
   slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory of its own: the
   shared memory is 16 whole pages (1 MiB), as it was before the core took those 24 KiB.
-- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 8 of
+- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 10 of
   them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
   a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
 - CI prints `tools/packages/headroom.sh` for every window module (job `build wasm32`, step summary) and fails when a module does not

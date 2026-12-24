@@ -200,7 +200,18 @@ static void full_error_writer_is_reported(ctest_t *test) {
     CHECK_EQ_U64(test, packages_settle(&engine, &packages_of_app, &errors, &name), packages_unsent);
 }
 
-CTEST_SUITE("packages", {"catalogs_are_found_by_name", catalogs_are_found_by_name},
+static void a_recording_without_the_regex_is_played_without_it(ctest_t *test) {
+    jui_engine_init(&engine);
+    CHECK_EQ_U64(test, packages_bind(&engine, &packages_of_app, 0), 0);
+    CHECK(test, jui_eval_regex_here());
+    CHECK_EQ_U64(test, packages_bind(&engine, &packages_of_app, jui_eval_no_regex), 0);
+    CHECK(test, !jui_eval_regex_here());
+    CHECK_EQ_U64(test, packages_bind(&engine, &packages_of_app, 0), 0);
+    CHECK(test, jui_eval_regex_here());
+}
+
+CTEST_SUITE("packages", {"a_recording_without_the_regex_is_played_without_it", a_recording_without_the_regex_is_played_without_it},
+            {"catalogs_are_found_by_name", catalogs_are_found_by_name},
             {"protocol_lists_the_linked_catalogs", protocol_lists_the_linked_catalogs},
             {"protocol_refuses_unknown_catalogs", protocol_refuses_unknown_catalogs},
             {"unlinked_catalog_is_refused", unlinked_catalog_is_refused}, {"linked_package_is_registered", linked_package_is_registered},

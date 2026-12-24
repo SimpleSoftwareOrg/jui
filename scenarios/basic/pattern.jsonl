@@ -1,0 +1,14 @@
+{"scenario": {"title": "A check with a pattern (#265): a table number that is not one is told and holds the button back, a right one lets it act", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"table": "A7"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["table", "open"]}, {"id": "table", "component": "TextField", "label": "Table", "value": {"@path": "/table"}, "@checks": [{"condition": {"@call": "regex", "args": {"value": {"@path": "/table"}, "pattern": "^[0-9]{1,3}$"}}, "message": "One to three digits"}]}, {"id": "open", "component": "Button", "child": "open_t", "action": {"event": {"name": "open", "context": {"table": {"@path": "/table"}}}}, "@checks": [{"condition": {"@call": "regex", "args": {"value": {"@path": "/table"}, "pattern": "^[0-9]{1,3}$"}}, "message": "One to three digits"}]}, {"id": "open_t", "component": "Text", "text": "Open the bill"}]}}
+{"expect": {"golden": "wrong", "a11y": {"table": {"role": "textbox", "flags": {"invalid": true}}, "open": {"role": "button", "flags": {"disabled": true}}}}}
+{"tap": "table"}
+{"key": "End"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"type": "17"}
+{"expect": {"golden": "right", "data": {"/table": "17"}, "a11y": {"table": {"flags": {"invalid": false}}, "open": {"flags": {"disabled": false}}}}}
+{"tap": "open"}
+{"expect": {"actions": [{"name": "open", "context": {"table": "17"}}]}}

@@ -166,6 +166,20 @@ static void exports_the_replay_ring_in_slices(ctest_t *test) {
     CHECK_EQ_U64(test, jui_web_replay_export(size), 0);
 }
 
+static void a_recording_says_first_that_the_regex_is_not_there_yet(ctest_t *test) {
+    jui_web_start();
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    JuiBytes log = {jui_core_inbox(), jui_web_replay_export(0)};
+    JuiReplayEntry entry;
+    JuiReplayPackages packages = {0, 0};
+    uint32_t offset = 0;
+    CHECK(test, jui_replay_next(log, &offset, &entry));
+    CHECK_EQ_U64(test, entry.kind, jui_replay_package);
+    memcpy(&packages, entry.bytes.bytes, sizeof packages);
+    CHECK_EQ_U64(test, packages.bound, jui_eval_no_regex);
+}
+
 static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     jui_web_start();
     jui_web_commands_take();
@@ -447,6 +461,7 @@ static void each_action_has_the_whole_outbox(ctest_t *test) {
 CTEST_SUITE("core",
             { "each_action_has_the_whole_outbox", each_action_has_the_whole_outbox },
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
+            { "a_recording_says_first_that_the_regex_is_not_there_yet", a_recording_says_first_that_the_regex_is_not_there_yet },
             { "exports_the_replay_ring_in_slices", exports_the_replay_ring_in_slices },
             { "picks_the_theme_family_and_density_at_start", picks_the_theme_family_and_density_at_start },
             { "refuses_a_bad_record", refuses_a_bad_record },

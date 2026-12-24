@@ -74,6 +74,7 @@ static uint64_t driver_log_profile(void) {
 
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
+    jui_eval_regex_set(regex_package());
     jui_a11y_reset(&driver.mirror);
     jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash ^ driver_log_profile());
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
