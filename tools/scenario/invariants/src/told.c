@@ -9,7 +9,7 @@ enum {
 
 static bool holds(JuiBytes told, JuiBytes words) {
     for (uint32_t at = 0; at + words.length <= told.length; at++) {
-        if (memcmp(told.data + at, words.data, words.length) == 0) {
+        if (memcmp(told.bytes + at, words.bytes, words.length) == 0) {
             return true;
         }
     }
@@ -62,7 +62,7 @@ static bool notes_say(const Pass *pass, uint32_t node, JuiBytes words) {
 static JuiBytes uncut(JuiBytes words) {
     static const uint8_t dots[] = {0xE2, 0x80, 0xA6};
     uint32_t length = sizeof dots;
-    if (words.length >= length && memcmp(words.data + words.length - length, dots, length) == 0) {
+    if (words.length >= length && memcmp(words.bytes + words.length - length, dots, length) == 0) {
         words.length -= length;
     }
     return words;
@@ -71,7 +71,7 @@ static JuiBytes uncut(JuiBytes words) {
 static uint32_t first_bytes(JuiBytes words) {
     uint32_t packed = 0;
     for (uint32_t i = 0; i < told_shown && i < words.length; i++) {
-        packed |= (uint32_t)words.data[i] << (i * told_byte);
+        packed |= (uint32_t)words.bytes[i] << (i * told_byte);
     }
     return packed;
 }
