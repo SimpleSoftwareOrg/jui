@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "core/components/basic/basic.h"
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -123,6 +125,42 @@ static void a_finger_along_a_slider_moves_its_value(ctest_t *test) {
     CHECK_EQ_U64(test, passed(), 0);
     finger(records_pointer_up, far_x, below_y);
     CHECK(test, !engine.press.captured);
+}
+
+static void sliders_screen(uint32_t scroll) {
+    static char path[32];
+    page_screen();
+    kit_preferences(&engine, records_motion_full, scroll);
+    kit_template(&engine, slot_root, slot_level, "/rows");
+    for (uint32_t i = 0; i < lines; i++) {
+        snprintf(path, sizeof path, "/rows/%u", i);
+        kit_data_number(&engine, path, 0);
+    }
+    jui_engine_frame(&engine);
+}
+
+static void a_finger_that_stops_a_list_on_a_slider_leaves_its_value(ctest_t *test) {
+    static const uint32_t profiles[] = {records_scroll_ios, records_scroll_android};
+    for (uint32_t i = 0; i < 4; i++) {
+        sliders_screen(profiles[i % 2]);
+        swipe(200, far_way, sdk_point(0, far_way / 2));
+        finger(records_pointer_up, 200, far_way / 2);
+        CHECK(test, jui_engine_gliding(&engine));
+        finger(records_pointer_down, 200, far_way);
+        uint32_t caught = passed();
+        now += i < 2 ? 0 : held_us;
+        kit_tick(&engine, now);
+        finger(records_pointer_move, 200 + long_way, far_way);
+        CHECK(test, !engine.press.captured);
+        finger(records_pointer_up, 200 + long_way, far_way);
+        CHECK_EQ_U64(test, (uint64_t)level(), 10);
+        CHECK(test, !jui_engine_gliding(&engine));
+        CHECK_EQ_U64(test, passed(), caught);
+        now += held_us;
+        swipe(200, far_way, sdk_point(long_way, 0));
+        CHECK(test, engine.press.captured);
+        CHECK(test, level() > 10);
+    }
 }
 
 static void list_screen(void) {
@@ -325,6 +363,7 @@ static void a_slider_held_first_has_the_finger_every_way(ctest_t *test) {
 
 CTEST_SUITE("drag",
             { "a_finger_up_from_a_slider_scrolls_the_page", a_finger_up_from_a_slider_scrolls_the_page },
+            { "a_finger_that_stops_a_list_on_a_slider_leaves_its_value", a_finger_that_stops_a_list_on_a_slider_leaves_its_value },
             { "a_finger_along_a_slider_moves_its_value", a_finger_along_a_slider_moves_its_value },
             { "the_first_way_of_a_finger_picks_the_list", the_first_way_of_a_finger_picks_the_list },
             { "a_mouse_after_a_tap_drags_nothing", a_mouse_after_a_tap_drags_nothing },
