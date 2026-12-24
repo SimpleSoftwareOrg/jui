@@ -11,11 +11,15 @@ enum {
 
 static uint8_t label_text[label_bytes];
 static uint8_t query_text[query_bytes];
+static uint32_t told[sdk_a11y_row_cap];
 
 typedef struct {
     SdkNode node;
     uint32_t width;
     uint32_t pointed;
+    uint32_t place;
+    uint32_t count;
+    bool selected;
 } Painting;
 
 static uint32_t cursor_of(SdkNode node) {
@@ -205,15 +209,14 @@ static uint32_t cursor_states(SdkNode node, uint32_t index, uint32_t pointed) {
 
 static void paint_chip(const Painting *painting, uint32_t index, SdkPoint corner, uint32_t span) {
     SdkNode node = painting->node;
-    bool selected = chosen(node, index);
     uint32_t height = sdk_token(sdk_token_control_height);
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t box = (selected ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
+    uint32_t box = (painting->selected ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
     sdk_rect(corner, sdk_size(span, height), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     SdkPoint text = sdk_point(sdk_left(corner) + padding, top);
     uint32_t inner = span > padding * basic_halves ? span - padding * basic_halves : 0;
-    uint32_t style = (selected ? sdk_style_inverse : sdk_style_body) | sdk_text_one_line;
+    uint32_t style = (painting->selected ? sdk_style_inverse : sdk_style_body) | sdk_text_one_line;
     sdk_text_draw_width(node, option_label(index), text, style | inner << sdk_text_width_shift);
 }
 
@@ -221,7 +224,7 @@ static void paint_check(const Painting *painting, uint32_t index, SdkPoint corne
     SdkNode node = painting->node;
     uint32_t mark = sdk_token(sdk_token_check_size);
     uint32_t height = sdk_token(sdk_token_control_height);
-    uint32_t box = (chosen(node, index) ? sdk_box_check_mark : sdk_box_check_off) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
+    uint32_t box = (painting->selected ? sdk_box_check_mark : sdk_box_check_off) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + basic_centered(height, mark)), sdk_size(mark, mark), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     uint32_t lead = mark + sdk_token(sdk_token_gap);
@@ -275,22 +278,60 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
     }
 }
 
-static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
-    Painting painting = {node, sdk_width(size), pointed_option(node)};
+static uint32_t shown_count(SdkNode node, uint32_t query) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
-    BasicPlace place = place_start(node, painting.width);
+    uint32_t left = 0;
+    for (uint32_t i = 0; i < count && query > 0; i++) {
+        left += shown(node, i, query) ? 1 : 0;
+    }
+    return query > 0 ? left : count;
+}
+
+static uint32_t option_row(uint32_t part, uint32_t before) {
+    uint32_t row = part;
+    for (uint32_t i = 0; i < before && i < sdk_a11y_row_cap; i++) {
+        row += told[i] == part ? basic_halves : 0;
+    }
+    if (before < sdk_a11y_row_cap) {
+        told[before] = part;
+    }
+    return row;
+}
+
+static void tell_option(const Painting *painting, uint32_t index, SdkPoint corner, uint32_t span) {
+    SdkNode node = painting->node;
+    uint32_t row = option_row(option_part(node, index), painting->place - 1);
+    uint32_t entry = sdk_a11y_row(node, row, 0, many_of(node) ? sdk_role_checkbox : sdk_role_radio);
+    uint32_t flags = sdk_a11y_has_checked | (painting->selected ? sdk_a11y_checked : 0) | (sdk_disabled(node) != 0 ? sdk_a11y_disabled : 0);
+    sdk_a11y_row_box(entry, corner, sdk_size(span, sdk_token(sdk_token_control_height)));
+    sdk_a11y_row_text(entry, option_label(index));
+    sdk_a11y_row_position(entry, sdk_axis_vertical, painting->place, painting->count);
+    sdk_a11y_row_state(entry, flags | (cursor_of(node) == index + 1 ? sdk_a11y_active : 0));
+}
+
+static void paint_option(const Painting *painting, uint32_t index, SdkPoint corner, uint32_t span) {
+    if (chips(painting->node)) {
+        paint_chip(painting, index, corner, span);
+    } else {
+        paint_check(painting, index, corner);
+    }
+    tell_option(painting, index, corner, span);
+}
+
+static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t count = sdk_option_count(node, jui_basic_choice_options);
+    BasicPlace place = place_start(node, sdk_width(size));
+    Painting painting = {node, sdk_width(size), pointed_option(node), 0, shown_count(node, place.query), false};
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
             continue;
         }
-        uint32_t span = place.chips ? option_width(node, i, painting.width) : 0;
-        SdkPoint offset = basic_place_next(&place, span);
+        uint32_t span = option_width(node, i, painting.width);
+        SdkPoint offset = basic_place_next(&place, place.chips ? span : 0);
         SdkPoint corner = sdk_point(sdk_left(point) + sdk_left(offset), sdk_top(point) + sdk_top(offset));
-        if (place.chips) {
-            paint_chip(&painting, i, corner, span);
-        } else {
-            paint_check(&painting, i, corner);
-        }
+        painting.place++;
+        painting.selected = chosen(node, i);
+        paint_option(&painting, i, corner, span);
     }
 }
 

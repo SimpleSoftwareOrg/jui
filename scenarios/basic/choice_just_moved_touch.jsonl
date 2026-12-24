@@ -1,0 +1,12 @@
+{"scenario": {"title": "ChoicePicker: a finger on an option that has just moved presses the one that stood there (#1654)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [400, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/milk", "value": ["oat"]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["milk"]}, {"id": "milk", "component": "ChoicePicker", "label": "Milk", "variant": "multipleSelection", "displayStyle": "chips", "options": [{"label": "Oat milk", "value": "oat"}, {"label": "Soy milk", "value": "soy"}, {"label": "No milk", "value": "none"}], "value": {"@path": "/milk"}}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"frame": 1766000000000, "time": 3000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["milk"]}, {"id": "milk", "component": "ChoicePicker", "label": "Milk", "variant": "multipleSelection", "displayStyle": "chips", "options": [{"label": "Rice milk", "value": "rice"}, {"label": "Oat milk", "value": "oat"}, {"label": "Soy milk", "value": "soy"}, {"label": "No milk", "value": "none"}], "value": {"@path": "/milk"}}]}}
+{"pointer": ["down", 150, 40], "time": 3060000}
+{"pointer": ["up", 150, 40], "time": 3140000}
+{"expect": {"data": {"/milk/0": "oat", "/milk/1": "soy"}}}

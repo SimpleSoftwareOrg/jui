@@ -488,6 +488,8 @@
         "work_ease_move": 7.29,
         "work_answers_turn": 23.44,
         "work_labels_turn": 4.16,
+        "work_pickers_stream": 1.08,
+        "work_pickers_move": 1.09,
         "work_new_letters": 96.46
       }
     },

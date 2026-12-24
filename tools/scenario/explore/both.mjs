@@ -89,9 +89,10 @@ const watched = [
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
   { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
-  { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
+// As many options with a label and a value fit into one message (256 values, docs/limits.md); a browser refuses a longer list whole.
+const optionsFit = 51;
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
 // A copy of an entry that is another one: its names and texts are its own.
@@ -182,7 +183,7 @@ export class Both extends Press {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
     if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs[0]), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
     if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
-    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
+    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options].slice(0, optionsFit) } : null;
   }
 
   // The data model as the page's messages leave it.

@@ -251,6 +251,21 @@ c_test(
 )
 
 c_test(
+    name = "parts_told_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/parts_told_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+        "//protocol:protocol",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "notice_test",
     srcs = [
         "tests/kit.c",

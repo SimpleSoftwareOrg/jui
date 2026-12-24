@@ -389,6 +389,7 @@ static void reset_marks(JuiFrame *frame) {
 static void reset_semantics(JuiFrame *frame) {
     frame->a11y_count = 0;
     frame->a11y_rows.count = 0;
+    frame->a11y_rows.unseen = 0;
     frame->description_count = 0;
     frame->unread = 0;
     frame->applied = false;

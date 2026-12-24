@@ -24,6 +24,7 @@ static const uint8_t words[jui_said_count][jui_notice_text_bytes] = {"Some conte
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
                                   "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind\0pictures\0"
+                                  "accessible parts inside controls\0"
                                   "rows without `action` are sorted or filtered";
 
 typedef struct {
