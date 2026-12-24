@@ -135,7 +135,8 @@ The package builds for the web and natively, registers with the core and runs in
   between them scroll a whole column at a time: Left and Right in the rows, Shift with the wheel, or a sideways drag (a touch pan,
   `sdk_scroll_pan`: one column once the finger has moved half its width, so the columns follow the finger). The grid never scrolls past the
   last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
-  edge that has columns under it. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
+  edge that has columns under it. With columns out of view a bar at the bottom shows where the grid stands (#1470): on the desktop it has 8 px
+  of the height for itself, and a drag of it or a press on its track moves to the nearest whole column. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
   reached.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
