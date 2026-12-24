@@ -76,27 +76,32 @@ function silent(session, page) {
 
 async function open(session, url) {
   await session.send('Page.navigate', { url: 'about:blank' });
-  await sleep(500);
+  await until(session, `location.href === 'about:blank' && document.readyState === 'complete' || null`, 20000, 'the blank page');
   judged = consoleLines(session).length;
   await session.send('Page.navigate', { url });
   await until(session, 'window.juiReady ? "x" : null', 20000, 'page');
   await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
   await until(session, `document.querySelector('[data-jui-a11y] [role=textbox]') ? "x" : null`, 60000, 'a text field');
   await evaluate(session, `addEventListener('mousedown', () => { window.typingInside = ${typing}; }); true`);
-  await sleep(1000);
 }
 
-async function tapAt(session, y) {
+// A tap that is to open a field is waited for. One that is not (it stops a glide) has this one second to open a keyboard in.
+async function tapAt(session, y, opens = false) {
   const before = await evaluate(session, `(() => { window.typingInside = false; ${input}.blur(); return ${edited}; })()`);
   const touch = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
   await touch('touchStart', [{ x: 195, y }]);
   await sleep(50);
   await touch('touchEnd', []);
-  await sleep(1000);
+  if (opens) await until(session, `window.typingInside && ${edited} !== ${JSON.stringify(before)} || null`, 20000, 'the field to open').catch(() => {});
+  else await sleep(1000);
   const [inside, open, after] = await evaluate(session, `[window.typingInside, ${typing}, ${edited}]`);
   if (process.env.KEYBOARD_LOG) results.push(`note a touch at ${Math.round(y)}: ${before} -> ${after}, focus inside the gesture ${inside}, after it ${open}`);
   return { inside, open, edits: after !== before };
 }
+
+// The middle of the first text field below y.
+const fieldBelow = (session, y) => evaluate(session, `[...document.querySelectorAll('[data-jui-a11y] [role=textbox]')].map((field) => field.getBoundingClientRect())
+  .map((field) => field.y + field.height / 2).find((middle) => middle > ${y})`);
 
 async function rest(session) {
   let [last, same] = [null, 0];
@@ -135,15 +140,16 @@ async function main() {
     await session.send('Emulation.setUserAgentOverride', { userAgent: iphone, platform: 'iPhone' });
     const page = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=`;
     await open(session, `${page}fields.jsonl`);
+    await rest(session);
     await stopByFinger(session, 'nothing edited');
-    const taps = [await tapAt(session, 420), await tapAt(session, 460)];
-    check('a tap on a text field at rest opens it', taps.some(({ inside, edits }) => inside && edits), JSON.stringify(taps));
+    const atRest = await tapAt(session, await fieldBelow(session, 400), true);
+    check('a tap on a text field at rest opens it', atRest.inside && atRest.edits, JSON.stringify(atRest));
     await stopByFinger(session, 'a field edited, its keyboard dismissed');
     silent(session, 'of fields');
     await open(session, page + encodeURIComponent(`http://127.0.0.1:${agent.address().port}/`));
     const seen = await evaluate(session, `(async () => { const tops = new Set(); for (let i = 0; i < 100 || (tops.size < 2 && i < 1500); i++) { tops.add(${box}.y); await new Promise((done) => setTimeout(done, 10)); } return [...tops]; })()`);
     const height = await evaluate(session, `${box}.height`);
-    const tap = await tapAt(session, (Math.max(...seen) + Math.min(...seen) + height) / 2);
+    const tap = await tapAt(session, (Math.max(...seen) + Math.min(...seen) + height) / 2, true);
     check(`a tap on a text field that streamed text pushes opens it (seen at ${seen.join(' and ')})`, seen.length > 1 && tap.inside, JSON.stringify({ ...tap, height }));
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);

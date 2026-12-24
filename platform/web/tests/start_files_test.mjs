@@ -138,11 +138,12 @@ const fontsInRing = async (session) => evaluate(session, `window.jui.uploadRepla
 })`);
 
 let opened = 0;
-async function open(inner, spoil, page = 'quick_index.html') {
+const records = '&replay=none'; // the page loads the core with the ring, and sends the ring nowhere
+async function open(inner, spoil, page = 'quick_index.html', more = '') {
   const { state, outer, port } = await spoiler(inner, spoil);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader${more}` });
   return { session, asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
@@ -151,7 +152,7 @@ const points = Array.from({ length: 18 * 21 }, (_, index) => [index % 18 * 20 + 
 const photoShown = `jui.debug({ command: "pixels", points: ${JSON.stringify(points)} }).then(({ pixels }) => pixels.some(([red, green, blue]) => red > 180 && green < 60 && blue < 80) || null)`;
 
 async function good(inner) {
-  const { session, close } = await open(inner, () => '');
+  const { session, close } = await open(inner, () => '', undefined, records);
   await until(session, 'window.juiMessages?.some(({ type, loaded }) => type === "package" && loaded) && window.juiMessages.some(({ type }) => type === "fonts") || null', wait, 'the good page');
   await until(session, photoShown, wait, 'the photo');
   let [last, same] = ['', 0];
@@ -189,9 +190,19 @@ async function absent(inner) {
   const heard = await becomes(session, async () => named('jui.wasm')(await told(session)));
   check('a file that is not there: the host is told', heard, JSON.stringify(await told(session)));
   check('a file that is not there: asked for once', asked.get('jui.wasm') === 1, `asked ${asked.get('jui.wasm')} times`);
+  check('a page that records nothing does not ask for the recording core', !asked.has('jui.recording.wasm'), `${asked.get('jui.recording.wasm')} times`);
   const empty = await picture(session);
   close();
   return empty;
+}
+
+// A host that asks for a recording and does not ship its core: the page says which file is missing, and does not go on without a ring.
+async function noRecording(inner, empty) {
+  const { session, asked, close } = await open(inner, (name) => (name === 'jui.recording.wasm' ? 'absent' : ''), 'index.html', records);
+  const heard = await becomes(session, async () => named('jui.recording.wasm')(await told(session)));
+  check('the recording core is not there: the host is told its name', heard, JSON.stringify(await told(session)));
+  check('the recording core is not there: the page does not start on the plain one', !asked.has('jui.wasm') && await picture(session) === empty, JSON.stringify([...asked]));
+  close();
 }
 
 const spoiled = (name) => files.some(({ file }) => file === name);
@@ -234,7 +245,7 @@ async function photoLater(inner, wanted) {
 
 async function thirdTry(inner, wanted, empty) {
   const [text] = fontFiles;
-  const { session, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'));
+  const { session, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'), undefined, records);
   check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session))), 'empty');
   release();
   check('a font at the third try: the good picture in the end', await becomes(session, async () => await picture(session) === wanted), JSON.stringify(await told(session)));
@@ -255,6 +266,7 @@ async function main() {
     () => heals(inner, wanted, 'every file in drops', () => 'drops'),
     () => thirdTry(inner, wanted, empty),
     () => photoLater(inner, wanted),
+    () => noRecording(inner, empty),
     ...files.map((file) => () => never(inner, empty, file)),
   ];
   // Most of the time is waiting: some pages stand side by side, each with a server of its own.

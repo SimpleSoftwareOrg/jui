@@ -15,7 +15,6 @@ import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.m
 
 const [stage, profile, icd] = process.argv.slice(2);
 const background = 'f5f5f5';
-const settleMilliseconds = 500;
 const waitMilliseconds = 30000;
 const roundMilliseconds = 1000;
 // The page; the modules its preload lines name; what the workers ask for; the stream and the font files. On WebGL2 gl.js is in the third
@@ -58,10 +57,12 @@ async function heldCore(session, base, server) {
   // for the core on the page, and gl.js, which no preload line names, says it has come that far.
   if (webgl) for (let tries = 0; tries < 200 && !server.requests.some((url) => url.endsWith('/gl.js')); tries++) await sleep(25);
   else await evaluate(session, 'window.juiReady');
-  await sleep(settleMilliseconds);
   const [width, height] = await evaluate(session, '[innerWidth, innerHeight]');
-  const shot = await session.send('Page.captureScreenshot', { format: 'png', clip: { x: width / 2, y: height / 2, width: 1, height: 1, scale: 1 } });
-  const pixel = centrePixel(Buffer.from(shot.result.data, 'base64'));
+  let pixel;
+  for (const deadline = Date.now() + 20000; pixel !== background && Date.now() < deadline; await sleep(50)) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png', clip: { x: width / 2, y: height / 2, width: 1, height: 1, scale: 1 } });
+    pixel = centrePixel(Buffer.from(shot.result.data, 'base64'));
+  }
   check(`the canvas shows the page's background while the core loads, not black (${webgl ? 'WebGL2' : 'WebGPU'})`, pixel === background, `centre pixel #${pixel}`);
   await session.send('Fetch.continueRequest', { requestId: paused.params.requestId });
   await session.send('Fetch.disable');

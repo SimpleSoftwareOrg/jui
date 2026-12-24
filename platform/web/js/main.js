@@ -704,7 +704,7 @@ export function createA11y(canvas, send, editor, setValue) {
   };
 }
 
-const defaults = { core: 'jui.wasm', renderIn: 'auto' };
+const defaults = { core: 'jui.wasm', recordingCore: 'jui.recording.wasm', renderIn: 'auto' };
 const queries = {
   dark: '(prefers-color-scheme: dark)',
   more: '(prefers-contrast: more)',
@@ -930,6 +930,8 @@ function watchSize(canvas, session, resize) {
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
   const config = { ...defaults, ...rest, origin: performance.timeOrigin };
+  // A page records only when its host gives `replay`, 'none' included: then it loads the core that has the ring.
+  if (config.replay) config.core = config.recordingCore;
   if (config.replay === 'none') delete config.replay;
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
   const listener = onMessage || (() => {});
