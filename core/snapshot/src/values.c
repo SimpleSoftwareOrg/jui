@@ -17,7 +17,7 @@ typedef struct {
     uint8_t bytes[path_room];
     uint32_t ends[jui_data_segment_cap + 1];
     uint32_t length;
-    uint32_t depth;
+    uint32_t deepest;
     bool fits;
 } Path;
 
@@ -88,14 +88,13 @@ static void add_index(Path *path, uint32_t index) {
 
 static void take_path(Reader *reader, Path *path, bool indexed) {
     uint32_t depth = take_byte(reader);
-    reader->whole = reader->whole && depth <= jui_data_segment_cap && depth <= path->depth + 1;
+    reader->whole = reader->whole && depth <= jui_data_segment_cap && depth <= path->deepest;
+    path->deepest = depth + 1;
     if (!reader->whole || depth == 0) {
         path->length = 0;
-        path->depth = 0;
         return;
     }
     path->length = path->ends[depth - 1];
-    path->depth = depth;
     add(path, '/');
     if (indexed) {
         add_index(path, take_below(reader, jui_data_length_cap));
