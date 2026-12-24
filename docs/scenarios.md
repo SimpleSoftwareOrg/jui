@@ -853,7 +853,7 @@ names it with an issue, and such a line is red once the property does something.
 right thing: a slot read as another setting also changes something.
 
 Then the same run asks whether a number that is read is the number that was sent (`tools/scenario/explore/figures.mjs`, #1543). Every property that takes a path
-gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
+(and the cells of a DataGrid) gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
 text and null. The number has to stand there too, whole or short (`3G`), or "–" with a line to the agent; a text or null never reads as a number, but null where the
 component writes is the empty field. A text in a date's place stands there or is told. `tools/scenario/figures.tsv` names what is not cured, each with its issue, and
 such a line is red once it is. It does not judge the length of a bar, a slice or a colour, nor a number the component counts from others (a sum, a share).

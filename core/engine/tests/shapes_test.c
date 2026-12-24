@@ -33,6 +33,14 @@ static uint32_t line_from(SdkPoint point) {
     return first;
 }
 
+static void values_paint(SdkPoint point) {
+    sdk_value_draw(-1234, 2, point, sdk_style_caption);
+    sdk_value_draw(12300, sdk_format_compact, point, sdk_style_caption);
+    sdk_value_draw(4500000, sdk_format_compact, point, sdk_style_caption);
+    sdk_value_draw(50, sdk_format_percent, point, sdk_style_caption);
+    sdk_value_draw(-2147483647 - 1, 0, point, sdk_style_caption);
+}
+
 static void figures_paint(SdkNode node, SdkPoint point) {
     for (uint32_t item = 0; item < 7; item++) {
         uint32_t figure = sdk_figure(node, 0, item, item == 5 ? sdk_format_compact : 0);
@@ -45,11 +53,7 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     for (uint32_t index = 0; index < 4; index++) {
         values[index] = sdk_list_value(node, 0, index);
     }
-    sdk_value_draw(-1234, 2, point, sdk_style_caption);
-    sdk_value_draw(12300, sdk_format_compact, point, sdk_style_caption);
-    sdk_value_draw(4500000, sdk_format_compact, point, sdk_style_caption);
-    sdk_value_draw(50, sdk_format_percent, point, sdk_style_caption);
-    sdk_value_draw(-2147483647 - 1, 0, point, sdk_style_caption);
+    values_paint(point);
     if (wide) {
         figures_paint(node, point);
     }

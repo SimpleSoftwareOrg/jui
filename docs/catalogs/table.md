@@ -57,7 +57,7 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 | `type` | Shown | Sorted by | Filter operators |
 |---|---|---|---|
 | `text` | as is | text | `contains`, `eq` |
-| `number` | grouped digits, end-aligned | value | `eq`, `ge`, `le` |
+| `number` | grouped digits, end-aligned; right up to 2^53 - 1 either side of 0, "–" for anything else (#1543) | value | `eq`, `ge`, `le` |
 | `money` | minor units with two decimals, end-aligned | value | `eq`, `ge`, `le` |
 | `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` |
 | `boolean` | a check mark | false first | `eq` |
