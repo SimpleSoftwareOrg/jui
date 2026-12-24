@@ -22,8 +22,8 @@ bool jui_act_changed(JuiEngine *engine, uint32_t node) {
 bool jui_act_refused(JuiEngine *engine, uint32_t node, bool sends) {
     bool changed = engine->meant.changed && (sends || jui_component_event(&engine->tables, engine->frame.row[node]) == 0);
     engine->meant.unsent = changed;
-    if (changed || engine->notices[engine->surface].said == jui_said_changed) {
-        jui_frame_say(engine, engine->frame.row[node], changed ? jui_said_changed : jui_said_nothing);
+    if (changed) {
+        jui_frame_say(engine, engine->frame.row[node], jui_said_changed);
     }
     return changed;
 }

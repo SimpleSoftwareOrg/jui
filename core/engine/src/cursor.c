@@ -38,8 +38,9 @@ static uint32_t said_by_part(const JuiFrame *frame, uint32_t node, uint32_t role
 
 uint32_t jui_engine_cursor(const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    const JuiCapture *held = &engine->capture;
-    uint32_t index = held->active ? parts_target_of(frame, held->row, held->item) : parts_target_of(frame, engine->focus.hover_row, engine->focus.hover_item);
+    const JuiPress *press = &engine->press;
+    JuiPlace place = press->captured ? press->place : (JuiPlace){engine->focus.hover_row, engine->focus.hover_item};
+    uint32_t index = parts_target_of(frame, place.row, place.item);
     if (index == jui_row_none) {
         return jui_cursor_default;
     }
@@ -52,5 +53,5 @@ uint32_t jui_engine_cursor(const JuiEngine *engine) {
     if (parted && capture_over(engine, node)) {
         return role == sdk_role_columnheader ? jui_cursor_column_resize : jui_cursor_pointer;
     }
-    return held->active ? of_role(role) : said_by_part(frame, node, role);
+    return press->captured ? of_role(role) : said_by_part(frame, node, role);
 }
