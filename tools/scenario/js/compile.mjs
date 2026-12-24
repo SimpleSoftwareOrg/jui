@@ -4,11 +4,12 @@ import { expectKeys, rowKeys, rowsKeys } from './check.mjs';
 import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits, named } from './keys.mjs';
+import { Pace } from './pace.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
-  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
+  'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -48,6 +49,13 @@ function checkNotLive(given = {}) {
   }
 }
 
+// "cutAtOpening": {"COMPONENT": "why this target may be cut at the side when the page opens at 320 px and 200 % text"}
+function checkCut(given = {}) {
+  for (const [component, why] of Object.entries(given)) {
+    if (!(why?.length >= 10)) throw new Error(`cutAtOpening ${component}: say why it may open cut`);
+  }
+}
+
 function checkKeys(expect) {
   onlyKnown('expect', expect, expectKeys);
   for (const [id, wanted] of Object.entries(expect.a11y ?? {})) onlyKnown(`expect a11y ${id}`, wanted, a11yKeys);
@@ -71,11 +79,13 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   let sequence = 1;
   let time = 0;
   let current = 0;
+  const pace = new Pace();
   const lines = [];
   const taps = [];
   const messages = [];
   const send = (message) => {
     messages.push({ line: current, message });
+    pace.message();
     compiler.message(message);
   };
   const interner = new Interner(table);
@@ -89,7 +99,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     batch = [];
   };
   const compiler = new Compiler(table, interner, record);
-  const input = { table, record, interner, now: (given) => (time = given ?? time + 16000), surface: null };
+  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); return (time = value.time ?? time + pause); }, surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
@@ -121,7 +131,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         steps.push({ tag: step.packages, payload: words([value.bound ?? 0, 0]) });
       } else if (value.tap !== undefined) {
         flush();
-        steps.push(tapStep(interner, value.tap));
+        steps.push(tapStep(interner, value.tap, input.now(value)));
         taps.push(line);
       } else if (value.a11y !== undefined) {
         flush();
@@ -130,6 +140,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         onlyKnown('scenario', value.scenario, headerKeys);
         checkNotLive(value.scenario.notLive);
         checkPointer(value.scenario);
+        checkCut(value.scenario.cutAtOpening);
       }
       else inputRecord(input, value);
     } catch (error) {
@@ -162,7 +173,7 @@ function buttonsOf(input, phase, names) {
 
 function inputRecord(input, entry) {
   const { table, record } = input;
-  const time = input.now(entry.time);
+  const time = input.now(entry);
   if (entry.record !== undefined) {
     if (!table.kinds[entry.record] || table.kinds[entry.record].value < table.kinds.pointer.value) throw new Error(`record: ${entry.record} is not an input kind`);
     const values = { ...(entry.values ?? {}), time };
@@ -224,7 +235,7 @@ function componentOf(interner, tap) {
   return [known[1], item ?? NONE];
 }
 
-const tapStep = (interner, tap) => ({ tag: step.tap, payload: words(componentOf(interner, tap)) });
+const tapStep = (interner, tap, time) => ({ tag: step.tap, payload: concat([words(componentOf(interner, tap)), new Uint8Array(new BigUint64Array([BigInt(time)]).buffer)]) });
 
 function a11yStep(table, interner, [name, target, argument = 0, [row, column = 0] = [NONE]]) {
   const action = table.enums[`a11y_${name}`];

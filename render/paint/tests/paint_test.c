@@ -210,6 +210,22 @@ static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 
+static void a_bar_is_cut_by_the_views_around_it(ctest_t *test) {
+    scrolled_tree();
+    frame.scrolls[0].rect = (JuiRect){sdk_point(0, 0), sdk_size(100, 60)};
+    frame.clips[0] = frame.scrolls[0].rect;
+    render_list_reset(&list, storage, capacity, &surface);
+    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}};
+    struct paint_scroll inner = {{sdk_point(0, 40), sdk_size(100, 200)}, 800, 0, sdk_axis_vertical, 0, opaque, {0, 10}};
+    paint_clip_around(&target, &frame, 1);
+    CHECK(test, paint_scrollbar(&target, &inner));
+    CHECK(test, storage[0].rect[1] == 32.0f && storage[0].rect[3] == 49.0f);
+    CHECK(test, storage[0].clip[1] == 0.0f && storage[0].clip[3] == 60.0f);
+    frame.nodes = 0;
+    frame.clip_count = 0;
+    frame.scroll_count = 0;
+}
+
 static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
     JuiRect view = {sdk_point(0, 0), sdk_size(100, 200)};
     CHECK(test, bar((struct paint_scroll){view, 200, 0, sdk_axis_vertical, 0, opaque, {0, 0}}, unit) == NULL);
@@ -255,6 +271,7 @@ static void scrollbar_track_and_fade_come_from_the_theme(ctest_t *test) {
 }
 
 CTEST_SUITE("paint",
+            {"a_bar_is_cut_by_the_views_around_it", a_bar_is_cut_by_the_views_around_it},
             {"scrollbar_track_and_fade_come_from_the_theme", scrollbar_track_and_fade_come_from_the_theme},
             {"colours_come_from_the_host_tokens", colours_come_from_the_host_tokens},
             {"variants_change_the_look", variants_change_the_look},

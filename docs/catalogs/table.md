@@ -140,6 +140,9 @@ The package builds for the web and natively, registers with the core and runs in
 - **Memory (#49).** All of the package's memory is static (the window table, `owned_ram_bytes`): a grid over 100 rows and one over
   100,000 windowed rows use the same bytes; the data model keeps one window (`scenarios/packages/table_window.jsonl` checks
   `$count` 100,000 with four rows loaded).
+- **A Descriptions with a title and no children is a heading (#1364).** It is drawn in the `heading` size, its role is `heading`, and the space
+  it needs stands above it, not below. When it is the first part of the page or of a Card, there is no extra space. With children the title
+  keeps the size of the text. A Descriptions whose children come from the data is a heading while there are none.
 - **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
   decimals, no floating point) with its prefix, suffix and a trend triangle.
 - **A running clock (#612).** With `since` the Statistic shows the time from that Unix-ms start to the frame record's `wall`
@@ -181,6 +184,7 @@ Also needed: frame timing in the scenario runner for #55 (the scenario
 | `scenarios/demo/issue_picker.jsonl` | the issue picker (#610): 500 windowed issues, the wheel to row 400, a server-side text filter from an AutoComplete, Tab to the rows, Down, Enter picking one (Ant) |
 | `scenarios/demo/issue_picker_material.jsonl` | the same in Material 3, dark: its rows are 40 px, so the wheel delta to row 400 differs from Ant's |
 | `scenarios/packages/table_pager.jsonl` | pager keys and actions, the numbered pages, light and dark |
+| `scenarios/packages/table_details_heading.jsonl` | a title without children: size, space above, role |
 | `scenarios/packages/table_details.jsonl` | Descriptions and the Statistic's figure, light and dark |
 | `scenarios/demo/run_status.jsonl` | an Elapsed Statistic (`since`) counting on the frame wall clock beside three figures, one tick with no agent message (#612) |
 | `scenarios/packages/table_pager_narrow.jsonl` | the pager on a 390 px phone, with its size changer on a second line, and at 200 % text (#888) |

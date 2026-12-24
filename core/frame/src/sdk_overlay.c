@@ -2,6 +2,7 @@
 
 #include "core/frame/refuse.h"
 #include "core/frame/panels.h"
+#include "core/frame/scroll.h"
 
 static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
     if (lifted->children == 0) {
@@ -168,25 +169,12 @@ SdkNode sdk_parent(SdkNode node) {
 
 uint32_t sdk_now_ms(void) {
     JuiEngine *engine = context_engine();
-    uint64_t whole = engine != 0 ? engine->clock / jui_us_per_ms % ((uint64_t)UINT32_MAX + 1) : 0;
-    uint32_t low = 0;
-    for (uint32_t bit = 0; bit < sizeof low * jui_bits_per_byte; bit++) {
-        low |= (whole >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return low;
+    return engine != 0 ? jui_low_half(engine->clock / jui_us_per_ms) : 0;
 }
 
 enum {
     ms_per_day = 86400000
 };
-
-static uint32_t low_word(uint64_t value) {
-    uint32_t low = 0;
-    for (uint32_t bit = 0; bit < sizeof low * jui_bits_per_byte; bit++) {
-        low |= (value >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return low;
-}
 
 uint32_t sdk_today(void) {
     JuiEngine *engine = context_engine();
@@ -194,7 +182,7 @@ uint32_t sdk_today(void) {
         return 0;
     }
     uint64_t days = engine->wall / ms_per_day;
-    return days > UINT32_MAX ? UINT32_MAX : low_word(days);
+    return jui_unsigned_of(days);
 }
 
 static uint64_t elapsed_since(const JuiEngine *engine, const JuiValue *since) {
@@ -215,7 +203,7 @@ uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot) {
     }
     JuiValue since = context_eval(node, slot);
     uint64_t elapsed = elapsed_since(engine, &since);
-    return elapsed > UINT32_MAX ? UINT32_MAX : low_word(elapsed);
+    return jui_unsigned_of(elapsed);
 }
 
 void sdk_wake_after(SdkNode node, uint32_t delay) {

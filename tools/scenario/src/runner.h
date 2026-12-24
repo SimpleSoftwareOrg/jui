@@ -56,6 +56,8 @@ uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
 uint32_t runner_still(Invariants *checks, JuiEngine *engine);
 bool runner_still_open(void);
+uint32_t runner_bars_start(const JuiEngine *engine, const JuiDrawing *drawing);
+void runner_bars(Invariants *checks, JuiEngine *engine, const struct render_list *list, uint32_t start);
 struct raster_rows;
 bool runner_frames_wanted(void);
 uint64_t runner_timing_now(void);
@@ -69,7 +71,7 @@ bool runner_fonts(void);
 bool runner_messages(FILE *source, FILE *out);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 uint32_t runner_node(const JuiEngine *engine, uint32_t slot, uint32_t item);
-bool runner_tap(uint32_t slot, uint32_t item);
+bool runner_tap(uint32_t slot, uint32_t item, uint64_t time);
 typedef struct {
     uint32_t slot;
     uint32_t item;

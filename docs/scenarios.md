@@ -109,7 +109,10 @@ no numbers and no shared list; `tools/scenario/tests/rules_test.mjs` checks that
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
 input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip. They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
 
-The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
+The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The first press after a message
+of the agent comes 250 ms later unless it has a `time`: the core judges a finger by the picture of 200 ms before it (#1284). The runner and the
+browser's player take these times from one file, `tools/scenario/js/pace.mjs`. Two taps on one text field need a `time` of their own: within
+500 ms they pick a word. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
 
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
@@ -147,7 +150,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `cadence` | `input`: a frame before every pointer, key and text record (the default); `checks`: frames only at `expect`; `every`: also a frame after every platform record; `random`: after a seeded random half of them | the same actions, data model, focus, place of every target on screen and display list at every `expect` as the base, except the pressed look: a tap with no frame between press and release shows its press in the next drawn frame (#371); the replay verifies. A press goes to what stood there in the last picture (#1280), so with no frame between a message and a press the press rightly acts on the old picture: `checks` draws a frame there too, and `both_at_once` plays that case |
 | `density` | `compact`, `comfortable`, `touch` | no target (component, item) gets smaller towards touch while it is below 48 CSS px |
 | `textScale` | `100`, `150`, `200`: a `preferences` record with that text scale first, and the scale added to the scenario's own `preferences` lines that set none | every invariant holds, and the variants also check `target_reachable`: every target (not hidden) lies inside the viewport or inside a scroll container (WCAG 1.4.4: 200 % text without loss of content) |
-| `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is listed, with its reason, in `tools/scenario/opening_cut.tsv` |
+| `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is named, with its reason, in the scenario's header: `"cutAtOpening": {"componentId": "reason"}` |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead | the same display list and accessibility tree at every `expect` (#1171) |
@@ -252,7 +255,8 @@ RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
 and compares what the two leave behind. The messages put a text in front, let one grow, put an entry in front of rows, options, tabs, chart
 values and named children, give every row other contents under the same id, or delete the page and build it anew.
 
-- `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift;
+- `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
+  message drawn 60 ms before it (#1284);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows
@@ -404,7 +408,7 @@ Next to the scenarios, in `goldens/`. The display list is text, one draw per lin
 for every mode (light, dark) of one theme family and density, so a review sees what moved. The image is a PNG of the CPU rasteriser (`render/raster`) per
 matrix entry; `TOLERANCE` sets the largest channel difference allowed (default 0: the rasteriser is deterministic on x86-64).
 
-`UPDATE=1 tools/scenario/run.sh [files]` writes the goldens instead of comparing them; look at every image before committing it.
+`UPDATE=1 tools/scenario/run.sh [files]` writes the goldens instead of comparing them; look at every image before committing it. It fails, naming the first record, when two themes of a family draw other parts: they share one list.
 
 ## A failure
 

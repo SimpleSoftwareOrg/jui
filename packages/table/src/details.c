@@ -20,11 +20,16 @@ static bool stacked(SdkNode node) {
     return sdk_number(node, table_descriptions_layout) == table_descriptions_layout_vertical;
 }
 
+static uint32_t title_style(SdkNode node) {
+    return sdk_child_count(node) == 0 ? sdk_style_heading : sdk_style_strong;
+}
+
 static uint32_t heading(SdkNode node, uint32_t width) {
     if (sdk_text_length(node, table_descriptions_title) == 0) {
         return 0;
     }
-    return sdk_height(sdk_text_size(node, table_descriptions_title, sdk_style_strong, width)) + sdk_token(sdk_token_gap) * table_halves;
+    uint32_t space = sdk_child_count(node) > 0 ? sdk_token(sdk_token_gap) * table_halves : sdk_heading_space(node);
+    return sdk_height(sdk_text_size(node, table_descriptions_title, title_style(node), width)) + space;
 }
 
 typedef struct {
@@ -194,12 +199,19 @@ static void paint_border(SdkNode node, const Cell *cell, SdkPoint corner, uint32
     }
 }
 
+static void paint_title(SdkNode node, SdkPoint point, uint32_t width) {
+    bool alone = sdk_child_count(node) == 0 && sdk_text_length(node, table_descriptions_title) > 0;
+    SdkPoint title = sdk_point(sdk_left(point), sdk_top(point) + (alone ? sdk_heading_space(node) : 0));
+    sdk_text_draw_width(node, table_descriptions_title, title, title_style(node) | width << sdk_text_width_shift);
+    sdk_a11y(node, alone ? sdk_role_heading : sdk_role_list, table_descriptions_title);
+}
+
 void table_details_paint(SdkNode node, SdkPoint point, SdkSize size) {
     Layout layout = layout_of(node, sdk_width(size));
     uint32_t top = sdk_top(point) + heading(node, sdk_width(size));
     uint32_t used = 0;
     uint32_t row = 0;
-    sdk_text_draw_width(node, table_descriptions_title, point, sdk_style_strong | sdk_width(size) << sdk_text_width_shift);
+    paint_title(node, point, sdk_width(size));
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         Cell cell = cell_after(node, &layout, i, used);
         if (cell.left == 0) {
@@ -212,7 +224,6 @@ void table_details_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_border(node, &cell, corner, row);
         used = cell.end;
     }
-    sdk_a11y(node, sdk_role_list, table_descriptions_title);
 }
 
 SdkSize table_item_measure(SdkNode node, SdkSize max) {

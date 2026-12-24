@@ -80,9 +80,11 @@ static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scro
 static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
         struct paint_scroll bar = bar_of(engine, &engine->frame.scrolls[i]);
+        paint_clip_around(target, &engine->frame, engine->frame.scrolls[i].node);
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
     }
+    render_list_clip(target->canvas.list, NULL);
 }
 
 static void read_look(Look *look, const JuiEngine *engine) {

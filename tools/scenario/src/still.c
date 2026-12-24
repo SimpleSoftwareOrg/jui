@@ -34,19 +34,22 @@ static uint64_t part_of(uint64_t hash, const struct render_list *list) {
     return hash;
 }
 
-static bool picture_of(const JuiEngine *engine, uint64_t *picture) {
+static bool picture_of(Invariants *checks, JuiEngine *engine, uint64_t *picture) {
     bool drawn = jui_draw_settle(&drawing, engine, instances, jui_draw_cpu_instance_cap);
+    uint32_t bars = runner_bars_start(engine, &drawing);
     *picture = part_of(drawing.total, &drawing.list);
+    runner_bars(checks, engine, &drawing.list, bars);
     for (uint32_t batch = 1; batch < jui_draw_batches(&drawing) && drawn; batch++) {
         drawn = jui_draw_batch(&drawing, engine, batch);
         *picture = part_of(*picture, &drawing.list);
+        runner_bars(checks, engine, &drawing.list, bars);
     }
     return drawn;
 }
 
 uint32_t runner_still(Invariants *checks, JuiEngine *engine) {
     uint64_t picture = 0;
-    if ((checks->options & invariant_sparse) != 0 || !runner_fonts() || !picture_of(engine, &picture)) {
+    if ((checks->options & invariant_sparse) != 0 || !runner_fonts() || !picture_of(checks, engine, &picture)) {
         return checks->found_count;
     }
     return invariants_picture(checks, engine, jui_draw_digest(engine), picture);

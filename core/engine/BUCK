@@ -35,6 +35,7 @@ c_library(
         "src/scroll_keys.c",
         "src/scroll_reveal.c",
         "src/settle.c",
+        "src/shown.c",
         "src/select.c",
         "src/shortcuts.c",
         "src/tab.c",
@@ -493,6 +494,19 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "seen_press_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/seen_press_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
         "//core/host:text",
     ],
 )

@@ -58,6 +58,14 @@ awk -F '\t' '$1 == "kind" && $4 == "platform" { print "{\"record\": \"" $2 "\"}"
 grep -q '"a11y_action"' "$kinds" || fail "no platform kind found in records.tsv"
 echo '{"expect": {}}' >> "$kinds"
 OUT="$work/kinds" "$root/tools/scenario/run.sh" "$kinds" > "$work/report" || fail "the core refuses a record that a platform sends"
+node --input-type=module -e '
+import assert from "node:assert";
+const { keptList } = await import(process.argv[1]);
+const written = new Map();
+assert.equal(keptList(written, "g/a.list", "ant-light", "1 box 0\n"), null);
+assert.equal(keptList(written, "g/a.list", "ant-dark", "1 box 0\n"), null);
+assert.match(keptList(written, "g/a.list", "ant-dark", "1 box 10\n"), /ant-dark draws other parts than ant-light.*a\.list: record 1:/s);
+' "$root/tools/scenario/js/check.mjs" > "$work/report" 2>&1 || fail "UPDATE=1 lets two themes write other parts into one list"
 cases="$root/tools/scenario/tests/invariants"
 code=0
 OUT="$work/invariants" "$root/tools/scenario/run.sh" "$cases"/*.jsonl > "$work/invariants.report" || code=$?
@@ -77,7 +85,7 @@ grep -q 'focus_offscreen \[ant-light-comfortable\] frame 5 (after line 10): focu
   "$report" || broken "Tab onto a node off the viewport passes"
 grep -q '^ok   tools/scenario/tests/invariants/caret_reflow.jsonl' "$report" \
   || broken "one_line judges the caret against the viewport after a scroll or a reflow that no input to the field caused"
-grep -q 'settles_long_wake \[ant-light-comfortable\] frame 5 (after line 10): settles: (no component): still animating 6 s after the last input' "$report" \
+grep -q 'settles_long_wake \[ant-light-comfortable\] frame 5 (after line 10): settles: (no component): still animating 5 s after the last input' "$report" \
   || broken "a wake-up that changes the screen passes settles"
 grep -q 'settles_clock_and_toast \[ant-light-comfortable\] frame .*: settles:' "$report" \
   || broken "a running clock hides a Toast that closes a few seconds later"
@@ -193,6 +201,8 @@ report="$work/opening.report"
 grep -q 'opening_side opening: second is cut at the side when the screen opens' "$report" || broken "a Button cut at the side keeps the opening relation"
 grep -q 'opening_full \[opening high\].*nothing_refused' "$report" || broken "a screen whose text the frame refuses keeps the opening relation"
 grep -q 'fixed: remove target_reachable:first#894 from knownAtOpening' "$report" || broken "an entry in knownAtOpening that excuses nothing is not reported"
+grep -q 'opening_stale opening: fixed: remove first from cutAtOpening' "$report" || broken "an entry in cutAtOpening that excuses nothing is not reported"
+grep -q 'opening_unsaid.*cutAtOpening second: say why it may open cut' "$report" || broken "an entry in cutAtOpening without a reason is not reported"
 session="$work/session"
 mkdir -p "$session"
 OUT="$session/native" "$root/tools/scenario/run.sh" "$root/scenarios/demo/till.jsonl" > "$session/native.report" || broken "the till scenario fails"

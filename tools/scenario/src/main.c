@@ -172,7 +172,9 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
         return run_a11y(payload);
     }
     if (tag == step_tap) {
-        return runner_tap(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)));
+        uint64_t time = 0;
+        memcpy(&time, payload.bytes + sizeof time, sizeof time);
+        return runner_tap(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)), time);
     }
     if (tag != step_check) {
         return false;

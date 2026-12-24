@@ -1,14 +1,15 @@
 // One live scenario on its page, step by step (../scenario_live.mjs).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from '../browser.mjs';
-import { stepMicroseconds, webkit, touch } from './config.mjs';
+import { Pace } from '../../../../tools/scenario/js/pace.mjs';
+import { webkit, touch } from './config.mjs';
 import { failureLine } from './report.mjs';
 import { LiveChecks } from './checks.mjs';
 
 export class Live extends LiveChecks {
   constructor(session, native, name) {
     super();
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, gaps: new Pace(), taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [] });
   }
 
   fail(message) {
@@ -21,7 +22,8 @@ export class Live extends LiveChecks {
   }
 
   async pace(value) {
-    const next = value.time ?? this.clock + stepMicroseconds;
+    const pause = this.gaps.before(value);
+    const next = value.time ?? this.clock + pause;
     if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round((next - this.clock) / 1000)));
     this.clock = next;
     if (this.heldFrom !== undefined) await this.page(`hold(${(this.clock - this.heldFrom) / 1000})`);
@@ -59,6 +61,7 @@ export class Live extends LiveChecks {
   async step(step) {
     this.line = step.line ?? this.line;
     if (!this.keepsHold(step)) await this.letGo();
+    if (step.messages) this.gaps.message();
     if (step.messages) return this.messages(step.messages, step.line);
     if (step.expect) {
       // The clock goes on only after the digest is compared: a glide would move the picture before it is read (#1188).

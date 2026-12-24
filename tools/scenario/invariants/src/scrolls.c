@@ -34,7 +34,7 @@ static JuiRect in_view(const JuiFrame *frame, uint32_t node) {
     JuiRect seen = box_of(frame, node);
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         uint32_t outer = frame->scrolls[i].node;
-        if (pass_encloses(frame, outer, node)) {
+        if (pass_encloses(frame, outer, node) && jui_frame_owner(frame, outer) == jui_frame_owner(frame, node)) {
             seen = pass_common(seen, box_of(frame, outer));
         }
     }
@@ -81,4 +81,41 @@ void rule_scrolls(const Pass *pass) {
             pass_found(pass, "scroll_inside", scroll->node, longer);
         }
     }
+}
+
+static uint32_t end_of(uint32_t start, uint32_t length) {
+    return start + length;
+}
+
+static uint32_t more(uint32_t one, uint32_t two) {
+    return one > two ? one - two : 0;
+}
+
+static uint32_t outside(JuiRect view, JuiRect seen) {
+    uint32_t left = more(sdk_left(view.point), sdk_left(seen.point));
+    uint32_t top = more(sdk_top(view.point), sdk_top(seen.point));
+    uint32_t right = more(end_of(sdk_left(seen.point), sdk_width(seen.size)), end_of(sdk_left(view.point), sdk_width(view.size)));
+    uint32_t bottom = more(end_of(sdk_top(seen.point), sdk_height(seen.size)), end_of(sdk_top(view.point), sdk_height(view.size)));
+    uint32_t across = left > right ? left : right;
+    uint32_t down = top > bottom ? top : bottom;
+    return across > down ? across : down;
+}
+
+uint32_t invariants_bar(Invariants *checks, JuiEngine *engine, JuiRect whole, JuiRect seen) {
+    const JuiFrame *frame = &engine->frame;
+    Pass pass = {checks, engine, frame};
+    uint32_t owner = jui_row_none;
+    uint32_t over = 0;
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        const JuiScroll *scroll = &frame->scrolls[i];
+        if (pass_holds(pass_shown(frame, scroll->node, scroll->rect), whole)) {
+            uint32_t past = outside(in_view(frame, scroll->node), seen);
+            over = owner == jui_row_none || past < over ? past : over;
+            owner = scroll->node;
+        }
+    }
+    if (over > 0) {
+        pass_found(&pass, "bar_in_view", owner, over);
+    }
+    return checks->found_count;
 }

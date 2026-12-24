@@ -77,6 +77,22 @@ static uint32_t styles_without_height(uint32_t theme, uint32_t density, uint32_t
     return without + (jui_host_token(sdk_token_line_height_body) == 0 ? 1 : 0) + (jui_host_token(sdk_token_line_height_caption) == 0 ? 1 : 0);
 }
 
+static bool heading_is_larger(uint32_t theme, uint32_t density, uint32_t scale) {
+    bool set = jui_host_theme(theme, JUI_THEME_MODE_LIGHT, density) && jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, scale);
+    return set && jui_host_token(sdk_token_font_size_heading) * 5 >= jui_host_token(sdk_token_font_size_body) * 6 &&
+           jui_host_token(sdk_token_line_height_heading) > jui_host_token(sdk_token_font_size_heading);
+}
+
+static void a_heading_is_larger_than_the_text_in_every_theme(ctest_t *test) {
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
+            CHECK(test, heading_is_larger(theme, density, 100));
+            CHECK(test, heading_is_larger(theme, density, 200));
+        }
+    }
+    CHECK(test, heading_is_larger(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COMFORTABLE, 100));
+}
+
 static void a_line_is_never_without_height(ctest_t *test) {
     static const uint32_t scales[] = {0, 1, 100, 150, 200, 1000};
     uint32_t without = 0;
@@ -142,6 +158,7 @@ CTEST_SUITE("host_stub",
             { "tokens_are_ant_light", tokens_are_ant_light },
             { "theme_switches_to_dark", theme_switches_to_dark },
             { "a_line_is_never_without_height", a_line_is_never_without_height },
+            { "a_heading_is_larger_than_the_text_in_every_theme", a_heading_is_larger_than_the_text_in_every_theme },
             { "preferences_pick_the_mode", preferences_pick_the_mode },
             { "theme_state_roundtrips_and_rejects_invalid", theme_state_roundtrips_and_rejects_invalid },
             { "wrapped_carets_follow_the_lines", wrapped_carets_follow_the_lines })
