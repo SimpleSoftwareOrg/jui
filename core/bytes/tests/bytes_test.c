@@ -46,6 +46,14 @@ static void a_word_is_the_whole_text(ctest_t *test) {
     CHECK(test, !jui_bytes_is((JuiBytes){0, 0}, "a"));
 }
 
+static void a_word_is_found_among_others(ctest_t *test) {
+    static const char *const words[] = {"one", "two", "three"};
+    CHECK_EQ_U64(test, jui_bytes_among(jui_bytes_of("one"), words, 3), 0);
+    CHECK_EQ_U64(test, jui_bytes_among(jui_bytes_of("three"), words, 3), 2);
+    CHECK_EQ_U64(test, jui_bytes_among(jui_bytes_of("three"), words, 2), 2);
+    CHECK_EQ_U64(test, jui_bytes_among(jui_bytes_of("thre"), words, 3), 3);
+}
+
 static void hashes_are_fnv(ctest_t *test) {
     CHECK_EQ_U64(test, jui_bytes_hash(jui_bytes_of("")), 0x811c9dc5u);
     CHECK_EQ_U64(test, jui_bytes_hash(jui_bytes_of("foobar")), 0xbf9cf968u);
@@ -59,4 +67,5 @@ CTEST_SUITE("bytes",
             { "a_point_is_found_at_its_first_byte", a_point_is_found_at_its_first_byte },
             { "every_byte_of_a_long_text_counts_once", every_byte_of_a_long_text_counts_once },
             { "a_word_is_the_whole_text", a_word_is_the_whole_text },
+            { "a_word_is_found_among_others", a_word_is_found_among_others },
             { "hashes_are_fnv", hashes_are_fnv })

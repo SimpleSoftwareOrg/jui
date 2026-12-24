@@ -26,11 +26,9 @@ void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uint
     if (engine == 0 || package == 0) {
         return;
     }
-    for (uint32_t i = 0; i < records_cap_catalog; i++) {
-        if (engine->packages[i] == package) {
-            package_windows[i] = (JuiRange){start, end};
-            return;
-        }
+    uint32_t slot = context_package_slot(engine->packages, records_cap_catalog, package);
+    if (slot < records_cap_catalog) {
+        package_windows[slot] = (JuiRange){start, end};
     }
 }
 
@@ -51,12 +49,7 @@ static uint32_t package_index(const JuiEngine *engine, SdkNode node) {
         bool loaded = catalog > jui_catalog_basic && catalog < jui_catalog_count;
         package = loaded ? engine->packages[catalog - jui_catalog_basic - 1] : 0;
     }
-    for (uint32_t i = 0; package != 0 && i < records_cap_catalog; i++) {
-        if (engine->packages[i] == package) {
-            return i;
-        }
-    }
-    return records_cap_catalog;
+    return package != 0 ? context_package_slot(engine->packages, records_cap_catalog, package) : records_cap_catalog;
 }
 
 static bool range_allowed(JuiRange window, const void *pointer, uint32_t length) {

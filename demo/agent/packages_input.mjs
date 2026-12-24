@@ -138,7 +138,7 @@ function tablePage() {
           rows: bound('/rows'), sort: bound('/grid/sort'), selection: bound('/grid/selection'), selectionMode: 'multiple', selectAllLabel: 'Select all rows',
           children: ['col_name', 'col_price', 'col_sold', 'col_count', 'col_hot', 'col_kind'], '@accessibility': { label: 'Products' },
         }),
-        column('col_name', 'name', 'Product', { pinned: 'start' }), column('col_price', 'price', 'Price', { type: 'money', width: 96, editable: true }),
+        column('col_name', 'name', 'Product', { pinned: 'start' }), column('col_price', 'price', 'Price', { type: 'money', width: 96 }),
         column('col_sold', 'sold', 'Sold', { type: 'date', width: 120 }), column('col_count', 'count', 'Count', { type: 'number' }),
         column('col_hot', 'hot', 'Hot', { type: 'boolean' }), column('col_kind', 'kind', 'Kind', { type: 'enum' }),
       ]),
