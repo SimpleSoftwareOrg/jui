@@ -230,6 +230,7 @@ export const pages = {
     },
   },
   ease: {
+    motion: 'full',
     messages: boxes,
     expect: { data: { '/on': false } },
     actions: {
