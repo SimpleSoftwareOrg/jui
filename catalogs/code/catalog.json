@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.code.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Code Catalog",
+  "description": "What changed in a file, line by line, for files of any length.",
+  "catalogId": "io.github.simplesoftwareorg.jui.code.v1",
+  "instructions": "Bind `rows` of a DiffView to a list in the data model, one row for each line, and send windows of it (`juiWindow`) when there are more than 100. Give it a height, for example `weight` 1 in the Column of the page: it scrolls itself. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.code.v1\"`: without it a DiffView is an unknown component type.",
+  "components": {
+    "DiffView": {
+      "type": "object",
+      "description": "The lines of a change with their old and new numbers.",
+      "properties": {
+        "component": {
+          "const": "DiffView"
+        },
+        "rows": {
+          "description": "One row for each line, in reading order.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "k": {
+                    "type": "integer",
+                    "description": "0: the same. 1: added. 2: removed. 3: the heading of a file. 4: a folded part.",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "a": {
+                    "type": "integer",
+                    "description": "The old number of the line; of a folded part how many lines it holds."
+                  },
+                  "b": {
+                    "type": "integer",
+                    "description": "The new number of the line."
+                  },
+                  "t": {
+                    "type": "string",
+                    "description": "The line itself, without its sign."
+                  }
+                },
+                "required": [
+                  "k"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "remarks": {
+          "description": "The rows that have remarks.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "row": {
+                    "type": "integer",
+                    "description": "The place of the line in `rows`, from 0.",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "How many remarks.",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "row",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The place of the chosen line in `rows`, from 0, written by the view."
+        },
+        "columns": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "1: old and new in one column. 2: side by side. 0 or left out: two columns where there is room."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is compared, such as the name of the change: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a line was chosen; put the bound selection in its context."
+        },
+        "foldAction": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a folded part is to be opened, with its place in `rows`. Answer with its lines."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "rows",
+        "label"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/DiffView"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

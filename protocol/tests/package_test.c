@@ -23,6 +23,8 @@ static bool described(const char *needle) {
 #define NAV "io.github.simplesoftwareorg.jui.nav.v1"
 #define OVERLAY "io.github.simplesoftwareorg.jui.overlay.v1"
 #define TABLE "io.github.simplesoftwareorg.jui.table.v1"
+#define MARK "io.github.simplesoftwareorg.jui.mark.v1"
+#define TRACK "io.github.simplesoftwareorg.jui.track.v1"
 #define EDIT "io.github.simplesoftwareorg.jui.edit.v1"
 #define CREATE(surface, catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" surface "\",\"catalogId\":\"" catalog "\"}}\n"
 #define SURFACE(catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" catalog "\",\"components\":["
@@ -86,8 +88,8 @@ typedef struct {
 } KnownCatalog;
 
 static const KnownCatalog known_catalogs[] = {
-    {NAV, &protocol_catalog_nav, 7, 2, 0x3f15911fff0a84b9u},
-    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x009ad8b512f3ac55u},
+    {NAV, &protocol_catalog_nav, 7, 2, 0xfe6bd19281498684u},
+    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x844f5fb5ef74298au},
     {TABLE, &protocol_catalog_table, 6, 2, 0x8db5ad7529c04594u},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xe868d01952618473u},
     {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
@@ -96,6 +98,10 @@ static const KnownCatalog known_catalogs[] = {
     {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x4b5182bb1ebbdabbu},
     {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0x9df62e8f2b716001u},
     {"io.github.simplesoftwareorg.jui.dock.v1", &protocol_catalog_dock, 2, 0, 0xc4c8066291111db8u},
+    {"io.github.simplesoftwareorg.jui.work.v1", &protocol_catalog_work, 7, 0, 0xee75f6f05fd76932u},
+    {"io.github.simplesoftwareorg.jui.code.v1", &protocol_catalog_code, 1, 0, 0x662534fdb08279c0u},
+    {"io.github.simplesoftwareorg.jui.track.v1", &protocol_catalog_track, 2, 0, 0x63fb23993279d14eu},
+    {"io.github.simplesoftwareorg.jui.mark.v1", &protocol_catalog_mark, 2, 0, 0x34b263fe5d20979au},
 };
 
 static void package_catalogs_are_known(ctest_t *test) {
@@ -267,6 +273,20 @@ static void a_former_property_is_left_out_and_told(ctest_t *test) {
     CHECK(test, described("'root' 'DataColumn'\nproperty 0 0 'field'#0 'a'\n"));
 }
 
+#define UNDRAWN "this type is not drawn yet; only its words and what is inside it are shown"
+#define ROWS "{\"@path\":\"/r\"}"
+#define STEP_MAP(ident) "{\"id\":\"" ident "\",\"component\":\"StepMap\",\"label\":\"Steps\",\"steps\":" ROWS ",\"rows\":" ROWS ",\"marks\":" ROWS "}"
+#define COMPARE(ident) "{\"id\":\"" ident "\",\"component\":\"Compare\",\"@catalogId\":\"" MARK "\",\"label\":\"Two\",\"labels\":[],\"children\":[]}"
+
+static void a_part_that_is_not_drawn_yet_is_told_once_for_its_type(ctest_t *test) {
+    run_known(false, SURFACE(TRACK) STEP_MAP("root") "," STEP_MAP("two") "," COMPARE("three") "," COMPARE("four") END);
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "", "root (StepMap): " UNDRAWN)));
+    CHECK(test, capture_has(&capture, "three (Compare): " UNDRAWN));
+    CHECK(test, described("'root' 'StepMap'"));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
 static void table_surface_passes(ctest_t *test) {
     run_known(true, table_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
@@ -326,4 +346,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"a_former_property_is_left_out_and_told", a_former_property_is_left_out_and_told},
+            {"a_part_that_is_not_drawn_yet_is_told_once_for_its_type", a_part_that_is_not_drawn_yet_is_told_once_for_its_type},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

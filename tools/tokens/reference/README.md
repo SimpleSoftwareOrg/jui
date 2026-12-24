@@ -26,3 +26,6 @@ Material: `hct-grid.tsv` (`node hct-grid.mjs <path to index.js of the library>`)
 light 0`, one run per source colour, mode and contrast level 0 or 1; the columns are seed, mode, contrast, role, RGB). The npm package imports
 some of its own files without the `.js` extension; add it (`sed`) to run it under Node, the library's code is otherwise unchanged. The
 resolver reproduces both files exactly (`tools/tokens/tests/tokens_test.sh`).
+
+Colour difference: `ciede2000.tsv` holds nine of the pairs that Sharma, Wu and Dalal publish with their implementation notes (Color Research
+and Application 30, 2005, table 1): two CIELAB colours and their CIEDE2000 difference. `tools/tokens/tests/apart_probe.awk` must give them.

@@ -167,6 +167,20 @@ static void keep_functions(JuiEngine *engine, uint32_t slot, const SdkPackage *p
     }
 }
 
+static bool bound_anywhere(JuiEngine *engine, const SdkPackage *package) {
+    bool bound = false;
+    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
+        bool match = binds(engine, slot, package);
+        engine->packages[slot] = match ? package : engine->packages[slot];
+        bound = bound || match;
+        keep_functions(engine, match ? slot : records_cap_catalog, package);
+    }
+    if (bound) {
+        jui_frame_content_changed(engine);
+    }
+    return bound;
+}
+
 JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *package) {
     if (package == 0) {
         return jui_package_bounds;
@@ -177,12 +191,5 @@ JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *packag
     if (!shaped(package)) {
         return jui_package_shape;
     }
-    bool bound = false;
-    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        bool match = binds(engine, slot, package);
-        engine->packages[slot] = match ? package : engine->packages[slot];
-        bound = bound || match;
-        keep_functions(engine, match ? slot : records_cap_catalog, package);
-    }
-    return bound ? jui_package_ok : jui_package_catalog;
+    return bound_anywhere(engine, package) ? jui_package_ok : jui_package_catalog;
 }

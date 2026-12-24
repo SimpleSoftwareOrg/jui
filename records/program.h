@@ -32,6 +32,7 @@ typedef struct {
 extern const RecordsOpShape records_op_shapes[records_op_count];
 
 bool records_program_check(const uint8_t *program, uint32_t length, bool constant_only);
+uint64_t records_op_pops(const RecordsOp *instruction);
 bool records_program_op(const uint8_t *program, uint32_t length, uint32_t position, RecordsOp *instruction);
 
 void records_program_reset(RecordsProgramWriter *writer);

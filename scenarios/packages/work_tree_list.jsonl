@@ -1,0 +1,6 @@
+{"scenario": {"title": "Work catalog: a TreeList with its properties shows its label as text and nothing else, until its own ticket fills it (#1714)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "refusedMessages": ["/components/1: part (TreeList): this type is not drawn yet; only its words and what is inside it are shown"]}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["part"]}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.work.v1", "component": "TreeList", "label": "Projects", "rows": {"@path": "/rows"}, "selection": {"@path": "/chosen"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"key": "jui", "label": "JUI", "level": 0, "open": 2, "sign": "folder"}, {"key": "r1", "label": "Release 1", "level": 1, "open": 0, "tone": "accent", "count": 3}], "chosen": "r1"}}}
+{"expect": {"golden": "stub"}}

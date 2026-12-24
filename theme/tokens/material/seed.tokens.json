@@ -51,8 +51,8 @@
       }
     },
     "chart": {
-      "$description": "Chart hues, in the order a chart takes them for its series (#61); the theme picks the shade that stays legible.",
-      "blue": {
+      "$description": "The hues of the heat maps and of the charts around a midpoint: from few to many the cool one, and the warm one for what lies below the midpoint. The colours of the series stand in the light and the dark file.",
+      "cool": {
         "$value": {
           "colorSpace": "srgb",
           "components": [
@@ -64,31 +64,7 @@
           "hex": "#1677ff"
         }
       },
-      "green": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.3215686274509804,
-            0.7686274509803922,
-            0.10196078431372549
-          ],
-          "alpha": 1,
-          "hex": "#52c41a"
-        }
-      },
-      "gold": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.9803921568627451,
-            0.6784313725490196,
-            0.0784313725490196
-          ],
-          "alpha": 1,
-          "hex": "#faad14"
-        }
-      },
-      "red": {
+      "warm": {
         "$value": {
           "colorSpace": "srgb",
           "components": [
@@ -98,54 +74,6 @@
           ],
           "alpha": 1,
           "hex": "#f5222d"
-        }
-      },
-      "cyan": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.07450980392156863,
-            0.7607843137254902,
-            0.7607843137254902
-          ],
-          "alpha": 1,
-          "hex": "#13c2c2"
-        }
-      },
-      "purple": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.4470588235294118,
-            0.1803921568627451,
-            0.8196078431372549
-          ],
-          "alpha": 1,
-          "hex": "#722ed1"
-        }
-      },
-      "magenta": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.9215686274509803,
-            0.1843137254901961,
-            0.5882352941176471
-          ],
-          "alpha": 1,
-          "hex": "#eb2f96"
-        }
-      },
-      "orange": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [
-            0.9803921568627451,
-            0.5490196078431373,
-            0.08627450980392157
-          ],
-          "alpha": 1,
-          "hex": "#fa8c16"
         }
       }
     }

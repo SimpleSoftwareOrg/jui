@@ -61,5 +61,10 @@ JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
 uint32_t snapshot_routing_size(const JuiRouteBook *book);
 void snapshot_routing(Sink *sink, const JuiRouteBook *book);
 bool snapshot_routing_restore(JuiRouting *routing, JuiBytes bytes);
+void snapshot_notice(const JuiEngine *engine, JuiSnapshotState *state);
+uint32_t snapshot_told_size(const JuiEngine *engine);
+void snapshot_told(Sink *sink, const JuiEngine *engine, uint32_t length);
+bool snapshot_told_fits(uint32_t length);
+bool snapshot_told_restore(JuiEngine *engine, const uint8_t *bytes, uint32_t length);
 
 #endif

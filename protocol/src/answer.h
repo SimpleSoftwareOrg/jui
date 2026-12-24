@@ -31,6 +31,8 @@ typedef struct {
 void name_component(Protocol *protocol, uint32_t place);
 void answer_open(Protocol *protocol);
 uint32_t answer_close(Protocol *protocol);
+void answer_undrawn(Protocol *protocol);
+bool type_is_undrawn(const char *catalog, const char *type);
 void answer_catalog(Protocol *protocol, const ProtocolText *type);
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);
 bool answer_value(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);

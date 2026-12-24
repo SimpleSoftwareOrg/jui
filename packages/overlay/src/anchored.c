@@ -56,6 +56,10 @@ static SdkPoint beside(SdkNode node, SdkPoint point, SdkSize anchor) {
     }
 }
 
+static SdkNode opener(SdkNode node) {
+    return sdk_opener(node, sdk_kind(node) == overlay_menu ? sdk_opens_menu : sdk_opens_panel);
+}
+
 static void paint_pointed(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkPoint where = sdk_hover_point(node);
     if (where != sdk_hover_none && sdk_left(where) < sdk_width(anchor) && sdk_top(where) < sdk_height(anchor)) {
@@ -68,8 +72,11 @@ static void anchor_place(SdkNode node, SdkPoint point, SdkSize anchor) {
     SdkSize own = sdk_child_size(sdk_child(node, 0));
     uint32_t inner = sdk_height(own) < sdk_height(anchor) ? sdk_height(own) : sdk_height(anchor);
     SdkPoint top = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(anchor), inner));
-    paint_pointed(node, point, anchor);
     sdk_place(sdk_child(node, 0), top, sdk_size(sdk_width(anchor), inner));
+    if (opener(node) != sdk_node_none) {
+        return;
+    }
+    paint_pointed(node, point, anchor);
     sdk_focus(node, point, anchor);
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, anchor, sdk_box_focus_ring);
@@ -79,6 +86,19 @@ static void anchor_place(SdkNode node, SdkPoint point, SdkSize anchor) {
 static void announce(SdkNode node, uint32_t role, bool open) {
     sdk_a11y(node, role, sdk_slot_count);
     sdk_a11y_state(node, sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0), sdk_slot_count);
+}
+
+static void announce_anchored(SdkNode node, bool open) {
+    uint32_t role = sdk_kind(node) == overlay_popover ? sdk_role_group : sdk_role_menu;
+    SdkNode button = opener(node);
+    if (button == sdk_node_none) {
+        announce(node, role, open);
+        return;
+    }
+    sdk_a11y(node, role, sdk_slot_count);
+    if (open) {
+        sdk_a11y_child_state(button, sdk_a11y_expanded);
+    }
 }
 
 static void anchored_paint(SdkNode node, bool open, SdkPoint point, SdkSize anchor) {
@@ -93,13 +113,15 @@ static void anchored_paint(SdkNode node, bool open, SdkPoint point, SdkSize anch
     } else {
         overlay_panel(node, 1, beside(node, point, anchor));
     }
-    announce(node, sdk_kind(node) == overlay_popover ? sdk_role_group : sdk_role_menu, open);
+    announce_anchored(node, open);
 }
 
-static bool triggers(SdkNode node, uint32_t kind, uint32_t argument) {
-    bool key = argument == sdk_key_enter || argument == sdk_key_space || argument == sdk_key_down;
-    bool used = (kind == sdk_event_release && argument != 0) || (kind == sdk_event_key && key);
-    return used && (sdk_focused(node) != 0 || sdk_focused(sdk_child(node, 0)) != 0);
+static bool triggers(SdkNode node, bool open, uint32_t kind, uint32_t argument) {
+    bool used = overlay_activates(node, kind, argument) || (kind == sdk_event_key && argument == sdk_key_down);
+    SdkNode button = opener(node);
+    SdkNode anchor = button != sdk_node_none ? button : sdk_child(node, 0);
+    bool here = sdk_focused(node) != 0 || sdk_focused(anchor) != 0;
+    return used && (here || (!open && button != sdk_node_none));
 }
 
 static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argument) {
@@ -108,7 +130,7 @@ static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argu
         sdk_write_flag(node, slot, 0);
         return 1;
     }
-    if (!triggers(node, kind, argument)) {
+    if (!triggers(node, open, kind, argument)) {
         return kind == sdk_event_press ? 1 : 0;
     }
     bool down = kind == sdk_event_key && argument == sdk_key_down;
@@ -117,6 +139,7 @@ static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argu
 }
 
 void overlay_popover_constrain(SdkNode node, SdkSize max) {
+    (void)opener(node);
     if (!overlay_live(node, overlay_popover_open, max) || sdk_child_count(node) < overlay_halves) {
         overlay_hide_from(node, 1);
         return;
@@ -145,6 +168,7 @@ static void open_constrain(SdkNode node, bool open, SdkSize max) {
 }
 
 void overlay_menu_constrain(SdkNode node, SdkSize max) {
+    (void)opener(node);
     open_constrain(node, overlay_shown(node, overlay_menu_open), max);
 }
 
@@ -153,7 +177,7 @@ static bool menu_stays(SdkNode node) {
         overlay_settle(node, 0);
         return false;
     }
-    bool within = overlay_focus_within(node);
+    bool within = overlay_focus_within(node) || sdk_focused(opener(node)) != 0;
     if (!within && sdk_state(node) != 0) {
         overlay_settle(node, 0);
         sdk_write_flag(node, overlay_menu_open, 0);

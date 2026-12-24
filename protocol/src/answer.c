@@ -71,6 +71,15 @@ uint32_t answer_close(Protocol *protocol) {
     return taken ? protocol_tell(protocol) : protocol_fail_here(protocol);
 }
 
+void answer_undrawn(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    ProtocolWriter writer = {message->said, protocol_answer_cap, 0, false};
+    writer_text(&writer, "this type is not drawn yet; only its words and what is inside it are shown");
+    message->answer_used = writer.used;
+    place_path(protocol, &(ProtocolPlace){message->components, {NULL, 0}, {NULL, 0}, RECORDS_NONE});
+    (void)protocol_tell(protocol);
+}
+
 static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
     ProtocolMessage *message = &protocol->message;
     const ProtocolResult *result = &message->result;
