@@ -95,6 +95,10 @@ hole), and the range in view differs from the one it last reported for that List
 - Only a hole in view sends it, so an agent that answers with some overscan (the demo agent sends two screens either side) hears from
   the renderer once per window, not once per scrolled pixel. The same range is never sent twice in a row for one List, so an agent that
   does not answer is not asked again until the view moves.
+- One question at a time (#1623): while the range last asked for still has a hole, a new range waits. It is asked for as soon as that
+  range is filled, or when the view has rested on the new one for 100 ms, answered or not. So a drag of the scroll bar with a slow agent
+  sends one question while it moves and one for the rows in view when it rests, and an agent that never answers is still asked at each
+  new rest. The wait is a wake-up of the core's own (`jui_engine_wake_at`); at rest there is none left.
 - The action is a plain action record (`records/` kind `action`); its payload is a constant program `{name, context}` written by the core
   (`core/engine/src/window.c`). No new record kind is needed. The last reported range is kept for `jui_window_cap` (8) Lists that have a hole in view, each item of an
   outer List on its own. With more of them the others wait: as soon as one has its rows, the next is asked for.

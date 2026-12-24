@@ -164,7 +164,7 @@ uint32_t basic_date_fault(SdkNode node) {
 
 bool basic_date_judged(SdkNode node) {
     const char *format = basic_date_format(node);
-    return format != 0 && (sdk_focused(node) == 0 || sdk_text_length(node, jui_basic_date_value) >= length_of(format));
+    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= length_of(format));
 }
 
 void basic_put_text(const char *text) {

@@ -224,6 +224,7 @@ static int check(const char *const *arguments) {
     uint32_t density = runner_number(arguments[argument_density]);
     bool themed = runner_fonts() && jui_host_preferences(mode, 0, 0, plain_scale) && jui_host_theme(theme, mode, density);
     jui_engine_init(&engine);
+    jui_eval_regex_set(regex_package());
     invariants_start(&checks, options);
     if (!themed || !runner_found_open(arguments[argument_out])) {
         return refuse("cannot set the theme or open the output directory");

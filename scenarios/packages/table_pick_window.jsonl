@@ -8,6 +8,8 @@
 {"key": "Tab"}
 {"key": "Tab"}
 {"key": "End"}
+{"expect": {"actions": []}}
+{"frame": 1766000002000, "time": 2000000}
 {"expect": {"data": {"/rows": {"$count": 1000}, "/rows/999": "$absent"}, "actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "length": 1000}}]}}
 {"key": "Enter"}
 {"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r1"}, "actions": []}}

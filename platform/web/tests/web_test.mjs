@@ -234,10 +234,13 @@ async function roleChangeScenario(jui, label) {
 
 function namedUpdate(nodes) {
   const words = [nodes.length];
-  for (const [id, parent, role, flags, name] of nodes) {
-    const bytes = new Uint8Array(Math.ceil(name.length / 4) * 4);
-    bytes.set(new TextEncoder().encode(name));
-    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, 0, 0, ...new Int32Array(bytes.buffer));
+  const padded = (text) => {
+    const bytes = new Uint8Array(Math.ceil(text.length / 4) * 4);
+    bytes.set(new TextEncoder().encode(text));
+    return new Int32Array(bytes.buffer);
+  };
+  for (const [id, parent, role, flags, name, value = ''] of nodes) {
+    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, value.length, 0, ...padded(name), ...padded(value));
   }
   return [...new Uint8Array(Int32Array.from(words).buffer)];
 }
@@ -260,6 +263,22 @@ async function namesBesideChildrenScenario(jui, label) {
     [['Card expired', null], ['Printed', null], ['Remove', null]]];
   check(`${label}: a message that changes beside its buttons is written again, and a button with children carries its name once, as its label`,
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
+async function groupLabelScenario(jui, label) {
+  const group = 3;
+  const updates = JSON.stringify(namedUpdate([[941, 0, group, 0, 'Pages'], [942, 0, group, 0, '', '2 of 3'], [943, 0, group, 0, 'Paid', '12']]));
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
+    a11y.apply(new Uint8Array(${updates}));
+    const found = [941, 942, 943].map((id) => ['aria-label', 'aria-valuetext'].map((name) => document.getElementById('jui-node-' + id).getAttribute(name)));
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const wanted = [['Pages', null], ['2 of 3', '2 of 3'], ['Paid 12', '12']];
+  check(`${label}: a group is labelled with its name, its value or both, since no reader says a group's value`, JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
 async function shortenedFieldScenario(jui, label) {
@@ -301,6 +320,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await hostCallsScenario(jui, label);
   if (withText) await rowsScenario(jui, label);
   if (withText) await namesBesideChildrenScenario(jui, label);
+  if (withText) await groupLabelScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
   await themeScenario(jui, label);

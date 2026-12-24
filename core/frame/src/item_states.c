@@ -111,7 +111,9 @@ uint32_t context_local_flags(uint32_t node) {
 void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
     uint32_t mask = (uint32_t)1 << slot;
     uint32_t flags = context_local_flags(node);
-    keep_word(node, local_flag_bit, value ? flags | mask : flags & ~mask);
+    if (((flags & mask) != 0) != value) {
+        keep_word(node, local_flag_bit, flags ^ mask);
+    }
 }
 
 uint32_t sdk_state(SdkNode node) {

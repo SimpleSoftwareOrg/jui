@@ -40,6 +40,7 @@ static uint8_t atlas_texels[app_chrome_side * app_chrome_side * text_atlas_texel
 static struct render_instance chrome_items[test_chrome_instances];
 static uint8_t frame_pixels[test_width * test_frame_height * raster_pixel_bytes];
 static uint8_t reference_title[test_width * test_title_height * raster_pixel_bytes];
+static uint8_t reference_frame[sizeof frame_pixels];
 
 static bool reset_fixture_atlas(void *context) {
     struct chrome_fixture *state = (struct chrome_fixture *)context;
@@ -230,6 +231,21 @@ static void chrome_atlas_resets_between_title_and_bar(ctest_t *test) {
     CHECK(test, memcmp(frame_pixels, reference_title, sizeof reference_title) == 0);
 }
 
+static void the_title_and_the_page_draw_new_letters_in_one_frame(ctest_t *test) {
+    static struct text_atlas page;
+    struct text_atlas_upload tile = {0};
+    CHECK(test, open_fixture());
+    CHECK_EQ_U64(test, run_chrome(reference_frame, false).title_missing, 0);
+    CHECK(test, open_fixture());
+    CHECK(test, text_atlas_reset(&page, NULL, app_chrome_side));
+    CHECK(test, text_atlas_lookup(&page, text_atlas_add_face(&page, &fixture.regular_face), font_glyph(&fixture.regular_face, 'W')) != NULL);
+    CHECK_EQ_U64(test, text_atlas_step(&page, 1), 1);
+    CHECK(test, run_chrome(frame_pixels, false).title_missing > 0);
+    CHECK(test, text_atlas_take_upload(&page, &tile));
+    CHECK_EQ_U64(test, run_chrome(frame_pixels, false).title_missing, 0);
+    CHECK(test, memcmp(frame_pixels, reference_frame, sizeof reference_title) == 0);
+}
+
 static uint32_t missing_of(const char *text) {
     struct app_status_title title = {&fixture.atlas, &fixture.regular, &fixture.strong, &fixture.list, chrome_items, test_chrome_instances, text};
     return reset_fixture_atlas(&fixture) ? app_status_title_missing(&title) : UINT32_MAX;
@@ -311,6 +327,7 @@ CTEST_SUITE("linux_app_status",
             {"access_node_changes_only_on_state_change", access_node_changes_only_on_state_change},
             {"access_node_reapplied_once_after_reset", access_node_reapplied_once_after_reset},
             {"chrome_atlas_resets_between_title_and_bar", chrome_atlas_resets_between_title_and_bar},
+            {"the_title_and_the_page_draw_new_letters_in_one_frame", the_title_and_the_page_draw_new_letters_in_one_frame},
             {"a_title_with_too_many_letters_is_known", a_title_with_too_many_letters_is_known},
             {"a_title_at_the_limit_of_the_store_fits", a_title_at_the_limit_of_the_store_fits},
             {"single_chrome_atlas_fits_every_bar_string", single_chrome_atlas_fits_every_bar_string},

@@ -3,6 +3,7 @@
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["1 Dec", "2 Dec", "3 Dec", "4 Dec", "5 Dec"], "sold": [100, 200, 300, 400, 500]}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line", "bars", "pie"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": {"@path": "/days"}, "height": 200, "children": ["lines"]}, {"id": "lines", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/sold"}, "label": "Sold"}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "labels": {"@path": "/days"}, "height": 200, "children": ["blocks"]}, {"id": "blocks", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/sold"}, "label": "Sold"}, {"id": "pie", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "@accessibility": {"label": "Sold"}, "labels": {"@path": "/days"}, "values": {"@path": "/sold"}, "height": 200}]}}
+{"frame": 1766000000000, "time": 0}
 {"expect": {}}
 {"key": "Tab"}
 {"key": "ArrowRight"}

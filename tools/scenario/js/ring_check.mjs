@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileScenario, readScenario } from './compile.mjs';
 import { inputLine, parseSession } from './from_replay.mjs';
-import { KnownViolations, invariantDetail, readFindings, savePictures } from './invariants.mjs';
+import { KnownViolations, invariantDetail, notToldYet, readFindings, savePictures } from './invariants.mjs';
 import { loadTable } from './records.mjs';
 import { loadCatalogs } from './catalogs.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
@@ -57,7 +57,7 @@ export function checkRing({ table, ringCheck, session, compiled, header, out, id
   const failures = gaps.length ? [`replay gap at ${gaps[0]}; ${gaps.length} frames differ${note && ` (${note})`}`] : [];
   for (const finding of findings) {
     const id = compiled.names.components[finding.slot]?.componentId ?? (finding.slot === none ? '(no component)' : `slot ${finding.slot}`);
-    if (known.excuse(finding, id)) continue;
+    if (notToldYet(finding, compiled.names, compiled.messages.map((each) => each.message)) || known.excuse(finding, id)) continue;
     const text = finding.item === none ? id : `${id} item ${finding.item}`;
     const where = nativeFindings.some((native) => sameInstance(native, finding)) ? 'natively too' : 'only at browser cadence';
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
