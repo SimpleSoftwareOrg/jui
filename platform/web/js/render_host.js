@@ -1,4 +1,4 @@
-import { again, headerBytes, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, wholePrefix } from './main.js';
+import { again, firstPause, headerBytes, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
 
 // A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
 // that bytes come. A second try goes past the cache, which can hold a refusal.
@@ -124,7 +124,7 @@ export function configure(canvas, device, options) {
   context.configure({ device, format, alphaMode: 'opaque', usage });
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const viewport = device.createBuffer({ size: viewportBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  return { device, format, context, sampler, viewport, pictures: new Map(), parts: [], pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
+  return { device, lost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [], pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
 }
 
 export function createPipeline(gpu, source) {
@@ -620,6 +620,41 @@ async function openDriver(config) {
   }
 }
 
+// The browser may take the graphics device at any time (#1370). The core has the whole page and gives a new device its letters, its pictures
+// and the frame. A device that keeps dying gets a few tries with growing pauses; then the host hears of it, and nothing goes on until the
+// person comes back to the page. In a worker WebGPU needs a new canvas as well: when its graphics process has ended, Chrome shows nothing
+// of the old one any more (seen in Chrome 159).
+const deviceTries = 5;
+const lasting = 60000;
+
+async function followDevice(state, message) {
+  const { config } = message;
+  for (let [tried, since] = [0, 0];; tried++) {
+    await state.gpu.lost;
+    if (now() - since > lasting) tried = 0;
+    if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost' });
+    await new Promise((done) => {
+      whenBack(() => { tried = 0; done(); });
+      state.driver.whenAble?.(message.canvas, done);
+      if (tried < deviceTries) setTimeout(done, tried && firstPause << tried);
+    });
+    try {
+      const { device } = await state.driver.requestDevice(config);
+      if (canvas && device) {
+        message.canvas = await fromPage('canvas');
+        state.raf = (call) => fromPage('raf').then(call);
+      }
+      state.gpu = state.driver.configure(message.canvas, device, config);
+      state.driver.createPipeline(state.gpu, state.shader);
+      since = now();
+      state.exports.jui_web_device_lost();
+      // A frame that was asked for on the old canvas may never come.
+      state.scheduled = false;
+      wake(state);
+    } catch {}
+  }
+}
+
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
@@ -636,7 +671,7 @@ export async function startRender(message, post, raf) {
   const shader = config.shader && load(new URL(driver.shader || config.shader, config.shader), (response) => response.text());
   const manifest = await openWindows(state, config, windows);
   state.packagesBase = config.packages;
-  if (shader) driver.createPipeline(state.gpu, await shader);
+  if (shader) driver.createPipeline(state.gpu, state.shader = await shader);
   await instantiateCore(state);
   startPackages(state, manifest);
   state.capacity = state.exports.jui_web_inbox_capacity();
@@ -647,6 +682,7 @@ export async function startRender(message, post, raf) {
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
+  if (state.exports.jui_web_device_lost) followDevice(state, message);
   if (fonts && state.exports.jui_web_font_reserve) {
     state.fontsPending = true;
     const handed = handFonts(state, config, fonts).then((results) => tellFonts(state, results), (error) => post({ type: 'error', error: String(error) }));
@@ -782,6 +818,14 @@ async function startProtocol(message) {
 // (renderIn 'main') the module is imported for startRender only.
 let worker = null;
 let canvas = null;
+const asked = {};
+
+// What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
+const fromPage = (type) => new Promise((resolve) => {
+  asked[type] = resolve;
+  postMessage({ type });
+});
+
 async function probe() {
   const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
   postMessage({ type: 'probe', gpu: adapter !== null });
@@ -801,6 +845,11 @@ if (!self.document) onmessage = ({ data }) => {
     canvas = data.canvas;
     startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
   }
+  if (data.type === 'canvas') {
+    [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
+    canvas = data.canvas;
+  }
+  asked[data.type]?.(canvas);
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;

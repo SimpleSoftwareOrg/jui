@@ -1,0 +1,194 @@
+// The browser may take the graphics device away at any time (#1370): a driver that starts again, a machine that sleeps, a phone that needs the
+// memory. The page must come back by itself, with the typed text, the caret, the place in the list and its picture, and draw on. Here Chrome's
+// GPU process is ended, once while the page draws and once while another tab is in front, with the renderer in the worker and on the page's
+// main thread. Then what a person does in the gap, and a device that dies again and again, by the debug command `lose`.
+// Usage: node device_lost_test.mjs ROOT STAGE PROFILE ICD   (JUI_WEBGL=1: WebGL2)
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { deflateSync, crc32 } from 'node:zlib';
+import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+
+const [root, stage, profile, icd] = process.argv.slice(2);
+const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
+const label = webgl ? 'WebGL2' : 'WebGPU';
+const wait = 20000;
+const readGap = 150;
+const equalReads = 4;
+const awayFor = 1500;
+const firstGap = 1000;
+let failures = 0;
+
+function check(name, ok, detail = '') {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} device lost ${label}: ${name}${ok ? '' : ` ${detail}`}`);
+  failures += ok ? 0 : 1;
+}
+
+function chunk(type, data) {
+  const out = Buffer.alloc(data.length + 12);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4);
+  data.copy(out, 8);
+  out.writeUInt32BE(crc32(out.subarray(4, data.length + 8)), data.length + 8);
+  return out;
+}
+
+const side = 60;
+const header = Buffer.from([0, 0, 0, side, 0, 0, 0, side, 8, 2, 0, 0, 0]);
+const row = Buffer.concat([Buffer.alloc(1), Buffer.alloc(side * 3, Buffer.from([0xc0, 0x30, 0x20]))]);
+const red = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.concat(Array(side).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+const rows = Array.from({ length: 60 }, (_, index) => ({ id: `row${index}`, component: 'Text', text: `Line ${index} of the list` }));
+const content = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { note: '' } } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [
+    { id: 'root', component: 'Column', children: ['note', 'picture', 'press', 'list'] },
+    { id: 'note', component: 'TextField', label: 'Note', value: { '@path': '/note' } },
+    { id: 'press', component: 'Button', child: 'word', action: { event: { name: 'press' } } }, { id: 'word', component: 'Text', text: 'Press' },
+    { id: 'picture', component: 'Image', url: `data:image/png;base64,${red.toString('base64')}`, description: 'Red', variant: 'smallFeature' },
+    { id: 'list', component: 'List', children: rows.map((row) => row.id), weight: 1 }, ...rows] } },
+];
+
+const picture = async (session) => (await session.send('Page.captureScreenshot', { format: 'png' })).result.data;
+
+async function steady(session) {
+  let last = await picture(session);
+  for (let same = 0, reads = 0; same < equalReads && reads < 60; reads++) {
+    await sleep(readGap);
+    const next = await picture(session);
+    same = next === last ? same + 1 : 0;
+    last = next;
+  }
+  return last;
+}
+
+// The browser may go on showing the last picture of a device that is gone: only a frame drawn after `seen` says that the page is back.
+const drawn = (session) => evaluate(session, 'window.juiMessages.filter((message) => message.type === "frame").length');
+
+async function comesTo(session, wanted, seen) {
+  for (const end = Date.now() + wait; Date.now() < end; await sleep(readGap)) if (await drawn(session) > seen && await picture(session) === wanted) return true;
+  return false;
+}
+
+async function open(session, server, render) {
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=lost.jsonl&render=${render}` });
+  await until(session, 'window.juiReady?.then(() => true)', 30000, 'the page');
+  await until(session, `['fonts', 'streamed'].every((type) => window.juiMessages.some((message) => message.type === type)) || null`, 60000, 'fonts and stream');
+  await until(session, 'document.querySelector("[data-jui-a11y] [role=textbox], [data-jui-a11y] textarea") ? true : null', wait, 'the field');
+}
+
+const type = (session, text) => session.send('Input.insertText', { text });
+
+async function use(session) {
+  for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x: 100, y: 40, button: 'left', clickCount: 1 });
+  await type(session, 'Kept words');
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 100, y: 250, deltaX: 0, deltaY: 240 });
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 390, y: 4 });
+}
+
+const keep = async (session, name) => process.env.SHOTS && writeFile(join(process.env.SHOTS, `${name}.png`), Buffer.from(await picture(session), 'base64'));
+
+// Chrome takes the graphics from a page whose graphics process ended twice in two minutes, so each case has a browser of its own.
+const places = {
+  'while it draws': async (session) => {
+    await evaluate(session, 'void (window.drawing = setInterval(() => jui.debug({ command: "frame" }), 40))');
+    await sleep(awayFor);
+    await session.send('Browser.crashGpuProcess');
+    await sleep(awayFor);
+    await evaluate(session, 'clearInterval(window.drawing)');
+  },
+  'behind another tab': async (session) => {
+    const { result } = await session.send('Target.createTarget', { url: 'about:blank' });
+    await sleep(readGap);
+    await session.send('Browser.crashGpuProcess');
+    await sleep(awayFor);
+    await session.send('Target.closeTarget', { targetId: result.targetId });
+    await session.send('Page.bringToFront');
+  },
+};
+
+const said = (session, type) => evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === '${type}'))`).then(JSON.parse);
+const value = (session) => evaluate(session, 'document.querySelector("[data-jui-a11y] [role=textbox]").textContent');
+
+async function tap(session, name) {
+  const [x, y] = await evaluate(session, `(() => { const box = [...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => each.textContent === '${name}' || each.ariaLabel === '${name}').getBoundingClientRect(); return [box.x + 9, box.y + 9]; })()`);
+  for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x, y, button: 'left', clickCount: 1 });
+}
+
+async function run(session, server, render, place) {
+  const name = `${render}, ${place}`;
+  await open(session, server, render);
+  await use(session);
+  const before = await steady(session);
+  await keep(session, `${name}, before`);
+  await type(session, '!');
+  const changed = await steady(session);
+  check(`${name}: the page shows what is typed`, before !== changed);
+  const seen = await drawn(session);
+  await places[place](session);
+  check(`${name}: the page comes back as it was, without an input`, await comesTo(session, changed, seen));
+  await keep(session, `${name}, after`);
+  await type(session, '?');
+  check(`${name}: typing goes on`, ![before, changed].includes(await steady(session)) && await value(session) === 'Kept words!?', await value(session));
+  await keep(session, `${name}, typed`);
+  const errors = await said(session, 'error');
+  check(`${name}: the host hears of no error`, errors.length === 0, JSON.stringify(errors));
+}
+
+// What the person does while there is no picture reaches the core and the agent once.
+async function busyGap(session, server) {
+  await open(session, server, 'worker');
+  await use(session);
+  await steady(session);
+  await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
+  await type(session, '!');
+  await tap(session, 'Press');
+  await sleep(2 * firstGap);
+  await steady(session);
+  const actions = await said(session, 'action');
+  check('a letter and a press in the gap count once', await value(session) === 'Kept words!' && actions.length === 1, `${await value(session)}, ${actions.length} actions`);
+}
+
+// A device that dies again and again: five tries, then the host hears of it and nothing goes on until the person comes back.
+async function again(session) {
+  const shown = await steady(session);
+  const errors = () => said(session, 'error');
+  let [back, seen] = [0, 0];
+  while (back < 9 && !(await errors()).length) {
+    seen = await drawn(session);
+    await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
+    while (await drawn(session) === seen && !(await errors()).length) await sleep(readGap);
+    if (await drawn(session) > seen) back++;
+    await steady(session);
+  }
+  check('a device that keeps dying: a few tries, then the host hears of it once', back >= 3 && back < 6 && (await errors()).length === 1, `back ${back} times, ${JSON.stringify(await errors())}`);
+  const still = await drawn(session);
+  await sleep(awayFor);
+  check('then nothing goes on by itself', await drawn(session) === still);
+  await evaluate(session, 'dispatchEvent(new Event("visibilitychange"))');
+  check('the page comes back with the person', await comesTo(session, shown, seen));
+  check('one canvas is left over the page\'s own', await evaluate(session, 'document.querySelectorAll("canvas").length') <= 2);
+}
+
+async function main() {
+  await writeFile(join(stage, 'lost.jsonl'), content.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  const server = await serve(stage);
+  const plays = ['worker', 'main'].flatMap((render) => Object.keys(places).map((place) => (session) => run(session, server, render, place)));
+  plays.push(async (session) => { await busyGap(session, server); await again(session); });
+  for (const play of plays) {
+    const { chrome, session } = await launch(profile, icd);
+    try {
+      await session.send('Emulation.setDeviceMetricsOverride', { width: 400, height: 400, deviceScaleFactor: 1, mobile: false });
+      await play(session);
+    } finally {
+      chrome.kill('SIGTERM');
+    }
+  }
+  server.close();
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

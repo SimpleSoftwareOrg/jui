@@ -70,6 +70,7 @@ struct text_atlas {
 };
 
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
+void text_atlas_forget(struct text_atlas *atlas);
 uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
 const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);

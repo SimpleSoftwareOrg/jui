@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "mouse", "knownInVariants": ["under_scroll_bar#1093"], "title": "The mouse drags a Slider from the press on, whatever its way, and a List by the part under it (#1082, #1099)", "matrix": ["ant-light-touch"], "cutAtOpening": {"side2": "its List scrolls sideways (#1099)", "side3": "its List scrolls sideways (#1099)", "side9": "its List scrolls sideways (#1099)"}}}
+{"scenario": {"pointer": "mouse", "title": "The mouse drags a Slider from the press on, whatever its way, and a List by the part under it (#1082, #1099)", "matrix": ["ant-light-touch"], "cutAtOpening": {"side2": "its List scrolls sideways (#1099)", "side3": "its List scrolls sideways (#1099)", "side9": "its List scrolls sideways (#1099)"}}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"level": 10}}}

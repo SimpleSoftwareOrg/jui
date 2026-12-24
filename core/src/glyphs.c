@@ -22,6 +22,12 @@ bool core_atlas_reset(void) {
     return text_atlas_reset(&atlas, NULL, jui_core_atlas_side);
 }
 
+void core_atlas_forget(void) {
+    holding = false;
+    announced = false;
+    text_atlas_forget(&atlas);
+}
+
 bool core_atlas_announce(void) {
     if (announced) {
         return true;

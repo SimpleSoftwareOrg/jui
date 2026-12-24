@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Charts by touch (#867): a finger that starts on a chart and scrolls the page pins nothing; a tap pins a category, a second tap on it closes the card", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"title": "Charts by touch (#867): a finger that starts on a chart and scrolls the page pins nothing; a tap pins a category, a second tap on it closes the card", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [360, 380]}
 {"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
