@@ -64,11 +64,15 @@ static void taken(void) {
     jui_engine_outbox_clear(&engine);
 }
 
-static void press(void) {
+static void click(void) {
     kit_tick(&engine, engine.clock + jui_shown_us);
     jui_engine_frame(&engine);
     kit_click_at(&engine, (KitPlace){width / 2, middle, engine.clock + jui_shown_us});
     jui_engine_frame(&engine);
+}
+
+static void press(void) {
+    click();
     taken();
 }
 
@@ -101,6 +105,21 @@ static void what_is_too_long_to_send_is_told_to_all_three(ctest_t *test) {
     press();
     CHECK_EQ_U64(test, errors, 0);
     CHECK(test, line_is("Not sent: too much text"));
+}
+
+static void a_step_too_many_in_the_queue_is_told_as_that(ctest_t *test) {
+    start(1);
+    for (uint32_t i = 0; i < fields; i++) {
+        click();
+    }
+    CHECK(test, line_is("Not sent: too many steps waiting"));
+    taken();
+    CHECK_EQ_U64(test, actions, fields - 1);
+    CHECK_EQ_U64(test, errors, 1);
+    CHECK(test, strcmp(told, "At most 16384 bytes of waiting actions; the last is not sent") == 0);
+    press();
+    CHECK(test, actions == 1 && errors == 0);
+    CHECK_EQ_U64(test, engine.notice_height, 0);
 }
 
 static void a_message_of_the_agent_leaves_the_line(ctest_t *test) {
@@ -155,6 +174,9 @@ static void every_text_of_the_line_is_whole(ctest_t *test) {
     jui_frame_say(&engine, jui_row_none, jui_said_changed);
     jui_engine_frame(&engine);
     CHECK(test, line_is("Not sent: the page has just changed"));
+    jui_frame_say(&engine, jui_row_none, jui_said_waiting);
+    jui_engine_frame(&engine);
+    CHECK(test, line_is("Not sent: too many steps waiting"));
     jui_frame_say(&engine, jui_row_none, jui_said_nothing);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.notice_height, 0);
@@ -163,6 +185,7 @@ static void every_text_of_the_line_is_whole(ctest_t *test) {
 CTEST_SUITE("unsent",
             {"three_full_texts_go_out", three_full_texts_go_out},
             {"what_is_too_long_to_send_is_told_to_all_three", what_is_too_long_to_send_is_told_to_all_three},
+            {"a_step_too_many_in_the_queue_is_told_as_that", a_step_too_many_in_the_queue_is_told_as_that},
             {"a_message_of_the_agent_leaves_the_line", a_message_of_the_agent_leaves_the_line},
             {"the_line_goes_with_the_next_action_that_is_sent", the_line_goes_with_the_next_action_that_is_sent},
             {"a_lost_act_is_told_on_the_page_that_stands", a_lost_act_is_told_on_the_page_that_stands},
