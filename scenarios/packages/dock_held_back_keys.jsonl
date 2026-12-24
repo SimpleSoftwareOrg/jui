@@ -10,8 +10,8 @@
 {"key": "ArrowRight", "time": 1200000}
 {"frame": 1786000002000, "time": 2000000}
 {"expect": {}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"expect": {}}
 {"key": "Enter", "time": 2400000}
 {"expect": {"actions": [], "data": {"/change": "done"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "Runs", "flags": {"selected": true}}, {"row": 1, "role": "tab", "name": "Alarms", "flags": {"selected": false}}, {"row": 2, "role": "tab", "name": "Cost", "flags": {"selected": false}}]}}, "pageChanged": true}}

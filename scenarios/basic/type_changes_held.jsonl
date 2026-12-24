@@ -1,4 +1,4 @@
-{"scenario": {"title": "A component gets another type while a person edits it, holds it or drags it, by mouse and keys: nothing stays held, nothing is written into the old value or into another component, and the next press counts", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"scenario": {"title": "A component gets another type while a person edits it, holds it or drags it, by mouse and keys: nothing stays held, nothing is written into the old value or into another component, and the next press counts", "matrix": ["ant-light-comfortable"], "cadence": "checks", "pointer": "mouse"}}
 {"viewport": [400, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"text": "a", "level": 20, "on": false, "other": "o", "fresh1": "1", "fresh2": "2", "fresh3": "3", "fresh4": "4", "fresh5": "5", "fresh6": "6"}}}

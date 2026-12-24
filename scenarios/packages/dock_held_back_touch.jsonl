@@ -6,8 +6,8 @@
 {"expect": {}}
 {"frame": 1786000001000, "time": 1000000}
 {"expect": {}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"expect": {}}
 {"pointer": ["down", 100, 16], "time": 2400000}
 {"pointer": ["up", 100, 16], "time": 2460000}

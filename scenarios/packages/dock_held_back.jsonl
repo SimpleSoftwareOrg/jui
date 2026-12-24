@@ -1,4 +1,4 @@
-{"scenario": {"title": "A tab pressed by mouse 100 ms after the agent wrote the text at `change`: nothing is sent, the tab does not open and the text stays the agent's; the next press opens it and is sent", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"scenario": {"title": "A tab pressed by mouse 100 ms after the agent wrote the text at `change`: nothing is sent, the tab does not open and the text stays the agent's; the next press opens it and is sent", "matrix": ["ant-light-comfortable"], "cadence": "checks", "pointer": "mouse"}}
 {"viewport": [1000, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"layout": "tabs(runs,alarms,cost)", "change": ""}}}
@@ -6,8 +6,8 @@
 {"expect": {}}
 {"frame": 1786000001000, "time": 1000000}
 {"expect": {}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"expect": {}}
 {"pointer": ["move", 100, 16], "time": 2398000}
 {"pointer": ["down", 100, 16], "time": 2400000}

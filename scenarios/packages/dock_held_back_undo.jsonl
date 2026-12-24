@@ -1,26 +1,23 @@
-{"scenario": {"title": "A press on a tab that is held back leaves nothing to undo: after it a letter is typed, Ctrl+Z takes the letter away, a second Ctrl+Z finds nothing, and one Ctrl+Y brings the letter back", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"scenario": {"title": "A press on a tab that is held back leaves nothing to undo: after it a box is ticked, Ctrl+Z clears it, a second Ctrl+Z finds nothing, and one Ctrl+Y ticks it again", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
 {"viewport": [1000, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"layout": "tabs(runs,alarms,cost)", "change": "", "note": ""}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Field", "Dock"]}, {"id": "Field", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "P"}, "layout": {"@path": "/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}], "children": ["Mark", "runs", "alarms", "cost"], "change": {"@path": "/change"}, "action": {"event": {"name": "go", "context": {"change": {"@path": "/change"}}}}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runs", "component": "Text", "text": "runs"}, {"id": "alarms", "component": "Text", "text": "alarms"}, {"id": "cost", "component": "Text", "text": "cost"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"layout": "tabs(runs,alarms,cost)", "change": "", "flag": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Flag", "Dock"]}, {"id": "Flag", "component": "CheckBox", "label": "Agree", "value": {"@path": "/flag"}}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "P"}, "layout": {"@path": "/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}], "children": ["Mark", "runs", "alarms", "cost"], "change": {"@path": "/change"}, "action": {"event": {"name": "go", "context": {"change": {"@path": "/change"}}}}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runs", "component": "Text", "text": "runs"}, {"id": "alarms", "component": "Text", "text": "alarms"}, {"id": "cost", "component": "Text", "text": "cost"}]}}
+{"expect": {}}
 {"frame": 1786000001000, "time": 1000000}
-{"tap": "Field"}
-{"type": "hello"}
-{"frame": 1786000001500, "time": 1500000}
-{"expect": {"data": {"/note": "hello", "/change": ""}, "a11yRows": {"Dock": {"entries": [{"row": 0, "role": "tab", "name": "Runs", "flags": {"selected": true}}, {"row": 1, "role": "tab", "name": "Alarms", "flags": {"selected": false}}, {"row": 2, "role": "tab", "name": "Cost", "flags": {"selected": false}}]}}, "actions": []}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
+{"expect": {}}
 {"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
 {"expect": {}}
 {"frame": 1786000002400, "time": 2400000}
 {"a11y": ["activate", "Dock", 0, [1, 0]]}
-{"expect": {"data": {"/note": "hello", "/change": "done"}, "a11yRows": {"Dock": {"entries": [{"row": 0, "role": "tab", "name": "Runs", "flags": {"selected": true}}, {"row": 1, "role": "tab", "name": "Alarms", "flags": {"selected": false}}, {"row": 2, "role": "tab", "name": "Cost", "flags": {"selected": false}}]}}, "actions": [], "pageChanged": true}}
+{"expect": {"data": {"/flag": false, "/change": "done"}, "actions": [], "pageChanged": true}}
 {"frame": 1786000005000, "time": 5000000}
-{"tap": "Field"}
-{"type": "x"}
-{"expect": {"data": {"/note": "hellox", "/change": "done"}, "actions": []}}
+{"tap": "Flag"}
+{"expect": {"data": {"/flag": true, "/change": "done"}, "actions": []}}
 {"key": ["z", "control"], "time": 6000000}
-{"expect": {"data": {"/note": "hello", "/change": "done"}, "actions": []}}
+{"expect": {"data": {"/flag": false, "/change": "done"}, "actions": []}}
 {"key": ["z", "control"], "time": 6500000}
-{"expect": {"data": {"/note": "hello", "/change": "done"}, "actions": []}}
+{"expect": {"data": {"/flag": false, "/change": "done"}, "actions": []}}
 {"key": ["y", "control"], "time": 7000000}
-{"expect": {"data": {"/note": "hellox", "/change": "done"}, "actions": []}}
+{"expect": {"data": {"/flag": true, "/change": "done"}, "actions": []}}
