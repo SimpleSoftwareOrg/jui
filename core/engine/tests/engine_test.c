@@ -197,7 +197,7 @@ static void a_press_held_across_six_updates_still_acts(ctest_t *test) {
     for (uint32_t i = 0; i < 6; i++) {
         put_controls(&engine);
         put_items(&engine, 4 + i);
-        kit_data_number(&engine, "/total", (double)i);
+        kit_data_number(&engine, "/count", (double)i);
         kit_frame(&engine, 2000 + i * 16000);
         jui_engine_frame(&engine);
     }
