@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "core/host/host.h"
 
+#include <stddef.h>
 #include <string.h>
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
