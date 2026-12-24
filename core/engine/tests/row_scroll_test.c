@@ -18,12 +18,20 @@ enum {
     track_y = 200,
     far_y = 290,
     finger_step = 7,
-    step_us = 16000
+    step_us = 16000,
+    text_width = 1000,
+    room_width = 390,
+    strip_y = line * (shown + 1) - 4,
+    strip_x = 20,
+    strip_far = 399
 };
 
 static JuiEngine engine;
 static uint32_t count;
 static uint32_t asked;
+static bool wide;
+static uint32_t side;
+static uint32_t moved_across;
 
 static SdkSize rows_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(width, line * (shown + 1)) : 0;
@@ -32,9 +40,20 @@ static SdkSize rows_measure(SdkNode node, SdkSize max) {
 static void rows_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkRows rows = {sdk_state(node), shown, count};
     sdk_scroll_rows(node, sdk_point(sdk_left(point), sdk_top(point) + line), sdk_size(sdk_width(size), line * shown), &rows);
+    SdkRows places = {side, room_width, wide ? text_width : room_width};
+    sdk_scroll_across(node, point, sdk_size(room_width, sdk_height(size)), &places);
 }
 
 static uint32_t rows_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_across) {
+        side = argument;
+        moved_across++;
+        return 1;
+    }
+    if (kind == sdk_event_scroll && wide && (argument & sdk_scroll_sideways) != 0) {
+        side += argument & sdk_pack_mask;
+        return argument & sdk_pack_mask;
+    }
     if (kind != sdk_event_rows) {
         return 0;
     }
@@ -49,6 +68,8 @@ static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = row
 static void screen(uint32_t profile, uint32_t rows) {
     count = rows;
     asked = 0;
+    side = 0;
+    moved_across = 0;
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, width, 300);
@@ -130,6 +151,38 @@ static void the_bar_follows_the_rows(ctest_t *test) {
     CHECK_EQ_U64(test, jui_frame_bar(&engine.frame, 0)->offset, line);
 }
 
+static void the_bar_below_moves_the_places(ctest_t *test) {
+    wide = true;
+    screen(records_scroll_desktop, many);
+    CHECK_EQ_U64(test, jui_frame_bars(&engine.frame), 2);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, strip_x, strip_y), 0);
+    uint32_t before = 0;
+    for (uint32_t left = strip_x + 1; left < strip_far; left++) {
+        CHECK_EQ_U64(test, mouse(records_pointer_move, left, strip_y), 0);
+        CHECK(test, side >= before);
+        before = side;
+    }
+    CHECK_EQ_U64(test, side, text_width - room_width);
+    CHECK_EQ_U64(test, mouse(records_pointer_move, 0, strip_y), 0);
+    CHECK_EQ_U64(test, side, 0);
+    CHECK_EQ_U64(test, mouse(records_pointer_up, 0, strip_y), 0);
+    CHECK_EQ_U64(test, asked, 0);
+    wide = false;
+}
+
+static void the_bar_beside_leaves_the_places(ctest_t *test) {
+    wide = true;
+    screen(records_scroll_desktop, many);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, bar_x, top_y), 0);
+    CHECK(test, mouse(records_pointer_move, bar_x, track_y) > 0);
+    CHECK_EQ_U64(test, moved_across, 0);
+    CHECK_EQ_U64(test, engine.drag.bar_across, 0);
+    (void)mouse(records_pointer_up, bar_x, track_y);
+    (void)mouse(records_pointer_move, strip_x, strip_y);
+    CHECK_EQ_U64(test, engine.drag.bar_across, 1);
+    wide = false;
+}
+
 static uint32_t finger(uint32_t kind, uint32_t top) {
     KitPlace place = {.left = body_x, .top = top, .time = engine.clock + step_us};
     kit_touch_at(&engine, kind, place);
@@ -148,9 +201,31 @@ static void a_finger_keeps_what_is_left_of_a_row(ctest_t *test) {
     }
 }
 
+static void a_finger_moving_the_places_shows_the_bar(ctest_t *test) {
+    wide = true;
+    screen(records_scroll_android, many);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, jui_frame_bar(&engine.frame, 0), engine.clock), 0);
+    for (uint32_t moved = 0; moved < body_x; moved++) {
+        KitPlace place = {.left = body_x - moved, .top = low_y, .time = engine.clock + step_us};
+        kit_touch_at(&engine, moved == 0 ? records_pointer_down : records_pointer_move, place);
+        kit_tick(&engine, place.time);
+        jui_engine_frame(&engine);
+    }
+    CHECK(test, side > 0);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, jui_frame_bar(&engine.frame, 0), engine.clock), jui_scroll_bar_opaque);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){.left = 1, .top = low_y, .time = engine.clock});
+    kit_tick(&engine, engine.clock + jui_scroll_bar_still_us + jui_scroll_bar_fade_us);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, jui_frame_bar(&engine.frame, 0), engine.clock), 0);
+    wide = false;
+}
+
 CTEST_SUITE("row_scroll",
             {"a_drag_reaches_the_first_and_the_last_row", a_drag_reaches_the_first_and_the_last_row},
             {"a_drag_in_one_step_ends_where_one_pixel_by_pixel_does", a_drag_in_one_step_ends_where_one_pixel_by_pixel_does},
             {"a_press_on_the_track_turns_a_page", a_press_on_the_track_turns_a_page},
+            {"the_bar_below_moves_the_places", the_bar_below_moves_the_places},
+            {"the_bar_beside_leaves_the_places", the_bar_beside_leaves_the_places},
+            {"a_finger_moving_the_places_shows_the_bar", a_finger_moving_the_places_shows_the_bar},
             {"the_bar_follows_the_rows", the_bar_follows_the_rows},
             {"a_finger_keeps_what_is_left_of_a_row", a_finger_keeps_what_is_left_of_a_row})

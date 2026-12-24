@@ -35,6 +35,13 @@ label), its value the figure as drawn with prefix and suffix ("€1234.56"), and
 
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
+`formatMinorUnits(value, currency)` writes an amount in minor units, as a `money` column and a Statistic with `precision` 2 take it, in a Text
+([form.md](form.md)), for example the total under a grid:
+
+```json
+{"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "args": {"value": {"@path": "/total"}, "currency": "EUR"}}
+```
+
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
 `fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
 line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
@@ -119,10 +126,11 @@ The package builds for the web and natively, registers with the core and runs in
   (once the SDK reports modifiers) it adds, replaces or removes its own clause and keeps the others (`price:desc,name:asc`); the sort
   edit is written and tested (`table_sort_edit`). The header's mark comes from the `sort` text,
   so a sort the agent writes or clears shows too; an unbound `sort` keeps the mark in the column's state, if the grid has an `action`. Over up to 256 rows the grid orders
-  the rows itself: it keeps the rows that pass every `filter` clause (`price:ge:2.80,name:contains:t`: `contains` ignores ASCII case,
+  the rows itself: it keeps the rows that pass every `filter` clause (`price:ge:2.80,name:contains:t`: `contains` takes capital and
+  small letters as the same, Latin, Greek and Cyrillic,
   `eq`, `ge` and `le` compare money and numbers as fixed point and texts and ISO dates byte by byte, a boolean `eq` takes `true` or
   `false`) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts by
-  their first 7 bytes with ASCII case ignored (rows whose texts share those bytes keep their order). Rows the agent already filtered
+  their small letters (`sdk_text_fold`), byte by byte. Rows the agent already filtered
   and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows are ignored.
 - **More than 256 rows without an `action` (#1148).** The grid cannot order or filter them, so its header shows no mark, whatever `sort`
   says. When a header is pressed, or `sort` or `filter` is set, a line at the lower edge says "More than 256 rows: not sorted or filtered"
@@ -135,7 +143,8 @@ The package builds for the web and natively, registers with the core and runs in
   between them scroll a whole column at a time: Left and Right in the rows, Shift with the wheel, or a sideways drag (a touch pan,
   `sdk_scroll_pan`: one column once the finger has moved half its width, so the columns follow the finger). The grid never scrolls past the
   last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
-  edge that has columns under it. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
+  edge that has columns under it. With columns out of view a bar at the bottom shows where the grid stands (#1470): on the desktop it has 8 px
+  of the height for itself, and a drag of it or a press on its track moves to the nearest whole column. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
   reached.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with

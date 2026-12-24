@@ -9,7 +9,7 @@ enum {
 
 static const int64_t minor_limit = INT64_MAX / decimal_base - decimal_base;
 static const uint8_t decimal_digits[] = "0123456789";
-static const uint8_t zero_digit_codes[] = "JPYKRWVNDCLPISKUGXXAFXOF";
+static const uint8_t zero_digit_codes[] = "JPYKRWVNDCLPISKUGXXAFXOFBIFDJFGNFKMFPYGRWFUYIVUVXPF";
 static const uint8_t three_digit_codes[] = "BHDKWDOMRJODTNDIQDLYD";
 
 static bool same_code(const uint8_t *first, const uint8_t *second) {

@@ -152,10 +152,15 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 
 - `options` is written out in the page and takes no `@path`: at most 51 options of `label` and `value`, or 16 KiB of text; one more refuses the message, and the
   refusal says how many fit. For a longer list take a `Select` of the form package.
-- A `filterable` ChoicePicker draws a field above its options. Letters typed while it has the focus filter the options by their labels
-  (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
-  The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
-  the core. `scenarios/basic/choice_filter.jsonl`.
+- A `filterable` ChoicePicker draws a field above its options, a text editor as a TextField is (#1513). What it says filters the options
+  by their labels: anywhere in the label, small and capital letters alike (Latin, Greek and Cyrillic). The text is not in the data model;
+  it takes up to 31 characters.
+  A press beside the options stands on them and not in the filter, so that it opens no keyboard. For a screen reader the filter is a text box
+  of its own inside the picker, with the picker's label.
+  Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
+  first one, a letter or Backspace goes back to the field. The filter stays when the focus leaves, but the core keeps two such texts in
+  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost. `scenarios/basic/choice_filter.jsonl`,
+  `choice_editor.jsonl`.
 - The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.

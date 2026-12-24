@@ -42,7 +42,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action: its row and its payload, written straight into the free end of the outbox | `jui_outbox_bytes` | 16 KiB: three full text fields. A longer action is not sent: the page says "Not sent: too much text", the agent gets one error, and the texts stay (#1319) | | |
 | One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB of text and its head | 8,224 | |
-| One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB; a longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
+| One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB. These are bytes, not letters: a field holds 4,096 letters of an English text and about 2,300 of a Bulgarian one, whose letters take two bytes each and its spaces one (`textfield_too_long`); `maxLength` counts characters. A longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 132 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
@@ -216,7 +216,7 @@ measurement: guards, not targets.
 
 `tools/work/run.sh` (job `web page tests`) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
 one typed letter, on nine pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
-letters, a grid that holds 48 of 100,000 rows, the till, a table, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
+letters, a grid that holds 48 of 100,000 rows, the till, a table, a table wider than the page, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
 package; the shipped files stay as they are. The same modules give the same number every time.
 

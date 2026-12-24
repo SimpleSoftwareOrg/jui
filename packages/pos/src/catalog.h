@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_POS_SRC_CATALOG_H
 #define JUI_PACKAGES_POS_SRC_CATALOG_H
 
-#define pos_catalog_hash 0xe24597c6u
+#define pos_catalog_hash 0xee999622u
 
 enum {
     pos_keypad = 0,

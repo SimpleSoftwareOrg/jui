@@ -51,9 +51,15 @@ static uint32_t line_style(SdkNode node, uint32_t slot) {
     return first == '-' ? sdk_style_removed : style;
 }
 
-uint32_t log_text_width(SdkNode node) {
+static uint32_t lines_width(SdkNode node) {
     uint32_t width = sdk_width(sdk_child_size(node));
-    uint32_t taken = log_twice * padding() + (log_overflows(node) ? sdk_scroll_room() : 0);
+    uint32_t bar = log_overflows(node) ? sdk_scroll_room() : 0;
+    return width > bar ? width - bar : 0;
+}
+
+uint32_t log_text_width(SdkNode node) {
+    uint32_t width = lines_width(node);
+    uint32_t taken = log_twice * padding();
     return width > taken ? width - taken : 0;
 }
 
@@ -109,9 +115,9 @@ static void row_a11y(SdkNode node, const LogLayout *layout, uint32_t index, SdkP
     sdk_a11y_row_position(entry, sdk_axis_vertical, index - layout->low + 1, layout->kept - layout->low);
 }
 
-static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout) {
+static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout, uint32_t side) {
     uint32_t line = log_line_height();
-    uint32_t slid = sdk_text_one_line | sdk_text_uncut | sdk_text_slid | log_side(node, layout) << sdk_text_width_shift;
+    uint32_t slid = sdk_text_one_line | sdk_text_uncut | sdk_text_slid | side << sdk_text_width_shift;
     for (uint32_t i = 0; i < layout->rows; i++) {
         SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + line * i);
         uint32_t slot = sdk_log_line(node, layout->top + i);
@@ -141,28 +147,39 @@ static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_row_text(entry, sdk_ref_scratch);
 }
 
-static void paint_body(SdkNode node, SdkPoint point, const LogLayout *layout) {
+static void paint_body(SdkNode node, SdkPoint point, const LogLayout *layout, uint32_t side) {
     uint32_t line = log_line_height();
     SdkPoint first = sdk_point(sdk_left(point), sdk_top(point) + (layout->notice ? line : 0));
     if (layout->notice) {
         paint_notice(node, point, layout->before);
     }
-    paint_lines(node, first, layout);
+    paint_lines(node, first, layout, side);
     if (layout->more) {
         SdkPoint below = sdk_point(sdk_left(first), sdk_top(first) + line * layout->rows);
         paint_more(node, below, layout->kept - (layout->top + layout->rows));
     }
 }
 
+static void paint_bars(SdkNode node, SdkPoint point, const LogLayout *layout, uint32_t widest) {
+    uint32_t line = log_line_height();
+    SdkSize size = sdk_child_size(node);
+    SdkRows rows = {layout->top - layout->low, layout->kept - layout->last, layout->kept - layout->low};
+    SdkPoint first = sdk_point(sdk_left(point), sdk_top(point) + (layout->notice ? line : 0));
+    sdk_scroll_rows(node, first, sdk_size(sdk_width(size), rows.shown * line), &rows);
+    uint32_t below = layout->jump ? line : 0;
+    if (sdk_height(size) > below) {
+        SdkRows places = {log_side(node, widest), log_text_width(node), widest};
+        sdk_scroll_across(node, point, sdk_size(lines_width(node), sdk_height(size) - below), &places);
+    }
+}
+
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    LogLayout layout = log_layout(node, sdk_height(size));
+    uint32_t widest = 0;
+    LogLayout layout = log_shown(node, &widest);
     sdk_rect(point, size, sdk_box_card);
-    uint32_t bar = log_overflows(node) ? sdk_scroll_room() : 0;
-    sdk_clip(node, point, sdk_size(sdk_width(size) > bar ? sdk_width(size) - bar : 0, sdk_height(size)));
-    paint_body(node, point, &layout);
-    SdkRows rows = {layout.top - layout.low, layout.kept - layout.last, layout.kept - layout.low};
-    SdkPoint first = sdk_point(sdk_left(point), sdk_top(point) + (layout.notice ? log_line_height() : 0));
-    sdk_scroll_rows(node, first, sdk_size(sdk_width(size), rows.shown * log_line_height()), &rows);
+    sdk_clip(node, point, sdk_size(lines_width(node), sdk_height(size)));
+    paint_body(node, point, &layout, log_side(node, widest));
+    paint_bars(node, point, &layout, widest);
     if (layout.jump) {
         paint_jump(node, point, size);
     }

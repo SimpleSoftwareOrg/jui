@@ -151,7 +151,7 @@ void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t step(SdkNode node, int32_t delta) {
     int32_t now = sdk_number(node, pos_cart_line_quantity);
-    int32_t next = now + delta;
+    int32_t next = delta > 0 && now == INT32_MAX ? now : now + delta;
     if (next < lowest(node) || next == now) {
         return 1;
     }

@@ -26,4 +26,4 @@
 {"expect": {}}
 {"pointer": ["down", 100, 150], "time": 9000000}
 {"pointer": ["up", 100, 150], "time": 9060000}
-{"expect": {"focus": "field_choicepicker", "caret": [0, 112, 320, 46]}}
+{"expect": {"focus": "field_choicepicker", "caret": [15, 136, 1, 22]}}

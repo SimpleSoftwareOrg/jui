@@ -3,7 +3,9 @@
 // letters, and a property whose path changes is one it writes. Then all of them are given fixed values and the same hands play again: no data
 // changes, no action goes out, and the tree says read-only. A component that writes nothing never says read-only. `stays` names the
 // components that write and are no input: with a fixed value they still do their work, so they must not say read-only; a line whose component
-// writes nothing is red. `turns` are the read-only ones that still send an action for what they show. `keeps` are the ones that keep their state themselves: the hands must still change what is drawn.
+// writes nothing is red. A number in `needsPath` is then given what no input can hold (`unheld`, #1543): read-only and unchanged again; one in `chooses`
+// may write, but only one of its own options.
+// `turns` are the read-only ones that still send an action for what they show. `keeps` are the ones that keep their state themselves: the hands must still change what is drawn.
 //
 // RUNNER=... node fixed.mjs [--jobs N] [--out DIR] [Component ...]
 import { mkdirSync } from 'node:fs';
@@ -27,6 +29,8 @@ const stays = {
 };
 const turns = { Calendar: 'turns its months, and says so for the days it marks' };
 const keeps = ['Tabs', 'Modal'];
+const unheld = { 'a text': 'abc', 'a list': [1, 2], 'a number beyond 2^53': 2 ** 53 + 2 };
+const chooses = { DataPager: { pageSize: [10, 20, 50, 100] } };
 const act = { event: { name: 'go' } };
 const second = 1000000;
 const tapMicroseconds = 50000;
@@ -44,12 +48,13 @@ const initial = (component, name) => {
 };
 
 // The page with `paths` bound under /w and `fixed` as they are; an action wherever the component takes one.
-function page(all, component, paths, fixed) {
+function page(all, component, paths, fixed, values = {}) {
   const given = { ...bases[component.name].x };
   if (component.properties.some(({ name }) => name === 'action')) given.action = act;
   for (const name of paths) given[name] = { '@path': `/w/${name}` };
   Object.assign(given, fixed);
-  return pageOf(all, component, given, { w: Object.fromEntries(paths.map((name) => [name, initial(component, name)]).filter(([, value]) => value !== undefined)) });
+  const data = paths.map((name) => [name, values[name] ?? initial(component, name)]).filter(([, value]) => value !== undefined);
+  return pageOf(all, component, given, { w: Object.fromEntries(data) });
 }
 
 async function play(context, lines, paths) {
@@ -109,6 +114,23 @@ async function listed(context, all, component, fixed) {
   return faults;
 }
 
+async function cut(context, all, component, names, after) {
+  const faults = [];
+  for (const name of (needsPath[component.name] ?? []).filter((each) => typeof (after[each] ?? initial(component, each)) === 'number')) {
+    for (const [what, value] of Object.entries(unheld)) {
+      const played = await play(context, page(all, component, names, {}, { [name]: value }), names);
+      const options = chooses[component.name]?.[name];
+      if (!played) faults.push(`the core refuses its page with ${what} in ${name}`);
+      else if (options) {
+        const others = played.results.slice(1).map(({ data }) => data[`/w/${name}`]).filter((each) => JSON.stringify(each) !== JSON.stringify(played.results[0].data[`/w/${name}`])).map(valueOf);
+        faults.push(...others.filter((each) => !options.includes(each)).map((each) => `writes ${each} over ${what} in ${name}`));
+      } else if (!tells(played)) faults.push(`does not say read-only with ${what} in ${name}`);
+      else if (changed(played, name)) faults.push(`writes over ${what} in ${name}`);
+    }
+  }
+  return faults;
+}
+
 async function judge(context, all, component) {
   const { names, after } = await written(context, all, component);
   const stay = stays[component.name];
@@ -121,7 +143,7 @@ async function judge(context, all, component) {
   if (stay && names.length === 0) faults.push('has a line in `stays` and writes nothing');
   if (keeps.includes(component.name) && played.results.every(({ digest }) => digest === played.results[0].digest)) faults.push('keeps its state itself, and no press or key changes what is drawn');
   if (names.length === 0 || stay) return { names, faults: told ? [...faults, 'says read-only and is no input'] : faults };
-  faults.push(...await listed(context, all, component, fixed));
+  faults.push(...await listed(context, all, component, fixed), ...await cut(context, all, component, names, after));
   if (!told) faults.push(`writes ${names.join(', ')}; with fixed values the tree does not say read-only`);
   if (played.results.some((result) => said(result) !== said(played.results[0]))) faults.push('changes data with fixed values');
   const acts = played.results.some(({ actions }) => actions.length > 0);
