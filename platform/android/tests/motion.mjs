@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// platform/android/tests/motion.mjs APK: what the Android app does with nobody touching it, and what an accessibility service can ask of it
+// platform/android/tests/motion.mjs APK [PART]: what the Android app does with nobody touching it, and what an accessibility service can ask of it
 // (#1100, #977). APK is //platform/android:jui_all_apk: every package is linked (the gallery app has no Toast) and JuiProbe is in it, which
 // asks a node for an accessibility action as a service does. Needs adb with a device that has booted (emulator.sh) and node.
 //   1. a Toast leaves on its own: nothing but the engine's own wake-up can take it down;
@@ -7,14 +7,15 @@
 //   3. the render thread sleeps between frames: the turns of its loop (the property debug.jui.count) stay near the frames it drew;
 //   4. at rest, and hidden behind the home screen, with the agent there and without it, no thread of the app runs (#1166);
 //   5. ACTION_FOCUS presses nothing, ACTION_CLICK presses once, ACTION_EXPAND and ACTION_COLLAPSE act only where the state differs.
-// The device counts the frames itself (SurfaceFlinger), so 1 and 2 also judge an app that writes nothing. One line for each check. Exit 0:
+//   6. ACTION_SCROLL_FORWARD and ACTION_SCROLL_BACKWARD bring every row of a table, a log and a list to whoever reads on, each once in order.
+// PART (toast, glide, rest, actions, reading) runs that one alone. The device counts the frames itself (SurfaceFlinger), so 1 and 2 also judge an app that writes nothing. One line for each check. Exit 0:
 // every check holds.
 import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const [apk] = process.argv.slice(2);
+const [apk, only] = process.argv.slice(2);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const app = 'dev.jui.gallery';
 const port = 8042;
@@ -23,6 +24,9 @@ const focus = 1;
 const click = 16;
 const expand = 0x40000;
 const collapse = 0x80000;
+const forward = 0x1000;
+const backward = 0x2000;
+const lastRow = 99;
 let failures = 0;
 let agentLog = '';
 
@@ -186,6 +190,44 @@ async function actions() {
   check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
 }
 
+const told = (pattern) => tree().map(([text]) => pattern.exec(text)).filter(Boolean).map(([, number]) => Number(number)).sort((one, two) => one - two);
+
+// A screen reader that reads on (#1677): it asks the container to scroll at the last row told and goes on from there. So each page must still
+// tell the row it stands on, the rows of a page follow each other, and the service gets the event that it waits for.
+async function readOn(screen, word, start) {
+  const [pattern, name] = [new RegExp(`^${word} (\\d+)$`), (row) => `${word} ${row}`];
+  check(`${screen} shows`, await open(screen, name(start)));
+  let page = told(pattern);
+  const heard = new Set(page);
+  const faults = [];
+  // Reads on until the page refuses, always from the last row told, and says what the refusal met.
+  const walk = (action, edge) => {
+    for (let steps = 0; steps < 40 && faults.length < 3; steps++) {
+      const stands = edge(page);
+      const answer = ask(`'${name(stands)}'`, action);
+      if (answer === 'refused') return stands;
+      page = told(pattern);
+      page.forEach((row) => heard.add(row));
+      if (answer !== 'done' || !page.includes(stands) || page.at(-1) - page[0] !== page.length - 1) faults.push(`at ${stands}: ${answer}, then ${page[0]} to ${page.at(-1)}, ${page.length} rows`);
+    }
+    return undefined;
+  };
+  const ways = [[forward, (rows) => rows.at(-1), lastRow], [backward, (rows) => rows[0], 0]];
+  const [there, back] = start === 0 ? ways : ways.reverse();
+  const end = walk(...there);
+  check(`${screen}: read from one end to the other, none left out, and refused only there`, heard.size === lastRow + 1 && !faults.length && end === there[2], `${heard.size} of ${lastRow + 1} rows, refused at ${end}; ${faults.join('; ')}`);
+  heard.clear();
+  page.forEach((row) => heard.add(row));
+  const home = walk(...back);
+  check(`${screen}: and back again`, heard.size === lastRow + 1 && !faults.length && home === back[2], `${heard.size} of ${lastRow + 1} rows, refused at ${home}; ${faults.join('; ')}`);
+}
+
+async function reading() {
+  await readOn('scenario_table_read_on', 'Name', 0);
+  await readOn('scenario_log_read_on', 'line', lastRow);
+  await readOn('scenario_list_read_on', 'Item', 0);
+}
+
 const agent = spawn(process.execPath, [join(root, 'platform/android/serve.mjs'), '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
 agent.stdout.on('data', (bytes) => { agentLog += bytes; });
 try {
@@ -197,10 +239,7 @@ try {
   shell('wm dismiss-keyguard');
   shell(`setprop debug.jui.server 10.0.2.2:${port}`);
   shell('setprop debug.jui.count 1');
-  await toast();
-  await glide();
-  await rest();
-  await actions();
+  for (const part of [toast, glide, rest, actions, reading]) if (!only || part.name === only) await part();
 } finally {
   agent.kill();
   shell("setprop debug.jui.count ''");

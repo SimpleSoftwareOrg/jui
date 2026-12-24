@@ -16,6 +16,14 @@ static JuiA11yRow *row_entry(uint32_t entry) {
     return &engine->frame.a11y_rows.rows[entry];
 }
 
+uint32_t sdk_a11y_row_from(SdkNode node) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiEngine *engine = context_engine();
+    return jui_frame_stands(&engine->frame, node, engine->drag.moved) ? engine->drag.told : 0;
+}
+
 uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role) {
     if (!context_node(node)) {
         return sdk_node_none;

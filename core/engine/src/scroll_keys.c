@@ -42,7 +42,33 @@ static uint32_t page_of(const JuiScroll *scroll) {
     return view > jui_scroll_line ? view - jui_scroll_line : view;
 }
 
+static uint32_t rows_after(const JuiToldRows *told, uint32_t from) {
+    uint32_t end = from + told->last - told->first;
+    return end > told->bottom ? end - told->bottom : 0;
+}
+
+static bool pages_told(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
+    const JuiScroll *scroll = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, node), sdk_axis_vertical);
+    JuiToldRows told = jui_frame_told_rows(&engine->frame, node);
+    if (told.first == 0 || (scroll == 0 && told.first == told.top && told.last == told.bottom)) {
+        return false;
+    }
+    uint32_t whole = told.last - told.first;
+    uint32_t step = (whole > 1 ? whole - 1 : 1) * count;
+    uint32_t end = told.total > whole ? told.total - whole : 1;
+    uint32_t from = back ? told.first - parts_min(step, told.first - 1) : parts_min(told.first + step, end);
+    uint32_t rows = back ? told.top - parts_min(from, told.top) : rows_after(&told, from);
+    scroll_mark(engine, node);
+    engine->drag.told = from;
+    uint32_t left = scroll != 0 ? scroll_by(engine, scroll, rows * scroll->row, back) : 0;
+    (void)left;
+    return true;
+}
+
 void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
+    if (pages_told(engine, node, count, back)) {
+        return;
+    }
     const JuiScroll *scroll = scroll_around(&engine->frame, node);
     uint32_t left = scroll != 0 ? scroll_by(engine, scroll, page_of(scroll) * count, back) : 0;
     (void)left;

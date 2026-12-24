@@ -3,38 +3,12 @@
 #include "core/frame/refuse.h"
 #include "core/frame/names.h"
 
-static JuiValue member(JuiEngine *engine, const JuiValue *object, const char *key) {
-    return jui_expr_key(&engine->expr, &engine->data, *object, jui_bytes_of(key));
-}
-
-static JuiBytes member_text(JuiEngine *engine, const JuiValue *object, const char *key) {
-    JuiBytes text = {0, 0};
-    JuiValue value = member(engine, object, key);
-    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
-        text.length = 0;
-    }
-    return text;
-}
-
 static uint32_t live_flags(JuiEngine *engine, const JuiValue *object) {
-    JuiBytes live = member_text(engine, object, "live");
+    JuiBytes live = context_member_text(engine, object, "live");
     if (jui_bytes_is(live, "assertive")) {
         return sdk_a11y_live_assertive;
     }
     return jui_bytes_is(live, "polite") ? sdk_a11y_live_polite : 0;
-}
-
-static JuiA11y *entry_for(JuiFrame *frame, uint32_t node, bool labelled) {
-    for (uint32_t i = frame->a11y_count; i > 0; i--) {
-        if (frame->a11y[i - 1].node == node) {
-            return &frame->a11y[i - 1];
-        }
-    }
-    if (labelled) {
-        sdk_a11y(node, sdk_role_group, sdk_slot_count);
-    }
-    bool added = labelled && frame->a11y_count > 0 && frame->a11y[frame->a11y_count - 1].node == node;
-    return added ? &frame->a11y[frame->a11y_count - 1] : 0;
 }
 
 static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
@@ -59,7 +33,7 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
 static void modal_dialog(JuiFrame *frame, uint32_t node) {
     uint32_t overlay = jui_frame_overlay_of(frame, node);
     bool modal = overlay < jui_overlay_cap && frame->overlays[overlay].layer == sdk_overlay_modal && frame->overlays[overlay].children == 0;
-    JuiA11y *entry = modal ? entry_for(frame, node, true) : 0;
+    JuiA11y *entry = modal ? context_a11y_entry(frame, node, true) : 0;
     if (entry != 0 && entry->role == sdk_role_group) {
         entry->role = sdk_role_dialog;
     }
@@ -88,15 +62,15 @@ static bool holds_focus(const JuiEngine *engine, uint32_t node) {
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
     modal_dialog(&engine->frame, node);
     if (holds_focus(engine, node)) {
-        (void)entry_for(&engine->frame, node, true);
+        (void)context_a11y_entry(&engine->frame, node, true);
     }
     JuiValue object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
         return;
     }
     JuiFrame *frame = &engine->frame;
-    JuiBytes label = member_text(engine, &object, "label");
-    JuiA11y *entry = entry_for(frame, node, label.length > 0);
+    JuiBytes label = context_member_text(engine, &object, "label");
+    JuiA11y *entry = context_a11y_entry(frame, node, label.length > 0);
     if (entry != 0 && label.length > 0) {
         apply_label(frame, entry, label, keep_name);
     }
@@ -108,12 +82,12 @@ void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
         return;
     }
     JuiFrame *frame = &engine->frame;
-    JuiA11y *entry = entry_for(frame, node, false);
-    bool hidden = jui_expr_truthy(member(engine, &object, "hidden"));
+    JuiA11y *entry = context_a11y_entry(frame, node, false);
+    bool hidden = jui_expr_truthy(context_member(engine, &object, "hidden"));
     if (entry != 0) {
         entry->flags |= live_flags(engine, &object) | (hidden ? sdk_a11y_hidden : 0);
     }
-    describe(frame, node, member_text(engine, &object, "description"));
+    describe(frame, node, context_member_text(engine, &object, "description"));
 }
 
 static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
@@ -201,7 +175,7 @@ bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node) {
 void jui_frame_hint(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     const JuiNameFrom *mark = hint_of(&frame->marks, node);
-    JuiA11y *entry = mark != 0 ? entry_for(frame, node, false) : 0;
+    JuiA11y *entry = mark != 0 ? context_a11y_entry(frame, node, false) : 0;
     if (entry != 0) {
         entry->flags |= mark->flags;
         describe_hint(frame, node, mark);
