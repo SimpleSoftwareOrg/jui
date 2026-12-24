@@ -133,9 +133,17 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
     frame->clip[lifted->caller] = clip;
 }
 
+static bool marked(const JuiFrame *frame, SdkNode node) {
+    bool found = false;
+    for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
+        found |= frame->scope_marks[i].node == node;
+    }
+    return found;
+}
+
 void sdk_focus_scope(SdkNode node, uint32_t trap) {
     JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
-    if (frame == 0 || frame->again[frame->current] != 0) {
+    if (frame == 0 || marked(frame, node)) {
         return;
     }
     if (frame->scope_mark_count >= jui_scope_cap) {

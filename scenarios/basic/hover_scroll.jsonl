@@ -1,4 +1,4 @@
-{"scenario": {"known": ["under_scroll_bar#1093"], "title": "The hover look stays under a resting mouse while a List scrolls (#868): one wheel step brings another Button under the pointer and that one takes the look; a wheel step after the mouse left gives it to none", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "The hover look stays under a resting mouse while a List scrolls (#868): one wheel step brings another Button under the pointer and that one takes the look; a wheel step after the mouse left gives it to none", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [300, 240]}
 {"preferences": {"scroll": "desktop"}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

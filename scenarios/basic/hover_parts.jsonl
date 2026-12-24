@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Hover per part (#871): the tab, the option, the list item and the plain Modal trigger under the pointer, alone and on the selected one; nothing for a gap, a label or a disabled picker", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
+{"scenario": {"title": "Hover per part (#871): the tab, the option, the list item and the plain Modal trigger under the pointer, alone and on the selected one; nothing for a gap, a label or a disabled picker", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"]}}
 {"viewport": [360, 420]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"size": ["s"], "milk": ["oat"], "off": ["a"], "selected": ["k0"], "rows": [{"id": "k0", "name": "Espresso"}, {"id": "k1", "name": "Americano"}]}}}

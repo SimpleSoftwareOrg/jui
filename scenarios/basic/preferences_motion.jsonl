@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Reduced motion (preferences record): a touch fling stops where the finger lifts, no inertia on later frame records, in both themes", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Reduced motion (preferences record): a touch fling stops where the finger lifts, no inertia on later frame records, in both themes", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"preferences": {"motion": "reduced"}}
