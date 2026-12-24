@@ -393,18 +393,6 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_accessibility_details(engine, node);
 }
 
-static void paint_missing(JuiFrame *frame, uint32_t node) {
-    if (frame->index[node] == jui_row_none || frame->context[node] != jui_data_none) {
-        return;
-    }
-    sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
-    uint32_t inner = frame->count[node] > 0 ? frame->first[node] : node;
-    jui_frame_missing(frame, sdk_point(sdk_left(frame->point[inner]), sdk_top(frame->point[node])), frame->size[node]);
-    for (uint32_t i = 0; i < frame->count[node]; i++) {
-        jui_frame_hide(frame, frame->first[node] + i);
-    }
-}
-
 static void paint_whole(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     SdkSize box = frame->size[node];
@@ -419,7 +407,7 @@ static void paint_whole(JuiEngine *engine, uint32_t node) {
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
-    paint_missing(&engine->frame, node);
+    jui_frame_missing(&engine->frame, node);
     if (full != box) {
         hold_inside(engine, node);
         page_scroll(engine, node, full);

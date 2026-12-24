@@ -76,21 +76,33 @@ static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32
     return hole;
 }
 
+static void grey_line(const JuiFrame *frame, SdkPoint point, SdkSize size) {
+    uint32_t line = context_min(sdk_token(sdk_token_font_size_body), sdk_height(size));
+    JuiRect bar = {point + sdk_point(0, (sdk_height(size) - line) / missing_half), sdk_size(sdk_width(size) / missing_half, line)};
+    if (!jui_frame_unseen(frame, frame->current, bar)) {
+        sdk_rect(bar.point, bar.size, sdk_box_placeholder);
+    }
+}
+
 static void draw_missing(const JuiEngine *engine, const JuiVisibleRange *seen) {
     const JuiScroll *rows = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, seen->node), sdk_axis_vertical);
     for (uint32_t i = 0; rows != 0 && i < seen->count; i++) {
         if (missing(&engine->data, seen->array, seen->first + i)) {
             SdkPoint point = rows->rect.point + sdk_point(sdk_width(rows->rect.size) / missing_quarter, rows->row * i);
-            jui_frame_missing(&engine->frame, point, sdk_size(sdk_width(rows->rect.size), rows->row));
+            grey_line(&engine->frame, point, sdk_size(sdk_width(rows->rect.size), rows->row));
         }
     }
 }
 
-void jui_frame_missing(const JuiFrame *frame, SdkPoint point, SdkSize size) {
-    uint32_t line = context_min(sdk_token(sdk_token_font_size_body), sdk_height(size));
-    JuiRect bar = {point + sdk_point(0, (sdk_height(size) - line) / missing_half), sdk_size(sdk_width(size) / missing_half, line)};
-    if (!jui_frame_unseen(frame, frame->current, bar)) {
-        sdk_rect(bar.point, bar.size, sdk_box_placeholder);
+void jui_frame_missing(JuiFrame *frame, uint32_t node) {
+    if (frame->index[node] == jui_row_none || frame->context[node] != jui_data_none) {
+        return;
+    }
+    sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
+    uint32_t inner = frame->count[node] > 0 ? frame->first[node] : node;
+    grey_line(frame, sdk_point(sdk_left(frame->point[inner]), sdk_top(frame->point[node])), frame->size[node]);
+    for (uint32_t i = 0; i < frame->count[node]; i++) {
+        jui_frame_hide(frame, frame->first[node] + i);
     }
 }
 

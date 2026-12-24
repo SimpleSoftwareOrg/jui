@@ -24,7 +24,7 @@ bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size);
 void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end);
 void jui_frame_package_windows_clear(void);
 bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen);
-void jui_frame_missing(const JuiFrame *frame, SdkPoint point, SdkSize size);
+void jui_frame_missing(JuiFrame *frame, uint32_t node);
 void jui_frame_wake(JuiEngine *engine, uint64_t due);
 void jui_frame_windows_turn(JuiEngine *engine);
 
