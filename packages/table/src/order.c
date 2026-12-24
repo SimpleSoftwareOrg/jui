@@ -49,7 +49,7 @@ static TableBytes read_sort_text(const TableTextSort *sort, uint16_t row, uint8_
         return sort->texts[row];
     }
     uint32_t field = table_row_ref(sort->grid, row, sort->column);
-    return table_read(sort->grid, field, out, sort->capacity);
+    return table_read_small(sort->grid, field, out, sort->capacity);
 }
 
 static int32_t compare_cursor(TextCursor *cursor, uint16_t other) {

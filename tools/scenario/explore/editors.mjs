@@ -20,7 +20,7 @@ const editors = {
   TextField: { data: { text: 'Old words' }, type: 'Zed' },
   AutoComplete: { data: { text: 'Old words' }, type: 'Zed' },
   DateTimeInput: { data: { date: '2026-12-15' }, type: '24.12.2027', says: '2027-12-24' },
-  ChoicePicker: { x: { filterable: true }, first: 'o', type: 'Tw', known: '#1513' },
+  ChoicePicker: { x: { filterable: true }, first: 'o', type: 'Tw' },
   MoneyInput: { data: { nothing: 5000 }, type: '75' },
 };
 const tabsMost = 8;

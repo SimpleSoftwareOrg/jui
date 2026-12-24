@@ -12,6 +12,8 @@ enum {
     kind_input = 0,
     kind_plain = 1,
     kind_editor = 2,
+    kind_number = 3,
+    kind_wide = 4,
     value_key = 1,
     probe_width = 200,
     probe_height = 40,
@@ -53,8 +55,10 @@ static uint32_t probe_event(SdkNode node, uint32_t kind, uint32_t argument) {
 
 static const SdkComponent components[] = {{0, probe_measure, probe_paint, probe_event, sdk_value_slot + value_key},
                                           {0, probe_measure, probe_paint, probe_event, 0},
-                                          {0, probe_measure, editor_paint, probe_event, sdk_value_slot + value_key}};
-static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = fixed_hash, .component_count = 3, .components = components};
+                                          {0, probe_measure, editor_paint, probe_event, sdk_value_slot + value_key},
+                                          {0, probe_measure, probe_paint, probe_event, sdk_value_number + sdk_value_slot + value_key},
+                                          {0, probe_measure, probe_paint, probe_event, sdk_value_wide + sdk_value_slot + value_key}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = fixed_hash, .component_count = 5, .components = components};
 
 typedef enum {
     given_nothing,
@@ -241,6 +245,40 @@ static void the_agent_is_told_nothing_where_input_arrives(ctest_t *test) {
     CHECK_EQ_U64(test, told_agent(), 0);
 }
 
+static bool closed_by(uint32_t kind, double number) {
+    screen(kind, given_path);
+    kit_data_number(&engine, "/value", number);
+    jui_engine_frame(&engine);
+    return told_read_only() && told_agent() == 1;
+}
+
+static void a_number_the_input_cannot_hold_closes_it(ctest_t *test) {
+    CHECK(test, !closed_by(kind_number, 2147483647.0));
+    CHECK(test, !closed_by(kind_number, -2147483647.0));
+    CHECK_EQ_U64(test, told_agent(), 0);
+    CHECK(test, closed_by(kind_number, 2147483648.0));
+    CHECK(test, closed_by(kind_number, -2147483648.0));
+    CHECK(test, !closed_by(kind_wide, 9007199254740991.0));
+    CHECK(test, !closed_by(kind_wide, -9007199254740991.0));
+    CHECK(test, closed_by(kind_wide, 9007199254740992.0));
+    CHECK(test, !closed_by(kind_input, 9007199254740992.0));
+}
+
+static void a_text_closes_a_number_input_until_a_number_comes(ctest_t *test) {
+    screen(kind_number, given_path);
+    takes_everything(test);
+    kit_data_text(&engine, "/value", "two");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, told_agent(), 1);
+    memset(seen, 0, sizeof seen);
+    takes_nothing(test);
+    CHECK_EQ_U64(test, told_agent(), 1);
+    kit_data_number(&engine, "/value", 2);
+    jui_engine_frame(&engine);
+    memset(seen, 0, sizeof seen);
+    takes_everything(test);
+}
+
 CTEST_SUITE("fixed",
             { "the_agent_is_told_once_and_only_when_a_person_tries", the_agent_is_told_once_and_only_when_a_person_tries },
             { "a_press_and_a_letter_each_tell_the_agent", a_press_and_a_letter_each_tell_the_agent },
@@ -252,4 +290,6 @@ CTEST_SUITE("fixed",
             { "a_component_that_writes_nothing_is_never_read_only", a_component_that_writes_nothing_is_never_read_only },
             { "a_fixed_text_field_takes_the_press_and_no_letter", a_fixed_text_field_takes_the_press_and_no_letter },
             { "a_fixed_text_field_is_copied_by_keyboard", a_fixed_text_field_is_copied_by_keyboard },
-            { "a_value_that_gets_a_path_takes_input_again", a_value_that_gets_a_path_takes_input_again })
+            { "a_value_that_gets_a_path_takes_input_again", a_value_that_gets_a_path_takes_input_again },
+            { "a_number_the_input_cannot_hold_closes_it", a_number_the_input_cannot_hold_closes_it },
+            { "a_text_closes_a_number_input_until_a_number_comes", a_text_closes_a_number_input_until_a_number_comes })

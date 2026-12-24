@@ -102,7 +102,7 @@ const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry
 export class Both extends Press {
   constructor(context, enums, openings) {
     super(context, enums, openings);
-    Object.assign(this, { fields: 0, glides: 0, taps: 0, pictures: new Map(), messages: [] });
+    Object.assign(this, { fields: 0, glides: 0, excused: 0, taps: 0, pictures: new Map(), messages: [] });
   }
 
   surfaceOf({ slot }) {
@@ -307,6 +307,12 @@ export class Both extends Press {
     return now === undefined || point.some((at, axis) => at < now[2 + axis] || at >= now[2 + axis] + now[4 + axis]);
   }
 
+  // Whether the point that was pressed, carried with its control, fell off the control's end: a grid that shrinks to fit loses its last row.
+  clipped({ slot, item, inside }, { lifted }) {
+    const now = lifted.places.find(([own, each]) => own === slot && each === item);
+    return now !== undefined && inside.some((at, axis) => at >= now[4 + axis]);
+  }
+
   async judged(control, pointer, page, { what, when, quiet }) {
     const busy = await this.tap(control, pointer, page, what, when);
     if (!busy) return;
@@ -321,6 +327,10 @@ export class Both extends Press {
     if (what === 'rows' && nothing && saysUnsorted(busy.lifted)) return;
     const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
     if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
+    if (nothing && this.clipped(control, busy)) {
+      this.excused += 1;
+      return;
+    }
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
     this.note(control, `${nothing ? 'nothing happens' : `another ${words.join(' and ')}`}${where}`, `press, ${pointers[pointer]}, ${what} ${when}:`);
   }
@@ -534,7 +544,7 @@ async function main() {
       red += 1;
     }
   }
-  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, ${sum('excused')} presses that did nothing excused because the point fell off a shrunk control, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || red > 0 || sum('pressed') === 0 ? 1 : 0);
 }
 

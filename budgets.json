@@ -32,8 +32,9 @@
       "over": "//catalogs/core:wasm",
       "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 130 B to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,450: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 142776,
+        "gz_bytes": 146226,
         "over_gz_bytes": 3450
       }
     },
@@ -381,6 +382,9 @@
         "work_table_stream": 6.43,
         "work_table_scroll": 6.66,
         "work_table_move": 6.21,
+        "work_wide_stream": 4.87,
+        "work_wide_across": 6.90,
+        "work_wide_scroll": 4.81,
         "work_club_scroll": 20.00,
         "work_club_up": 11.14,
         "work_club_move": 6.65,
@@ -398,7 +402,7 @@
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
         "stripped_bytes": 622592,
-        "apk_bytes": 778240
+        "apk_bytes": 688128
       }
     },
     "arm64_android_protocol": {

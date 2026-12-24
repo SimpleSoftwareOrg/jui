@@ -2,6 +2,7 @@
 // scenario (`open`: its agent and messages up to the first input or check) or with its own (`messages`), and is as wide and high as a phone.
 //   stream   one message of the agent: a piece of an answer, a changed cart, a new price
 //   scroll   one turn of the wheel
+//   across   one turn of the wheel to the side, over a table that is wider than the page (#1470)
 //   up       one turn of the wheel back up from the end of a list, over items nobody has seen yet (#1257)
 //   end      the End key in a grid that holds 48 of 100,000 rows; `arrives` the rows it asked for; `leaves` the first rows again (#1317)
 //   move     the mouse goes on to the next control
@@ -102,6 +103,16 @@ const table = [
   ] }),
 ];
 
+// Six columns of 160 px in a page of 390 px: the table moves sideways, column by column, and has a bar below its rows (#1470).
+const wideColumns = ['name', 'count', 'price', 'count2', 'price2', 'name2'];
+const wide = [
+  ...table.slice(0, 2),
+  message('updateComponents', { components: [
+    inTables('root', 'DataGrid', { rows: { '@path': '/rows' }, children: wideColumns, '@accessibility': { label: 'Orders' } }),
+    ...wideColumns.map((id) => inTables(id, 'DataColumn', { field: id.replace('2', ''), title: `Column ${id}`, width: 160 })),
+  ] }),
+];
+
 // A Row whose parts all stand on a line of their own: the cost must follow the parts, not the parts times the lines (#1128).
 const lineCount = 300;
 const lines = [
@@ -183,6 +194,15 @@ export const pages = {
       stream: { steps: [310, 320, 330, 340].map((price) => message('updateDataModel', { path: '/rows/1/price', value: price })) },
       scroll: { steps: wheel(160) },
       move: { steps: hovers([195, 150], [195, 200], [195, 250], [195, 300]) },
+    },
+  },
+  wide: {
+    messages: wide,
+    expect: { data: { '/rows/1/price': 340 } },
+    actions: {
+      stream: { steps: [310, 320, 330, 340].map((price) => message('updateDataModel', { path: '/rows/1/price', value: price })) },
+      across: { steps: [120, 120, 120, -120].map((by) => ({ scroll: [195, 400, 0, by] })) },
+      scroll: { steps: wheel(160) },
     },
   },
   club: {

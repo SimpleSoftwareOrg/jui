@@ -66,6 +66,8 @@ PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis);
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset);
 void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
+void turn_keep(JuiEngine *engine);
+bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
@@ -84,8 +86,15 @@ typedef struct {
 
 bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 void diagnose_fixed(JuiEngine *engine, uint32_t node);
+void diagnose_unheld(JuiEngine *engine, uint32_t node);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
+
+uint32_t page_basic_kind(const JuiEngine *engine, uint32_t node);
+bool page_list_along(const JuiEngine *engine, uint32_t node, bool across);
+uint32_t page_edge(const JuiEngine *engine, uint32_t node, bool last);
+uint32_t page_edges(const JuiEngine *engine, uint32_t node);
+uint32_t page_space(const JuiEngine *engine, uint32_t node);
 void notice_open(JuiEngine *engine);
 JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);

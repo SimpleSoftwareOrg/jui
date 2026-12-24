@@ -386,6 +386,7 @@ node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
+node "$root/tools/scenario/tests/script_test.mjs" > /dev/null || fail "script_test: the relation script no longer maps words only, or no longer tells another row"
 stale="$work/stale"
 mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"
 ln -s "$root/records" "$root/theme" "$root/tools" "$stale/"
@@ -398,6 +399,7 @@ if [ -z "$runner" ]; then
   runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
     --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
 fi
+node "$root/tools/scenario/tests/template_test.mjs" "$runner" > "$report" 2>&1 || broken "the runner's compiler writes other programs than the protocol (js/a2ui.mjs, js/template.mjs)"
 node "$root/tools/scenario/tests/catalog_examples_test.mjs" "$runner" > "$report" 2>&1 || broken "an example in a catalog's instructions is refused by the protocol"
 code=0
 node "$root/tools/scenario/js/run.mjs" "$stale" "$runner" "$work/stale.out" "$root/scenarios/packages/pos.jsonl" > "$report" || code=$?

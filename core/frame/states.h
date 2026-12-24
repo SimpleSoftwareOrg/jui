@@ -1,6 +1,7 @@
 #ifndef JUI_CORE_FRAME_STATES_H
 #define JUI_CORE_FRAME_STATES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 enum {
@@ -38,6 +39,7 @@ typedef struct {
     uint32_t row;
     uint32_t item;
     uint32_t length;
+    bool yields;
     uint8_t bytes[jui_local_text_bytes];
 } JuiLocalText;
 

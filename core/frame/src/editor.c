@@ -102,6 +102,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
     }
     context_engine()->frame.text_editors[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     keep_flags(node, flags);
+    context_local_yields(node, (flags & sdk_editor_yields) != 0);
     edit_register(node, slot);
 }
 

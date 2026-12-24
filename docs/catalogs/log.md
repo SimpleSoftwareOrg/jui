@@ -30,6 +30,9 @@ Lines wider than the view move sideways, all together (#1470, `scenarios/package
 a finger, with Shift and the wheel, and with Left and Right (40 px a press), as far as the longest line in view ends. A letter cut in
 two at the edge says that there is more. New lines keep the position, also while the log follows its end. When only short lines are in
 view they are shown from their start, and the position is back with the next long one.
+A bar at the bottom shows which part of the longest line in view one sees (`scenarios/packages/bar_across.jsonl`,
+`bar_across_touch.jsonl`): on the desktop at rest, in a strip of 8 px that stays once a long line was in view (also in a log that is emptied, so that no line jumps while lines come and go), with a thumb to drag and a
+track to press; on a phone while a finger moves the lines.
 
 `scenarios/packages/log_diff.jsonl` shows added, removed, plain and empty lines in light and dark of both themes, each
 visible row keeping its sign in the accessible text.

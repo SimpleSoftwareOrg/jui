@@ -41,7 +41,11 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
 
 uint32_t sdk_writes(SdkNode node, uint32_t slot) {
     JuiBytes path = {0, 0};
-    return context_slot_path(node, slot, &path) ? 1 : 0;
+    return !context_engine()->call_unheld && context_slot_path(node, slot, &path) ? 1 : 0;
+}
+
+uint32_t sdk_holds(SdkNode node) {
+    return context_node(node) && !context_engine()->call_unheld ? 1 : 0;
 }
 
 void context_batch_open(LocalBatch *batch, uint32_t node) {
@@ -98,6 +102,10 @@ void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale
     }
 }
 
+bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
+    return jui_expr_held(context_eval(node, slot), most);
+}
+
 int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
     return jui_expr_scaled(context_eval(node, slot), scale);
 }
@@ -112,12 +120,16 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
     }
 }
 
-void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
+void sdk_write_wide(SdkNode node, uint32_t slot, int64_t value) {
     JuiBytes path = {0, 0};
     if (context_target_path(node, slot, &path)) {
-        LocalValue local = {records_value_number, value, {0, 0}};
+        LocalValue local = {records_value_number, (double)value, {0, 0}};
         context_write(node, path, &local);
     }
+}
+
+void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
+    sdk_write_wide(node, slot, value);
 }
 
 static const double decimal_base = 10.0;

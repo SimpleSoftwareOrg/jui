@@ -157,6 +157,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead, but for what an input writes (`js/inputs.mjs`): without a path it is read-only by design (#1500) | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
+| `script` (every scenario that types letters or filters with `contains`) | `written`; `cyrillic`: every Latin letter a person reads or types becomes the Cyrillic one of the same place and case; ids, paths, enums, formats and addresses stay | with the letters told back, the same actions, data model, focus, tree of components, accessible rows and drawn words (a field's value only as data) at every `expect`. Pictures are not compared: the letters are wider, so lines break elsewhere. The last line says how many scenarios it judged |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
@@ -843,7 +844,7 @@ RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
 component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
 tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
 (a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
-change by a press (Tabs, Modal). On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again. On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
 
 ```
 RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]
