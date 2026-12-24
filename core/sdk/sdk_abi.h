@@ -28,7 +28,8 @@ enum {
     sdk_abi_enum_sdk_style_code = (sdk_abi_enum_sdk_style_borderless * 31ULL + 1187823365ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_style_added = (sdk_abi_enum_sdk_style_code * 31ULL + 2102843967ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_style_removed = (sdk_abi_enum_sdk_style_added * 31ULL + 1810006513ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_style_count = (sdk_abi_enum_sdk_style_removed * 31ULL + 1514407984ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_style_heading = (sdk_abi_enum_sdk_style_removed * 31ULL + 1446696828ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_style_count = (sdk_abi_enum_sdk_style_heading * 31ULL + 1514407985ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_box_surface = (sdk_abi_enum_sdk_style_count * 31ULL + 410155790ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_box_card = (sdk_abi_enum_sdk_box_surface * 31ULL + 1075089239ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_box_divider = (sdk_abi_enum_sdk_box_card * 31ULL + 442541287ULL) % 2147483647ULL,
@@ -114,7 +115,9 @@ enum {
     sdk_abi_enum_sdk_token_color_popup = (sdk_abi_enum_sdk_token_color_text_button * 31ULL + 150620604ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_token_color_success_text = (sdk_abi_enum_sdk_token_color_popup * 31ULL + 451203566ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_token_color_error_text = (sdk_abi_enum_sdk_token_color_success_text * 31ULL + 562310373ULL) % 2147483647ULL,
-    sdk_abi_enum_sdk_token_count = (sdk_abi_enum_sdk_token_color_error_text * 31ULL + 1676579094ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_token_font_size_heading = (sdk_abi_enum_sdk_token_color_error_text * 31ULL + 2049627122ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_token_line_height_heading = (sdk_abi_enum_sdk_token_font_size_heading * 31ULL + 566003678ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_token_count = (sdk_abi_enum_sdk_token_line_height_heading * 31ULL + 1676579343ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_role_none = (sdk_abi_enum_sdk_token_count * 31ULL + 1504795233ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_role_text = (sdk_abi_enum_sdk_role_none * 31ULL + 2011076767ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_role_button = (sdk_abi_enum_sdk_role_text * 31ULL + 831524062ULL) % 2147483647ULL,
@@ -487,7 +490,8 @@ enum {
     sdk_abi_fn_sdk_log_count = (sdk_abi_fn_sdk_elapsed_ms * 31ULL + 54829603ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_log_dropped = (sdk_abi_fn_sdk_log_count * 31ULL + 1082906202ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_log_line = (sdk_abi_fn_sdk_log_dropped * 31ULL + 704431968ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_log_line
+    sdk_abi_fn_sdk_heading_space = (sdk_abi_fn_sdk_log_line * 31ULL + 923234116ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_heading_space
 };
 
 #endif

@@ -218,7 +218,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" \
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, hold_acts, nothing_lost and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, finger_reaches, hold_acts, nothing_lost and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -240,6 +240,8 @@ jobs:
           took 'settings'
           OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           took 'swipe'
+          OUT="$RUNNER_TEMP/out/finger" node tools/scenario/explore/finger.mjs 2>&1 | tee "$reports/finger.txt" || code=1
+          took 'finger'
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
           took 'press'
           OUT="$RUNNER_TEMP/out/both" node tools/scenario/explore/both.mjs --since "${BASE:-HEAD}" 2>&1 | tee "$reports/both.txt" || code=1
@@ -252,7 +254,8 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
-            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
+            "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
             "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
@@ -614,7 +617,13 @@ jobs:
           rm -f "$RUNNER_TEMP/fragments/record.json"
           tools/budget/record.sh "$SHA" "$RUNNER_TEMP"/fragments/*.json > "$RUNNER_TEMP/record.json"
           jq . "$RUNNER_TEMP/record.json"
-          git fetch -q --depth 1 origin ledger 2> /dev/null && git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json" || echo "no ledger yet"
+          # main's numbers: those of the main commit this run was merged with, when the ledger has them; else the newest
+          if git fetch -q --depth 1 origin ledger 2> /dev/null; then
+            base="$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)"
+            git show FETCH_HEAD:history.jsonl | grep -F "\"commit\":\"${base:-none}\"" | tail -n 1 > "$RUNNER_TEMP/previous.json" || true
+            [ -s "$RUNNER_TEMP/previous.json" ] || git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json"
+            echo "main's numbers are those of $(jq -r .commit "$RUNNER_TEMP/previous.json")" | tee "$RUNNER_TEMP/previous.txt"
+          else echo "no ledger yet"; fi
           echo "name=budget-record-$SHA" >> "$GITHUB_OUTPUT"
       - name: Every number within budgets.json (tools/budget/check.sh); a pull request that raises a budget shows it in its diff
         env:
@@ -626,10 +635,12 @@ jobs:
             if git diff --quiet FETCH_HEAD HEAD -- budgets.json; then echo "budgets.json unchanged in this pull request"
             else echo "::notice title=budgets::budgets.json changes in this pull request"; git diff FETCH_HEAD HEAD -- budgets.json; fi
           fi
+          # a pull request alone also holds its work to main plus 5 % (tools/budget/check.sh)
+          [ "$EVENT" != pull_request ] || export JUDGE_ALONE=1
           code=0
           tools/budget/check.sh "$RUNNER_TEMP/record.json" budgets.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/table.md" || code=$?
           cat "$RUNNER_TEMP/table.md"
-          { echo "### Budgets (change: against the newest record of main)"; echo; cat "$RUNNER_TEMP/table.md"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Budgets (change: against main)"; echo; cat "$RUNNER_TEMP/previous.txt" 2> /dev/null; echo; cat "$RUNNER_TEMP/table.md"; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

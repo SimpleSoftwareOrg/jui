@@ -1,5 +1,6 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
+# Not small_wasm: it would save 95 bytes gz, but every frame with a long text costs 2.1 % more instructions.
 c_library(
     name = "layout",
     srcs = ["src/draw.c", "src/measure.c", "src/walk.c", "src/wrap.c"],

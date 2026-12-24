@@ -140,5 +140,6 @@ uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot);
 uint32_t sdk_log_count(SdkNode node);
 uint32_t sdk_log_dropped(SdkNode node);
 uint32_t sdk_log_line(SdkNode node, uint32_t index);
+uint32_t sdk_heading_space(SdkNode node);
 
 #endif

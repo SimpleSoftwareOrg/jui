@@ -29,7 +29,7 @@ static int32_t device_of(uint32_t css, uint32_t scale) {
     return value * jui_pointer_unit;
 }
 
-static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
+static JuiApplyStatus pointer(uint32_t phase, SdkPoint point, uint64_t time) {
     uint32_t scale = session_engine()->scale;
     records_writer_open(&tap_writer, tap_buffer, sizeof tap_buffer, tap_sequence);
     tap_sequence++;
@@ -37,7 +37,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
     if (record == 0) {
         return jui_apply_full;
     }
-    record->time = session_engine()->clock;
+    record->time = time;
     record->phase = phase;
     record->pos_x = device_of(sdk_left(point), scale);
     record->pos_y = device_of(sdk_top(point), scale);
@@ -46,7 +46,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point) {
     return session_apply(bytes);
 }
 
-bool runner_tap(uint32_t slot, uint32_t item) {
+bool runner_tap(uint32_t slot, uint32_t item, uint64_t time) {
     session_frame();
     const JuiEngine *engine = session_engine();
     uint32_t node = runner_node(engine, slot, item);
@@ -61,9 +61,9 @@ bool runner_tap(uint32_t slot, uint32_t item) {
     int64_t left = (int64_t)across - shift.across;
     int64_t top = (int64_t)down - shift.down;
     SdkPoint centre = sdk_point(left > 0 ? (uint32_t)left : 0, top > 0 ? (uint32_t)top : 0);
-    bool pressed = pointer(records_pointer_down, centre) == jui_apply_ok;
+    bool pressed = pointer(records_pointer_down, centre, time) == jui_apply_ok;
     if (runner_input_frames()) {
         session_frame();
     }
-    return pressed && pointer(records_pointer_up, centre) == jui_apply_ok;
+    return pressed && pointer(records_pointer_up, centre, time) == jui_apply_ok;
 }

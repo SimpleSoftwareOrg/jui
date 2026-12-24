@@ -205,6 +205,8 @@ def buck(rows):
     for row in rows:
         lines += ["c_embed(", f'    name = "{symbol(row[0])}",', f'    src = "{row[0]}",', f'    symbol = "{symbol(row[0])}",',
                   f"    max_bytes = {EMBED_LIMIT},", '    visibility = ["PUBLIC"],', ")", ""]
+    lines += ["c_embed(", '    name = "advances",', '    src = "advances.tsv",', '    symbol = "advances",',
+              f"    max_bytes = {EMBED_LIMIT},", '    visibility = ["PUBLIC"],', ")", ""]
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
@@ -223,16 +225,43 @@ def runs(numbers):
     return found
 
 
+def widest_kerning(font):
+    """For each glyph the most that kerning adds to its advance when it is the left one of a pair: of each pair lookup the largest of its
+    subtables, the lookups summed. Only glyphs with more than 0."""
+    most = {}
+    for lookup in font["GPOS"].table.LookupList.Lookup if "GPOS" in font else []:
+        tables = [getattr(table, "ExtSubTable", table) for table in lookup.SubTable]
+        if not tables or lookup.LookupType not in (2, 9) or tables[0].__class__.__name__ != "PairPos":
+            continue
+        of_lookup = {}
+        for table in tables:
+            for index, left in enumerate(table.Coverage.glyphs):
+                if table.Format == 1:
+                    values = [pair.Value1 for pair in table.PairSet[index].PairValueRecord]
+                else:
+                    values = [record.Value1 for record in table.Class1Record[table.ClassDef1.classDefs.get(left, 0)].Class2Record]
+                of_lookup[left] = max([of_lookup.get(left, 0)] + [getattr(value, "XAdvance", 0) for value in values])
+        for left, value in of_lookup.items():
+            most[left] = most.get(left, 0) + value
+    return most
+
+
 def advances(files, rows):
-    """The signs of each face and their widths: a line for each range without a gap."""
-    faces = {}
+    """The signs of each face and their widths: a line for each range without a gap. Its last column: the signs of the range that
+    kerning can make wider, each with the most it adds."""
+    faces, kerned = {}, {}
     for chunk, family, weight, *_ in rows:
         font = TTFont(io.BytesIO(files[chunk]))
         widths = {sign: font["hmtx"][glyph][0] for sign, glyph in font.getBestCmap().items()}
-        faces.setdefault((family, weight, font["head"].unitsPerEm), {}).update(widths)
-    lines = ["\t".join(["family", "weight", "units_per_em", "first", "last", "advances"])]
+        face = (family, weight, font["head"].unitsPerEm)
+        faces.setdefault(face, {}).update(widths)
+        kerning = widest_kerning(font)
+        kerned.setdefault(face, {}).update({sign: kerning[glyph] for sign, glyph in font.getBestCmap().items() if kerning.get(glyph)})
+    lines = ["\t".join(["family", "weight", "units_per_em", "first", "last", "advances", "max_kerning"])]
     for (family, weight, units), widths in faces.items():
-        lines += ["\t".join([family, weight, str(units), f"U+{run[0]:04X}", f"U+{run[-1]:04X}", ",".join(str(widths[sign]) for sign in run)])
+        more = kerned[(family, weight, units)]
+        lines += ["\t".join([family, weight, str(units), f"U+{run[0]:04X}", f"U+{run[-1]:04X}", ",".join(str(widths[sign]) for sign in run),
+                             ",".join(f"U+{sign:04X}={more[sign]}" for sign in run if sign in more)])
                   for run in runs(widths)]
     return "\n".join(lines) + "\n"
 

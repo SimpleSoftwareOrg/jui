@@ -7,7 +7,8 @@
 //              rows   one more entry in front of every bound list and of all options         lift     in one batch before the lift
 //              other  every row keeps its id and gets other contents; only the action is compared
 //              anew   the surface is deleted and built again; doing nothing is right too
-//              log    three lines for every LogView
+//              log    three lines for every LogView                                          drawn    a finger only: drawn 60 ms before the
+//                                                                                                     press, too late for the person (#1284)
 //   letters  two letters typed into a field; the text of `front` comes between them. Then the agent writes the field's own value with a
 //            word in front: the next letter still lands behind the same letters.
 //   glide    a flick in the middle of the page; the text of `front` comes while it glides. The page glides on as far as it would have.
@@ -31,6 +32,7 @@ import { contextOf } from './twins.mjs';
 
 const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
+const frameMicroseconds = 16000;
 const readStep = 60;
 const flickMoves = 5;
 const flickStep = 12;
@@ -59,7 +61,7 @@ const long = 'One line\nand another\nand one more';
 const offWindow = 'out of the window';
 const version = '1.0';
 const whats = ['front', 'grow', 'rows', 'other', 'anew', 'log'];
-const whens = ['before', 'between', 'lift'];
+const whens = { touch: ['drawn', 'before', 'between', 'lift'], mouse: ['before', 'between', 'lift'] };
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
@@ -71,8 +73,8 @@ const watched = [
 const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
-  { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (before|between|lift): another action$/.test(finding) },
-  { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow) .*: another data$/.test(finding) },
+  { issue: 1334, covers: (control, finding) => /^press, .*, (rows|other) (drawn|before|between|lift): another action$/.test(finding) },
+  { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
   { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
   { issue: 1317, covers: ({ type }, finding) => /^(List|DataGrid)$/.test(type) && finding.startsWith('read:') },
 ];
@@ -200,8 +202,8 @@ export class Both extends Press {
     return { rest: this.pictures.get(key), lines: [] };
   }
 
-  // `what` the agent writes and `when`: directly before the press, between press and lift, or with the lift; the first and the last come in
-  // one batch with the input, no frame is drawn between them.
+  // `what` the agent writes and `when`: drawn just before the press, directly before it, between press and lift, or with the lift; all but
+  // `drawn` and `between` come in one batch with the input, no frame is drawn between them.
   async tap(control, pointer, page, what, when) {
     this.shifted = [];
     const messages = what ? this[what](control.surfaceId) : [];
@@ -211,9 +213,10 @@ export class Both extends Press {
     const point = place ? control.inside.map((at, axis) => at + place[2 + axis]) : control.point;
     if (point.some((at, axis) => at >= viewport[axis])) return null;
     const batch = (at) => (when === at ? messages : []);
-    const down = this.at({ pointer: ['down', ...point] }, when === 'before' ? tapMicroseconds : restMicroseconds);
+    const drawn = when === 'drawn' ? [this.at({ frame: wall }, restMicroseconds), ...messages, this.at({ frame: wall }, frameMicroseconds), this.check] : [];
+    const down = this.at({ pointer: ['down', ...point] }, when === 'drawn' ? tapMicroseconds : restMicroseconds);
     const up = this.at({ pointer: ['up', ...point] }, tapMicroseconds);
-    const results = await this.play([...lines, ...batch('before'), down, this.check, ...batch('between'), this.check, ...batch('lift'), up, this.check]);
+    const results = await this.play([...lines, ...drawn, ...batch('before'), down, this.check, ...batch('between'), this.check, ...batch('lift'), up, this.check]);
     const [pressed, pushed, lifted] = results.slice(-3);
     this.taps += 1;
     return { rest, down: pressed, lifted, place, point, gone: !this.inWindow(control, point, rest, when === 'between' ? pushed : lifted) };
@@ -259,7 +262,7 @@ export class Both extends Press {
       // The text of one line that grows has moved the control already; what no longer shows there cannot be pressed.
       const moved = await this.tap(control, pointer, page, 'grow', null);
       const there = moved && this.differing(quiet.lifted, moved.lifted).length === 0;
-      for (const what of whats.filter((each) => each !== 'grow' || there)) for (const when of whens) await this.judged(control, pointer, page, { what, when, quiet });
+      for (const what of whats.filter((each) => each !== 'grow' || there)) for (const when of whens[pointer]) await this.judged(control, pointer, page, { what, when, quiet });
       if (pointer === 'touch' && control.text) await this.letters(control, page);
       if (pointer === 'touch') await this.later(control, page);
     }

@@ -8,6 +8,7 @@
 {"expect": {"focus": "name", "keyboard": "text"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/off", "value": true}}
 {"expect": {"focus": "name", "keyboard": "none"}}
+{"frame": 1766000001000, "time": 1000000}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/off", "value": false}}
 {"expect": {"focus": "name", "keyboard": "none"}}
 {"tap": "name"}

@@ -175,6 +175,31 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in, have failed, or need a third try (above): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
+**`signs.json`, for a server.** `web_fonts.sh` also writes which signs these fonts draw and how wide they are, as `signs-<hash>.json`
+beside the manifest, which names it in `signs`: it belongs to that bundle only. The page never loads it. A server reads it to check a text
+before it sends it (#1215).
+
+```json
+{"version": 1,
+ "faces": [{"family": "noto", "weight": "regular", "unitsPerEm": 1000,
+            "ranges": [{"first": 32, "advances": [260, 269]}], "maxKerning": [[65, 30]]}],
+ "drawnAsSpace": [[5760, 5760]], "drawnAsNothing": [[0, 31]], "drawnOnlyAtBreaks": []}
+```
+
+- `version` is the shape of the file. A reader that does not know it must refuse the file.
+- `faces`: for each family of the manifest and each weight, `ranges` of code points that have a glyph: from `first` on, one advance for each,
+  in `unitsPerEm` units. `maxKerning` lists `[code point, units]` for the signs that kerning can make wider as the left one of a pair.
+  A line of `n` signs is at most `(sum of advances + maxKerning) * font size / unitsPerEm + n / 64` pixels wide (font size and width in the
+  page's CSS pixels). The `n / 64` is rounding: the core counts in 64ths of a pixel and rounds each advance and each kerning step to the
+  nearest one.
+- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
+- `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls). Do not refuse a text for them:
+  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line. A tab breaks nothing
+  and takes no room: `a<tab>b` reads as `ab`, though a long line may wrap after the tab.
+- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
+- A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
+  icon font and the monospaced face, which the page does not load (#883), are not listed.
+
 **Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
 has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
@@ -294,7 +319,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   after each group, once more with answers that come 500 ms late, and for the agent's writes with answers held back until the keys are in.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
-  own mirror writes restore the textarea's selection, so they send nothing.
+  own mirror writes restore the textarea's selection, so they send nothing. The browser sends that event later than it selects, so an answer
+  that arrives in between first sends the new selection and is then too old to be shown (#1394).
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
   in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the

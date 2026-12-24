@@ -1,4 +1,4 @@
-#include "parts.h"
+#include "shown.h"
 
 #include <string.h>
 
@@ -74,6 +74,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_frame_history_forget(engine, record->surface);
     if (engine->surface == record->surface) {
         parts_page_gone(engine);
+        shown_gone(engine);
         notice_forget(engine, record->surface);
         engine->surface = any_surface(&engine->tables);
     }

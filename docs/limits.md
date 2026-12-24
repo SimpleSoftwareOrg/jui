@@ -58,6 +58,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
+| Pictures a finger is judged by (#1284, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
@@ -201,7 +202,14 @@ measurement: guards, not targets.
 one typed letter, on eight pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
 letters, a grid that holds 48 of 100,000 rows, the till, a table and a long list of heavy cards (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
-package; the shipped files stay as they are. The same modules give the same number every time, so a budget is the number of main plus 5 %.
+package; the shipped files stay as they are. The same modules give the same number every time.
+
+- **Two limits.** A pull request's own run holds each number to main's plus 5 % (main: the commit the run was merged with, from the ledger;
+  else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
+  min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). `work_club_scroll` is the exception: it is over a
+  frame (20.84) and must fall. Its ceiling is that number plus 5 %, 21.9; once it is under 20, the ceiling becomes 20.
+- **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`. It counts up to the
+  ceiling. A line that main has caught up with is printed as spent; whoever changes a budget next deletes it.
 
 - **The number** `work_<page>_<action>` is the dearest frame of the action, in millions of instructions, with the records that led to it.
   The first step of an action is not counted, because it may draw letters for the first time.
@@ -211,7 +219,7 @@ package; the shipped files stay as they are. The same modules give the same numb
 - **Share of a frame.** The budget table shows each number as a part of one 60 Hz frame on a slow phone. We assume 20 million there: such a
   phone does 35 to 55 million native instructions in 16.7 ms, and the count is 54 to 58 % of the native instructions (measured on eight frames).
 - **Not counted:** the JavaScript driver, the browser and the GPU.
-- **When a number is over its limit,** find the cause first. A higher limit needs its reason in the pull request.
+- **When a number is over its limit,** find the cause first. A raise needs its reason in the file; a higher ceiling in the pull request.
 - **Layouts.** Each layout of the page costs as much as a frame. The rule `layouts_per_frame` ([scenarios.md](scenarios.md)) allows two
   for one frame, in every scenario, and four in a single frame after a jump to items nobody has seen.
 

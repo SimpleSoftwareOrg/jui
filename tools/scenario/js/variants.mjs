@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { isMainThread, workerData } from 'node:worker_threads';
 import { inOrder, serveJobs } from './pool.mjs';
 import { actionMessage, parseResult } from './check.mjs';
@@ -21,13 +21,6 @@ const light = 0;
 const dark = 1;
 const at = (density, mode = light, theme = 0) => [theme, mode, density];
 const touchSide = 48;
-const reviewedFile = 'tools/scenario/opening_cut.tsv';
-const reviewed = readFileSync(new URL('../opening_cut.tsv', import.meta.url), 'utf8').split('\n').filter((line) => line && !line.startsWith('#'))
-  .map((line) => line.split('\t')).map(([scenario, component, why]) => ({ scenario, component, why }));
-for (const { scenario, component, why } of reviewed) {
-  if (!why) throw new Error(`${reviewedFile}: ${scenario} ${component} has no reason`);
-  if (!existsSync(new URL(`../../../scenarios/${scenario}.jsonl`, import.meta.url))) throw new Error(`${reviewedFile}: no scenario ${scenario}`);
-}
 const bindable = bindableSettings(fileURLToPath(new URL('../../..', import.meta.url)));
 // Nothing bound would pass the relation without judging anything.
 if (!bindable.get('Icon')?.has('name') || !bindable.get('Toast')?.has('message')) throw new Error('bound: the catalogs give no bindable settings');
@@ -321,13 +314,11 @@ function cutTargets({ results, names, width }) {
     .map(([slot]) => instance(names, `${slot} ${none}`));
 }
 
-function cutSideways(label, runs, path) {
-  const scenario = relative(fileURLToPath(new URL('../../../scenarios', import.meta.url)), resolve(path)).replace(/\.jsonl$/, '');
+function cutSideways(label, runs, { cutAtOpening = {} }) {
   const cut = new Set(runs.flatMap(cutTargets));
-  const listed = new Set(reviewed.filter((entry) => entry.scenario === scenario).map((entry) => entry.component));
   return [
-    ...[...cut].filter((id) => !listed.has(id)).map((id) => `${label}: ${id} is cut at the side when the screen opens: fix it, or list it in ${reviewedFile}`),
-    ...[...listed].filter((id) => !cut.has(id)).map((id) => `${label}: fixed: remove ${scenario} ${id} from ${reviewedFile}`),
+    ...[...cut].filter((id) => !Object.hasOwn(cutAtOpening, id)).map((id) => `${label}: ${id} is cut at the side when the screen opens: fix it, or name it in cutAtOpening in the header, with the reason`),
+    ...Object.keys(cutAtOpening).filter((id) => !cut.has(id)).map((id) => `${label}: fixed: remove ${id} from cutAtOpening`),
   ];
 }
 
@@ -340,7 +331,7 @@ async function runRelation(context, scenario, relation, dropped) {
     if (run.status !== 0) failures.push(`${basename(scenario.path, '.jsonl')} [${relation} ${run.name}]: the runner stopped (exit ${run.status}) ${run.stderr}`);
     failures.push(...run.broken);
   }
-  return failures.concat(compare(`${basename(scenario.path, '.jsonl')} ${relation}`, runs, scenario.path));
+  return failures.concat(compare(`${basename(scenario.path, '.jsonl')} ${relation}`, runs, scenario.header));
 }
 
 function checkOptOut(key) {
@@ -358,7 +349,7 @@ export async function runRelations(context, path, picked) {
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const optedOut = header.variants ?? {};
   Object.keys(optedOut).forEach(checkOptOut);
-  const scenario = { path, entries, played: new Map(), known: new KnownViolations(header, { variants: true }),
+  const scenario = { path, entries, header, played: new Map(), known: new KnownViolations(header, { variants: true }),
     opening: new KnownViolations(header, { variants: true, opening: true }) };
   const dropped = new Set(Object.keys(optedOut));
   const failures = [];

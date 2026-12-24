@@ -1,7 +1,7 @@
 #ifdef JUI_FRAME_COST
 #define _POSIX_C_SOURCE 200809L
 #endif
-#include "parts.h"
+#include "shown.h"
 
 #include <string.h>
 
@@ -30,6 +30,7 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     }
     jui_frame_enter(engine);
     engine->input_unsettled = engine->input_unsettled || user;
+    shown_record(engine, header);
 }
 
 static bool record_aligned(const uint8_t *bytes) {
@@ -80,6 +81,7 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->item_states, 0, sizeof engine->item_states);
     memset(&engine->press_shown, 0, sizeof engine->press_shown);
     memset(&engine->capture, 0, sizeof engine->capture);
+    memset(&engine->shown, 0, sizeof engine->shown);
 }
 
 static void stores_init(JuiEngine *engine) {
@@ -229,6 +231,7 @@ void jui_engine_frame(JuiEngine *engine) {
 #else
     frame_now(engine);
 #endif
+    shown_handed(engine);
 }
 
 static void build_settled(JuiEngine *engine) {

@@ -80,11 +80,12 @@ static void follow(SdkNode grid, uint32_t place) {
 
 void table_follow_rows(SdkNode grid) {
     uint32_t name = sdk_mark(grid);
-    if (table_row_count(grid) == 0 || (name == 0 && sdk_focused(grid) == 0)) {
+    if (table_row_count(grid) == 0 || (name == 0 && sdk_focused(grid) == 0) || table_followed(grid)) {
         return;
     }
     follow(grid, (sdk_state(grid) & first_mask) + (sdk_state(grid) >> cursor_shift & cursor_mask));
     name_cursor(grid);
+    table_note_followed(grid);
 }
 
 static void move_cursor(SdkNode grid, uint32_t cursor) {

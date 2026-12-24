@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { component_shift = 32 };
+enum { component_shift = 32, heading_gaps = 2 };
 
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
@@ -132,6 +132,23 @@ void sdk_hide(SdkNode child) {
         jui_frame_hide(frame, child);
         frame->unmounted[child / jui_frame_hidden_bits] |= (uint32_t)1 << (child % jui_frame_hidden_bits);
     }
+}
+
+static bool as_wide_as_its_parent(const JuiFrame *frame, uint32_t node) {
+    uint32_t parent = frame->parent[node];
+    return parent < node && sdk_width(frame->max[parent]) == sdk_width(frame->max[node]);
+}
+
+uint32_t sdk_heading_space(SdkNode node) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiFrame *frame = &context_engine()->frame;
+    uint32_t top = node;
+    while (as_wide_as_its_parent(frame, top) && frame->first[frame->parent[top]] == top) {
+        top = frame->parent[top];
+    }
+    return as_wide_as_its_parent(frame, top) ? sdk_token(sdk_token_gap) * heading_gaps : 0;
 }
 
 static uint32_t node_of_row(const JuiFrame *frame, uint32_t row) {
