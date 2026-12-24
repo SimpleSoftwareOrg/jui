@@ -18,6 +18,8 @@
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
+# trouble_test.mjs does the same things on three hosts' pages with all well and in trouble (files refused, no frame, the device lost,
+# late answers, the line cut): what arrives at the agent, what the fields hold and the last picture must be equal.
 # busy_page_test.mjs flicks a List and holds a finger on it in a page slowed by 4: every flick glides, the held finger opens the menu (#1207).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
@@ -164,6 +166,7 @@ node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache
 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-gl" "$icd"
 node --experimental-websocket "$here/busy_page_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-page" "$icd"
+node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
