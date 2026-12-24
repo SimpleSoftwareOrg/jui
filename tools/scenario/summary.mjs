@@ -15,7 +15,7 @@ const failureCap = 20;
 function checkRow(label, path) {
   if (!existsSync(path)) return { row: `| ${label} | not run | | |`, failures: [] };
   const lines = readFileSync(path, 'utf8').split('\n').filter((line) => line.trim());
-  const failures = lines.filter((line) => /^(FAIL |  )|^(?:hover|motion)_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: finger_reaches: |many_entries: (?!\d)|: press: |: both_at_once: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
+  const failures = lines.filter((line) => /^(FAIL |  )|^(?:hover|motion)_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: finger_reaches: |many_entries: (?!\d)|: rows: |^rows: (?!\d)|: press: |: both_at_once: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
   const last = lines.at(-1) ?? '';
   const passed = failures.length === 0 && !/^FAIL/.test(last);
   const opted = lines.filter((line) => line.includes('(opted out:')).length;

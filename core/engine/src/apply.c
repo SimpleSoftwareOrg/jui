@@ -12,6 +12,7 @@
 
 static const uint32_t tab_rounds = 4;
 static const uint32_t layout_rounds = 3;
+static const uint32_t reveal_rounds = 2;
 
 static bool key_release(const void *view, uint32_t kind) {
     const RecordsKey *record = view;
@@ -209,9 +210,11 @@ static void resume_tab(JuiEngine *engine) {
 }
 
 static void reveal_caret(JuiEngine *engine) {
-    if (scroll_reveal_caret(engine)) {
-        rebuild(engine);
-        scopes_settle(engine);
+    for (uint32_t round = 0; round < reveal_rounds; round++) {
+        if (scroll_reveal_caret(engine)) {
+            rebuild(engine);
+            scopes_settle(engine);
+        }
     }
 }
 
