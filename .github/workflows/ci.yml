@@ -300,13 +300,16 @@ jobs:
           took 'both'
           OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
           took 'limits'
+          OUT="$RUNNER_TEMP/out/fixed" node tools/scenario/explore/fixed.mjs 2>&1 | tee "$reports/fixed.txt" || code=1
+          took 'fixed'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
-            "a page that is too large says so (limits.mjs)=$reports/limits.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
+            "an input without a path says read-only (fixed.mjs)=$reports/fixed.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

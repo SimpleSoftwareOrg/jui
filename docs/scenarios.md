@@ -763,6 +763,18 @@ once it does not. Not judged: a Keypad, which draws its own keys, and the first 
 RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
 ```
 
+## An input without a path
+
+`tools/scenario/explore/fixed.mjs` (`fixed_input`, #1500) finds the components that write by itself: it gives each property of each component of each catalog a path, presses the
+component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
+tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
+(a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
+change by a press (Tabs, Modal). On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+
+```
+RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]
+```
+
 ## Scroll physics
 
 `tools/scenario/physics/physics.mjs` (#275) records the scroll curves of `core/engine/src/scroll.c` per platform profile and compares

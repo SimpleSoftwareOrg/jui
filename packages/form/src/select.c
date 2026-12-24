@@ -19,6 +19,9 @@ static void close_list(SdkNode node) {
 
 void form_choose(SdkNode option) {
     SdkNode select = sdk_parent(option);
+    if (sdk_writes(select, form_select_value) == 0) {
+        return;
+    }
     if (multiple(select)) {
         sdk_list_flip(option, select, form_select_value, form_select_option_value);
         return;

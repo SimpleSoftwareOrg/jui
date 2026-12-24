@@ -1,0 +1,150 @@
+// An input that has nowhere to write to says so and takes nothing (#1500). The components that write are not listed by hand: each property of
+// each component of each catalog is given a path (settings_base.mjs has the pages), the component is pressed all over and gets keys and
+// letters, and a property whose path changes is one it writes. Then all of them are given fixed values and the same hands play again: no data
+// changes, no action goes out, and the tree says read-only. A component that writes nothing never says read-only. `stays` names the
+// components that write and are no input: with a fixed value they still do their work, so they must not say read-only; a line whose component
+// writes nothing is red. `turns` are the read-only ones that still send an action for what they show. `keeps` are the ones that keep their state themselves: the hands must still change what is drawn.
+//
+// RUNNER=... node fixed.mjs [--jobs N] [--out DIR] [Component ...]
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCatalogs } from '../js/catalogs.mjs';
+import { flagNames } from '../js/invariants.mjs';
+import { loadTable } from '../js/records.mjs';
+import { matrixIds } from './play.mjs';
+import { componentsOf, pageOf } from './settings.mjs';
+import { bases } from './settings_base.mjs';
+import { Stepper } from './stepper.mjs';
+
+const stays = {
+  DataGrid: 'sorts, scrolls and sends its row action',
+  Dialog: 'shows what it holds', Drawer: 'shows its items', Popover: 'shows what it holds', Sheet: 'shows what it holds',
+  List: 'its rows are the page\'s own components',
+  Menu: 'its items act', Toast: 'its button acts',
+  Tree: 'opens its branches and sends its action', TreeItem: 'opens for the time it is shown',
+};
+const turns = { Calendar: 'turns its months, and says so for the days it marks' };
+const keeps = ['Tabs', 'Modal'];
+const act = { event: { name: 'go' } };
+const second = 1000000;
+const tapMicroseconds = 50000;
+const across = 30;
+const down = 24;
+const pressesMost = 120;
+const tabsMost = 6;
+const keys = ['ArrowRight', 'ArrowDown', 'Space', 'Enter', 'ArrowUp', 'End', 'Escape'];
+const readOnly = 2 ** flagNames.indexOf('readOnly');
+
+const initial = (component, name) => {
+  const { x, data } = bases[component.name];
+  const value = x[name];
+  return value?.['@path'] ? value['@path'].split('/').slice(1).reduce((at, part) => at?.[part], data) : value;
+};
+
+// The page with `paths` bound under /w and `fixed` as they are; an action wherever the component takes one.
+function page(all, component, paths, fixed) {
+  const given = { ...bases[component.name].x };
+  if (component.properties.some(({ name }) => name === 'action')) given.action = act;
+  for (const name of paths) given[name] = { '@path': `/w/${name}` };
+  Object.assign(given, fixed);
+  return pageOf(all, component, given, { w: Object.fromEntries(paths.map((name) => [name, initial(component, name)]).filter(([, value]) => value !== undefined)) });
+}
+
+async function play(context, lines, paths) {
+  const stepper = new Stepper(context);
+  const expect = { expect: { data: Object.fromEntries(paths.flatMap((name) => [`/w/${name}`, `/w/${name}/0`]).map((path) => [path, null])) } };
+  const script = [{ scenario: {} }, ...lines, expect];
+  let time = second;
+  const advance = async (inputs) => {
+    for (const input of inputs) script.push(...[input].flat().map((each, at) => ({ ...each, time: (time += at ? tapMicroseconds : second) })), { frame: true, time: (time += tapMicroseconds) }, expect);
+    return (await stepper.advance(script)).results;
+  };
+  const slot = () => stepper.names.components.findIndex((each) => each?.componentId === 'x');
+  try {
+    const [first] = (await stepper.advance(script)).results;
+    if (first.applied.refused + first.frameRefused > 0) return null;
+    const results = [first, ...await advance([...Array(tabsMost).fill({ key: 'Tab' }).flatMap((tab) => [tab, { type: '7' }, ...keys.map((key) => ({ key }))])])];
+    const box = first.places.find(([each]) => each === slot());
+    if (box) {
+      const [, , left, top, width, height] = box;
+      const spots = [];
+      for (let y = top + down / 2; y < top + height; y += down) for (let x = left + across / 2; x < left + width; x += across) spots.push([Math.floor(x), Math.floor(y)]);
+      results.push(...await advance(spots.slice(0, pressesMost).map((at) => [{ pointer: ['down', ...at] }, { pointer: ['up', ...at] }])));
+    }
+    return { results, slot: slot() };
+  } finally {
+    await stepper.close();
+  }
+}
+
+const said = (result) => JSON.stringify(result.data);
+const changed = ({ results }, name) => results.some(({ data }) => [`/w/${name}`, `/w/${name}/0`].some((path) => JSON.stringify(data[path]) !== JSON.stringify(results[0].data[path])));
+const tells = ({ results, slot }) => results[0].a11y.some(([each, , , flags]) => each === slot && (flags & readOnly) !== 0);
+const valueOf = (entry) => (entry.kind === 'number' ? Number(entry.value) : entry.kind === 'bool' ? entry.value === 'true' : entry.kind === 'string' ? Buffer.from(entry.value, 'hex').toString() : undefined);
+
+async function written(context, all, component) {
+  const names = [];
+  const after = {};
+  for (const { name } of component.properties) {
+    const played = await play(context, page(all, component, [name], {}), [name]).catch(() => null);
+    if (!played || !changed(played, name)) continue;
+    names.push(name);
+    after[name] = played.results.map(({ data }) => valueOf(data[`/w/${name}`])).find((value) => value !== undefined);
+  }
+  return { names, after };
+}
+
+async function judge(context, all, component) {
+  const { names, after } = await written(context, all, component);
+  const stay = stays[component.name];
+  const fixed = Object.fromEntries(names.map((name) => [name, initial(component, name) ?? after[name]]));
+  const played = await play(context, page(all, component, [], fixed), names);
+  if (!played) return { names, faults: ['the core refuses its page with fixed values'] };
+  const faults = [];
+  const told = tells(played);
+  if (stay && names.length === 0) faults.push('has a line in `stays` and writes nothing');
+  if (keeps.includes(component.name) && played.results.every(({ digest }) => digest === played.results[0].digest)) faults.push('keeps its state itself, and no press or key changes what is drawn');
+  if (names.length === 0 || stay) return { names, faults: told ? [...faults, 'says read-only and is no input'] : faults };
+  if (!told) faults.push(`writes ${names.join(', ')}; with fixed values the tree does not say read-only`);
+  if (played.results.some((result) => said(result) !== said(played.results[0]))) faults.push('changes data with fixed values');
+  const acts = played.results.some(({ actions }) => actions.length > 0);
+  if (turns[component.name] && !acts) faults.push('has a line in `turns` and sends nothing');
+  if (!turns[component.name] && acts) faults.push(`sends an action with fixed values of ${names.join(', ')}`);
+  return { names, faults };
+}
+
+async function main() {
+  const root = join(fileURLToPath(import.meta.url), '../../../..');
+  const words = process.argv.slice(2);
+  const option = (name, fallback) => (words.includes(name) ? words.splice(words.indexOf(name), 2)[1] : fallback);
+  const jobs = Number(option('--jobs', 6));
+  const out = option('--out', process.env.OUT ?? join(root, 'buck-out/fixed'));
+  if (!process.env.RUNNER) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
+  mkdirSync(out, { recursive: true });
+  const catalogs = loadCatalogs(root);
+  const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs };
+  const all = componentsOf(catalogs, root);
+  const asked = all.filter(({ name }) => words.length === 0 || words.includes(name));
+  const results = [];
+  let next = 0;
+  const started = Date.now();
+  await Promise.all(Array.from({ length: jobs }, async (_, lane) => {
+    const context = { root, runner: process.env.RUNNER, out: join(out, `lane${lane}`), ids: matrixIds(root, 'ant-light-comfortable'), table };
+    while (next < asked.length) {
+      const component = asked[next++];
+      const found = bases[component.name] ? await judge(context, all, component).catch((error) => ({ names: [], faults: [`not judged: ${error.message.slice(0, 200)}`] })) : { names: [], faults: ['no page in settings_base.mjs'] };
+      results.push({ name: component.name, ...found });
+    }
+  }));
+  const bad = results.flatMap(({ name, faults }) => faults.map((fault) => `FAIL ${name}: fixed_input: ${fault}`)).sort();
+  for (const line of bad) console.log(line);
+  const inputs = results.filter(({ name, names }) => names.length > 0 && !stays[name]).map(({ name, names }) => `${name}(${names.join(' ')})`).sort();
+  console.log(`fixed_input: ${asked.length} components, ${inputs.length} inputs: ${inputs.join(', ')}; ${bad.length} fail, ${Math.round((Date.now() - started) / 1000)} s`);
+  process.exit(bad.length > 0 || (words.length === 0 && inputs.length === 0) ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

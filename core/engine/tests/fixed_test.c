@@ -1,0 +1,192 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "kit.h"
+#include "records/program.h"
+
+enum {
+    slot_root,
+    slot_probe,
+    fixed_catalog = 1,
+    fixed_hash = 0x5eed1500,
+    kind_input = 0,
+    kind_plain = 1,
+    kind_editor = 2,
+    value_key = 1,
+    probe_width = 200,
+    probe_height = 40,
+    program_bytes = 128,
+    key_enter = records_key_named_base + records_named_enter
+};
+
+static JuiEngine engine;
+static uint32_t seen[sdk_event_count];
+static uint8_t program[program_bytes];
+static RecordsProgramWriter writer;
+
+static SdkSize probe_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(probe_width, probe_height) : 0;
+}
+
+static void probe_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_focus(node, point, size);
+    sdk_drag_area(node, point, size);
+    sdk_a11y(node, sdk_role_slider, value_key);
+    if (sdk_focused(node) != 0) {
+        sdk_key_editor(node, sdk_editor_number);
+    }
+}
+
+static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_editor(node, value_key, 0);
+    sdk_focus(node, point, size);
+    sdk_a11y(node, sdk_role_textbox, value_key);
+}
+
+static uint32_t probe_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    seen[kind]++;
+    return node != sdk_node_none || argument != 0 ? 1 : 0;
+}
+
+static const SdkComponent components[] = {{0, probe_measure, probe_paint, probe_event, sdk_value_slot + value_key},
+                                          {0, probe_measure, probe_paint, probe_event, 0},
+                                          {0, probe_measure, editor_paint, probe_event, sdk_value_slot + value_key}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = fixed_hash, .component_count = 3, .components = components};
+
+typedef enum {
+    given_nothing,
+    given_text,
+    given_path,
+    given_both
+} Given;
+
+static void op_text(uint32_t code, const char *text) {
+    records_program_text(&writer, code, (const uint8_t *)text, (uint32_t)strlen(text));
+}
+
+static void give(Given given) {
+    records_program_reset(&writer);
+    if (given == given_text || given == given_both) {
+        op_text(records_op_string, "Tea");
+    }
+    if (given == given_path || given == given_both) {
+        op_text(records_op_path, "/value");
+    }
+    if (given == given_both) {
+        records_program_emit(&writer, records_op_list, 2, 0);
+    }
+    uint32_t length = records_program_finish(&writer, program, sizeof program);
+    kit_slot_program(&engine, slot_probe, value_key, (JuiBytes){program, length});
+}
+
+static void screen(uint32_t kind, Given given) {
+    static const uint32_t root[] = {slot_probe};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_catalog(&engine, fixed_catalog, "https://example.org/fixed.json", fixed_hash);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_probe, fixed_catalog, kind);
+    if (given != given_nothing) {
+        give(given);
+    }
+    jui_engine_register(&engine, &package);
+    jui_engine_frame(&engine);
+    memset(seen, 0, sizeof seen);
+}
+
+static void use(void) {
+    kit_click(&engine, 10, 10);
+    jui_engine_frame(&engine);
+    kit_type(&engine, "5");
+    kit_key(&engine, key_enter, 0);
+    jui_engine_frame(&engine);
+}
+
+static bool told_read_only(void) {
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        if (engine.frame.a11y[i].node == kit_node_of(&engine, slot_probe)) {
+            return (engine.frame.a11y[i].flags & sdk_a11y_read_only) != 0;
+        }
+    }
+    return false;
+}
+
+static void takes_everything(ctest_t *test) {
+    use();
+    CHECK_EQ_U64(test, seen[sdk_event_press], 1);
+    CHECK_EQ_U64(test, seen[sdk_event_release], 1);
+    CHECK_EQ_U64(test, seen[sdk_event_text], 1);
+    CHECK_EQ_U64(test, seen[sdk_event_key], 1);
+    CHECK_EQ_U64(test, engine.frame.drag_areas.count, 1);
+    CHECK(test, jui_frame_wants_keyboard(&engine));
+    CHECK(test, !told_read_only());
+}
+
+static void takes_nothing(ctest_t *test) {
+    use();
+    CHECK_EQ_U64(test, seen[sdk_event_press], 0);
+    CHECK_EQ_U64(test, seen[sdk_event_release], 0);
+    CHECK_EQ_U64(test, seen[sdk_event_text], 0);
+    CHECK_EQ_U64(test, seen[sdk_event_key], 0);
+    CHECK_EQ_U64(test, engine.frame.drag_areas.count, 0);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_probe)]);
+    CHECK(test, !jui_frame_wants_keyboard(&engine));
+    CHECK(test, told_read_only());
+}
+
+static void a_value_with_a_path_takes_input(ctest_t *test) {
+    screen(kind_input, given_path);
+    takes_everything(test);
+}
+
+static void a_fixed_value_keeps_input_out(ctest_t *test) {
+    screen(kind_input, given_text);
+    takes_nothing(test);
+}
+
+static void a_computed_value_keeps_input_out(ctest_t *test) {
+    screen(kind_input, given_both);
+    takes_nothing(test);
+}
+
+static void a_value_left_out_keeps_input_out(ctest_t *test) {
+    screen(kind_input, given_nothing);
+    takes_nothing(test);
+}
+
+static void a_component_that_writes_nothing_is_never_read_only(ctest_t *test) {
+    screen(kind_plain, given_nothing);
+    takes_everything(test);
+    screen(kind_plain, given_text);
+    takes_everything(test);
+}
+
+static void a_fixed_text_field_takes_the_press_and_no_letter(ctest_t *test) {
+    screen(kind_editor, given_text);
+    use();
+    CHECK_EQ_U64(test, seen[sdk_event_press], 1);
+    CHECK_EQ_U64(test, seen[sdk_event_release], 0);
+    CHECK_EQ_U64(test, seen[sdk_event_text], 0);
+    CHECK(test, !jui_frame_wants_keyboard(&engine));
+    CHECK(test, told_read_only());
+}
+
+static void a_value_that_gets_a_path_takes_input_again(ctest_t *test) {
+    screen(kind_input, given_text);
+    takes_nothing(test);
+    give(given_path);
+    jui_engine_frame(&engine);
+    memset(seen, 0, sizeof seen);
+    takes_everything(test);
+}
+
+CTEST_SUITE("fixed",
+            { "a_value_with_a_path_takes_input", a_value_with_a_path_takes_input },
+            { "a_fixed_value_keeps_input_out", a_fixed_value_keeps_input_out },
+            { "a_computed_value_keeps_input_out", a_computed_value_keeps_input_out },
+            { "a_value_left_out_keeps_input_out", a_value_left_out_keeps_input_out },
+            { "a_component_that_writes_nothing_is_never_read_only", a_component_that_writes_nothing_is_never_read_only },
+            { "a_fixed_text_field_takes_the_press_and_no_letter", a_fixed_text_field_takes_the_press_and_no_letter },
+            { "a_value_that_gets_a_path_takes_input_again", a_value_that_gets_a_path_takes_input_again })

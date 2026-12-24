@@ -82,7 +82,7 @@ void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size) {
-    if (!context_node(node)) {
+    if (!context_node(node) || context_engine()->call_fixed) {
         return;
     }
     JuiFrame *frame = &context_engine()->frame;
@@ -169,7 +169,8 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     JuiA11y *entry = &frame->a11y[frame->a11y_count];
     entry->node = node;
     entry->role = role;
-    entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | context_child_flags(node);
+    entry->flags = (jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0) | (context_engine()->call_fixed ? sdk_a11y_read_only : 0);
+    entry->flags |= context_child_flags(node);
     entry->flags |= context_shortened(node) ? sdk_a11y_shortened : 0;
     entry->flags |= a11y_name(entry, slot);
     entry->value_offset = frame->text_used;

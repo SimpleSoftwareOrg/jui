@@ -77,7 +77,7 @@ static void sample_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, node != sdk_node_none ? sdk_box_card : sdk_box_placeholder);
 }
 
-static const SdkComponent sample_components[] = {{0, sample_measure, sample_paint, 0}};
+static const SdkComponent sample_components[] = {{0, sample_measure, sample_paint, 0, 0}};
 static const SdkPackage sample = {.abi_hash = sdk_abi_hash, .catalog_hash = sample_hash, .component_count = 1, .components = sample_components};
 
 static void packaged_screen(void) {

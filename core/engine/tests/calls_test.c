@@ -38,7 +38,7 @@ static uint32_t router_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return argument == 0 ? 1 : 0;
 }
 
-static const SdkComponent components[] = {{0, router_measure, router_paint, router_event}};
+static const SdkComponent components[] = {{0, router_measure, router_paint, router_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = router_hash, .component_count = 1, .components = components};
 
 static void screen(void) {

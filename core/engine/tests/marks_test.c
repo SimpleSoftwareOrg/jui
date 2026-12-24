@@ -43,7 +43,7 @@ static uint32_t field_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 1;
 }
 
-static const SdkComponent components[] = {{0, fixed_measure, group_paint, 0}, {0, fixed_measure, field_paint, field_event}};
+static const SdkComponent components[] = {{0, fixed_measure, group_paint, 0, 0}, {0, fixed_measure, field_paint, field_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = marks_hash, .component_count = 2, .components = components};
 
 static void screen(double off) {

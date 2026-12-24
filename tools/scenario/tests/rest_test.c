@@ -39,7 +39,7 @@ static void clock_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, moves ? sdk_size(box_side, 1 + painted % box_side) : size, sdk_box_card);
 }
 
-static const SdkComponent components[] = {{0, clock_measure, clock_paint, 0}};
+static const SdkComponent components[] = {{0, clock_measure, clock_paint, 0, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = clock_hash, .component_count = 1, .components = components};
 
 static void *begin(uint32_t kind) {

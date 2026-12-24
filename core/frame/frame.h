@@ -408,6 +408,7 @@ typedef struct {
     bool data_unsettled;
     bool tree_unsettled;
     bool text_refused;
+    bool call_fixed;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     JuiEditNoted edit_noted;

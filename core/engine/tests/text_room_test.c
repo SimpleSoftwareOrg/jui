@@ -86,11 +86,11 @@ static void paint_wrapped(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw_width(node, label, size > 0 ? point : 0, sdk_style_body | narrow << sdk_text_width_shift);
 }
 
-static const SdkComponent components[] = {{0, line_measure, paint_both, 0},         {0, line_measure, draw_line, 0},
-                                          {0, line_measure, announce_line, 0},      {0, line_measure, paint_field, 0},
-                                          {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0},
-                                          {0, line_measure, paint_narrow, 0},
-                                          {0, three_lines, paint_wrapped, 0}};
+static const SdkComponent components[] = {{0, line_measure, paint_both, 0, 0},         {0, line_measure, draw_line, 0, 0},
+                                          {0, line_measure, announce_line, 0, 0},      {0, line_measure, paint_field, 0, 0},
+                                          {0, line_measure, paint_described_after, 0, 0}, {0, line_measure, paint_described_before, 0, 0},
+                                          {0, line_measure, paint_narrow, 0, 0},
+                                          {0, three_lines, paint_wrapped, 0, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 8, .components = components};
 
 static void start(const uint32_t *children, uint32_t count) {

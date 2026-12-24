@@ -24,6 +24,7 @@ enum {
     sdk_slot_first = 0,
     sdk_slot_weight = 7,
     sdk_slot_count = 16,
+    sdk_value_slot = 1,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -294,6 +295,7 @@ typedef struct {
     SdkMeasure measure;
     SdkPaint paint;
     SdkEvent event;
+    uint32_t value;
 } SdkComponent;
 
 typedef struct {

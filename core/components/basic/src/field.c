@@ -62,7 +62,8 @@ static int32_t kind_of_text(SdkNode node) {
 }
 
 static bool locked_text(SdkNode node, uint32_t fault) {
-    return !is_date(node) && (sdk_number(node, jui_basic_field_read_only) != 0 || fault == sdk_loss_closed);
+    bool set = !is_date(node) && (sdk_number(node, jui_basic_field_read_only) != 0 || fault == sdk_loss_closed);
+    return set || sdk_writes(node, value_slot(node)) == 0;
 }
 
 static uint32_t editor_flags(SdkNode node, uint32_t fault) {
@@ -71,15 +72,14 @@ static uint32_t editor_flags(SdkNode node, uint32_t fault) {
     if (sdk_focused(node) == 0) {
         return masked;
     }
-    uint32_t off = sdk_disabled(node) != 0 ? sdk_editor_disabled : 0;
+    uint32_t off = (sdk_disabled(node) != 0 ? sdk_editor_disabled : 0) | (locked_text(node, fault) ? sdk_editor_read_only : 0);
     if (is_date(node)) {
         return off | basic_date_keyboard(node);
     }
     uint32_t number = kind == jui_basic_field_number ? sdk_editor_number : 0;
-    uint32_t locked = locked_text(node, fault) ? sdk_editor_read_only : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
     uint32_t most = limit > 0 && limit < basic_field_limit_cap ? (uint32_t)limit : 0;
-    return off | masked | number | locked | most << sdk_editor_limit_shift;
+    return off | masked | number | most << sdk_editor_limit_shift;
 }
 
 static uint32_t label_height(SdkNode node) {

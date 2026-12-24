@@ -34,18 +34,21 @@ static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
     return kind < jui_basic_kind_count ? &jui_basic_components[kind] : loaded_part(engine, node);
 }
 
-static JuiEngine *call_part(JuiEngine *engine, uint32_t node) {
+static JuiEngine *call_part(JuiEngine *engine, uint32_t node, const SdkComponent *part) {
     engine->call_catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
-    return jui_frame_call_open(engine);
+    JuiEngine *outer = jui_frame_call_open(engine);
+    engine->call_fixed = part->value != 0 && sdk_writes(node, part->value - sdk_value_slot) == 0;
+    return outer;
 }
 
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max) {
     const SdkComponent *part = part_of(engine, node);
-    if (part != 0 && part->constrain != 0) {
-        JuiEngine *outer = call_part(engine, node);
-        part->constrain(node, max);
-        jui_frame_call_close(outer);
+    if (part == 0 || part->constrain == 0) {
+        return;
     }
+    JuiEngine *outer = call_part(engine, node, part);
+    part->constrain(node, max);
+    jui_frame_call_close(outer);
 }
 
 static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) {
@@ -61,10 +64,10 @@ static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) 
 
 SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
     const SdkComponent *part = part_of(engine, node);
-    if (part == 0 || part->measure == 0) {
+    if (part == 0) {
         return placeholder(engine, node, max);
     }
-    JuiEngine *outer = call_part(engine, node);
+    JuiEngine *outer = call_part(engine, node, part);
     SdkSize measured = part->measure(node, max);
     jui_frame_call_close(outer);
     return measured;
@@ -81,24 +84,32 @@ bool parts_keeps_name(const JuiEngine *engine, uint32_t node) {
 
 bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {
     const SdkComponent *part = part_of(engine, node);
-    if (part == 0 || part->paint == 0) {
+    if (part == 0) {
         return false;
     }
-    JuiEngine *outer = call_part(engine, node);
+    JuiEngine *outer = call_part(engine, node, part);
     part->paint(node, point, size);
     jui_frame_call_close(outer);
     return true;
 }
 
 static bool refused_input(const JuiEngine *engine, uint32_t node, uint32_t kind) {
-    uint32_t inputs = 1u << sdk_event_press | 1u << sdk_event_release | 1u << sdk_event_key | 1u << sdk_event_text |
-                      1u << sdk_event_context | 1u << sdk_event_change;
-    return kind < sdk_event_count && (inputs >> kind & 1) != 0 && jui_frame_disabled(&engine->frame, node);
+    uint32_t inputs = 1u << sdk_event_press | 1u << sdk_event_release | 1u << sdk_event_key | 1u << sdk_event_text | 1u << sdk_event_context |
+                      1u << sdk_event_change;
+    const JuiFrame *frame = &engine->frame;
+    bool typed_into = kind == sdk_event_press && parts_edits_text(frame, node);
+    bool closed = (engine->call_fixed && !typed_into) || jui_frame_disabled(frame, node);
+    return closed && (inputs >> kind & 1) != 0;
 }
 
 static bool activates(uint32_t kind, uint32_t argument) {
     bool keyed = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
     return keyed || (kind == sdk_event_release && argument != 0);
+}
+
+static bool sent_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
+    bool sends = kind == sdk_event_key || jui_component_event(&engine->tables, engine->frame.row[node]) != 0;
+    return sends && jui_act_changed(engine, node);
 }
 
 static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
@@ -119,16 +130,19 @@ static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
 }
 
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
-    const SdkComponent *part = refused_input(engine, node, kind) ? 0 : part_of(engine, node);
+    const SdkComponent *part = part_of(engine, node);
     if (part == 0 || part->event == 0) {
         return 0;
     }
-    JuiEngine *outer = call_part(engine, node);
+    JuiEngine *outer = call_part(engine, node, part);
+    if (refused_input(engine, node, kind)) {
+        jui_frame_call_close(outer);
+        return kind == sdk_event_press ? 1 : 0;
+    }
     bool before = engine->activating;
     bool acts = activates(kind, argument);
     engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && (kind == sdk_event_key || jui_component_event(&engine->tables, engine->frame.row[node]) != 0) &&
-                             jui_act_changed(engine, node);
+    engine->meant.changed = acts && sent_late(engine, node, kind);
     uint32_t used = part->event(node, kind, argument);
     acted(engine, node, kind, acts);
     engine->activating = before;

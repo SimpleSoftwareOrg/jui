@@ -48,7 +48,7 @@ static uint32_t editor_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return kind == sdk_event_text && sdk_text_edit(node, 0, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
 }
 
-static const SdkComponent components[] = {{0, editor_measure, editor_paint, editor_event}};
+static const SdkComponent components[] = {{0, editor_measure, editor_paint, editor_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = editor_hash, .component_count = 1, .components = components};
 
 static void screen(uint32_t style, uint32_t flags, const char *text) {
