@@ -1,0 +1,63 @@
+#include "context.h"
+#include <string.h>
+
+enum {
+    package_text_cap = 256
+};
+
+uint32_t context_state_index(const JuiItemStates *states, JuiPlace place) {
+    for (uint32_t i = 0; i < states->count; i++) {
+        if (states->items[i].row == place.row && states->items[i].item == place.item) {
+            return i;
+        }
+    }
+    return jui_item_state_cap;
+}
+
+void context_state_drop(JuiItemStates *states, uint32_t index) {
+    states->count--;
+    memmove(&states->items[index], &states->items[index + 1], (states->count - index) * sizeof states->items[0]);
+    memmove(&states->anchors[index], &states->anchors[index + 1], (states->count - index) * sizeof states->anchors[0]);
+}
+
+JuiLocalText *context_local_for(uint32_t node) {
+    JuiEngine *engine = context_engine();
+    JuiLocalTexts *texts = &engine->local_texts;
+    for (uint32_t i = 0; i < texts->count; i++) {
+        if (texts->texts[i].row == engine->frame.row[node] && texts->texts[i].item == engine->frame.item[node]) {
+            return &texts->texts[i];
+        }
+    }
+    return 0;
+}
+
+JuiValue context_member(JuiEngine *engine, const JuiValue *object, const char *key) {
+    return jui_expr_key(&engine->expr, &engine->data, *object, jui_bytes_of(key));
+}
+
+JuiA11y *context_a11y_entry(JuiFrame *frame, uint32_t node, bool labelled) {
+    for (uint32_t i = frame->a11y_count; i > 0; i--) {
+        if (frame->a11y[i - 1].node == node) {
+            return &frame->a11y[i - 1];
+        }
+    }
+    if (labelled) {
+        sdk_a11y(node, sdk_role_group, sdk_slot_count);
+    }
+    bool added = labelled && frame->a11y_count > 0 && frame->a11y[frame->a11y_count - 1].node == node;
+    return added ? &frame->a11y[frame->a11y_count - 1] : 0;
+}
+
+bool context_text_of_package(const SdkPackage *package, uint32_t index, JuiBytes *text) {
+    if (package == 0 || index >= package->text_count || package->texts[index] == 0) {
+        return false;
+    }
+    const char *chars = package->texts[index];
+    uint32_t length = 0;
+    while (length < package_text_cap && chars[length] != 0) {
+        length++;
+    }
+    memcpy(&text->bytes, &chars, sizeof chars);
+    text->length = length;
+    return length < package_text_cap;
+}
