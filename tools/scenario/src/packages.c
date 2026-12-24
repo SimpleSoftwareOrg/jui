@@ -6,6 +6,7 @@
 
 #include "packages/chart/chart.h"
 #include "packages/display/display.h"
+#include "packages/dock/dock.h"
 #include "packages/edit/edit.h"
 #include "packages/log/log.h"
 #include "packages/form/form.h"
@@ -30,6 +31,7 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.chart.v1", chart_package},
     {"io.github.simplesoftwareorg.jui.edit.v1", edit_package},
     {"io.github.simplesoftwareorg.jui.log.v1", log_package},
+    {"io.github.simplesoftwareorg.jui.dock.v1", dock_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {

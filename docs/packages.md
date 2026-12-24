@@ -89,8 +89,9 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 | chart | 6 | 1002496..1003520 | 1024 | 449..481 | 256 |
 | edit | 7 | 1003520..1004544 | 1024 | 481..513 | 256 |
 | log | 8 | 1004544..1005568 | 1024 | 513..545 | 256 |
-| regex | 9 | 1005568..1018880 | 13312 | 545..549 | 256 |
-| total | | 0..1018880 | 1018880 of 1048576 (29696 free) | 549 slots | |
+| dock | 9 | 1005568..1007616 | 2048 | 545..577 | 256 |
+| regex | 10 | 1007616..1020928 | 13312 | 577..581 | 256 |
+| total | | 0..1020928 | 1020928 of 1048576 (27648 free) | 581 slots | |
 
 ### Sizing: measured use, headroom and the free pool
 
@@ -112,6 +113,7 @@ that calls through the table (its depth would be unknown), fails to link. Measur
 | pos | 1,024 | 112 | 256 | 0 | 368 | 656 |
 | chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
+| dock | 2,048 | 1,152 | 256 | 96 | 1,408 | 640 |
 | free pool | 65,536 | | | | | |
 
 The core's deepest stack counts its direct calls only (`+`: it calls the components through the table), so it keeps its 32 KiB. Rules:
@@ -124,7 +126,7 @@ The core's deepest stack counts its direct calls only (`+`: it calls the compone
 - A new package, or a window that must grow, takes its bytes from the free pool: add or change its row, keep the order (a package's
   slot is its row's place), and the windows after it move. The core grows the same way. The pool is not memory of its own: the
   shared memory is 16 whole pages (1 MiB), as it was before the core took those 24 KiB.
-- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 10 of
+- The core has 16 package slots (`jui_core_package_slots`, the protocol's catalog cap `records_cap_catalog`; `MAX_SLOTS` here), 11 of
   them taken. A slot costs 8 bytes of read-only data (its window in `jui_core_windows`); an unused slot has an empty window and refuses
   a descriptor (`bounds`). A new package adds its row and takes its window from the free pool as above.
 - CI prints `tools/packages/headroom.sh` for every window module (job `build wasm32`, step summary) and fails when a module does not
@@ -185,6 +187,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 | pos | 2,127 | 14,336 | 368 | 1,024 |
 | chart | 4,723 | 40,960 | 432 | 1,024 |
 | edit | 798 | 6,144 | 352 | 1,024 |
+| dock | 2,752 | 6,144 | 1,408 | 2,048 |
 
 ## Not done yet
 
