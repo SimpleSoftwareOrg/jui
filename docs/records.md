@@ -527,7 +527,7 @@ bytes (`catalog_<name>_wasm32` in `budgets.json`).
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
-(TextField `readOnly` and `maxLength`, Button `juiShortcut`, List `juiSelection` and `juiSelectionMode`,
+(TextField `readOnly` and `maxLength`, Button `juiShortcut` and `juiBusyOnPress`, List `juiSelection` and `juiSelectionMode`,
 [catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
 stays the upstream file's. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
 `juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the

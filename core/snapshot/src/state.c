@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x56592c5ae99b5306ULL;
+const uint64_t jui_snapshot_layout_hash = 0xb012b9e2af4dc72eULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -60,6 +60,13 @@ static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->drag.moved.row = slot_of(engine, engine->drag.moved.row);
     state->long_press = engine->long_press;
     state->long_press.row = slot_of(engine, engine->long_press.row);
+}
+
+static void fill_awaits(const JuiEngine *engine, JuiSnapshotState *state) {
+    state->awaits = engine->awaits;
+    for (uint32_t i = 0; i < jui_await_cap; i++) {
+        state->awaits.entries[i].row = slot_of(engine, engine->awaits.entries[i].row);
+    }
 }
 
 static JuiScope scope_slots(const JuiEngine *engine, uint32_t index) {
@@ -217,6 +224,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->say_next = engine->say_next;
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
+    fill_awaits(engine, state);
     state->clock = engine->clock;
     fill_theme(&state->theme);
 }
@@ -396,6 +404,10 @@ static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->capture.row = row_of(engine, state->capture.row);
     engine->long_press = state->long_press;
     engine->long_press.row = row_of(engine, state->long_press.row);
+    engine->awaits = state->awaits;
+    for (uint32_t i = 0; i < jui_await_cap; i++) {
+        engine->awaits.entries[i].row = row_of(engine, state->awaits.entries[i].row);
+    }
 }
 
 static void restore_heads(JuiEngine *engine, const JuiSnapshotState *state) {

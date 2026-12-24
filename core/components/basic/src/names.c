@@ -44,6 +44,7 @@ static const JuiBasicProperty button_properties[] = {
     {"action", jui_basic_button_action, 0, 0},
     {"@checks", jui_basic_button_checks, 0, 0},
     {"juiBusy", jui_basic_button_busy, 0, 0},
+    {"juiBusyOnPress", jui_basic_button_busy_on_press, 0, 0},
 };
 
 static const JuiBasicProperty field_properties[] = {

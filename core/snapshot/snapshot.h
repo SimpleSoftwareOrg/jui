@@ -84,6 +84,7 @@ typedef struct {
     JuiLongPress long_press;
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
+    JuiAwaits awaits;
 } JuiSnapshotState;
 
 typedef struct {

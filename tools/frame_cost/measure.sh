@@ -218,6 +218,7 @@ sources=(
   core/frame/src/sdk_layout.c
   core/frame/src/sdk_lists.c
   core/frame/src/sdk_local.c
+  core/frame/src/await.c
   core/frame/src/sdk_log.c
   core/frame/src/sdk_option.c
   core/frame/src/sdk_overlay.c

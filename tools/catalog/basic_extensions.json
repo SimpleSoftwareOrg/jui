@@ -6,7 +6,8 @@
   },
   "Button": {
     "juiShortcut": {"$ref": "common_types.json#/$defs/DynamicString", "description": "JUI extension: a keyboard shortcut that runs the Button's action, such as \"Mod+S\", \"Ctrl+Shift+P\", \"Delete\" or \"F2\"."},
-    "juiBusy": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: while true the Button waits for the agent: it shows a progress mark, takes no press, focus or shortcut, and is announced as busy and disabled."}
+    "juiBusy": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: while true the Button waits for the agent: it shows a progress mark, takes no press, focus or shortcut, and is announced as busy and disabled."},
+    "juiBusyOnPress": {"type": "boolean", "description": "JUI extension: the Button is busy, as with juiBusy, from its own press until the agent answers: a write of the path juiBusy is bound to, or without one any write for the surface after at least 1 s; 10 s at most. Say true for an action that must not go out twice."}
   },
   "List": {
     "juiSelection": {"$ref": "common_types.json#/$defs/DataBinding", "description": "JUI extension: the data model path of the selection, a string list of the selected items' keys; the List writes it."},

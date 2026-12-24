@@ -79,6 +79,8 @@ SdkNode sdk_parent(SdkNode node);
 SdkNode sdk_node_named(SdkNode node, uint32_t slot);
 uint32_t sdk_now_ms(void);
 void sdk_wake_after(SdkNode node, uint32_t delay);
+void sdk_await(SdkNode node, uint32_t slot);
+uint32_t sdk_awaiting(SdkNode node);
 void sdk_a11y_description(SdkNode node, uint32_t slot);
 uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role);
 void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size);

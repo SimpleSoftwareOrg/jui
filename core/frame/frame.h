@@ -1,6 +1,7 @@
 #ifndef JUI_CORE_FRAME_FRAME_H
 #define JUI_CORE_FRAME_FRAME_H
 
+#include "await.h"
 #include "core/frame/caps.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -426,6 +427,7 @@ typedef struct {
     JuiItemStates item_states;
     JuiPressShown press_shown;
     JuiLocalTexts local_texts;
+    JuiAwaits awaits;
     JuiCapture capture;
     JuiLogs logs;
 } JuiEngine;
@@ -433,6 +435,8 @@ typedef struct {
 void jui_frame_enter(JuiEngine *engine);
 void jui_frame_content_changed(JuiEngine *engine);
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind);
+void jui_frame_awaits_written(JuiEngine *engine, const void *view, uint32_t kind);
+void jui_frame_awaits_forget(JuiEngine *engine, uint32_t surface);
 JuiEngine *jui_frame_call_open(JuiEngine *engine);
 void jui_frame_call_close(JuiEngine *outer);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);

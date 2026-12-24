@@ -109,6 +109,8 @@ window_module(
         "sdk_fill",
         "sdk_area",
         "sdk_arc",
+        "sdk_await",
+        "sdk_awaiting",
         "sdk_layer",
         "sdk_list_count",
         "sdk_list_value",

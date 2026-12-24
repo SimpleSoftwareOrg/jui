@@ -45,7 +45,7 @@ static uint32_t larger(uint32_t first, uint32_t second) {
 }
 
 static bool button_busy(SdkNode node) {
-    return sdk_number(node, jui_basic_button_busy) != 0;
+    return sdk_number(node, jui_basic_button_busy) != 0 || sdk_awaiting(node) != 0;
 }
 
 static uint32_t busy_room(SdkNode node) {
@@ -138,6 +138,9 @@ static bool opens_modal(SdkNode node) {
 
 static uint32_t activated(SdkNode node) {
     sdk_action(node, jui_basic_button_action);
+    if (sdk_number(node, jui_basic_button_busy_on_press) != 0) {
+        sdk_await(node, jui_basic_button_busy);
+    }
     if (opens_modal(node)) {
         sdk_set_state(sdk_parent(node), 1);
     }
