@@ -1,0 +1,38 @@
+{"scenario": {"title": "Options from a template over ten rows, label and value bound (#1568): the chosen one is marked though its code is a number, choosing writes text, an option without a code changes nothing, and a row that comes in front takes no click; an AutoComplete takes its suggestions the same way", "pointer": "mouse", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "dataModel": {"country": [12], "typed": "", "rows": []}, "components": [{"id": "root", "component": "Column", "children": ["pick", "find"]}, {"id": "pick", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Country", "value": {"@path": "/country"}, "placeholder": "Choose", "children": {"path": "/rows", "componentId": "option"}}, {"id": "find", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Find", "value": {"@path": "/typed"}, "action": {"event": {"name": "typed", "context": {"text": {"@path": "/typed"}}}}, "children": {"path": "/rows", "componentId": "option"}}, {"id": "option", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": {"@path": "name"}, "value": {"@path": "code"}}]}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "i0", "code": 10, "name": "Austria"}, {"id": "i1", "code": "c1", "name": "Belgium"}, {"id": "i2", "code": 12, "name": "Bulgaria"}, {"id": "i3", "code": "c3", "name": "Croatia"}, {"id": "i4", "code": 14, "name": "Denmark"}, {"id": "i5", "code": "c5", "name": "Estonia"}, {"id": "i6", "name": "Finland"}, {"id": "i7", "code": "c7", "name": "Greece"}, {"id": "i8", "code": 18, "name": "Hungary"}, {"id": "i9", "code": "c9", "name": "Italy"}]}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {}}
+{"pointer": ["down", 100, 44], "time": 1100000}
+{"pointer": ["up", 100, 44], "time": 1160000}
+{"expect": {"golden": "open"}}
+{"pointer": ["down", 100, 204], "time": 3000000}
+{"pointer": ["up", 100, 204], "time": 3060000}
+{"expect": {"data": {"/country/0": "14", "/country": {"$count": 1}}}}
+{"pointer": ["down", 100, 44], "time": 5000000}
+{"pointer": ["up", 100, 44], "time": 5060000}
+{"pointer": ["down", 100, 268], "time": 6000000}
+{"pointer": ["up", 100, 268], "time": 6060000}
+{"expect": {"data": {"/country/0": "14"}}}
+{"pointer": ["down", 100, 44], "time": 8000000}
+{"pointer": ["up", 100, 44], "time": 8060000}
+{"expect": {}}
+{"frame": 1766000009970, "time": 9970000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "new", "code": "new", "name": "Albania"}, {"id": "i0", "code": 10, "name": "Austria"}, {"id": "i1", "code": "c1", "name": "Belgium"}, {"id": "i2", "code": 12, "name": "Bulgaria"}, {"id": "i3", "code": "c3", "name": "Croatia"}, {"id": "i4", "code": 14, "name": "Denmark"}, {"id": "i5", "code": "c5", "name": "Estonia"}, {"id": "i6", "name": "Finland"}, {"id": "i7", "code": "c7", "name": "Greece"}, {"id": "i8", "code": 18, "name": "Hungary"}, {"id": "i9", "code": "c9", "name": "Italy"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 108], "time": 10000000}
+{"pointer": ["up", 100, 108], "time": 10060000}
+{"expect": {"pageChanged": true, "data": {"/country/0": "14"}}}
+{"pointer": ["down", 100, 108], "time": 12000000}
+{"pointer": ["up", 100, 108], "time": 12060000}
+{"expect": {"data": {"/country/0": "10"}}}
+{"pointer": ["down", 100, 104], "time": 14000000}
+{"pointer": ["up", 100, 104], "time": 14060000}
+{"type": "B"}
+{"expect": {"actions": [{"name": "typed", "context": {"text": "B"}}]}}
+{"pointer": ["down", 100, 168], "time": 16000000}
+{"pointer": ["up", 100, 168], "time": 16060000}
+{"expect": {"golden": "found", "data": {"/typed": "10"}, "actions": [{"name": "typed", "context": {"text": "10"}}]}}

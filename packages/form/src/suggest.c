@@ -50,7 +50,12 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 void form_suggest_take(SdkNode option) {
     SdkNode field = sdk_parent(option);
-    sdk_write_to(option, field, form_auto_complete_value, form_select_option_value);
+    if (sdk_text_length(option, form_select_option_value) == 0) {
+        return;
+    }
+    sdk_scratch_clear();
+    form_scratch_text(option, form_select_option_value);
+    sdk_write_text(field, form_auto_complete_value, sdk_ref_scratch);
     sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
     sdk_action(field, form_auto_complete_action);
     sdk_focus_move(field);

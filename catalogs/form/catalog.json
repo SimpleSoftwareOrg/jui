@@ -45,7 +45,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "SelectOption components."
+          "description": "SelectOption components, written out or from a template over a list of the data model: one SelectOption with its label and value bound. Give each item a field `id`. About 400 options are the most a page holds."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -77,7 +77,7 @@
         },
         "value": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The value written to the select's `value`. In a template it is bound, like the label."
+          "description": "The value written to the select's `value`, always as text: 17 is written as \"17\". Different for each option. An option whose path finds nothing cannot be chosen."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -113,7 +113,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "SelectOption components: the suggestions, shown under the field while it has focus and text."
+          "description": "SelectOption components: the suggestions, shown under the field while it has focus and text. From a template as for a Select."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
