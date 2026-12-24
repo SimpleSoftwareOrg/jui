@@ -432,7 +432,7 @@ export class Both extends Press {
 
   note(control, problem, how) {
     const entry = known.find(({ covers }) => covers(control, `${how} ${problem}`));
-    if (entry) this.known.add(entry.issue);
+    if (entry) this.known.add(known.indexOf(entry));
     else this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
   }
 }
@@ -462,14 +462,14 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const used = new Set(results.flatMap((each) => each.known));
   const met = new Set(results.filter(({ name }) => watched.includes(name)).flatMap((each) => each.known));
-  const stale = options.files.length ? [] : [...new Set(known.map(({ issue }) => issue))].filter((issue) => !met.has(issue));
-  for (const issue of stale) {
-    const elsewhere = results.find((each) => each.known.includes(issue));
+  const stale = options.files.length ? [] : known.map((entry, index) => index).filter((index) => !met.has(index));
+  for (const index of stale) {
+    const [{ issue }, elsewhere] = [known[index], results.find((each) => each.known.includes(index))];
     console.log(elsewhere
       ? `both_at_once: add ${elsewhere.name} to watched in tools/scenario/explore/both.mjs: no watched opening meets #${issue}, so a later pull request would call its entry stale`
       : `both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
   }
-  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || sum('pressed') === 0 ? 1 : 0);
 }
 

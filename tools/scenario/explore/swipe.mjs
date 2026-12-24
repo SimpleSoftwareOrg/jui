@@ -43,7 +43,9 @@ export const placesOf = (result) => result.places.map((place) => place.slice(0, 
 export function phoneOpening(file, matrix, pointer = 'touch') {
   const opening = openingOf(file, 100, matrix);
   const lines = opening.lines.filter((line) => !line.viewport);
-  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks' }, lines: [{ viewport }, ...lines] };
+  // the mouse is a desk's: its scroll bar and its strip (#1403), not Android's
+  const desk = pointer === 'touch' ? [] : [{ preferences: { scroll: 'desktop' } }];
+  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks' }, lines: [{ viewport }, ...desk, ...lines] };
 }
 
 export class Sweep {
@@ -124,7 +126,7 @@ export class Sweep {
   note(control, problem, how = 'a swipe from it') {
     const entry = known.find(({ covers }) => covers(control, problem));
     if (entry) {
-      this.known.add(entry.issue);
+      this.known.add(known.indexOf(entry));
       return;
     }
     this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
@@ -246,9 +248,9 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
   const used = new Set(results.flatMap((each) => each.known));
-  const stale = options.files.length ? [] : known.filter(({ issue }) => !used.has(issue));
+  const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
   for (const { issue } of stale) console.log(`swipe_scrolls: fixed: remove the entry of #${issue} from known in tools/scenario/explore/swipe.mjs`);
-  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || swiped === 0 ? 1 : 0);
 }
 
