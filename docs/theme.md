@@ -143,9 +143,10 @@ it waits for the lead to time it.
 sends it. `tools/fonts/cut.py` makes it from the font chunks when it cuts them, and CI makes it again and compares.
 
 - **Lines.** Each line is one range of code points without a gap, in one face: `family`, `weight`, `units_per_em`, `first`, `last`, and
-  `advances` with one width for each sign from `first` to `last`. A sign that is in no line of a face has no glyph there.
-- **Width.** In pixels a sign is `advance * font size / units_per_em` wide. Kerning is not in the file; it moves some pairs of letters
-  closer together or further apart. So a sum of widths is an estimate.
+  `advances` with one width for each sign from `first` to `last`, then `max_kerning`: for the signs of the range that kerning can make
+  wider, the most it adds, as `U+XXXX=units`. A sign that is in no line of a face has no glyph there.
+- **Width.** In pixels a sign is `advance * font size / units_per_em` wide. Kerning moves some pairs of letters closer together or further
+  apart. The pairs are not in the file: a sum of widths is an estimate, and with each sign's `max_kerning` added it is an upper limit.
 - **Accents.** Send composed text (Unicode NFC, é as U+00E9). A letter and its accent as two signs, as macOS sends file names, are drawn too,
   for the common marks U+0300 to U+0304, U+0306 to U+0308, U+030A, U+030C, U+0327 and U+0328. That looks right on small letters; on capitals
   the accent sits too low, and i and ї keep their own dots. `code` has no such marks.
