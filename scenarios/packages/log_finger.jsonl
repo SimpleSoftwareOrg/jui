@@ -25,9 +25,9 @@
 {"pointer": ["up", 100, 196], "time": 6556000}
 {"frame": 1766000006656, "time": 6656000}
 {"frame": 1766000006756, "time": 6756000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 12}}}}
 {"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["line 40", "line 41", "line 42"]}}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 12}}}}
 {"pointer": ["down", 100, 300], "time": 8756000}
 {"pointer": ["move", 100, 294], "time": 8772000}
 {"pointer": ["move", 100, 288], "time": 8788000}
@@ -115,7 +115,7 @@
 {"pointer": ["up", 100, 300], "time": 19216000}
 {"frame": 1766000019316, "time": 19316000}
 {"frame": 1766000019416, "time": 19416000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 29, "name": "line 29"}, {"row": 39, "name": "line 39"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 29, "name": "line 29"}, {"row": 39, "name": "line 39"}], "count": 12}}}}
 {"pointer": ["down", 60, 250], "time": 21416000}
 {"pointer": ["up", 60, 250], "time": 21476000}
 {"expect": {"actions": [{"name": "go"}]}}
@@ -146,7 +146,7 @@
 {"frame": 1766000025364, "time": 25364000}
 {"frame": 1766000025464, "time": 25464000}
 {"frame": 1766000025564, "time": 25564000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 13, "name": "line 13"}, {"row": 23, "name": "line 23"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 13, "name": "line 13"}, {"row": 23, "name": "line 23"}], "count": 12}}}}
 {"pointer": ["down", 100, 40], "time": 27564000}
 {"pointer": ["move", 100, 46], "time": 27580000}
 {"pointer": ["move", 100, 52], "time": 27596000}
@@ -213,7 +213,7 @@
 {"pointer": ["up", 100, 214], "time": 31292000}
 {"frame": 1766000031392, "time": 31392000}
 {"frame": 1766000031492, "time": 31492000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 12}}}}
 {"pointer": ["down", 60, 250], "time": 33492000}
 {"pointer": ["up", 60, 250], "time": 33552000}
 {"expect": {"actions": [{"name": "go"}]}}
@@ -237,7 +237,7 @@
 {"pointer": ["up", 100, 200], "time": 36108000}
 {"frame": 1766000036208, "time": 36208000}
 {"frame": 1766000036308, "time": 36308000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 11}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 12}}}}
 {"pointer": ["down", 60, 350], "time": 38308000}
 {"pointer": ["up", 60, 350], "time": 38368000}
 {"expect": {"actions": [{"name": "go"}]}}

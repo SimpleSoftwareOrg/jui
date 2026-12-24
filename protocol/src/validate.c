@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 static RecordsComponent read_component(const Protocol *protocol, uint32_t place) {
     RecordsComponent record;
@@ -14,31 +14,29 @@ static ProtocolText span_text(const Protocol *protocol, uint32_t place, RecordsS
     return text;
 }
 
-static uint32_t catalog_found(Protocol *protocol, uint32_t slot) {
-    if (catalog_name(protocol, slot).length == 0) {
-        return protocol_fail_component(protocol, records_code_catalog_not_found, "Surface has no default catalogId", "component");
-    }
-    if (!catalog_usable(protocol, slot)) {
-        return protocol_fail_component(protocol, records_code_catalog_not_found, "Catalog not found", "component");
-    }
-    return 0;
+static uint32_t fail_type(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *type) {
+    answer_catalog(protocol, type);
+    return protocol_fail_component(protocol, code, message, "component");
 }
 
 static uint32_t check_catalog(Protocol *protocol, uint32_t place, RecordsComponent *record) {
-    uint32_t code = protocol->catalogs.configured_count == 0 ? 0 : catalog_found(protocol, record->catalog);
-    if (code != 0 || protocol->catalogs.configured_count == 0) {
-        return code;
+    if (protocol->catalogs.configured_count == 0) {
+        return 0;
+    }
+    ProtocolText type = span_text(protocol, place, record->type_name);
+    if (catalog_name(protocol, record->catalog).length == 0) {
+        return fail_type(protocol, records_code_catalog_not_found, "Surface has no default catalogId", &type);
+    }
+    if (!catalog_usable(protocol, record->catalog)) {
+        return fail_type(protocol, records_code_catalog_not_found, "Catalog not found", &type);
     }
     const ProtocolCatalog *catalog = catalog_table(protocol, record->catalog);
-    ProtocolText type = span_text(protocol, place, record->type_name);
     record->type = catalog_type(catalog, &type);
     if (record->type != RECORDS_NONE) {
         return schema_check(protocol, place, catalog, record->type);
     }
-    if ((catalog->flags & catalog_open_components) != 0) {
-        return 0;
-    }
-    return protocol_fail_component(protocol, records_code_validation_failed, "Unknown component type for the catalog", "component");
+    bool open = (catalog->flags & catalog_open_components) != 0;
+    return open ? 0 : fail_type(protocol, records_code_validation_failed, "Unknown component type for the catalog", &type);
 }
 
 static uint32_t check_identity(Protocol *protocol, uint32_t place, const RecordsComponent *record) {
@@ -59,8 +57,18 @@ static uint32_t check_identity(Protocol *protocol, uint32_t place, const Records
     return 0;
 }
 
+void name_component(Protocol *protocol, uint32_t place) {
+    ProtocolComponent *component = &protocol->message.component;
+    RecordsComponent record = read_component(protocol, place);
+    ProtocolText ident = span_text(protocol, place, record.component_id);
+    ProtocolText type = span_text(protocol, place, record.type_name);
+    component->ident.present = ident.length > 0 && name_set(&component->ident, &ident);
+    component->type.present = type.length > 0 && name_set(&component->type, &type);
+}
+
 static uint32_t check_component(Protocol *protocol, uint32_t place, uint32_t surface_catalog) {
     RecordsComponent record = read_component(protocol, place);
+    name_component(protocol, place);
     uint32_t code = check_identity(protocol, place, &record);
     if (code != 0) {
         return code;
@@ -102,6 +110,7 @@ uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog) {
         }
         edges += kind == records_kind_children ? edge_count(protocol, place) : 0;
     }
+    protocol->message.component.ident.present = false;
     uint32_t code = check_edges(protocol, edges);
     return code != 0 ? code : graph_check(protocol);
 }

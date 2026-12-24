@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"browser": true` (Tab does not go round but lets go after the last control, as on a web page, #1645; without it the live test asks the driver to go round, as the runner does), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -26,7 +26,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
-| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
+| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449), 0 is none; bit 30 (1073741824) holds the regular expressions back, a mask without it gives them (#265) |
 | `{"tap": "componentId"}`, `{"tap": ["componentId", item]}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"a11y": ["activate", TARGET, argument]}`, `{"a11y": ["activate", TARGET, 0, [row, column]]}` | assistive technology acts on the component's node (an `a11y_action` record, [records.md](records.md#accessibility-actions)): `focus`, `activate`, `set_value`, `increment`, `decrement`, `dismiss`, `scroll_forward`, `scroll_backward` or `long_press`; TARGET is written as for `tap`, `argument` is 0 when left out; `[row, column]` picks one of the component's row entries (`a11yRows` below). After `set_value` (argument: the text's length in bytes) a `type` line gives the text. A frame is drawn before the step. The live web test acts on the mirror's element instead |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
@@ -49,7 +49,7 @@ type's Child-typed locations:
 Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
-lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
@@ -62,7 +62,7 @@ inside their values.
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px (`scenarios/hosts/club/` also has one in a desktop window); the header's title names the host and its commit or the date of its drafts, and the pages are not changed to hide what a sweep finds in them.
 
-Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
+Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). A press that states its `"time"` less than 1 s after the last release, with an `expect` between, is refused until a line with both `"frame"` and `"time"` pins the clock (`{"frame": 1766000000000, "time": 0}` before the first press, tap or key: what is sent earlier carries the real time): the live page lets its clock go on at every `expect`, so the two would be one double click natively and two clicks there. Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
 `ArrowDown`, `ContextMenu`, `F1`–`F12`, and any single character; a named key becomes `records_key_named_base` plus its index in the
 generated named-key table (`enum named` rows of `records/records.tsv`, the name in snake case: `ArrowLeft` is `arrow_left`), a character its Unicode scalar, as the records format says
@@ -344,6 +344,9 @@ than one value holds. The refusal must say how many of them fit; that many must 
 bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
 advice of the other limits (templates, `juiWindow`) is not played.
 
+It also judges what a refusal says (`refusal_says`, #1581, `limits_refusals.mjs`): every property of every component gets values of each wrong kind. The refusal must read
+`ID (TYPE): "PROPERTY" is VALUE; EXPECTED`, name every word of an enum, and what it says it takes must be taken when it is sent.
+
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]
 ```
@@ -485,6 +488,12 @@ A new component needs its rows, in three steps:
 2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
 3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
+## Gestures
+
+[`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what a slide, a swipe that throws it away, a hold, a double
+tap and Enter do with it, beside what Ant, Material, Android and iOS do; `tools/scenario/explore/gestures.mjs` (`gesture_kept`, #1624) plays the
+rows. The columns, the steps and the sources stand in [gestures.md](gestures.md).
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
@@ -574,7 +583,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
-  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load;
+  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
+  regular expressions were not there yet ([packages.md](packages.md#the-regular-expressions-as-a-late-file)); the web core notes that first;
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
   (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live

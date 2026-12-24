@@ -42,6 +42,7 @@ function runOne(context, path) {
   const unchecked = uncheckedEnd(readScenario(path));
   if (unchecked) return { name, checks: 0, failures: [`${name}: ${unchecked}`] };
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
+  if (compiled.clickTooSoon) return { name, checks: compiled.checks.length, failures: [`${name}: ${compiled.clickTooSoon}`] };
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   const refused = refusalFailures(context.runner, compiled.messages, header.refusedMessages);
   if (refused.length) return { name, checks: compiled.checks.length, failures: refused.map((text) => `${name}: ${text}`) };

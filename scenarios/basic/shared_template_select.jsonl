@@ -11,6 +11,7 @@
 {"expect": {"data": {"/one": {"$count": 0}, "/two/0": "pk2"}}}
 {"hover": [10, 41]}
 {"expect": {}}
+{"hover": [100, 180]}
 {"scroll": [100, 180, 300]}
 {"expect": {}}
 {"pointer": ["down", 10, 165]}

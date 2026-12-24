@@ -311,11 +311,19 @@ static uint32_t fill(void) {
     return present(paint());
 }
 
+static void request_regex(void) {
+    static const char file[] = "regex";
+    if (jui_eval_regex_missed()) {
+        (void)host_catalog(file, sizeof file - 1);
+    }
+}
+
 static uint32_t new_frame(void) {
     bool idle = !changed;
     changed = false;
     look_again = false;
     core_listener.frame(&engine);
+    request_regex();
     if (idle && shown_known && jui_draw_digest(&engine) == shown_digest) {
         shown_known = core_publish_edit(&engine);
         return settle(false);
@@ -409,11 +417,20 @@ static bool placed(const JuiWindow *window, const SdkPackage *package) {
     return parts && functions && texts_inside(window, package);
 }
 
-uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
-    if (slot >= jui_core_package_slots) {
-        return jui_package_slot;
+static bool register_regex(const JuiWindow *window, uint32_t descriptor) {
+    const JuiRegexPart *part = 0;
+    uintptr_t value = descriptor;
+    memcpy(&part, &value, sizeof part);
+    if (!inside(window, descriptor, sizeof *part) || part->mark != jui_regex_mark || part->test == 0) {
+        return false;
     }
-    const JuiWindow *window = &jui_core_windows[slot];
+    jui_eval_regex_set(part);
+    changed = true;
+    (void)tell(core_package_added);
+    return true;
+}
+
+static uint32_t register_package(const JuiWindow *window, uint32_t descriptor) {
     if (descriptor == 0 || !inside(window, descriptor, sizeof(SdkPackage))) {
         return jui_package_bounds;
     }
@@ -427,6 +444,14 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
         (void)tell(core_package_added);
     }
     return status;
+}
+
+uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
+    if (slot >= jui_core_package_slots) {
+        return jui_package_slot;
+    }
+    const JuiWindow *window = &jui_core_windows[slot];
+    return register_regex(window, descriptor) ? (uint32_t)jui_package_ok : register_package(window, descriptor);
 }
 
 uint32_t jui_web_digest(uint32_t part) {

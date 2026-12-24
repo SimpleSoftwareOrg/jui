@@ -83,6 +83,11 @@ async function intoField(session) {
   for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x, y, button: 'left', clickCount: 1 });
 }
 
+const finger = async (session, x, y) => {
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+
 async function use(session) {
   await intoField(session);
   await type(session, 'Kept words');
@@ -176,9 +181,9 @@ async function busyGap(session, server) {
 }
 
 // A device that dies again and again: five tries, then the host hears of it and nothing goes on until the person comes back or taps.
-async function again(session) {
-  const shown = await steady(session);
-  const errors = () => said(session, 'error');
+async function giveUp(session) {
+  const before = (await said(session, 'error')).length;
+  const errors = async () => (await said(session, 'error')).slice(before);
   let [back, seen] = [0, 0];
   while (back < 9 && !(await errors()).length) {
     seen = await drawn(session);
@@ -193,6 +198,29 @@ async function again(session) {
   const still = await drawn(session);
   await sleep(awayFor);
   check('then nothing goes on by itself', await drawn(session) === still);
+  return still;
+}
+
+// On a phone the hidden text field lies over the focused one and takes its touches: a finger there counts like one on the canvas (#1439).
+// Not on WebGL2: there the context that is given back brings the page back without a tap.
+async function fingerOnField(session) {
+  await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const [x, y, width, height] = await evaluate(session, `(() => { const box = document.querySelector('[data-jui-a11y] [role=textbox]').getBoundingClientRect(); return [box.x, box.y, box.width, box.height]; })()`);
+  await finger(session, x + width / 2, y + height - 9);
+  const shown = await steady(session);
+  const still = await giveUp(session);
+  const [left, top, over] = await evaluate(session, `(() => { const box = document.querySelector('textarea').getBoundingClientRect(); const at = [box.x + box.width / 2, box.y + box.height / 2]; return [...at, document.elementFromPoint(...at)?.tagName]; })()`);
+  check('the hidden text field lies over the focused one', over === 'TEXTAREA', `${over} at ${left}, ${top}`);
+  await finger(session, left, top);
+  await comesTo(session, shown, still);
+  const before = await steady(session);
+  await type(session, '.');
+  check('a finger on the focused field brings the page back: it draws what is typed', await steady(session) !== before);
+}
+
+async function again(session) {
+  const shown = await steady(session);
+  const still = await giveUp(session);
   const sent = (await said(session, 'action')).length;
   await tap(session, 'Press');
   if (webgl) {
@@ -217,6 +245,7 @@ async function main() {
   const server = await serve(stage);
   const plays = ['worker', 'main'].flatMap((render) => Object.keys(places).map((place) => (session) => run(session, server, render, place)));
   plays.push(async (session) => { await busyGap(session, server); await again(session); });
+  if (!webgl) plays.push(async (session) => { await open(session, server, 'worker'); await fingerOnField(session); });
   for (const play of plays) {
     const { chrome, session } = await launch(profile, icd);
     try {

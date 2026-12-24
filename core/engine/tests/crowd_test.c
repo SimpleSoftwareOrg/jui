@@ -29,6 +29,7 @@ enum {
     uneven_step = 7,
     uneven_parts = 12,
     many_cards = 100000,
+    rest_us = 100000,
     scrolled_cards = 100,
     screen_width = 400,
     screen_height = 600,
@@ -333,6 +334,8 @@ static void the_request_for_rows_names_those_in_view(ctest_t *test) {
     kit_scroll(&engine, 1, 1, (int32_t)(extent * scrolled_cards));
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, jui_frame_scrolled(&engine, 0), extent * scrolled_cards);
+    kit_tick(&engine, engine.clock + rest_us);
+    jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.windows[0].first, scrolled_cards);
     CHECK_EQ_U64(test, engine.windows[0].count, (screen_height + extent - 1) / extent);
     CHECK_EQ_U64(test, engine.frame.refused, 0);

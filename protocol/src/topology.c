@@ -126,7 +126,7 @@ static uint32_t check_references(Protocol *protocol) {
 static uint32_t push(Protocol *protocol, uint32_t slot) {
     ProtocolGraph *graph = &protocol->graph;
     if (graph->height > protocol_depth_cap) {
-        return fail_graph(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
+        return fail_graph(protocol, records_code_recursion_limit_exceeded, limit_depth);
     }
     graph->stack[graph->height] = slot & UINT16_MAX;
     graph->cursor[graph->height] = 0;

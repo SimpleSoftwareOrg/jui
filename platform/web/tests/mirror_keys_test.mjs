@@ -25,6 +25,7 @@ const messages = [
   { version: '1.0', updateDataModel: { surfaceId: 'main', value: { agree: false, guests: 3, name: 'Ana Petrova' } } },
 ];
 const less = [{ version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['last'] }] } }];
+const bareMessages = [messages[0], { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Text', text: 'Nothing to press' }] } }];
 const codes = { Tab: 9, Enter: 13, ' ': 32, End: 35 };
 const inside = (state) => state.where === 'mirror' || state.where === 'app';
 const cases = [
@@ -123,6 +124,36 @@ async function gone(session, url) {
   await until(session, `${sentTexts}.length > 0 || null`, answer, 'the action').then(() => check('and Tab and Enter reach the Button that is left', true), (error) => check('and Tab and Enter reach the Button that is left', false, error.message));
 }
 
+// A page without a single control: Tab passes the canvas and goes on.
+async function bare(session, url) {
+  await session.send('Page.navigate', { url: url.replace('stream=mirror_keys.jsonl', 'stream=mirror_keys_bare.jsonl') });
+  await until(session, `document.querySelector('[data-jui-a11y]')?.textContent.includes('Nothing') || null`, wait, 'the bare page');
+  await evaluate(session, `document.body.insertAdjacentHTML('beforeend', '<button id="after" style="position:fixed;opacity:0">x</button>'); document.querySelector('canvas').focus()`);
+  for (let index = 0; index < 2; index++) { await press(session, 'Tab'); await sleep(300); }
+  check('Tab goes past an app without a control', await evaluate(session, `document.activeElement.id`) === 'after', await evaluate(session, named));
+}
+
+// Out of the app and back in by Tab alone, from the canvas and from the mirror. The canvas is the stop between the page and the app (#1645).
+async function around(session, url, from) {
+  await open(session, url);
+  await evaluate(session, `document.querySelector('${from}').focus()`);
+  const walked = async (modifiers, most) => {
+    const seen = [];
+    while (seen.length < most && !/^(before|after)$/.test(seen.at(-1))) {
+      await press(session, 'Tab', modifiers);
+      await sleep(300);
+      seen.push(await evaluate(session, `document.activeElement.id || document.activeElement.tagName`));
+    }
+    return seen;
+  };
+  const most = 8;
+  const steps = [[0, 'after', 'Tab after the last control reaches what stands after the app'], [8, 'before', 'Shift+Tab goes back through the app to what stands before it']];
+  for (const [modifiers, end, what] of steps) {
+    const seen = await walked(modifiers, most);
+    check(`${what}, begun on ${from}`, seen.at(-1) === end && seen.length > 2, seen.join(' '));
+  }
+}
+
 // Assistive technology goes over three controls faster than the core answers: the browser's focus stays where it was put last.
 async function hurried(session, url) {
   await open(session, url);
@@ -137,7 +168,7 @@ async function hurried(session, url) {
 }
 
 async function main() {
-  for (const [name, lines] of [['mirror_keys.jsonl', messages], ['mirror_keys_less.jsonl', less]]) writeFileSync(join(stage, name), lines.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  for (const [name, lines] of [['mirror_keys.jsonl', messages], ['mirror_keys_less.jsonl', less], ['mirror_keys_bare.jsonl', bareMessages]]) writeFileSync(join(stage, name), lines.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   try {
@@ -155,7 +186,9 @@ async function main() {
     check('Enter from the canvas then presses the Button', (await evaluate(session, read)).sent === 1);
     for (const each of cases) await judge(session, url, each);
     await walk(session, url);
+    for (const from of ['canvas', '[data-jui-a11y] [role=slider]']) await around(session, url, from);
     await gone(session, url);
+    await bare(session, url);
     await hurried(session, url);
   } finally {
     chrome.kill('SIGTERM');

@@ -58,7 +58,8 @@ screen reader activates still counts: its nodes are there and say what they are.
   rounded corners) the second canvas does not have: put it on an element around the canvas. The worker's animation frames then come from the page.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
-  front again (or `online`), or the person taps the blank page: then the tries begin anew.
+  front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
+  has `lost: true` in that message and can say so; the demo site does (`site/site.js`).
 - Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card, and
   a browser that has WebGPU in workers but no CSS anchors (Firefox before 147): the second canvas would lie in the wrong place there.
 
@@ -138,7 +139,8 @@ colours. The words are in `main.js`. The look, the button and the file's name ar
 not come either, the words stand there alone.
 
 **A host with words of its own** sets `startLine: false` and listens for `start: true` and `drawn` in `onMessage`. When `main.js` itself does not
-come, nothing of this runs: that case is the host's.
+come, nothing of this runs: that case is the host's. The demo site shows one way: a few lines of script in the page itself, with the `error` event
+of its module and a timer (`site/index.html`).
 
 **Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
 signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has
@@ -339,6 +341,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
+- **Tab and the page around (#1645).** Tab does not go round in a browser. At the last control Tab, at the first Shift+Tab takes the focus from every control
+  (`records_device_browser` tells the core so), and the canvas alone has the browser's focus: it is the stop between the page and the app. The next Tab in the same
+  direction is the browser's and goes on to what stands beside the app, or to the browser's own bars; Tab the other way enters the app again. Whoever comes from the page
+  lands on the canvas, and the next Tab brings the first control in sight, Shift+Tab the last. An open dialog keeps the focus inside. When the focused control goes away
+  Tab enters the app, it does not leave it. Two presses faster than one answer of the core go round once. `startJui(canvas, { tabGoesRound: true })`
+  goes round for ever, for an app in a window of its own.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each
@@ -649,10 +657,12 @@ compiling: `integrity`).
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
-and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a function index outside the window.
+and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a component or function without its code (whether an index lies in the package's part of the table is not checked).
 The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` for each outcome and wakes the frame loop. Any failure
 (`unknown-catalog`, `fetch`, `compile`, `integrity`, `instantiate`, or the register status) leaves the slot unregistered, so the core draws
-placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
+placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Each failure is also one line in the console.
+Loads are memoised per catalog. Without `packages` the loader still works for one file, `regex`, the regular expressions of the core
+([packages.md](packages.md#the-regular-expressions-as-a-late-file)): it takes it from the release whose manifest `layout` names.
 
 Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
 catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)), which the page's

@@ -8,12 +8,12 @@ enum { component_reserved_count = 3 };
 static const char *const component_reserved[component_reserved_count] = {"@accessibility", "@metadata", "@checks"};
 
 uint32_t component_begin(Protocol *protocol, const JsonEvent *event) {
+    ProtocolComponent *component = &protocol->message.component;
+    component->ident.present = false;
     if (event->kind != json_event_object_begin) {
         return protocol_fail(protocol, records_code_validation_failed, "Component must be an object");
     }
-    ProtocolComponent *component = &protocol->message.component;
     protocol->message.components++;
-    component->ident.present = false;
     component->ident.length = 0;
     component->type.present = false;
     component->type.length = 0;
@@ -153,11 +153,11 @@ static uint32_t id_value(Protocol *protocol, const JsonEvent *event) {
     if (code != 0) {
         return code;
     }
-    if (!text_identifier(&text)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Component id must be a UAX #31 identifier");
-    }
     if (!name_set(&component->ident, &text)) {
         return protocol_fail(protocol, records_code_validation_failed, "Identifier exceeds the atom caps");
+    }
+    if (!text_identifier(&text)) {
+        return protocol_fail(protocol, records_code_validation_failed, "Component id must begin with a letter or _ and go on with letters, digits or _");
     }
     return component_intern(protocol, &text, &component->slot);
 }

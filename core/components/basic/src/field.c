@@ -22,13 +22,17 @@ static uint32_t checks_slot(SdkNode node) {
     return is_date(node) ? jui_basic_date_checks : jui_basic_field_checks;
 }
 
+static uint32_t failed_check(SdkNode node) {
+    return basic_failed(node, checks_slot(node), value_slot(node));
+}
+
 static uint32_t field_loss(SdkNode node) {
     return sdk_text_edit(node, jui_basic_field_value, sdk_edit_loss, 0);
 }
 
 static uint32_t message_height(SdkNode node) {
     uint32_t fault = is_date(node) ? basic_date_fault(node) : field_loss(node);
-    bool wrong = sdk_check_failed(node, checks_slot(node)) != 0 || fault != basic_date_fine;
+    bool wrong = failed_check(node) != 0 || fault != basic_date_fine;
     return wrong ? sdk_token(sdk_token_line_height_caption) : 0;
 }
 
@@ -49,12 +53,12 @@ static bool note(SdkNode node, uint32_t fault) {
 }
 
 static uint32_t shown_check(SdkNode node, uint32_t fault) {
-    return is_date(node) || fault == sdk_loss_none ? sdk_check_failed(node, checks_slot(node)) : 0;
+    return is_date(node) || fault == sdk_loss_none ? failed_check(node) : 0;
 }
 
 static uint32_t field_error(SdkNode node, uint32_t fault) {
     bool faultless = fault == basic_date_fine || (!is_date(node) && fault == sdk_loss_closed);
-    return faultless ? basic_error(node, checks_slot(node)) : sdk_variant_error;
+    return faultless ? basic_error(node, checks_slot(node), value_slot(node)) : sdk_variant_error;
 }
 
 static int32_t kind_of_text(SdkNode node) {
@@ -169,8 +173,8 @@ void basic_editor_caret(SdkPoint caret) {
 }
 
 static void describe(SdkNode node, uint32_t shown) {
-    uint32_t fault = shown_check(node, shown) == 0 ? shown : basic_date_fine;
-    if ((is_date(node) || fault != basic_date_fine) && note(node, fault)) {
+    bool told = shown_check(node, shown) != 0;
+    if (!told && (is_date(node) || shown != basic_date_fine) && note(node, shown)) {
         sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }

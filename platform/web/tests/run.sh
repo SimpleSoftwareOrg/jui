@@ -115,6 +115,7 @@ cp "$(awk '$1 == "jui//catalogs/core:wasm" { print $2 }' <<< "$core")" "$stage/j
 cp "$(awk '$1 == "jui//catalogs/core:recording" { print $2 }' <<< "$core")" "$stage/jui.recording.wasm"
 cp "$(awk '{ print $2 }' <<< "$protocol")" "$stage/protocol.wasm"
 cp "$(awk '{ print $2 }' <<< "$release")"/* "$stage/catalogs/"
+tools/packages/release_check.sh "$stage/catalogs"
 cp platform/web/tests/core/core.html platform/web/tests/core/core.js "$stage/core/"
 tools/fonts/web_fonts.sh "$stage/fonts"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"
@@ -159,6 +160,7 @@ node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$ca
 fi
 if part page; then
 node --experimental-websocket "$here/start_files_test.mjs" "$stage" "$cache/chrome-profile-start-files" "$icd"
+node --experimental-websocket "$here/regex_test.mjs" "$stage" "$cache/chrome-profile-regex" "$icd"
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"

@@ -42,13 +42,14 @@ export function contextOf(root, { runner, out, player = Stepper }) {
 
 // One page in one runner, and the clock that goes with it.
 export class Scene {
-  constructor(context, probe, theme, { reduced = false } = {}) {
+  constructor(context, probe, theme, { reduced = false, density = 'comfortable', header = {} } = {}) {
     context.played += 1;
     this.probe = probe;
-    this.stepper = new context.player({ ...context, ids: matrixIds(context.root, `${theme}-light-comfortable`), out: join(context.out, String(context.played)) });
-    this.lines = [{ scenario: { title: probe.page, trace: 'paint' } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
+    this.stepper = new context.player({ ...context, ids: matrixIds(context.root, `${theme}-light-${density}`), out: join(context.out, String(context.played)) });
+    this.lines = [{ scenario: { title: probe.page, trace: 'paint', ...header } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
     this.time = this.lines.length * frameMs;
     this.wall = wallOf(this.lines);
+    this.look = { expect: {} };
   }
 
   async ask(lines) {
@@ -65,7 +66,7 @@ export class Scene {
   }
 
   async rest() {
-    const [, result] = await this.ask([this.frame(restMs), { expect: {} }, this.frame(restMs), { expect: {} }]);
+    const [, result] = await this.ask([this.frame(restMs), this.look, this.frame(restMs), this.look]);
     return result;
   }
 

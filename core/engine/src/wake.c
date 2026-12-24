@@ -9,7 +9,7 @@ uint64_t jui_engine_wake_at(const JuiEngine *engine) {
         return engine->clock;
     }
     uint64_t wake = engine->wake_at != 0 ? engine->wake_at : UINT64_MAX;
-    return sooner(wake, jui_scroll_bar_wake(engine));
+    return sooner(sooner(wake, input_hover_wake(engine)), jui_scroll_bar_wake(engine));
 }
 
 uint64_t jui_engine_hold_at(const JuiEngine *engine) {
