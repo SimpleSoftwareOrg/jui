@@ -1,40 +1,57 @@
-{"scenario": {"title": "MoneyInput (#65): integer minor units only; the locale sets the separators and the currency's place (bg-BG and de-DE after, en-US and ja before); the currency sets the minor digits (EUR 2, JPY 0, KWD 3); digits append, Backspace drops one, Delete clears; minus flips the sign only when min is below 0; Up and Down step one major unit within min and max; a digit past max is refused; below min the field shows the error border", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "MoneyInput (#65, #1471): integer minor units only; the locale sets the separators and the currency's place (bg-BG and de-DE after, en-US and ja before); the currency sets the minor digits (EUR 2, JPY 0, KWD 3); focused it is a text editor over the amount without the currency: Tab selects it, select all and type replaces it, comma and point both work, letters are left out, a tap puts the caret at the digit it points at; an amount past max or below min stays and says why, a text that is no amount says so and gives way to the last amount when the focus leaves; Up and Down step one major unit within min and max", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [400, 900]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lev": 0, "euro": 123456, "dollar": 0, "yen": 1500, "dinar": 1234, "deposit": 100}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["lev", "euro", "dollar", "yen", "dinar", "deposit"]}, {"id": "lev", "component": "MoneyInput", "label": "Price", "value": {"@path": "/lev"}, "currency": "EUR", "locale": "bg-BG", "max": 99999}, {"id": "euro", "component": "MoneyInput", "label": "Preis", "value": {"@path": "/euro"}, "currency": "EUR", "locale": "de-DE"}, {"id": "dollar", "component": "MoneyInput", "label": "Refund", "value": {"@path": "/dollar"}, "currency": "USD", "locale": "en-US", "min": -50000, "max": 50000}, {"id": "yen", "component": "MoneyInput", "label": "Yen", "value": {"@path": "/yen"}, "currency": "JPY", "locale": "ja"}, {"id": "dinar", "component": "MoneyInput", "label": "Dinar", "value": {"@path": "/dinar"}, "currency": "KWD", "locale": "en-GB"}, {"id": "deposit", "component": "MoneyInput", "label": "Deposit", "value": {"@path": "/deposit"}, "currency": "EUR", "locale": "bg-BG", "min": 500}]}}
 {"expect": {"golden": "locales"}}
 {"tap": "lev"}
-{"type": "12345"}
-{"expect": {"keyboard": "number", "data": {"/lev": 12345}}}
-{"type": "67"}
-{"expect": {"data": {"/lev": 12345}}}
+{"type": "123,45"}
+{"expect": {"keyboard": "number", "data": {"/lev": 12345}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
+{"type": "6"}
+{"expect": {"data": {"/lev": 12345}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
 {"key": "Backspace"}
-{"expect": {"data": {"/lev": 1234}}}
+{"expect": {"data": {"/lev": 12345}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "12a34"}
+{"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "At most 999,99 €"}}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/lev": 99999}}}
+{"key": ["a", "control"]}
+{"type": "123,45"}
+{"expect": {"data": {"/lev": 12345}}}
 {"key": "ArrowUp"}
-{"expect": {"data": {"/lev": 1334}}}
-{"type": "-"}
-{"expect": {"data": {"/lev": 1334}}}
-{"key": "Delete"}
-{"expect": {"data": {"/lev": 0}}}
+{"expect": {"data": {"/lev": 12445}}}
+{"key": ["a", "control"]}
+{"type": "5000"}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/lev": 99999}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
 {"key": "Tab"}
+{"expect": {"edit": {"selection": [0, 7]}}}
+{"type": "1.234,5"}
+{"expect": {"data": {"/euro": 123450}}}
 {"key": "Tab"}
-{"type": "-"}
-{"expect": {"golden": "minus-pending", "data": {"/dollar": 0}}}
-{"type": "250"}
-{"expect": {"data": {"/dollar": -250}}}
+{"type": "-2,50"}
+{"expect": {"data": {"/dollar": -250}, "a11y": {"dollar": {"flags": {"invalid": false}}}}}
 {"key": "ArrowDown"}
 {"expect": {"data": {"/dollar": -350}}}
-{"type": "-"}
-{"expect": {"data": {"/dollar": 350}}}
-{"type": "999"}
-{"expect": {"data": {"/dollar": 35099}}}
-{"key": "ArrowUp"}
-{"expect": {"data": {"/dollar": 35199}}}
 {"key": "Tab"}
 {"key": "ArrowUp"}
 {"expect": {"data": {"/yen": 1501}}}
+{"type": "0"}
+{"expect": {"data": {"/yen": 15010}}}
 {"key": "Tab"}
-{"key": "ArrowDown"}
-{"expect": {"data": {"/dinar": 234}}}
-{"expect": {"golden": "typed"}}
+{"type": "1.5"}
+{"expect": {"data": {"/dinar": 1500}}}
+{"key": "Tab"}
+{"type": "4"}
+{"expect": {"data": {"/deposit": 400}, "a11y": {"deposit": {"flags": {"invalid": true}, "description": "At least 5,00 €"}}}}
+{"key": "End"}
+{"type": ",,"}
+{"expect": {"golden": "unread", "a11y": {"deposit": {"flags": {"invalid": true}, "description": "Not an amount"}}, "data": {"/deposit": 400}}}
+{"key": "Tab"}
+{"expect": {"focus": "lev", "a11y": {"deposit": {"flags": {"invalid": true}, "value": "4,00 €", "description": "At least 5,00 €"}}, "data": {"/deposit": 400}}}
+{"pointer": ["down", 36, 180]}
+{"pointer": ["up", 36, 180]}
+{"expect": {"focus": "dollar", "edit": {"selection": [2, 2]}}}
+{"tap": "euro"}
+{"expect": {"golden": "typed", "data": {"/euro": 123450}}}

@@ -84,22 +84,43 @@ static bool accumulate(int64_t *minor, uint8_t byte) {
 }
 
 typedef struct {
-    int64_t minor;
-    uint32_t after;
-    bool seen;
-    bool fraction;
+    const uint8_t *bytes;
+    uint32_t length;
+    uint32_t decimal;
 } MoneyRead;
 
-static bool read_byte(MoneyRead *read, uint8_t byte, FormMoneyStyle style) {
-    bool point = byte == style.decimal && !read->fraction && style.digits > 0;
-    bool grouping = byte == style.group && !read->fraction;
-    if (!digit(byte)) {
-        read->fraction = read->fraction || point;
-        return point || grouping;
+static bool separates(uint8_t byte) {
+    return byte == ',' || byte == '.';
+}
+
+static uint32_t digits_after(const MoneyRead *read, uint32_t place) {
+    uint32_t end = place + 1;
+    while (end < read->length && digit(read->bytes[end])) {
+        end++;
     }
-    read->seen = true;
-    read->after += read->fraction ? 1 : 0;
-    return accumulate(&read->minor, byte);
+    return end - place - 1;
+}
+
+static uint32_t decimal_of(const MoneyRead *read, FormMoneyStyle style) {
+    uint32_t last = read->length;
+    for (uint32_t i = 0; i < read->length; i++) {
+        last = separates(read->bytes[i]) ? i : last;
+    }
+    bool alone = last < read->length && style.digits > 0;
+    for (uint32_t i = 0; alone && i < last; i++) {
+        alone = read->bytes[i] != read->bytes[last];
+    }
+    bool grouping = alone && read->bytes[last] == style.group && digits_after(read, last) == group_digits;
+    return alone && !grouping ? last : read->length;
+}
+
+static bool read_byte(const MoneyRead *read, uint32_t place, int64_t *minor) {
+    uint8_t byte = read->bytes[place];
+    if (digit(byte)) {
+        return accumulate(minor, byte);
+    }
+    bool groups = separates(byte) && place < read->decimal && digits_after(read, place) == group_digits;
+    return place == read->decimal || groups || (byte == ' ' && place < read->decimal);
 }
 
 static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
@@ -111,14 +132,24 @@ static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
     return fraction <= digits;
 }
 
+static bool holds_digit(const MoneyRead *read) {
+    bool found = false;
+    for (uint32_t i = 0; i < read->length; i++) {
+        found = found || digit(read->bytes[i]);
+    }
+    return found;
+}
+
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor) {
     bool negative = length > 0 && text[0] == '-';
-    MoneyRead read = {0, 0, false, false};
-    bool valid = true;
+    MoneyRead read = {text, length, length};
+    read.decimal = decimal_of(&read, style);
+    int64_t total = 0;
+    bool valid = holds_digit(&read);
     for (uint32_t i = negative ? 1 : 0; i < length && valid; i++) {
-        valid = read_byte(&read, text[i], style);
+        valid = read_byte(&read, i, &total);
     }
-    valid = valid && read.seen && scale(&read.minor, read.after, style.digits);
-    *minor = negative ? -read.minor : read.minor;
+    valid = valid && scale(&total, read.decimal < length ? length - read.decimal - 1 : 0, style.digits);
+    *minor = negative ? -total : total;
     return valid;
 }

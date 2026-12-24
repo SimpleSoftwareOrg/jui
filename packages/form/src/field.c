@@ -5,9 +5,27 @@ enum {
     locale_bytes = 16,
     shown_bytes = 40,
     decimal_base = 10,
-    amount_limit = 214748364,
-    negative_pending = 1
+    state_editing = 1,
+    draft_points = form_money_bytes - 1,
+    lead_mask = 0xC0,
+    lead_rest = 0x80
 };
+
+typedef enum {
+    fault_none,
+    fault_above,
+    fault_below,
+    fault_unread
+} MoneyFault;
+
+typedef struct {
+    uint8_t bytes[shown_bytes];
+    uint32_t length;
+} MoneyShown;
+
+static const uint8_t text_above[] = "At most ";
+static const uint8_t text_below[] = "At least ";
+static const uint8_t text_unread[] = "Not an amount";
 
 static FormMoneyStyle money_style(SdkNode node) {
     uint8_t tag[locale_bytes];
@@ -18,122 +36,255 @@ static FormMoneyStyle money_style(SdkNode node) {
     return style;
 }
 
-static bool pending(SdkNode node) {
-    return (sdk_state(node) & negative_pending) != 0;
+static MoneyShown with_currency(SdkNode node, int32_t value) {
+    MoneyShown shown;
+    shown.length = form_money_text(value, money_style(node), shown.bytes, shown_bytes);
+    return shown;
 }
 
-static bool outside(SdkNode node, int32_t value) {
-    int32_t low = sdk_number(node, form_money_input_min);
-    int32_t high = sdk_number(node, form_money_input_max);
-    return value < low || (high > low && value > high);
+static int32_t floor_of(SdkNode node) {
+    return sdk_number(node, form_money_input_min);
+}
+
+static int32_t ceiling_of(SdkNode node) {
+    bool given = sdk_text_length(node, form_money_input_max) > 0;
+    return given ? sdk_number(node, form_money_input_max) : INT32_MAX;
+}
+
+static bool editing(SdkNode node) {
+    return (sdk_state(node) & state_editing) != 0;
+}
+
+static uint32_t stands_for(int32_t value) {
+    return (uint32_t)value << state_editing | state_editing;
+}
+
+static bool draft_of(SdkNode node, int32_t value) {
+    FormMoneyStyle style = money_style(node);
+    uint8_t text[form_money_bytes];
+    style.group = 0;
+    uint32_t length = value == 0 ? 0 : form_money_format(value, style, text, form_money_bytes);
+    form_write_text(node, sdk_ref_local, text, length);
+    bool kept = sdk_text_length(node, sdk_ref_local) == length;
+    sdk_set_state(node, kept ? stands_for(value) : 0);
+    return kept;
+}
+
+static void draft_drop(SdkNode node) {
+    form_write_text(node, sdk_ref_local, 0, 0);
+    sdk_set_state(node, 0);
+}
+
+static bool draft_read(SdkNode node, int64_t *minor) {
+    uint8_t text[form_money_bytes];
+    uint32_t length = form_read_text(node, sdk_ref_local, text, form_money_bytes);
+    *minor = 0;
+    return length == 0 || form_money_parse(text, length, money_style(node), minor);
+}
+
+static bool drafted(SdkNode node) {
+    return editing(node) || draft_of(node, sdk_number(node, form_money_input_value));
+}
+
+static int32_t low_half(int64_t amount) {
+    uint32_t low = (uint64_t)amount & UINT32_MAX;
+    return (int32_t)low;
+}
+
+static bool draft_writes(SdkNode node, int32_t *amount) {
+    int64_t minor = 0;
+    if (!draft_read(node, &minor) || minor < -INT32_MAX || minor > INT32_MAX) {
+        return false;
+    }
+    *amount = low_half(minor);
+    return true;
+}
+
+static MoneyFault fault_of(SdkNode node) {
+    int64_t minor = sdk_number(node, form_money_input_value);
+    if (editing(node) && !draft_read(node, &minor)) {
+        return fault_unread;
+    }
+    if (minor > ceiling_of(node)) {
+        return fault_above;
+    }
+    return minor < floor_of(node) ? fault_below : fault_none;
+}
+
+static void put_bytes(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        uint32_t used = sdk_scratch_put(bytes[i]);
+        (void)used;
+    }
+}
+
+static void note(SdkNode node, MoneyFault fault) {
+    sdk_scratch_clear();
+    if (fault == fault_unread) {
+        put_bytes(text_unread, sizeof text_unread - 1);
+        return;
+    }
+    bool above = fault == fault_above;
+    MoneyShown limit = with_currency(node, above ? ceiling_of(node) : floor_of(node));
+    put_bytes(above ? text_above : text_below, above ? sizeof text_above - 1 : sizeof text_below - 1);
+    put_bytes(limit.bytes, limit.length);
+}
+
+void form_money_constrain(SdkNode node, SdkSize max) {
+    int32_t value = sdk_number(node, form_money_input_value);
+    bool focused = max != 0 && sdk_focused(node) != 0;
+    if (focused && sdk_state(node) != stands_for(value)) {
+        bool kept = draft_of(node, value);
+        (void)kept;
+    } else if (max != 0 && !focused && editing(node)) {
+        draft_drop(node);
+    }
 }
 
 SdkSize form_money_measure(SdkNode node, SdkSize max) {
-    return form_field_measure(node, form_money_input_label, max);
+    SdkSize field = form_field_measure(node, form_money_input_label, max);
+    uint32_t below = fault_of(node) != fault_none ? sdk_token(sdk_token_line_height_caption) : 0;
+    return sdk_size(sdk_width(field), sdk_height(field) + below);
 }
 
-static uint32_t shown(SdkNode node, int32_t value, uint8_t *text) {
-    FormMoneyStyle style = money_style(node);
-    uint32_t sign = pending(node) && value == 0 ? 1 : 0;
-    text[0] = '-';
-    return form_money_text(value, style, text + sign, shown_bytes - sign) + sign;
+static void paint_nothing(SdkNode node, SdkPoint inside) {
+    uint32_t slot = form_money_input_placeholder;
+    if (sdk_text_length(node, slot) == 0) {
+        MoneyShown zero = with_currency(node, 0);
+        form_scratch_of(zero.bytes, zero.length);
+        slot = sdk_ref_scratch;
+    }
+    sdk_text_draw(node, slot, inside, sdk_style_placeholder | sdk_text_one_line);
+}
+
+static void paint_draft(SdkNode node, SdkPoint inside) {
+    sdk_text_draw(node, sdk_ref_local, inside, sdk_style_body | sdk_text_one_line);
+    if (sdk_text_length(node, sdk_ref_local) == 0) {
+        paint_nothing(node, inside);
+    }
+    if (sdk_focused(node) != 0) {
+        form_editor_caret(node, sdk_ref_local, inside);
+    }
+}
+
+static void paint_amount(SdkNode node, SdkPoint inside) {
+    int32_t value = sdk_number(node, form_money_input_value);
+    if (value == 0 && sdk_text_length(node, form_money_input_placeholder) > 0) {
+        paint_nothing(node, inside);
+        return;
+    }
+    MoneyShown shown = with_currency(node, value);
+    form_draw_bytes(node, shown.bytes, shown.length, inside);
+}
+
+static void paint_fault(SdkNode node, SdkPoint point, MoneyFault fault) {
+    if (fault != fault_none) {
+        uint32_t below = form_field_line(node, form_money_input_label) + sdk_token(sdk_token_control_height);
+        note(node, fault);
+        sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), sdk_top(point) + below), sdk_style_note | sdk_text_one_line);
+        sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
+    }
+}
+
+static void describe(SdkNode node, uint32_t flags) {
+    MoneyShown shown = with_currency(node, sdk_number(node, form_money_input_value));
+    form_scratch_of(shown.bytes, shown.length);
+    sdk_a11y(node, sdk_role_textbox, form_money_input_label);
+    sdk_a11y_state(node, flags, editing(node) ? sdk_ref_local : sdk_ref_scratch);
 }
 
 void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint8_t text[shown_bytes];
-    int32_t value = sdk_number(node, form_money_input_value);
-    uint32_t invalid = outside(node, value) ? sdk_variant_error : 0;
-    SdkPoint inside = form_field_box_marked(node, form_money_input_label, (FormBox){point, size}, invalid);
-    uint32_t length = shown(node, value, text);
-    if (value == 0 && sdk_focused(node) == 0 && sdk_text_length(node, form_money_input_placeholder) > 0) {
-        sdk_text_draw(node, form_money_input_placeholder, inside, sdk_style_placeholder | sdk_text_one_line);
+    MoneyFault fault = fault_of(node);
+    bool wrong = fault != fault_none;
+    SdkPoint inside = form_field_box_marked(node, form_money_input_label, (FormBox){point, size}, wrong ? sdk_variant_error : 0);
+    sdk_text_editor(node, sdk_ref_local, sdk_editor_number | (uint32_t)draft_points << sdk_editor_limit_shift);
+    if (editing(node)) {
+        paint_draft(node, inside);
     } else {
-        form_draw_bytes(node, text, length, inside);
+        paint_amount(node, inside);
     }
-    if (sdk_focused(node) != 0) {
-        sdk_key_editor(node, sdk_editor_number);
-    }
-    sdk_a11y(node, sdk_role_textbox, form_money_input_label);
-    form_scratch_of(text, length);
-    sdk_a11y_state(node, invalid != 0 ? sdk_a11y_invalid : 0, sdk_ref_scratch);
+    describe(node, wrong ? sdk_a11y_invalid : 0);
+    paint_fault(node, point, fault);
 }
 
-static bool fits(SdkNode node, int32_t next) {
-    int32_t low = sdk_number(node, form_money_input_min);
-    int32_t high = sdk_number(node, form_money_input_max);
-    return !(high > low && next > high) && !(next < 0 && next < low);
+static bool stays(uint8_t byte, FormMoneyStyle style) {
+    return (byte >= '0' && byte <= '9') || byte == '-' || byte == style.decimal;
 }
 
-static bool typed_digit(SdkNode node, uint32_t code_point) {
-    int32_t value = sdk_number(node, form_money_input_value);
-    bool negative = value < 0 || pending(node);
-    int32_t digit = (int32_t)(code_point - '0');
-    int32_t next = negative ? value * decimal_base - digit : value * decimal_base + digit;
-    if (value >= amount_limit || value <= -amount_limit || !fits(node, next)) {
-        return false;
+static uint32_t hit_amount(SdkNode node, SdkPoint where) {
+    FormMoneyStyle style = money_style(node);
+    MoneyShown shown = with_currency(node, sdk_number(node, form_money_input_value));
+    form_scratch_of(shown.bytes, shown.length);
+    uint32_t hit = form_editor_hit(node, sdk_ref_scratch, where);
+    uint32_t points = 0;
+    uint32_t kept = 0;
+    for (uint32_t i = 0; i < shown.length && points <= hit; i++) {
+        points += (shown.bytes[i] & lead_mask) != lead_rest ? 1 : 0;
+        kept += points <= hit && stays(shown.bytes[i], style) ? 1 : 0;
     }
-    sdk_set_state(node, next == 0 && negative ? negative_pending : 0);
-    sdk_write_number(node, form_money_input_value, next);
-    return true;
+    return kept;
 }
 
-static bool typed_minus(SdkNode node) {
-    int32_t value = sdk_number(node, form_money_input_value);
-    if (sdk_number(node, form_money_input_min) >= 0 || !fits(node, -value)) {
-        return false;
+static void caret_at(SdkNode node, uint32_t place) {
+    uint32_t caret = sdk_text_edit(node, sdk_ref_local, sdk_edit_caret_to, place);
+    (void)caret;
+}
+
+static uint32_t pressed(SdkNode node, SdkPoint where) {
+    uint32_t place = editing(node) ? form_editor_hit(node, sdk_ref_local, where) : hit_amount(node, where);
+    if (drafted(node)) {
+        caret_at(node, place);
     }
-    sdk_set_state(node, value == 0 && !pending(node) ? negative_pending : 0);
-    sdk_write_number(node, form_money_input_value, -value);
-    return true;
+    return 1;
 }
 
-static bool typed(SdkNode node, uint32_t code_point) {
-    if (code_point == '-') {
-        return typed_minus(node);
+static uint32_t typed(SdkNode node, uint32_t code_point) {
+    bool part = (code_point >= '0' && code_point <= '9') || code_point == '-' || code_point == ',' || code_point == '.';
+    return part && drafted(node) && sdk_text_edit(node, sdk_ref_local, sdk_edit_insert, code_point) != sdk_node_none ? 1 : 0;
+}
+
+static uint32_t changed(SdkNode node) {
+    int32_t amount = 0;
+    if (editing(node) && draft_writes(node, &amount)) {
+        sdk_write_number(node, form_money_input_value, amount);
+        sdk_set_state(node, stands_for(sdk_number(node, form_money_input_value)));
     }
-    return code_point >= '0' && code_point <= '9' && typed_digit(node, code_point);
+    return 1;
 }
 
-static int32_t major_unit(SdkNode node) {
-    int32_t unit = 1;
+static int64_t major_unit(SdkNode node) {
+    int64_t unit = 1;
     for (uint32_t i = money_style(node).digits; i > 0; i--) {
         unit *= decimal_base;
     }
     return unit;
 }
 
-static uint32_t stepped(SdkNode node, uint32_t key) {
-    int32_t value = sdk_number(node, form_money_input_value);
-    int32_t next = key == sdk_key_up ? value + major_unit(node) : value - major_unit(node);
-    int32_t low = sdk_number(node, form_money_input_min);
-    int32_t high = sdk_number(node, form_money_input_max);
-    next = next < low ? low : next;
-    next = high > low && next > high ? high : next;
-    if (next > amount_limit * decimal_base || next < -amount_limit * decimal_base) {
-        return 1;
+static int32_t within(SdkNode node, int64_t amount) {
+    int32_t low = floor_of(node);
+    int32_t high = ceiling_of(node);
+    if (amount < low || amount < INT32_MIN) {
+        return low;
     }
-    sdk_set_state(node, 0);
-    sdk_write_number(node, form_money_input_value, next);
-    return 1;
+    return amount > high || amount > INT32_MAX ? high : low_half(amount);
 }
 
-static uint32_t erased(SdkNode node, uint32_t key) {
-    int32_t value = sdk_number(node, form_money_input_value);
-    sdk_set_state(node, 0);
-    sdk_write_number(node, form_money_input_value, key == sdk_key_delete ? 0 : value / decimal_base);
+static uint32_t stepped(SdkNode node, uint32_t key) {
+    int64_t value = sdk_number(node, form_money_input_value);
+    int64_t unit = major_unit(node);
+    sdk_write_number(node, form_money_input_value, within(node, key == sdk_key_up ? value + unit : value - unit));
+    if (draft_of(node, sdk_number(node, form_money_input_value))) {
+        caret_at(node, draft_points);
+    }
     return 1;
 }
 
 uint32_t form_money_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind == sdk_event_text) {
-        return typed(node, argument) ? 1 : 0;
+    switch (kind) {
+    case sdk_event_change: return changed(node);
+    case sdk_event_text: return typed(node, argument);
+    case sdk_event_press: return pressed(node, argument);
+    case sdk_event_key: return argument == sdk_key_up || argument == sdk_key_down ? stepped(node, argument) : 0;
+    default: return 0;
     }
-    bool erase = argument == sdk_key_backspace || argument == sdk_key_delete;
-    if (kind == sdk_event_key && erase) {
-        return erased(node, argument);
-    }
-    if (kind == sdk_event_key && (argument == sdk_key_up || argument == sdk_key_down)) {
-        return stepped(node, argument);
-    }
-    return kind == sdk_event_press ? 1 : 0;
 }

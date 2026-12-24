@@ -63,6 +63,8 @@ void form_write_text(SdkNode node, uint32_t slot, const uint8_t *text, uint32_t 
 void form_scratch_of(const uint8_t *text, uint32_t length);
 void form_scratch_date(uint32_t serial);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
+uint32_t form_editor_hit(SdkNode node, uint32_t slot, SdkPoint where);
+void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text);
 void form_choose(SdkNode option);
 bool form_chosen(SdkNode option);
 
@@ -98,6 +100,7 @@ void form_month_point(SdkNode node, FormDayMarks *marks, uint32_t hit);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
+void form_money_constrain(SdkNode node, SdkSize max);
 SdkSize form_money_measure(SdkNode node, SdkSize max);
 void form_money_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_money_event(SdkNode node, uint32_t kind, uint32_t argument);
