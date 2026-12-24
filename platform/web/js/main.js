@@ -741,13 +741,15 @@ function replayUrl(config) {
 // error with a `reason` is not tried again.
 const quiet = 10000;
 const tries = 5;
-const firstPause = 500;
+export const firstPause = 500;
 const held = { back: [] };
 
 export function setAway(away) {
   held.away = away;
   if (!away) held.back.splice(0).forEach((call) => call());
 }
+
+export const whenBack = (call) => held.back.push(call);
 
 export async function again(name, attempt) {
   let come;
@@ -785,6 +787,20 @@ async function worker() {
   }));
   all.forEach((one) => one === taken || one.terminate());
   return taken;
+}
+
+// Another canvas to draw on, over the page's own, which keeps the input, the focus and the place (#1370).
+let covers = 0;
+
+function coverCanvas(session, render) {
+  const { canvas } = session;
+  const name = canvas.style.anchorName ||= `--jui${covers++}`;
+  session.cover?.remove();
+  session.cover = document.createElement('canvas');
+  session.cover.style = `position:absolute;pointer-events:none;z-index:${getComputedStyle(canvas).zIndex};position-anchor:${name};left:anchor(left);top:anchor(top);width:anchor-size(width,0px);height:anchor-size(height,0px)`;
+  canvas.after(session.cover);
+  const drawn = session.cover.transferControlToOffscreen();
+  render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
 }
 
 function chooseRenderer(render) {
@@ -921,7 +937,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'debug' || data.type === 'replay' ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.type === 'debug' || data.type === 'replay' ? waiting.get(data.id)(data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
@@ -950,5 +966,5 @@ export async function startJui(canvas, options = {}) {
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
   return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }

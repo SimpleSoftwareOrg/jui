@@ -10,7 +10,7 @@ model, where the agent, `sendDataModel` and replay see it; paging and edits reac
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)) |
+| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `editable` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action` |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
@@ -26,7 +26,7 @@ window ([basic.md](basic.md#list)).
 plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
 index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
 frame: every visible row, then as many cells per row as fit. In `multiple` mode one more entry is the header's select-all box: a
-`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid has no built-in text,
+`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid's only built-in text is "No rows",
 so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
 
 The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size

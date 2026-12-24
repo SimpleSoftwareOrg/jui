@@ -27,11 +27,15 @@ export async function requestDevice(options) {
   return { device: null, info: { vendor: 'webgl2', architecture: name } };
 }
 
+export const whenAble = (canvas, call) => canvas.addEventListener('webglcontextrestored', call, { once: true });
+
 export function configure(canvas, device, options) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: options.readback === true });
-  if (!gl) throw new Error('no WebGL2 context');
+  if (!gl || gl.isContextLost()) throw new Error('no WebGL2 context');
+  // Only a page that says so gets the context back.
+  const lost = new Promise((resolve) => { canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); resolve(); }, { once: true }); });
   const queue = { onSubmittedWorkDone: () => Promise.resolve() };
-  return { gl, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
+  return { gl, lost, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
     pictures: new Map(), parts: [], pipeline: null, height: null, count: 0, clear: 0 };
 }
 

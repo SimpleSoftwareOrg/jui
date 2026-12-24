@@ -249,7 +249,7 @@ static void paint_message(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_caption);
     uint32_t top = sdk_height(size) > line ? sdk_height(size) - line : 0;
     SdkPoint below = sdk_point(sdk_left(point), sdk_top(point) + top);
-    sdk_text_draw(node, sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message), below, sdk_style_caption | sdk_text_one_line);
+    sdk_text_draw(node, sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message), below, sdk_style_note | sdk_text_one_line);
 }
 
 static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {

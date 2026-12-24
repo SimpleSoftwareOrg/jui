@@ -76,7 +76,8 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 | `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
 | `scenarios relations` | the relations of `tools/scenario` on every scenario, and every relation on the scenarios a change adds or edits; builds the runner alone |
 | `scenarios sweeps` | every scenario natively, the sweeps of `tools/scenario/explore` and the self test; builds the runner alone |
-| `build wasm32` | every `c_wasm` module; the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`); budget numbers of wasm32 |
+| `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
+| `web tests` | the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`), the instruction counts (`tools/work`) and the site (`site/test.sh`) |
 | `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |

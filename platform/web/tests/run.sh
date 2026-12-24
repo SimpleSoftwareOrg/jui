@@ -22,10 +22,11 @@
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
-# LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs build wasm32 and web); unset, every part runs:
-#   mouse   the live scenarios by mouse on WebGPU
+# LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs web tests and web); unset, every part runs:
+#   mouse   the live scenarios by mouse on WebGPU, but for the touch pages ("pointer": "touch" or "device": "phone" in the header):
+#           those are a touch run in every pass, so only the touch pass plays them
 #   touch   the same by touch
-#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
+#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs and device_lost_test.mjs, on WebGPU and on WebGL2
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
 # LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part runs besides in K 1,
 # but for the runs it gives the last shard.
@@ -43,6 +44,12 @@ shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 first_shard() { [ "$shard_index" = 1 ]; }
 last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
+# unlisted LOG: names what took over 10 s and is not in live_seconds.tsv, which counts it 2 s when the shards are dealt out.
+unlisted() {
+  awk 'NR == FNR { listed[$1] = 1; next }
+    $1 == "time:" && $3 > 10 && !($2 in listed) {
+      print "::notice title=live_seconds::" $2 " took " $3 " s and is not in platform/web/tests/live_seconds.tsv" }' "$here/live_seconds.tsv" "$1"
+}
 # live_pass PROFILE SCENARIO...: scenario_live.mjs over the scenarios in LIVE_BROWSERS players side by side, each in a browser of its
 # own; each takes the next scenario nobody has taken (LIVE_QUEUE), so neither waits while the other has a slow half left. Their output
 # follows one after the other. Red when one of them is, or a scenario was taken by none.
@@ -60,6 +67,7 @@ live_pass() {
   for k in "${!pids[@]}"; do
     wait "${pids[k]}" || code=1
     cat "$cache/$profile-$k.log"
+    unlisted "$cache/$profile-$k.log"
   done
   [ "$(find "$queue" -mindepth 1 | wc -l)" = "${#all[@]}" ] || { echo "run.sh: a scenario of this pass was taken by no player" >&2; code=1; }
   return "$code"
@@ -171,6 +179,9 @@ in_shard() {
         if (best == k) print $2 }'
 }
 mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | in_shard)
+# The mouse pass's own list: a touch page would be a touch run there too, the same run as in the touch pass.
+touch_pages='^\{ *"scenario".*("pointer": *"touch"|"device": *"phone")'
+mapfile -t mouse < <(find "$root/scenarios" -name '*.jsonl' -exec grep -L -E "$touch_pages" {} + | LC_ALL=C sort | in_shard)
 # On a pull request WebGL2 plays a chosen set, these and the package scenarios; the nightly (LIVE_ALL=1) plays every scenario on it too.
 gl=()
 for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y_parts a11y_scroll a11y_set_value a11y_set_value_refused \
@@ -183,7 +194,7 @@ done
 mapfile -t gl < <(printf '%s\n' "${gl[@]}" "$root"/scenarios/packages/*.jsonl | in_shard)
 [ -z "${LIVE_ALL:-}" ] || gl=("${live[@]}")
 if part mouse; then
-live_pass chrome-profile-live "${live[@]}"
+live_pass chrome-profile-live "${mouse[@]}"
 fi
 if part touch; then
 LIVE_TOUCH=1 live_pass chrome-profile-live "${live[@]}"
@@ -198,8 +209,12 @@ JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
 fi
+if first_shard; then
+JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
+fi
 if last_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
+node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost" "$icd"
 fi
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
