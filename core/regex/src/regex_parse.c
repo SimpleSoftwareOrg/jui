@@ -1,10 +1,5 @@
 #include "core/regex/src/internal.h"
 
-typedef struct {
-    RegexSpace *space;
-    RegexScanner scanner;
-} RegexParser;
-
 static const uint8_t forbidden_letters[] = "{}]*+?";
 static const uint8_t quantifier_letters[] = "*+?{";
 
@@ -19,20 +14,6 @@ static bool listed(const uint8_t *letters, uint32_t point) {
         }
     }
     return false;
-}
-
-static void fail(RegexParser *parser) {
-    parser->scanner.failed = true;
-}
-
-static void add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags) {
-    RegexSpace *space = parser->space;
-    if (space->count >= regex_token_cap) {
-        fail(parser);
-        return;
-    }
-    space->tokens[space->count] = (RegexToken){value, regex_unlinked, 0, 0, kind & regex_byte_mask, flags & regex_byte_mask};
-    space->count++;
 }
 
 static bool read_decimal(RegexScanner *scanner, uint32_t *value) {
@@ -61,15 +42,15 @@ static void read_braces(RegexParser *parser, RegexToken *token) {
     uint32_t minimum = 0;
     uint32_t maximum = 0;
     if (!read_decimal(scanner, &minimum) || minimum > regex_bound_cap) {
-        fail(parser);
+        regex_fail(parser);
     } else if (regex_eat(scanner, '}')) {
         set_bounds(token, minimum, minimum, false);
     } else if (!regex_eat(scanner, ',')) {
-        fail(parser);
+        regex_fail(parser);
     } else if (regex_eat(scanner, '}')) {
         set_bounds(token, minimum, 0, true);
     } else if (!read_decimal(scanner, &maximum) || !regex_eat(scanner, '}') || maximum > regex_bound_cap || maximum < minimum) {
-        fail(parser);
+        regex_fail(parser);
     } else {
         set_bounds(token, minimum, maximum, false);
     }
@@ -95,7 +76,7 @@ static void quantifier(RegexParser *parser, uint32_t head) {
     }
     RegexToken *token = &parser->space->tokens[head];
     if (token->kind == regex_kind_anchor || regex_lookahead(token)) {
-        fail(parser);
+        regex_fail(parser);
         return;
     }
     read_bounds(parser, token);
@@ -103,7 +84,7 @@ static void quantifier(RegexParser *parser, uint32_t head) {
         regex_skip(scanner);
     }
     if (listed(quantifier_letters, regex_peek(scanner))) {
-        fail(parser);
+        regex_fail(parser);
     }
 }
 
@@ -122,10 +103,10 @@ static void close_group(RegexParser *parser) {
     regex_skip(&parser->scanner);
     uint32_t open = open_index(space);
     if (open == 0) {
-        fail(parser);
+        regex_fail(parser);
         return;
     }
-    add_token(parser, regex_kind_close, 0, 0);
+    regex_add_token(parser, regex_kind_close, 0, 0);
     if (parser->scanner.failed) {
         return;
     }
@@ -141,10 +122,10 @@ static void open_group(RegexParser *parser) {
         uint32_t modifier = regex_next(scanner);
         group = modifier == ':' ? regex_group_plain : modifier == '=' ? regex_group_ahead : regex_group_ahead_not;
         if (modifier != ':' && modifier != '=' && modifier != '!') {
-            fail(parser);
+            regex_fail(parser);
         }
     }
-    add_token(parser, regex_kind_open, group, 0);
+    regex_add_token(parser, regex_kind_open, group, 0);
 }
 
 static void parse_class(RegexParser *parser) {
@@ -155,41 +136,41 @@ static void parse_class(RegexParser *parser) {
     for (uint32_t i = 0; i < regex_pattern_cap && !scanner->failed && regex_peek(scanner) != ']' && regex_peek(scanner) != regex_none; i++) {
         RegexItem item;
         if (!regex_read_item(scanner, &item)) {
-            fail(parser);
+            regex_fail(parser);
         }
         items++;
     }
     if (!regex_eat(scanner, ']') || items == 0) {
-        fail(parser);
+        regex_fail(parser);
         return;
     }
-    add_token(parser, regex_kind_class, offset, flags);
+    regex_add_token(parser, regex_kind_class, offset, flags);
 }
 
 static void parse_escape(RegexParser *parser) {
     RegexItem item;
     if (!regex_read_escape(&parser->scanner, false, &item)) {
-        fail(parser);
+        regex_fail(parser);
     } else if (item.form == regex_form_anchor) {
-        add_token(parser, regex_kind_anchor, item.low, 0);
+        regex_add_token(parser, regex_kind_anchor, item.low, 0);
     } else if (item.form == regex_form_table) {
-        add_token(parser, regex_kind_escape, item.table, item.negated ? regex_flag_negated : 0u);
+        regex_add_token(parser, regex_kind_escape, item.table, item.negated ? regex_flag_negated : 0u);
     } else {
-        add_token(parser, regex_kind_point, item.low, 0);
+        regex_add_token(parser, regex_kind_point, item.low, 0);
     }
 }
 
 static void simple_atom(RegexParser *parser, uint32_t point) {
     if (point == '^') {
-        add_token(parser, regex_kind_anchor, regex_anchor_start, 0);
+        regex_add_token(parser, regex_kind_anchor, regex_anchor_start, 0);
     } else if (point == '$') {
-        add_token(parser, regex_kind_anchor, regex_anchor_end, 0);
+        regex_add_token(parser, regex_kind_anchor, regex_anchor_end, 0);
     } else if (point == '.') {
-        add_token(parser, regex_kind_escape, regex_table_line, regex_flag_negated);
+        regex_add_token(parser, regex_kind_escape, regex_table_line, regex_flag_negated);
     } else if (listed(forbidden_letters, point) || point == regex_none) {
-        fail(parser);
+        regex_fail(parser);
     } else {
-        add_token(parser, regex_kind_point, point, 0);
+        regex_add_token(parser, regex_kind_point, point, 0);
     }
 }
 
@@ -216,7 +197,7 @@ static void parse_step(RegexParser *parser) {
     uint32_t point = regex_peek(&parser->scanner);
     if (point == '|') {
         regex_skip(&parser->scanner);
-        add_token(parser, regex_kind_bar, 0, 0);
+        regex_add_token(parser, regex_kind_bar, 0, 0);
     } else if (point == ')') {
         close_group(parser);
     } else {
@@ -229,7 +210,7 @@ static bool finish(RegexParser *parser) {
     if (parser->scanner.failed || regex_peek(&parser->scanner) != regex_none || open_index(space) != 0) {
         return false;
     }
-    add_token(parser, regex_kind_close, 0, 0);
+    regex_add_token(parser, regex_kind_close, 0, 0);
     if (parser->scanner.failed) {
         return false;
     }
@@ -242,7 +223,7 @@ bool regex_parse(RegexSpace *space, JuiBytes pattern) {
     RegexParser parser = {space, {pattern.bytes, pattern.length, 0, false}};
     space->pattern = pattern;
     space->count = 0;
-    add_token(&parser, regex_kind_open, regex_group_plain, 0);
+    regex_add_token(&parser, regex_kind_open, regex_group_plain, 0);
     for (uint32_t i = 0; i <= regex_pattern_cap && !parser.scanner.failed && regex_peek(&parser.scanner) != regex_none; i++) {
         parse_step(&parser);
     }
