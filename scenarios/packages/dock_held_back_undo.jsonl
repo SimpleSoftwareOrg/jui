@@ -1,4 +1,4 @@
-{"scenario": {"title": "A press on a tab that is held back leaves nothing to undo: after it a box is ticked, Ctrl+Z clears it, a second Ctrl+Z finds nothing, and one Ctrl+Y ticks it again", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"scenario": {"title": "A press on a tab that is held back leaves nothing to undo: after it a box is ticked, Ctrl+Z clears it, a second Ctrl+Z finds nothing, and one Ctrl+Y ticks it again", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [1000, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"layout": "tabs(runs,alarms,cost)", "change": "", "flag": false}}}
