@@ -6,6 +6,9 @@ function parseRefusal(messages, reply) {
   return { line: messages[Number(reply.slice(0, at))].line, text: `${error?.path ?? ''}: ${error?.message ?? reply.slice(at)}` };
 }
 
+// The agent is told that a type is not drawn yet (protocol/src/undrawn.c); the message is taken all the same.
+export const isUndrawn = (error) => / this type is not drawn yet; /.test(error?.message ?? '');
+
 const notRefused = (text) => `refusedMessages: no message is refused with "${text}"`;
 
 // Each refusal that the header names is taken once: `unnamed` are the refusals it does not name, `open` the names without a refusal.
