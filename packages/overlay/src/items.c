@@ -105,7 +105,7 @@ uint32_t overlay_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
     }
     bool activate = overlay_activates(node, kind, argument);
     if (activate) {
-        sdk_action(node, overlay_menu_item_action);
+        (void)sdk_action(node, overlay_menu_item_action);
         close_menu(node);
     }
     return activate || kind == sdk_event_press ? 1 : 0;

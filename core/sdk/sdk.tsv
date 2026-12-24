@@ -345,7 +345,7 @@ fn	uint32_t	sdk_focused	SdkNode node
 fn	uint32_t	sdk_composing	SdkNode node
 fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
 fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
-fn	void	sdk_action	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_action	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_acts	SdkNode node, uint32_t slot, uint32_t rows
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis

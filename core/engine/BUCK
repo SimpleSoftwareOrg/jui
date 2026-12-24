@@ -223,6 +223,18 @@ c_test(
 )
 
 c_test(
+    name = "action_answer_test",
+    srcs = [
+        "tests/action_answer_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "keys_test",
     srcs = [
         "tests/keys_test.c",

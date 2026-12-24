@@ -17,8 +17,12 @@ static void read_keys(SdkNode node) {
     }
 }
 
+SdkTextSpan dock_text_room(void) {
+    return (SdkTextSpan){arranged.text, dock_text_most, 0};
+}
+
 const DockLayout *dock_settled(SdkNode node) {
-    SdkTextSpan text = {arranged.text, dock_text_most, 0};
+    SdkTextSpan text = dock_text_room();
     read_keys(node);
     dock_forget_gone(node);
     bool good = dock_read(&arranged, sdk_text_copy(node, dock_dock_layout, &text));

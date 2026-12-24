@@ -16,6 +16,7 @@ typedef struct {
     uint32_t states;
 } DockLook;
 
+SdkTextSpan dock_text_room(void);
 const DockLayout *dock_settled(SdkNode node);
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size);
 void dock_open(SdkNode node, uint32_t tab);

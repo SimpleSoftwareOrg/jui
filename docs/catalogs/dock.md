@@ -73,8 +73,9 @@ tabs come after the contents in the accessibility tree.
 - **Bind `change` and give `action` its path**, and fill the panel when the action comes:
   `"change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}`.
   Leave out of the `context` what changes together with the layout. The core sends no action whose context has changed in the last 200 ms
-  ([sdk.md](../sdk.md), #1334), but the tab is open by then and a second press sends nothing.
-  The same holds for the text at `change` itself: only the Dock writes it, the agent reads it (#1752). A new `layout` alone stops no press.
+  ([sdk.md](../sdk.md), #1334): the tab does not open then, the text at `change` goes back to what it was, the person reads "Not sent: the page
+  has just changed" and presses again. The text at `change` counts as well, so the agent reads it and leaves the writing to the Dock. A new
+  `layout` alone stops no press.
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its
   least sizes need.
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
@@ -100,6 +101,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
 - `scenarios/packages/dock_tabs_change.jsonl`, `dock_tabs_change_narrow.jsonl`: `tabs` changes and the layout text does not, wide and as a stack.
+- `scenarios/packages/dock_held_back.jsonl`, `dock_held_back_touch.jsonl`, `dock_held_back_keys.jsonl`, `dock_held_back_reader.jsonl`: a press right
+  after the agent wrote the text at `change`.
 - `scenarios/packages/dock_two.jsonl`, `dock_five.jsonl`: several Docks on a page keep their opened tabs apart; the fifth keeps only the tab opened last.
 - `scenarios/packages/dock_list.jsonl`, `dock_list_five.jsonl`: a Dock in each item of a List: items go, come and change places.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.

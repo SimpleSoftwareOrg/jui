@@ -256,7 +256,7 @@ static void export_matches_exact_bytes_across_boundaries(ctest_t *test) {
     CHECK_EQ_U64(test, add_export_action(), jui_apply_ok);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
-    sdk_action(0, 5);
+    (void)sdk_action(0, 5);
     JuiSaveChunk chunk = jui_engine_save_take(&engine);
     CHECK_EQ_U64(test, chunk.flags, jui_save_begun | jui_save_ended);
     CHECK_EQ_U64(test, chunk.bytes.length, exp);
@@ -287,7 +287,7 @@ static void export_resumes_after_save_fills_without_byte_loop(ctest_t *test) {
     CHECK_EQ_U64(test, add_export_action(), jui_apply_ok);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
-    sdk_action(0, 5);
+    (void)sdk_action(0, 5);
     CHECK(test, engine.calls.save.open);
     uint32_t flags = 0;
     uint32_t used = collect_save_chunk(0, &flags);

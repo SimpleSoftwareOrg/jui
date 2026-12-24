@@ -232,7 +232,7 @@ static uint32_t ran(SdkNode node, uint32_t part) {
         return 0;
     }
     if (part == part_action) {
-        sdk_action(node, overlay_toast_action);
+        (void)sdk_action(node, overlay_toast_action);
     }
     return close_toast(node);
 }

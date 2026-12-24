@@ -74,7 +74,7 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static void finish(SdkNode node, uint32_t state) {
     sdk_set_state(node, state);
-    sdk_action(node, form_calendar_action);
+    (void)sdk_action(node, form_calendar_action);
 }
 
 static void choose_range(SdkNode node, uint32_t serial) {
@@ -108,7 +108,7 @@ static void moved_to(SdkNode node, uint32_t serial) {
     sdk_set_state(node, (sdk_state(node) & picking_end) | serial);
     if (form_month_start(before) != form_month_start(serial)) {
         form_write_serial(node, form_calendar_month, serial, month_bytes);
-        sdk_action(node, form_calendar_action);
+        (void)sdk_action(node, form_calendar_action);
     }
 }
 

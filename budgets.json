@@ -276,7 +276,7 @@
       "window": "dock",
       "budgets": {
         "owned_ram_bytes": 2048,
-        "gz_bytes": 5178,
+        "gz_bytes": 5226,
         "window_bytes": 2048,
         "window_used_bytes": 2048
       }

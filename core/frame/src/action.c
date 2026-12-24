@@ -71,10 +71,7 @@ void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
     }
 }
 
-void sdk_action(SdkNode node, uint32_t slot) {
-    if (!context_node(node) || context_call(node, slot) || jui_act_refused(context_engine(), node, true)) {
-        return;
-    }
+static void send_counted(SdkNode node, uint32_t slot) {
     JuiEngine *engine = context_engine();
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
@@ -90,6 +87,17 @@ void sdk_action(SdkNode node, uint32_t slot) {
         engine->lost_acts += sent ? 0 : 1;
         jui_frame_say(engine, row, sent ? jui_said_nothing : jui_said_too_long);
     }
+}
+
+uint32_t sdk_action(SdkNode node, uint32_t slot) {
+    if (!context_node(node) || context_call(node, slot)) {
+        return 1;
+    }
+    bool late = jui_act_refused(context_engine(), node, true);
+    if (!late) {
+        send_counted(node, slot);
+    }
+    return late ? 0 : 1;
 }
 
 uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {

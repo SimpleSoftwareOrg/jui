@@ -21,14 +21,25 @@ static void put_name(SdkNode node, uint32_t tab) {
     }
 }
 
-static void tell_opened(SdkNode node, uint32_t tab) {
+static void put_bytes(const uint8_t *bytes, uint32_t length) {
     sdk_scratch_clear();
-    for (uint32_t i = 0; i < sizeof open_word - 1; i++) {
-        (void)sdk_scratch_put((uint8_t)open_word[i]);
+    for (uint32_t i = 0; i < length; i++) {
+        (void)sdk_scratch_put(bytes[i]);
     }
+}
+
+static bool tell_opened(SdkNode node, uint32_t tab) {
+    SdkTextSpan before = dock_text_room();
+    uint32_t length = dock_less(sdk_text_copy(node, dock_dock_change, &before), before.capacity);
+    put_bytes((const uint8_t *)open_word, sizeof open_word - 1);
     put_name(node, tab);
     sdk_write_text(node, dock_dock_change, sdk_ref_scratch);
-    sdk_action(node, dock_dock_action);
+    if (sdk_action(node, dock_dock_action) != 0) {
+        return true;
+    }
+    put_bytes(before.buffer, length);
+    sdk_write_text(node, dock_dock_change, sdk_ref_scratch);
+    return false;
 }
 
 static uint32_t open_tab(SdkNode node, uint32_t tab) {
@@ -36,11 +47,11 @@ static uint32_t open_tab(SdkNode node, uint32_t tab) {
     if (dock_group_with(dock_settled(node), tab) == dock_nothing) {
         return 1;
     }
-    dock_open(node, tab);
-    sdk_set_anchor(node, dock_part_of(node, tab));
-    sdk_set_mark(node, 0);
-    if (!open) {
-        tell_opened(node, tab);
+    if (open || tell_opened(node, tab)) {
+        (void)dock_settled(node);
+        dock_open(node, tab);
+        sdk_set_anchor(node, dock_part_of(node, tab));
+        sdk_set_mark(node, 0);
     }
     return 1;
 }
