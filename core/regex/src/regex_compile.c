@@ -1,5 +1,7 @@
 #include "core/regex/src/internal.h"
 
+#include <string.h>
+
 typedef struct {
     uint32_t minimum;
     uint32_t maximum;
@@ -40,11 +42,8 @@ static bool jumps(uint32_t word) {
     return regex_code(word) == regex_op_split || regex_code(word) == regex_op_jump;
 }
 
-static uint32_t shift_target(uint32_t word, uint32_t place) {
-    if (!jumps(word) || regex_operand(word) < place) {
-        return word;
-    }
-    return regex_encode(regex_code(word), regex_operand(word) + 1);
+static bool behind(uint32_t word, uint32_t place) {
+    return jumps(word) && regex_operand(word) >= place;
 }
 
 static void insert_slot(RegexMachine *machine, uint32_t place) {
@@ -52,10 +51,14 @@ static void insert_slot(RegexMachine *machine, uint32_t place) {
         machine->overflow = true;
         return;
     }
-    for (uint32_t i = machine->size; i > place; i--) {
-        machine->program[i] = shift_target(machine->program[i - 1], place);
-    }
+    uint32_t *program = machine->program;
+    memmove(program + place + 1, program + place, (machine->size - place) * sizeof *program);
     machine->size++;
+    for (uint32_t i = place + 1; i < machine->size; i++) {
+        if (behind(program[i], place)) {
+            program[i] = regex_encode(regex_code(program[i]), regex_operand(program[i]) + 1);
+        }
+    }
 }
 
 static uint32_t allocate(RegexMachine *machine, uint32_t words) {
@@ -129,7 +132,6 @@ static void expand_loop(RegexMachine *machine, uint32_t start, uint32_t width, u
         emit(machine, regex_encode(regex_op_split, machine->size - width));
         return;
     }
-    insert_slot(machine, start);
     emit(machine, regex_encode(regex_op_jump, start));
     if (!machine->overflow) {
         machine->program[start] = regex_encode(regex_op_split, machine->size);
@@ -147,7 +149,6 @@ static void expand_range(RegexMachine *machine, uint32_t start, uint32_t width, 
         copy_optional(machine, start, width, optional);
         return;
     }
-    insert_slot(machine, start);
     if (!machine->overflow) {
         machine->program[start] = regex_encode(regex_op_split, start + optional * (width + 1));
         copy_optional(machine, start + 1, width, optional - 1);
@@ -167,7 +168,12 @@ static void apply_quantifier(RegexSpace *space, uint32_t head, uint32_t start, u
         if (!repeat.possible) {
             emit(machine, regex_encode(regex_op_fail, 0));
         }
-    } else if (repeat.unbounded) {
+        return;
+    }
+    if (repeat.minimum == 0) {
+        insert_slot(machine, start);
+    }
+    if (repeat.unbounded) {
         expand_loop(machine, start, width, repeat.minimum);
     } else {
         expand_range(machine, start, width, repeat);
