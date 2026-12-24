@@ -228,6 +228,7 @@ void jui_engine_frame(JuiEngine *engine) {
 #else
     frame_now(engine);
 #endif
+    engine->frame.ways.shown = true;
     shown_handed(engine);
 }
 

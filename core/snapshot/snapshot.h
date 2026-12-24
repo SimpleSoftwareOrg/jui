@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "core/engine/engine.h"
+#include "core/frame/motion.h"
 #include "core/replay/replay.h"
 
 enum { jui_snapshot_gutter_cap = 32 };
@@ -88,6 +89,8 @@ typedef struct {
     JuiMeant meant;
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
+    uint32_t move_count;
+    uint32_t reserved;
 } JuiSnapshotState;
 
 typedef struct {
@@ -103,9 +106,10 @@ typedef struct {
 } JuiSnapshotItemState;
 
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
-bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay);
+bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay);
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
 JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
+void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry);
 JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry);
 uint32_t jui_snapshot_bound(const JuiEngine *engine);
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay);

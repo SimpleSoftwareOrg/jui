@@ -45,14 +45,14 @@ function areaOpening(options, header, viewport, variant) {
   variant.viewport = given.slice(0, 2);
   variant.scale = given[2] ?? 1;
   const lines = !shown ? [viewport, ...start.lines] : asked ? start.lines.map((line) => (line.viewport ? { ...line, viewport: given } : line)) : start.lines;
-  return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined }, lines: [...lines, { expect: {} }], variant };
+  return { header: { ...start.header, ...header, pointer: options.pointer === 'touch' ? 'touch' : undefined, motion: 'full' }, lines: [...lines, { expect: {} }], variant };
 }
 
 function opening(options) {
   const [width, height] = options.viewport.split('x').map(Number);
   const variant = { viewport: [width, height], scale: options.scale };
   const header = {
-    title: '', matrix: [options.matrix], ...(options.pointer === 'touch' ? { pointer: 'touch' } : {}),
+    title: '', matrix: [options.matrix], motion: 'full', ...(options.pointer === 'touch' ? { pointer: 'touch' } : {}),
     explore: { seed: options.seed, generator: generatorVersion, start: options.start, viewport: options.viewport, scale: options.scale,
       textScale: options.textScale, pointer: options.pointer },
   };

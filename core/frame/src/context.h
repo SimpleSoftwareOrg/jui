@@ -57,6 +57,7 @@ JuiBytes context_cut_text(JuiBytes text);
 uint32_t context_share_text(JuiBytes text);
 void context_mark_shortened(uint32_t node);
 bool context_shortened(uint32_t node);
+void context_box(JuiEngine *engine, JuiRect rect, uint32_t box);
 bool context_in_hand(uint32_t node);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_whole_path(uint32_t node, JuiBytes relative, JuiBytes *path);

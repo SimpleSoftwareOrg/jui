@@ -501,6 +501,7 @@ fn	uint32_t	sdk_modifiers	void
 fn	void	sdk_escape_target	SdkNode node
 fn	void	sdk_key_editor	SdkNode node, uint32_t flags
 enum	sdk_variant	error	16
+enum	sdk_rect	eases	65536
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	uint32_t	sdk_writes	SdkNode node, uint32_t slot

@@ -67,7 +67,10 @@ function opsOf(log, records) {
 function toLastGolden() {
   const entries = readScenario(scenarioPath);
   const last = entries.findLastIndex((entry) => entry.value.expect?.golden);
-  return entries.slice(0, last + 1);
+  // The replayed core gets no preferences, so it plays full motion, and the runner has to as well (#1501).
+  const header = entries.find((entry) => entry.value.scenario)?.value.scenario;
+  const own = entries.slice(0, last + 1).filter((entry) => !entry.value.scenario);
+  return [{ line: 0, value: { scenario: { ...header, motion: 'full' } } }, ...own];
 }
 
 function nativeRun() {

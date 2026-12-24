@@ -51,8 +51,12 @@ static void frame(JuiEngine *engine) {
     jui_snapshot_frame(engine, &replay);
 }
 
+static void passed(JuiEngine *engine, const JuiReplayEntry *entry) {
+    jui_snapshot_passed(engine, entry);
+}
+
 static bool restore(JuiEngine *engine, const JuiReplayEntry *entry) {
     return jui_snapshot_apply(engine, entry) == jui_snapshot_ok;
 }
 
-const DriverRecorder driver_recorder = {&replay, start, note_record, note_packages, note_font, frame, restore};
+const DriverRecorder driver_recorder = {&replay, start, note_record, note_packages, note_font, frame, passed, restore};

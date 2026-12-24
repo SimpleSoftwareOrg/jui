@@ -32,12 +32,16 @@ globalThis.self ??= globalThis;
 globalThis.document ??= {};
 const { createWindows, runCommands } = await import(pathToFileURL(join(stage, 'js/render_host.js')).href);
 
+// A page plays with reduced motion unless it says `motion: 'full'`: full motion sends the time before each input, and the frame of that belongs to
+// what came before, such as a scroll bar that fades. The preferences say it to the web core too, which knows nothing of the runner's options.
 function opening(page) {
-  if (!page.open) return [{ scenario: {} }, { viewport }, ...page.messages];
+  const { motion = 'reduced' } = page;
+  const window = [{ viewport }, { preferences: { motion } }];
+  if (!page.open) return [{ scenario: { motion } }, ...window, ...page.messages];
   const lines = readScenario(join(root, page.open)).map(({ value }) => value);
   const { agent } = lines[0].scenario;
   const first = lines.findIndex((line, index) => index > 0 && !line.viewport && line.version === undefined && line.agent === undefined && line.frame === undefined);
-  return [{ scenario: agent ? { agent } : {} }, { viewport }, ...lines.slice(1, first).filter((line) => !line.viewport)];
+  return [{ scenario: { motion, ...(agent ? { agent } : {}) } }, ...window, ...lines.slice(1, first).filter((line) => !line.viewport)];
 }
 
 // The lines of a page; `done[line]` is the action that a line belongs to, and nothing for `before`, for a first step and for an opening
