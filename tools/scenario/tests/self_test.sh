@@ -359,6 +359,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+JUI_SLIDE_STAYS=1 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/packages/keypad_cut.jsonl" > "$report" 2>&1 || true
+grep -qE 'known #1622|pad: .*presses the part where it began' "$report" || broken "swipe_scrolls passes a slide that presses the key where it began"
 code=0
 JUI_CUT_STILL=1 OUT="$work/cut" node "$root/tools/scenario/explore/cut.mjs" "$root/scenarios/packages/log_sideways.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'log_sideways.jsonl: cut_reads: out (LogView): .* stays cut at 360 px' "$report" \
