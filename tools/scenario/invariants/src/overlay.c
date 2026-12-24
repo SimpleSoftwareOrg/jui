@@ -32,10 +32,20 @@ static void judge_rings(const Pass *pass) {
     }
 }
 
+static void judge_modal(const Pass *pass, const JuiOverlay *lifted) {
+    bool shown = pass_node(pass->frame, lifted->node) && !jui_frame_hidden(pass->frame, lifted->node);
+    SdkSize window = pass->engine->viewport;
+    bool whole = lifted->boxed == 0 || (sdk_width(lifted->box.size) >= sdk_width(window) && sdk_height(lifted->box.size) >= sdk_height(window));
+    if (lifted->layer == sdk_overlay_modal && shown && whole) {
+        pass_found(pass, "modal_way_out", lifted->caller, 0);
+    }
+}
+
 void rule_overlay(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *lifted = &frame->overlays[i];
+        judge_modal(pass, lifted);
         if (lifted->layer == sdk_overlay_anchored && lifted->boxed != 0) {
             judge(pass, lifted->caller, lifted->box);
         } else if (lifted->layer == sdk_overlay_anchored && lifted->placed != 0 && lifted->children == 0) {

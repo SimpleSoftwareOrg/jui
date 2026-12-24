@@ -16,7 +16,8 @@ static uint32_t identity_of(const JuiFrame *frame, uint32_t node, const AccessSt
     }
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
-        if (entry->node == node && entry->row == step->row && entry->column == step->column) {
+        bool same = frame->row[entry->node] == frame->row[node] && invariant_place(frame, entry->node) == invariant_place(frame, node);
+        if (same && entry->row == step->row && entry->column == step->column) {
             return jui_frame_row_identity(frame, entry);
         }
     }

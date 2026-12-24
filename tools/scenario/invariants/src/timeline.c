@@ -120,6 +120,7 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     if (header.kind < records_kind_pointer || header.kind == records_kind_log_append) {
         timeline->messages++;
         timeline->round_trip_ending = timeline->round_trip;
+        timeline->scope_count = header.kind == records_kind_surface_delete ? 0 : timeline->scope_count;
         return;
     }
     uint64_t time = 0;

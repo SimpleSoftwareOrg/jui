@@ -84,12 +84,13 @@ uint32_t item_found(const JuiEngine *engine, const ItemSource *source, uint32_t 
 
 uint32_t item_focused(JuiEngine *engine, const ItemSource *source) {
     JuiFocus *focus = &engine->focus;
+    uint32_t item = parts_focus_item(engine);
     bool known = focus->list == source->base;
-    uint32_t index = known ? focus->index : focus->item - source->base;
+    uint32_t index = known ? focus->index : item - source->base;
     if (!known && index >= source->count) {
         return jui_row_none;
     }
-    index = item_found(engine, source, index, focus->item);
+    index = item_found(engine, source, index, item);
     focus->index = known ? index : focus->index;
     focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
     return index;
