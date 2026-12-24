@@ -68,7 +68,7 @@ static uint32_t draw_paragraph(struct text_span span, int32_t size, int32_t *top
     struct text_style style = {&font, size * pixel * scale, ink};
     struct text_lines lines = {line_storage, line_capacity, 0};
     text_wrap(&style, span, (sample_width - margin * 2) * pixel * scale, &lines);
-    struct text_canvas canvas = {&list, &atlas};
+    struct text_canvas canvas = {.list = &list, .atlas = &atlas};
     uint32_t missing = 0;
     for (uint32_t index = 0; index < lines.count; index++) {
         struct text_span part = {span.bytes + lines.items[index].start, lines.items[index].end - lines.items[index].start};

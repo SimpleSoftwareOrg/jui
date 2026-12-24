@@ -72,6 +72,7 @@ uint32_t paint_text(struct paint_target *target, const JuiFrame *frame, const Ju
     if (style.font == NULL) {
         return 0;
     }
+    target->canvas.owner = draw->node;
     JuiBytes words = jui_frame_words(frame, draw);
     struct text_span span = {words.bytes, words.length};
     return draw_lines(target, &style, span, draw);
