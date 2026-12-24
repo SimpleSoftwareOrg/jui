@@ -1,0 +1,78 @@
+# Gestures
+
+[`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what five gestures of a person do with it: a slide, a swipe that throws
+something away, a hold, a double tap and Enter. `tools/scenario/explore/gestures.mjs` (`gesture_kept`, #1624) plays the rows and holds JUI to them.
+
+```sh
+RUNNER=... node tools/scenario/explore/gestures.mjs                    # the table, as in CI
+RUNNER=... node tools/scenario/explore/gestures.mjs --only CartLine    # the rows of one component
+```
+
+## The columns
+
+| Column | What it says |
+| --- | --- |
+| `component`, `part` | one or more components, and the part of them the finger is on; `-` is all of it. With several, the one that the probe names is played |
+| `gesture` | `slide`: down, along, up. `swipe_away`: the same on something that lies over the page. `hold`, `double_tap`, `enter` |
+| `promise` | what JUI does, in words |
+| `ant`, `material`, `android`, `ios` | what the libraries for the web (Ant Design; MUI and MUI X) and the two systems do. `none`: looked for and not found in the source named. `?`: not looked up |
+| `gap` | the issue because of which JUI does not do this yet |
+| `probe` | `PAGE#component@x,y`: a page of `explore/motion_pages.mjs`, and the place in percent of the component |
+| `play` | the steps, the last one marked `*`; `by:NAME` when another sweep or scenario judges the row; `-` when nobody plays it |
+| `expect` | what must stand on the page after the last step; all of them |
+| `source` | keys of the list below |
+| `reason` | what the promise leaves open, and why it is so |
+
+Steps: `tap`, `double`, `hold:MS`, `slide:X,Y` (lifts at the end), `drag:X,Y` (stays down), `lift`, `key:NAME`, `type:TEXT`, `compose:TEXT` (an input method that has not
+ended), `data:/PATH=JSON`. A play that begins with `mouse` is made by a mouse, every other one by a finger.
+
+Expectations: `nothing` (no action, the same data, everything where it was), `tap_acts`
+(a tap where the slide begins does something, so the slide has something to press), `action:N`, `selects` (text is marked), `seen:ID`, `gone:ID`, `moved:ID`, `words:A_text`
+(drawn on the page), `words!` (other words than before), and `data:/PATH` followed by `=JSON`, `<N`, `>N` or `!` (another value than before).
+
+## What is red
+
+- A component without a row for each gesture: a new component says what a finger does with it.
+- A row whose play does something else than it promises. With an issue in `gap` it is told as `known`; when it does what it promises, the gap has to go
+  (a warning in a pull request, red at night).
+- A source that does not stand below, a page or a step that does not exist.
+
+Never red, but told at the end of each run: the rows nobody plays, and those without a source.
+
+## Sources
+
+Read on 23 and 24 December 2026. After `@` stands the commit of the file.
+
+| Key | Source |
+| --- | --- |
+| S1 | Compose TapGestureDetector.kt @31d25937c (23 Sep 2026): a press is cancelled when the pointer leaves the bounds; a lift counts however late when no long press is set |
+| S2 | Apple, UIControl.Event.touchUpOutside |
+| S3 | Compose Material 3 DatePicker.kt @76990c62a, HorizontalMonthsList; DateRangePicker.kt @080d2b3e5, VerticalMonthsList |
+| S4 | Compose Material 3 Slider.kt @ff353db76: tap and drag |
+| S5 | Apple, SwiftUI `chartXSelection(value:)`; the talk "Explore pie charts and interactivity in Swift Charts" (WWDC 2023, 10037): on a Mac hover selects a value, on iOS two fingers select a range; the gesture for one value on iOS is not named |
+| S6 | Apple, UINavigationController.interactivePopGestureRecognizer; Human Interface Guidelines, Gestures: only as a shortcut beside a visible Back button |
+| S7 | Android developers, predictive back; Compose `PredictiveBackHandler` |
+| S8 | ant.design/components/drawer: closable, keyboard, mask; no swipe |
+| S9 | MUI SwipeableDrawer.js @af4e7a7a5 and its page: Drawer alone does not swipe |
+| S10 | ant-design-mobile popup @044d942f6: closeOnSwipe false; Compose ModalBottomSheet.kt @8d3a7bcad: sheetGesturesEnabled true, DragHandle |
+| S11 | Apple, Human Interface Guidelines: Sheets; Gestures (the table of standard gestures) |
+| S12 | Compose NavigationDrawer.kt @0e6d66048: gesturesEnabled true |
+| S13 | Material Components for Android BaseTransientBottomBar.java @71f014fa4: SwipeDismissBehavior, inside a CoordinatorLayout |
+| S14 | Compose SnackbarHost.kt @7ac433e44: no swipe in this file |
+| S15 | ant.design notification @e6a7accf7: no swipe; MUI useSnackbar.ts @d26c488c1: a click outside |
+| S16 | @rc-component/input-number StepHandler.tsx @98ad081df |
+| S17 | Apple, UIStepper.autorepeat, true by default |
+| S18 | ant-design-mobile number-keyboard.tsx @2137d4fd6 |
+| S19 | ant.design tooltip @5141034a9: no word on touch |
+| S20 | MUI Tooltip.js @2ec73df82: enterTouchDelay 700, leaveTouchDelay 1500 |
+| S21 | Compose BasicTooltip.kt @1b8d74cf7 |
+| S22 | MUI X data-grid editing.md @d2408edc8 |
+| S23 | Compose KeyboardActionRunner.kt @f58770b63 |
+| S24 | Apple, UITextFieldDelegate.textFieldShouldReturn |
+| S25 | HTML standard, 4.10.22.2 Implicit submission: with a default button Enter is a click on it; without one a form with a single text field is sent |
+| J1 | [sdk.md](sdk.md), text editors |
+| J2 | [table.md](catalogs/table.md), [log.md](catalogs/log.md) |
+| J3 | [scenarios.md](scenarios.md), a press that lasts |
+| J4 | [overlay.md](catalogs/overlay.md) |
+| J5 | [form.md](catalogs/form.md) |
+| J6 | [scenarios.md](scenarios.md), reach and hover by keyboard |

@@ -83,7 +83,7 @@ export function actionMessage(table, names, bytes) {
   return { version: '1.0', action };
 }
 
-function dataValue(entry) {
+export function dataValue(entry) {
   if (!entry || entry.kind === 'absent') return '$absent';
   if (entry.kind === 'null') return null;
   if (entry.kind === 'bool') return entry.value === 'true';

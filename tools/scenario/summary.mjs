@@ -2,20 +2,20 @@
 // $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/motion.mjs, explore/twins.mjs, explore/swipe.mjs, explore/press.mjs, explore/both.mjs, explore/limits.mjs, tests/self_test.sh, or any
 // tool that prints `FAIL ...` lines and ends in a summary line); a missing report shows as not run. With --base, the known entries that
 // scenario headers gain against that revision (`known`, `knownInVariants`, `knownAtOpening`, `cutAtOpening`, `knownLive`, `knownReach`, `knownTwins`, `noTwins`, `notLive` and `variants` opt-outs) and the gaps
-// that catalogs/hover.tsv and catalogs/motion.tsv gain are listed, so a reviewer sees every finding a PR excuses.
+// that catalogs/hover.tsv, catalogs/motion.tsv and tools/scenario/gestures.tsv gain are listed, so a reviewer sees every finding a PR excuses.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const listed = ['known', 'knownInVariants', 'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins'];
-const gapTables = ['catalogs/hover.tsv', 'catalogs/motion.tsv'];
+const gapTables = ['catalogs/hover.tsv', 'catalogs/motion.tsv', 'tools/scenario/gestures.tsv'];
 const failureCap = 20;
 
 function checkRow(label, path) {
   if (!existsSync(path)) return { row: `| ${label} | not run | | |`, failures: [] };
   const lines = readFileSync(path, 'utf8').split('\n').filter((line) => line.trim());
-  const failures = lines.filter((line) => /^(FAIL |  )|^(?:hover|motion)_expected: (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: finger_reaches: |many_entries: (?!\d)|: press: |: both_at_once: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
+  const failures = lines.filter((line) => /^(FAIL |  )|^(?:hover_expected|motion_expected|gesture_kept): (?!\d+ rows)|: control_reachable: |: twins: |swipe_scrolls: (?!a finger)|: finger_reaches: |many_entries: (?!\d)|: press: |: both_at_once: |^nothing_lost: (?!judged)|: fixed: remove |^self_test: (?!ok$)/.test(line));
   const last = lines.at(-1) ?? '';
   const passed = failures.length === 0 && !/^FAIL/.test(last);
   const opted = lines.filter((line) => line.includes('(opted out:')).length;
@@ -62,7 +62,8 @@ function baseText(root, base, path) {
 function gapsIn(text) {
   const [head, ...rows] = text.split('\n').filter(Boolean).map((line) => line.split('\t'));
   const at = head?.indexOf('gap');
-  return rows.filter((fields) => fields[at] !== '-').map((fields) => `gap ${fields[at]}: ${fields[1]}.${fields[2]}`);
+  const names = ['component', 'part', 'change', 'gesture'].map((name) => head?.indexOf(name) ?? -1).filter((column) => column >= 0);
+  return rows.filter((fields) => fields[at] !== '-').map((fields) => `gap ${fields[at]}: ${names.map((column) => fields[column]).join('.')}`);
 }
 
 function newGaps(root, base, table) {
