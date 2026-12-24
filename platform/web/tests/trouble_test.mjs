@@ -3,7 +3,8 @@
 // once; no animation frame for 2 s around each thing (page and worker); the graphics device lost before each thing; the render worker's
 // answers 300 ms late; the agent's line cut before the person starts, and the page sent again. The pages are hosts' (scenarios/hosts).
 // A difference that is known stands in `known` with its issue; an entry that excuses nothing in a run that played it fails.
-// Usage: node trouble_test.mjs ROOT STAGE PROFILE ICD   (TROUBLES=a,b PAGES=x,y choose)
+// Three plays go side by side (the plays mostly wait), each with its own server, profile and browser; they are judged when all are in.
+// Usage: node trouble_test.mjs ROOT STAGE PROFILE ICD   (TROUBLES=a,b PAGES=x,y choose, SIDE=n plays side by side)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
@@ -14,6 +15,7 @@ import { evaluate, launch, serve, until } from './browser.mjs';
 const [root, stage, profile, icd] = process.argv.slice(2);
 const pages = (process.env.PAGES || 'factory_start_form,factory_overview,posting_keys').split(',');
 const troubles = (process.env.TROUBLES || 'quiet,refused,noframe,lost,late,cut').split(',');
+const side = Number(process.env.SIDE || 3);
 const gap = 2000;
 const lateMs = 300;
 const frameCount = 'window.juiMessages.filter((message) => message.type === "frame").length';
@@ -172,14 +174,13 @@ const around = {
   },
 };
 
-async function play(server, page, trouble) {
-  const { chrome, session } = await launch(profile, icd);
+async function play(server, profileDir, trouble) {
+  const { chrome, session } = await launch(profileDir, icd);
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: inPage });
-    Object.assign(server, { refuse: trouble === 'refused', down: false, posts: [] });
-    server.asked.clear();
+    server.refuse = trouble === 'refused';
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=trouble/stream&actions=trouble/actions` });
     await until(session, 'window.juiReady?.then(() => true)', 30000, 'the page');
     await until(session, `document.querySelector('[data-jui-a11y] [role=button]') ? true : null`, 60000, 'the content');
@@ -243,39 +244,55 @@ function unlike(one, two) {
   return `${count} pixels by at most ${most}, within ${box.join(' ')}`;
 }
 
+// Every play of every page, `side` at a time: what each gave, or what it threw.
+async function playAll(inner) {
+  const plays = pages.flatMap((page) => {
+    const lines = readFileSync(join(root, 'scenarios/hosts', `${page}.jsonl`), 'utf8').split('\n').filter((line) => line.startsWith('{"version"')).join('\n');
+    return troubles.map((trouble) => ({ page, trouble, lines: `${lines}\n` }));
+  });
+  let next = 0;
+  await Promise.all(Array.from({ length: side }, async (_, slot) => {
+    while (next < plays.length) {
+      const each = plays[next++];
+      const server = await front(inner, each.lines);
+      const started = Date.now();
+      try { each.got = await play(server, `${profile}-${slot}`, each.trouble); } catch (error) { each.got = { thrown: error.message.slice(0, 300) }; }
+      each.seconds = ((Date.now() - started) / 1000).toFixed(0);
+      server.server.closeAllConnections();
+      server.server.close();
+    }
+  }));
+  return plays;
+}
+
+// Against the quiet play of the same page. True: a finding.
+function judge({ page, trouble, got, seconds }, quiet) {
+  if (process.env.SHOTS && got.picture) writeFileSync(join(process.env.SHOTS, `${page}-${trouble}.png`), Buffer.from(got.picture, 'base64'));
+  // a pixel one step off is the raster's (an atlas filled in another order), not another picture
+  const near = (key) => key === 'picture' && got.picture && quiet.picture && / by at most 1,/.test(unlike(got.picture, quiet.picture));
+  const differs = ['thrown', 'done', 'after', 'fields', 'actions', 'picture'].filter((key) => got[key] !== quiet[key] && !near(key));
+  if (quiet.thrown && !differs.length) differs.push('thrown');
+  const excuse = known.find((entry) => entry.page === page && entry.trouble === trouble);
+  const excused = excuse && differs.length > 0 && !got.thrown;
+  if (excuse && !differs.length) console.log(`FAIL trouble ${page} ${trouble}: fixed: remove the entry of #${excuse.issue} from known`);
+  console.log(`${excused ? `known #${excuse.issue}` : differs.length ? 'FAIL' : 'ok  '} trouble ${page} ${trouble} (${seconds} s): ${got.thrown ?? `done ${got.done}`}`);
+  if (trouble === 'quiet' && !got.thrown) console.log(`     quiet: fields ${got.fields} actions ${got.actions.slice(0, 300)}`);
+  for (const key of differs.filter((each) => each !== 'picture' && each !== 'thrown')) console.log(`     ${key}: ${String(got[key]).slice(0, 300)} | quiet ${String(quiet[key]).slice(0, 300)}`);
+  if (differs.includes('picture') && got.picture && quiet.picture) console.log(`     the last picture differs in ${unlike(got.picture, quiet.picture)}`);
+  if (got.errors && got.errors !== '[]') console.log(`     errors: ${got.errors.slice(0, 300)}`);
+  return Boolean((differs.length && !excused) || (excuse && !differs.length));
+}
+
 async function main() {
   process.setMaxListeners(0);
   const inner = await serve(stage);
   mkdirSync(join(stage, 'trouble'), { recursive: true });
   writeFileSync(join(stage, 'trouble/frames.js'), frames);
-  let failures = 0;
-  for (const page of pages) {
-    const lines = readFileSync(join(root, 'scenarios/hosts', `${page}.jsonl`), 'utf8').split('\n').filter((line) => line.startsWith('{"version"')).join('\n');
-    const server = await front(inner, `${lines}\n`);
-    let quiet = null;
-    for (const trouble of troubles) {
-      const started = Date.now();
-      let got;
-      try { got = await play(server, page, trouble); } catch (error) { got = { thrown: error.message.slice(0, 300) }; }
-      quiet ??= got;
-      if (process.env.SHOTS && got.picture) writeFileSync(join(process.env.SHOTS, `${page}-${trouble}.png`), Buffer.from(got.picture, 'base64'));
-      // a pixel one step off is the raster's (an atlas filled in another order), not another picture
-      const near = (key) => key === 'picture' && got.picture && quiet.picture && / by at most 1,/.test(unlike(got.picture, quiet.picture));
-      const differs = ['thrown', 'done', 'after', 'fields', 'actions', 'picture'].filter((key) => got[key] !== quiet[key] && !near(key));
-      const excuse = known.find((entry) => entry.page === page && entry.trouble === trouble);
-      const excused = excuse && differs.length > 0 && !got.thrown;
-      failures += (differs.length && !excused) || (excuse && !differs.length) ? 1 : 0;
-      if (excuse && !differs.length) console.log(`FAIL trouble ${page} ${trouble}: fixed: remove the entry of #${excuse.issue} from known`);
-      const seconds = ((Date.now() - started) / 1000).toFixed(0);
-      console.log(`${excused ? `known #${excuse.issue}` : differs.length ? 'FAIL' : 'ok  '} trouble ${page} ${trouble} (${seconds} s): ${got.thrown ?? `done ${got.done}`}`);
-      if (trouble === 'quiet' && !got.thrown) console.log(`     quiet: fields ${got.fields} actions ${got.actions.slice(0, 300)}`);
-      for (const key of differs.filter((each) => each !== 'picture' && each !== 'thrown')) console.log(`     ${key}: ${String(got[key]).slice(0, 300)} | quiet ${String(quiet[key]).slice(0, 300)}`);
-      if (differs.includes('picture')) console.log(`     the last picture differs in ${unlike(got.picture, quiet.picture)}`);
-      if (got.errors && got.errors !== '[]') console.log(`     errors: ${got.errors.slice(0, 300)}`);
-    }
-    server.server.closeAllConnections();
-    server.server.close();
-  }
+  const started = Date.now();
+  const plays = await playAll(inner);
+  // the first trouble of a page is what the others are judged by: quiet, unless TROUBLES leaves it out
+  const failures = plays.filter((each) => judge(each, plays.find((first) => first.page === each.page).got)).length;
+  console.log(`trouble: ${plays.length} plays, ${side} side by side, ${failures} failed, ${((Date.now() - started) / 1000).toFixed(0)} s`);
   inner.close();
   process.exit(failures ? 1 : 0);
 }
