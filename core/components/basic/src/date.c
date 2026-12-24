@@ -33,6 +33,7 @@ typedef struct {
 static const char *const date_day = "YYYY-MM-DD";
 static const char *const date_clock = "HH:MM";
 static const char *const date_moment = "YYYY-MM-DDTHH:MM";
+static const char *const date_moment_shown = "YYYY-MM-DD HH:MM";
 
 const char *basic_date_format(SdkNode node) {
     bool date = sdk_number(node, jui_basic_date_enable_date) != 0;
@@ -173,6 +174,10 @@ void basic_put_text(const char *text) {
     }
 }
 
+static uint32_t shown(uint8_t byte) {
+    return byte == 'T' ? ' ' : byte;
+}
+
 static bool put_bound(SdkNode node, uint32_t slot, const char *format, const char *before) {
     DateText bound;
     uint32_t length = bound_length(node, slot, format, &bound);
@@ -180,7 +185,7 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
         basic_put_text(before);
     }
     for (uint32_t i = 0; i < length; i++) {
-        sdk_scratch_put(bound.bytes[i]);
+        sdk_scratch_put(shown(bound.bytes[i]));
     }
     return length > 0;
 }
@@ -194,7 +199,7 @@ static const char *example_of(const char *format) {
     if (format == date_day) {
         return "2026-12-31";
     }
-    return format == date_clock ? "14:30" : "2026-12-31T14:30";
+    return format == date_clock ? "14:30" : "2026-12-31 14:30";
 }
 
 static bool undotted(const DateText *typed, DateText *taken) {
@@ -322,7 +327,7 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         return false;
     }
     if (fault == basic_date_fine) {
-        basic_put_text(format);
+        basic_put_text(format == date_moment ? date_moment_shown : format);
     } else if (fault == basic_date_outside) {
         put_range(node, format);
     } else if (fault == basic_date_unreal) {
@@ -332,4 +337,17 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         basic_put_text(example_of(format));
     }
     return true;
+}
+
+bool basic_date_worded(SdkNode node) {
+    DateText value;
+    if (basic_date_format(node) != date_moment || basic_date_fault(node) != basic_date_fine) {
+        return false;
+    }
+    read_text(node, jui_basic_date_value, &value);
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < value.length; i++) {
+        sdk_scratch_put(shown(value.bytes[i]));
+    }
+    return value.length > 0;
 }
