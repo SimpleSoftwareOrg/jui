@@ -16,8 +16,12 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
-`main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 21,248 B gz).
+`main.js` loads `text_input.js` and the generated `records_layout.js`. Every shipped file is gzipped on its own, so fewer files cost
+fewer bytes (the WebGPU path's JS is held to 21,248 B gz): `tools/web/minify.sh` puts those two into `main.js`, and they are not shipped as
+files. **A host loads `js/main.js` and takes everything from there.** It must not import or preload `js/text_input.js` or
+`js/records_layout.js`: after `minify.sh` they do not exist, and a copy beside it would be a second module with a state of its own.
+What a page needs of them, `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files
+without `minify.sh` ships all of them, and its page finds the two one round of the network later.
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -85,8 +89,6 @@ the page sees them):
 
 ```html
 <link rel="modulepreload" href="js/main.js">
-<link rel="modulepreload" href="js/records_layout.js">
-<link rel="modulepreload" href="js/text_input.js">
 <link rel="modulepreload" href="js/render_host.js">
 <link rel="modulepreload" href="js/transport.js">
 ```
