@@ -12,7 +12,7 @@ export function refusalFailures(runner, messages, expected = []) {
   const input = messages.map(({ message }) => `${JSON.stringify(message)}\n`).join('');
   const run = spawnSync(runner, ['messages'], { input, encoding: 'utf8' });
   if (run.status !== 0) return [`the runner did not check the messages (exit ${run.status}) ${run.stderr.trim()}`];
-  const refusals = run.stdout.split('\n').filter(Boolean).map((reply) => parseRefusal(messages, reply));
+  const refusals = run.stdout.split('\n').filter((reply) => reply && !reply.includes(' {"page":')).map((reply) => parseRefusal(messages, reply));
   const open = [...expected];
   const failures = [];
   for (const { line, text } of refusals) {

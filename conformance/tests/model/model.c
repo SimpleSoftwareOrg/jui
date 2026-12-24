@@ -7,6 +7,7 @@ void model_open(Model *model) {
     vtree_open(&model->tree);
     memset(model->active, 0, sizeof model->active);
     memset(model->send_data_model, 0, sizeof model->send_data_model);
+    memset(model->told, 0, sizeof model->told);
     memset(model->surface_name, 0, sizeof model->surface_name);
     memset(model->data_root, 0, sizeof model->data_root);
     memset(model->metadata, 0, sizeof model->metadata);
@@ -57,6 +58,7 @@ static void surface_create(Model *model, const RecordsSurfaceCreate *record) {
     vtree_release(tree, model->metadata[surface]);
     model->metadata[surface] = 0;
     model->active[surface] = true;
+    model->told[surface] = false;
     model->send_data_model[surface] = (record->flags & records_surface_send_data_model) != 0;
     model->surface_catalog[surface] = record->catalog;
     model->surface_name[surface] = vtree_add_text(tree, vtree_string, model_span(&record->header, record->surface_id));
@@ -213,6 +215,20 @@ static void commit_record(Model *model) {
     model->messages++;
 }
 
+static void error_record(Model *model, const RecordsError *record) {
+    uint32_t surface = record->surface;
+    bool lost_act = record->code == records_code_act_lost;
+    if (lost_act) {
+        model->refused += surface == RECORDS_NONE ? 0 : 1;
+        return;
+    }
+    if (surface >= records_cap_surface || !model->active[surface] || (record->code == 0 && !model->told[surface])) {
+        model->refused++;
+        return;
+    }
+    model->told[surface] = record->code != 0;
+}
+
 static bool header_kind(Model *model, const void *view, uint32_t kind) {
     switch (kind) {
     case records_kind_hello:
@@ -223,6 +239,9 @@ static bool header_kind(Model *model, const void *view, uint32_t kind) {
         return true;
     case records_kind_catalog:
         catalog_record(model, view);
+        return true;
+    case records_kind_error:
+        error_record(model, view);
         return true;
     default:
         return false;

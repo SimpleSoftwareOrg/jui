@@ -7,6 +7,21 @@ A List of 100,000 items must not make 100,000 data-model nodes: the data model h
 agent sends only the items near the view, into a sparse array whose length is declared up front. The renderer tells the agent what it
 shows through an action of the JUI extension `org_simplesoftware_jui_window` (A2UI extension keys allow no dots; see [records.md](records.md#jui-extensions)).
 
+## How many rows one message may bring
+
+Rows without `juiWindow` are for short lists: **up to about 200 rows of five columns**. What takes the room (the numbers are in
+[limits.md](limits.md#the-caps), and an agent finds them in `org_simplesoftware_jui_limits`):
+
+| | One row of five columns | Full at |
+|---|---|---|
+| `dataNodes` 2,047 | 6: the row and its five values | 341 rows |
+| `dataBytes` 32,768 | the key and the text of every cell, 8 bytes more for each: about 155 with keys of 5 and texts of 10 letters | about 210 rows |
+| `messageRecordBytes` 114,688 | about 90 for a cell and 72 for the row | about 230 rows |
+
+Cyrillic letters take two bytes each. A message over a limit is refused as a whole: the agent gets an error that names the limit and `juiWindow`,
+with the path `/value`, and the page keeps the rows it had and says "Some content is not shown". The answer is the same list with `juiWindow`:
+its length, and the rows near the view.
+
 ## The data model: a sparse array with a declared length
 
 Arrays in the data model are sparse already: a node exists only for an index that was written, and the array's length is one past the

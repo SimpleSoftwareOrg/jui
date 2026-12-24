@@ -127,7 +127,7 @@ uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t
     if (*slot != RECORDS_NONE) {
         return 0;
     }
-    const char *message = slot_room(protocol) ? "Component id arena cap reached" : "Component cap reached";
+    const char *message = slot_room(protocol) ? "Component id arena cap reached" : limit_components;
     return protocol_fail(protocol, records_code_validation_failed, message);
 }
 
@@ -207,7 +207,7 @@ uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEve
 }
 
 static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+    return protocol_fail(protocol, records_code_validation_failed, limit_message);
 }
 
 static void own_records(Protocol *protocol, uint32_t from) {

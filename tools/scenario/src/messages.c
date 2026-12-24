@@ -12,11 +12,26 @@ enum {
 static Protocol protocol;
 static uint8_t input[line_capacity];
 
-static bool report(FILE *out, uint32_t message) {
+static bool report_told(FILE *out, uint32_t message) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&protocol, &length);
-    (void)records;
+    bool written = true;
+    for (uint32_t offset = 0; offset < length;) {
+        const RecordsError *error = (const void *)(records + offset);
+        if (error->header.kind == records_kind_error) {
+            written = fprintf(out, "%u {\"page\":%u}\n", message, error->code) > 0 && written;
+        }
+        offset += error->header.length;
+    }
     protocol_records_drained(&protocol, length);
+    return written;
+}
+
+static bool report(FILE *out, uint32_t message) {
+    uint32_t length = 0;
+    if (!report_told(out, message)) {
+        return false;
+    }
     const uint8_t *json = protocol_json(&protocol, &length);
     if (length == 0) {
         return true;

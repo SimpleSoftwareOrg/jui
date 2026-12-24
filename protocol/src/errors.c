@@ -135,10 +135,20 @@ bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
     return !writer.failed;
 }
 
-static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
+static void refuse(Protocol *protocol, uint32_t code, const char *text) {
     ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
+    ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
+    bool written = json_error_text(protocol, &error);
+    protocol->errors += written ? 1 : 0;
+    protocol->refused += written ? 0 : 1;
+    message->failed = true;
+    shortage_begin(protocol, code, text);
+}
+
+static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
+    ProtocolMessage *message = &protocol->message;
     if (message->deferred) {
         return code;
     }
@@ -148,11 +158,7 @@ static uint32_t report(Protocol *protocol, uint32_t code, const char *text) {
     if (message->kind == message_call_renderer_function) {
         return call_defer(protocol);
     }
-    ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
-    bool written = json_error_text(protocol, &error);
-    protocol->errors += written ? 1 : 0;
-    protocol->refused += written ? 0 : 1;
-    message->failed = true;
+    refuse(protocol, code, text);
     return code;
 }
 

@@ -47,7 +47,7 @@ type's Child-typed locations:
   pointer (`tabs/1/child`) and keyed by the property.
 
 Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
-(`runner messages`: messages on stdin, `INDEX REPLY` for each refusal on stdout). A message that is refused there never reaches the page in
+(`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
 lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.

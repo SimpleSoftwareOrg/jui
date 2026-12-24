@@ -31,6 +31,7 @@ typedef struct {
     uint32_t depth;
     uint32_t messages;
     uint32_t refused;
+    bool told[records_cap_surface];
     uint32_t segment_length;
     uint8_t segment[model_segment_bytes];
 } Model;

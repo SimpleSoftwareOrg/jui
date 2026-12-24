@@ -82,16 +82,21 @@ export function lossesOf(page, { refused, results, errors }) {
   return { losses, note, told, silent: losses.length > 0 && !(note && told) };
 }
 
-function refusalsOf(runner, messages) {
+// What the protocol answers: { index: the message, error: what the agent hears } or { index, page: the code the page hears }.
+function answersOf(runner, messages) {
   const run = spawnSync(runner, ['messages'], { input: messages.map((each) => `${JSON.stringify(each)}\n`).join(''), encoding: 'utf8', maxBuffer: 2 ** 28 });
   if (run.status !== 0) throw new Error(`the runner did not check the messages (exit ${run.status}) ${run.stderr.trim()}`);
-  return run.stdout.split('\n').filter(Boolean).map((line) => ({ index: Number(line.slice(0, line.indexOf(' '))), ...JSON.parse(line.slice(line.indexOf(' '))).error }));
+  return run.stdout.split('\n').filter(Boolean).map((line) => ({ index: Number(line.slice(0, line.indexOf(' '))), ...JSON.parse(line.slice(line.indexOf(' '))) }));
 }
 
 class Play {
   constructor(context, page, view) {
-    Object.assign(this, { page, view, time: stepMicroseconds, refused: refusalsOf(context.runner, page.messages), stepper: new Stepper(context) });
-    const kept = page.messages.filter((unused, index) => !this.refused.some((each) => each.index === index));
+    const answers = answersOf(context.runner, page.messages);
+    Object.assign(this, { page, view, time: stepMicroseconds, refused: answers.filter(({ error }) => error).map(({ error }) => error), stepper: new Stepper(context) });
+    const kept = page.messages.flatMap((message, index) => {
+      const own = answers.filter((each) => each.index === index);
+      return [...(own.some(({ error }) => error) ? [] : [message]), ...own.filter((each) => each.page !== undefined).map((each) => ({ refused: each.page }))];
+    });
     const scaled = view.scale === 100 ? [] : [{ preferences: { textScale: view.scale } }];
     this.lines = [{ scenario: { cadence: 'checks' } }, { viewport: view.viewport }, ...scaled, ...kept];
   }

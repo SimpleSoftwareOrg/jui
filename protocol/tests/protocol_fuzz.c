@@ -65,6 +65,15 @@ static void open_both(uint8_t first) {
     harness_open(&chunked, strict, config.catalogs, config.catalog_count);
 }
 
+static bool room_agrees(const Protocol *protocol) {
+    return protocol->data.room_bytes <= records_cap_data_bytes && (protocol->data.live != 0 || protocol->data.room_bytes == 0);
+}
+
+static bool both_hold(void) {
+    bool room = room_agrees(&whole) && room_agrees(&chunked);
+    return room && every_record_checks(&whole_capture) && same(&whole_capture, &chunked_capture) && !whole_capture.stalled;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t length = size > input_cap ? input_cap : (uint32_t)size;
     open_both(length > 0 ? data[0] : 0);
@@ -73,7 +82,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     harness_feed(&whole, data, length, &whole_capture);
     harness_finish(&whole, &whole_capture);
     feed_chunked(data, length, length > 0 ? data[length - 1] : seed_default);
-    if (!every_record_checks(&whole_capture) || !same(&whole_capture, &chunked_capture) || whole_capture.stalled) {
+    if (!both_hold()) {
         __builtin_trap();
     }
     uint32_t inbound = length > sizeof aligned_input ? (uint32_t)sizeof aligned_input : length;

@@ -265,15 +265,15 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_component_id_bytes, fill_component_id_bytes, "/components/281/id", true},
     {protocol_limit_surfaces, fill_surfaces, "/surfaceId", true},
     {protocol_limit_catalogs, fill_catalogs, "/components/15/@catalogId", true},
-    {protocol_limit_components, fill_components, "/components/0/id", true},
+    {protocol_limit_components, fill_components, "/components", true},
     {protocol_limit_component_properties, fill_component_properties, "/components/0/k256", true},
     {protocol_limit_child_references, fill_child_references, "", true},
     {protocol_limit_component_depth, fill_component_depth, NULL, true},
     {protocol_limit_value_ops, fill_value_ops, "/components/0/v", true},
     {protocol_limit_value_bytes, fill_value_bytes, "/components/0/v", true},
     {protocol_limit_message_bytes, fill_message_bytes, "/components/14/t", true},
-    {protocol_limit_data_nodes, fill_data_nodes, "/value/4094", true},
-    {protocol_limit_data_bytes, fill_data_bytes, "/value/12", true},
+    {protocol_limit_data_nodes, fill_data_nodes, "/value", true},
+    {protocol_limit_data_bytes, fill_data_bytes, "/value", true},
     {protocol_limit_data_path_bytes, fill_data_path_bytes, "/path", true},
     {protocol_limit_list_index, fill_list_index, "/path", true},
     {protocol_limit_flat_path_bytes, fill_flat_path_bytes, "/path", true},
@@ -371,7 +371,7 @@ static void component_rules(ctest_t *test) {
 }
 
 static void long_child_list_streams(ctest_t *test) {
-    static const uint32_t long_children = 1000;
+    static const uint32_t long_children = 500;
     start_built();
     input_put(update_start);
     input_put("{\"id\":\"p\",\"component\":\"T\",\"children\":[\"c0\"");
@@ -385,7 +385,7 @@ static void long_child_list_streams(ctest_t *test) {
     const char *text = harness_describe(&capture);
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK(test, strstr(text, "children 0 0 'children' list 1 2 3 ") != NULL);
-    CHECK(test, strstr(text, " 999 1000\n") != NULL);
+    CHECK(test, strstr(text, " 499 500\n") != NULL);
 }
 
 static void long_literals_are_kept(ctest_t *test) {

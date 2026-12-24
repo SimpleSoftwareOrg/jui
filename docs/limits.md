@@ -245,7 +245,15 @@ compile-time constant in `protocol/protocol.h`, `protocol/json/json.h` or `recor
 one `Protocol` struct.
 
 A refused message is rolled back as a whole: no table changes, one error line goes back with the code below, and the next
-message is parsed normally. No cap is handled by a crash, an assert or by silently dropping data the agent sent.
+message is parsed normally. When it was refused for room (`components`, `dataNodes`, `dataBytes`, `messageRecordBytes`) and its surface is on
+the screen, the page keeps what it had and says "Some content is not shown" (an `error` record to the render core, [records.md](records.md)),
+until the same place in the data model, or the components, come in a size that fits. Only the last such refusal is followed: when two places were
+refused, the line goes away with the second, and the agent has an error for each. An agent that gives the refused list up sets its path to `null`;
+without that the line stays as long as the page does.
+
+**One place for a number.** What the render core holds is a `cap` in `records/records.tsv`, and the protocol refuses what does not fit there
+before the first record goes out (#1145). The core's stores are held to these caps at build time (`core/engine/src/records.c`), and
+`core/engine/tests/told_limits_test.c` fills them through the protocol and asks that the core takes every record. No cap is handled by a crash, an assert or by silently dropping data the agent sent.
 
 ## The caps
 
@@ -261,18 +269,18 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `numberBytes` | 64 bytes | `json_number_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON number literal |
 | `identifierBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Identifier exceeds the atom caps | a surface id, component id, component type or catalog id |
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
-| `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the `components` cap of 4,096 with ids of up to 10 bytes |
+| `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the 512 `components` with ids of up to 136 bytes |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
 | `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the eight JUI packages take 9 |
-| `components` | 4,096 | `records_cap_component` | `VALIDATION_FAILED` | Component cap reached | components alive at once, all surfaces together |
+| `components` | 512 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 512 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
 | `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | the component tree below the root, checked before a message is applied |
 | `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; put a longer list in the data model and bind it with @path | one compiled property value: a list of 255 numbers, 51 `{label, value}` options or a text with about 120 bindings; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
 | `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; put a longer list in the data model and bind it with @path | strings and numbers of one property value |
-| `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | Message exceeds the record outbox | the binary records one message turns into |
-| `dataNodes` | 4,096 | `protocol_node_cap` | `DATA_ERROR` | Data model node cap reached | data-model objects, lists and scalars alive at once, all surfaces together |
-| `dataBytes` | 98,304 bytes | `protocol_value_arena_bytes` | `DATA_ERROR` | Data model arena cap reached | data-model strings and keys alive at once |
+| `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | One message becomes at most 114688 bytes of records; send less at once, and a long list in parts with juiWindow | the binary records one message turns into |
+| `dataNodes` | 2,047 | `records_cap_data_node` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model objects, lists and scalars alive at once, all surfaces together |
+| `dataBytes` | 32,768 bytes | `records_cap_data_bytes` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model strings and keys alive at once, each rounded up to 4 bytes and with 8 bytes of overhead; numbers take none |
 | `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
 | `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
@@ -282,10 +290,12 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 
 How the caps meet:
 
-- **Component ids.** Each id costs 8 bytes of arena header plus its length, so the 4,096 components fit only with ids of
-  4 bytes on average. With 16-byte ids the id arena runs out at about 2,000 components, and the error then says so.
-- **Data model.** A whole-value replacement needs room for the old and the new value at once (the old one is freed only on
-  commit), so one surface can replace at most about half of the node cap in one message.
+- **Component ids.** Each id costs 8 bytes of arena header plus its length, so ids of up to 136 bytes fit for all 512 components.
+- **Data model.** The protocol holds the old and the new value until the message is applied, 4,096 nodes and 98,304 bytes in all (there a
+  number takes the bytes of its text), and refuses what does not fit there with the same message. A string is written beside the one it
+  replaces, so both must fit in `dataBytes` for a moment; a list or an object makes its room free first.
+- **Rows.** A table of five columns with texts of ten letters fits in one message up to about 200 rows; [windowing.md](windowing.md) says what
+  takes the room and how a longer one is sent.
 - **List index.** The reference implementations cap a list index at 10,000; the A2UI v1.0 specification states no bound. Ours is
   `listIndex`, and in practice the node cap, because a sparse write pads with nulls: accepting index 10,000 would take a node pool
   of at least 10,004 nodes, 27 bytes each, about 160 KB more owned RAM for one sparse write, and the render core could not mirror
@@ -334,11 +344,10 @@ component's JUI extension properties, the text `protocol_catalog_basic_extension
 
 ## RAM
 
-`sizeof(Protocol)` is 700,424 bytes on x86-64 and 700,304 bytes on wasm32, 8,580 of them the pending agent-call table and 4,352 on
-x86-64 (4,288 on wasm32) the 16 catalog slots, a 256-byte name each. The
-protocol's wasm module (`protocol_wasm32` in `budgets.json`) owns 805,618 bytes of static data: the `Protocol` struct, the glue's
-inbox and outbox buffers and the 3,244 bytes of basic catalog tables (with the Basic extension listing). That is 237 KiB under the
-1 MiB owned-RAM budget of J19 (`docs/plan.md`); with the 64 KiB stack, 173 KiB of the module's fixed 1 MiB linear memory stay free. The largest parts of the struct are the data model
+`sizeof(Protocol)` is 767,120 bytes on x86-64 and 766,984 bytes on wasm32, 8,580 of them the pending agent-call table, 524 the place that was
+refused for room, and 4,352 on x86-64 (4,288 on wasm32) the 16 catalog slots, a 256-byte name each. The protocol's wasm module
+(`protocol_wasm32` in `budgets.json`) also owns the glue's inbox and outbox buffers and the catalog tables; the budget job of CI prints the
+sum against the 1 MiB owned-RAM budget of J19 (`docs/plan.md`). The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
 (156 KiB) and the record outbox (128 KiB).
 
