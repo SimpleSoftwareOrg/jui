@@ -37,6 +37,7 @@ bool access_apply(AccessTree *tree, const uint8_t *bytes, uint32_t length);
 const AccessNode *access_named(const AccessTree *tree, const char *name, bool prefix);
 const AccessNode *access_node(const AccessTree *tree, uint32_t identity);
 const AccessNode *access_focused(const AccessTree *tree);
+bool access_protects(const AccessTree *tree);
 const char *access_name(const AccessTree *tree, const AccessNode *node);
 uint32_t access_position(const AccessTree *tree, const AccessNode *node, uint32_t word);
 const char *access_value(const AccessTree *tree, const AccessNode *node);

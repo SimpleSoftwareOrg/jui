@@ -36,6 +36,7 @@ uint32_t linux_input_event(LinuxInput *input, const struct wayland_input *event,
 uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size, int32_t top, uint64_t time);
 uint32_t linux_input_preferences(LinuxInput *input, uint32_t scheme, uint64_t time);
 uint32_t linux_input_key_code(const struct wayland_input *event);
+bool linux_input_moves_focus(const struct wayland_input *event);
 uint32_t linux_input_paste(LinuxInput *input, const uint8_t *text, uint32_t length, uint64_t time, uint32_t *taken);
 const uint8_t *linux_input_records(const LinuxInput *input);
 

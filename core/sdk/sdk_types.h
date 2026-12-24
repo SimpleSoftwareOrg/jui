@@ -276,6 +276,7 @@ enum {
     sdk_loss_none = 0,
     sdk_loss_cut = 1,
     sdk_loss_closed = 2,
+    sdk_loss_unread = 3,
     sdk_axis_horizontal = 0,
     sdk_axis_vertical = 1,
     sdk_stack_axis_shift = 0,
@@ -383,6 +384,7 @@ enum {
     sdk_editor_time = 64,
     sdk_editor_lines = 128,
     sdk_editor_yields = 256,
+    sdk_editor_decimal = 512,
 };
 
 enum {
