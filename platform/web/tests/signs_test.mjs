@@ -36,7 +36,7 @@ function writePages() {
   const folder = join(stage, 'signs');
   mkdirSync(folder, { recursive: true });
   for (const [name, messages] of Object.entries(pages)) writeFileSync(join(folder, `${name}.jsonl`), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
-  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ replay: 'replay-sink', protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
+  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
     core: '../jui.wasm', layout: '../catalogs/manifest.json', packages: '../catalogs/manifest.json' }));
 }
 
