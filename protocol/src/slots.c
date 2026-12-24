@@ -1,19 +1,12 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/held.h"
-#include "protocol/src/internal.h"
+#include "protocol/src/slots.h"
 
 enum {
-    index_mask = protocol_id_index_slots - 1,
-    index_empty = 0,
-    index_tombstone = UINT16_MAX,
     load_numerator = 3,
-    load_denominator = 4,
-    fnv_prime = 16777619
+    load_denominator = 4
 };
-
-static const uint32_t fnv_offset = 2166136261;
 
 void slots_open(ProtocolSlots *slots) {
     slots->renderer_rows = records_cap_component_row;
@@ -33,17 +26,6 @@ ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
     return text;
 }
 
-uint32_t hash_text(uint32_t hash, const ProtocolText *text) {
-    for (uint32_t i = 0; i < text->length; i++) {
-        hash = (hash ^ text->bytes[i]) * fnv_prime;
-    }
-    return hash;
-}
-
-static uint32_t hash_key(uint32_t surface, const ProtocolText *text) {
-    return hash_text(fnv_offset ^ surface, text) & index_mask;
-}
-
 static bool slot_matches(const Protocol *protocol, uint32_t slot, uint32_t surface, const ProtocolText *text) {
     if (protocol->slots.surface[slot] != surface) {
         return false;
@@ -53,7 +35,7 @@ static bool slot_matches(const Protocol *protocol, uint32_t slot, uint32_t surfa
 }
 
 static uint32_t find_position(const Protocol *protocol, uint32_t surface, const ProtocolText *text) {
-    uint32_t position = hash_key(surface, text);
+    uint32_t position = slot_hash(surface, text);
     for (uint32_t probes = 0; probes < protocol_id_index_slots; probes++) {
         uint32_t entry = protocol->slots.index[position];
         if (entry == index_empty) {
@@ -73,18 +55,6 @@ uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolTex
     return entry == index_empty ? RECORDS_NONE : entry - 1;
 }
 
-static void insert_entry(Protocol *protocol, uint32_t slot) {
-    ProtocolText text = slot_text(protocol, slot);
-    uint32_t position = hash_key(protocol->slots.surface[slot], &text);
-    while (protocol->slots.index[position] != index_empty && protocol->slots.index[position] != index_tombstone) {
-        position = (position + 1) & index_mask;
-    }
-    if (protocol->slots.index[position] == index_tombstone) {
-        protocol->slots.tombstones--;
-    }
-    protocol->slots.index[position] = (slot + 1) & UINT16_MAX;
-}
-
 static void remove_entry(Protocol *protocol, uint32_t slot) {
     ProtocolText text = slot_text(protocol, slot);
     uint32_t position = find_position(protocol, protocol->slots.surface[slot], &text);
@@ -99,7 +69,7 @@ static void rebuild_index(Protocol *protocol) {
     protocol->slots.tombstones = 0;
     for (uint32_t slot = 0; slot < protocol->slots.high_water; slot++) {
         if (protocol->slots.surface[slot] != surface_free) {
-            insert_entry(protocol, slot);
+            slot_insert(protocol, slot);
         }
     }
 }
@@ -117,14 +87,6 @@ static uint32_t take_slot(Protocol *protocol) {
     slot = slots->high_water;
     slots->high_water++;
     return slot;
-}
-
-static void give_slot(Protocol *protocol, uint32_t slot) {
-    held_keep(protocol, slot, 0);
-    protocol->slots.surface[slot] = surface_free;
-    protocol->slots.block[slot] = protocol->slots.free_head;
-    protocol->slots.free_head = slot;
-    protocol->slots.live--;
 }
 
 static void fill_slot(Protocol *protocol, uint32_t slot, uint32_t surface, uint32_t block) {
@@ -171,7 +133,7 @@ uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *t
         return RECORDS_NONE;
     }
     fill_slot(protocol, slot, surface, block);
-    insert_entry(protocol, slot);
+    slot_insert(protocol, slot);
     return slot;
 }
 
@@ -181,7 +143,7 @@ bool slot_room(const Protocol *protocol) {
 
 void slot_release(Protocol *protocol, uint32_t slot) {
     remove_entry(protocol, slot);
-    give_slot(protocol, slot);
+    slot_give(protocol, slot);
 }
 
 bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
@@ -239,11 +201,11 @@ void slot_apply_pending(Protocol *protocol, uint32_t surface) {
         }
         remove_entry(protocol, slot);
         if (protocol->slots.forward[slot] != slot) {
-            give_slot(protocol, slot);
+            slot_give(protocol, slot);
             continue;
         }
         protocol->slots.surface[slot] = surface & UINT8_MAX;
-        insert_entry(protocol, slot);
+        slot_insert(protocol, slot);
     }
 }
 
