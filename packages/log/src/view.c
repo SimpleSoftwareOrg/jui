@@ -151,7 +151,7 @@ static void paint_jump_button(SdkNode node, SdkPoint point, uint32_t widest) {
         uint32_t over = sdk_variant_hover;
         sdk_rect(drawn, size, sdk_box_button_borderless | over << sdk_variant_shift);
     }
-    uint32_t icon = log_line_height();
+    uint32_t icon = log_line_height() < log_jump_drawn ? log_line_height() : log_jump_drawn;
     uint32_t within = (log_jump_drawn - icon) / log_twice;
     sdk_icon(drawn + sdk_point(within, within), sdk_size(icon, icon), log_icon_down, sdk_style_body);
 }
