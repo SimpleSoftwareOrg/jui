@@ -134,6 +134,10 @@ void sdk_hide(SdkNode child) {
     }
 }
 
+uint32_t sdk_room(SdkNode node) {
+    return context_node(node) ? sdk_width(context_engine()->frame.max[node]) : 0;
+}
+
 static bool as_wide_as_its_parent(const JuiFrame *frame, uint32_t node) {
     uint32_t parent = frame->parent[node];
     return parent < node && sdk_width(frame->max[parent]) == sdk_width(frame->max[node]);
