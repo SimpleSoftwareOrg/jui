@@ -13,7 +13,8 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
   committed header differs.
 - **ABI hash:** `sdk_abi_hash`, in [`core/sdk/sdk_abi.h`](../core/sdk/sdk_abi.h), which [`tools/sdk/abi.sh`](../tools/sdk/abi.sh) makes from the
   same table and `sdk_types.h` includes: one enumerator per row, the row's own hash chained onto the row before it, so the compiler computes the
-  hash and a change touches only its own line and the next. Two pull requests that add rows in different places of the table therefore
+  hash and a change touches only its own line and the next. The rows before the first `callback` stand in
+  [`core/sdk/sdk_abi_first.h`](../core/sdk/sdk_abi_first.h) (`tools/sdk/abi.sh core/sdk/sdk.tsv first`), which `sdk_abi.h` includes and continues. Two pull requests that add rows in different places of the table therefore
   merge (the merge queue composes them) and the header stays what the table makes. Add a row next to its family (an `sdk_a11y_*`
   function after the others), not at the end of the table. Any change of any row changes the hash: a signature, an
   enumerator, a field of the package descriptor. A package carries the hash it was built against (`SdkPackage.abi_hash`) and the core
