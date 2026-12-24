@@ -339,6 +339,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
+- **Tab and the page around (#1645).** Tab does not go round in a browser. At the last control Tab, at the first Shift+Tab takes the focus from every control
+  (`records_device_browser` tells the core so), and the canvas alone has the browser's focus: it is the stop between the page and the app. The next Tab in the same
+  direction is the browser's and goes on to what stands beside the app, or to the browser's own bars; Tab the other way enters the app again. Whoever comes from the page
+  lands on the canvas, and the next Tab brings the first control in sight, Shift+Tab the last. An open dialog keeps the focus inside. When the focused control goes away
+  Tab enters the app, it does not leave it. Two presses faster than one answer of the core go round once. `startJui(canvas, { tabGoesRound: true })`
+  goes round for ever, for an app in a window of its own.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each

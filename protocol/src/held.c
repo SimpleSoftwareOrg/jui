@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/held.h"
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 enum { word = sizeof(uint32_t), children_tag = 1, segment_head = 2, attribute_least = sizeof "assertive" - 1 };
 
@@ -113,6 +113,7 @@ uint32_t held_check(Protocol *protocol) {
     for (uint32_t place = protocol->message.start; place < protocol->outbox.used;) {
         HeldPart part = held_part(protocol, place);
         if (part.index < records_cap_component && part.bytes > records_cap_component_bytes - word) {
+            name_component(protocol, place);
             return protocol_fail_component(protocol, records_code_validation_failed, limit_component, "");
         }
         protocol->message.components += part.index < records_cap_component ? 1 : 0;

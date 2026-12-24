@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"browser": true` (Tab does not go round but lets go after the last control, as on a web page, #1645; without it the live test asks the driver to go round, as the runner does), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -49,7 +49,7 @@ type's Child-typed locations:
 Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
-lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
@@ -343,6 +343,9 @@ The same run plays what a refusal advises (`advice_works`, #1568, `limits_advice
 than one value holds. The refusal must say how many of them fit; that many must be accepted and one more refused. A list it says to bind with `@path` must be accepted
 bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
 advice of the other limits (templates, `juiWindow`) is not played.
+
+It also judges what a refusal says (`refusal_says`, #1581, `limits_refusals.mjs`): every property of every component gets values of each wrong kind. The refusal must read
+`ID (TYPE): "PROPERTY" is VALUE; EXPECTED`, name every word of an enum, and what it says it takes must be taken when it is sent.
 
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]

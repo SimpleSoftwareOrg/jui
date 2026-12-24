@@ -10,6 +10,8 @@ export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packag
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'page', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
   'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys', 'motion'];
+const headerKeys = ['title', 'matrix', 'agent', 'device', 'page', 'browser', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
+  'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -110,6 +112,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   if (header.page) input.device |= table.enums.device_window;
+  if (header.browser) input.device |= table.enums.device_browser;
   input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
   input.motion = motionOf(header);
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;

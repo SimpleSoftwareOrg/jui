@@ -88,7 +88,7 @@ export function planOf(name, path) {
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
   const timed = timedSteps(steps);
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, page: header.page === true, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : process.env.LIVE_RENDER_MAIN ? 'main' : 'worker', ...(core === 'recording' && { replay: 'replay-sink', recordingCore: '../../jui.recording.wasm' }), protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, page: header.page === true, browser: header.browser === true, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : process.env.LIVE_RENDER_MAIN ? 'main' : 'worker', ...(core === 'recording' && { replay: 'replay-sink', recordingCore: '../../jui.recording.wasm' }), protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }
