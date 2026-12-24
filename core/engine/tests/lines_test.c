@@ -20,7 +20,8 @@ enum {
     text_end = 39,
     above_end = 19,
     compose_from = 10,
-    compose_to = 30
+    compose_to = 30,
+    stood_us = 2000000
 };
 
 static JuiEngine engine;
@@ -243,6 +244,35 @@ static void limited_height_ends_last_line_with_ellipsis(ctest_t *test) {
     CHECK_EQ_U64(test, height, 22);
 }
 
+static void preedit(const char *bytes) {
+    uint32_t length = (uint32_t)strlen(bytes);
+    JuiTextInput input = {records_text_preedit, {(const uint8_t *)bytes, length}, length, length};
+    jui_frame_editor_text(&engine, &input);
+}
+
+static bool note_is(const char *text) {
+    JuiBytes path = {(const uint8_t *)"/note", 5};
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), path);
+    return found != jui_data_none && kit_text_is(jui_data_text(&engine.data, found), text) != 0;
+}
+
+static void a_composition_stays_when_the_focus_goes_on(ctest_t *test) {
+    static const uint32_t both[] = {slot_note, slot_first};
+    note_screen("shortText");
+    kit_component(&engine, slot_first, "first", "TextField");
+    kit_bound(&engine, slot_first, "value", "/first");
+    kit_children(&engine, slot_root, both, 2);
+    jui_engine_frame(&engine);
+    preedit("ni");
+    CHECK(test, note_is("aaaa bbbb cccc dddd eeee ffff gggg hhhhni"));
+    SdkPoint next = engine.frame.point[kit_node_of(&engine, slot_first)];
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){sdk_left(next) + 20, sdk_top(next) + 16, engine.clock + stood_us});
+    CHECK_EQ_U64(test, engine.focus.row, slot_first);
+    jui_engine_frame(&engine);
+    preedit("");
+    CHECK(test, note_is("aaaa bbbb cccc dddd eeee ffff gggg hhhhni"));
+}
+
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
@@ -251,6 +281,7 @@ CTEST_SUITE("lines",
             { "up_is_not_the_editors_on_one_line", up_is_not_the_editors_on_one_line },
             { "a_composition_is_underlined_on_each_line", a_composition_is_underlined_on_each_line },
             { "a_tab_into_a_long_one_line_field_keeps_its_caret_inside", a_tab_into_a_long_one_line_field_keeps_its_caret_inside },
+            { "a_composition_stays_when_the_focus_goes_on", a_composition_stays_when_the_focus_goes_on },
             { "text_that_fits_is_unchanged", text_that_fits_is_unchanged },
             { "text_one_glyph_too_long_gets_ellipsis", text_one_glyph_too_long_gets_ellipsis },
             { "text_narrower_than_ellipsis_draws_nothing", text_narrower_than_ellipsis_draws_nothing },
