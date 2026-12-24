@@ -47,17 +47,6 @@ static void unknown_extension_keys_are_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
 }
 
-static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
-    static const char input[] = "{\"version\":\"1.0\",\"com_example_hint\":{\"a\":1},\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC
-                                "\",\"com_example_x\":[1]}}\n";
-    run_default(false, input);
-    CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, strstr(harness_describe(&capture), "create 0 0 0 's'") != NULL);
-    run_default(true, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/com_example_hint\",\"message\":\"Unknown message key\""));
-    CHECK_EQ_U64(test, protocol.errors, 1);
-}
-
 static void surfaces_close_over_a_gap(ctest_t *test) {
     run_default(false, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"a\",\"catalogId\":\"" BASIC "\"}}\n"
                        "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"b\",\"catalogId\":\"" BASIC "\"}}\n"
@@ -70,8 +59,18 @@ static void surfaces_close_over_a_gap(ctest_t *test) {
     CHECK_EQ_STR(test, harness_describe(&capture), "delete 0\ndelete 2\ncommit 4\n");
 }
 
+static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
+    static const char input[] = "{\"version\":\"1.0\",\"com_example_hint\":{\"a\":1},\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC
+                                "\",\"com_example_x\":[1]}}\n";
+    run_default(false, input);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, strstr(harness_describe(&capture), "create 0 0 0 's'") != NULL);
+    run_default(true, input);
+    CHECK(test, capture_has(&capture, "\"path\":\"/com_example_hint\",\"message\":\"Unknown message key\""));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
 CTEST_SUITE("envelope",
             {"versions_dispatch_by_major", versions_dispatch_by_major},
-            {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored},
-            {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode},
-            {"surfaces_close_over_a_gap", surfaces_close_over_a_gap})
+            {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored}, {"surfaces_close_over_a_gap", surfaces_close_over_a_gap},
+            {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode})
