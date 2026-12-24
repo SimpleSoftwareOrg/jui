@@ -155,21 +155,16 @@ static void expand_range(RegexMachine *machine, uint32_t start, uint32_t width, 
     }
 }
 
-static void apply_quantifier(RegexSpace *space, uint32_t head, uint32_t start, uint32_t pool_top) {
-    RegexMachine *machine = &space->machine;
-    if (!regex_quantified(&space->tokens[head])) {
-        return;
+static void drop_block(RegexMachine *machine, uint32_t start, uint32_t pool_top, bool possible) {
+    machine->size = start;
+    machine->used = pool_top;
+    if (!possible) {
+        emit(machine, regex_encode(regex_op_fail, 0));
     }
-    RegexRepeat repeat = clamp(space, head);
+}
+
+static void repeat_block(RegexMachine *machine, uint32_t start, RegexRepeat repeat) {
     uint32_t width = machine->size - start;
-    if (!repeat.possible || (!repeat.unbounded && repeat.maximum == 0)) {
-        machine->size = start;
-        machine->used = pool_top;
-        if (!repeat.possible) {
-            emit(machine, regex_encode(regex_op_fail, 0));
-        }
-        return;
-    }
     if (repeat.minimum == 0) {
         insert_slot(machine, start);
     }
@@ -177,6 +172,18 @@ static void apply_quantifier(RegexSpace *space, uint32_t head, uint32_t start, u
         expand_loop(machine, start, width, repeat.minimum);
     } else {
         expand_range(machine, start, width, repeat);
+    }
+}
+
+static void apply_quantifier(RegexSpace *space, uint32_t head, uint32_t start, uint32_t pool_top) {
+    if (!regex_quantified(&space->tokens[head])) {
+        return;
+    }
+    RegexRepeat repeat = clamp(space, head);
+    if (!repeat.possible || (!repeat.unbounded && repeat.maximum == 0)) {
+        drop_block(&space->machine, start, pool_top, repeat.possible);
+    } else {
+        repeat_block(&space->machine, start, repeat);
     }
 }
 
