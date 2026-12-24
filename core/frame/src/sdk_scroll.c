@@ -289,8 +289,12 @@ bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb) {
     return true;
 }
 
+static uint64_t apart_in_time(uint64_t now, uint64_t time) {
+    return now > time ? now - time : 0;
+}
+
 static uint64_t since(const JuiEngine *engine, uint64_t time) {
-    return engine->clock > time ? engine->clock - time : 0;
+    return apart_in_time(engine->clock, time);
 }
 
 static bool bar_moving(const JuiDrag *drag) {
@@ -311,7 +315,7 @@ uint32_t jui_scroll_bar_room(const JuiEngine *engine) {
     return desktop ? jui_host_token(sdk_token_scrollbar_size) + jui_scroll_bar_inset : 0;
 }
 
-uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll) {
+uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, uint64_t time) {
     const JuiDrag *drag = &engine->drag;
     if (engine->preferences_record.scroll == records_scroll_desktop) {
         return jui_scroll_bar_opaque;
@@ -320,8 +324,8 @@ uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll) 
         return 0;
     }
     bool instant = engine->preferences_record.motion == records_motion_reduced;
-    uint32_t level = instant ? jui_scroll_bar_opaque : faded(since(engine, drag->shown_at), jui_scroll_bar_appear_us, jui_scroll_bar_opaque);
-    uint64_t idle = since(engine, drag->moved_at);
+    uint32_t level = instant ? jui_scroll_bar_opaque : faded(apart_in_time(time, drag->shown_at), jui_scroll_bar_appear_us, jui_scroll_bar_opaque);
+    uint64_t idle = apart_in_time(time, drag->moved_at);
     if (bar_moving(drag) || idle < jui_scroll_bar_still_us) {
         return level;
     }

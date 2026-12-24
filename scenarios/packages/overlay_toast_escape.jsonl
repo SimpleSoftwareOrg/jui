@@ -1,8 +1,12 @@
-{"scenario": {"title": "Escape with nothing focused closes the Dialog under a persistent Toast, not the Toast above it (#890)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Escape closes the Dialog under a persistent Toast, not the Toast above it (#890): the Dialog has only a text in it and so the focus itself (#1473); then an open Popover with nothing focused", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [800, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "toast": true}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "dialog", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Printing", "open": {"@path": "/dialog"}, "children": ["wait"]}, {"id": "wait", "component": "Text", "text": "Please wait."}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
-{"expect": {"focus": null}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "toast": true, "pop": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "dialog", "toast", "pop"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Printing", "open": {"@path": "/dialog"}, "children": ["wait"]}, {"id": "wait", "component": "Text", "text": "Please wait."}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}, {"id": "pop", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_c", "pop_t"]}, {"id": "pop_c", "component": "Card", "child": "pop_a"}, {"id": "pop_a", "component": "Text", "text": "Details"}, {"id": "pop_t", "component": "Text", "text": "Table 7"}]}}
+{"expect": {"focus": "dialog"}}
 {"key": "Escape"}
 {"expect": {"data": {"/dialog": false, "/toast": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pop", "value": true}}
+{"expect": {"focus": null}}
+{"key": "Escape"}
+{"expect": {"data": {"/pop": false, "/toast": true}}}

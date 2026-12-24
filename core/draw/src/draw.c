@@ -71,7 +71,7 @@ static uint32_t painted_level(uint32_t shown) {
 }
 
 static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
-    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
+    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll, engine->clock);
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
                                painted_level(shown), jui_frame_content_shift(&engine->frame, scroll->node)};
     return bar;

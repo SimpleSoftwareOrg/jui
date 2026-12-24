@@ -1,9 +1,11 @@
-// tools/scenario/explore/press.mjs, rules hold_acts and tap_stays (#1230): a press that lasts is still a press. Each opening is shown in a
+// tools/scenario/explore/press.mjs, rules hold_acts, tap_stays (#1230) and unseen_key (#1473): a press that lasts is still a press. Each opening is shown in a
 // small phone's window (320 x 480, as in swipe.mjs) and the sweep goes down the page. The first two controls of each type are pressed in
 // their middle by a finger and by a mouse, each time on the page as it opened: a tap of 100 ms, then a press of 700 ms at the same place.
 //   hold_acts  the hold sends the actions of the tap and leaves the same data and states. It is excused when it did something itself
 //              before the lift: it changed data or a state, opened or closed something, or began a selection of text.
 //   tap_stays  after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+//   unseen_key where the focus stands on another control than the one the press went to, or on one in a page as it opened, nobody sees
+//              it without a ring or a caret: Enter and Space then send nothing and change no data.
 //
 // RUNNER=... node press.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]   (default: every scenario, one per distinct opening)
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario fails as stale. The
@@ -20,6 +22,7 @@ const restMicroseconds = 2000000;
 const tapMicroseconds = 100000;
 const heldMicroseconds = 600000;
 const liftMicroseconds = 100000;
+const nowhere = 2 ** 32 - 1;
 const focusedFlag = 128;
 const checksPerControl = 5;
 const controlsPerType = 2;
@@ -91,6 +94,28 @@ export class Press extends Sweep {
     if (other.length > 0 && !this.acted(pressed, stayed)) this.note(control, `leaves another ${other.join(' and ')} than a tap`, `hold_acts: a press of 700 ms by ${hand}`);
   }
 
+  // `point`: where the press was, on the page `before`; the control that took it was there and under it.
+  unseen({ focus, edit }, before, [across, down] = []) {
+    const [slot, item] = focus ?? [nowhere];
+    const pressed = before.places.some(([own, part, left, top, width, height, hidden]) => own === slot && part === item && hidden === 0
+      && across >= left && across < left + width && down >= top && down < top + height);
+    return slot !== nowhere && !edit && !pressed;
+  }
+
+  // Enter and Space on the page as `lines` leave it.
+  async keysUnseen(lines, page, pointer, control, how) {
+    await this.fresh(pointer, page);
+    const keys = ['Enter', 'Space'].flatMap((key) => [this.at({ key }, restMicroseconds), this.check]);
+    const [entered, spaced] = (await this.play([...lines, this.check, ...keys])).slice(-2);
+    const [before] = (await this.fresh(pointer, page), await this.play([...lines, this.check])).slice(-1);
+    const [quiet, ...after] = [before, entered, spaced].map((result) => this.facts(result));
+    after.forEach(({ action, data }, index) => {
+      if (action === '[]' && data === quiet.data) return;
+      this.note(control, `${['Enter', 'Space'][index]} acts on a control without a ring or a caret`, `unseen_key: ${how}`);
+    });
+    this.unseenKeys = (this.unseenKeys ?? 0) + 1;
+  }
+
   // One runner plays the presses in turn; a press that changed the page is followed by a fresh opening.
   async presses(controls, page, pointer) {
     const hand = pointers[pointer];
@@ -109,6 +134,10 @@ export class Press extends Sweep {
         const held = clean ? hold : await this.play(this.linesOf(control, true));
         this.judge(control, hand, tap, held);
         clean = clean && this.untouched(rest, held.at(-1));
+        if (this.unseen(after, rest, control.point)) {
+          await this.keysUnseen(this.linesOf(control, false), page, pointer, control, `after a tap by ${hand}`);
+          clean = false;
+        }
       }
       left = left.slice(done);
     }
@@ -125,6 +154,10 @@ export class Press extends Sweep {
       const rest = await this.fresh('touch', page);
       const found = this.seen.size;
       const controls = this.chosen(rest);
+      if (page === 0 && this.unseen(rest, rest)) {
+        await this.keysUnseen([], page, 'touch', { id: 'page' }, 'as the page opened');
+        await this.fresh('touch', page);
+      }
       const [next] = await this.play(this.wheel({ point: middle }, pageStep));
       empty = this.seen.size > found ? 0 : empty + 1;
       for (const pointer of Object.keys(pointers)) await this.presses(controls, page, pointer);
@@ -147,7 +180,7 @@ export async function sweep(context, enums, name, file, { matrix }, Kind = Press
   await runner.close();
   const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, pressed: runner.pressed, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, pressed: runner.pressed, unseen: runner.unseenKeys ?? 0, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
 }
 
 async function main() {
@@ -166,10 +199,11 @@ async function main() {
   const pressed = results.reduce((sum, each) => sum + each.pressed, 0);
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
+  const unseen = results.reduce((sum, each) => sum + each.unseen, 0);
   const used = new Set(results.flatMap((each) => each.known));
   const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
   for (const { issue } of stale) console.log(`press: fixed: remove the entry of #${issue} from known in tools/scenario/explore/press.mjs`);
-  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, ${unseen} times Enter and Space on a focus nobody sees, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || pressed === 0 ? 1 : 0);
 }
 

@@ -185,7 +185,7 @@ static void the_row_with_the_keyboard_stays_in_view(ctest_t *test) {
     uint32_t named = jui_component_slot_id(&engine.tables, engine.focus.row) - slot_named - 1;
     int64_t before = height_of(named);
     (void)name_children(&engine, 0);
-    CHECK(test, engine.focus.keyboard && named >= older);
+    CHECK(test, engine.focus.keyboard == jui_focus_shown && named >= older);
     CHECK_EQ_I64(test, height_of(named), before);
 }
 
