@@ -103,8 +103,9 @@ hole), and the range in view differs from the one it last reported for that List
   (`core/engine/src/window.c`). No new record kind is needed. The last reported range is kept for `jui_window_cap` (8) Lists that have a hole in view, each item of an
   outer List on its own. With more of them the others wait: as soon as one has its rows, the next is asked for.
 
-The agent answers with a window around `first` (declared length plus items). Until the answer arrives the holes render empty; when it
-arrives the next frame draws the items.
+The agent answers with a window around `first` (declared length plus items). Until the answer arrives a grey line stands for each missing row (#1623);
+when it arrives the next frame draws the items. In a List the item's own box is drawn, a Card for example, and what it holds is left out, so no button
+of a row that is not there can be pressed; in a DataGrid the line stands in the row. It costs one draw for each missing row in view.
 
 ## The demo agent and the scenario
 
