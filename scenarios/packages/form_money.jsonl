@@ -12,6 +12,12 @@
 {"key": "Backspace"}
 {"expect": {"data": {"/lev": 12345}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
+{"type": "1 234,50 €"}
+{"expect": {"data": {"/lev": 123450}, "a11y": {"lev": {"value": "1234,50"}}}}
+{"key": ["a", "control"]}
+{"type": "−1 000,5"}
+{"expect": {"data": {"/lev": -100050}, "a11y": {"lev": {"value": "-1000,5"}}}}
+{"key": ["a", "control"]}
 {"type": "12a34"}
 {"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "At most 999,99 €"}}}}
 {"key": "ArrowDown"}
