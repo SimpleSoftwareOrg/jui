@@ -2,10 +2,6 @@
 
 enum {
     long_bytes = 4,
-    table_count_at = 4,
-    table_records_at = 12,
-    table_record_bytes = 16,
-    table_offset_at = 8,
     units_per_em_at = 18,
     location_format_at = 50,
     glyph_count_at = 4,
@@ -16,6 +12,7 @@ enum {
     head_bytes = 54,
     horizontal_header_bytes = 36,
     profile_bytes = 6,
+    positioning_bytes = 8
 };
 
 static const uint32_t tag_cmap = 0x636d6170u;
@@ -27,24 +24,10 @@ static const uint32_t tag_head = 0x68656164u;
 static const uint32_t tag_hhea = 0x68686561u;
 static const uint32_t tag_maxp = 0x6d617870u;
 
-static uint32_t find_table(const struct font_face *face, uint32_t tag, uint32_t least_bytes) {
-    uint32_t count = font_read16(face, table_count_at);
-    for (uint32_t index = 0; index < count; index++) {
-        uint32_t record = table_records_at + index * table_record_bytes;
-        if (font_read32(face, record) == tag) {
-            uint32_t offset = font_read32(face, record + table_offset_at);
-            uint32_t length = font_read32(face, record + table_offset_at + long_bytes);
-            bool fits = offset <= face->size && length <= face->size - offset && length >= least_bytes;
-            return fits ? offset : 0;
-        }
-    }
-    return 0;
-}
-
 static bool read_header_tables(struct font_face *face) {
-    uint32_t head = find_table(face, tag_head, head_bytes);
-    uint32_t horizontal = find_table(face, tag_hhea, horizontal_header_bytes);
-    uint32_t profile = find_table(face, tag_maxp, profile_bytes);
+    uint32_t head = font_table(face, tag_head, head_bytes);
+    uint32_t horizontal = font_table(face, tag_hhea, horizontal_header_bytes);
+    uint32_t profile = font_table(face, tag_maxp, profile_bytes);
     if (head == 0 || horizontal == 0 || profile == 0) {
         return false;
     }
@@ -65,12 +48,12 @@ bool font_open(struct font_face *face, const uint8_t *bytes, uint32_t size) {
     if (!read_header_tables(face)) {
         return false;
     }
-    uint32_t map = find_table(face, tag_cmap, long_bytes);
+    uint32_t map = font_table(face, tag_cmap, long_bytes);
     face->character_map = font_best_map(face, map);
-    face->glyph_data = find_table(face, tag_glyf, 0);
-    face->glyph_locations = find_table(face, tag_loca, 0);
-    face->horizontal_metrics = find_table(face, tag_hmtx, long_bytes);
-    face->positioning = find_table(face, tag_gpos, table_records_at - long_bytes);
+    face->glyph_data = font_table(face, tag_glyf, 0);
+    face->glyph_locations = font_table(face, tag_loca, 0);
+    face->horizontal_metrics = font_table(face, tag_hmtx, long_bytes);
+    face->positioning = font_table(face, tag_gpos, positioning_bytes);
     return map != 0 && face->glyph_data != 0 && face->glyph_locations != 0 && face->horizontal_metrics != 0;
 }
 

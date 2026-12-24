@@ -133,10 +133,10 @@ function overlayPage() {
     overlay('tip', 'Tooltip', { text: 'Prints the kitchen ticket', placement: 'end', child: 'tip_anchor' }),
     ...button('tip_anchor', 'Print (hover or long press for the tooltip)', event('print')),
     overlay('pop', 'Popover', { open: bound('/overlay/pop'), children: ['pop_anchor', 'pop_card'] }),
-    text('pop_anchor', 'Details (tap for the popover)'),
+    ...button('pop_anchor', 'Details', event('pop_anchor')),
     { id: 'pop_card', component: 'Card', child: 'pop_body' }, text('pop_body', 'Table 7, two guests, since 21:40'),
     overlay('menu', 'Menu', { open: bound('/overlay/menu'), children: ['menu_anchor', 'menu_edit', 'menu_split', 'menu_divider', 'menu_void'] }),
-    text('menu_anchor', 'More actions (tap for the menu)'),
+    ...button('menu_anchor', 'More actions', event('menu_anchor')),
     item('menu_edit', 'Edit order', 'edit', { shortcut: 'E' }), item('menu_split', 'Split bill', 'payment'),
     { id: 'menu_divider', component: 'Divider' }, item('menu_void', 'Void', 'delete', { destructive: true }),
   ]);

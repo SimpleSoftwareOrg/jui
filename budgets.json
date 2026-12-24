@@ -30,12 +30,12 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "over": "//catalogs/core:wasm",
-      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501), and 114 B to move in: what grows only here is seen",
+      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501), and 114 B to move in, + 88 B for what the person was told (#1750); #1805 lowers it again by about 250: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
-      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,700: this one must not hold the plain core below its own limit",
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,900: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 146476,
-        "over_gz_bytes": 3700
+        "gz_bytes": 146676,
+        "over_gz_bytes": 3900
       }
     },
     "webgl2": {
@@ -461,9 +461,9 @@
       "budgets": {
         "work_chat_stream": 6.52,
         "work_chat_scroll": 8.73,
-        "work_chat_move": 0.43,
+        "work_chat_move": 0.39,
         "work_chat_type": 8.89,
-        "work_talk_up": 15.15,
+        "work_talk_up": 7.45,
         "work_form_type": 13.20,
         "work_form_scroll": 11.44,
         "work_form_move": 11.30,
@@ -471,7 +471,7 @@
         "work_window_end": 2.27,
         "work_window_arrives": 6.97,
         "work_window_leaves": 5.43,
-        "work_lines_scroll": 24.70,
+        "work_lines_scroll": 11.40,
         "work_till_stream": 4.85,
         "work_till_move": 1.86,
         "work_table_stream": 6.43,
@@ -480,12 +480,14 @@
         "work_wide_stream": 4.87,
         "work_wide_across": 6.90,
         "work_wide_scroll": 4.81,
-        "work_club_scroll": 20.00,
-        "work_club_up": 11.14,
-        "work_club_move": 6.65,
+        "work_club_scroll": 15.20,
+        "work_club_up": 5.88,
+        "work_club_move": 3.66,
         "work_club_open": 94.01,
         "work_ease_stream": 8.64,
         "work_ease_move": 7.29,
+        "work_answers_turn": 23.44,
+        "work_labels_turn": 4.16,
         "work_new_letters": 96.46
       }
     },

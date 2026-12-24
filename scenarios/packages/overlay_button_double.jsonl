@@ -1,0 +1,16 @@
+{"scenario": {"title": "A double click on a Button that opens a Menu acts on the Button alone (#1483, #1557): in a low window the list opens over the Button, and the second press 120 ms later, on the item that now lies there, is refused and said. The line that says so moves the list up; later a press on the item counts", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "pointer": "mouse", "variants": {"textScale.200": "#994: at 200 % text the list of the Menu is higher than this low window, and nothing in it scrolls yet"}}}
+{"viewport": [360, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "align": "start", "children": ["table", "guests", "menu"]}, {"id": "table", "component": "Text", "text": "Table 7"}, {"id": "guests", "component": "Text", "text": "Two guests"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["more", "copy", "print"], "open": {"@path": "/open"}}, {"id": "more", "component": "Button", "child": "more_t", "action": {"event": {"name": "more"}}}, {"id": "more_t", "component": "Text", "text": "More"}, {"id": "copy", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "copy"}}}, {"id": "print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print", "action": {"event": {"name": "print"}}}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 88], "time": 2000000}
+{"pointer": ["up", 60, 88], "time": 2060000}
+{"frame": 1766000002100, "time": 2100000}
+{"expect": {"data": {"/open": true}, "actions": [], "golden": "open"}}
+{"pointer": ["down", 60, 88], "time": 2180000}
+{"pointer": ["up", 60, 88], "time": 2240000}
+{"expect": {"data": {"/open": true}, "actions": [], "pageChanged": true}}
+{"pointer": ["down", 60, 60], "time": 5000000}
+{"pointer": ["up", 60, 60], "time": 5060000}
+{"expect": {"data": {"/open": false}, "actions": [{"name": "copy", "context": {}}]}}

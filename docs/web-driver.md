@@ -697,6 +697,13 @@ imports both) and instantiates the core against them. Manifest: `catalogs` (cata
 immutable content-hashed URL, `name.<12 hex of sha256>.wasm`, served `immutable`), optional `sha256` (full digest per package, checked before
 compiling: `integrity`).
 
+The first picture with something on it waits for the packages asked for before it, so that nothing moves when they come (#1664); an empty page drawn
+before the first message does not count. The wait begins when that picture could be drawn. It ends when the last of them is registered or has
+failed, and after 200 ms (`longestHold`) at the latest. Until then the accessibility tree, `{ type: 'drawn' }` and the records of the agent and the
+person wait too. No later picture waits, nor does a page without packages; regular expressions, fonts and picture files hold nothing. Both waits
+share one mark, `waits`: packages are asked for only in a frame, no frame runs while the fonts come, and fonts are asked for once, at the start. So
+a package cannot end the wait for the fonts.
+
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables

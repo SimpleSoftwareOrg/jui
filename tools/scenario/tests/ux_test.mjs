@@ -103,7 +103,7 @@ expect(words.code === 0 && words.text.includes('hover: nothing; cursor default')
 const overlays = join(out, 'overlays');
 ux('start', overlays, '--start', 'gallery_overlay', '--viewport', '390x300');
 const anchor = ux('step', overlays, '{"hover": "pop_anchor"}');
-expect(anchor.code === 0 && anchor.text.includes('hover_row: overlay Popover anchor '), `a hover on a Popover's anchor does not print the anchor's row:\n${anchor.text}`);
+expect(anchor.code === 0 && anchor.text.includes('hover_row: basic Button '), `a hover on a Popover's anchor does not print the row of its Button:\n${anchor.text}`);
 const far = ux('step', overlays, '{"hover": "dialog_open"}');
 expect(far.code !== 0 && /outside the viewport \d+x\d+: scroll to it first/.test(far.text), `a hover outside the viewport is not refused:\n${far.text}`);
 const chartered = ux('charter', 'tools/scenario/explore/charters/hover-expectations.json');
