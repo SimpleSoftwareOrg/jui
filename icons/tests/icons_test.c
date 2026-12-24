@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "icons/src/internal.h"
 
@@ -44,7 +46,17 @@ static void utf8_spells_the_codepoint(ctest_t *test) {
     }
 }
 
+static void the_drawn_letter_is_the_one_in_the_table(ctest_t *test) {
+    for (uint32_t icon = 0; icon < icons_count; icon++) {
+        struct icons_letter letter = icons_spelled(icon);
+        CHECK(test, memcmp(letter.utf8, icons_names[icon].utf8, sizeof letter.utf8) == 0);
+    }
+    struct icons_letter unknown = icons_spelled(icons_count);
+    CHECK(test, memcmp(unknown.utf8, icons_names[icons_fallback].utf8, sizeof unknown.utf8) == 0);
+}
+
 CTEST_SUITE("icons",
+            {"the_drawn_letter_is_the_one_in_the_table", the_drawn_letter_is_the_one_in_the_table},
             {"utf8_spells_the_codepoint", utf8_spells_the_codepoint},
             {"every_name_finds_itself", every_name_finds_itself},
             {"unknown_names_fall_back_to_help", unknown_names_fall_back_to_help},

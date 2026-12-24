@@ -5,6 +5,7 @@ const words = [text('c', 'Alpha'), text('d', 'Beta')];
 const act = { event: { name: 'go' } };
 const series = { id: 's', component: 'Series', values: [1, 5, 3], label: 'Sold', x: [1, 2, 3] };
 const options = [{ label: 'One', value: 'one' }, { label: 'Two', value: 'two' }, { label: 'Three', value: 'three' }];
+const panels = [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }];
 const bound = (path) => ({ '@path': path });
 const item = { id: 'n', component: 'NavItem', label: 'Home', icon: 'home', route: '/home' };
 const rows = [{ name: 'Bread', price: 2, id: 'a' }, { name: 'Apples', price: 5, id: 'b' }, { name: 'Cheese', price: 3, id: 'c' }];
@@ -55,6 +56,8 @@ export const bases = {
   Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },
   LogView: { x: { label: 'Log' } },
+  Dock: { x: { layout: bound('/layout'), tabs: panels, children: ['k', 'c', 'd'] }, also: [{ id: 'k', component: 'DockMark' }, ...words], data: { layout: 'tabs(one,two*)' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
+  DockMark: { x: {}, also: words, under: { component: 'Dock', layout: 'tabs(one,two)', tabs: panels, children: ['x', 'c', 'd'] } },
   NavHost: { x: { route: bound('/route'), routes: ['/home', '/more'], children: ['c', 'd'] }, also: words, data: { route: '/more' }, values: { stack: [bound('/stack')], route: ['/more'] } },
   NavItem: { x: { label: 'Home', icon: 'home', route: '/home' }, under: { component: 'NavBar', route: bound('/nav/route'), children: ['x'] }, data: { nav: { route: '/other' } } },
   NavBar: { x: { children: ['n'], route: '/other' }, also: [item] },

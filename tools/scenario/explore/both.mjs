@@ -177,6 +177,7 @@ export class Both extends Press {
 
   longer(each) {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
+    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs[0]), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
     if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
     return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
   }
