@@ -124,6 +124,7 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
             if (protocol->message.kind != message_none) {
                 return protocol_fail(protocol, records_code_validation_failed, "Message contains multiple conflicting update actions");
             }
+            memset(protocol->told, 0, kind == message_create_surface ? sizeof protocol->told : 0);
             protocol->message.kind = kind;
             frame->current = slot_kind;
             return 0;

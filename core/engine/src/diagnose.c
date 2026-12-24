@@ -16,11 +16,14 @@ static const char fixed_text[] = "The property this input writes has no path; th
 
 static const char unheld_text[] = "The value is no number this input can hold; the input is read-only";
 
+static const char unread_text[] = "A regex here is not supported (for example lookbehind, backreference, overlapping repeats, too long); its check is off";
+
 enum {
     unknown_bytes = sizeof unknown_text - 1,
     cyclic_bytes = sizeof cyclic_text - 1,
     fixed_bytes = sizeof fixed_text - 1,
-    unheld_bytes = sizeof unheld_text - 1
+    unheld_bytes = sizeof unheld_text - 1,
+    unread_bytes = sizeof unread_text - 1
 };
 
 static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
@@ -81,6 +84,14 @@ static const Diagnosis unheld_input = {records_code_data_error, jui_note_unheld,
 
 void diagnose_unheld(JuiEngine *engine, uint32_t node) {
     report(engine, engine->frame.row[node], &unheld_input);
+}
+
+static const Diagnosis unread_regex = {records_code_expression_error, jui_note_unread_told, unread_text, unread_bytes};
+
+void diagnose_unread(JuiEngine *engine, uint32_t node) {
+    if (jui_component_noted(&engine->tables, engine->frame.row[node], jui_note_unread)) {
+        report(engine, engine->frame.row[node], &unread_regex);
+    }
 }
 
 bool diagnose_node(JuiEngine *engine, uint32_t node) {

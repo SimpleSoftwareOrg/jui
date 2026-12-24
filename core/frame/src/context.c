@@ -60,6 +60,9 @@ static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
     if (routed.status == jui_expr_full) {
         jui_frame_refuse(&engine->frame, jui_limit_values, jui_expr_member_cap, node);
     }
+    if (routed.unread) {
+        jui_component_note(&engine->tables, engine->frame.row[node], jui_note_unread);
+    }
     if (routed.state != jui_routed_value) {
         memset(&value, 0, sizeof value);
     }
@@ -311,4 +314,12 @@ void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     draw->clip = frame->clip[frame->current];
     draw->node = frame->current;
     frame->draw_count++;
+}
+
+uint32_t context_package_slot(const SdkPackage *const *packages, uint32_t count, const SdkPackage *package) {
+    uint32_t slot = 0;
+    while (slot < count && packages[slot] != package) {
+        slot++;
+    }
+    return slot;
 }

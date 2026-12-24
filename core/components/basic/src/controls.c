@@ -145,7 +145,7 @@ static void button_access(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static void paint_ground(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_rect(point, size, button_box(node));
+    sdk_rect(point, size, button_box(node) | sdk_rect_eases);
     if (button_ink(node) != sdk_style_body) {
         sdk_ink(node, button_ink(node));
     }
@@ -230,7 +230,7 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_mark : sdk_box_check_off;
     basic_disable(node, jui_basic_check_disabled);
     style |= (basic_states(node) | basic_error(node, jui_basic_check_checks, jui_basic_check_value)) << sdk_variant_shift;
-    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style);
+    sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style | sdk_rect_eases);
     uint32_t inner = check_room(sdk_width(size));
     uint32_t line = sdk_height(sdk_text_size(node, jui_basic_check_label, sdk_style_body, inner));
     SdkPoint text = sdk_point(sdk_left(point) + box + gap, sdk_top(point) + basic_centered(sdk_height(size), line));

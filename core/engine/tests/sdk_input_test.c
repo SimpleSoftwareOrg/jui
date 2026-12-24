@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/motion.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -180,6 +181,59 @@ static void a_wheel_step_hovers_the_row_that_comes_under_the_pointer(ctest_t *te
     CHECK(test, engine.focus.hover_item != before);
 }
 
+static bool hover_eases(void) {
+    const JuiFrame *frame = &engine.frame;
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        bool hovered = draw->kind == jui_draw_rect && (draw->style & (uint32_t)sdk_variant_hover << sdk_variant_shift) != 0;
+        if (hovered && frame->item[draw->node] == engine.focus.hover_item) {
+            return (draw->text_length & jui_motion_mask) != 0 && (draw->text_length & jui_motion_mask) < jui_motion_full;
+        }
+    }
+    return false;
+}
+
+static void wheel_then_rest(uint32_t motion, bool tree_changes) {
+    buttons_screen(records_scroll_desktop);
+    kit_preferences(&engine, motion, records_scroll_desktop);
+    kit_pointer(&engine, records_pointer_move, 50, 10);
+    jui_engine_frame(&engine);
+    kit_tick(&engine, 1000000);
+    jui_engine_frame(&engine);
+    kit_scroll(&engine, 50, 10, 120);
+    jui_engine_frame(&engine);
+    if (tree_changes) {
+        kit_text(&engine, slot_other, "text", "On");
+    }
+    kit_tick(&engine, 1000000 + jui_hover_rest_us);
+    jui_engine_frame(&engine);
+}
+
+static void a_hover_that_returns_eases_from_the_shown_picture(ctest_t *test) {
+    wheel_then_rest(records_motion_full, false);
+    CHECK(test, engine.focus.hover_row != jui_row_none);
+    CHECK(test, hover_eases());
+    CHECK(test, jui_engine_animating(&engine));
+    kit_tick(&engine, 2000000);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.focus.hover_row != jui_row_none);
+    CHECK(test, !hover_eases());
+    CHECK(test, !jui_engine_animating(&engine));
+}
+
+static void a_hover_that_returns_with_reduced_motion_stands_at_once(ctest_t *test) {
+    wheel_then_rest(records_motion_reduced, false);
+    CHECK(test, engine.focus.hover_row != jui_row_none);
+    CHECK(test, !hover_eases());
+    CHECK(test, !engine.frame.ways.moving);
+}
+
+static void a_hover_that_returns_to_a_changed_tree_does_not_ease(ctest_t *test) {
+    wheel_then_rest(records_motion_full, true);
+    CHECK(test, hover_is_under(50, 10));
+    CHECK(test, !hover_eases());
+}
+
 static void a_left_pointer_is_not_hovered_again(ctest_t *test) {
     buttons_screen(records_scroll_desktop);
     kit_pointer(&engine, records_pointer_move, 50, 10);
@@ -346,6 +400,9 @@ static void elapsed_time_needs_a_number_on_a_node(ctest_t *test) {
 
 CTEST_SUITE("sdk_input",
             { "a_wheel_step_hovers_the_row_that_comes_under_the_pointer", a_wheel_step_hovers_the_row_that_comes_under_the_pointer },
+            { "a_hover_that_returns_eases_from_the_shown_picture", a_hover_that_returns_eases_from_the_shown_picture },
+            { "a_hover_that_returns_with_reduced_motion_stands_at_once", a_hover_that_returns_with_reduced_motion_stands_at_once },
+            { "a_hover_that_returns_to_a_changed_tree_does_not_ease", a_hover_that_returns_to_a_changed_tree_does_not_ease },
             { "a_left_pointer_is_not_hovered_again", a_left_pointer_is_not_hovered_again },
             { "a_glide_after_a_touch_hovers_nothing", a_glide_after_a_touch_hovers_nothing },
             { "a_glide_under_a_resting_mouse_hovers_once_it_is_over", a_glide_under_a_resting_mouse_hovers_once_it_is_over },

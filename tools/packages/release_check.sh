@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# tools/packages/release_check.sh DIR: the web release in DIR (tools/packages/release.sh) is whole: every window of manifest.json but the
+# tools/packages/release_check.sh DIR [JS]: the web release in DIR (tools/packages/release.sh) is whole: every window of manifest.json but the
 # core's has its file there, `regex` too, which every app needs (docs/packages.md), and each file is the one whose SHA-256 the manifest
-# names, in full and in the file's name. Prints each fault; exit 1 with one.
+# names, in full and in the file's name. With JS, the
+# directory of the driver's scripts: every script that one of them loads is there, those too that only some pages need (`pictures.js` with the
+# first Image). Prints each fault; exit 1 with one.
 set -euo pipefail
 export LC_ALL=C
 release="${1:?give the release directory}"
@@ -20,4 +22,9 @@ while read -r name; do
   [ "$found" = "$digest" ] || fault "$file is not the one of the manifest: SHA-256 $found, not $digest"
   [ "$file" = "$name.${digest:0:12}.wasm" ] || fault "$file does not carry its hash in its name"
 done <<< "$names"
+if [ -n "${2:-}" ]; then
+  while read -r script; do
+    [ -f "$2/$script" ] || fault "the script $script is missing"
+  done < <({ echo main.js; cat "$2"/*.js | grep -oE '\./[a-z_]+\.js' | cut -c3-; } | sort -u)
+fi
 exit "$failed"

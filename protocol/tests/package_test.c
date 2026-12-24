@@ -89,7 +89,7 @@ static const KnownCatalog known_catalogs[] = {
     {NAV, &protocol_catalog_nav, 7, 2, 0x3f15911fff0a84b9u},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x844f5fb5ef74298au},
     {TABLE, &protocol_catalog_table, 6, 2, 0x8db5ad7529c04594u},
-    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0x6dacb2ac6c1cffb7u},
+    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xc2725528ab77b5f0u},
     {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0xd1d11d52ee999622u},
     {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0xdb0e920618f3b5c9u},
@@ -258,9 +258,13 @@ static void overlay_refusals(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 
-static void a_former_property_is_no_error(ctest_t *test) {
+static void a_former_property_is_left_out_and_told(ctest_t *test) {
     run_known(false, SURFACE(TABLE) "{\"id\":\"root\",\"component\":\"DataColumn\",\"field\":\"a\",\"editable\":true}" END);
-    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+    CHECK(test, capture_has(&capture, "root (DataColumn): \\\"editable\\\" is unknown; one of field"));
+    CHECK(test, capture_has(&capture, "; left out\""));
+    CHECK(test, described("'root' 'DataColumn'\nproperty 0 0 'field'#0 'a'\n"));
 }
 
 static void table_surface_passes(ctest_t *test) {
@@ -321,5 +325,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"known_catalogs_fit_one_connection", known_catalogs_fit_one_connection}, {"basic_enums_stay_names", basic_enums_stay_names},
             {"nav_refusals", nav_refusals}, {"nav_calls_are_checked", nav_calls_are_checked},
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
-            {"a_former_property_is_no_error", a_former_property_is_no_error},
+            {"a_former_property_is_left_out_and_told", a_former_property_is_left_out_and_told},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

@@ -20,7 +20,7 @@ static JuiRouted evaluate(uint32_t probe, uint32_t scope, bool fresh, JuiValue *
     JuiRoute route = {route_state.surface, route_state.default_slot, scope, activated, route_state.route->listener, fresh, route_state.local,
                      jui_route_all_remote, NULL, &route_state.routing};
     JuiExprInput input = {{held->bytes, held->length}, data, jui_data_root(data, route_state.surface), jui_expr_no_item};
-    JuiRouted routed = {jui_routed_value, jui_expr_ok, false};
+    JuiRouted routed = {jui_routed_value, jui_expr_ok, false, false};
     if (held->length == 0) {
         memset(value, 0, sizeof *value);
         value->type = jui_type_null;

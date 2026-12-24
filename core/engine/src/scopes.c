@@ -121,21 +121,38 @@ void scopes_settle(JuiEngine *engine) {
     }
 }
 
-static bool beside(const JuiFrame *frame, uint32_t node, uint32_t marked) {
+bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked) {
     uint32_t owner = jui_frame_owner(frame, node);
     return jui_frame_within(frame, node, marked) || (owner < jui_overlay_cap && owner == jui_frame_owner(frame, marked));
 }
 
-uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {
+static bool around_text(const JuiEngine *engine, uint32_t node, uint32_t mark) {
     const JuiFrame *frame = &engine->frame;
-    for (uint32_t i = engine->scope_count; i > 0; i--) {
+    uint32_t owner = jui_frame_owner(frame, mark);
+    return owner < jui_overlay_cap && jui_frame_within(frame, node, frame->overlays[owner].caller) && input_first_within(engine, mark) == jui_row_none;
+}
+
+static JuiLeft left_scope(const JuiFrame *frame, const JuiScope *scope, uint32_t mark) {
+    uint32_t owner = jui_frame_owner(frame, mark);
+    uint32_t opener = parts_target_of(frame, scope->opener_row, scope->opener_item);
+    if (owner >= jui_overlay_cap) {
+        return (JuiLeft){mark, jui_row_none, opener, true};
+    }
+    return (JuiLeft){mark, frame->overlays[owner].caller, opener, frame->overlays[owner].children != 0};
+}
+
+JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    JuiLeft none = {jui_row_none, jui_row_none, jui_row_none, false};
+    for (uint32_t i = node < frame->nodes ? engine->scope_count : 0; i > 0; i--) {
         const JuiScope *scope = &engine->scopes[i - 1];
         uint32_t mark = mark_of(frame, scope->row, scope->item);
-        if (mark < jui_scope_cap && beside(frame, node, frame->scope_marks[mark].node)) {
-            return scope->trap == 0 ? i - 1 : jui_scope_cap;
+        uint32_t marked = mark < jui_scope_cap ? frame->scope_marks[mark].node : jui_row_none;
+        if (marked != jui_row_none && (scopes_beside(frame, node, marked) || (scope->trap == 0 && around_text(engine, node, marked)))) {
+            return scope->trap == 0 ? left_scope(frame, scope, marked) : none;
         }
     }
-    return jui_scope_cap;
+    return none;
 }
 
 bool scopes_allow(const JuiEngine *engine, uint32_t node) {

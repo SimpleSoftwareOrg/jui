@@ -92,7 +92,7 @@ async function start(directory, options) {
   const startName = startAt.endsWith('.jsonl') && !existsSync(startAt) ? join(root, startAt) : startAt;
   const open = opening({ ...variant, start: startName, seed: 0, given: { viewport: Boolean(options.viewport), scale: options.scale !== undefined } });
   Object.assign(variant, { viewport: open.variant.viewport.join('x'), scale: open.variant.scale ?? variant.scale, textScale: textScaleOf(open.lines) ?? variant.textScale });
-  const { explore, ...kept } = open.header;
+  const { explore, motion, ...kept } = open.header; // reduced motion: whoever judges one picture sees where the page ends up, not a colour on its way
   const ux = { charter: charter?.id ?? null, start: startAt, viewport: variant.viewport, scale: variant.scale, textScale: variant.textScale, pointer: variant.pointer, device: variant.device };
   const header = { ...kept, title: '', matrix: [variant.matrix], ...(variant.device ? { device: variant.device } : {}) };
   const lines = timed(open.lines, 0);

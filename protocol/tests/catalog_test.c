@@ -42,7 +42,8 @@ static void properties_get_their_slots(ctest_t *test) {
                  "children 0 0 'trigger'#0 list 1\nchildren 0 0 'content'#1 list 2\ncomponent 0 1 0 0 3 't' 'Text'\n"
                  "property 0 1 'text'#0 'Hi'\nproperty 0 1 'variant'#1 'body'\nproperty 0 1 'extra' 1\n"
                  "component 0 2 0 6 0 'c' 'Column'\nchildren 0 2 'children'#0 list 1\ncommit 0\n");
-    CHECK_EQ_U64(test, capture.json_used, 0);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
 static void schemas_are_checked(ctest_t *test) {
@@ -63,6 +64,45 @@ static void strict_mode_closes_schemas(ctest_t *test) {
     run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
     CHECK(test, capture_has(&capture, "\"path\":\"/components/0/extra\",\"message\":\"root (Text): \\\"extra\\\" is unknown; one of "));
     CHECK_EQ_U64(test, protocol.errors, 1);
+}
+
+static void a_misspelt_property_is_told_and_left_out(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/extra\",\"message\":\"root (Text): \\\"extra\\\" is unknown; one of text, "));
+    CHECK(test, capture_has(&capture, "; left out\"}}"));
+    CHECK(test, described("'root' 'Text'\nproperty 0 0 'text'"));
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
+static void a_misspelt_property_is_told_once(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"c\"]},"
+                       "{\"id\":\"a\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1},"
+                       "{\"id\":\"b\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":2},"
+                       "{\"id\":\"c\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":3,\"other\":4}]}}\n"
+                       "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+                       "{\"id\":\"a\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
+    CHECK(test, capture_has(&capture, "a (Text): \\\"extra\\\" is unknown; one of text, "));
+    CHECK(test, capture_has(&capture, "c (Text): \\\"other\\\" is unknown; one of text, "));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
+static void a_new_surface_is_told_again(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n"
+                       "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+                       "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
+static void a_misspelt_required_property_is_refused(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"txet\":\"Hi\"}]}}\n");
+    CHECK(test, capture_has(&capture, "root (Text): \\\"txet\\\" is unknown; one of text, "));
+    CHECK(test, capture_has(&capture, "; \\\"text\\\" is missing\"}}"));
+    CHECK(test, !capture_has(&capture, "left out"));
 }
 
 static void calls_resolve_functions(ctest_t *test) {
@@ -300,6 +340,10 @@ CTEST_SUITE("catalog",
             {"properties_get_their_slots", properties_get_their_slots},
             {"schemas_are_checked", schemas_are_checked},
             {"strict_mode_closes_schemas", strict_mode_closes_schemas},
+            {"a_misspelt_property_is_told_and_left_out", a_misspelt_property_is_told_and_left_out},
+            {"a_misspelt_property_is_told_once", a_misspelt_property_is_told_once},
+            {"a_new_surface_is_told_again", a_new_surface_is_told_again},
+            {"a_misspelt_required_property_is_refused", a_misspelt_required_property_is_refused},
             {"calls_resolve_functions", calls_resolve_functions},
             {"calls_are_checked", calls_are_checked},
             {"call_names_are_identifiers", call_names_are_identifiers},

@@ -28,6 +28,7 @@ void pass_found_at(const Pass *pass, const char *rule, PassInstance instance, ui
 bool pass_node(const JuiFrame *frame, uint32_t node);
 JuiRect pass_node_rect(const JuiFrame *frame, uint32_t node);
 JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect);
+JuiRect pass_outer(const JuiFrame *frame, uint32_t node, JuiRect rect);
 JuiRect pass_seen(const JuiFrame *frame, uint32_t node, JuiRect shown);
 JuiRect pass_viewport(const JuiEngine *engine);
 bool pass_meets(JuiRect one, JuiRect two);
@@ -41,6 +42,7 @@ uint32_t pass_focused(const JuiEngine *engine);
 void pass_keep(PassKeys *keys, const JuiFrame *frame, uint32_t node);
 bool pass_whole(const Pass *pass, const JuiTarget *target, JuiRect *shown);
 bool pass_encloses(const JuiFrame *frame, uint32_t outer, uint32_t node);
+bool pass_moves(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node);
 
 void rule_states(const Pass *pass);
 void rule_choice(const Pass *pass);
