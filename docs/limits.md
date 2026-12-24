@@ -273,6 +273,10 @@ until the same place in the data model, or the components, come in a size that f
 refused, the line goes away with the second, and the agent has an error for each. An agent that gives the refused list up sets its path to `null`;
 without that the line stays as long as the page does.
 
+After a refused `createSurface` the messages for that surface are refused too. The first of them is answered with "its createSurface was
+refused; what follows for it is dropped", the rest are not, until a `createSurface` for it is taken or refused again. One surface is
+remembered, the last one refused: with two refused at once, each message for the first is answered "send createSurface first".
+
 **One place for a number.** What the render core holds is a `cap` in `records/records.tsv`, and the protocol refuses what does not fit there
 before the first record goes out (#1145). The core's stores are held to these caps at build time (`core/engine/src/records.c`), and
 `core/engine/tests/told_limits_test.c` fills them through the protocol and asks that the core takes every record. No cap is handled by a crash, an assert or by silently dropping data the agent sent.
