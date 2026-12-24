@@ -28,6 +28,7 @@
 {"pointer": ["up", 195, 665, "right"]}
 {"expect": {"actions": [], "focus": "again", "golden": "rest"}}
 {"scroll": [195, 300, 90]}
+{"hover": [195, 665]}
 {"expect": {}}
 {"hover": [195, 653]}
 {"expect": {"cursor": "pointer"}}
@@ -54,6 +55,7 @@
 {"pointer": ["up", 195, 665, "right"]}
 {"expect": {"actions": [], "focus": "again"}}
 {"scroll": [195, 300, 5000]}
+{"hover": [195, 665]}
 {"expect": {}}
 {"hover": [195, 653]}
 {"expect": {"cursor": "pointer"}}
