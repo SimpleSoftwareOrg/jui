@@ -96,6 +96,34 @@ static void focus_and_removal_are_sent(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + jui_a11y_node_words + 1 + 4), sdk_a11y_removed);
 }
 
+static void what_a_pointer_opened_is_told_and_not_its_first_control(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Void");
+    engine.focus.row = 2;
+    engine.focus.item = UINT32_MAX;
+    engine.focus.keyboard = jui_focus_opened;
+    uint32_t button = 1 + jui_a11y_node_words;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_focusable | sdk_a11y_focused);
+    CHECK_EQ_U64(test, word_at(button + 4), sdk_a11y_focusable);
+    engine.focus.keyboard = jui_focus_shown;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 2);
+    CHECK_EQ_U64(test, word_at(1 + 4), 0);
+    CHECK_EQ_U64(test, word_at(button + 4), sdk_a11y_focusable | sdk_a11y_focused);
+}
+
+static void a_dialog_without_a_control_is_told_itself(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.frame.editor_node = UINT32_MAX;
+    engine.focus.row = 1;
+    engine.focus.item = UINT32_MAX;
+    engine.focus.keyboard = jui_focus_opened;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_focusable | sdk_a11y_focused);
+}
+
 static void a_focused_control_that_is_disabled_stays_focused(ctest_t *test) {
     jui_a11y_reset(&mirror);
     screen("Pay");
@@ -441,6 +469,8 @@ static void a_text_that_just_fits_is_whole(ctest_t *test) {
 }
 
 CTEST_SUITE("a11y",
+            { "what_a_pointer_opened_is_told_and_not_its_first_control", what_a_pointer_opened_is_told_and_not_its_first_control },
+            { "a_dialog_without_a_control_is_told_itself", a_dialog_without_a_control_is_told_itself },
             { "a_name_over_one_update_is_cut_and_marked", a_name_over_one_update_is_cut_and_marked },
             { "the_value_gives_way_before_the_description", the_value_gives_way_before_the_description },
             { "a_row_over_one_update_is_cut_and_marked", a_row_over_one_update_is_cut_and_marked },

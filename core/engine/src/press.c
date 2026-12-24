@@ -53,7 +53,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
 }
 
 static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
-    engine->focus.keyboard = false;
+    engine->focus.keyboard = jui_focus_pointed;
     engine->focus.muted = false;
     overlays_dismiss_outside(engine, target != 0 ? target->node : panel);
     if (target != 0) {

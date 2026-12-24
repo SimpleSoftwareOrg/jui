@@ -291,6 +291,12 @@ typedef struct {
     uint32_t item;
 } JuiEditNoted;
 
+enum {
+    jui_focus_pointed = 0,
+    jui_focus_shown = 1,
+    jui_focus_opened = 2
+};
+
 typedef struct {
     uint32_t row;
     uint32_t item;
@@ -302,7 +308,7 @@ typedef struct {
     uint32_t hover_row;
     uint32_t hover_item;
     SdkPoint hover_at;
-    bool keyboard;
+    uint8_t keyboard;
     bool finger;
     bool muted;
     uint32_t slot;

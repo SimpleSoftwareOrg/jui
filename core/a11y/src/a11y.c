@@ -1,5 +1,6 @@
 #include "core/a11y/a11y.h"
 
+#include "core/frame/editing.h"
 #include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "core/frame/scroll.h"
@@ -188,6 +189,18 @@ static uint32_t state_flags(const JuiEngine *engine, uint32_t node) {
     return flags | (held ? sdk_a11y_focusable | sdk_a11y_focused : 0);
 }
 
+static uint32_t opened_entry(const JuiA11yMirror *mirror, const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t count = jui_frame_unchosen(engine) ? frame->a11y_count : 0;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t node = frame->a11y[i].node;
+        if (engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node]) {
+            return (state_flags(engine, node) & sdk_a11y_focusable) != 0 ? mirror->parent_of[i] : i;
+        }
+    }
+    return jui_a11y_none;
+}
+
 static uint32_t padded(uint32_t length) {
     return (length + word_bytes - 1) / word_bytes * word_bytes;
 }
@@ -301,12 +314,22 @@ static uint32_t sibling_order(JuiA11yMirror *mirror, const JuiFrame *frame, uint
     return drawn ? drawn_rank(mirror, frame, index) : next;
 }
 
-static void visit(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index) {
+static void visit(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, uint32_t opened) {
+    const uint32_t held = sdk_a11y_focusable | sdk_a11y_focused;
     Node node;
     fill_node(mirror, engine, index, &node);
     node.words[field_order] = sibling_order(mirror, &engine->frame, index);
-    node.words[field_flags] |= state_flags(engine, engine->frame.a11y[index].node);
+    uint32_t flags = state_flags(engine, engine->frame.a11y[index].node);
+    bool chosen = opened == jui_a11y_none;
+    node.words[field_flags] |= chosen ? flags : (flags & ~(uint32_t)sdk_a11y_focused) | (opened == index ? held : 0);
     send(mirror, &node, index);
+}
+
+static void visit_nodes(JuiA11yMirror *mirror, JuiEngine *engine) {
+    uint32_t opened = opened_entry(mirror, engine);
+    for (uint32_t i = 0; i < engine->frame.a11y_count; i++) {
+        visit(mirror, engine, i, opened);
+    }
 }
 
 static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
@@ -391,9 +414,7 @@ uint32_t jui_a11y_update(JuiA11yMirror *mirror, JuiEngine *engine) {
     mirror->pending = false;
     mirror->next_known = 0;
     mirror->view_clip = jui_a11y_none;
-    for (uint32_t i = 0; i < frame->a11y_count; i++) {
-        visit(mirror, engine, i);
-    }
+    visit_nodes(mirror, engine);
     visit_rows(mirror, engine);
     remove_unseen(mirror);
     return finish(mirror);

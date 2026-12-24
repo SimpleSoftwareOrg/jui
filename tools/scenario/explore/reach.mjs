@@ -90,6 +90,8 @@ class Pass {
     const { results } = await this.stepper.advance(this.lines);
     this.names = this.stepper.names;
     for (const result of results) this.note(result);
+    this.shown = results.map(({ places }) => new Set(places.filter(([, , , , width, height, hidden]) => hidden === 0 && width > 0 && height > 0)
+      .map(([slot, item]) => `${slot} ${item}`)));
     return results.map((result) => this.focusOf(result));
   }
 
@@ -125,16 +127,18 @@ class Pass {
     return (await this.batch(key, 1))[0];
   }
 
+  // An item of an open Menu that closes when Tab leaves it (#1473) is no place to come back to: the first stop is the first still
+  // shown. An open dialog without a control has the focus itself.
   async walk(key) {
     const stops = [];
     while (stops.length < walkCap + 2 * this.controls.size && stops.length < walkLimit) {
-      for (const focus of await this.batch(key, walkBatch)) {
-        const first = stops.find((stop) => stop !== null);
-        if (focus !== null && focus === first) return { stops: stops.filter((stop) => stop !== null), closed: true };
+      for (const [index, focus] of (await this.batch(key, walkBatch)).entries()) {
+        const first = stops.find((stop) => stop !== null && (stop === focus || this.shown[index].has(stop)));
+        if (focus !== null && focus === first) return { stops: stops.filter((stop) => stop !== null), closed: true, shown: this.shown[index] };
         stops.push(focus);
       }
     }
-    return { stops: stops.filter((stop) => stop !== null), closed: false };
+    return { stops: stops.filter((stop) => stop !== null), closed: false, shown: this.shown.at(-1) };
   }
 
   async close() {
@@ -154,7 +158,9 @@ async function tabCycles(context, enums, opening) {
   for (const [key, control] of back.controls) if (!pass.controls.has(key)) pass.controls.set(key, control);
   const closed = ahead.closed && behind.closed;
   const traps = [ahead, behind].filter((walk) => !walk.closed).map((walk) => cycleStart(walk.stops)).filter((stop) => stop !== null);
-  return { forward: ahead.stops, backward: behind.stops, closed, traps, controls: pass.controls, roles: pass.roles, names: pass.names };
+  // What closed on the way, a Menu left by Tab, was passed once: the two ways enter it at its two ends, and the arrows reach all of it.
+  const passed = (key) => [ahead, behind].some(({ stops, shown }) => stops.includes(key) && !shown.has(key));
+  return { forward: ahead.stops, backward: behind.stops, passed, closed, traps, controls: pass.controls, roles: pass.roles, names: pass.names };
 }
 
 function cycleStart(stops) {
@@ -197,7 +203,7 @@ function arrowStarts(cycles, enums, reached) {
 
 async function sweepEntry(context, enums, opening) {
   const cycles = await tabCycles(context, enums, opening);
-  const { forward, backward, closed, traps, controls, names } = cycles;
+  const { forward, backward, passed, closed, traps, controls, names } = cycles;
   const reached = new Set([...forward, ...backward]);
   const budget = Math.min(controls.size + 1, arrowCap);
   for (const tabs of context.arrows ? arrowStarts(cycles, enums, reached) : []) {
@@ -211,7 +217,7 @@ async function sweepEntry(context, enums, opening) {
     const id = names?.components[control.slot]?.componentId ?? `slot ${control.slot}`;
     if (!reached.has(key)) findings.push({ id, kind: 'keyboard' });
     if (!control.touch) findings.push({ id, kind: 'touch' });
-    if (closed && ahead.has(key) !== behind.has(key)) findings.push({ id, kind: 'shift_tab' });
+    if (closed && !passed(key) && ahead.has(key) !== behind.has(key)) findings.push({ id, kind: 'shift_tab' });
   }
   for (const stop of traps) {
     const slot = Number(stop.split(' ')[0]);
