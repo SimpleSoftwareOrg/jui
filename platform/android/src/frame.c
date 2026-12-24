@@ -17,6 +17,7 @@ struct frame_state {
     bool gpu;
     bool fonts_given;
     bool fallback_given;
+    bool access_more;
     uint32_t instances;
 };
 
@@ -124,10 +125,14 @@ static void tell_access(void) {
     }
     uint32_t length = 0;
     const uint8_t *bytes = driver_access(&length);
+    bool more = driver_access_more();
     if (length > 0) {
         android_note("accessibility update, nodes and bytes", driver_report().nodes, length);
-        android_access_push(bytes, length);
+        android_access_push(bytes, length, more);
+    } else if (frame.access_more && !more) {
+        android_access_push(bytes, sizeof length, false);
     }
+    frame.access_more = more;
 }
 
 static void follow_keyboard(void) {

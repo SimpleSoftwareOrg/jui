@@ -17,3 +17,12 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "reading_test",
+    srcs = ["tests/reading_test.c"],
+    deps = [
+        ":a11y",
+        "//core/host:text",
+    ],
+)
