@@ -70,6 +70,11 @@ assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: ['124'] } 
   [{ version: '1.0', updateDataModel: { surfaceId: 'issues', path: '/status', value: 'Picked #124' } }]);
 assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: [] } }), []);
 assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0].updateDataModel.juiWindow.length, 50);
+// a wrong form of each kind of step, which was compiled into something else (#1762)
+const wrong = [{ hover: 'delete' }, { hover: [1] }, { scroll: [1, 2] }, { viewport: 'phone' }, { pointer: ['down', 'ok'] }, { key: 7 }, { key: [] }, { type: 5 },
+  { leave: [1, 2] }, { frame: 'next' }, { tap: 'open', time: '5' }, { refused: 'full' }, { ime: 'a' }, { preferences: 'dark' }, { burst: {} }, { burst: [{ hover: 'open' }] }];
+for (const value of wrong) assert.throws(() => compileScenario(table, [{ line: 3, value }]), /^Error: line 3: (hover|scroll|viewport|pointer|key|type|leave|frame|time|refused|ime|preferences|burst): /, JSON.stringify(value));
+
 const headed = (scenario) => () => compileScenario(table, [{ line: 1, value: { scenario } }]);
 for (const scenario of [{ pointer: 'mouse' }, { pointer: 'touch' }, { pointer: 'touch', device: 'phone' }, {}]) assert.doesNotThrow(headed(scenario));
 for (const scenario of [{ pointer: 'mous' }, { pointer: 'mouse', device: 'phone' }]) assert.throws(headed(scenario), /^Error: line 1: pointer: /);
