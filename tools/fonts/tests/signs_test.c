@@ -36,14 +36,15 @@ struct set {
     uint32_t checked;
 };
 
-#define CHUNK(name) {name, &name##_len}
-#define SCRIPTS(face) {CHUNK(face##_latin), CHUNK(face##_cyrillic), CHUNK(face##_greek)}
-
 static struct set sets[] = {
-    {.family = "noto-sans", .weight = "regular", .chunks = SCRIPTS(noto_regular)},
-    {.family = "noto-sans", .weight = "semibold", .chunks = SCRIPTS(noto_semibold)},
-    {.family = "roboto", .weight = "regular", .chunks = SCRIPTS(roboto_regular)},
-    {.family = "roboto", .weight = "medium", .chunks = SCRIPTS(roboto_medium)},
+    {.family = "noto-sans", .weight = "regular", 
+     .chunks = {{noto_regular_latin, &noto_regular_latin_len}, {noto_regular_cyrillic, &noto_regular_cyrillic_len}, {noto_regular_greek, &noto_regular_greek_len}}},
+    {.family = "noto-sans", .weight = "semibold", 
+     .chunks = {{noto_semibold_latin, &noto_semibold_latin_len}, {noto_semibold_cyrillic, &noto_semibold_cyrillic_len}, {noto_semibold_greek, &noto_semibold_greek_len}}},
+    {.family = "roboto", .weight = "regular", 
+     .chunks = {{roboto_regular_latin, &roboto_regular_latin_len}, {roboto_regular_cyrillic, &roboto_regular_cyrillic_len}, {roboto_regular_greek, &roboto_regular_greek_len}}},
+    {.family = "roboto", .weight = "medium", 
+     .chunks = {{roboto_medium_latin, &roboto_medium_latin_len}, {roboto_medium_cyrillic, &roboto_medium_cyrillic_len}, {roboto_medium_greek, &roboto_medium_greek_len}}},
 };
 
 static bool set_opens(struct set *set) {
@@ -64,8 +65,8 @@ static int32_t width_of(const struct set *set, uint32_t sign) {
     return -1;
 }
 
-static const char *after(const char *at, char separator) {
-    const char *found = strchr(at, separator);
+static const char *after(const char *cursor, char separator) {
+    const char *found = strchr(cursor, separator);
     return found ? found + 1 : "";
 }
 
