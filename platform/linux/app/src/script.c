@@ -6,8 +6,9 @@
 
 #include "app.h"
 #include "core/sdk/sdk.h"
+#include "platform/linux/app/src/wheel.h"
 
-enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20, wheel_line = 640, wheel_lines_most = 100 };
+enum { script_bytes = 16384, deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
 
 struct script_state {
     char text[script_bytes];
@@ -105,15 +106,11 @@ static bool answered(const struct app_state *app) {
 }
 
 static bool wheel(struct app_state *app) {
-    char *end = NULL;
-    long lines = strtol(script.argument, &end, 10);
-    if (end == script.argument || *end != 0 || lines == 0 || lines < -wheel_lines_most || lines > wheel_lines_most) {
+    struct wayland_input move;
+    struct wayland_input scroll;
+    if (!app_wheel_inputs(script.argument, app->size, &move, &scroll)) {
         return false;
     }
-    int32_t across = app->size.width / 2 * app_subpixel;
-    int32_t down = app->size.height / 2 * app_subpixel;
-    struct wayland_input move = {.kind = wayland_input_move, .across = across, .down = down};
-    struct wayland_input scroll = {.kind = wayland_input_scroll, .across = across, .down = down, .caret = (int32_t)lines * wheel_line};
     app_input(app, &move);
     app_input(app, &scroll);
     app->dirty = true;
