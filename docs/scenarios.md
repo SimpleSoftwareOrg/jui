@@ -269,7 +269,7 @@ values and named children, give every row other contents under the same id, or d
 - `read`: a page was scrolled, then the message comes. What stands in the window stays there.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
-issue in `known` in the script, so a new kind is red.
+issue in `known` in the script, so a new kind is red; each entry must excuse something in an opening of `watched`, or the run fails.
 
 ```sh
 RUNNER=... node tools/scenario/explore/both.mjs [--since REV] [--jobs N] [SCENARIO.jsonl ...]

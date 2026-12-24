@@ -18,7 +18,8 @@
 //
 // RUNNER=... node both.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [--since REV] [SCENARIO.jsonl ...]   (default: every scenario, one
 // per distinct opening, as at night; --since REV: the openings in `watched` and the scenarios that changed since REV, as on a pull request)
-// Known findings stand in `known` below with their issue; an entry that excuses nothing, in a run without named files, fails as stale. The
+// Known findings stand in `known` below with their issue; in a run without named files each must excuse something in an opening of `watched`,
+// which every run plays: else it fails there, in the pull request that adds it, and not in a later one that does not play its page. The
 // last line says how much was judged; nothing at all fails. Writes OUT/both.json and exits 1 on a finding.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -450,7 +451,8 @@ async function main() {
   mkdirSync(out, { recursive: true });
   const context = contextOf(root, { runner: process.env.RUNNER, out, matrix: options.matrix });
   const enums = sdkEnums(root);
-  const chosen = options.since ? openingsSince(root, options.since) : everyOpening(root, options.matrix);
+  const chosen = options.since ? openingsSince(root, options.since)
+    : [...new Set([...everyOpening(root, options.matrix), ...watched.map((file) => join(root, file))])];
   const files = options.files.length ? options.files : chosen;
   const started = Date.now();
   const results = await pool(files, options.jobs, (file) => sweep(context, enums, file.replace(`${root}/`, ''), file, options, Both));
@@ -459,8 +461,14 @@ async function main() {
   const sum = (word) => results.reduce((total, each) => total + each[word], 0);
   const bad = results.filter((each) => each.findings.length > 0).length;
   const used = new Set(results.flatMap((each) => each.known));
-  const stale = options.files.length ? [] : known.filter(({ issue }) => !used.has(issue));
-  for (const { issue } of stale) console.log(`both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
+  const met = new Set(results.filter(({ name }) => watched.includes(name)).flatMap((each) => each.known));
+  const stale = options.files.length ? [] : [...new Set(known.map(({ issue }) => issue))].filter((issue) => !met.has(issue));
+  for (const issue of stale) {
+    const elsewhere = results.find((each) => each.known.includes(issue));
+    console.log(elsewhere
+      ? `both_at_once: add ${elsewhere.name} to watched in tools/scenario/explore/both.mjs: no watched opening meets #${issue}, so a later pull request would call its entry stale`
+      : `both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
+  }
   console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || sum('pressed') === 0 ? 1 : 0);
 }
