@@ -9,15 +9,21 @@ enum {
     line = 20,
     shown = 10,
     many = 100000,
+    page_rows = 8,
     width = 400,
+    bar_x = width - 4,
     body_x = 50,
+    top_y = line + 6,
     low_y = line * (shown + 1) - 1,
+    track_y = 200,
+    far_y = 290,
     finger_step = 7,
     step_us = 16000
 };
 
 static JuiEngine engine;
 static uint32_t count;
+static uint32_t asked;
 
 static SdkSize rows_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(width, line * (shown + 1)) : 0;
@@ -32,6 +38,7 @@ static uint32_t rows_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind != sdk_event_rows) {
         return 0;
     }
+    asked++;
     sdk_set_state(node, argument);
     return 1;
 }
@@ -41,6 +48,7 @@ static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = row
 
 static void screen(uint32_t profile, uint32_t rows) {
     count = rows;
+    asked = 0;
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, width, 300);
@@ -57,6 +65,69 @@ static void screen(uint32_t profile, uint32_t rows) {
 static uint32_t first(void) {
     jui_frame_enter(&engine);
     return sdk_state(kit_node_of(&engine, slot_rows));
+}
+
+static uint32_t mouse(uint32_t kind, uint32_t left, uint32_t top) {
+    kit_pointer(&engine, kind, left, top);
+    jui_engine_frame(&engine);
+    return first();
+}
+
+static void a_drag_reaches_the_first_and_the_last_row(ctest_t *test) {
+    static uint32_t passed[far_y];
+    screen(records_scroll_desktop, many);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, bar_x, top_y), 0);
+    for (uint32_t top = top_y; top < far_y; top++) {
+        passed[top] = mouse(records_pointer_move, bar_x, top);
+        CHECK(test, top == top_y || passed[top] >= passed[top - 1]);
+    }
+    CHECK_EQ_U64(test, first(), many - shown);
+    for (uint32_t top = far_y - 1; top >= top_y; top--) {
+        CHECK_EQ_U64(test, mouse(records_pointer_move, bar_x, top), passed[top]);
+    }
+    CHECK_EQ_U64(test, mouse(records_pointer_move, bar_x, 0), 0);
+    CHECK_EQ_U64(test, mouse(records_pointer_up, bar_x, 0), 0);
+}
+
+static uint32_t dragged_to(uint32_t top, uint32_t step) {
+    screen(records_scroll_desktop, many);
+    uint32_t row = mouse(records_pointer_down, bar_x, top_y);
+    for (uint32_t place = top_y; place < top;) {
+        place = place + step < top ? place + step : top;
+        row = mouse(records_pointer_move, bar_x, place);
+    }
+    return row;
+}
+
+static void a_drag_in_one_step_ends_where_one_pixel_by_pixel_does(ctest_t *test) {
+    for (uint32_t top = top_y + 1; top <= far_y; top += finger_step) {
+        uint32_t row = dragged_to(top, 1);
+        CHECK(test, row > 0);
+        CHECK_EQ_U64(test, dragged_to(top, far_y), row);
+    }
+}
+
+static void a_press_on_the_track_turns_a_page(ctest_t *test) {
+    screen(records_scroll_desktop, many);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, bar_x, track_y), page_rows);
+    CHECK_EQ_U64(test, mouse(records_pointer_up, bar_x, track_y), page_rows);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, bar_x, track_y), 2 * page_rows);
+    CHECK_EQ_U64(test, asked, 2);
+}
+
+static void the_bar_follows_the_rows(ctest_t *test) {
+    screen(records_scroll_desktop, shown);
+    CHECK_EQ_U64(test, jui_frame_bars(&engine.frame), 0);
+    count = shown + 1;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_frame_bars(&engine.frame), 1);
+    CHECK_EQ_U64(test, jui_scroll_limit(jui_frame_bar(&engine.frame, 0)), line);
+    CHECK_EQ_U64(test, mouse(records_pointer_down, bar_x, top_y), 0);
+    CHECK_EQ_U64(test, mouse(records_pointer_move, bar_x, far_y), 1);
+    count = many;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, first(), 1);
+    CHECK_EQ_U64(test, jui_frame_bar(&engine.frame, 0)->offset, line);
 }
 
 static uint32_t finger(uint32_t kind, uint32_t top) {
@@ -78,4 +149,8 @@ static void a_finger_keeps_what_is_left_of_a_row(ctest_t *test) {
 }
 
 CTEST_SUITE("row_scroll",
+            {"a_drag_reaches_the_first_and_the_last_row", a_drag_reaches_the_first_and_the_last_row},
+            {"a_drag_in_one_step_ends_where_one_pixel_by_pixel_does", a_drag_in_one_step_ends_where_one_pixel_by_pixel_does},
+            {"a_press_on_the_track_turns_a_page", a_press_on_the_track_turns_a_page},
+            {"the_bar_follows_the_rows", the_bar_follows_the_rows},
             {"a_finger_keeps_what_is_left_of_a_row", a_finger_keeps_what_is_left_of_a_row})

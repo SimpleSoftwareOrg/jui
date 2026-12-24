@@ -335,6 +335,7 @@ fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis
 type	SdkRows	struct { uint32_t first; uint32_t shown; uint32_t count; }
 fn	void	sdk_scroll_rows	SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows
+fn	uint32_t	sdk_scroll_room	void
 fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size
 fn	void	sdk_hide	SdkNode child
 fn	uint32_t	sdk_text_hash	SdkNode node, uint32_t slot

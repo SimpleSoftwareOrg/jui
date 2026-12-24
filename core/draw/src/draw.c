@@ -78,9 +78,10 @@ static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scro
 }
 
 static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
-    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
-        struct paint_scroll bar = bar_of(engine, &engine->frame.scrolls[i]);
-        paint_clip_around(target, &engine->frame, engine->frame.scrolls[i].node);
+    for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
+        const JuiScroll *scroll = jui_frame_bar(&engine->frame, i);
+        struct paint_scroll bar = bar_of(engine, scroll);
+        paint_clip_around(target, &engine->frame, scroll->node);
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
     }
@@ -93,8 +94,8 @@ static void read_look(Look *look, const JuiEngine *engine) {
     for (uint32_t token = 0; token < sdk_token_count; token++) {
         look->tokens[token] = jui_host_token(token);
     }
-    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
-        look->bars[i] = bar_of(engine, &engine->frame.scrolls[i]);
+    for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
+        look->bars[i] = bar_of(engine, jui_frame_bar(&engine->frame, i));
     }
 }
 
@@ -106,7 +107,7 @@ uint64_t jui_draw_digest(const JuiEngine *engine) {
     static Look look;
     read_look(&look, engine);
     const JuiFrame *frame = &engine->frame;
-    uint64_t hash = mix(frame->digest, &look, offsetof(Look, bars) + frame->scroll_count * sizeof look.bars[0]);
+    uint64_t hash = mix(frame->digest, &look, offsetof(Look, bars) + jui_frame_bars(frame) * sizeof look.bars[0]);
     hash = mix(hash, frame->clips, frame->clip_count * sizeof frame->clips[0]);
     hash = mix(hash, frame->scrolls, frame->scroll_count * sizeof frame->scrolls[0]);
     hash = mix(hash, frame->parent, frame->nodes * sizeof frame->parent[0]);

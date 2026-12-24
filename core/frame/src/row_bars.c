@@ -6,6 +6,19 @@ JuiScroll *jui_frame_rows(JuiFrame *frame, uint32_t index) {
     return &frame->scrolls[jui_scroll_cap - 1 - index];
 }
 
+uint32_t jui_frame_bars(const JuiFrame *frame) {
+    return frame->scroll_count + frame->rows_count;
+}
+
+const JuiScroll *jui_frame_bar(const JuiFrame *frame, uint32_t index) {
+    bool own = index < frame->scroll_count;
+    return &frame->scrolls[own ? index : jui_scroll_cap - 1 - (index - frame->scroll_count)];
+}
+
+uint32_t sdk_scroll_room(void) {
+    return jui_scroll_bar_room(context_engine());
+}
+
 const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place) {
     for (uint32_t i = 0; i < frame->rows_count; i++) {
         const JuiScroll *rows = &frame->scrolls[jui_scroll_cap - 1 - i];

@@ -30,6 +30,7 @@ enum {
 uint32_t table_less(uint32_t first, uint32_t second);
 uint32_t table_more(uint32_t first, uint32_t second);
 uint32_t table_centered(uint32_t outer, uint32_t inner);
+uint32_t table_rows_width(SdkNode grid, SdkSize size);
 uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);

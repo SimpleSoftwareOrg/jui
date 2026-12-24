@@ -145,6 +145,7 @@ static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
 const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);
 bool rows_open(const JuiScroll *scroll, bool back);
+void rows_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset);
 void rows_follow(JuiEngine *engine, const JuiScroll *scroll, int64_t way);
 uint32_t rows_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
 const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);
