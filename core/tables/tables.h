@@ -43,7 +43,9 @@ enum {
 typedef enum {
     jui_note_unknown_type = 4,
     jui_note_cyclic = 8,
-    jui_note_mask = jui_note_unknown_type | jui_note_cyclic
+    jui_note_event_shift = 8,
+    jui_note_event = 31 << jui_note_event_shift,
+    jui_note_mask = jui_note_unknown_type | jui_note_cyclic | jui_note_event
 } JuiNote;
 
 static const uint32_t jui_row_none = UINT32_MAX;
@@ -141,6 +143,7 @@ uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
 bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
 void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);
+uint32_t jui_component_event(const JuiTables *tables, uint32_t row);
 void jui_component_touch(JuiTables *tables, uint32_t row);
 void jui_tables_clean(JuiTables *tables);
 

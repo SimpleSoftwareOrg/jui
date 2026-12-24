@@ -216,7 +216,7 @@ static uint32_t put_data(const char *path, const char *value) {
 }
 
 static char note[note_text + 1] = "12:00";
-static uint8_t program[64];
+static uint8_t program[256];
 static RecordsProgramWriter program_writer;
 
 static void put_field(void) {
@@ -367,7 +367,70 @@ static void out_of_range_is_zero(ctest_t *test) {
     CHECK_EQ_U64(test, jui_core_share_of_extent(UINT32_MAX, 1, 0), UINT32_MAX);
 }
 
+enum {
+    long_note = 5000,
+    presses = 4,
+    press_us = 1000000
+};
+
+static char long_value[long_note + 1];
+
+static void put_action(void) {
+    records_program_reset(&program_writer);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"name", 4);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"save", 4);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"context", 7);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"note", 4);
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)"/note", 5);
+    records_program_emit(&program_writer, records_op_object, 1, 0);
+    records_program_emit(&program_writer, records_op_object, 2, 0);
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    RecordsProperty *property = start(records_kind_property);
+    property->key = RECORDS_NONE;
+    property->value = records_value_program;
+    property->key_name = text("action");
+    property->text = records_writer_tail(&writer, program, length);
+    end();
+}
+
+static void put_pointer(uint32_t phase, uint64_t time) {
+    RecordsPointer *pointer = start(records_kind_pointer);
+    pointer->time = time;
+    pointer->phase = phase;
+    pointer->buttons = phase == records_pointer_down ? 1u : 0u;
+    pointer->pos_x = 10 * 64;
+    pointer->pos_y = 10 * 64;
+    end();
+}
+
+static void put_button(void) {
+    jui_web_start();
+    put_surface();
+    put_component(0, "root", "Button");
+    put_action();
+    (void)jui_web_accept(used);
+}
+
+static void each_action_has_the_whole_outbox(ctest_t *test) {
+    put_button();
+    memset(long_value, 'n', long_note);
+    CHECK_EQ_U64(test, put_data("/note", long_value), 1);
+    settle();
+    open_inbox();
+    for (uint32_t press = 1; press <= presses; press++) {
+        put_pointer(records_pointer_down, press * (uint64_t)press_us);
+        put_pointer(records_pointer_up, press * (uint64_t)press_us + flick_us);
+    }
+    for (uint32_t press = 1; press <= presses; press++) {
+        CHECK_EQ_U64(test, jui_web_accept(used), press < presses ? 2u | 1u << jui_core_more_bit : 2u);
+        uint32_t sent = jui_web_outbox_take();
+        CHECK(test, sent > long_note && sent < 2 * long_note);
+    }
+    CHECK_EQ_U64(test, jui_web_accept(0), 0);
+}
+
 CTEST_SUITE("core",
+            { "each_action_has_the_whole_outbox", each_action_has_the_whole_outbox },
             { "drives_a_frame_through_the_host", drives_a_frame_through_the_host },
             { "exports_the_replay_ring_in_slices", exports_the_replay_ring_in_slices },
             { "picks_the_theme_family_and_density_at_start", picks_the_theme_family_and_density_at_start },

@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include "context.h"
+#include "core/frame/acts.h"
 
 static bool named_action(JuiEngine *engine, JuiValue value) {
     static const uint8_t name[] = "name";
@@ -70,7 +71,7 @@ void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
 }
 
 void sdk_action(SdkNode node, uint32_t slot) {
-    if (!context_node(node) || context_call(node, slot)) {
+    if (!context_node(node) || context_call(node, slot) || jui_act_refused(context_engine(), node, true)) {
         return;
     }
     JuiEngine *engine = context_engine();

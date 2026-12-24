@@ -46,6 +46,7 @@ static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
 static JuiReplay replay;
 static uint32_t unrecorded;
+static uint32_t accepted;
 static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
 static JuiDrawing drawing;
@@ -105,6 +106,7 @@ void jui_web_start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
     unrecorded = 0;
+    accepted = 0;
     look_again = false;
     shown_known = false;
     cursor_told = jui_cursor_default;
@@ -190,23 +192,36 @@ static bool only_pointers_or_ticks(const Batch *batch) {
     return batch->refused == 0 && batch->count == batch->pointers + batch->ticks;
 }
 
-uint32_t jui_web_accept(uint32_t length) {
-    uint32_t offset = 0;
-    Batch batch = {0, 0, 0, 0, 0};
-    uint32_t limit = length < sizeof inbox ? length : sizeof inbox;
-    while (offset + records_header_bytes <= limit) {
-        RecordsHeader header;
-        memcpy(&header, inbox + offset, sizeof header);
-        if (header.length < records_header_bytes || header.length > limit - offset) {
-            break;
-        }
-        accept_one(&batch, (JuiBytes){inbox + offset, header.length}, header.kind);
-        offset += header.length;
+static uint32_t whole_record(uint32_t offset, uint32_t limit, uint32_t *kind) {
+    RecordsHeader header;
+    if (offset + records_header_bytes > limit) {
+        return 0;
     }
+    memcpy(&header, inbox + offset, sizeof header);
+    *kind = header.kind;
+    return header.length >= records_header_bytes && header.length <= limit - offset ? header.length : 0;
+}
+
+static bool accept_until_sent(Batch *batch, uint32_t limit) {
+    uint32_t kind = 0;
+    uint32_t sent = engine.action_count;
+    uint32_t length = whole_record(accepted, limit, &kind);
+    while (length != 0 && engine.action_count == sent) {
+        accept_one(batch, (JuiBytes){inbox + accepted, length}, kind);
+        accepted += length;
+        length = whole_record(accepted, limit, &kind);
+    }
+    accepted = length != 0 ? accepted : 0;
+    return length != 0;
+}
+
+uint32_t jui_web_accept(uint32_t length) {
+    Batch batch = {0, 0, 0, 0, 0};
+    bool more = accept_until_sent(&batch, length < sizeof inbox ? length : sizeof inbox);
     bool asked = request_catalogs();
     look_again = look_again || batch.pointers > 0 || batch.due != 0;
     changed = changed || asked || (batch.count > 0 && !only_pointers_or_ticks(&batch));
-    return batch.count | batch.refused << jui_core_refused_bit;
+    return batch.count | batch.refused << jui_core_refused_bit | (more ? 1u << jui_core_more_bit : 0u);
 }
 
 static uint32_t clear_colour(void) {

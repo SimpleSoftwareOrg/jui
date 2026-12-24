@@ -556,6 +556,19 @@ c_test(
 )
 
 c_test(
+    name = "meant_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/meant_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "crowd_test",
     srcs = [
         "tests/kit.c",

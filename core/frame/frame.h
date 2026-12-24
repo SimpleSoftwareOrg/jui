@@ -15,6 +15,7 @@
 #include "core/frame/input.h"
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
+#include "core/frame/meant.h"
 #include "core/frame/reads.h"
 #include "core/frame/rect.h"
 #include "core/frame/rows.h"
@@ -445,6 +446,7 @@ typedef struct {
     JuiCapture capture;
     JuiLogs logs;
     JuiShown shown;
+    JuiMeant meant;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

@@ -5,7 +5,6 @@ enum {
     key_cap = 24
 };
 
-static const uint32_t fnv_basis = 2166136261u;
 static const uint32_t fnv_prime = 16777619u;
 static const uint8_t word_true[] = {'t', 'r', 'u', 'e'};
 
@@ -35,7 +34,7 @@ TableBytes table_cell_bytes(SdkNode grid, uint32_t field) {
 }
 
 static uint32_t hash_of(TableBytes text) {
-    uint32_t hash = fnv_basis;
+    uint32_t hash = table_hash_basis;
     for (uint32_t i = 0; i < text.length; i++) {
         hash = (hash ^ text.bytes[i]) * fnv_prime;
     }
