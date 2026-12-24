@@ -300,6 +300,7 @@ static void toast_expires_on_its_wake_without_input_or_message(ctest_t *test) {
     if (toast == NULL) {
         return;
     }
+    CHECK(test, rests_after_easing());
     uint64_t due = client_next_at(true);
     CHECK(test, due != UINT64_MAX && due > clock_now);
     static AccessNode place;
@@ -402,14 +403,16 @@ static void an_overdue_long_press_wake_draws_one_frame(ctest_t *test) {
     uint32_t frames = frame_count();
     clock_now = due + step_micros;
     CHECK(test, client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
     CHECK(test, !client_still(clock_now, wall_now()));
     (void)client_frame(clock_now, wall_now(), true);
     take_access();
     CHECK(test, access_named(&tree, "Move table", false) != NULL);
     CHECK_EQ_U64(test, frame_count(), frames + 1);
+    CHECK(test, rests_after_easing());
+    CHECK_EQ_U64(test, client_next_at(true), UINT64_MAX);
+    frames = frame_count();
     CHECK(test, !client_step(clock_now, wall_now()));
-    CHECK_EQ_U64(test, frame_count(), frames + 1);
+    CHECK_EQ_U64(test, frame_count(), frames);
     client_close();
     close(server.listener);
 }
