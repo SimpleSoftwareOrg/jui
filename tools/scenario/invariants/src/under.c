@@ -2,7 +2,7 @@
 
 static bool touched(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
-    bool held = (drag->thumb || drag->dragging) && jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    bool held = drag->thumb && jui_frame_stands(&engine->frame, scroll->node, drag->place);
     return held || jui_frame_stands(&engine->frame, scroll->node, drag->bar);
 }
 

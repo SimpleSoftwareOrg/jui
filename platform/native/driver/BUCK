@@ -1,31 +1,58 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
+# Two drivers from the same source, each with its own `driver_recorder`, as the two cores of //core: `driver` records every session
+# (src/record.c: the replay ring and its snapshots), `plain` records nothing (src/silent.c). A program links one of the two.
+_headers = [
+    "driver.h",
+    "src/internal.h",
+]
+
+_deps = [
+    "//core/a11y:a11y",
+    "//core/components/basic:basic",
+    "//core/draw:draw",
+    "//core/engine:engine",
+    "//core/host:host",
+    "//core/host:text",
+    "//platform/native/keys:keys",
+    "//records:records",
+    "//records:refusal",
+    "//theme:theme",
+]
+
+_exported = [
+    "//core/frame:frame",
+    "//core/replay:replay",
+    "//platform/native/packages:packages",
+    "//render:render",
+    "//text/atlas:atlas",
+]
+
 c_library(
     name = "driver",
-    srcs = ["src/driver.c"],
-    headers = ["driver.h"],
-    deps = [
-        "//core/a11y:a11y",
-        "//core/components/basic:basic",
-        "//core/draw:draw",
-        "//core/engine:engine",
-        "//core/host:host",
-        "//core/host:text",
+    srcs = [
+        "src/driver.c",
+        "src/record.c",
+    ],
+    headers = _headers,
+    deps = _deps + [
         "//core/log:log",
         "//core/sdk:sdk",
         "//core/snapshot:snapshot",
-        "//platform/native/keys:keys",
-        "//records:records",
-        "//records:refusal",
-        "//theme:theme",
     ],
-    exported_deps = [
-        "//core/frame:frame",
-        "//core/replay:replay",
-        "//platform/native/packages:packages",
-        "//render:render",
-        "//text/atlas:atlas",
+    exported_deps = _exported,
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "plain",
+    srcs = [
+        "src/driver.c",
+        "src/silent.c",
     ],
+    headers = _headers,
+    deps = _deps,
+    exported_deps = _exported,
     visibility = ["PUBLIC"],
 )
 
@@ -78,17 +105,31 @@ c_test(
     ],
 )
 
+_turns = [
+    "//core/host:text",
+    "//platform/native/apps:gallery",
+    "//platform/native/packages:packages",
+    "//protocol:protocol",
+    "//records:records",
+    "//theme:theme",
+    "//tools/fonts/chunks:roboto_regular_latin",
+]
+
 c_test(
     name = "turns_test",
     srcs = ["tests/turns_test.c"],
-    deps = [
-        ":driver",
-        "//core/host:text",
-        "//platform/native/apps:gallery",
-        "//platform/native/packages:packages",
-        "//protocol:protocol",
-        "//records:records",
-        "//theme:theme",
-        "//tools/fonts/chunks:roboto_regular_latin",
-    ],
+    deps = _turns + [":driver"],
+)
+
+# the same turns and the same sleep without the recorder
+c_test(
+    name = "turns_plain_test",
+    srcs = ["tests/turns_test.c"],
+    deps = _turns + [":plain"],
+)
+
+c_test(
+    name = "plain_test",
+    srcs = ["tests/plain_test.c"],
+    deps = _turns + [":plain"],
 )

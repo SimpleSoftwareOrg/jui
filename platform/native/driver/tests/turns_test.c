@@ -134,6 +134,9 @@ static void a_picture_that_stays_waits_before_it_looks_again(ctest_t *test) {
     host_clock = display_us;
     (void)host_turn();
     flick();
+    CHECK(test, driver_next_at(true) <= host_clock + display_us);
+    host_clock += display_us;
+    CHECK(test, host_turn());
     CHECK(test, driver_next_at(true) <= host_clock);
     CHECK(test, !host_turn());
     CHECK(test, driver_next_at(true) > host_clock && driver_next_at(true) <= host_clock + display_us);

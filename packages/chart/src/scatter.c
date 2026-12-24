@@ -234,8 +234,11 @@ static uint32_t moved_dot(SdkNode node, uint32_t count, uint32_t chosen, uint32_
 
 uint32_t chart_scatter_event(SdkNode node, uint32_t kind, uint32_t argument) {
     Cloud cloud = cloud_of(node, 0, sdk_child_size(node));
-    if (cloud.count == 0 || kind > sdk_event_key) {
+    if (cloud.count == 0 || !chart_takes(kind)) {
         return 0;
+    }
+    if (kind == sdk_event_part) {
+        return dot_at(&cloud, argument);
     }
     uint32_t chosen = chart_selected(node, cloud.count);
     uint32_t wanted = kind == sdk_event_press ? dot_at(&cloud, argument) : moved_dot(node, cloud.count, chosen, argument);

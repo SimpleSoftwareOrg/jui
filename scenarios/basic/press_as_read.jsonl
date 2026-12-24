@@ -16,7 +16,7 @@
 {"version":"1.0","updateDataModel":{"surfaceId":"main","path":"/rows","value":[{"id":"one","name":"one"},{"id":"two","name":"two"},{"id":"three","name":"three"}]}}
 {"pointer":["down",100,25],"time":3100000}
 {"pointer":["up",100,25],"time":3160000}
-{"expect":{"actions":[]}}
+{"expect":{"actions":[],"pageChanged":true}}
 {"frame":1766000003400,"time":3400000}
 {"frame":1766000004000,"time":4000000}
 {"version":"1.0","updateDataModel":{"surfaceId":"main","path":"/rows","value":[{"id":"two","name":"two"},{"id":"one","name":"one"},{"id":"three","name":"three"}]}}

@@ -1,0 +1,128 @@
+{"scenario": {"title": "What the person changed is no news to them (#1334, #1440): digits on a Keypad and at once the button whose action carries the sum, five times, alone and with an agent that answers with the sum the page has; the agent's other sum is news and the click is refused", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sum": 0, "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pay", "pad"]}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay", "context": {"sum": {"@path": "/sum"}}}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "pad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Amount", "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "Delete"], "value": {"@path": "/sum"}}]}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3000000}
+{"pointer": ["up", 60, 200], "time": 3015000}
+{"frame": 1766000003020, "time": 3020000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 3020000}
+{"pointer": ["up", 20, 14], "time": 3035000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 1}}]}}
+{"frame": 1766000003040, "time": 3040000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3040000}
+{"pointer": ["up", 60, 200], "time": 3055000}
+{"frame": 1766000003060, "time": 3060000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 3060000}
+{"pointer": ["up", 20, 14], "time": 3075000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 11}}]}}
+{"frame": 1766000003080, "time": 3080000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3080000}
+{"pointer": ["up", 60, 200], "time": 3095000}
+{"frame": 1766000003100, "time": 3100000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 3100000}
+{"pointer": ["up", 20, 14], "time": 3115000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 111}}]}}
+{"frame": 1766000003120, "time": 3120000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3120000}
+{"pointer": ["up", 60, 200], "time": 3135000}
+{"frame": 1766000003140, "time": 3140000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 3140000}
+{"pointer": ["up", 20, 14], "time": 3155000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 1111}}]}}
+{"frame": 1766000003160, "time": 3160000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3160000}
+{"pointer": ["up", 60, 200], "time": 3175000}
+{"frame": 1766000003180, "time": 3180000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 3180000}
+{"pointer": ["up", 20, 14], "time": 3195000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 11111}}]}}
+{"frame": 1766000003200, "time": 3200000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 0}}
+{"frame": 1766000005200, "time": 5200000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 7200000}
+{"pointer": ["up", 60, 200], "time": 7215000}
+{"frame": 1766000007220, "time": 7220000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 1}}
+{"frame": 1766000007225, "time": 7225000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 7230000}
+{"pointer": ["up", 20, 14], "time": 7245000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 1}}]}}
+{"frame": 1766000007250, "time": 7250000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 7250000}
+{"pointer": ["up", 60, 200], "time": 7265000}
+{"frame": 1766000007270, "time": 7270000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 11}}
+{"frame": 1766000007275, "time": 7275000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 7280000}
+{"pointer": ["up", 20, 14], "time": 7295000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 11}}]}}
+{"frame": 1766000007300, "time": 7300000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 7300000}
+{"pointer": ["up", 60, 200], "time": 7315000}
+{"frame": 1766000007320, "time": 7320000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 111}}
+{"frame": 1766000007325, "time": 7325000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 7330000}
+{"pointer": ["up", 20, 14], "time": 7345000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 111}}]}}
+{"frame": 1766000007350, "time": 7350000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 7350000}
+{"pointer": ["up", 60, 200], "time": 7365000}
+{"frame": 1766000007370, "time": 7370000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 1111}}
+{"frame": 1766000007375, "time": 7375000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 7380000}
+{"pointer": ["up", 20, 14], "time": 7395000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 1111}}]}}
+{"frame": 1766000007400, "time": 7400000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 7400000}
+{"pointer": ["up", 60, 200], "time": 7415000}
+{"frame": 1766000007420, "time": 7420000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 11111}}
+{"frame": 1766000007425, "time": 7425000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 7430000}
+{"pointer": ["up", 20, 14], "time": 7445000}
+{"expect": {"actions": [{"name": "pay", "context": {"sum": 11111}}]}}
+{"frame": 1766000007450, "time": 7450000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 0}}
+{"frame": 1766000009450, "time": 9450000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 11450000}
+{"pointer": ["up", 60, 200], "time": 11465000}
+{"frame": 1766000011470, "time": 11470000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sum", "value": 9}}
+{"frame": 1766000011475, "time": 11475000}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 11480000}
+{"pointer": ["up", 20, 14], "time": 11495000}
+{"expect": {"actions": [], "pageChanged": true, "data": {"/sum": 9}}}

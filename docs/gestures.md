@@ -70,6 +70,8 @@ Read on 23 and 24 December 2026. After `@` stands the commit of the file.
 | S23 | Compose KeyboardActionRunner.kt @f58770b63 |
 | S24 | Apple, UITextFieldDelegate.textFieldShouldReturn |
 | S25 | HTML standard, 4.10.22.2 Implicit submission: with a default button Enter is a click on it; without one a form with a single text field is sent |
+| S26 | ant.design splitter SplitBar.tsx @94373cf55: onTouchStart, handleTouchMove |
+| S27 | @rc-component/tabs TabNavList @06bf34d45: no drag in index.tsx and TabNode.tsx; the way of a finger only scrolls the strip |
 | J1 | [sdk.md](sdk.md), text editors |
 | J2 | [table.md](catalogs/table.md), [log.md](catalogs/log.md) |
 | J3 | [scenarios.md](scenarios.md), a press that lasts |

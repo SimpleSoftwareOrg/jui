@@ -11,6 +11,11 @@ struct icons_name {
     uint8_t utf8[icons_utf8_length];
 };
 
+struct icons_letter {
+    uint8_t utf8[icons_utf8_length];
+};
+
 extern const struct icons_name icons_names[icons_count];
+struct icons_letter icons_spelled(uint32_t icon);
 
 #endif

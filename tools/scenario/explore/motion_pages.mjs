@@ -5,7 +5,7 @@ const surfaceId = 'main';
 const small = [420, 360];
 const bound = (path) => ({ '@path': path });
 const from = (catalog) => (id, component, props = {}) => ({ id, '@catalogId': `io.github.simplesoftwareorg.jui.${catalog}.v1`, component, ...props });
-const [chart, display, edit, form, log, nav, overlay, pos, table] = ['chart', 'display', 'edit', 'form', 'log', 'nav', 'overlay', 'pos', 'table'].map(from);
+const [chart, display, dock, edit, form, log, nav, overlay, pos, table] = ['chart', 'display', 'dock', 'edit', 'form', 'log', 'nav', 'overlay', 'pos', 'table'].map(from);
 const own = (id, component, props = {}) => ({ id, component, ...props });
 const text = (id, words) => own(id, 'Text', { text: words });
 const event = (name) => ({ event: { name } });
@@ -61,6 +61,9 @@ export const pages = {
   // two one-line fields and the main button of a Form, and a field for a long text
   enter: page(['order', 'notes'], [form('order', 'Form', { layout: 'vertical', children: ['guest', 'table', 'send'] }), own('guest', 'TextField', { label: 'Guest', value: bound('/guest') }), own('table', 'TextField', { label: 'Table', value: bound('/table') }),
     button('send', { variant: 'primary' }), own('notes', 'TextField', { label: 'Notes', variant: 'longText', value: bound('/notes') })], { guest: 'Ann', table: '7', notes: '' }, [420, 560]),
+  dock: page(['screen'], [dock('screen', 'Dock', { layout: bound('/layout'), weight: 1, tabs: [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }], children: ['mark', 'one', 'two'] }), dock('mark', 'DockMark'), own('one', 'List', { children: ['one_text'] }), text('one_text', 'First'), own('two', 'List', { children: ['two_text'] }), text('two_text', 'Second')], { layout: 'row(500:tabs(one),500:tabs(two))' }),
+  // the same with what a drag writes and sends (#1391, #1392)
+  docking: page(['screen'], [dock('screen', 'Dock', { layout: bound('/layout'), change: bound('/change'), action: event('arrange'), weight: 1, tabs: [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }], children: ['mark', 'one', 'two'] }), dock('mark', 'DockMark'), own('one', 'List', { children: ['one_text'] }), text('one_text', 'First'), own('two', 'List', { children: ['two_text'] }), text('two_text', 'Second')], { change: '', layout: 'row(500:tabs(one),500:tabs(two))' }),
   nav_host: page(['host'], [nav('host', 'NavHost', { route: bound('/route'), routes: ['home', 'orders'], children: ['page_home', 'page_orders'] }), text('page_home', 'Home'), text('page_orders', 'Orders')], { route: 'home' }),
   nav_bar: page(['bar'], [nav('bar', 'NavBar', { route: bound('/route'), children: routes }), places], { route: 'home' }),
   nav_rail: page(['rail'], [nav('rail', 'NavigationRail', { route: bound('/route'), children: routes }), places], { route: 'home' }),

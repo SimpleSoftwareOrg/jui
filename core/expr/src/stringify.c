@@ -1,6 +1,6 @@
 #include <stddef.h>
 
-#include "format.h"
+#include "spell.h"
 
 enum {
     spell_member = 0,
@@ -8,10 +8,7 @@ enum {
     spell_member_key = 2,
     spell_node_key = 3,
     spell_punct = 4,
-    spell_entry = 2,
-    spell_pair = 2,
-    spell_nibble_bits = 4,
-    spell_nibble_mask = 15
+    spell_pair = 2
 };
 
 enum { spell_mark_comma = 0, spell_mark_list_end = 1, spell_mark_object_end = 2, spell_mark_null = 3 };
@@ -23,59 +20,10 @@ typedef struct {
     bool object;
 } SpellParent;
 
-typedef struct {
-    JuiExpr *expr;
-    const JuiData *data;
-    uint32_t used;
-    bool fine;
-} SpellWalk;
-
 static const uint8_t spell_null[] = "null";
 static const uint8_t spell_true[] = "true";
 static const uint8_t spell_false[] = "false";
-static const uint8_t spell_hex[] = "0123456789abcdef";
-static const uint8_t spell_short[] = "btnvfr";
 static const uint8_t spell_marks[] = ",]}";
-
-static void spell_push(SpellWalk *walk, uint32_t tag, uint32_t ref) {
-    if (walk->used + spell_entry > jui_expr_walk_cap) {
-        walk->fine = false;
-        return;
-    }
-    walk->expr->walk[walk->used] = tag;
-    walk->expr->walk[walk->used + 1] = ref;
-    walk->used += spell_entry;
-}
-
-static void spell_put(SpellWalk *walk, const uint8_t *bytes, uint32_t length) {
-    walk->fine = walk->fine && scratch_put(walk->expr, bytes, length);
-}
-
-static void spell_byte(SpellWalk *walk, uint8_t byte) {
-    spell_put(walk, &byte, 1);
-}
-
-static void spell_escape(SpellWalk *walk, uint8_t byte) {
-    bool short_form = byte >= '\b' && byte <= '\r' && byte != '\v';
-    uint8_t coded[] = {'\\', 'u', '0', '0', spell_hex[byte >> spell_nibble_bits], spell_hex[byte & spell_nibble_mask]};
-    uint8_t brief[] = {'\\', short_form ? spell_short[byte - '\b'] : byte};
-    bool plain = byte >= ' ' && byte != '"' && byte != '\\';
-    if (plain) {
-        spell_byte(walk, byte);
-    } else if (byte < ' ' && !short_form) {
-        spell_put(walk, coded, sizeof coded);
-    } else {
-        spell_put(walk, brief, sizeof brief);
-    }
-}
-
-static void spell_string(SpellWalk *walk, JuiBytes text) {
-    spell_byte(walk, '"');
-    for (uint32_t i = 0; i < text.length; i++) {
-        spell_escape(walk, text.bytes[i]);
-    }
-    spell_byte(walk, '"');
-}
 
 static void spell_scalar(SpellWalk *walk, JuiValue value) {
     JuiBytes text = {spell_null, sizeof spell_null - 1};

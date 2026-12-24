@@ -50,12 +50,14 @@ libraries=(records protocol protocol/json core/a11y core/arena core/bytes core/c
   core/log core/host core/regex core/replay core/scroll core/snapshot core/tables icons render render/paint render/shade render/raster theme text/atlas
   text/breaks text/edit text/font text/glyph text/layout text/msdf platform/native/driver platform/native/packages platform/native/replay
   platform/linux/transport platform/linux/input platform/linux/access platform/linux/atspi platform/linux/client platform/linux/fallback platform/linux/launch platform/native/save
-  packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit packages/log)
+  packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit packages/log packages/dock)
 sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/src/names.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
   "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
   "$here/vulkan/src/variant_plain.c")
 sources+=("$here/wayland/open/xkb_open.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
+# the window records (driver/src/record.c); silent.c is the same driver without a recorder, for //platform/native/driver:plain
+for index in "${!sources[@]}"; do case "${sources[$index]}" in */driver/src/silent.c) unset "sources[$index]" ;; esac; done
 window=()
 for file in "$here/app/src/"*.c; do case "$file" in */replay.c) ;; *) window+=("$file") ;; esac; done
 flags=(-std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings

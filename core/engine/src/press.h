@@ -7,7 +7,7 @@ uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarg
 uint32_t input_panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index);
 SdkPoint input_relative(const JuiFrame *frame, const JuiTarget *target, SdkPoint point);
 void input_focus_on(JuiEngine *engine, const JuiTarget *target);
-SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer);
+void press_begin(JuiEngine *engine, const PointerInput *pointer);
 void press_held(JuiEngine *engine, uint64_t time);
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time);
 void press_drag(JuiEngine *engine, const PointerInput *pointer);
