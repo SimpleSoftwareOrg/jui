@@ -2,24 +2,8 @@
 
 #include <string.h>
 
-uint32_t snapshot_open_keep(const JuiEngine *engine, JuiOpenOverlay kept[jui_overlay_cap]) {
-    for (uint32_t i = 0; i < engine->open_count; i++) {
-        kept[i] = engine->open[i];
-        kept[i].row = jui_component_slot_id(&engine->tables, kept[i].row);
-    }
-    return engine->open_count;
-}
-
 uint32_t snapshot_ways_size(const JuiSnapshotState *state) {
     return state->move_count * sizeof(JuiMotionKept) + state->open_count * sizeof(JuiOpenOverlay);
-}
-
-static void restore_open(JuiEngine *engine, const uint8_t *bytes) {
-    JuiOpenOverlay *open = &engine->open[engine->open_count];
-    memcpy(open, bytes, sizeof *open);
-    open->row = jui_component_row(&engine->tables, open->row);
-    engine->open_count++;
-    engine->open_sequence = open->sequence > engine->open_sequence ? open->sequence : engine->open_sequence;
 }
 
 void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, const uint8_t *bytes) {
@@ -27,8 +11,7 @@ void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, con
     uint32_t moves_end = state->move_count * sizeof *moves;
     memcpy(moves, bytes, moves_end);
     jui_motion_restore(engine, moves, state->move_count);
-    engine->open_count = 0;
-    for (uint32_t i = 0; i < state->open_count; i++) {
-        restore_open(engine, bytes + moves_end + i * sizeof(JuiOpenOverlay));
-    }
+    memcpy(engine->open, bytes + moves_end, state->open_count * sizeof *engine->open);
+    engine->open_count = state->open_count;
+    engine->open_sequence = state->open_count > 0 ? engine->open[state->open_count - 1].sequence : 0;
 }

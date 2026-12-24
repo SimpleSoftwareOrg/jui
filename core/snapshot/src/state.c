@@ -281,13 +281,13 @@ static void put_history(Sink *sink, const JuiHistory *line) {
     jui_replay_put(sink->replay, line->bytes, line->used);
 }
 
-static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, SnapshotWays *ways) {
+static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, JuiMotionKept moves[jui_motion_kept_cap]) {
     state->packages = jui_snapshot_bound(engine);
     state->local_bytes = locals_size(&engine->local_texts);
     state->item_state_count = item_state_count(&engine->item_states);
     fill_history(&engine->history, &state->history);
-    state->move_count = jui_motion_keep(engine, ways->moves);
-    state->open_count = snapshot_open_keep(engine, ways->open);
+    state->move_count = jui_motion_keep(engine, moves);
+    state->open_count = engine->open_count;
 }
 
 static uint32_t parts_end(const JuiSnapshotState *state) {
@@ -297,10 +297,10 @@ static uint32_t parts_end(const JuiSnapshotState *state) {
 
 void snapshot_state(Sink *sink, JuiEngine *engine) {
     static JuiSnapshotState state;
-    static SnapshotWays ways;
+    static JuiMotionKept moves[jui_motion_kept_cap];
     fill_state(engine, &state);
     state.records = sink->records;
-    fill_parts(engine, &state, &ways);
+    fill_parts(engine, &state, moves);
     uint32_t length = parts_end(&state) + history_size(&state.history) + snapshot_routing_size(&engine->routing.book);
     if (!jui_replay_open(sink->replay, jui_replay_state, length)) {
         sink->whole = false;
@@ -311,8 +311,8 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     put_locals(sink, engine);
     put_item_states(sink, engine);
     put_rows(sink, engine);
-    jui_replay_put(sink->replay, ways.moves, state.move_count * sizeof *ways.moves);
-    jui_replay_put(sink->replay, ways.open, state.open_count * sizeof *ways.open);
+    jui_replay_put(sink->replay, moves, state.move_count * sizeof *moves);
+    jui_replay_put(sink->replay, engine->open, state.open_count * sizeof *engine->open);
     put_history(sink, &engine->history);
     snapshot_routing(sink, &engine->routing.book);
 }

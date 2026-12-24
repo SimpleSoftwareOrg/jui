@@ -37,11 +37,6 @@ typedef struct {
     uint32_t clock_now;
 } SnapshotRoutes;
 
-typedef struct {
-    JuiMotionKept moves[jui_motion_kept_cap];
-    JuiOpenOverlay open[jui_overlay_cap];
-} SnapshotWays;
-
 uint32_t sink_padded(uint32_t length);
 bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length);
 void sink_close(Sink *sink, uint32_t written, uint32_t length);
@@ -49,7 +44,6 @@ void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size)
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
 void snapshot_state(Sink *sink, JuiEngine *engine);
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
-uint32_t snapshot_open_keep(const JuiEngine *engine, JuiOpenOverlay kept[jui_overlay_cap]);
 uint32_t snapshot_ways_size(const JuiSnapshotState *state);
 void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, const uint8_t *bytes);
 uint32_t snapshot_routing_size(const JuiRouteBook *book);
