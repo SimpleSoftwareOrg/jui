@@ -4,6 +4,7 @@
 #include "protocol/src/answer.h"
 
 enum {
+    told_bits = 8,
     accepts_null = 1,
     accepts_string = 2,
     accepts_number = 4,
@@ -163,8 +164,21 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
+static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
+    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
+    uint32_t bit = hash_text(hash_text(0, &type), key) % (protocol_told_bytes * told_bits);
+    uint32_t mask = 1U << bit % told_bits;
+    uint8_t *told = &protocol->told[bit / told_bits];
+    bool before = (*told & mask) != 0;
+    *told = (uint8_t)(*told | mask);
+    return before;
+}
+
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     bool refused = protocol->strict || (scope->entry->flags & catalog_type_closed) != 0;
+    if (!refused && told_before(protocol, scope, &place->key)) {
+        return;
+    }
     protocol->message.answer_spare += refused ? 0 : 1;
     answer_plain(protocol, place, "unknown; one of ", &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
 }

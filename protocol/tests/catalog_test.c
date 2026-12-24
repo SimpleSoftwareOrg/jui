@@ -75,6 +75,19 @@ static void a_misspelt_property_is_told_and_left_out(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
+static void a_misspelt_property_is_told_once(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"c\"]},"
+                       "{\"id\":\"a\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1},"
+                       "{\"id\":\"b\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":2},"
+                       "{\"id\":\"c\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":3,\"other\":4}]}}\n"
+                       "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+                       "{\"id\":\"a\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
+    CHECK(test, capture_has(&capture, "a (Text): \\\"extra\\\" is unknown; one of text, "));
+    CHECK(test, capture_has(&capture, "c (Text): \\\"other\\\" is unknown; one of text, "));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
 static void a_misspelt_required_property_is_refused(ctest_t *test) {
     run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"txet\":\"Hi\"}]}}\n");
     CHECK(test, capture_has(&capture, "root (Text): \\\"txet\\\" is unknown; one of text, "));
@@ -318,6 +331,7 @@ CTEST_SUITE("catalog",
             {"schemas_are_checked", schemas_are_checked},
             {"strict_mode_closes_schemas", strict_mode_closes_schemas},
             {"a_misspelt_property_is_told_and_left_out", a_misspelt_property_is_told_and_left_out},
+            {"a_misspelt_property_is_told_once", a_misspelt_property_is_told_once},
             {"a_misspelt_required_property_is_refused", a_misspelt_required_property_is_refused},
             {"calls_resolve_functions", calls_resolve_functions},
             {"calls_are_checked", calls_are_checked},

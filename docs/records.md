@@ -663,7 +663,8 @@ retry later (backpressure).
 
 A property that the component's catalog does not have is left out, and the message is taken (#1582). The agent gets one
 `VALIDATION_FAILED` for the component, at the property's path: `f (TextField): "placeholdr" is unknown; one of label, value, ...;
-left out`. Where something else is wrong with the component too, or the schema is closed, or in strict mode, the message is refused
+left out`. Once for the property's name and the component's type, however many components have it and however often the page is
+sent. Where something else is wrong with the component too, or the schema is closed, or in strict mode, the message is refused
 and nothing says "left out". The error is written while the message is read, so it also stands when a later component refuses the message.
 
 ### Core refusals

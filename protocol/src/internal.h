@@ -214,6 +214,7 @@ bool number_literal_valid(const ProtocolText *text);
 
 void slots_open(ProtocolSlots *slots);
 ProtocolText slot_text(const Protocol *protocol, uint32_t slot);
+uint32_t hash_text(uint32_t hash, const ProtocolText *text);
 uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
 bool slot_room(const Protocol *protocol);
 uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);

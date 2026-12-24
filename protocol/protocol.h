@@ -13,6 +13,7 @@ enum {
     protocol_record_reserve_bytes = 16384,
     protocol_json_outbox_bytes = 49152,
     protocol_answer_cap = 1024,
+    protocol_told_bytes = 64,
     protocol_error_line_bytes = 4096,
     protocol_id_cap = 255,
     protocol_id_room = 256,
@@ -391,6 +392,7 @@ typedef struct {
     ProtocolActionMetadata action_metadata;
     ProtocolShortage shortage;
     ProtocolHeld held;
+    uint8_t told[protocol_told_bytes];
 } Protocol;
 
 ProtocolConfig protocol_config_default(void);
