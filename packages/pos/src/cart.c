@@ -52,7 +52,8 @@ static uint32_t part_at(SdkPoint where) {
 }
 
 static bool part_off(SdkNode node, uint32_t part) {
-    return part == part_minus && sdk_number(node, pos_cart_line_quantity) <= lowest(node);
+    bool least = part == part_minus && sdk_number(node, pos_cart_line_quantity) <= lowest(node);
+    return least || sdk_writes(node, pos_cart_line_quantity) == 0;
 }
 
 static uint32_t pointed_part(SdkNode node) {

@@ -5,7 +5,7 @@ static bool showing(SdkNode node) {
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         within = within || sdk_focused(sdk_child(node, i)) != 0;
     }
-    return within && sdk_text_length(node, form_auto_complete_value) > 0 && sdk_child_count(node) > 0;
+    return within && sdk_writes(node, form_auto_complete_value) != 0 && sdk_text_length(node, form_auto_complete_value) > 0 && sdk_child_count(node) > 0;
 }
 
 void form_suggest_constrain(SdkNode node, SdkSize max) {
@@ -37,7 +37,7 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_editor(node, form_auto_complete_value, 0);
     sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
     if (sdk_focused(node) != 0) {
-        form_editor_caret(node, form_auto_complete_value, text);
+        form_editor_caret(node, form_auto_complete_value, text, form_auto_complete_value);
     }
     if (showing(node)) {
         place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));

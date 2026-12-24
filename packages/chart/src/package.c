@@ -1,13 +1,13 @@
 #include "parts.h"
 
 static const SdkComponent chart_components[chart_kind_count] = {
-    [chart_series] = {0, chart_none, chart_nothing, 0},
-    [chart_line_chart] = {0, chart_measure, chart_line_paint, chart_event},
-    [chart_bar_chart] = {0, chart_measure, chart_bar_paint, chart_event},
-    [chart_pie_chart] = {0, chart_measure, chart_pie_paint, chart_pie_event},
-    [chart_scatter_chart] = {0, chart_measure, chart_scatter_paint, chart_scatter_event},
-    [chart_heat_map] = {0, chart_measure, chart_heat_paint, chart_heat_event},
-    [chart_kpi] = {0, chart_kpi_measure, chart_kpi_paint, 0},
+    [chart_series] = {0, chart_none, chart_nothing, 0, 0},
+    [chart_line_chart] = {0, chart_measure, chart_line_paint, chart_event, 0},
+    [chart_bar_chart] = {0, chart_measure, chart_bar_paint, chart_event, 0},
+    [chart_pie_chart] = {0, chart_measure, chart_pie_paint, chart_pie_event, 0},
+    [chart_scatter_chart] = {0, chart_measure, chart_scatter_paint, chart_scatter_event, 0},
+    [chart_heat_map] = {0, chart_measure, chart_heat_paint, chart_heat_event, 0},
+    [chart_kpi] = {0, chart_kpi_measure, chart_kpi_paint, 0, 0},
 };
 
 const SdkPackage chart_descriptor = {

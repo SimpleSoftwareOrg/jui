@@ -232,7 +232,7 @@ static uint32_t probe_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 1;
 }
 
-static const SdkComponent probe_components[] = {{0, probe_measure, probe_paint, probe_event}};
+static const SdkComponent probe_components[] = {{0, probe_measure, probe_paint, probe_event, 0}};
 static const SdkPackage probe_package = {
     .abi_hash = sdk_abi_hash, .catalog_hash = probe_hash, .component_count = 1, .components = probe_components};
 

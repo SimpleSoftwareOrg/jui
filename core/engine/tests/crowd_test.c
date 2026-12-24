@@ -47,7 +47,7 @@ static void probe_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
 }
 
-static const SdkComponent probe_components[] = {{0, probe_measure, probe_paint, 0}};
+static const SdkComponent probe_components[] = {{0, probe_measure, probe_paint, 0, 0}};
 static const SdkPackage probe = {.abi_hash = sdk_abi_hash, .catalog_hash = probe_hash, .component_count = 1, .components = probe_components};
 static char name[text_bytes];
 

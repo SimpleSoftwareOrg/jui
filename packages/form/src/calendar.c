@@ -51,7 +51,8 @@ static FormDayMarks marks_of(SdkNode node) {
 
 static uint32_t grid_hit(SdkNode node, const FormDayMarks *marks, SdkPoint where) {
     uint32_t inset = form_month_inset(node);
-    return sdk_left(where) >= inset ? form_month_hit(marks, sdk_point(sdk_left(where) - inset, sdk_top(where))) : form_hit_none;
+    uint32_t hit = sdk_left(where) >= inset ? form_month_hit(marks, sdk_point(sdk_left(where) - inset, sdk_top(where))) : form_hit_none;
+    return hit > form_hit_next && sdk_writes(node, form_calendar_value) == 0 ? form_hit_none : hit;
 }
 
 SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
@@ -91,7 +92,7 @@ static void choose_range(SdkNode node, uint32_t serial) {
 
 static void choose(SdkNode node, uint32_t serial) {
     FormDayMarks marks = marks_of(node);
-    if (!form_allowed(&marks, serial)) {
+    if (!form_allowed(&marks, serial) || sdk_writes(node, form_calendar_value) == 0) {
         return;
     }
     if (ranged(node)) {

@@ -37,7 +37,7 @@ static uint32_t pad_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 1;
 }
 
-static const SdkComponent components[] = {{0, pad_measure, pad_paint, pad_event}};
+static const SdkComponent components[] = {{0, pad_measure, pad_paint, pad_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = keys_hash, .component_count = 1, .components = components};
 
 static void screen(void) {
