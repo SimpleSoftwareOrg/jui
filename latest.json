@@ -1,5 +1,5 @@
 {
-  "commit": "9dfe55d50b694694c5a46813023936421b026974",
+  "commit": "594c7882934abcf619f16dc9cc262d724d79f559",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -142,8 +142,8 @@
     "native_frame": {
       "frames": 203,
       "dropped": 0,
-      "frame_us_median": 3360,
-      "frame_us_max": 47165,
+      "frame_us_median": 2181,
+      "frame_us_max": 39000,
       "scenario": "rows"
     },
     "package_chart": {
@@ -260,44 +260,44 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 8666,
-      "form_states_material_input_ns": 132741,
-      "form_states_material_lavapipe_us": 1000,
-      "form_states_material_message_ns": 78666,
+      "form_states_material_cpu_us": 6055,
+      "form_states_material_input_ns": 92621,
+      "form_states_material_lavapipe_us": 715,
+      "form_states_material_message_ns": 61041,
       "gallery_batches": 2,
-      "gallery_cpu_us": 14915,
-      "gallery_input_ns": 458659,
-      "gallery_lavapipe_us": 1428,
-      "gallery_message_ns": 643491,
+      "gallery_cpu_us": 10492,
+      "gallery_input_ns": 282833,
+      "gallery_lavapipe_us": 868,
+      "gallery_message_ns": 455870,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 7069,
-      "nav_states_input_ns": 101915,
-      "nav_states_lavapipe_us": 761,
-      "nav_states_message_ns": 104942,
+      "nav_states_cpu_us": 4949,
+      "nav_states_input_ns": 77499,
+      "nav_states_lavapipe_us": 1129,
+      "nav_states_message_ns": 77416,
       "rows_batches": 1,
-      "rows_cpu_us": 891,
-      "rows_input_ns": 258877,
-      "rows_lavapipe_us": 369,
-      "rows_message_ns": 173103,
+      "rows_cpu_us": 586,
+      "rows_input_ns": 161737,
+      "rows_lavapipe_us": 218,
+      "rows_message_ns": 118541,
       "states_batches": 1,
-      "states_cpu_us": 3459,
-      "states_input_ns": 81204,
-      "states_lavapipe_us": 571,
+      "states_cpu_us": 2406,
+      "states_input_ns": 72671,
+      "states_lavapipe_us": 337,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4111,
-      "states_material_input_ns": 97052,
-      "states_material_lavapipe_us": 610,
-      "states_material_message_ns": 89085,
-      "states_message_ns": 91249,
+      "states_material_cpu_us": 2860,
+      "states_material_input_ns": 71609,
+      "states_material_lavapipe_us": 350,
+      "states_material_message_ns": 64829,
+      "states_message_ns": 70278,
       "table_states_batches": 1,
-      "table_states_cpu_us": 4492,
-      "table_states_input_ns": 112569,
-      "table_states_lavapipe_us": 549,
-      "table_states_message_ns": 60763,
+      "table_states_cpu_us": 3153,
+      "table_states_input_ns": 74944,
+      "table_states_lavapipe_us": 350,
+      "table_states_message_ns": 48134,
       "till_batches": 1,
-      "till_cpu_us": 8408,
-      "till_lavapipe_us": 1029,
-      "till_message_ns": 169736
+      "till_cpu_us": 5999,
+      "till_lavapipe_us": 632,
+      "till_message_ns": 106621
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -308,9 +308,9 @@
       "gz_bytes": 138701,
       "br_bytes": 120565,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 49621,
-      "js_gz_bytes": 20530,
-      "total_gz_bytes": 159231
+      "js_bytes": 50419,
+      "js_gz_bytes": 20888,
+      "total_gz_bytes": 159589
     },
     "wasm32_recording": {
       "platform": "toolchains//:wasm32_release",
@@ -326,15 +326,16 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 1600,
-      "frame_us_max": 20000
+      "frame_us_median": 1700,
+      "frame_us_max": 19600
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
-      "js_bytes": 4683,
-      "js_gz_bytes": 2157,
+      "js_bytes": 4714,
+      "js_gz_bytes": 2174,
       "record_stream_gz_bytes": 450,
-      "signs_gz_bytes": 829
+      "signs_gz_bytes": 829,
+      "start_line_gz_bytes": 376
     },
     "work": {
       "work_chat_stream": 4.733,
