@@ -31,9 +31,6 @@ static bool stands_at_once(uint32_t before, uint32_t after) {
 }
 
 static void turn(JuiDraw *way, uint32_t style, uint32_t now, uint32_t whole) {
-    if (way->style == style) {
-        return;
-    }
     bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
     way->text_offset = back ? now + now - way->text_offset - whole : now - picture;
     way->text_length = way->style << jui_motion_style_shift | jui_motion_full;
@@ -47,7 +44,9 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     if (frame->draw_count > frame->drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
-    turn(way, draw->style, now, whole);
+    if (way->style != draw->style && frame->after_shown) {
+        turn(way, draw->style, now, whole);
+    }
     uint32_t share = share_of(now - way->text_offset, whole);
     if (way->text_length != 0 && share != jui_motion_full) {
         draw->text_offset = way->text_offset;
@@ -73,6 +72,8 @@ void jui_motion_reset(JuiFrame *frame) {
         draw->node = frame->row[draw->node];
     }
     frame->drawn = frame->draw_count;
+    frame->after_shown = frame->shown;
+    frame->shown = false;
     frame->draw_count = 0;
     frame->moving = false;
 }
@@ -85,6 +86,7 @@ static bool carried(const JuiDraw *draw) {
 uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]) {
     JuiFrame *frame = &engine->frame;
     uint32_t count = 0;
+    frame->shown = true;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         JuiDraw *draw = &frame->draws[i];
         if (count < jui_motion_kept_cap && carried(draw)) {
@@ -102,6 +104,7 @@ uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_c
 void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count) {
     JuiFrame *frame = &engine->frame;
     memset(frame->draws, 0, sizeof frame->draws);
+    frame->shown = true;
     for (uint32_t i = 0; i < count && i < jui_motion_kept_cap && kept[i].index < jui_draw_cap; i++) {
         JuiDraw *draw = &frame->draws[kept[i].index];
         *draw = kept[i].draw;

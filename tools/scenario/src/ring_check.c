@@ -83,7 +83,7 @@ static Stream read_steps(JuiBytes all, uint32_t *options) {
             kept = keep_protocol(payload, kept);
         }
         if (tag == step_options && size >= sizeof(uint32_t)) {
-            *options |= read_word(payload.bytes) & option_check_mask;
+            *options |= read_word(payload.bytes) & (option_check_mask | option_full_motion);
         }
         offset += (size + step_align - 1) / step_align * step_align;
     }
@@ -224,9 +224,11 @@ static int check(const char *const *arguments) {
     uint32_t theme = runner_number(arguments[argument_theme]);
     uint32_t mode = runner_number(arguments[argument_mode]);
     uint32_t density = runner_number(arguments[argument_density]);
-    bool themed = runner_fonts() && jui_host_preferences(mode, 0, 0, plain_scale) && jui_host_theme(theme, mode, density);
+    uint32_t motion = (options & option_full_motion) != 0 ? records_motion_full : records_motion_reduced;
+    bool themed = runner_fonts() && jui_host_preferences(mode, 0, motion, plain_scale) && jui_host_theme(theme, mode, density);
     jui_engine_init(&engine);
-    invariants_start(&checks, options);
+    engine.preferences_record.motion = motion;
+    invariants_start(&checks, options & option_check_mask);
     if (!themed || !runner_found_open(arguments[argument_out])) {
         return refuse("cannot set the theme or open the output directory");
     }

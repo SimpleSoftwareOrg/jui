@@ -286,6 +286,8 @@ typedef struct {
     JuiHeading heading;
     uint32_t drawn;
     bool moving;
+    bool shown;
+    bool after_shown;
 } JuiFrame;
 
 typedef struct {

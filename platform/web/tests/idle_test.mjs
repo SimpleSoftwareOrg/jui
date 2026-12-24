@@ -16,6 +16,7 @@ const quietReads = 4;
 const readGap = 60;
 const settleLimit = 15000;
 const insideMoves = 10;
+const mostEased = 20;
 const resizeHeld = 300;
 const movePhase = 3;
 const pointerUnit = 64;
@@ -76,7 +77,19 @@ const lateResize = `(() => {
   };
 })()`;
 
+const motion = (session, value) => session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+
+// A colour eases into its new look: a few pictures for at most a quarter of a second, and then none (#1501).
+async function countEase(session) {
+  await move(session, 40, firstRow);
+  const before = await steady(session, drawnNow);
+  await move(session, 50, secondRow);
+  const drawn = await steady(session, drawnNow) - before;
+  check('the move into the next Button draws while its colour eases, then rests', drawn > 1 && drawn <= mostEased, `drawn ${drawn}`);
+}
+
 async function countDraws(session) {
+  await motion(session, 'reduce');
   await move(session, 40, firstRow);
   const entered = await steady(session, drawnNow);
   check('a Button shows the pointer', await pointed(session) === 'pointer', await pointed(session));
@@ -91,6 +104,8 @@ async function countDraws(session) {
   check('the move into the next Button draws once', next === inside + 1, `drawn ${inside} then ${next}`);
   await move(session, 50, 260);
   check('an empty place draws once and shows the default cursor', await steady(session, drawnNow) === next + 1 && await pointed(session) === 'default', await pointed(session));
+  await motion(session, 'no-preference');
+  await countEase(session);
 }
 
 async function resizeWhileMoving(session) {
