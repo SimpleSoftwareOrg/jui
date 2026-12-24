@@ -27,13 +27,13 @@ export function componentsOf(catalogs, root) {
   const found = [];
   for (const [catalog, loaded] of catalogs) {
     if (catalog === basic.id) {
-      for (const [name, type] of basic.types) found.push({ pack: 'basic', catalog, name, properties: type.schema.map((each) => ({ name: each.name, values: each.values })) });
+      for (const [name, type] of basic.types) found.push({ pack: 'basic', catalog, name, properties: type.schema.map((each) => ({ name: each.name, values: each.values, kind: each.kind })) });
       continue;
     }
     const pack = catalog.split('.').at(-2);
     const document = JSON.parse(readFileSync(join(root, 'catalogs', pack, 'catalog.json'), 'utf8'));
     for (const [name, schema] of Object.entries(document.components)) {
-      const properties = Object.entries(schema.properties ?? {}).filter(([key]) => key !== 'component').map(([key, value]) => ({ name: key, values: value.enum ?? [] }));
+      const properties = Object.entries(schema.properties ?? {}).filter(([key]) => key !== 'component').map(([key, value]) => ({ name: key, values: value.enum ?? [], type: value.type, ref: value.$ref }));
       found.push({ pack, catalog, name, properties });
     }
   }
