@@ -45,10 +45,10 @@ static JuiShift outside_of(const JuiFrame *frame, uint32_t node, JuiShift shift)
 }
 
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    struct render_area area = paint_area(&frame->clips[draw->clip - 1], target->scale);
     bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
     uint32_t node = known ? frame->parent[draw->node] : jui_frame_node_cap;
     JuiShift shift = known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0};
+    struct render_area area = paint_moved(paint_area(&frame->clips[draw->clip - 1], target->scale), shift, target->scale);
     for (uint32_t level = 0; node < frame->nodes && node < jui_frame_node_cap && level < jui_frame_level_cap; level++) {
         shift = outside_of(frame, node, shift);
         if (owns_clip(frame, node)) {

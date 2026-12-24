@@ -22,7 +22,7 @@ const watched = { data: Object.fromEntries(['/chosen', '/route', '/text', '/numb
 const common = [true, false, 0, 1, 2, 3, 100, 1000, -5, 'Zed', 'two', '/home', '2026-12-23', '2027-06-01', '2026-01-05', ['two'], ['one', 'two'], [9, 1, 4], { '@path': '/text' }, { event: { name: 'other' } }];
 const hands = ['Enter', 'Space', 'ArrowRight', 'ArrowDown', 'Escape'];
 
-function componentsOf(catalogs, root) {
+export function componentsOf(catalogs, root) {
   const basic = loadBasic(root);
   const found = [];
   for (const [catalog, loaded] of catalogs) {
@@ -41,7 +41,7 @@ function componentsOf(catalogs, root) {
 }
 
 // The page of a component with `x` given: a root Column with it (or its parent) and a line after it, so that weight has room to take.
-function pageOf(all, component, given, state) {
+export function pageOf(all, component, given, state) {
   const base = bases[component.name];
   const x = { ...given, id: 'x', component: component.name };
   const parts = [x, ...(base.also ?? [])];
@@ -172,7 +172,9 @@ async function main() {
   process.exit(bad > 0 || results.length === 0 ? 1 : 0);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

@@ -23,7 +23,7 @@
 # busy_page_test.mjs flicks a List and holds a finger on it in a page slowed by 4: every flick glides, the held finger opens the menu (#1207).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
-# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
+# JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh), otherwise the same files stay readable. JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
 # LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs web_tests and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU, but for the touch pages ("pointer": "touch" or "device": "phone" in the header):
 #           those are a touch run in every pass, so only the touch pass plays them
@@ -118,7 +118,7 @@ tools/fonts/web_fonts.sh "$stage/fonts"
 cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platform/web/scenario.js "$stage/"
 cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; tools/web/minify.sh platform/web/protocol "$stage/js"
-else cp platform/web/js/*.js platform/web/protocol/transport.js "$stage/js/"; fi
+else tools/web/minify.sh --readable platform/web/js "$stage/js"; tools/web/minify.sh --readable platform/web/protocol "$stage/js"; fi
 if [ -z "${CLANG:-}" ]; then
   tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/llvm:llvm | awk '{ print $2 }')"
   CLANG="$tree/bin/clang-19"
@@ -162,6 +162,8 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
+node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy" "$icd"

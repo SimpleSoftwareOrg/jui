@@ -1,10 +1,13 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "protocol/src/held.h"
 #include "protocol/src/internal.h"
 
 void surfaces_open(Protocol *protocol) {
     memset(&protocol->surfaces, 0, sizeof protocol->surfaces);
+    memset(&protocol->held, 0, sizeof protocol->held);
+    protocol->held.renderer_bytes = records_cap_property_bytes;
     shortage_open(protocol);
 }
 
@@ -46,6 +49,7 @@ void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root) {
 
 void surface_destroy(Protocol *protocol, uint32_t slot) {
     slot_free_surface(protocol, slot);
+    held_keep(protocol, records_cap_component + slot, 0);
     calls_drop_surface(protocol, slot);
     if (protocol->shortage.surface == slot) {
         shortage_open(protocol);

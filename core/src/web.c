@@ -262,7 +262,7 @@ uint32_t jui_web_image_ready(uint32_t picture, uint32_t loaded) {
 static bool send_part(void) {
     uint32_t limit = jui_draw_batches(&drawing) * jui_core_instance_cap;
     uint32_t total = drawing.total < limit ? drawing.total : limit;
-    return host_draw_part(instances, drawing.list.count, clear_colour(), drawing.list.first | total << place_shift);
+    return core_signs_send() && host_draw_part(instances, drawing.list.count, clear_colour(), drawing.list.first | total << place_shift);
 }
 
 static bool paint(void) {

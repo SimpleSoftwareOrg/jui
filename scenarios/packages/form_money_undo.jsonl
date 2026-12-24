@@ -1,0 +1,17 @@
+{"scenario": {"title": "Undo in a MoneyInput (#1471): an amount typed over another, and a step by Up, go back to the amount before, and the text one edits follows", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "undo steps differ: this field takes back one key press at a time (#1523)", "coalescing.ime": "undo steps differ: this field takes back one key press at a time (#1523)"}}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lev": 12345}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/lev"}, "currency": "EUR", "locale": "bg-BG"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "67"}
+{"expect": {"data": {"/lev": 6700}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/lev": 6800}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/lev": 6700}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/lev": 12345}, "a11y": {"root": {"value": "123,45"}}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/lev": 6700}, "a11y": {"root": {"value": "67,00"}}}}

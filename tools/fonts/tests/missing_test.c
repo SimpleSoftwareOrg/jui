@@ -55,6 +55,11 @@ static Drawn drawn(ctest_t *test, const char *text) {
     return (Drawn){text_width(&style, span_of(text)), signs};
 }
 
+static void an_emoji_is_a_quarter_wider_than_the_text_is_high(ctest_t *test) {
+    Drawn sign = drawn(test, "\U0001F389");
+    CHECK_EQ_U64(test, (uint64_t)sign.width, text_size + text_size / 4);
+}
+
 static void check_pairs(ctest_t *test, const Pair *pairs, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         Drawn shown = drawn(test, pairs[index].text);
@@ -69,7 +74,7 @@ static void check_pairs(ctest_t *test, const Pair *pairs, uint32_t count) {
 
 static void a_sign_no_font_has_is_seen(ctest_t *test) {
     const Pair pairs[] = {
-        {"FREE \U0001D5D9\U0001D5E5 \U0001F389 \u2501", "FREE \uFFFD\uFFFD \uFFFD \uFFFD"},
+        {"FREE \U0001D5D9\U0001D5E5 \U0001F389 \u2501", "FREE \uFFFD\uFFFD \U0001F389 \U0001F389"},
         {"\u03B1\u03B2", "\uFFFD\uFFFD"},
         {"\u0436", "\u0436"},
     };
@@ -78,12 +83,12 @@ static void a_sign_no_font_has_is_seen(ctest_t *test) {
 
 static void a_cluster_has_one_sign(ctest_t *test) {
     const Pair pairs[] = {
-        {"\U0001F468\u200D\U0001F469\u200D\U0001F467!", "\uFFFD!"},
-        {"\U0001F44D\U0001F3FD\U0001F44D", "\uFFFD\uFFFD"},
-        {"\u2764\uFE0F\u2764\uFE0F", "\uFFFD\uFFFD"},
-        {"\U0001F1E7\U0001F1EC\U0001F1E9\U0001F1EA", "\uFFFD\uFFFD"},
-        {"\U0001F44D\U0001F3FD\u200D\U0001F467x\U0001F467", "\uFFFDx\uFFFD"},
-        {"a\u200D\U0001F389", "a\uFFFD"},
+        {"\U0001F468\u200D\U0001F469\u200D\U0001F467!", "\U0001F389!"},
+        {"\U0001F44D\U0001F3FD\U0001F44D", "\U0001F389\U0001F389"},
+        {"\u2764\uFE0F\u2764\uFE0F", "\U0001F389\U0001F389"},
+        {"\U0001F1E7\U0001F1EC\U0001F1E9\U0001F1EA", "\U0001F389\U0001F389"},
+        {"\U0001F44D\U0001F3FD\u200D\U0001F467x\U0001F467", "\U0001F389x\U0001F389"},
+        {"a\u200D\U0001F389", "a\U0001F389"},
     };
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
@@ -102,7 +107,7 @@ static void signs_without_width_take_no_room(ctest_t *test) {
     const Pair pairs[] = {
         {"a\u200Bb\u200Dc\uFE0Fd\u200Ee\u2060f\uFEFFg", "a\u200Bb\u200Bc\u200Bd\u200Be\u200Bf\u200Bg"},
         {"\u200B\u200C\u200D\u200E\u200F\u202A\u202E\u2066\u2069\u061C\u034F\U000E0067", ""},
-        {"\U0001F389\u200B\U0001F389", "\uFFFD\uFFFD"},
+        {"\U0001F389\u200B\U0001F389", "\U0001F389\U0001F389"},
         {"Donau\u00ADdampf\u00AD", "Donau\u200Bdampf"},
     };
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
@@ -151,10 +156,23 @@ static void a_space_no_font_has_is_a_space(ctest_t *test) {
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
+static void a_sign_the_browser_draws_is_not_unknown(ctest_t *test) {
+    const char *text = "beer \U0001F389 \U0001F1E7\U0001F1EC";
+    CHECK_EQ_U64(test, unknown_of(test, text).count, 2);
+    atlas.sign_source = true;
+    CHECK_EQ_U64(test, unknown_in(text).count, 0);
+    atlas.sign_rows = true;
+    CHECK_EQ_U64(test, unknown_in(text).count, 0);
+    atlas.sign_source = false;
+    atlas.sign_rows = false;
+}
+
 CTEST_SUITE("missing",
+            { "an_emoji_is_a_quarter_wider_than_the_text_is_high", an_emoji_is_a_quarter_wider_than_the_text_is_high },
             { "a_sign_no_font_has_is_seen", a_sign_no_font_has_is_seen },
             { "a_cluster_has_one_sign", a_cluster_has_one_sign },
             { "a_letter_stays_when_only_its_mark_is_missing", a_letter_stays_when_only_its_mark_is_missing },
             { "signs_without_width_take_no_room", signs_without_width_take_no_room },
+            { "a_sign_the_browser_draws_is_not_unknown", a_sign_the_browser_draws_is_not_unknown },
             { "unknown_signs_are_counted_as_a_person_sees_them", unknown_signs_are_counted_as_a_person_sees_them },
             { "a_space_no_font_has_is_a_space", a_space_no_font_has_is_a_space })

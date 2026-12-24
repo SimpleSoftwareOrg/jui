@@ -39,7 +39,7 @@ const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
 uint32_t jui_scroll_bar_room(const JuiEngine *engine);
-uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll);
+uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
 bool jui_scroll_bar_fading(const JuiEngine *engine);
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine);
 

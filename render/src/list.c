@@ -235,8 +235,13 @@ static void set_texture_rect(float *vector, const struct render_area *texels, co
     set_vector(vector, values);
 }
 
+static bool beside_clip(const struct render_list *list, const struct render_area *area) {
+    int32_t left = area->left + list->shift_left;
+    return pixels_of(left) >= list->clip[render_right] || pixels_of(left + area->width) <= list->clip[render_left];
+}
+
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style) {
-    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0) {
+    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0 || beside_clip(list, area)) {
         return false;
     }
     struct render_instance *instance = next_instance(list, area);

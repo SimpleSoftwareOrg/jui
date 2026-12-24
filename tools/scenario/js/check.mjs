@@ -38,7 +38,7 @@ export function keptList(written, path, matrix, list) {
 const lists = new Map();
 
 export function parseResult(text) {
-  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [], seen: [] };
+  const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [], seen: [], cuts: [] };
   for (const line of text.split('\n')) {
     const [word, ...rest] = line.split(' ');
     if (word === 'digest') result.digest = rest[0];
@@ -48,6 +48,7 @@ export function parseResult(text) {
     else if (word === 'record') result.records.push(Buffer.from(rest[0], 'hex'));
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
     else if (word === 'draw') result.draws.push(rest.join(' '));
+    else if (word === 'cut') result.cuts.push({ numbers: rest.slice(0, 6).map(Number), text: Buffer.from(rest[6], 'hex').toString() });
     else if (word === 'a11y') result.a11y.push(rest.map(Number));
     else if (word === 'a11y_row') result.a11yRows.push({ numbers: rest.slice(0, 10).map(Number), name: rest[10] === '-' ? '' : Buffer.from(rest[10], 'hex').toString() });
     else if (word === 'target') result.targets.push(rest.map(Number));

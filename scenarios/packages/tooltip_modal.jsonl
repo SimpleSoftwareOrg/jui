@@ -1,4 +1,4 @@
-{"scenario": {"title": "Tooltips stay under a modal: a line chart's selected-day tooltip and an overlay Tooltip shown by keyboard focus paint with the page, so a Dialog's scrim covers both", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Tooltips stay under a modal: a line chart's selected-day tooltip and an overlay Tooltip shown under the mouse paint with the page, so a Dialog's scrim covers both; the Tooltip shown by keyboard focus goes when the Dialog takes the focus (#1473)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [420, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "revenue": [120000, 132000, 101000, 134000, 290000], "dialog": false}}}
@@ -11,3 +11,9 @@
 {"expect": {"golden": "tips"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "revenue": [120000, 132000, 101000, 134000, 290000], "dialog": true}}}
 {"expect": {"golden": "modal"}}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}, "focus": "save"}}
+{"pointer": ["move", 20, 235]}
+{"expect": {"golden": "hovered"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "revenue": [120000, 132000, 101000, 134000, 290000], "dialog": true}}}
+{"expect": {"golden": "hovered-modal"}}

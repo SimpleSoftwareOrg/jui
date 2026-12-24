@@ -222,6 +222,23 @@ static void focus_without_its_node(ctest_t *test) {
     CHECK(test, broke("focus_in_tree"));
 }
 
+static void a_dialog_has_the_focus_itself(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    entry(second_node, sdk_role_dialog, 0);
+    engine.focus.row = focus_row;
+    CHECK(test, broke("focus_in_tree"));
+    engine.focus.keyboard = jui_focus_opened;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    fresh(0);
+    engine.focus.row = focus_row;
+    engine.focus.keyboard = jui_focus_opened;
+    engine.frame.row[second_node] = focus_row;
+    entry(second_node, sdk_role_dialog, sdk_a11y_hidden);
+    CHECK(test, broke("focus_in_tree"));
+    engine.focus.keyboard = jui_focus_pointed;
+}
+
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
@@ -483,6 +500,7 @@ CTEST_SUITE("invariants",
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
             { "focus_without_its_node", focus_without_its_node },
+            { "a_dialog_has_the_focus_itself", a_dialog_has_the_focus_itself },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
             { "unnamed_focus_stops", unnamed_focus_stops },

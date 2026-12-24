@@ -4,7 +4,8 @@
 enum { half = 2 };
 
 const struct paint_words *paint_words_of(uint32_t style) {
-    return &paint_styles[style < sdk_style_count ? style : sdk_style_body];
+    uint32_t plain = style & sdk_pack_mask;
+    return &paint_styles[plain < sdk_style_count ? plain : sdk_style_body];
 }
 
 const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t style) {
@@ -33,6 +34,14 @@ static int32_t line_height(const struct paint_target *target, const JuiDraw *dra
     return paint_area(&rect, target->scale).height / (int32_t)(count > 0 ? count : 1);
 }
 
+static struct render_area first_line(const struct paint_target *target, const JuiDraw *draw) {
+    JuiRect rect = {draw->point, draw->size};
+    struct render_area area = paint_area(&rect, target->scale);
+    area.left -= paint_scaled(draw->style >> sdk_text_width_shift, target->scale);
+    area.height = line_height(target, draw);
+    return area;
+}
+
 static uint32_t draw_line(struct paint_target *target, const struct text_style *style, struct text_span span, const struct render_area *line) {
     if (render_list_above(target->canvas.list, line->top + line->height * half)) {
         return 0;
@@ -47,10 +56,8 @@ static uint32_t draw_hyphen(struct paint_target *target, const struct text_style
 }
 
 static uint32_t draw_lines(struct paint_target *target, const struct text_style *style, struct text_span span, const JuiDraw *draw) {
-    JuiRect rect = {draw->point, draw->size};
-    struct render_area area = paint_area(&rect, target->scale);
+    struct render_area area = first_line(target, draw);
     struct text_style laid = style_of(target, draw->style, paint_scale_unit);
-    area.height = line_height(target, draw);
     struct render_list *list = target->canvas.list;
     area.top += area.height * (int32_t)list->line;
     uint32_t start = list->line > 0 ? list->next.byte : 0;

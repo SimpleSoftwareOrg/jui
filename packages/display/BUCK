@@ -21,6 +21,7 @@ c_library(
     ],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_test(

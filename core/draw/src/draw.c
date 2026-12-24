@@ -71,7 +71,7 @@ static uint32_t painted_level(uint32_t shown) {
 }
 
 static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
-    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
+    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll, engine->clock);
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
                                painted_level(shown), jui_frame_content_shift(&engine->frame, scroll->node)};
     return bar;
@@ -121,6 +121,7 @@ static bool whole(const struct render_list *list) {
 
 static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t first) {
     struct render_surface surface = jui_draw_surface(engine, drawing->atlas != NULL ? drawing->atlas->side : 1);
+    surface.atlas_height = drawing->atlas != NULL ? (uint32_t)text_atlas_height(drawing->atlas) : surface.atlas_height;
     struct render_place from = drawing->list.next;
     render_list_reset(&drawing->list, drawing->storage, drawing->capacity, &surface);
     render_list_window(&drawing->list, first);

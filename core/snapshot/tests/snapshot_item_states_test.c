@@ -442,7 +442,9 @@ static void a_held_press_keeps_what_it_meant(ctest_t *test) {
     next_sequence = 1;
     CHECK(test, add_surface(&twin));
     engine.meant = (JuiMeant){.place = {0, 1}, .told = {jui_row_none, 0}, .time = 5, .told_at = 6, .act = 7, .unseen = true};
+    engine.focus.keyboard = jui_focus_opened;
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
+    CHECK_EQ_U64(test, twin.focus.keyboard, jui_focus_opened);
     CHECK_EQ_U64(test, jui_component_slot_id(&twin.tables, twin.meant.place.row), jui_component_slot_id(&engine.tables, 0));
     CHECK(test, twin.meant.place.item == 1 && twin.meant.told.row == jui_row_none);
     CHECK(test, twin.meant.time == 5 && twin.meant.told_at == 6 && twin.meant.act == 7 && twin.meant.unseen);

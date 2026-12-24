@@ -16,8 +16,12 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
-`main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 21,248 B gz).
+`main.js` loads `text_input.js` and the generated `records_layout.js`. Every shipped file is gzipped on its own, so fewer files cost
+fewer bytes (the WebGPU path's JS is held to 21,248 B gz): `tools/web/minify.sh` puts those two into `main.js`, and they are not shipped as
+files. **A host loads `js/main.js` and takes everything from there.** It must not import or preload `js/text_input.js` or
+`js/records_layout.js`: after `minify.sh` they do not exist, and a copy beside it would be a second module with a state of its own.
+What a page needs of them, `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files
+without `minify.sh` ships all of them, and its page finds the two one round of the network later.
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -85,8 +89,6 @@ the page sees them):
 
 ```html
 <link rel="modulepreload" href="js/main.js">
-<link rel="modulepreload" href="js/records_layout.js">
-<link rel="modulepreload" href="js/text_input.js">
 <link rel="modulepreload" href="js/render_host.js">
 <link rel="modulepreload" href="js/transport.js">
 ```
@@ -96,8 +98,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js` is not named: a page on WebGPU does not load it. A page without a protocol names `js/record_stream.js` in
-place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
+`gl.js` and `signs.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second. A page without a
+protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
@@ -105,7 +107,7 @@ holds their number.
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -158,6 +160,7 @@ pointers into the core's memory valid until the core runs again):
 | `pipeline` | WGSL source pointer and length; the stub sends its own shader. The real core sends none and does not embed its shader (decided 2026-12-19): the WGSL ships as a content-hashed static asset next to the wasm, like the font chunks, the page passes `shader` (its URL) and the driver makes the pipeline from it before `jui_web_start` |
 | `atlas`, `viewport` | glyph atlas texels, width, height (`rgba8unorm`; texels 0: create the texture zeroed, the real core does only that); four floats: size and inverse size |
 | `atlas_tile` (op 11) | texels pointer, `left \| top << 16`, `width \| height << 16`: one glyph tile, rows packed (`bytesPerRow = width * 4`), written with `queue.writeTexture` at (left, top) |
+| `sign` (op 17) | pointer and length of the new signs, one after the other: place, length (one byte each), two bytes of nothing, UTF-8; length 0: load `signs.js` (below, Signs in colour) |
 | `picture` (op 12) | URL pointer, `length \| fit << 16 \| box width << 19`, number, `width \| height << 16`: the worker decodes the picture for that size into a texture of its own ([images.md](images.md)); then it calls the core's `jui_web_image_ready(number, loaded)` if exported. URL pointer 0: forget the picture with this number |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
@@ -183,6 +186,22 @@ animation frame (about 75 ms on a desktop CPU, the frame's draw on SwiftShader i
 the screen with holes, which on a software GPU took seconds. A glyph that cannot be placed (the atlas is full of the frame's own glyphs)
 stops the wait: the frame draws without it and later frames keep generating, answering bit 1. `js/render_host.js` keeps one `rgba8unorm`
 texture for the MSDF glyphs, and one more for each picture.
+
+### Signs in colour (#106)
+
+An emoji the page's fonts do not have is one sign, whatever it is made of: skin tone, U+FE0F, joins by U+200D, a pair of flag letters. The
+core alone gives it its place, a square of 1.25 times the text size, so nothing moves whatever font draws it, and the caret and Backspace
+take it in one step. The picture comes from the browser: the first emoji of a page makes the core ask for `signs.js` (`sign` with length 0),
+which answers with `jui_web_signs_ready()`; from then on `sign` brings the new signs of a frame, each drawn with the system's `emoji` font on an
+`OffscreenCanvas` and written into the atlas as 48 × 48 texels. Until then, and when the file does not come, a box stands in the place.
+
+The places are ten rows of ten below the letters, so signs never push letters out. `jui_web_signs_ready()` returns the new height of the
+page, 1,022 rows; `signs.js` makes the taller page and copies the letters into it. This takes 1 MB of texture memory more, and only a page
+with an emoji has it. A sign that was not on the last frame gives its place to a new one. When a hundred different signs stand on one page,
+the next one is a box until one of them leaves.
+
+A font without colours, or a system without an emoji font, draws the sign grey, or as the font's own box. A keycap (`1` + U+20E3) shows
+its plain digit. `platform/web/tests/signs_test.mjs` holds all this in Chrome, on WebGPU and WebGL2. The native platforms draw the box.
 
 ### Fonts (J17)
 
@@ -423,7 +442,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   the test then plays the file through the driver as a user meets it: each run of A2UI messages is a JSONL stream the protocol worker
   reads (`{type: 'stream'}`) and the protocol wasm turns into records; input lines are DOM events that Chrome dispatches over CDP (mouse
   presses, moves and wheels with their modifiers, keys, typed text through `Input.insertText` while the textarea has focus and otherwise as key presses with text, as a
-  hardware keyboard types into a control that takes digits without an editor (MoneyInput), IME composition through
+  hardware keyboard types into a control that takes digits without an editor (Keypad), IME composition through
   `Input.imeSetComposition`) to the canvas and the hidden textarea; a `tap` presses where the native runner pressed. At every `expect` the
   page must reach the native frame digest within 5 s, and the `action` messages the protocol wasm wrote since the last check must match
   the expected ones. Lines that no DOM event produces go in as platform records through `inject`: `ime` phases other than `preedit`

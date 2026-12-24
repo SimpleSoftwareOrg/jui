@@ -161,6 +161,17 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
     edit_underline(node, slot, rect, style);
 }
 
+static void draw_whole(SdkNode node, JuiRect rect, uint32_t style_width, JuiBytes text) {
+    JuiFrame *frame = &context_engine()->frame;
+    bool slid = (style_width & sdk_text_slid) != 0;
+    uint32_t moved = slid ? style_width >> sdk_text_width_shift << sdk_text_width_shift : 0;
+    uint32_t style = plain(style_width & sdk_pack_mask);
+    uint32_t clip = frame->clip[frame->current];
+    frame->clip[frame->current] = slid ? frame->inner[node] : clip;
+    context_draw(jui_draw_text, rect, (style == sdk_style_body ? ink_of(frame, node) : style) | moved, text);
+    frame->clip[frame->current] = clip;
+}
+
 void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width) {
     if (!context_node(node)) {
         return;
@@ -176,8 +187,7 @@ void sdk_text_draw_width(SdkNode node, uint32_t slot, SdkPoint point, uint32_t s
         rect.size = fitted_size(text, style, width);
     }
     if (text.length > 0) {
-        uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
-        context_draw(jui_draw_text, rect, drawn, text);
+        draw_whole(node, rect, style_width, text);
     }
 }
 

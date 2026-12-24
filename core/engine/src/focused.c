@@ -64,7 +64,7 @@ void input_text(JuiEngine *engine, uint32_t code_point) {
 
 void input_context(JuiEngine *engine) {
     jui_frame_enter(engine);
-    engine->focus.keyboard = true;
+    engine->focus.keyboard = jui_focus_shown;
     uint32_t index = parts_focused_target(engine);
     if (index != jui_row_none) {
         const JuiTarget *target = &engine->frame.targets[index];

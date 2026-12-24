@@ -72,6 +72,7 @@ static void put_screen(void) {
 static uint32_t operations[host_op_atlas_tile + 1];
 static uint32_t last_clear;
 static uint32_t last_cursor;
+static uint32_t last_page;
 
 static void take_commands(void) {
     const uint32_t *commands = host_commands();
@@ -79,6 +80,7 @@ static void take_commands(void) {
     for (uint32_t i = 0; i < count; i++) {
         uint32_t operation = commands[i * host_command_words];
         operations[operation <= host_op_atlas_tile ? operation : 0]++;
+        last_page = operation == host_op_atlas ? commands[i * host_command_words + 3] : last_page;
         last_cursor = operation == host_op_cursor ? commands[i * host_command_words + 1] : last_cursor;
         last_clear = operation == host_op_draw ? commands[i * host_command_words + 3] : last_clear;
     }
@@ -114,6 +116,19 @@ static void settle(void) {
         take_commands();
     }
     take_commands();
+}
+
+static void the_places_of_the_signs_outlast_the_fonts(ctest_t *test) {
+    jui_web_start();
+    put_screen();
+    CHECK_EQ_U64(test, jui_web_accept(used), 5);
+    settle();
+    CHECK_EQ_U64(test, last_page, jui_core_atlas_side);
+    uint32_t page = jui_web_signs_ready();
+    CHECK(test, page > jui_core_atlas_side);
+    jui_web_font_clear();
+    settle();
+    CHECK_EQ_U64(test, last_page, page);
 }
 
 static void picks_the_theme_family_and_density_at_start(ctest_t *test) {
@@ -440,6 +455,7 @@ CTEST_SUITE("core",
             { "tells_a_text_that_differs_in_one_letter", tells_a_text_that_differs_in_one_letter },
             { "tells_the_page_once_when_a_glide_begins_and_ends", tells_the_page_once_when_a_glide_begins_and_ends },
             { "even_split", even_split },
+            { "the_places_of_the_signs_outlast_the_fonts", the_places_of_the_signs_outlast_the_fonts },
             { "remainder_goes_to_first_shares", remainder_goes_to_first_shares },
             { "shares_sum_to_extent", shares_sum_to_extent },
             { "out_of_range_is_zero", out_of_range_is_zero })

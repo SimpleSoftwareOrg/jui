@@ -340,12 +340,12 @@ fixture="$root/tools/scenario/tests/reach/menu.jsonl"
 code=0
 OUT="$reach/tabs" node "$root/tools/scenario/explore/reach.mjs" --themes ant --densities comfortable --scales 100 --arrows off "$fixture" \
   > "$reach/tabs.report" || code=$?
-[ "$code" = 1 ] && grep -q 'control_reachable: m_edit: no Tab, Shift+Tab or arrow key reaches it (every entry)' "$reach/tabs.report" \
+[ "$code" = 1 ] && grep -q 'control_reachable: m_split: no Tab, Shift+Tab or arrow key reaches it (every entry)' "$reach/tabs.report" \
   || broken "control_reachable does not report a Menu's items that only the arrow keys reach when the arrows are left out (exit $code)"
 code=0
 OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
 [ "$code" = 1 ] && grep -q 'fixed: remove control_reachable:go#472 from knownReach' "$reach/whole.report" \
-  && ! grep -q 'm_edit' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
+  && ! grep -q 'm_split' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
@@ -356,6 +356,10 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+code=0
+JUI_CUT_STILL=1 OUT="$work/cut" node "$root/tools/scenario/explore/cut.mjs" "$root/scenarios/packages/log_sideways.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'log_sideways.jsonl: cut_reads: out (LogView): .* stays cut at 360 px' "$report" \
+  || broken "cut_reads passes a line that nothing moves (exit $code)"
 # one broken example per kind: a finger that does not move, over rows and over columns, and another key in place of Page Down
 finger() {
   code=0

@@ -5,18 +5,14 @@ bool edit_blank(uint32_t codepoint) {
 }
 
 void edit_cursor_open(struct edit_cursor *cursor, struct text_span span) {
-    *cursor = (struct edit_cursor){span, 0, 0, 0, false};
+    *cursor = (struct edit_cursor){.span = span};
 }
 
 bool edit_cursor_cluster(struct edit_cursor *cursor, uint32_t *start) {
     while (cursor->offset < cursor->span.length) {
         uint32_t here = cursor->offset;
         uint32_t codepoint = text_decode(cursor->span, &cursor->offset);
-        bool boundary = !cursor->started || breaks_cluster_boundary(cursor->codepoint, codepoint);
-        cursor->started = true;
-        cursor->previous = cursor->codepoint;
-        cursor->codepoint = codepoint;
-        if (boundary) {
+        if (breaks_cluster_next(&cursor->cluster, codepoint)) {
             *start = here;
             return true;
         }
