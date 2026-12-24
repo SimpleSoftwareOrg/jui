@@ -24,11 +24,14 @@ static const CatalogProperty protocol_catalog_form_properties[] = {{0, catalog_k
     {70, catalog_kind_number, 0, 0, 0, 7}, {324, catalog_kind_enum, 0, 13, 3, 0}, {331, catalog_kind_number, 0, 0, 0, 1},
     {342, catalog_kind_boolean, 0, 0, 0, 2}, {61, catalog_kind_child_list, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7},
     {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {355, catalog_kind_boolean, 0, 0, 0, 1}, {364, catalog_kind_dynamic_string, 0, 0, 0, 2},
-    {369, catalog_kind_dynamic_string, 0, 0, 0, 3}, {375, catalog_kind_component_id, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7}};
+    {369, catalog_kind_dynamic_string, 0, 0, 0, 3}, {375, catalog_kind_component_id, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7},
+    {6, catalog_kind_dynamic_number, 1, 0, 0, 0}, {270, catalog_kind_dynamic_string, 1, 0, 0, 1}, {390, catalog_kind_dynamic_number, 0, 0, 0, 2},
+    {399, catalog_kind_dynamic_boolean, 0, 0, 0, 3}};
+static const CatalogFunction protocol_catalog_form_functions[] = {{408, catalog_kind_string, 5, 55, 4}};
 static const CatalogLocation protocol_catalog_form_locations[] = {{61, catalog_kind_child_list, 6}, {61, catalog_kind_child_list, 4},
     {61, catalog_kind_child_list, 3}, {375, catalog_kind_component_id, 4}};
 static const uint16_t protocol_catalog_form_size_hints[] = {0, 60, 0, 0, 0, 60, 0, 60, 252, 288, 0, 60, 0, 0, 0, 0};
-static const uint16_t protocol_catalog_form_type_metadata[] = {391, 0, 391, 391, 446, 391, 0, 0};
+static const uint16_t protocol_catalog_form_type_metadata[] = {426, 0, 426, 426, 481, 426, 0, 0};
 static const CatalogBound protocol_catalog_form_bounds[] = {{45, 1, 0.0, 0.0}};
 static const char protocol_catalog_form_strings[] =
     "label" "\000"
@@ -80,9 +83,13 @@ static const char protocol_catalog_form_strings[] =
     "error" "\000"
     "child" "\000"
     "FormItem" "\000"
+    "decimals" "\000"
+    "grouping" "\000"
+    "formatMinorUnits" "\000"
     "{\"extensions\":{\"juiSizeHint\":{\"width\":0,\"height\":60}}}" "\000"
     "{\"extensions\":{\"juiSizeHint\":{\"width\":252,\"height\":288}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_form = {"io.github.simplesoftwareorg.jui.form.v1", "1.0", protocol_catalog_form_strings,
-    protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, NULL, 8, 0, 4, protocol_catalog_form_locations,
-    0x4b479453cb732162u, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata, protocol_catalog_form_bounds, 1};
+    protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, protocol_catalog_form_functions, 8, 1, 4,
+    protocol_catalog_form_locations, 0x6dacb2ac6c1cffb7u, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata,
+    protocol_catalog_form_bounds, 1};

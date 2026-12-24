@@ -27,6 +27,9 @@ void pan_release(JuiEngine *engine) {
 static uint32_t offer(JuiEngine *engine, uint32_t node, uint32_t amount) {
     for (uint32_t depth = 0; node < engine->frame.nodes && depth < jui_frame_level_cap; depth++) {
         uint32_t used = parts_event(engine, node, sdk_event_scroll, amount);
+        if (used != 0 && jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, node), sdk_axis_horizontal) != 0) {
+            scroll_mark(engine, node);
+        }
         if (used != 0) {
             return used;
         }

@@ -216,7 +216,7 @@ measurement: guards, not targets.
 
 `tools/work/run.sh` (job `web page tests`) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
 one typed letter, on nine pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
-letters, a grid that holds 48 of 100,000 rows, the till, a table, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
+letters, a grid that holds 48 of 100,000 rows, the till, a table, a table wider than the page, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
 package; the shipped files stay as they are. The same modules give the same number every time.
 

@@ -4,6 +4,7 @@ enum {
     code_bytes = 3,
     language_bytes = 2,
     symbol_bytes = 3,
+    first_wide_byte = 0x80,
     upper_to_lower = 'a' - 'A'
 };
 
@@ -79,7 +80,7 @@ typedef struct {
 } MoneyPlace;
 
 static MoneyPlace place_of(int64_t minor, FormMoneyStyle style, MoneySymbol symbol) {
-    MoneyPlace place = {minor < 0 ? 1 : 0, symbol.length == code_bytes ? 1 : 0, 0, 0, style.before};
+    MoneyPlace place = {minor < 0 ? 1 : 0, symbol.length == code_bytes && symbol.bytes[0] < first_wide_byte ? 1 : 0, 0, 0, style.before};
     place.head = place.negative + (style.before ? symbol.length + place.spaced : 0);
     place.tail = style.before ? 0 : symbol.length + 1;
     return place;

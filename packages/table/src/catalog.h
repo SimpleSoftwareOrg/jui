@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_TABLE_SRC_CATALOG_H
 #define JUI_PACKAGES_TABLE_SRC_CATALOG_H
 
-#define table_catalog_hash 0xcca84034u
+#define table_catalog_hash 0x582f96feu
 
 enum {
     table_data_grid = 0,

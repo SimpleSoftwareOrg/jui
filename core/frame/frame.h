@@ -414,6 +414,7 @@ typedef struct {
     bool tree_unsettled;
     bool text_refused;
     bool call_fixed;
+    bool call_unheld;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     JuiEditNoted edit_noted;
@@ -465,6 +466,7 @@ void jui_frame_content_changed(JuiEngine *engine);
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind);
 JuiEngine *jui_frame_call_open(JuiEngine *engine);
 void jui_frame_call_close(JuiEngine *outer);
+bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);

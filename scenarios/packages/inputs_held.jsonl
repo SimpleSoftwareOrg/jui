@@ -1,0 +1,67 @@
+{"scenario": {"title": "A value an input cannot hold (#1543): too large, or no number. The input is read-only, the agent is told once, and no key writes the cut number back; an empty value is filled as ever; a value that becomes right frees the field in the same frame; MoneyInput edits up to 2^53 - 1", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [420, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"price": 9007199254740994, "till": 3000000000, "tea": "two", "level": 3000000000, "pages": "two", "empty": null}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["price", "till", "tea", "level", "pages", "empty", "send"]}, {"id": "price", "component": "MoneyInput", "label": "Price", "currency": "EUR", "value": {"@path": "/price"}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "till", "component": "Keypad", "label": "Paid", "keys": ["1", "2", "3"], "value": {"@path": "/till"}, "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1"}, {"id": "tea", "component": "CartLine", "label": "Tea", "quantity": {"@path": "/tea"}, "price": "2,00", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1"}, {"id": "level", "component": "Slider", "label": "Level", "min": 0, "max": 100, "value": {"@path": "/level"}}, {"id": "pages", "component": "DataPager", "total": 100, "pageSize": 10, "page": {"@path": "/pages"}, "@catalogId": "io.github.simplesoftwareorg.jui.table.v1"}, {"id": "empty", "component": "MoneyInput", "label": "Empty", "currency": "EUR", "value": {"@path": "/empty"}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "send", "component": "Button", "child": "send_text", "action": {"event": {"name": "pay", "context": {"amount": {"@path": "/price"}}}}}, {"id": "send_text", "component": "Text", "text": "Pay"}]}}
+{"expect": {"data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "a11y": {"price": {"flags": {"readOnly": true}}, "till": {"flags": {"readOnly": true}}, "tea": {"flags": {"readOnly": true}}, "level": {"flags": {"readOnly": true}}, "pages": {"flags": {"readOnly": true}}}, "told": [{"componentId": "price", "message": "The value is no number this input can hold; the input is read-only"}, {"componentId": "till", "message": "The value is no number this input can hold; the input is read-only"}, {"componentId": "tea", "message": "The value is no number this input can hold; the input is read-only"}, {"componentId": "level", "message": "The value is no number this input can hold; the input is read-only"}, {"componentId": "pages", "message": "The value is no number this input can hold; the input is read-only"}]}}
+{"tap": "price"}
+{"key": "ArrowUp"}
+{"key": "ArrowRight"}
+{"type": "1"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "price", "data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "actions": [], "told": []}}
+{"tap": "till"}
+{"key": "ArrowUp"}
+{"key": "ArrowRight"}
+{"type": "1"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "till", "data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "actions": [], "told": []}}
+{"tap": "tea"}
+{"key": "ArrowUp"}
+{"key": "ArrowRight"}
+{"type": "1"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "tea", "data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "actions": [], "told": []}}
+{"tap": "level"}
+{"key": "ArrowUp"}
+{"key": "ArrowRight"}
+{"type": "1"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "level", "data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "actions": [], "told": []}}
+{"tap": "pages"}
+{"key": "ArrowUp"}
+{"key": "ArrowRight"}
+{"type": "1"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"focus": "pages", "data": {"/price": 9007199254740994, "/till": 3000000000, "/tea": "two", "/level": 3000000000, "/pages": "two", "/empty": null}, "actions": [], "told": []}}
+{"tap": "empty"}
+{"type": "5"}
+{"expect": {"data": {"/empty": 500}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/price", "value": 5}}
+{"tap": "price"}
+{"key": ["a", "control"]}
+{"type": "1234"}
+{"expect": {"data": {"/price": 123400}, "told": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/price", "value": "abc"}}
+{"type": "5"}
+{"expect": {"data": {"/price": "abc"}, "focus": "price", "keyboard": "none", "told": [], "golden": "changed"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/price", "value": 9007199254740941}}
+{"expect": {"focus": "price", "keyboard": "number", "a11y": {"price": {"flags": {"readOnly": false}}}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/price": 9007199254740991}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/price": 9007199254740991}}}
+{"tap": "send"}
+{"expect": {"actions": [{"name": "pay", "context": {"amount": 9007199254740991}}]}}
+{"tap": "price"}
+{"key": ["a", "control"]}
+{"type": "90071992547409,91"}
+{"expect": {"data": {"/price": 9007199254740991}}}
+{"key": "Home"}
+{"type": "1"}
+{"expect": {"data": {"/price": 9007199254740991}}}

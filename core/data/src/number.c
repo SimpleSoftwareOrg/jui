@@ -34,6 +34,7 @@ static double power_of(uint32_t scale) {
 
 static const double significant_floor = 100000000000000.0;
 static const double half = 0.5;
+static const double whole_floor = 4503599627370496.0;
 
 static int64_t whole_of(double magnitude) {
     int64_t whole = 0;
@@ -68,7 +69,7 @@ bool jui_number_from_double(double value, JuiNumber *number) {
         magnitude *= power_of(1);
         number->scale++;
     }
-    number->mantissa = whole_of(magnitude + half);
+    number->mantissa = whole_of(magnitude < whole_floor ? magnitude + half : magnitude);
     number->mantissa = value < 0 ? -number->mantissa : number->mantissa;
     *number = trimmed(*number);
     return true;
