@@ -74,6 +74,8 @@ enum {
     protocol_limit_template_depth,
     protocol_limit_window_length,
     protocol_limit_pending_calls,
+    protocol_limit_property_bytes,
+    protocol_limit_component_bytes,
     protocol_limit_count
 };
 
@@ -342,6 +344,14 @@ typedef struct {
 } ProtocolShortage;
 
 typedef struct {
+    uint32_t bytes;
+    uint32_t renderer_bytes;
+    uint32_t needed;
+    uint32_t free;
+    uint16_t parts[records_cap_component + records_cap_surface];
+} ProtocolHeld;
+
+typedef struct {
     bool strict;
     bool start_pending;
     uint32_t allowed;
@@ -368,6 +378,7 @@ typedef struct {
     ProtocolJsonOut json;
     ProtocolActionMetadata action_metadata;
     ProtocolShortage shortage;
+    ProtocolHeld held;
 } Protocol;
 
 ProtocolConfig protocol_config_default(void);

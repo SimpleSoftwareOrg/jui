@@ -31,9 +31,7 @@ typedef struct {
     uint32_t op_count;
     uint32_t pool_bytes;
 } RecordsProgram;
-
 @GENERATED@
-
 enum {
     records_pops_fixed = 0,
     records_pops_count = 1,
