@@ -38,18 +38,25 @@ gallery's last frame is within 2 of the CPU golden, as on WebGPU.
 
 The browser may take the graphics device at any time (#1370): its graphics process ends, the machine sleeps, a phone needs the memory
 while the tab is in the background. `followDevice` in `render_host.js` waits for `device.lost` (WebGPU) or `webglcontextlost`, asks for a
-new device, makes the pipeline anew and calls `jui_web_device_lost`. The core then sends every letter and draws the next frame; pictures
+new device, makes the pipeline anew and calls `jui_web_device_returned`. The core then sends every letter and draws the next frame; pictures
 are fetched again, from the browser's cache where it has them. Text, focus, caret, the place in a list and an open menu are the core's and
-stay. Input goes on in between and counts once.
+stay.
+
+**A press on a blank page counts for nothing (#1414).** From 200 ms after the loss (the time a person needs to see it, as in #1284) until the
+first picture on the new device, the core takes no pointer that comes down, with its moves and its up, and no key, unless a text field has the
+focus. In a field typing goes on, but Enter only as a line break, never as "send". These records do not reach the replay ring either. What a
+screen reader activates still counts: its nodes are there and say what they are.
 
 - **The page's canvas stays where it is** and keeps the input, the focus, the cursor and its place among the readers' nodes. With WebGPU in
   a worker the picture is afterwards on a second canvas that lies exactly over it (CSS anchors, `pointer-events: none`): when its graphics
   process has ended, Chrome 159 shows nothing more of a canvas that a worker draws on, whatever is drawn. A host that reads the pixels of
-  its canvas element gets an empty picture from then on. The worker's animation frames then come from the page.
+  its canvas element gets an empty picture from then on. What a host sets on its canvas later or for looks alone (opacity, a transform,
+  rounded corners) the second canvas does not have: put it on an element around the canvas. The worker's animation frames then come from the page.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
-  front again (or `online`): then the tries begin anew.
-- Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card.
+  front again (or `online`), or the person taps the blank page: then the tries begin anew.
+- Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card, and
+  a browser that has WebGPU in workers but no CSS anchors (Firefox before 147): the second canvas would lie in the wrong place there.
 
 ## Channel
 
@@ -124,7 +131,8 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
-| `jui_web_device_lost()` | the driver has a new graphics device ("A lost device"): the core forgets which letters and pictures were on the old one, and the next `jui_web_frame` sends them and draws |
+| `jui_web_device_lost(time_ms)` | the graphics device is gone since `time_ms` on the clock of the input records ("A lost device"): what is pressed from 200 ms later on is not taken |
+| `jui_web_device_returned()` | the driver has a new one: the core forgets which letters and pictures were on the old one, the next `jui_web_frame` sends them and draws, and from then on presses count again |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
@@ -318,6 +326,9 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
+- The browser's own (#1396): a wheel with Ctrl (the zoom, a touchpad's pinch), Ctrl/Cmd with `+`, `-`, `=`, `0` or `r`, and F5 are
+  not cancelled and never reach the core, so a `juiShortcut` on them does nothing on the web. A letter typed with AltGr (Windows says
+  Ctrl+Alt) is a typed letter.
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key

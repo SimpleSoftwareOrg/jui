@@ -10,6 +10,7 @@ window_module(
         "jui_web_theme",
         "jui_web_redraw",
         "jui_web_device_lost",
+        "jui_web_device_returned",
         "jui_web_inbox",
         "jui_web_inbox_capacity",
         "jui_web_accept",
@@ -166,6 +167,7 @@ window_module(
         "sdk_log_dropped",
         "sdk_log_line",
         "sdk_heading_space",
+        "sdk_heading",
     ],
     visibility = ["PUBLIC"],
 )

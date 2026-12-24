@@ -43,6 +43,28 @@ const player = `(() => {
     select: (textarea, [start, end]) => textarea.setSelectionRange(start, end),
     type: (textarea, text) => document.execCommand('insertText', false, text),
     back: () => document.execCommand('delete'),
+    // AltGr as Windows gives it: Ctrl and Alt with AltGraph; the browser types the letter unless the page takes the key.
+    // The browser's zoom and reload stay the browser's on the textarea and on the canvas; Tab stays the page's.
+    browsers: () => {
+      const given = (key, more) => ({ key, ...more, bubbles: true, cancelable: true });
+      const keys = [['F5'], ['+', 'ctrlKey'], ['-', 'metaKey'], ['=', 'ctrlKey'], ['0', 'ctrlKey'], ['r', 'ctrlKey']];
+      for (const target of [area(), document.querySelector('canvas')]) {
+        for (const [key, held] of keys) {
+          if (!target.dispatchEvent(new KeyboardEvent('keydown', given(key, held && { [held]: true })))) lose.push(target.tagName + ' takes ' + (held ?? '') + ' ' + key);
+        }
+        if (!target.dispatchEvent(new WheelEvent('wheel', given(undefined, { ctrlKey: true, deltaY: 100 })))) lose.push(target.tagName + ' takes the zoom wheel');
+      }
+      if (area().dispatchEvent(new KeyboardEvent('keydown', given('Tab')))) lose.push('Tab is left to the browser');
+    },
+    // Option on a Mac says AltGraph too: before a named key it stays Alt (Alt+Backspace takes a word).
+    option: (textarea, key) => {
+      for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true }));
+    },
+    altgr: (textarea, key) => {
+      const given = { key, ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true };
+      if (textarea.dispatchEvent(new KeyboardEvent('keydown', given))) document.execCommand('insertText', false, key);
+      textarea.dispatchEvent(new KeyboardEvent('keyup', given));
+    },
     paste: (textarea, text, times = 1) => clip('paste', textarea, 'insertText', text.repeat(times)),
     cut: (textarea) => clip('cut', textarea, 'delete'),
   };
