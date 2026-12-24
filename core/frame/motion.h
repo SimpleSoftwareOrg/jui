@@ -2,6 +2,7 @@
 #define JUI_CORE_FRAME_MOTION_H
 
 #include "core/frame/frame.h"
+#include "core/host/ways.h"
 
 enum {
     jui_motion_full = 256,
@@ -15,8 +16,8 @@ typedef struct {
     JuiDraw draw;
 } JuiMotionKept;
 
-uint32_t jui_motion_share(uint32_t since, uint32_t now, uint32_t whole);
-uint32_t jui_motion_start(uint32_t since, uint32_t now, uint32_t whole, bool back);
+uint32_t jui_motion_share(uint32_t since, uint32_t now, uint32_t kind);
+uint32_t jui_motion_start(uint32_t now, uint32_t share, uint32_t kind);
 void jui_motion_reset(JuiFrame *frame);
 uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]);
 void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count);

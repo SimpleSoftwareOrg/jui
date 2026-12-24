@@ -2,14 +2,14 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "host",
-    headers = ["host.h"],
+    headers = ["host.h", "ways.h"],
     exported_deps = ["//core/data:data"],
     visibility = ["PUBLIC"],
 )
 
 c_library(
     name = "tokens",
-    srcs = ["src/tokens.c"],
+    srcs = ["src/tokens.c", "src/ways.c"],
     deps = [
         ":host",
         "//core/sdk:sdk",

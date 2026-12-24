@@ -57,7 +57,9 @@ c_test(
     deps = [
         ":core",
         "//core/frame:frame",
+        "//core/host:host",
         "//platform/web/host:host",
+        "//theme:theme",
     ],
 )
 
