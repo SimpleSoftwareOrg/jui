@@ -54,6 +54,7 @@ typedef struct {
     uint32_t total;
     struct text_atlas *atlas;
     uint32_t missing;
+    struct text_unknown unknown;
     JuiImages images;
     struct paint_image pictures[jui_draw_picture_cap];
     uint32_t picture_count;

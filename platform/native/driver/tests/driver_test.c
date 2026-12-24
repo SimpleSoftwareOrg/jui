@@ -65,6 +65,11 @@ static const char long_surface[] =
     "Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs. Pack my box with five dozen liquor jugs."
     "\"}]}}\n";
 
+static const char signs_surface[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"u\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"u\",\"components\":[{\"id\":\"root\",\"component\":\"Text\","
+    "\"text\":\"Beer \xF0\x9F\x8E\x89 \xE2\x94\x81 \xF4\x8F\xBF\xBD\"}]}}\n";
+
 static const char *const basic_names[jui_basic_kind_count] = {
     [jui_basic_text] = "Text",       [jui_basic_row] = "Row",         [jui_basic_column] = "Column",       [jui_basic_list] = "List",
     [jui_basic_card] = "Card",       [jui_basic_divider] = "Divider", [jui_basic_button] = "Button",       [jui_basic_text_field] = "TextField",
@@ -117,6 +122,50 @@ static bool show(const char *jsonl) {
 static bool with_font(uint8_t *atlas_texels) {
     bool reset = driver_atlas(atlas_texels, driver_atlas_side);
     return reset && jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+}
+
+static bool with_family(void) {
+    bool added = driver_atlas(texels, driver_atlas_side);
+    for (uint32_t file = jui_font_roboto_regular; file < jui_font_icons; file++) {
+        added = jui_fonts_add(file, roboto_regular_latin, (uint32_t)roboto_regular_latin_len) && added;
+    }
+    return added;
+}
+
+static uint32_t signs_told(void) {
+    static const char wanted[] = "Signs no font has: 3, first U+1F389 U+2501 U+10FFFD";
+    JuiBytes sent = driver_outgoing();
+    uint32_t found = 0;
+    for (uint32_t i = 0; i + sizeof wanted <= sent.length + 1; i++) {
+        found += memcmp(sent.bytes + i, wanted, sizeof wanted - 1) == 0 ? 1u : 0u;
+    }
+    return found;
+}
+
+static void signs_no_font_has_are_told_once_in_the_next_turn(ctest_t *test) {
+    CHECK(test, show(signs_surface) && with_family());
+    driver_begin(0, 0);
+    driver_frame();
+    (void)driver_paint(true);
+    CHECK_EQ_U64(test, signs_told(), 0);
+    CHECK(test, driver_next_at(true) < UINT64_MAX);
+    for (uint32_t turn = 1; turn < frame_limit; turn++) {
+        driver_begin(turn, turn);
+        driver_frame();
+        (void)driver_paint(true);
+    }
+    CHECK_EQ_U64(test, signs_told(), 1);
+    CHECK_EQ_U64(test, driver_next_at(true), UINT64_MAX);
+}
+
+static void signs_are_not_told_before_the_family_is_whole(ctest_t *test) {
+    CHECK(test, show(signs_surface) && with_font(texels));
+    for (uint32_t turn = 0; turn < frame_limit; turn++) {
+        driver_begin(turn, turn);
+        driver_frame();
+        (void)driver_paint(true);
+    }
+    CHECK_EQ_U64(test, signs_told(), 0);
 }
 
 static bool tile_inside(const struct text_atlas_upload *tile) {
@@ -500,5 +549,7 @@ CTEST_SUITE("driver", {"a_field_without_keys_of_its_own_asks_for_the_keyboard", 
             {"a_bound_package_is_noted_in_the_ring", a_bound_package_is_noted_in_the_ring},
             {"a_replay_binds_only_the_noted_packages", a_replay_binds_only_the_noted_packages},
             {"accessibility_mirror_lists_the_nodes", accessibility_mirror_lists_the_nodes}, {"frame_text_holds_the_labels", frame_text_holds_the_labels},
+            {"signs_no_font_has_are_told_once_in_the_next_turn", signs_no_font_has_are_told_once_in_the_next_turn},
+            {"signs_are_not_told_before_the_family_is_whole", signs_are_not_told_before_the_family_is_whole},
             {"a_row_scrolled_into_view_is_new_text", a_row_scrolled_into_view_is_new_text},
             {"edit_state_follows_the_focused_field", edit_state_follows_the_focused_field}, {"copy_and_paste_raise_requests", copy_and_paste_raise_requests})

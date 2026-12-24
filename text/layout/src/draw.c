@@ -17,11 +17,24 @@ static bool visible(const struct text_walk *walk) {
     return walk->glyph != 0 && walk->advance >= 0;
 }
 
+static void note_unknown(const struct text_canvas *canvas, const struct text_walk *walk) {
+    struct text_unknown *unknown = canvas->unknown;
+    if (!walk->unknown || unknown == NULL || walk->style->font->count < text_font_whole) {
+        return;
+    }
+    unknown->owner = unknown->count == 0 ? canvas->owner : unknown->owner;
+    if (unknown->count < text_unknown_kept) {
+        unknown->signs[unknown->count] = walk->codepoint;
+    }
+    unknown->count++;
+}
+
 uint32_t text_draw(struct text_canvas *canvas, const struct text_style *style, struct text_span span, struct text_pen pen) {
     uint32_t missing = 0;
     struct text_walk walk;
     walk_open(&walk, style, span);
     while (walk_next(&walk)) {
+        note_unknown(canvas, &walk);
         if (!visible(&walk)) {
             continue;
         }

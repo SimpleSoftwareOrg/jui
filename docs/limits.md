@@ -100,6 +100,11 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
   For pictures the number is how many of those in view have room ([images.md](images.md)); the web core tells it.
 
+Signs that no font has are told to the agent only, once per surface, with the first component that has one: "Signs no font has: 3, first U+1F389
+U+2501". The number is what the picture of that moment lacks, a cluster (a flag, a family) counted once and a mark missing on its letter too; at
+most the first four are named. It waits until the font's three chunks are there. The person sees U+FFFD in each place (#1215,
+[sdk.md](sdk.md)). `signs.json` lets a server look before it sends ([web-driver.md](web-driver.md)).
+
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
 
