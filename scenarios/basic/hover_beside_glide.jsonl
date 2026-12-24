@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Button beside a List that still glides (#1595): it stands still under the resting mouse, so its hover look stays through the glide and after it; the row under the mouse at the lift, and those that glide past, take none", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "motion": "full"}}
+{"scenario": {"title": "A Button beside a List that still glides (#1595): it stands still under the resting mouse, so its hover look stays through the glide and after it; the row under the mouse at the lift, and those that glide past, take none", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [300, 240]}
 {"preferences": {"scroll": "android"}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
