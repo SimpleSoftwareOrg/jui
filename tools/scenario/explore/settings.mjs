@@ -18,6 +18,7 @@ const step = 16000;
 const rest = 1000000;
 const viewport = [390, 844];
 const tapsMost = 10;
+const causeAt = 12;
 const watched = { data: Object.fromEntries(['/chosen', '/route', '/text', '/number', '/date', '/picked', '/flag', '/open', '/from', '/to', '/nav/route', '/nav/stack'].map((path) => [path, null])) };
 const common = [true, false, 0, 1, 2, 3, 100, 1000, -5, 'Zed', 'two', '/home', '2026-12-23', '2027-06-01', '2026-01-05', ['two'], ['one', 'two'], [9, 1, 4], { '@path': '/text' }, { event: { name: 'other' } }];
 const hands = ['Enter', 'Space', 'ArrowRight', 'ArrowDown', 'Escape'];
@@ -59,9 +60,12 @@ export function pageOf(all, component, given, state) {
     { frame: true, time: step }];
 }
 
+// A record without its `cause`, the number of the input's record: a page with one property more has one record more before it, which nobody sees or hears.
+const uncaused = (bytes) => Buffer.concat([bytes.subarray(0, causeAt), bytes.subarray(causeAt + 4)]).toString('hex');
+
 function seen(result) {
-  return JSON.stringify([result.digest, result.a11y, result.a11yRows.map((row) => [row.numbers, row.name]), result.actions.map((bytes) => bytes.toString('hex')),
-    result.records.map((bytes) => bytes.toString('hex')), result.cursor, result.keyboard, result.focus, result.data, result.nodes.map((node) => node.texts)]);
+  return JSON.stringify([result.digest, result.a11y, result.a11yRows.map((row) => [row.numbers, row.name]), result.actions.map(uncaused),
+    result.records.map(uncaused), result.cursor, result.keyboard, result.focus, result.data, result.nodes.map((node) => node.texts)]);
 }
 
 async function play(context, lines) {
