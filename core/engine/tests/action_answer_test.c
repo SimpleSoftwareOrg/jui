@@ -69,7 +69,7 @@ static void add_action(void) {
     kit_raw(&engine, bytes, records_writer_finish(&writer));
 }
 
-static void at(uint64_t time) {
+static void draw_at(uint64_t time) {
     kit_tick(&engine, time);
     jui_engine_frame(&engine);
 }
@@ -88,15 +88,15 @@ static void screen(bool acts) {
         add_action();
     }
     jui_engine_register(&engine, &package);
-    at(settled_us);
-    at(2 * settled_us);
+    draw_at(settled_us);
+    draw_at(2 * settled_us);
 }
 
 static uint32_t answered(uint64_t after) {
     kit_data_text(&engine, "/value", "new");
-    at(engine.clock + frame_us);
+    draw_at(engine.clock + frame_us);
     uint64_t time = engine.clock + after;
-    at(time);
+    draw_at(time);
     answer = unasked;
     jui_engine_outbox_clear(&engine);
     kit_click_at(&engine, (KitPlace){middle, middle, time});
