@@ -40,7 +40,7 @@ export const named = {
 };
 export const cssCursor = ['default', 'pointer', 'text', 'col-resize'];
 export const mirrorKeys = { increment: 'ArrowUp', decrement: 'ArrowDown', dismiss: 'Escape', scroll_forward: 'PageDown', scroll_backward: 'PageUp' };
-export const textPhase = { delete_surrounding: 3, selection: 4, compose_region: 5 };
+export const textPhase = { commit: 1, delete_surrounding: 3, selection: 4, compose_region: 5 };
 export const pointerPhase = { move: 3, cancel: 4, scroll: 5 };
 export const touchButton = 256;
 export const mousePointer = 1;
