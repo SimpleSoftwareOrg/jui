@@ -3,7 +3,6 @@
 #include "core/core.h"
 #include "core/engine/engine.h"
 #include "core/frame/window.h"
-#include "core/snapshot/snapshot.h"
 #include "core/draw/draw.h"
 #include "core/host/host.h"
 #include "core/src/internal.h"
@@ -44,7 +43,6 @@ typedef struct {
 
 static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
-static JuiReplay replay;
 static uint32_t unrecorded;
 static uint32_t accepted;
 static JuiA11yMirror mirror;
@@ -65,12 +63,12 @@ static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
     return jui_frame_range_inside((JuiRange){window->start, window->end}, start, size);
 }
 
-const JuiReplay *jui_core_replay(void) {
-    return &replay;
+bool core_tell(uint32_t moment, JuiBytes bytes) {
+    return core_listener.hear(&engine, moment, bytes);
 }
 
-JuiReplay *core_replay(void) {
-    return &replay;
+static bool tell(uint32_t moment) {
+    return core_tell(moment, (JuiBytes){0, 0});
 }
 
 void core_redraw(void) {
@@ -103,9 +101,8 @@ void jui_web_device_returned(void) {
 
 void jui_web_start(void) {
     jui_engine_init(&engine);
-    jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     jui_a11y_reset(&mirror);
-    unrecorded = 0;
+    unrecorded = tell(core_started) ? 0 : 1;
     accepted = 0;
     look_again = false;
     shown_known = false;
@@ -134,14 +131,6 @@ uint32_t jui_web_inbox_capacity(void) {
     return sizeof inbox;
 }
 
-uint32_t jui_web_replay_size(void) {
-    return jui_replay_size(jui_core_replay());
-}
-
-uint32_t jui_web_replay_export(uint32_t offset) {
-    return jui_replay_slice(jui_core_replay(), offset, inbox, sizeof inbox);
-}
-
 const JuiA11yMirror *jui_core_a11y(void) {
     return &mirror;
 }
@@ -159,7 +148,7 @@ static bool request_catalogs(void) {
 }
 
 static uint32_t apply_one(JuiBytes record) {
-    unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
+    unrecorded += core_tell(core_record_taken, record) ? 0 : 1;
     if (jui_engine_apply(&engine, record) == jui_apply_ok) {
         return 0;
     }
@@ -327,7 +316,7 @@ static uint32_t new_frame(void) {
     bool idle = !changed;
     changed = false;
     look_again = false;
-    jui_snapshot_frame(&engine, &replay);
+    core_listener.frame(&engine);
     if (idle && shown_known && jui_draw_digest(&engine) == shown_digest) {
         shown_known = core_publish_edit(&engine);
         return settle(false);
@@ -436,9 +425,8 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
     if (status == jui_package_ok) {
         jui_frame_package_window(&engine, package, window->start, window->end);
         changed = true;
+        unrecorded += tell(core_package_added) ? 0 : 1;
     }
-    bool noted = status != jui_package_ok || jui_snapshot_note_packages(&engine, &replay);
-    (void)noted;
     return status;
 }
 

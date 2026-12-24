@@ -1,34 +1,53 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
+# Two cores from the same sources, each with its own `core_listener`: `core` records every session (src/record.c: the replay ring and its
+# snapshots), `plain` records nothing (src/silent.c). A page loads the plain one unless its host asks for a recording (docs/web-driver.md, "Replay ring upload").
+_sources = [
+    "src/address.c",
+    "src/blank.c",
+    "src/core.c",
+    "src/edit.c",
+    "src/fonts.c",
+    "src/glyphs.c",
+    "src/web.c",
+    "src/windows.c",
+]
+
+_headers = [
+    "core.h",
+    "src/internal.h",
+]
+
+_exported = [
+    "//core/a11y:a11y",
+    "//core/draw:draw",
+    "//core/replay:replay",
+]
+
+_deps = [
+    "//core/engine:engine",
+    "//core/host:host",
+    "//platform/web/host:host",
+    "//records:refusal",
+]
+
 c_library(
     name = "core",
     small_wasm = True,
-    srcs = [
-        "src/address.c",
-        "src/blank.c",
-        "src/core.c",
-        "src/edit.c",
-        "src/fonts.c",
-        "src/glyphs.c",
-        "src/web.c",
-        "src/windows.c",
-    ],
-    headers = [
-        "core.h",
-        "src/internal.h",
-    ],
-    exported_deps = [
-        "//core/a11y:a11y",
-        "//core/draw:draw",
-        "//core/replay:replay",
-    ],
-    deps = [
-        "//core/engine:engine",
-        "//core/host:host",
-        "//core/snapshot:snapshot",
-        "//platform/web/host:host",
-        "//records:refusal",
-    ],
+    srcs = _sources + ["src/record.c"],
+    headers = _headers,
+    exported_deps = _exported,
+    deps = _deps + ["//core/snapshot:snapshot"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "plain",
+    small_wasm = True,
+    srcs = _sources + ["src/silent.c"],
+    headers = _headers,
+    exported_deps = _exported,
+    deps = _deps,
     visibility = ["PUBLIC"],
 )
 

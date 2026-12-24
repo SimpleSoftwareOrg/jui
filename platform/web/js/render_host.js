@@ -610,7 +610,6 @@ function tellFonts(state, results) {
 // the URL '' it comes back as `ring` instead (the site's Save session button, #277), and with no URL it is not read at all.
 function exportReplay(state) {
   const { jui_web_replay_size: size, jui_web_replay_export: take } = state.exports;
-  if (!size || !take) return null;
   const bytes = new Uint8Array(size());
   for (let offset = 0, count = 1; offset < bytes.length && count > 0; offset += count) {
     count = take(offset);
@@ -620,8 +619,9 @@ function exportReplay(state) {
 }
 
 export async function uploadReplay(state, url, keepalive = false) {
-  const bytes = url == null ? null : exportReplay(state);
-  if (!bytes || !url) return { type: 'replay', uploaded: false, reason: bytes ? 'kept' : url == null ? 'url' : 'core', bytes: bytes ? bytes.length : 0, ring: bytes };
+  const records = state.exports.jui_web_replay_size;
+  const bytes = records && url != null ? exportReplay(state) : null;
+  if (!bytes || !url) return { type: 'replay', uploaded: false, reason: bytes ? 'kept' : records ? 'url' : 'off', bytes: bytes ? bytes.length : 0, ring: bytes };
   try {
     const response = await fetch(url, { method: 'POST', body: bytes, keepalive });
     return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };

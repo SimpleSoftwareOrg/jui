@@ -78,7 +78,7 @@ live_pass() {
 }
 list="${JUI_WEB_LIST:-}"
 runner=""
-if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} $*"; }; fi
+if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} LIVE_CORE=${LIVE_CORE:-} $*"; }; fi
 timing="${JUI_WEB_TIMING:-}"
 unset JUI_WEB_TIMING
 [ -z "$timing" ] || mkdir -p "$(dirname "$timing")"
@@ -101,7 +101,7 @@ mkdir -p "$stage/atlas"
 cp "$(awk '{ print $2 }' <<< "$probe")" "$stage/probe.wasm"
 cp render/shaders/quad.wgsl platform/web/gl/quad.glsl "$stage/"
 cp platform/web/tests/atlas/atlas.html platform/web/tests/atlas/atlas.js "$stage/atlas/"
-core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs/core:wasm)"
+core="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs/core:wasm //catalogs/core:recording)"
 runner="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
 ring_check="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output \
@@ -110,7 +110,8 @@ export RING_CHECK="$(awk '{ print $2 }' <<< "$ring_check")"
 release="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //catalogs:release)"
 protocol="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //platform/web/protocol:protocol)"
 mkdir -p "$stage/core" "$stage/catalogs"
-cp "$(awk '{ print $2 }' <<< "$core")" "$stage/jui.wasm"
+cp "$(awk '$1 == "jui//catalogs/core:wasm" { print $2 }' <<< "$core")" "$stage/jui.wasm"
+cp "$(awk '$1 == "jui//catalogs/core:recording" { print $2 }' <<< "$core")" "$stage/jui.recording.wasm"
 cp "$(awk '{ print $2 }' <<< "$protocol")" "$stage/protocol.wasm"
 cp "$(awk '{ print $2 }' <<< "$release")"/* "$stage/catalogs/"
 cp platform/web/tests/core/core.html platform/web/tests/core/core.js "$stage/core/"
@@ -139,8 +140,10 @@ node "$here/unit.mjs"
 node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"
-node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+for which in plain recording; do
+LIVE_CORE=$which node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
+done
 JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/rows.jsonl"
 [ -z "$timing" ] || [ -z "${GITHUB_STEP_SUMMARY:-}" ] || jq -r '"Web core frame time over \(.scenario) (\(.frames) frames): median \(.frame_us_median) us, max \(.frame_us_max) us"' "$timing" >> "$GITHUB_STEP_SUMMARY"
@@ -208,6 +211,7 @@ kinds="$(command node -e 'const { readFileSync } = require("node:fs");
     console.log(`${header.device === "phone" ? "touch" : header.pointer ?? "-"} ${path}`);
   }' "${all[@]}")"
 mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
+[ -z "${LIVE_ALL:-}" ] || [ "$only" != mouse ] || mouse=("${all[@]}")
 mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
 if [ "$only" = live ]; then
   # the last shard runs trouble_test.mjs besides, which has the machine to itself for two minutes: it counts for two browsers
@@ -231,22 +235,26 @@ done
 # what the first and the last shard run besides, alone in one browser (70 s and 60 s), counts for two browsers
 mapfile -t gl < <(printf '%s\n' "${gl[@]}" "$root"/scenarios/packages/*.jsonl | FIXED="1:140 $shard_count:120" in_shard)
 [ -z "${LIVE_ALL:-}" ] || gl=("${live[@]}")
+# The WebGPU passes play the core that records, so that every ring is judged; WebGL2 plays the one most pages load (live/core_file.mjs).
+# The nightly plays every scenario on WebGPU with the plain one too (LIVE_PART=mouse LIVE_ALL=1 LIVE_CORE=plain).
 if part mouse; then
-live_pass chrome-profile-live "${mouse[@]}"
+LIVE_CORE="${LIVE_CORE:-recording}" live_pass chrome-profile-live "${mouse[@]}"
 fi
 if part touch; then
-LIVE_TOUCH=1 live_pass chrome-profile-live "${touch[@]}"
+LIVE_CORE="${LIVE_CORE:-recording}" LIVE_TOUCH=1 live_pass chrome-profile-live "${touch[@]}"
 # after the pages, not beside them: its three browsers and theirs would starve each other
 if last_shard; then
-node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
+LIVE_CORE=plain node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
 fi
 fi
 if part webgl; then
 if first_shard; then
-JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+for which in plain recording; do
+LIVE_CORE=$which JUI_WEBGL=1 node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core-gl" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
+done
 fi
-JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
+LIVE_CORE=plain JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 # rest_test.mjs, one renderer in each shard: in the base part its two runs made the longest job longer.
 if first_shard; then
 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
@@ -255,13 +263,13 @@ if last_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
 fi
 if first_shard; then
-JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
+LIVE_CORE=plain JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
   "$root"/scenarios/basic/{button,list,textfield,textedit,touch_keyboard}.jsonl
 fi
 # The renderer on the page, as where a browser cannot draw in a worker (Safari without WebGPU): a held clock, a press and typing, so
 # that a fault of that path alone is seen on a pull request and not only in the nightly's WebKit; the player lags a second (LIVE_LAG).
 if last_shard; then
-LIVE_RENDER_MAIN=1 LIVE_LAG=1000 LIVE_TOUCH=1 live_pass chrome-profile-live-page "$root"/scenarios/{basic/tabs,basic/textfield,demo/till}.jsonl
+LIVE_CORE=plain LIVE_RENDER_MAIN=1 LIVE_LAG=1000 LIVE_TOUCH=1 live_pass chrome-profile-live-page "$root"/scenarios/{basic/tabs,basic/textfield,demo/till}.jsonl
 fi
 fi
 if part page && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi
