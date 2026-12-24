@@ -1,5 +1,6 @@
 import { NONE, NO_CATALOG, ProgramWriter } from './records.mjs';
 import { locationKind, nestedReferences, nestedUnder } from './basic.mjs';
+import { writeTemplate } from './template.mjs';
 
 const reserved = new Set(['id', 'component', '@catalogId']);
 const childKeys = new Set(['children', 'child']);
@@ -10,7 +11,6 @@ function declares(type, key) {
   return type?.members?.includes(key) || type?.slots?.has(key) || false;
 }
 const listKinds = new Set(['child_list', 'component_list']);
-const templatePattern = /\$\{([^}]*)\}/g;
 
 function memberOf(type, key) {
   const index = type?.members ? type.members.indexOf(key) : -1;
@@ -283,20 +283,10 @@ export class Compiler {
     const entries = Object.entries(args);
     for (const [key, item] of entries) {
       writer.text('string', key);
-      if (key === 'value') this.template(writer, item);
+      if (key === 'value') writeTemplate(writer, item);
       else this.value(writer, item);
     }
     writer.emit('object', entries.length);
-  }
-
-  template(writer, text) {
-    const parts = text.split(templatePattern);
-    if (parts.length === 1) {
-      writer.text('string', text);
-      return;
-    }
-    parts.forEach((part, index) => (index % 2 === 1 ? writer.text('path', part.trim()) : writer.text('string', part)));
-    writer.emit('concat', parts.length);
   }
 
   updateDataModel(body) {
@@ -335,7 +325,8 @@ export class Compiler {
 function actionValue(action) {
   if (action.functionCall) return { functionCall: action.functionCall };
   const event = action.event ?? {};
-  const value = { name: event.name, context: event.context ?? {} };
+  const value = { name: event.name };
+  if (event.context !== undefined) value.context = event.context;
   if (event.userMessage !== undefined) value.userMessage = event.userMessage;
   return value;
 }
