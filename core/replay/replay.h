@@ -78,6 +78,7 @@ typedef struct {
 } JuiReplay;
 
 void jui_replay_init(JuiReplay *replay, uint64_t build);
+void jui_replay_restart(JuiReplay *replay);
 void jui_replay_set_catalog(JuiReplay *replay, uint32_t slot, uint64_t hash);
 void jui_replay_set_font(JuiReplay *replay, uint32_t slot, uint64_t hash);
 bool jui_replay_note_input(JuiReplay *replay, JuiBytes record);

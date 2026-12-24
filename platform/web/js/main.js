@@ -298,8 +298,8 @@ export const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
-function createInput(canvas, send, page) {
-  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0);
+function createInput(canvas, send, { page, tabGoesRound }) {
+  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
@@ -331,6 +331,7 @@ function createInput(canvas, send, page) {
   canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
   return {
     editor,
+    keys: (target) => listenKeys(target, input, canvas),
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
@@ -462,16 +463,26 @@ const pasteRequest = 2;
 
 function listenKeys(target, input, canvas) {
   const { batch, add } = input;
+  const plain = !('value' in target); // nothing of the browser's takes the letters
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
-  // The browser's own: clipboard, zoom and reload (#1396).
-  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key);
+  // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
+  // text box everything but Tab.
+  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
+    || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || input.editor.text.composing() || own(event)) return;
-    if (!typed(event) || target === canvas) event.preventDefault();
+    const { editor } = input;
+    if (event.isComposing || editor.text.composing() || own(event)) return;
+    // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
+    // the focused element is gone: then Tab enters the app again.
+    const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
+    const leaves = tab && tab === editor.tab && !editor.focused?.();
+    editor.tab = leaves ? 0 : tab;
+    if (leaves) return canvas.focus(still);
+    if (!typed(event) || plain) event.preventDefault();
     send(keyPhase.down, event);
-    if (typed(event) && target === canvas) add(() => committed(batch, microseconds(event), event.key));
+    if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
     if (event.isComposing || input.editor.text.composing() || own(event)) return;
@@ -596,15 +607,19 @@ function createElement(role) {
   return element;
 }
 
-export function createA11y(canvas, send, editor, setValue) {
+export function createA11y(canvas, send, editor, setValue, keys) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
   Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
   canvas.after(host);
+  keys?.(host);
+  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
   const entries = new Map();
   const state = { scale: 1 };
   const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
+  editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
+  const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
     const box = canvas.getBoundingClientRect();
     Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
@@ -620,6 +635,8 @@ export function createA11y(canvas, send, editor, setValue) {
     element.addEventListener('focus', () => {
       if (element.isContentEditable) getSelection().selectAllChildren(element);
       else if (entries.get(id).node.role === textboxRole) canvas.focus(still);
+      if (state.leads > 1) return;
+      state.leads = 0;
       send(id, action.focus, 0);
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
@@ -689,9 +706,15 @@ export function createA11y(canvas, send, editor, setValue) {
     scale: (value) => { state.scale = value; alignHost(); entries.forEach(placeEntry); },
     apply: (bytes) => {
       alignHost();
+      const held = !away();
       const nodes = decodeUpdate(bytes);
       const touched = new Set();
-      nodes.forEach((node) => { if (node.flags & flag.removed) remove(node.id); else touched.add(upsert(node)); });
+      nodes.forEach((node) => {
+        if (node.flags & flag.removed) {
+          if (node.id === state.focused) editor.tab = 0;
+          remove(node.id);
+        } else touched.add(upsert(node));
+      });
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
@@ -701,6 +724,14 @@ export function createA11y(canvas, send, editor, setValue) {
       const field = entries.get(state.focused);
       editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
       editor.place?.();
+      // After a key or a click on the mirror the browser's focus goes where the core's goes, and to the canvas when its element is gone (#1630).
+      // Not after a focus that assistive technology set (0): the core may still answer the one before it.
+      if (held && (away() || focused && state.leads)) {
+        state.leads = 2;
+        field?.element.focus(still);
+        if (away()) canvas.focus(still);
+        state.leads = 1;
+      }
     },
     destroy: () => host.remove(),
   };
@@ -873,7 +904,7 @@ function connect(canvas, config, listener) {
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
-  const input = createInput(canvas, inLine(openWriter(inputOut)), config.page);
+  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
   return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 
@@ -1003,7 +1034,7 @@ export async function startJui(canvas, options = {}) {
   }
   session.input.hello();
   session.input.viewport(width, height);
-  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue);
+  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
   session.a11y.scale(dpr());
   const preferences = watchPreferences(session.input.preferences);
   const observer = watchSize(canvas, session, resize);

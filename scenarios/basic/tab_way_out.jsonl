@@ -1,0 +1,40 @@
+{"scenario": {"title": "In a browser Tab does not go round: after the last control nothing in the app has the focus, so that the browser can take the next Tab, and before the first the same with Shift+Tab. From there Tab brings the first control in sight and Shift+Tab the last one. A List that is longer than the window is walked to its true end. An open dialog keeps the focus inside (#1645)", "matrix": ["ant-light-comfortable"], "browser": true}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0"}, {"id": "r1"}, {"id": "r2"}, {"id": "r3"}, {"id": "r4"}, {"id": "r5"}, {"id": "r6"}, {"id": "r7"}, {"id": "r8"}, {"id": "r9"}, {"id": "r10"}, {"id": "r11"}, {"id": "r12"}, {"id": "r13"}, {"id": "r14"}, {"id": "r15"}, {"id": "r16"}, {"id": "r17"}, {"id": "r18"}, {"id": "r19"}, {"id": "r20"}, {"id": "r21"}, {"id": "r22"}, {"id": "r23"}, {"id": "r24"}, {"id": "r25"}, {"id": "r26"}, {"id": "r27"}, {"id": "r28"}, {"id": "r29"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["first", "list"]}, {"id": "first", "component": "Button", "child": "first_t", "action": {"event": {"name": "first"}}}, {"id": "first_t", "component": "Text", "text": "First"}, {"id": "list", "component": "List", "weight": 1, "children": ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "modal"]}, {"id": "l1", "component": "Button", "child": "l1_t", "action": {"event": {"name": "l1"}}}, {"id": "l1_t", "component": "Text", "text": "Row 1"}, {"id": "l2", "component": "Button", "child": "l2_t", "action": {"event": {"name": "l2"}}}, {"id": "l2_t", "component": "Text", "text": "Row 2"}, {"id": "l3", "component": "Button", "child": "l3_t", "action": {"event": {"name": "l3"}}}, {"id": "l3_t", "component": "Text", "text": "Row 3"}, {"id": "l4", "component": "Button", "child": "l4_t", "action": {"event": {"name": "l4"}}}, {"id": "l4_t", "component": "Text", "text": "Row 4"}, {"id": "l5", "component": "Button", "child": "l5_t", "action": {"event": {"name": "l5"}}}, {"id": "l5_t", "component": "Text", "text": "Row 5"}, {"id": "l6", "component": "Button", "child": "l6_t", "action": {"event": {"name": "l6"}}}, {"id": "l6_t", "component": "Text", "text": "Row 6"}, {"id": "l7", "component": "Button", "child": "l7_t", "action": {"event": {"name": "l7"}}}, {"id": "l7_t", "component": "Text", "text": "Row 7"}, {"id": "l8", "component": "Button", "child": "l8_t", "action": {"event": {"name": "l8"}}}, {"id": "l8_t", "component": "Text", "text": "Row 8"}, {"id": "l9", "component": "Button", "child": "l9_t", "action": {"event": {"name": "l9"}}}, {"id": "l9_t", "component": "Text", "text": "Row 9"}, {"id": "l10", "component": "Button", "child": "l10_t", "action": {"event": {"name": "l10"}}}, {"id": "l10_t", "component": "Text", "text": "Row 10"}, {"id": "l11", "component": "Button", "child": "l11_t", "action": {"event": {"name": "l11"}}}, {"id": "l11_t", "component": "Text", "text": "Row 11"}, {"id": "l12", "component": "Button", "child": "l12_t", "action": {"event": {"name": "l12"}}}, {"id": "l12_t", "component": "Text", "text": "Row 12"}, {"id": "modal", "component": "Modal", "trigger": "open", "content": "inner"}, {"id": "inner", "component": "Column", "children": ["yes", "no"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}, {"id": "no", "component": "Button", "child": "no_t", "action": {"event": {"name": "no"}}}, {"id": "no_t", "component": "Text", "text": "No"}, {"id": "open", "component": "Text", "text": "Open"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "first"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "first"}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "l12"}}
+{"key": "Tab"}
+{"expect": {"focus": "modal"}}
+{"key": "Tab"}
+{"expect": {"focus": null}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "modal"}}
+{"key": "Enter"}
+{"expect": {"focus": "yes"}}
+{"key": "Tab"}
+{"expect": {"focus": "no"}}
+{"key": "Tab"}
+{"expect": {"focus": "modal"}}
+{"key": "Tab"}
+{"expect": {"focus": "yes"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "modal"}}

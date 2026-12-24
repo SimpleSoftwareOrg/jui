@@ -110,6 +110,9 @@ static MoneyFault fault_of(SdkNode node) {
     if (editing(node) && !draft_read(node, &minor)) {
         return fault_unread;
     }
+    if (sdk_quiet(node, form_money_input_value) != 0) {
+        return fault_none;
+    }
     if (minor > ceiling_of(node)) {
         return fault_above;
     }

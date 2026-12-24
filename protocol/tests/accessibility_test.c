@@ -71,35 +71,38 @@ static void the_legacy_bare_key_is_carried_too(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK(test, strstr(harness_describe(&capture), "property 0 0 '@accessibility/label'#248 'Legacy'\n") != NULL);
     refused_with(test, "\"@accessibility\":{\"label\":\"New\"},\"accessibility\":{\"label\":\"Old\"}",
-                 "\"path\":\"/components/0/accessibility\",\"message\":\"Duplicate component property\"");
-    refused_with(test, "\"@accessibility\":{},\"accessibility\":{}", "\"path\":\"/components/0/accessibility\",\"message\":\"Duplicate component property\"");
+                 "\"path\":\"/components/0/accessibility\",\"message\":\"root (Text): Duplicate component property\"");
+    refused_with(test, "\"@accessibility\":{},\"accessibility\":{}", "\"path\":\"/components/0/accessibility\","
+            "\"message\":\"root (Text): Duplicate component property\"");
 }
 
 static void attributes_are_validated(ctest_t *test) {
-    refused_with(test, "\"@accessibility\":\"Mute\"", "\"path\":\"/components/0/@accessibility\",\"message\":\"@accessibility must be an object\"");
+    refused_with(test, "\"@accessibility\":\"Mute\"", "\"path\":\"/components/0/@accessibility\","
+            "\"message\":\"root (Text): @accessibility must be an object\"");
     refused_with(test, "\"@accessibility\":{\"role\":\"button\"}",
                  "\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/@accessibility/role\","
-                 "\"message\":\"Unknown accessibility attribute\"");
+                 "\"message\":\"root (Text): Unknown accessibility attribute\"");
     refused_with(test, "\"@accessibility\":{\"live\":\"rude\"}",
-                 "\"path\":\"/components/0/@accessibility/live\",\"message\":\"live must be off, polite or assertive\"");
+                 "\"path\":\"/components/0/@accessibility/live\",\"message\":\"root (Text): live must be off, polite or assertive\"");
     refused_with(test, "\"@accessibility\":{\"live\":{\"@path\":\"/live\"}}", "\"path\":\"/components/0/@accessibility/live\"");
     refused_with(test, "\"@accessibility\":{\"label\":7}",
-                 "\"path\":\"/components/0/@accessibility/label\",\"message\":\"Accessibility attribute must be a string, a binding or a call\"");
+                 "\"path\":\"/components/0/@accessibility/label\",\"message\":\"root (Text): Accessibility attribute must be a string, a binding or a call\"");
     refused_with(test, "\"@accessibility\":{\"description\":[\"a\"]}", "\"path\":\"/components/0/@accessibility/description\"");
     refused_with(test, "\"@accessibility\":{\"label\":{\"text\":\"a\"}}", "\"path\":\"/components/0/@accessibility/label\"");
     refused_with(test, "\"@accessibility\":{\"hidden\":\"yes\"}",
-                 "\"path\":\"/components/0/@accessibility/hidden\",\"message\":\"Accessibility attribute must be a boolean, a binding or a call\"");
+                 "\"path\":\"/components/0/@accessibility/hidden\","
+            "\"message\":\"root (Text): Accessibility attribute must be a boolean, a binding or a call\"");
     refused_with(test, "\"@accessibility\":{\"hidden\":null}", "\"path\":\"/components/0/@accessibility/hidden\"");
     refused_with(test, "\"@accessibility\":{\"label\":\"a\",\"label\":\"b\"}",
-                 "\"path\":\"/components/0/@accessibility/label\",\"message\":\"Duplicate accessibility attribute\"");
-    refused_with(test, "\"@accessibility\":{\"label\":{\"@path\":3}}", "\"message\":\"@path must be a string\"");
+                 "\"path\":\"/components/0/@accessibility/label\",\"message\":\"root (Text): Duplicate accessibility attribute\"");
+    refused_with(test, "\"@accessibility\":{\"label\":{\"@path\":3}}", "\"message\":\"root (Text): @path must be a string\"");
 }
 
 static void calls_in_attributes_are_checked(ctest_t *test) {
     refused_with(test, "\"@accessibility\":{\"label\":{\"@call\":\"formatString\",\"args\":{}}}",
-                 "\"message\":\"Function call is missing a required argument\"");
+                 "\"message\":\"root (Text): Function call is missing a required argument\"");
     run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":{\"label\":{\"@call\":\"nope\"}}}]}}\n");
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@accessibility/label\",\"message\":\"Unrecognized function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@accessibility/label\",\"message\":\"root (Text): Unrecognized function\""));
 }
 
 CTEST_SUITE("accessibility",

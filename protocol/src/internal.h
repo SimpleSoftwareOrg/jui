@@ -151,13 +151,6 @@ typedef struct {
     const CatalogType *entry;
 } CatalogScope;
 
-typedef struct {
-    uint32_t count;
-    const char *message;
-    uint32_t item;
-    ProtocolText member;
-} MemberFindings;
-
 enum { tree_none = UINT16_MAX };
 
 typedef struct {
@@ -336,7 +329,8 @@ uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *mess
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
-uint32_t protocol_fail_member(Protocol *protocol, const char *message, const ProtocolPlace *place, const ProtocolText *member);
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
+uint32_t protocol_fail_here(Protocol *protocol);
 void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
@@ -413,9 +407,8 @@ enum {
     xid_start = 2
 };
 
-extern const uint32_t xid_count;
-extern const uint32_t xid_starts[];
-extern const uint16_t xid_lengths[];
+extern const uint32_t xid_size;
+extern const uint8_t xid_steps[];
 uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
 bool xid_identifier(const uint8_t *bytes, uint32_t length);
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
@@ -441,8 +434,7 @@ uint32_t shape_of_op(uint32_t code);
 bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape, const ProtocolText *literal);
 ProtocolText record_key_text(const Protocol *protocol, uint32_t place);
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
-const char *bound_refusal(const ProtocolCatalog *catalog, uint32_t row, double value);
-MemberFindings constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row);
+void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row);
 uint32_t graph_check(Protocol *protocol);
 uint32_t composition_check(Protocol *protocol);
 ProtocolPlace graph_component_place(const Protocol *protocol, uint32_t slot);

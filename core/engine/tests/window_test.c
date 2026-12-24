@@ -15,7 +15,11 @@ enum {
     screen_width = 400,
     screen_height = 200,
     uneven_rows = 60,
-    offsets = 300
+    offsets = 300,
+    rest_us = 100000,
+    step_us = 16000,
+    steps = 20,
+    step_rows = 1000
 };
 
 static JuiEngine engine;
@@ -138,12 +142,18 @@ static JuiVisibleRange rows_in_view(void) {
     return range;
 }
 
+static void pass(uint64_t elapsed) {
+    kit_tick(&engine, engine.clock + elapsed);
+    jui_engine_frame(&engine);
+}
+
 static void check_every_offset(ctest_t *test) {
     uint32_t most = 0;
     uint32_t least = UINT32_MAX;
     for (uint32_t offset = 0; offset < offsets; offset++) {
         scroll_to_offset(offset);
         jui_engine_frame(&engine);
+        pass(rest_us);
         jui_engine_outbox_clear(&engine);
         JuiVisibleRange range = rows_in_view();
         CHECK_EQ_U64(test, engine.windows[0].first, range.first);
@@ -152,6 +162,60 @@ static void check_every_offset(ctest_t *test) {
         least = range.count < least ? range.count : least;
     }
     CHECK(test, most > least);
+}
+
+static void drag_far(void) {
+    for (uint32_t step = 1; step <= steps; step++) {
+        scroll_to(step * step_rows);
+        pass(step_us);
+    }
+}
+
+static void a_drag_asks_one_question_and_one_at_rest(ctest_t *test) {
+    rows_screen();
+    send_window(0, window_rows);
+    pass(step_us);
+    CHECK_EQ_U64(test, ranges_sent(), 0);
+    drag_far();
+    CHECK_EQ_U64(test, ranges_sent(), 1);
+    CHECK_EQ_U64(test, engine.windows[0].first, step_rows);
+    CHECK(test, jui_engine_wake_at(&engine) <= engine.clock + rest_us);
+    pass(rest_us - 1);
+    CHECK_EQ_U64(test, ranges_sent(), 1);
+    pass(1);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+    CHECK_EQ_U64(test, engine.windows[0].first, steps * step_rows);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
+    pass(rest_us);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+}
+
+static void an_agent_that_never_answers_is_asked_at_each_rest(ctest_t *test) {
+    rows_screen();
+    pass(step_us);
+    for (uint32_t rest = 1; rest <= steps; rest++) {
+        scroll_to(rest * step_rows);
+        pass(step_us);
+        pass(rest_us);
+        CHECK_EQ_U64(test, ranges_sent(), rest + 1);
+        CHECK_EQ_U64(test, engine.windows[0].first, rest * step_rows);
+        CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
+    }
+}
+
+static void an_answer_lets_the_next_question_go(ctest_t *test) {
+    rows_screen();
+    pass(step_us);
+    scroll_to(step_rows);
+    pass(step_us);
+    CHECK_EQ_U64(test, ranges_sent(), 1);
+    send_window(0, window_rows);
+    pass(step_us);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+    CHECK_EQ_U64(test, engine.windows[0].first, step_rows);
+    pass(rest_us);
+    CHECK_EQ_U64(test, ranges_sent(), 2);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
 }
 
 static void a_row_that_shows_at_the_bottom_is_asked_for(ctest_t *test) {
@@ -292,6 +356,9 @@ static void engine_init_clears_package_window(ctest_t *test) {
 }
 
 CTEST_SUITE("window",
+           { "a_drag_asks_one_question_and_one_at_rest", a_drag_asks_one_question_and_one_at_rest },
+           { "an_agent_that_never_answers_is_asked_at_each_rest", an_agent_that_never_answers_is_asked_at_each_rest },
+           { "an_answer_lets_the_next_question_go", an_answer_lets_the_next_question_go },
            { "engine_init_clears_package_window", engine_init_clears_package_window },
            { "every_item_asks_for_its_rows_once", every_item_asks_for_its_rows_once },
            { "more_lists_than_reports_take_turns", more_lists_than_reports_take_turns },

@@ -124,11 +124,13 @@ async function judge(session) {
 }
 
 async function main() {
-  setTimeout(() => { console.error(`timed out; ${results.join(' | ')}`); process.exit(2); }, 240000).unref();
+  let running;
+  setTimeout(() => { console.error(`timed out; unanswered: ${running?.unanswered() ?? 'Chrome not started'}; ${results.join(' | ')}`); process.exit(2); }, 240000).unref();
   await mkdir(join(stage, 'busy'), { recursive: true });
   await writeFile(join(stage, 'busy/rows.jsonl'), page);
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
+  running = session;
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
