@@ -176,16 +176,25 @@ static void fill_value_bytes(uint32_t value) {
     input_put("]}]}}\n");
 }
 
-static void fill_message_bytes(uint32_t value) {
+static void fill_texts(uint32_t value, const char *before, const char *after) {
     input_put(update_start);
+    input_put("{\"id\":\"p\",\"component\":\"T\"");
     for (uint32_t i = 0; i <= value / long_text; i++) {
-        input_put(i == 0 ? "{\"id\":\"p" : ",{\"id\":\"p");
+        input_put(before);
         input_number(i);
-        input_put("\",\"component\":\"T\",\"t\":\"");
+        input_put(after);
         input_repeat("x", long_text);
-        input_put("\"}");
+        input_put("\"");
     }
-    input_put("]}}\n");
+    input_put("}]}}\n");
+}
+
+static void fill_component_texts(uint32_t value) {
+    fill_texts(value, "},{\"id\":\"p", "\",\"component\":\"T\",\"t\":\"");
+}
+
+static void fill_component_bytes(uint32_t value) {
+    fill_texts(value, ",\"t", "\":\"");
 }
 
 static void fill_data_nodes(uint32_t value) {
@@ -271,7 +280,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_component_depth, fill_component_depth, NULL, true},
     {protocol_limit_value_ops, fill_value_ops, "/components/0/v", true},
     {protocol_limit_value_bytes, fill_value_bytes, "/components/0/v", true},
-    {protocol_limit_message_bytes, fill_message_bytes, "/components/14/t", true},
+    {protocol_limit_message_bytes, fill_component_texts, "/components/15/t", true},
     {protocol_limit_data_nodes, fill_data_nodes, "/value", true},
     {protocol_limit_data_bytes, fill_data_bytes, "/value", true},
     {protocol_limit_data_path_bytes, fill_data_path_bytes, "/path", true},
@@ -280,6 +289,8 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_template_depth, fill_template_depth, "/components/0/t/args/value", true},
     {protocol_limit_window_length, fill_window_length, "/juiWindow/length", true},
     {protocol_limit_pending_calls, NULL, NULL, true},
+    {protocol_limit_property_bytes, fill_component_texts, "/components", true},
+    {protocol_limit_component_bytes, fill_component_bytes, "/components/0", true},
 };
 
 static char needle[2048];
@@ -313,7 +324,7 @@ static const char *message_of(const CapCase *entry) {
     needle_used = 0;
     needle_put("\"message\":\"");
     needle_put(protocol_limits[entry->limit].message);
-    needle_put("\"}}\n");
+    needle_put(entry->limit == protocol_limit_property_bytes ? "; this message needs " : "\"}}\n");
     return needle;
 }
 
