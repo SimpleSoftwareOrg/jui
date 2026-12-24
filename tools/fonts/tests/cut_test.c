@@ -8,7 +8,7 @@
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
-enum { surface = 1, record_room = 1024, cut_room = 256, cut_lines = 5, cut_step = 3, ellipsis_bytes = 3 };
+enum { surface = 1, place_catalog = 1, place_hash = 0x7c07, record_room = 1024, cut_room = 256, cut_lines = 5, cut_step = 3, ellipsis_bytes = 3 };
 
 static _Alignas(8) uint8_t record_bytes[record_room];
 static RecordsWriter writer;
@@ -30,7 +30,49 @@ static bool applied(void) {
     return jui_engine_apply(&engine, bytes) == jui_apply_ok;
 }
 
+static SdkSize place;
+
+static SdkSize place_measure(SdkNode node, SdkSize max) {
+    return sdk_child_count(node) > 0 && max > 0 ? place : 0;
+}
+
+static void place_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_place(sdk_child(node, 0), point, size > 0 ? place : 0);
+}
+
+static const SdkComponent place_components[] = {{0, place_measure, place_paint, 0, 0}};
+static const SdkPackage place_package = {
+    .abi_hash = sdk_abi_hash, .catalog_hash = place_hash, .component_count = 1, .components = place_components};
+
+static bool hold_words(void) {
+    static const uint32_t held[] = {1};
+    RecordsChildren *children = begin(records_kind_children);
+    children->surface = surface;
+    children->key = RECORDS_NONE;
+    children->template = RECORDS_NONE;
+    children->count = 1;
+    children->key_name = tail("children");
+    children->list = records_writer_tail(&writer, held, sizeof held);
+    return applied();
+}
+
+static bool open_place(void) {
+    RecordsCatalog *catalog = begin(records_kind_catalog);
+    catalog->catalog = place_catalog;
+    catalog->catalog_hash = place_hash;
+    catalog->catalog_id = tail("https://example.org/place.json");
+    bool opened = applied() && jui_engine_register(&engine, &place_package) == jui_package_ok;
+    RecordsComponent *component = begin(records_kind_component);
+    component->surface = surface;
+    component->component = 0;
+    component->catalog = place_catalog;
+    component->component_id = tail("root");
+    opened = applied() && opened;
+    return hold_words() && opened;
+}
+
 static bool open_surface(SdkSize room) {
+    place = room;
     jui_engine_init(&engine);
     RecordsCatalog *catalog = begin(records_kind_catalog);
     catalog->catalog = 0;
@@ -45,22 +87,23 @@ static bool open_surface(SdkSize room) {
     viewport->width = sdk_width(room);
     viewport->height = sdk_height(room);
     viewport->scale = jui_scale_unit;
-    return applied() && opened;
+    opened = applied() && opened;
+    return open_place() && opened;
 }
 
 static bool show(const char *content, SdkSize room) {
     bool shown = open_surface(room);
     RecordsComponent *component = begin(records_kind_component);
     component->surface = surface;
-    component->component = 0;
+    component->component = 1;
     component->catalog = 0;
     component->type = RECORDS_NONE;
-    component->component_id = tail("root");
+    component->component_id = tail("words");
     component->type_name = tail("Text");
     shown = applied() && shown;
     RecordsProperty *property = begin(records_kind_property);
     property->surface = surface;
-    property->component = 0;
+    property->component = 1;
     property->key = RECORDS_NONE;
     property->value = records_value_string;
     property->key_name = tail("text");

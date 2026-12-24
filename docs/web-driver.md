@@ -99,8 +99,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js`, `signs.js` and `start_line.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second, a page
-that starts not the third. A page without a
+`gl.js`, `signs.js`, `start_line.js` and `pictures.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
+second, a page that starts not the third, a page without an `Image` not the fourth. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -109,7 +109,7 @@ holds their number.
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -119,6 +119,11 @@ page is hidden or offline no further try begins (`setAway`), and after the last 
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+> **Changed for everybody who serves the web driver (#265): serve `js/pictures.js` too.** It lies beside `main.js` and decodes the pictures
+> (657 bytes with gzip). If it is missing, the places of all pictures stay empty and the host gets one `error` that names it; the rest of the
+> page works. When the person comes back to the page it is asked for again. `tools/packages/release_check.sh CATALOGS JS` says whether every
+> script that another one loads is there.
 
 An error that ends the start has `start: true`. One that costs only a part does not have it: without `fonts.json` the page is drawn, with
 replacement signs. A shader that does not compile ends the start on both drivers; WebGPU reports it only to those who ask, so the driver asks.

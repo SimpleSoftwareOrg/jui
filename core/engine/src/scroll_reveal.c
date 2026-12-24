@@ -69,7 +69,7 @@ bool scroll_target_shown(const JuiEngine *engine, uint32_t index) {
     for (uint32_t depth = 0; shown && node < frame->nodes && depth < jui_frame_level_cap; depth++) {
         node = frame->parent[node];
         const JuiScroll *scroll = node < frame->nodes ? jui_frame_scroll_of(frame, node) : 0;
-        shown = scroll == 0 || seen_rects_meet(target->rect, moved, scroll->rect, jui_frame_content_shift(frame, node));
+        shown = scroll == 0 || seen_rects_meet(target->rect, moved, scroll->rect, jui_frame_outer_shift(frame, node));
     }
     return shown;
 }

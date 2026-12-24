@@ -15,3 +15,11 @@ bool jui_bytes_is(JuiBytes text, const char *word) {
     }
     return same == text.length && word[same] == 0;
 }
+
+uint32_t jui_bytes_among(JuiBytes text, const char *const *words, uint32_t count) {
+    uint32_t place = 0;
+    while (place < count && !jui_bytes_is(text, words[place])) {
+        place++;
+    }
+    return place;
+}

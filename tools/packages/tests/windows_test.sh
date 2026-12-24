@@ -105,6 +105,14 @@ printf 'x' >> "$work"/release/regex.*.wasm
 check "a release with another regex file fails" fails whole
 rm "$work"/release/regex.*.wasm
 check "a release without the regex file fails" fails whole
+mkdir "$work/js"
+printf 'import("./pictures.js" + again)' > "$work/js/main.js"
+: > "$work/js/pictures.js"
+scripts() { "$here/../release_check.sh" "$work/release" "$work/js"; }
+release regex - "$work/regex.wasm"
+check "a release with its scripts is whole" scripts
+rm "$work/js/pictures.js"
+check "a release without a script that another one loads fails" fails scripts
 release
 check "a release whose manifest leaves out the regex fails" fails whole
 check "the committed generated files are current" "$here/../check.sh"

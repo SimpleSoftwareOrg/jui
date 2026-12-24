@@ -101,8 +101,6 @@ const viewportBytes = 16;
 const texelBytes = 4;
 const areaShift = 16;
 const areaMask = 0xffff;
-const fitBits = 3;
-const fitMask = (1 << fitBits) - 1;
 
 // WebGPU (docs/web-driver.md): one instanced quad pipeline over an rgba8unorm atlas page.
 const vectors = 5;
@@ -173,36 +171,6 @@ export function writePicture(gpu, number, { bitmap, left, top, width, height }) 
 export function forgetPicture(gpu, number) {
   gpu.pictures.get(number)?.texture.destroy();
   gpu.pictures.delete(number);
-}
-
-const fits = { contain: 1, cover: 2, none: 4, scaleDown: 5 };
-const bitmapOptions = { resizeQuality: 'high', premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' };
-
-function scaleOf(fit, width, height, source, perPixel) {
-  const contained = Math.min(width / source.width, height / source.height);
-  if (fit === fits.contain) return contained;
-  if (fit === fits.cover) return Math.max(width / source.width, height / source.height);
-  return fit === fits.none ? perPixel : Math.min(perPixel, contained);
-}
-
-// One side of a picture: `length` texels are wanted, the source has `own`, `scale` texels for each of its pixels. The texture never has more
-// texels than the source gives it; a picture smaller than its place stands in the middle, of a larger one the middle is taken.
-function sideOf(length, own, scale) {
-  const least = Math.min(scale, 1);
-  const side = Math.max(Math.round(length / Math.max(scale, 1)), 1);
-  const shown = Math.min(side, own * least);
-  const taken = Math.max(shown / least, 1);
-  return { side, at: Math.floor((side - shown) / 2), from: (own - taken) / 2, taken, texels: Math.max(Math.round(shown), 1) };
-}
-
-export async function decodePicture(blob, width, height, fit = 0, perPixel = 1) {
-  const source = await createImageBitmap(blob, bitmapOptions);
-  const scale = fit && scaleOf(fit, width, height, source, perPixel);
-  const across = sideOf(width, source.width, scale || width / source.width);
-  const down = sideOf(height, source.height, scale || height / source.height);
-  const bitmap = await createImageBitmap(source, across.from, down.from, across.taken, down.taken, { ...bitmapOptions, resizeWidth: across.texels, resizeHeight: down.texels });
-  source.close();
-  return { bitmap, left: across.at, top: down.at, width: across.side, height: down.side };
 }
 
 const groupOf = (gpu, texture) => gpu.device.createBindGroup({ layout: gpu.pipeline.getBindGroupLayout(0), entries: [
@@ -339,32 +307,30 @@ const loadSigns = (state) => {
   again('signs.js', (tried) => import(`./signs.js${query(tried)}`)).then(({ open }) => open(state));
 };
 
-// Every file is fetched at once, but at most two are decoded at a time: a photo of 12 megapixels is 46 MiB until it has its size.
-const decoding = [Promise.resolve(), Promise.resolve()];
-
 function forget(state, number) {
   state.wanted.delete(number);
   state.driver.forgetPicture(state.gpu, number);
 }
 
 const pictureAgain = 2;
+let pictures = null;
+let asks = 0;
+
+// The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment. A file that does not come is told
+// once for all that wait for it; after the person has come back it is asked for by a name that has not failed yet.
+const loadPictures = (state) => pictures ??= again('pictures.js', () => import(`./pictures.js${query(asks++)}`)).catch((error) => {
+  pictures = null;
+  state.post({ type: 'error', error: error.message });
+  throw error;
+});
 
 async function loadPicture(state, url, number, size, placement) {
-  const [width, height] = [size & areaMask, size >>> areaShift];
-  const [fit, boxWidth] = [placement & fitMask, placement >>> fitBits];
   state.wanted.add(number);
   const tell = (loaded) => { state.exports.jui_web_image_ready?.(number, loaded); wake(state); };
   let loaded = 0;
   try {
-    const blob = await load(url, (response) => response.blob());
-    const lane = number % decoding.length;
-    await (decoding[lane] = decoding[lane].catch(() => {}).then(async () => {
-      if (!state.wanted.has(number)) return;
-      const picture = await decodePicture(blob, width, height, fit, width / Math.max(boxWidth, 1));
-      if (state.wanted.has(number)) state.driver.writePicture(state.gpu, number, picture);
-      picture.bitmap.close();
-      loaded = 1;
-    }));
+    const [{ show }, blob] = await Promise.all([loadPictures(state), load(url, (response) => response.blob())]);
+    loaded = await show(state, blob, number, size, placement);
   } catch (error) {
     // Asked for in vain a few times: it stays grey until the person comes back to the page, then the core asks anew.
     if (!error.reason) whenBack(() => tell(pictureAgain));
@@ -805,7 +771,7 @@ async function startProtocol(message) {
 
 // The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
 // (renderIn 'main') the module is imported for startRender only.
-let worker = null;
+let start = null;
 let canvas = null;
 const asked = {};
 
@@ -823,16 +789,19 @@ async function probe() {
 // Only Chrome's stack begins with the message, and the message names the file.
 const broken = (error) => postMessage({ type: 'error', start: true, error: `${error}\n${error.stack}` });
 
-async function debugCommand(message) {
-  postMessage(await (await import('./debug.js')).run(worker, message));
-}
+// The page's commands may come while the start still waits for the device, drawing by then: each waits for the start, in the order they came.
+// One with an id is answered also by an error, or the page's promise would stay open for good (#1705).
+const reply = (data, command) => start.then(command).catch((error) => ({ type: data.type, error })).then((result) => postMessage({ ...result, id: data.id }));
 
-if (!self.document) onmessage = ({ data }) => {
+// gl.js, signs.js and debug.js import './render_host.js', which after a failed first try is not the name the worker runs under: that second
+// copy of this module must not take the messages (#1751).
+if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'probe') probe();
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
+    start = startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback));
+    start.catch(broken);
   }
   if (data.type === 'canvas') {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
@@ -842,13 +811,13 @@ if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;
-    if (worker) {
-      worker.exports.jui_web_redraw?.();
-      wake(worker);
-    }
+    start.then((state) => {
+      state.exports.jui_web_redraw?.();
+      wake(state);
+    }, () => {}); // a start that failed has said so
   }
-  if (data.type === 'debug') debugCommand(data);
-  if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
+  if (data.type === 'debug') reply(data, async (state) => (await import('./debug.js')).run(state, data));
+  if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
   if (data.type === 'away') setAway(data.away);
   if (data.type === 'protocol') {
     wire.started = startProtocol(data);

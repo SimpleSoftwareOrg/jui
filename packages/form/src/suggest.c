@@ -29,6 +29,14 @@ static void place_suggestions(SdkNode node, SdkPoint point, uint32_t width) {
     sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_popup);
 }
 
+static void expose(SdkNode node) {
+    sdk_a11y(node, sdk_role_combobox, form_auto_complete_label);
+    sdk_a11y_state(node, sdk_a11y_has_expanded | (showing(node) ? sdk_a11y_expanded : 0), form_auto_complete_value);
+    if (sdk_text_length(node, form_auto_complete_value) == 0) {
+        sdk_a11y_description(node, form_auto_complete_placeholder);
+    }
+}
+
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t field = form_field_line(node, form_auto_complete_label) + sdk_token(sdk_token_control_height);
     SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
@@ -44,16 +52,22 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     } else {
         form_hide_from(node, 0);
     }
-    sdk_a11y(node, sdk_role_combobox, form_auto_complete_label);
-    sdk_a11y_state(node, sdk_a11y_has_expanded | (showing(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
+    expose(node);
 }
 
 void form_suggest_take(SdkNode option) {
     SdkNode field = sdk_parent(option);
-    sdk_write_to(option, field, form_auto_complete_value, form_select_option_value);
+    if (sdk_text_length(option, form_select_option_value) == 0) {
+        return;
+    }
+    sdk_scratch_clear();
+    form_scratch_text(option, form_select_option_value);
+    sdk_write_text(field, form_auto_complete_value, sdk_ref_scratch);
     sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
     sdk_action(field, form_auto_complete_action);
     sdk_focus_move(field);
+    uint32_t caret = sdk_text_edit(field, form_auto_complete_value, sdk_edit_caret_to, sdk_text_length(option, form_select_option_value));
+    (void)caret;
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
