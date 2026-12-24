@@ -73,7 +73,7 @@ const box = "document.querySelector('[data-jui-a11y] [role=textbox]').getBoundin
 const typing = `document.activeElement === ${input}`;
 // What the core said last: whether a list glides (docs/web-driver.md, `cursor`) and whether a field is edited.
 const lastOf = (type) => `window.juiMessages.findLast((message) => message.type === '${type}')`;
-const gliding = `(${lastOf('cursor')}?.code > 255)`;
+const gliding = `!!(${lastOf('cursor')}?.code & 256)`;
 const edited = `[Boolean(${lastOf('ime')}?.edit), ${input}.getAttribute('aria-label')].join()`;
 
 let judged = 0;
