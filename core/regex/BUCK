@@ -1,10 +1,8 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
-# Not small_wasm: it would save 1,100 bytes gz, but a letter typed into a page with 20 checked fields costs 9 % more, and one
-# into a checked text of 1,000 letters 10 % more, 50.5 to 55.7 million instructions, which is over the time of a frame at 60 Hz.
-# Only the files that read a pattern: 502 bytes for 5 to 9 % more.
 c_library(
     name = "regex",
+    small_wasm = True,
     srcs = [
         "src/regex.c",
         "src/regex_class.c",

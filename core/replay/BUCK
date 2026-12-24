@@ -2,6 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "replay",
+    small_wasm = True,
     srcs = [
         "src/note.c",
         "src/ring.c",
