@@ -81,6 +81,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
 | | `sdk_room(node)` | in `measure` and `paint`: the width its parent let the node have, which can be more than the node took. For a choice that must be the same in both, such as the size of a figure (#1364) |
+| | `sdk_edge(node)` | in `constrain`: the node reaches the sides of the window, with everything in it: it and its parts get no space beside the page (#1376), as bars, overlays and a narrow DataGrid or LogView |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
 | | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own. A child that measures 0×0 without a weight (hidden, a closed Dialog or modal Drawer, an empty List) takes no gap and no share of the free space, like `display: none`. The core breaks a basic `Row` into lines before its place (#1128); a package's own stack stays one line |
 | text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |

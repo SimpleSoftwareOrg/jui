@@ -233,6 +233,11 @@ has no room for them. `sdk_style_code`, and with it a LogView, draws in the them
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
 compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
 
+**The space beside a page (#1376).** A surface that fills the window keeps `card_padding` free left and right of what is on the page;
+scroll containers, the NavBar and the rail, overlays, and a DataGrid or LogView narrower than 600 px reach the edges. The driver takes a
+surface for such a page when the document is the top one and the canvas is as wide as it. `startJui(canvas, { page: true | false })`
+says it instead, for example for a page that fills an iframe.
+
 **Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
 when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
