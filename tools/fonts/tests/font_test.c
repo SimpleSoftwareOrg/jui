@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "tools/fonts/chunks/noto_mono_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_mono_regular_latin.h"
@@ -6,7 +8,14 @@
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 #include "text/font/font.h"
 
+enum {
+    font_room = 65536,
+    zhe = 0x0416,
+    after_the_letters = 0x3000
+};
+
 static struct font_face face;
+static uint8_t own_font[font_room];
 static struct font_outline outline;
 
 static bool open_embedded(const unsigned char *bytes, size_t size) {
@@ -33,6 +42,32 @@ static void maps_codepoints_to_glyphs(ctest_t *test) {
     CHECK_EQ_U64(test, font_glyph(&face, 0x1F600), 0);
     CHECK(test, open_embedded(noto_regular_cyrillic, noto_regular_cyrillic_len));
     CHECK(test, font_glyph(&face, 0x0416) != 0);
+}
+
+static bool open_in_one_place(const unsigned char *bytes, size_t size) {
+    memset(own_font, 0, sizeof own_font);
+    memcpy(own_font, bytes, size);
+    return font_open(&face, own_font, font_room);
+}
+
+static void a_replaced_font_answers_with_its_own_letters(ctest_t *test) {
+    CHECK(test, open_in_one_place(noto_regular_latin, noto_regular_latin_len));
+    CHECK_EQ_U64(test, font_glyph(&face, zhe), 0);
+    CHECK(test, font_glyph(&face, 'A') != 0);
+    CHECK(test, open_in_one_place(noto_regular_cyrillic, noto_regular_cyrillic_len));
+    CHECK(test, font_glyph(&face, zhe) != 0);
+    CHECK_EQ_U64(test, font_glyph(&face, 'A'), 0);
+}
+
+static void letters_in_one_place_keep_their_own_glyph(ctest_t *test) {
+    CHECK(test, open_embedded(noto_regular_latin, noto_regular_latin_len));
+    struct font_face other = face;
+    uint32_t wrong = 0;
+    for (uint32_t letter = 0; letter < after_the_letters; letter++) {
+        uint32_t first = font_glyph(&face, letter);
+        wrong += font_glyph(&other, letter) != first || font_glyph(&face, letter) != first ? 1 : 0;
+    }
+    CHECK_EQ_U64(test, wrong, 0);
 }
 
 static void two_open_fonts_keep_their_own_letters(ctest_t *test) {
@@ -88,6 +123,8 @@ CTEST_SUITE("font",
             { "opens_a_chunk_and_reads_its_header", opens_a_chunk_and_reads_its_header },
             { "refuses_a_truncated_font", refuses_a_truncated_font },
             { "maps_codepoints_to_glyphs", maps_codepoints_to_glyphs },
+            { "a_replaced_font_answers_with_its_own_letters", a_replaced_font_answers_with_its_own_letters },
+            { "letters_in_one_place_keep_their_own_glyph", letters_in_one_place_keep_their_own_glyph },
             { "two_open_fonts_keep_their_own_letters", two_open_fonts_keep_their_own_letters },
             { "reads_advances_and_kerning", reads_advances_and_kerning },
             { "reads_outlines", reads_outlines },

@@ -20,6 +20,14 @@ void draw_images_open(JuiDrawing *drawing) {
     memset(&drawing->images, 0, sizeof drawing->images);
 }
 
+void jui_draw_images_lost(JuiDrawing *drawing) {
+    for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
+        JuiPicture *picture = &drawing->images.pictures[i];
+        picture->gone = picture->state != state_free ? picture->number : picture->gone;
+        picture->state = state_free;
+    }
+}
+
 static uint32_t mix(uint32_t hash, uint32_t byte) {
     return (hash ^ (byte & byte_mask)) * fnv_prime;
 }

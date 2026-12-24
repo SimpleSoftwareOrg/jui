@@ -5,7 +5,10 @@
 //   up       one turn of the wheel back up from the end of a list, over items nobody has seen yet (#1257)
 //   end      the End key in a grid that holds 48 of 100,000 rows; `arrives` the rows it asked for; `leaves` the first rows again (#1317)
 //   move     the mouse goes on to the next control
+//   open     the messages that open the page, with the letters of its first picture
+//   letters  a text of 50 letters that nobody has drawn yet arrives
 //   type     one letter; `before` puts the caret into the field and is not counted
+// `opening` counts the opening of the page, `first` also the first step of an action.
 // `expect` is what the page must hold at its end.
 // A pair that makes no sense is left out: nothing scrolls on the till, and three pages have no field to type in.
 const catalog = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -16,6 +19,7 @@ const letters = 8000;
 const piece = 30;
 const pieces = 5;
 const turnsUp = 10;
+const newLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ?!%&БГДЖЗИЙЛПУФЦЧШЩЪЬЮЯбгд';
 
 const message = (kind, value) => ({ version: '1.0', [kind]: { surfaceId: 'main', ...value } });
 const wheel = (by, turns = pieces) => Array.from({ length: turns }, () => ({ scroll: [195, 400, by] }));
@@ -39,6 +43,12 @@ const chat = [
     { id: 'answer', component: 'Text', text: answer(letters - pieces * piece) },
     { id: 'message', component: 'TextField', label: 'Message', value: { '@path': '/message' } },
   ] }),
+];
+
+const fresh = [
+  message('createSurface', { catalogId: catalog }),
+  message('updateDataModel', { value: { word: 'on' } }),
+  message('updateComponents', { components: [{ id: 'root', component: 'Text', text: { '@path': '/word' } }] }),
 ];
 
 const talk = [
@@ -159,9 +169,17 @@ export const pages = {
     open: 'scenarios/hosts/posting_keys.jsonl',
     expect: { data: { '/keys': { $count: 32 } } },
     actions: {
+      open: { opening: true, steps: [] },
       scroll: { steps: wheel(160) },
       up: { before: [{ scroll: [195, 400, 60000] }], steps: wheel(-160, turnsUp) },
       move: { steps: hovers([100, 300], [100, 400], [100, 500], [100, 600]) },
+    },
+  },
+  new: {
+    messages: fresh,
+    expect: { data: { '/word': newLetters } },
+    actions: {
+      letters: { first: true, steps: [message('updateDataModel', { path: '/word', value: newLetters })] },
     },
   },
 };

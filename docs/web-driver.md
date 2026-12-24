@@ -17,7 +17,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
 `main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 18,432 B gz).
+fewer bytes (the WebGPU path's JS is held to 21,248 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -33,6 +33,23 @@ opaque colour, so a drawn frame looks the same. `gl.js` is fetched only on that 
 has its own line, `webgl2`, ≤6,144 B gz. `config.webgl === false` turns the fallback off. Neither backend found is an `error` message.
 CI runs the real core's gallery and every live scenario a second time with WebGPU off (`JUI_WEBGL=1`): the digests equal native and the
 gallery's last frame is within 2 of the CPU golden, as on WebGPU.
+
+## A lost device
+
+The browser may take the graphics device at any time (#1370): its graphics process ends, the machine sleeps, a phone needs the memory
+while the tab is in the background. `followDevice` in `render_host.js` waits for `device.lost` (WebGPU) or `webglcontextlost`, asks for a
+new device, makes the pipeline anew and calls `jui_web_device_lost`. The core then sends every letter and draws the next frame; pictures
+are fetched again, from the browser's cache where it has them. Text, focus, caret, the place in a list and an open menu are the core's and
+stay. Input goes on in between and counts once.
+
+- **The page's canvas stays where it is** and keeps the input, the focus, the cursor and its place among the readers' nodes. With WebGPU in
+  a worker the picture is afterwards on a second canvas that lies exactly over it (CSS anchors, `pointer-events: none`): when its graphics
+  process has ended, Chrome 159 shows nothing more of a canvas that a worker draws on, whatever is drawn. A host that reads the pixels of
+  its canvas element gets an empty picture from then on. The worker's animation frames then come from the page.
+- **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
+  the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
+  front again (or `online`): then the tries begin anew.
+- Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card.
 
 ## Channel
 
@@ -107,6 +124,7 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_device_lost()` | the driver has a new graphics device ("A lost device"): the core forgets which letters and pictures were on the old one, and the next `jui_web_frame` sends them and draws |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
@@ -174,6 +192,31 @@ with the chunks (`files` in the core's file order, `families.noto` and `families
 picks one, else the theme's family). It starts right after `jui_web_start`, posts `{type: 'fonts', results}` and wakes a frame.
 No frame is drawn before the fonts are handed in, have failed, or need a third try (above): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
+
+**`signs.json`, for a server.** `web_fonts.sh` also writes which signs these fonts draw and how wide they are, as `signs-<hash>.json`
+beside the manifest, which names it in `signs`: it belongs to that bundle only. The page never loads it. A server reads it to check a text
+before it sends it (#1215).
+
+```json
+{"version": 1,
+ "faces": [{"family": "noto", "weight": "regular", "unitsPerEm": 1000,
+            "ranges": [{"first": 32, "advances": [260, 269]}], "maxKerning": [[65, 30]]}],
+ "drawnAsSpace": [[5760, 5760]], "drawnAsNothing": [[0, 31]], "drawnOnlyAtBreaks": []}
+```
+
+- `version` is the shape of the file. A reader that does not know it must refuse the file.
+- `faces`: for each family of the manifest and each weight, `ranges` of code points that have a glyph: from `first` on, one advance for each,
+  in `unitsPerEm` units. `maxKerning` lists `[code point, units]` for the signs that kerning can make wider as the left one of a pair.
+  A line of `n` signs is at most `(sum of advances + maxKerning) * font size / unitsPerEm + n / 64` pixels wide (font size and width in the
+  page's CSS pixels). The `n / 64` is rounding: the core counts in 64ths of a pixel and rounds each advance and each kerning step to the
+  nearest one.
+- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
+- `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls). Do not refuse a text for them:
+  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line. A tab breaks nothing
+  and takes no room: `a<tab>b` reads as `ab`, though a long line may wrap after the tab.
+- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
+- A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
+  icon font and the monospaced face, which the page does not load (#883), are not listed.
 
 **Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
 has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names

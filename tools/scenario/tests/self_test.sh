@@ -346,6 +346,18 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+# one broken example per kind: a finger that does not move, over rows and over columns, and another key in place of Page Down
+finger() {
+  code=0
+  OUT="$work/finger" node "$root/tools/scenario/explore/finger.mjs" "$@" > "$report" 2>&1 || code=$?
+  [ "$code" = 1 ]
+}
+JUI_FINGER_STILL=1 finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: rows: ' "$report" \
+  || broken "finger_reaches passes rows that a finger does not scroll (exit $code)"
+JUI_FINGER_STILL=1 finger "$root/scenarios/packages/table_scroll.jsonl" && grep -q 'table_scroll.jsonl: finger_reaches: grid: columns: ' "$report" \
+  || broken "finger_reaches passes columns that a finger does not move (exit $code)"
+JUI_PAGE_KEY=Home finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: page_down: ' "$report" \
+  || broken "finger_reaches passes a list that Page Down does not scroll (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \
   || broken "press.mjs passes a hold that does nothing or a control that moves under a tap, or fails it without its message"
 node "$root/tools/scenario/tests/both_test.mjs" "$work/both" > "$report" 2>&1 \
