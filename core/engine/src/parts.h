@@ -131,6 +131,7 @@ bool pan_sideways(const JuiDrag *drag, SdkPoint point);
 void pan_release(JuiEngine *engine);
 bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool select_near(SdkPoint first, SdkPoint second);
+bool select_same_place(SdkPoint first, SdkPoint second);
 bool parts_edits_text(const JuiFrame *frame, uint32_t node);
 bool parts_inside(JuiRect rect, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);

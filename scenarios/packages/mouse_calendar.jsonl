@@ -1,0 +1,18 @@
+{"scenario": {"pointer": "mouse", "title": "Calendar: never another day than the one the mouse stood on, when a text above moves the page (#1440): the click is refused and said, the next one counts", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "", "day": "2025-12-10"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "part"]}, {"id": "note", "component": "Text", "text": {"@path": "/note"}}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}}]}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {}}
+{"frame": 1766000003000, "time": 3000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note", "value": "A note\nof three\nlines"}}
+{"frame": 1766000003040, "time": 3040000}
+{"expect": {}}
+{"pointer": ["down", 60, 200], "time": 3060000}
+{"pointer": ["up", 60, 200], "time": 3120000}
+{"expect": {"data": {"/day": "2025-12-10"}, "pageChanged": true}}
+{"pointer": ["down", 60, 200], "time": 5000000}
+{"pointer": ["up", 60, 200], "time": 5060000}
+{"expect": {"data": {"/day": "2025-12-08"}}}

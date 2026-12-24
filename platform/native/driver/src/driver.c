@@ -6,10 +6,8 @@
 #include "core/engine/engine.h"
 #include "core/frame/editing.h"
 #include "core/host/host.h"
-#include "core/log/log.h"
-#include "core/sdk/sdk.h"
-#include "core/snapshot/snapshot.h"
 #include "platform/native/driver/driver.h"
+#include "platform/native/driver/src/internal.h"
 #include "platform/native/keys/keys.h"
 #include "records/records.h"
 #include "records/refusal.h"
@@ -22,16 +20,6 @@ enum driver_constants {
     driver_pace_us = 8000
 };
 
-enum driver_log_defaults {
-    driver_log_default_cap = 1,
-    driver_log_default_text_bytes = 8192,
-    driver_log_default_line_cap = 256,
-    driver_log_default_line_bytes = 256,
-    driver_log_cap_shift = 56,
-    driver_log_text_shift = 32,
-    driver_log_line_shift = 16
-};
-
 struct driver_state {
     JuiEngine engine;
     JuiDrawing drawing;
@@ -41,7 +29,6 @@ struct driver_state {
     RecordsWriter errors;
     DriverReport report;
     const PackagesList *packages;
-    JuiReplay replay;
     uint32_t outbox_sent;
     uint32_t frames;
     uint32_t tiles;
@@ -64,18 +51,10 @@ static struct driver_state driver;
 
 _Static_assert(driver_part_limit == jui_draw_batch_limit, "the driver draws as many parts as the core counts");
 
-static uint64_t driver_log_profile(void) {
-    uint64_t caps = (uint64_t)(jui_log_cap ^ driver_log_default_cap);
-    uint64_t text = (uint64_t)(jui_log_text_bytes ^ driver_log_default_text_bytes);
-    uint64_t lines = (uint64_t)(jui_log_line_cap ^ driver_log_default_line_cap);
-    uint64_t line = (uint64_t)(jui_log_line_bytes ^ driver_log_default_line_bytes);
-    return (caps << driver_log_cap_shift) ^ (text << driver_log_text_shift) ^ (lines << driver_log_line_shift) ^ line;
-}
-
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_a11y_reset(&driver.mirror);
-    jui_replay_init(&driver.replay, records_layout_hash ^ sdk_abi_hash ^ driver_log_profile());
+    driver_recorder.start();
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
     driver.packages = list;
     driver.report = (DriverReport){0};
@@ -117,7 +96,7 @@ static void apply_record(const uint8_t *bytes, uint32_t length) {
         jui_engine_outbox_clear(&driver.engine);
     }
     JuiBytes record = {bytes, length};
-    (void)jui_replay_note_record(&driver.replay, record);
+    driver_recorder.record(record);
     JuiApplyStatus status = jui_engine_apply(&driver.engine, record);
     if (status != jui_apply_ok) {
         RecordsHeader header;
@@ -216,7 +195,7 @@ static void settle(void) {
         driver.report.unlinked += verdict == packages_registered ? 0u : 1u;
     }
     if (driver.report.registered != before) {
-        (void)jui_snapshot_note_packages(&driver.engine, &driver.replay);
+        driver_recorder.packages(&driver.engine);
     }
 }
 
@@ -244,31 +223,30 @@ void driver_frame(void) {
         still_down();
         settle();
     }
-    jui_snapshot_frame(&driver.engine, &driver.replay);
+    driver_recorder.frame(&driver.engine);
     driver.frames++;
     driver.more = false;
     driver.painted = false;
 }
 
 void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size) {
-    bool system = file == jui_font_noto_fallback || file == jui_font_roboto_fallback;
-    uint32_t slot = system ? (uint32_t)driver_font_system_slot : file % driver_font_system_slot;
-    jui_replay_set_font(&driver.replay, slot, render_digest(driver.replay.header.fonts[slot], bytes, size));
+    JuiBytes font = {bytes, size};
+    driver_recorder.font(file, font);
 }
 
 const JuiReplay *driver_replay(void) {
-    return &driver.replay;
+    return driver_recorder.replay;
 }
 
 void driver_bind(uint32_t mask) {
     driver.replaying = true;
     if (packages_bind(&driver.engine, driver.packages, mask) > 0) {
-        (void)jui_snapshot_note_packages(&driver.engine, &driver.replay);
+        driver_recorder.packages(&driver.engine);
     }
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {
-    return jui_snapshot_apply(&driver.engine, entry) == jui_snapshot_ok;
+    return driver_recorder.restore(&driver.engine, entry);
 }
 
 JuiBytes driver_outgoing(void) {

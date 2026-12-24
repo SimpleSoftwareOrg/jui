@@ -1,6 +1,6 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
-packages = ["chart", "display", "edit", "form", "log", "nav", "overlay", "pos", "table"]
+packages = ["chart", "display", "dock", "edit", "form", "log", "nav", "overlay", "pos", "table"]
 
 c_library(
     name = "names",

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.dock.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Dock Catalog",
+  "description": "Several panels side by side, from one short text that says which panel stands where: splits, groups of tabs and their shares. The renderer shows the text and never changes it.",
+  "catalogId": "io.github.simplesoftwareorg.jui.dock.v1",
+  "instructions": "Give a Dock a fixed height, for example `weight` 1 in the Column of the page. Its first child is a DockMark; after it stands one child per entry of `tabs`, in the same order. Every one of these contents must scroll and clip itself: use a List, a DataGrid or a LogView, or put the content into a List. Bind `layout` to the data model and send a new text to move, open or close a panel: a panel that the text does not name is hidden and keeps its state, so keep its entry in `tabs` and its child. A text that breaks a rule of `layout` shows all panels as one group. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.dock.v1\"`: without it a Dock is an unknown component type.",
+  "components": {
+    "Dock": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Dock"
+        },
+        "layout": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Which panel stands where, such as row(600:tabs(runs,alarms*),400:column(500:tabs(machines),500:tabs(cost))). `row` and `column` are splits of two parts or more; the number before a part is its share, 1 to 999, and the shares of a split add up to 1000. `tabs` is a group; * marks its open tab when that is not the first. No spaces; a panel stands once; no split directly inside one of the same direction. At most 512 bytes, 12 panels, 8 groups, 7 splits, 4 splits inside each other, 8 tabs in a group. A name without an entry in `tabs` is left out."
+        },
+        "change": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Where the Dock will write what the user wants to change, such as move cost left runs. Nothing writes it yet."
+        },
+        "tabs": {
+          "type": "array",
+          "description": "The panels the page knows, at most 16: entry i belongs to child i + 1.",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "description": "The name of the panel in `layout`: a to z, then a to z, 0 to 9 or _, at most 24 bytes."
+              },
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The title on the tab."
+              }
+            },
+            "required": [
+              "value",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "words": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The words a screen reader will hear while a panel is moved, such as into and left of. Nothing speaks them yet."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "What will be sent after `change` was written. Nothing sends it yet."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A DockMark, then one content per entry of `tabs`. Each content must scroll and clip itself."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "layout",
+        "tabs",
+        "children"
+      ]
+    },
+    "DockMark": {
+      "type": "object",
+      "description": "The first child of a Dock, without content of its own: where a dragged tab would land. Hidden until tabs can be dragged.",
+      "properties": {
+        "component": {
+          "const": "DockMark"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Dock"
+        },
+        {
+          "$ref": "#/components/DockMark"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

@@ -124,6 +124,11 @@ static uint32_t pressed_on(SdkNode node, SdkPoint where) {
     return 1;
 }
 
+static uint32_t part_of(SdkNode node, SdkPoint where) {
+    FormDayMarks marks = marks_of(node);
+    return grid_hit(node, &marks, where);
+}
+
 static uint32_t released_on(SdkNode node, uint32_t inside) {
     uint32_t state = sdk_state(node);
     sdk_set_state(node, state & kept);
@@ -149,6 +154,9 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
 }
 
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_part) {
+        return part_of(node, argument);
+    }
     if (kind == sdk_event_press) {
         return pressed_on(node, argument);
     }

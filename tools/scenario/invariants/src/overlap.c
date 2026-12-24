@@ -52,10 +52,13 @@ static bool compared(const JuiFrame *frame, uint32_t node, uint32_t other) {
     return node == other || (same_layer && !jui_frame_hidden(frame, other) && pass_encloses(frame, node, other));
 }
 
+static JuiRect seen_of(const JuiFrame *frame, const JuiDraw *draw) {
+    return pass_seen(frame, draw->node, pass_shown(frame, draw->node, (JuiRect){draw->point, draw->size}));
+}
+
 static bool both_shown(const JuiFrame *frame, const JuiDraw *one, const JuiDraw *two) {
-    JuiRect first = pass_shown(frame, one->node, (JuiRect){one->point, one->size});
-    JuiRect second = pass_shown(frame, two->node, (JuiRect){two->point, two->size});
-    return one->node == two->node || pass_meets(first, second);
+    SdkSize both = pass_common(seen_of(frame, one), seen_of(frame, two)).size;
+    return one->node == two->node || (sdk_width(both) > 0 && sdk_height(both) > 0);
 }
 
 static void check_text(const Pass *pass, uint32_t index) {

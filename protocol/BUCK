@@ -22,6 +22,12 @@ c_test(
 )
 
 c_test(
+    name = "xid_test",
+    srcs = ["tests/xid_test.c"],
+    deps = [":protocol"],
+)
+
+c_test(
     name = "catalog_test",
     srcs = ["tests/catalog_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
     deps = [":protocol", "//records:records"],
