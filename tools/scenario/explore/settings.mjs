@@ -24,7 +24,7 @@ const tapsMost = 10;
 const causeAt = 12;
 const watched = { data: Object.fromEntries(['/chosen', '/route', '/text', '/number', '/date', '/picked', '/flag', '/open', '/from', '/to', '/nav/route', '/nav/stack'].map((path) => [path, null])) };
 const common = [true, false, 0, 1, 2, 3, 100, 1000, -5, 'Zed', 'two', '/home', '2026-12-23', '2027-06-01', '2026-01-05', ['two'], ['one', 'two'], [9, 1, 4], { '@path': '/text' }, { event: { name: 'other' } }];
-const hands = ['Enter', 'Space', 'ArrowRight', 'ArrowDown', 'Escape'];
+const hands = ['Enter', 'Space', 'ArrowRight', 'Enter', 'ArrowDown', 'Escape'];
 
 export function componentsOf(catalogs, root) {
   const basic = loadBasic(root);

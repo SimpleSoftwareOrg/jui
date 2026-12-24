@@ -307,7 +307,7 @@ static uint32_t picked(SdkNode grid) {
     if (mode_of(grid) == table_data_grid_selection_mode_single && !chosen(grid, false)) {
         return 1;
     }
-    sdk_action(grid, table_data_grid_action);
+    (void)sdk_action(grid, table_data_grid_action);
     return 1;
 }
 

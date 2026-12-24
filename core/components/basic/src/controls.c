@@ -190,7 +190,7 @@ static uint32_t activated(SdkNode node) {
     if (sdk_opens(node) != sdk_opens_nothing) {
         return 0;
     }
-    sdk_action(node, jui_basic_button_action);
+    (void)sdk_action(node, jui_basic_button_action);
     if (opens_modal(node)) {
         sdk_set_state(sdk_parent(node), 1);
     }

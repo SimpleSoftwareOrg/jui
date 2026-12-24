@@ -167,5 +167,5 @@ void table_write_sort(SdkNode column, uint32_t state) {
     table_put_scratch(out.bytes, out.length);
     sdk_write_to(column, grid, table_data_grid_sort, sdk_ref_scratch);
     drop_own_sort(grid, column);
-    sdk_action(grid, table_data_grid_action);
+    (void)sdk_action(grid, table_data_grid_action);
 }

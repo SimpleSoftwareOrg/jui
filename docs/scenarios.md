@@ -330,7 +330,7 @@ values and named children, give every row other contents under the same id, or d
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows
-  stay the same, and the second key does the same;
+  stay the same, and the second key does the same. In a List that gets a new item in front this is judged item by item, without the new one;
 - `read`: a page was scrolled, then the message comes. What stands in the window stays there.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
@@ -635,7 +635,7 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   into the ring, with no copy of the engine: the viewport, preferences and wall-clock records, one entry for the data model of every live
   surface (#1627), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
-  one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
+  one, the kept state of List items, the kept words of components, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot still holds the current text, as part of the data model (#1072), though the
   ring does not hold what was typed; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.

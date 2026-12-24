@@ -318,6 +318,8 @@ fn	uint32_t	sdk_anchor	SdkNode node
 fn	void	sdk_set_anchor	SdkNode node, uint32_t value
 fn	uint32_t	sdk_mark	SdkNode node
 fn	void	sdk_set_mark	SdkNode node, uint32_t value
+fn	uint32_t	sdk_word	SdkNode node, uint32_t index
+fn	uint32_t	sdk_set_word	SdkNode node, uint32_t index, uint32_t value
 fn	uint64_t	sdk_identity	SdkNode node
 fn	uint32_t	sdk_content_revision	void
 fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
@@ -348,7 +350,7 @@ fn	uint32_t	sdk_focused	SdkNode node
 fn	uint32_t	sdk_composing	SdkNode node
 fn	void	sdk_a11y	SdkNode node, uint32_t role, uint32_t slot
 fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
-fn	void	sdk_action	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_action	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_acts	SdkNode node, uint32_t slot, uint32_t rows
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis

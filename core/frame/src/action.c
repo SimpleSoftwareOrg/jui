@@ -87,21 +87,23 @@ static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool
     }
 }
 
-void sdk_action(SdkNode node, uint32_t slot) {
-    if (context_engine()->focus.keyboard == jui_focus_unseen) {
-        return;
-    }
-    if (!context_node(node) || context_call(node, slot) || jui_act_refused(context_engine(), node, true)) {
-        return;
-    }
+uint32_t sdk_action(SdkNode node, uint32_t slot) {
     JuiEngine *engine = context_engine();
+    if (engine->focus.keyboard == jui_focus_unseen) {
+        return 0;
+    }
+    if (!context_node(node) || context_call(node, slot)) {
+        return 1;
+    }
+    if (jui_act_refused(engine, node, true)) {
+        return 0;
+    }
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
-    uint32_t opened = jui_eval_route_open_state(&engine->routing);
-    if (opened != jui_open_none && !dispatched) {
-        return;
+    if (dispatched || jui_eval_route_open_state(&engine->routing) == jui_open_none) {
+        send_counted(engine, node, length, dispatched);
     }
-    send_counted(engine, node, length, dispatched);
+    return 1;
 }
 
 uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {

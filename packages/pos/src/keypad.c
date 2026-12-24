@@ -122,7 +122,7 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t press_key(SdkNode node, uint32_t key) {
     if (key == pos_key_ok) {
-        sdk_action(node, pos_keypad_action);
+        (void)sdk_action(node, pos_keypad_action);
         return 1;
     }
     uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);

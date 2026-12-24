@@ -31,16 +31,62 @@ static uint32_t edited(uint32_t length, const uint8_t *data) {
     return length - cut + added;
 }
 
+static bool kept_well(uint32_t settled) {
+    DockKept kept = dock_keep(&layout, settled);
+    return dock_recall(&layout, &kept) == settled;
+}
+
+static bool chosen_well(uint32_t state) {
+    uint32_t settled = dock_settle(&layout, state);
+    uint32_t held = settled >> dock_known_most;
+    dock_choose(&layout, settled);
+    for (uint32_t i = 0; i < layout.panel_count; i++) {
+        uint32_t tab = layout.panels[i].tab;
+        uint32_t picked = tab != dock_nothing ? dock_pick(&layout, settled, tab) : settled;
+        if (tab != dock_nothing && ((held >> tab & 1) == 0 || (picked >> tab & 1) == 0 || dock_settle(&layout, picked) != picked)) {
+            return false;
+        }
+    }
+    return (settled & dock_half_mask & ~held) == 0 && kept_well(settled);
+}
+
+static bool marked_well(uint32_t mark, uint32_t opened) {
+    uint32_t marked = dock_marked(&layout, mark, opened);
+    bool none = dock_current(&layout, dock_nothing) == dock_nothing;
+    return none ? marked == dock_nothing : dock_group_with(&layout, marked) != dock_nothing;
+}
+
+static bool flows_well(void) {
+    for (uint32_t i = 0; i < layout.node_count; i++) {
+        if (layout.nodes[i].kind == dock_group && layout.nodes[i].parts > 0) {
+            dock_flow(&layout, i);
+        }
+    }
+    for (uint32_t i = 0; i < layout.panel_count; i++) {
+        const DockPanel *panel = &layout.panels[i];
+        bool shown = panel->tab != dock_nothing && panel->width > 0;
+        if (shown && (!kit_in_group(&layout, panel) || dock_tab_at(&layout, panel->point) != panel->tab)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static void judge(uint32_t length, uint32_t seed) {
     SdkSize size = sdk_size(seed % 4096, seed / 4096 % 4096);
     if (!kit_read(&layout, text, length)) {
         dock_one_group(&layout, seed % (dock_known_most * 2));
     }
     kit_know_all(&layout, seed >> 8);
-    dock_places(&layout, sdk_point(seed % 7, seed % 5), size);
-    SdkSize least = layout.nodes[0].least;
-    bool fits = sdk_width(size) >= sdk_width(least) && sdk_height(size) >= sdk_height(least);
-    if (!kit_inside(&layout) || !kit_apart(&layout) || (fits && !kit_least(&layout))) {
+    for (uint32_t i = 0; i < layout.panel_count; i++) {
+        layout.panels[i].width = seed >> i & 1023;
+    }
+    layout.bar = 1 + seed % 128;
+    kit_keys(&layout, dock_known_most, seed);
+    bool chosen = chosen_well(seed * 31);
+    dock_arrange(&layout, seed % dock_known_most, sdk_point(seed % 7, seed % 5), size);
+    bool placed = kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
+    if (!chosen || !placed || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well()) {
         __builtin_trap();
     }
 }

@@ -17,6 +17,7 @@ c_library(
         "src/identity.c",
         "src/item_states.c",
         "src/items.c",
+        "src/kept_words.c",
         "src/looked_up.c",
         "src/lookup.c",
         "src/model.c",
