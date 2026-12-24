@@ -19,8 +19,12 @@ static bool is_item(SdkNode child) {
     return sdk_kind(child) == form_form_item;
 }
 
+static SdkNode field_of(SdkNode item) {
+    return sdk_child_count(item) > 0 ? sdk_child(item, 0) : sdk_node_none;
+}
+
 static bool failed(SdkNode item) {
-    return sdk_text_length(item, form_form_item_error) > 0;
+    return sdk_text_length(item, form_form_item_error) > 0 && sdk_changed(item) == 0 && sdk_check_notes(field_of(item)) == 0;
 }
 
 static uint32_t hint_slot(SdkNode item) {
@@ -40,13 +44,8 @@ static uint32_t text_height(SdkNode item, uint32_t slot, uint32_t style, uint32_
     return sdk_text_length(item, slot) > 0 ? sdk_height(sdk_text_size(item, slot, style, width)) : 0;
 }
 
-static SdkNode field_of(SdkNode item) {
-    return sdk_child_count(item) > 0 ? sdk_child(item, 0) : sdk_node_none;
-}
-
 static uint32_t item_lines(SdkNode item) {
-    uint32_t own = sdk_text_length(item, form_form_item_error) > 0 ? 1 : 0;
-    return own + sdk_check_notes(field_of(item));
+    return (failed(item) ? 1 : 0) + sdk_check_notes(field_of(item));
 }
 
 static uint32_t summary_lines(SdkNode node) {
@@ -88,7 +87,7 @@ static uint32_t summary_line(SdkNode node, SdkPoint point, uint32_t top) {
 }
 
 static uint32_t paint_item_summary(SdkNode node, SdkNode item, SdkPoint point, uint32_t top) {
-    if (sdk_text_length(item, form_form_item_error) > 0) {
+    if (failed(item)) {
         summary_start(item);
         append_slot(item, form_form_item_error);
         top = summary_line(node, point, top);
@@ -122,7 +121,8 @@ static uint32_t item_height(SdkNode node, SdkNode item, uint32_t width) {
     uint32_t apart = form_more(sdk_token(sdk_token_padding) + gap, line);
     uint32_t spare = text_height(item, form_form_item_help, sdk_style_caption, inner) + apart;
     uint32_t own = sdk_check_notes(field_of(item)) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
-    uint32_t message = text_height(item, hint_slot(item), hint_style(item), inner);
+    uint32_t kept = own > 0 ? 0 : text_height(item, form_form_item_error, sdk_style_error, inner);
+    uint32_t message = form_more(kept, text_height(item, form_form_item_help, sdk_style_caption, inner));
     uint32_t below = own + message <= spare ? spare - own : message + sdk_token(sdk_token_gap);
     return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + below;
 }

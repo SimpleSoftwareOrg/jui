@@ -1,6 +1,6 @@
 // RUNNER=... node tools/scenario/tests/motion_test.mjs OUT: motion_expected (explore/motion.mjs, #1501) must see every way to be wrong.
-// The core moves nothing by itself yet, so this test plants the motion: `Planted` plays the real runner and draws every change of what is
-// painted as an animation from the picture on the screen to the new one. A right one passes; then each fault, planted alone, must fail
+// This test plants the motion: `Planted` plays the real runner with reduced motion, so that the core moves nothing by itself, and draws
+// every change of what is painted as an animation from the picture on the screen to the new one. A right one passes; then each fault, planted alone, must fail
 // with its own message. Last, changed copies of catalogs/motion.tsv: a gap that is cured, a component without a row, a wrong verdict.
 import { deepStrictEqual, match, ok } from 'node:assert';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ class Planted extends Stepper {
 
   async advance(lines) {
     const known = this.checked ?? 0;
-    const answer = await super.advance(lines);
+    const answer = await super.advance(lines.map((line, index) => (index === 1 ? { preferences: { motion: 'reduced' } } : line)));
     const times = [];
     let time = 0;
     for (const line of lines) {
@@ -79,6 +79,7 @@ class Planted extends Stepper {
     const running = share < 1;
     const age = time - this.since;
     this.shown = share === 1 ? target : mixedPaint(this.from, target, share);
+    if (fault === 'end' && !instant && this.before) this.shown = this.shown.map((fields, index) => fields.map((field, at) => (index === 0 && colourFields.includes(at) ? mixedColour(field, '000000ff', 0.2) : field)));
     result.paint = fault === 'flickers' && age > flickerAt[0] && age < flickerAt[1] ? this.shown.slice(1) : this.shown;
     if (running && fault === 'half') {
       const areas = target.map((fields, index) => (index < this.from.length ? 0 : Number(fields[4]) * Number(fields[5])));
@@ -138,6 +139,8 @@ await failsWith(planted, 'waits', ...slider, /: waits: what can be pressed, the 
 await failsWith({ ...planted, themes: ['ant'], out: join(out, 'late') }, 'late', 'Button.released', { ...moves('colour 200'), play: 'hover down up*' }, /: waits: the action is sent later than at the first frame$/);
 await failsWith(planted, 'half', 'Dialog.opened', moves('opacity 200 (place,size,colour)'), /: jumps: the largest part of ask stands at once, only smaller ones change their opacity$/);
 await failsWith(planted, 'reduced', ...slider, /: reduced: with reduced motion it still moves: /);
+await failsWith({ ...planted, themes: ['ant'], out: join(out, 'end') }, 'end', 'Button.hovered', { ...moves('colour 200'), play: 'hover*' }, /: end: its last picture is not the one with reduced motion$/);
+await failsWith(planted, null, 'List.first_gone', {}, /: (?:moves: though it should not: .*\(entry\)|long: .*the table says 0|runs backwards: entry: )/);
 await failsWith(planted, 'turned', ...slider, /turned round half way, it jumps: volume: /);
 await failsWith(planted, null, 'Slider.set', moves('place,size 100'), /: long: it ends after \d+ ms, the table says 100$/);
 await failsWith(planted, null, 'Slider.set', moves('jumps'), /: (?:moves: though it should not: .*(?:place|size) \(volume\)|long: .*the table says 0)/);

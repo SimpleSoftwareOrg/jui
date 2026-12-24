@@ -53,6 +53,7 @@ static bool same_frame(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
 }
 
 static bool step(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
+    driver_snapshot_passed(entry);
     if (entry->kind == jui_replay_input) {
         (void)driver_records(entry->bytes.bytes, entry->bytes.length);
     } else if (entry->kind == jui_replay_message && entry->bytes.length >= sizeof(JuiReplayMessage)) {

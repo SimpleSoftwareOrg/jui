@@ -3,6 +3,7 @@
 
 #include "core/host/host.h"
 #include "core/replay/replay.h"
+#include "core/snapshot/snapshot.h"
 #include "packages.h"
 #include "runner.h"
 #include "rt/platform.h"
@@ -82,7 +83,7 @@ static Stream read_steps(JuiBytes all, uint32_t *options) {
             kept = keep_protocol(payload, kept);
         }
         if (tag == step_options && size >= sizeof(uint32_t)) {
-            *options |= read_word(payload.bytes) & option_check_mask;
+            *options |= read_word(payload.bytes) & (option_check_mask | option_full_motion);
         }
         offset += (size + step_align - 1) / step_align * step_align;
     }
@@ -153,6 +154,7 @@ static void bind_noted(const JuiReplayEntry *entry) {
 }
 
 static void replay_entry(Stream *stream, const JuiReplayEntry *entry, uint32_t index, Tally *tally) {
+    jui_snapshot_passed(&engine, entry);
     if (entry->kind == jui_replay_input) {
         apply(entry->bytes, index, tally);
     }
@@ -222,10 +224,11 @@ static int check(const char *const *arguments) {
     uint32_t theme = runner_number(arguments[argument_theme]);
     uint32_t mode = runner_number(arguments[argument_mode]);
     uint32_t density = runner_number(arguments[argument_density]);
-    bool themed = runner_fonts() && jui_host_preferences(mode, 0, 0, plain_scale) && jui_host_theme(theme, mode, density);
+    uint32_t motion = (options & option_full_motion) != 0 ? records_motion_full : records_motion_reduced;
+    bool themed = runner_fonts() && jui_host_preferences(mode, 0, motion, plain_scale) && jui_host_theme(theme, mode, density);
     jui_engine_init(&engine);
     jui_eval_regex_set(regex_package());
-    invariants_start(&checks, options);
+    invariants_start(&checks, options & option_check_mask);
     if (!themed || !runner_found_open(arguments[argument_out])) {
         return refuse("cannot set the theme or open the output directory");
     }

@@ -30,7 +30,7 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": false}}
 {"expect": {}}
 {"scroll": [150, 40, -9000]}
-{"preferences": {"scroll": "ios"}}
+{"preferences": {"scroll": "ios", "motion": "full"}}
 {"pointer": ["down", 150, 20], "time": 5000000}
 {"pointer": ["move", 150, 60], "time": 5100000}
 {"pointer": ["move", 150, 113], "time": 5200000}

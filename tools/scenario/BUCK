@@ -114,6 +114,7 @@ c_binary(
         "//core/engine:engine",
         "//core/host:host",
         "//core/replay:replay",
+        "//core/snapshot:snapshot",
         "//protocol/catalogs:catalogs",
         "//packages/chart:chart",
         "//packages/code:code",
