@@ -105,7 +105,8 @@ hole), and the range in view differs from the one it last reported for that List
 
 The agent answers with a window around `first` (declared length plus items). Until the answer arrives a grey line stands for each missing row (#1623);
 when it arrives the next frame draws the items. In a List the item's own box is drawn, a Card for example, and what it holds is left out, so no button
-of a row that is not there can be pressed; in a DataGrid the line stands in the row. It costs one draw for each missing row in view.
+of a row that is not there can be pressed; in a DataGrid the line
+begins where the text of the first column begins, and the row is told as busy. It costs one draw for each missing row in view.
 
 ## The demo agent and the scenario
 
