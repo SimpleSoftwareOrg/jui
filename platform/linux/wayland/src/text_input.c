@@ -41,6 +41,7 @@ static void enable(struct wayland_window *window) {
     send_area(window);
     commit(window);
     window->text.enabled = true;
+    window->text.composing = false;
 }
 
 static void copy_text(struct wire_text text, char *target, uint32_t *length) {
@@ -64,6 +65,7 @@ static void deliver(struct wayland_window *window) {
         memcpy(input.text, text->preedit, text->preedit_length + 1);
         window_push(window, &input);
     }
+    text->composing = text->preedit_changed && text->preedit_length > 0;
     text->commit_length = 0;
     text->preedit_changed = false;
 }
@@ -104,5 +106,11 @@ void wayland_text_secret(struct wayland_window *window, bool secret) {
     if (changed && window->text.enabled) {
         enable(window);
         wire_flush(&window->wire);
+    }
+}
+
+void wayland_text_secret_early(struct wayland_window *window) {
+    if (!window->text.composing) {
+        wayland_text_secret(window, true);
     }
 }

@@ -348,6 +348,33 @@ static void a_window_that_comes_back_tells_a_password_first(ctest_t *test) {
     close(window.wire.socket);
 }
 
+static void composed(const char *text) {
+    uint32_t values[4] = {(uint32_t)strlen(text) + 1, 0, 0, 0};
+    memcpy(&values[1], text, strlen(text) + 1);
+    struct wire_message message = message_of(zwp_text_input_v3_preedit_string_event, values, 4);
+    text_input_event(&window, &message);
+    text_event(zwp_text_input_v3_done_event);
+}
+
+static void a_composition_is_never_broken_off_by_the_early_word(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = text_window();
+    text_event(zwp_text_input_v3_enter_event);
+    CHECK(test, wire_flush(&window.wire));
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    composed("ni");
+    wayland_text_secret_early(&window);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    wayland_text_secret(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    wayland_text_secret(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    wayland_text_secret_early(&window);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    close(reader);
+    close(window.wire.socket);
+}
+
 CTEST_SUITE("linux_wayland",
             {"press_pushes_key", press_pushes_key},
             {"release_pushes_key_up", release_pushes_key_up},
@@ -364,4 +391,5 @@ CTEST_SUITE("linux_wayland",
             {"string_past_the_end_is_bad", string_past_the_end_is_bad},
             {"send_to_closed_reader_returns", send_to_closed_reader_returns},
             {"a_password_is_told_at_once_and_only_when_it_changes", a_password_is_told_at_once_and_only_when_it_changes},
-            {"a_window_that_comes_back_tells_a_password_first", a_window_that_comes_back_tells_a_password_first})
+            {"a_window_that_comes_back_tells_a_password_first", a_window_that_comes_back_tells_a_password_first},
+            {"a_composition_is_never_broken_off_by_the_early_word", a_composition_is_never_broken_off_by_the_early_word})

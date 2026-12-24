@@ -71,6 +71,7 @@ struct window_text {
     uint32_t commits;
     bool enabled;
     bool secret;
+    bool composing;
     bool preedit_changed;
 };
 

@@ -136,7 +136,7 @@ void app_input(struct app_state *app, const struct wayland_input *input) {
     uint32_t hovered = app->chrome.hovered;
     app->moved = true;
     if (linux_input_moves_focus(input) && access_protects(&app->access)) {
-        wayland_text_secret(app->window, true);
+        wayland_text_secret_early(app->window);
     }
     switch (input->kind) {
     case wayland_input_move:
