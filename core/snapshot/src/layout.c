@@ -65,9 +65,10 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("history", history) +
     LAYOUT_MEMBER("theme", theme) +
     LAYOUT_MEMBER("move_count", move_count) +
-    LAYOUT_MEMBER("reserved", reserved) +
+    LAYOUT_MEMBER("open_count", open_count) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("move", JuiMotionKept) +
+    LAYOUT_ITEM("open overlay", JuiOpenOverlay) +
     LAYOUT_ITEM("scope", JuiScope) +
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +

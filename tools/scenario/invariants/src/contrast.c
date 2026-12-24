@@ -194,7 +194,7 @@ static bool covered(const JuiFrame *frame, uint32_t index, JuiRect shown) {
         bool under_image = i < index && draw->kind == jui_draw_image && pass_node(frame, draw->node) &&
                            pass_meets(shown_of(frame, draw), shown);
         bool over = i > index && solid && holds_centre(shown_of(frame, draw), shown);
-        if (under_image || over || (i > index && draw->kind == jui_draw_scrim)) {
+        if (under_image || over || (i > index && draw->kind == jui_draw_scrim && draw->style > 0)) {
             return true;
         }
     }

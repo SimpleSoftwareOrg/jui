@@ -244,11 +244,11 @@ void sdk_a11y_description(SdkNode node, uint32_t slot) {
     frame->description_count++;
 }
 
-void jui_frame_scrim(JuiEngine *engine, uint32_t node) {
+void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t share) {
     JuiFrame *frame = &engine->frame;
     JuiRect rect = {0, engine->viewport};
     JuiBytes none = {0, 0};
     frame->current = node;
-    context_draw(jui_draw_scrim, rect, 0, none);
+    context_draw(jui_draw_scrim, rect, share, none);
     frame->modal_first = frame->target_count;
 }

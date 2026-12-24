@@ -281,25 +281,26 @@ static void put_history(Sink *sink, const JuiHistory *line) {
     jui_replay_put(sink->replay, line->bytes, line->used);
 }
 
-static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, JuiMotionKept *moves) {
+static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, SnapshotWays *ways) {
     state->packages = jui_snapshot_bound(engine);
     state->local_bytes = locals_size(&engine->local_texts);
     state->item_state_count = item_state_count(&engine->item_states);
     fill_history(&engine->history, &state->history);
-    state->move_count = jui_motion_keep(engine, moves);
+    state->move_count = jui_motion_keep(engine, ways->moves);
+    state->open_count = snapshot_open_keep(engine, ways->open);
 }
 
 static uint32_t parts_end(const JuiSnapshotState *state) {
     uint32_t items_end = scopes_end + state->local_bytes + state->item_state_count * saved_item_bytes;
-    return items_end + state->rows * sizeof(JuiSnapshotRow) + state->move_count * sizeof(JuiMotionKept);
+    return items_end + state->rows * sizeof(JuiSnapshotRow) + snapshot_ways_size(state);
 }
 
 void snapshot_state(Sink *sink, JuiEngine *engine) {
     static JuiSnapshotState state;
-    JuiMotionKept moves[jui_motion_kept_cap];
+    static SnapshotWays ways;
     fill_state(engine, &state);
     state.records = sink->records;
-    fill_parts(engine, &state, moves);
+    fill_parts(engine, &state, &ways);
     uint32_t length = parts_end(&state) + history_size(&state.history) + snapshot_routing_size(&engine->routing.book);
     if (!jui_replay_open(sink->replay, jui_replay_state, length)) {
         sink->whole = false;
@@ -310,7 +311,8 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     put_locals(sink, engine);
     put_item_states(sink, engine);
     put_rows(sink, engine);
-    jui_replay_put(sink->replay, moves, state.move_count * sizeof *moves);
+    jui_replay_put(sink->replay, ways.moves, state.move_count * sizeof *ways.moves);
+    jui_replay_put(sink->replay, ways.open, state.open_count * sizeof *ways.open);
     put_history(sink, &engine->history);
     snapshot_routing(sink, &engine->routing.book);
 }
@@ -393,6 +395,7 @@ static bool history_fits(const JuiSnapshotHistory *saved) {
 static bool sized(const JuiSnapshotState *state, uint32_t length) {
     bool fits = state->local_bytes <= jui_snapshot_local_cap && state->item_state_count <= jui_item_state_cap && state->rows <= jui_row_cap;
     fits = fits && state->gutter_count <= jui_snapshot_gutter_cap && state->move_count <= jui_motion_kept_cap;
+    fits = fits && state->open_count <= jui_overlay_cap;
     return fits && history_fits(&state->history) && length >= parts_end(state) + history_size(&state->history);
 }
 
@@ -450,12 +453,6 @@ static bool restore_theme(const JuiSnapshotTheme *saved) {
     return jui_host_theme_restore(&theme);
 }
 
-static void restore_moves(JuiEngine *engine, const JuiSnapshotState *state, const uint8_t *bytes) {
-    JuiMotionKept moves[jui_motion_kept_cap];
-    memcpy(moves, bytes, state->move_count * sizeof *moves);
-    jui_motion_restore(engine, moves, state->move_count);
-}
-
 static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState *state, JuiBytes bytes) {
     uint32_t locals_end = scopes_end + state->local_bytes;
     uint32_t items_end = locals_end + state->item_state_count * saved_item_bytes;
@@ -470,7 +467,7 @@ static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState 
         restore_row(engine, bytes.bytes + items_end + i * sizeof(JuiSnapshotRow));
     }
     restore_history(engine, &state->history, bytes.bytes + moves_end);
-    restore_moves(engine, state, bytes.bytes + rows_end);
+    snapshot_ways_restore(engine, state, bytes.bytes + rows_end);
     bool themed = restore_theme(&state->theme);
     bool restored = snapshot_routing_restore(&engine->routing, (JuiBytes){bytes.bytes + history_end, bytes.length - history_end});
     return restored && themed ? jui_snapshot_ok : jui_snapshot_malformed;

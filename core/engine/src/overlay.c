@@ -1,5 +1,6 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
 #include "core/frame/refuse.h"
 enum {
     layer_shift = 24,
@@ -95,7 +96,9 @@ void overlays_open(JuiEngine *engine) {
         }
         if (engine->open_count < jui_overlay_cap) {
             engine->open_sequence++;
-            JuiOpenOverlay open = {row, item, engine->frame.overlays[i].layer, engine->open_sequence};
+            uint32_t layer = engine->frame.overlays[i].layer;
+            uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
+            JuiOpenOverlay open = {row, item, layer, engine->open_sequence, since, 0};
             engine->open[engine->open_count] = open;
             engine->open_count++;
         }
@@ -132,20 +135,29 @@ uint32_t overlays_order(const JuiEngine *engine, uint32_t *order) {
     return count;
 }
 
-bool overlays_modal_above(const JuiEngine *engine, const uint32_t *order, uint32_t from, uint32_t count) {
-    for (uint32_t i = from; i < count; i++) {
-        if (engine->frame.overlays[order[i]].layer == sdk_overlay_modal) {
-            return true;
-        }
+static uint32_t way_share(JuiEngine *engine, uint32_t overlay) {
+    uint32_t index = open_index(engine, caller_row(engine, overlay), caller_item(engine, overlay));
+    if (index >= jui_overlay_cap || engine->open[index].rested != 0) {
+        return jui_motion_full;
     }
-    return false;
+    JuiOpenOverlay *open = &engine->open[index];
+    uint32_t kind = open->layer == sdk_overlay_modal ? JUI_THEME_WAY_COVERS : JUI_THEME_WAY_OPENS;
+    uint32_t share = jui_motion_share(open->since, engine->clock & UINT32_MAX, kind);
+    open->rested = share == jui_motion_full;
+    return share;
 }
 
-void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top) {
-    const JuiOverlay *lifted = &engine->frame.overlays[overlay];
-    if (top && lifted->layer == sdk_overlay_modal && !jui_frame_hidden(&engine->frame, lifted->node)) {
-        jui_frame_scrim(engine, lifted->node);
+void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count) {
+    const JuiOverlay *lifted = &engine->frame.overlays[order[0]];
+    uint32_t share = way_share(engine, order[0]);
+    if (lifted->layer == sdk_overlay_modal && !jui_frame_hidden(&engine->frame, lifted->node)) {
+        uint32_t above = 1;
+        while (above < count && engine->frame.overlays[order[above]].layer != sdk_overlay_modal) {
+            above++;
+        }
+        jui_frame_scrim(engine, lifted->node, above < count ? jui_motion_full - way_share(engine, order[above]) : share);
     }
+    jui_motion_way(engine, lifted->node, share);
 }
 
 uint32_t overlays_top_caller(const JuiEngine *engine) {

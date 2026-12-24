@@ -90,7 +90,7 @@ typedef struct {
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
     uint32_t move_count;
-    uint32_t reserved;
+    uint32_t open_count;
 } JuiSnapshotState;
 
 typedef struct {

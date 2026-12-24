@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/motion.h"
 #include "ctest/ctest.h"
 #include "render/paint/paint.h"
 
@@ -28,7 +29,7 @@ static float kind_of(uint32_t index) {
 static void a_scrim_paints_between_the_draws_around_it(ctest_t *test) {
     memset(&frame, 0, sizeof frame);
     add_draw(jui_draw_rect, sdk_box_card);
-    add_draw(jui_draw_scrim, 0);
+    add_draw(jui_draw_scrim, jui_motion_full);
     add_draw(jui_draw_rect, sdk_box_button_primary);
     paint_with(0);
     CHECK(test, list.count >= 3);

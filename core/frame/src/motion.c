@@ -29,6 +29,13 @@ uint32_t jui_motion_start(uint32_t now, uint32_t share, uint32_t kind) {
     return now - step * step_us;
 }
 
+void jui_motion_way(JuiEngine *engine, uint32_t node, uint32_t share) {
+    JuiFrame *frame = &engine->frame;
+    frame->current = node;
+    context_draw(jui_draw_way, (JuiRect){0, 0}, share, (JuiBytes){0, 0});
+    frame->ways.moving = frame->ways.moving || share != jui_motion_full;
+}
+
 static void turn(JuiDraw *way, uint32_t style, uint32_t now) {
     bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
     way->text_offset = jui_motion_start(now, back ? jui_motion_full - jui_motion_share(way->text_offset, now, JUI_THEME_WAY_COLOUR) : 0, JUI_THEME_WAY_COLOUR);

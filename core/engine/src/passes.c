@@ -450,7 +450,7 @@ static void paint_overlays(JuiEngine *engine) {
     uint32_t order[jui_overlay_cap];
     uint32_t count = overlays_order(engine, order);
     for (uint32_t i = 0; i < count; i++) {
-        overlays_scrim(engine, order[i], !overlays_modal_above(engine, order, i + 1, count));
+        overlays_enter(engine, order + i, count - i);
         jui_frame_overlay_panel(engine, order[i]);
         paint_layer(engine, order[i]);
     }
