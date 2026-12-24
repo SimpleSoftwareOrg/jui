@@ -74,6 +74,7 @@ enum	scroll	desktop	2
 enum	device	other	0
 enum	device	phone	1
 enum	device	window	2
+enum	device	browser	4
 enum	a11y	focus	1
 enum	a11y	activate	2
 enum	a11y	set_value	3

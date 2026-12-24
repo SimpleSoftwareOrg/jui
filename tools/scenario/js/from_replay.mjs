@@ -238,6 +238,7 @@ export function convertSession(table, bytes, options) {
     title: options.title ?? `Session ${session.version ?? parsed.header.build} (${session.device ?? 'unknown device'}), replayed from its ring`,
     matrix: [options.matrix], cadence: 'checks', ...(ofDevice(table, parsed, table.enums.device_phone) ? { device: 'phone' } : {}),
     ...(ofDevice(table, parsed, table.enums.device_window) ? { page: true } : {}),
+    ...(ofDevice(table, parsed, table.enums.device_browser) ? { browser: true } : {}),
     ...(parsed.entries.some(({ kind }) => kind === kinds.package) ? { packages: 'late' } : {}),
     ...(messages ? {} : { agent: options.agent ?? session.screen ?? null }),
     session: { build: parsed.header.build, ...session },

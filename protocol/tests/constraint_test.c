@@ -26,6 +26,7 @@ static const ProtocolCatalog pick = {"pick", "1.0", pick_strings, NULL, pick_typ
 static const ProtocolCatalog *const pick_list[] = {&pick};
 
 #define PICK "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"pick\",\"components\":[{\"id\":\"root\",\"component\":\"Pick\","
+#define ROOT "root (Pick): "
 #define BASIC "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 #define SURFACE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC "\",\"components\":["
 
@@ -61,31 +62,90 @@ static void constraints_accept_valid_values(ctest_t *test) {
 }
 
 static void numbers_keep_their_bounds(ctest_t *test) {
-    refused(test, "\"weight\":0", "/components/0/weight", "Number is below the schema minimum");
-    refused(test, "\"weight\":10", "/components/0/weight", "Number is above the schema maximum");
-    refused(test, "\"weight\":0.5", "/components/0/weight", "Number is below the schema minimum");
+    refused(test, "\"weight\":0", "/components/0/weight", ROOT "\\\"weight\\\" is 0; at least 1\"");
+    refused(test, "\"weight\":10", "/components/0/weight", ROOT "\\\"weight\\\" is 10; less than 10\"");
+    refused(test, "\"weight\":0.5", "/components/0/weight", ROOT "\\\"weight\\\" is 0.5; at least 1\"");
     run_pick("\"weight\":9.5");
     CHECK_EQ_U64(test, protocol.errors, 0);
 }
 
 static void objects_keep_their_members(ctest_t *test) {
-    refused(test, "\"choice\":{\"label\":\"A\"}", "/components/0/choice/value", "Property is missing a required member");
+    refused(test, "\"choice\":{\"label\":\"A\"}", "/components/0/choice/value", ROOT "\\\"choice/value\\\" is missing\"");
     refused(test, "\"choice\":{\"label\":\"A\",\"value\":\"a\",\"extra\":true}", "/components/0/choice/extra",
-            "Unknown member for the property schema");
-    refused(test, "\"choice\":{\"label\":\"A\",\"value\":2}", "/components/0/choice/value", "Property member does not match its schema");
+            ROOT "\\\"choice/extra\\\" is unknown; one of label, value\"");
+    refused(test, "\"choice\":{\"label\":\"A\",\"value\":2}", "/components/0/choice/value", ROOT "\\\"choice/value\\\" is 2; a string\"");
 }
 
 static void array_items_keep_their_members(ctest_t *test) {
     refused(test, "\"options\":[{\"label\":\"A\",\"value\":\"a\"},{\"label\":\"B\"}]", "/components/0/options/1/value",
-            "Property is missing a required member");
+            ROOT "\\\"options/1/value\\\" is missing\"");
     refused(test, "\"options\":[{\"label\":\"A\",\"value\":\"a\",\"rank\":-1}]", "/components/0/options/0/rank",
-            "Number is below the schema minimum");
-    refused(test, "\"options\":[\"A\"]", "/components/0/options/0", "Property value does not match its schema");
-    refused(test, "\"options\":[{\"label\":[],\"value\":\"a\"}]", "/components/0/options/0/label", "Property member does not match its schema");
+            ROOT "\\\"options/0/rank\\\" is -1; at least 0\"");
+    refused(test, "\"options\":[\"A\"]", "/components/0/options/0", ROOT "\\\"options/0\\\" is \\\"A\\\"; an object with label, value, rank\"");
+    refused(test, "\"options\":[[1]]", "/components/0/options/0", ROOT "\\\"options/0\\\" is a list; an object with label, value, rank\"");
+    refused(test, "\"options\":[{\"label\":[],\"value\":\"a\"}]", "/components/0/options/0/label", ROOT "\\\"options/0/label\\\" is a list; a string\"");
 }
 
-static void several_findings_name_the_component(ctest_t *test) {
-    refused(test, "\"weight\":0,\"choice\":{}", "/components/0", "Component does not match its schema");
+static void several_findings_come_in_one_answer(ctest_t *test) {
+    refused(test, "\"weight\":0,\"choice\":{}", "/components/0",
+            ROOT "\\\"weight\\\" is 0; at least 1; \\\"choice/label\\\" is missing; \\\"choice/value\\\" is missing\"");
+}
+
+#define FORTY "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+static void only_a_short_value_is_quoted(ctest_t *test) {
+    refused(test, "\"weight\":\"" FORTY "aaaaaa\u00e4\"", "/components/0/weight", ROOT "\\\"weight\\\" is \\\"" FORTY "aaaaaa\u00e4\\\"; a number\"");
+    refused(test, "\"weight\":\"" FORTY "aaaaaaa\u00e4\"", "/components/0/weight", ROOT "\\\"weight\\\" is a string; a number\"");
+}
+
+#define SECRET "{\"id\":\"root\",\"component\":\"TextField\",\"label\":\"PIN\",\"variant\":\"obscured\",\"value\":"
+
+static void what_a_person_may_have_typed_is_never_quoted(ctest_t *test) {
+    ProtocolConfig config = protocol_config_default();
+    harness_open(&protocol, false, config.catalogs, config.catalog_count);
+    harness_reset(&capture);
+    harness_run(&protocol, SURFACE SECRET "4711}]}}\n" SURFACE SECRET "[\"4711\"]}]}}\n" SURFACE SECRET "{\"pin\":\"4711\"}}]}}\n", 0, &capture);
+    CHECK(test, capture_has(&capture, "\"message\":\"root (TextField): \\\"value\\\" is a number; a string or {\\\"@path\\\"}\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"root (TextField): \\\"value\\\" is a list; a string or {\\\"@path\\\"}\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"root (TextField): \\\"value\\\" is an object; a string or {\\\"@path\\\"}\""));
+    CHECK(test, !capture_has(&capture, "4711"));
+    CHECK_EQ_U64(test, protocol.errors, 3);
+}
+
+static const char wide_strings[] = "Wide\000mode";
+static const uint16_t wide_names[200] = {0};
+static const CatalogType wide_types[] = {{0, catalog_type_declared | catalog_type_closed, 0, 1, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty wide_properties[] = {{5, catalog_kind_enum, 0, 0, 200, 0}};
+static const ProtocolCatalog wide = {"wide", "1.0", wide_strings, wide_names, wide_types, wide_properties, NULL, 1, 0, catalog_open_functions,
+                                     NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
+static const ProtocolCatalog *const wide_list[] = {&wide};
+
+static void open_wide(void) {
+    harness_open(&protocol, false, wide_list, 1);
+    harness_reset(&capture);
+    input_start();
+    input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"wide\",\"components\":[{\"id\":\"root\",\"component\":\"Wide\"");
+}
+
+static void a_list_that_is_cut_says_so(ctest_t *test) {
+    open_wide();
+    input_put(",\"mode\":\"none\"}]}}\n");
+    harness_run(&protocol, input_text(), 0, &capture);
+    CHECK(test, capture_has(&capture, "root (Wide): \\\"mode\\\" is \\\"none\\\"; one of Wide, Wide, "));
+    CHECK(test, capture_has(&capture, "Wide, Wide, ...\"}}"));
+}
+
+static void findings_that_do_not_fit_are_counted(ctest_t *test) {
+    open_wide();
+    for (uint32_t i = 100; i < 160; i++) {
+        input_put(",\"k");
+        input_number(i);
+        input_put("\":1");
+    }
+    input_put("}]}}\n");
+    harness_run(&protocol, input_text(), 0, &capture);
+    CHECK(test, capture_has(&capture, "root (Wide): \\\"k100\\\" is unknown; one of mode; \\\"k101\\\" is unknown"));
+    CHECK(test, capture_has(&capture, "\\\"k129\\\" is unknown; one of mode; \\\"k130\\\" is unknown; one of ...; and 29 more\"}}"));
 }
 
 static void basic_options_keep_their_members(ctest_t *test) {
@@ -96,8 +156,8 @@ static void basic_options_keep_their_members(ctest_t *test) {
                 SURFACE "{\"id\":\"root\",\"component\":\"ChoicePicker\",\"value\":[],\"options\":[{\"label\":\"A\"}]}]}}\n" SURFACE
                         "{\"id\":\"root\",\"component\":\"Slider\",\"value\":1,\"max\":5,\"steps\":0}]}}\n",
                 0, &capture);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/options/0/value\",\"message\":\"Property is missing a required member\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/steps\",\"message\":\"Number is below the schema minimum\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/options/0/value\",\"message\":\"root (ChoicePicker): \\\"options/0/value\\\" is missing\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/steps\",\"message\":\"root (Slider): \\\"steps\\\" is 0; at least 1\""));
     CHECK_EQ_U64(test, protocol.errors, 2);
 }
 
@@ -153,7 +213,11 @@ CTEST_SUITE("constraint",
             {"numbers_keep_their_bounds", numbers_keep_their_bounds},
             {"objects_keep_their_members", objects_keep_their_members},
             {"array_items_keep_their_members", array_items_keep_their_members},
-            {"several_findings_name_the_component", several_findings_name_the_component},
+            {"several_findings_come_in_one_answer", several_findings_come_in_one_answer},
+            {"only_a_short_value_is_quoted", only_a_short_value_is_quoted},
+            {"what_a_person_may_have_typed_is_never_quoted", what_a_person_may_have_typed_is_never_quoted},
+            {"a_list_that_is_cut_says_so", a_list_that_is_cut_says_so},
+            {"findings_that_do_not_fit_are_counted", findings_that_do_not_fit_are_counted},
             {"basic_options_keep_their_members", basic_options_keep_their_members},
             {"a_refused_list_says_how_many_entries_fit", a_refused_list_says_how_many_entries_fit},
             {"only_a_list_that_takes_a_path_is_told_to_bind", only_a_list_that_takes_a_path_is_told_to_bind})
