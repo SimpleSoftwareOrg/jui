@@ -28,6 +28,10 @@ int32_t sdk_number(SdkNode node, uint32_t slot) {
     return jui_expr_integer(context_eval(node, slot));
 }
 
+int64_t sdk_number_wide(SdkNode node, uint32_t slot) {
+    return jui_expr_whole(context_eval(node, slot));
+}
+
 uint64_t sdk_identity(SdkNode node) {
     const JuiEngine *engine = context_engine();
     if (!context_node(node)) {

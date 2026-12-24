@@ -176,7 +176,12 @@ draws the rest: no caret, no list that opens (`sdk_writes`). A component that wr
 0 is for components whose work goes on without a path: a Tree with a fixed selection still opens its branches. `tools/scenario/explore/fixed.mjs` goes through all of them
 ([scenarios.md](scenarios.md#an-input-without-a-path)).
 
-Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each. `sdk_value_lifted`: the component
+An input whose property is a number adds how large a number it can hold: `sdk_value_number` for 32 bits (it reads with `sdk_number`), `sdk_value_wide` for 2^53 - 1
+(`sdk_number_wide`, `sdk_write_wide`). When the data holds anything else there, a text, a list or a larger number, the input is read-only just as without a path, and the
+agent is told once, when the component is drawn: otherwise the next key would write a cut number back (#1543). No value and null are an empty input, which a person fills. A right
+number frees it in the same frame. `sdk_holds(node)` is 0 meanwhile, for an input that keeps what a person has typed (MoneyInput).
+
+Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each; `sdk_value_number` and `sdk_value_wide` are two of them. `sdk_value_lifted`: the component
 lifts itself out of its place and stands over the page (`sdk_overlay`: Dialog, Sheet, Drawer, Toast). A List builds only the rows from the first one in view on; such a
 row it builds always, so that it opens however far the List is scrolled (#1539).
 

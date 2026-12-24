@@ -46,7 +46,8 @@ typedef enum {
     jui_note_event_shift = 8,
     jui_note_event = 31 << jui_note_event_shift,
     jui_note_fixed = 8192,
-    jui_note_mask = jui_note_unknown_type | jui_note_cyclic | jui_note_event | jui_note_fixed
+    jui_note_unheld = 16384,
+    jui_note_mask = jui_note_unknown_type | jui_note_cyclic | jui_note_event | jui_note_fixed | jui_note_unheld
 } JuiNote;
 
 static const uint32_t jui_row_none = UINT32_MAX;
