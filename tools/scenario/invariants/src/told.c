@@ -18,7 +18,6 @@ static bool holds(JuiBytes told, JuiBytes words) {
     return false;
 }
 
-// The component itself, one it lies in, or a part of its own: a form draws the label and the mistake of the input inside it.
 static bool tells_for(const JuiFrame *frame, uint32_t node, uint32_t teller) {
     return pass_node(frame, teller) && (teller == node || jui_frame_within(frame, node, teller) || jui_frame_within(frame, teller, node));
 }
@@ -75,7 +74,6 @@ static JuiBytes uncut(JuiBytes words) {
     return words;
 }
 
-// A masked field draws bullets so that nobody learns what was typed.
 static bool masked(JuiBytes words) {
     static const uint8_t bullet[] = {0xE2, 0x80, 0xA2};
     uint32_t length = sizeof bullet;
