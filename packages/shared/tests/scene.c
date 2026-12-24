@@ -13,6 +13,7 @@ enum {
     root_slot = 0,
     part_slot = 1,
     held_slot = 2,
+    held_bytes = sizeof(uint32_t),
     record_bytes = 1024,
     path_bytes = 64,
     view_width = 400,
@@ -104,7 +105,7 @@ static void list_children(uint32_t parent, const char *key, const uint32_t *chil
     record->template = RECORDS_NONE;
     record->count = count;
     record->key_name = tail(key);
-    record->list = records_writer_tail(&writer, children, count * (uint32_t)sizeof children[0]);
+    record->list = records_writer_tail(&writer, children, count * held_bytes);
     finish();
 }
 

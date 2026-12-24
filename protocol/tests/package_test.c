@@ -274,7 +274,8 @@ static void a_former_property_is_left_out_and_told(ctest_t *test) {
 }
 
 #define UNDRAWN "this type is not drawn yet; only its words and what is inside it are shown"
-#define STEP_MAP(ident) "{\"id\":\"" ident "\",\"component\":\"StepMap\",\"label\":\"Steps\",\"steps\":{\"@path\":\"/s\"},\"rows\":{\"@path\":\"/r\"},\"marks\":{\"@path\":\"/m\"}}"
+#define ROWS "{\"@path\":\"/r\"}"
+#define STEP_MAP(ident) "{\"id\":\"" ident "\",\"component\":\"StepMap\",\"label\":\"Steps\",\"steps\":" ROWS ",\"rows\":" ROWS ",\"marks\":" ROWS "}"
 #define COMPARE(ident) "{\"id\":\"" ident "\",\"component\":\"Compare\",\"@catalogId\":\"" MARK "\",\"label\":\"Two\",\"labels\":[],\"children\":[]}"
 
 static void a_part_that_is_not_drawn_yet_is_told_once_for_its_type(ctest_t *test) {
