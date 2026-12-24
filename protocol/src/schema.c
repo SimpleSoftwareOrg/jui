@@ -164,14 +164,18 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
-static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
-    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
-    uint32_t bit = hash_text(hash_text(0, &type), key) % (protocol_told_bytes * told_bits);
+bool already_told(Protocol *protocol, uint32_t hash) {
+    uint32_t bit = hash % (protocol_told_bytes * told_bits);
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];
     bool before = (*told & mask) != 0;
     *told = (*told | mask) & UINT8_MAX;
     return before;
+}
+
+static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
+    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
+    return already_told(protocol, hash_text(hash_text(0, &type), key));
 }
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {

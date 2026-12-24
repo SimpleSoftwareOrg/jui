@@ -7,7 +7,7 @@
 {"scroll": [100, 100, 5000]}
 {"scroll": [300, 100, 60]}
 {"expect": {"golden": "ends"}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "lists", "run"]}, {"id": "lists", "component": "Card", "weight": 1, "child": "open"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "lists", "run"]}, {"id": "lists", "component": "Card", "weight": 1, "child": "open"}, {"id": "open", "component": "List", "children": {"componentId": "open_row", "path": "/open"}}]}}
 {"expect": {}}
 {"scroll": [100, 100, -5000]}
 {"expect": {}}

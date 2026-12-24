@@ -675,6 +675,11 @@ A type that JUI does not draw yet (a catalog and a name in `protocol/src/undrawn
 `VALIDATION_FAILED` for its first component, at that component's path: `s (StepMap): this type is not drawn yet; only its words and what is
 inside it are shown` (#1700). It is said once for the type, until a surface is created.
 
+In the same way the agent hears of a `weight` that counts for nothing (#1732): `wide: "weight" counts only directly in a Row or
+Column`, at the component's path, when a message is taken after which a List, a Card or another component of the basic catalog that
+gives no room by weight holds `wide`. It is said once for the component's name, until a surface is created. A component that nothing
+holds is not judged, nor one in a component of a package or of an unknown type.
+
 ### Core refusals
 
 The protocol validates a message against its own caps; the render core holds smaller ones in places (a component's child
