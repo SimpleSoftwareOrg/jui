@@ -1,9 +1,23 @@
 #include "parts.h"
 
+static const JuiScroll *first_within(const JuiEngine *engine, uint32_t overlay) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t i = 0; i < frame->scroll_count; i++) {
+        if (overlay == jui_overlay_cap || jui_frame_owner(frame, frame->scrolls[i].node) == overlay) {
+            return &frame->scrolls[i];
+        }
+    }
+    return 0;
+}
+
 static const JuiScroll *keyed_container(const JuiEngine *engine) {
     uint32_t index = parts_focused_target(engine);
-    const JuiScroll *scroll = index != jui_row_none ? scroll_around(&engine->frame, engine->frame.targets[index].node) : 0;
-    return scroll != 0 || engine->frame.scroll_count == 0 ? scroll : &engine->frame.scrolls[0];
+    if (index == jui_row_none) {
+        return first_within(engine, overlays_top_modal(engine));
+    }
+    uint32_t node = engine->frame.targets[index].node;
+    const JuiScroll *scroll = scroll_around(&engine->frame, node);
+    return scroll != 0 ? scroll : first_within(engine, jui_frame_owner(&engine->frame, node));
 }
 
 static uint32_t key_step(uint32_t key, uint32_t page, bool *back) {
@@ -34,10 +48,6 @@ void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
     (void)left;
 }
 
-static const JuiScroll *outer_of(const JuiEngine *engine, const JuiScroll *scroll) {
-    return scroll_around(&engine->frame, engine->frame.parent[scroll->node]);
-}
-
 bool scroll_key(JuiEngine *engine, uint32_t key) {
     const JuiScroll *scroll = keyed_container(engine);
     bool back = false;
@@ -48,7 +58,7 @@ bool scroll_key(JuiEngine *engine, uint32_t key) {
     for (uint32_t depth = 0; !moved && scroll != 0 && depth < jui_frame_level_cap; depth++) {
         uint32_t step = key_step(key, page_of(scroll), &back);
         moved = scroll_by(engine, scroll, step, back) < step;
-        scroll = outer_of(engine, scroll);
+        scroll = scroll_outside(&engine->frame, scroll);
     }
     return true;
 }

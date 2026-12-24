@@ -209,6 +209,8 @@ menuitem, link, radio, switch, slider, date_time, combobox, option or treeitem t
   listbox, tree, grid or radiogroup, or a component with more than one control among its items). Each walk runs until focus comes back
   to its first stop; when both walks close, a control that only one of them reaches is a `shift_tab` finding; a walk that never comes back
   to its first stop is a `trap` finding (WCAG 2.1.2), named by the first stop of the cycle it falls into (#694);
+  while a modal is open, the controls of the page behind it stay where they are through both walks, one ArrowDown and one PageDown: else
+  a `behind` finding (#1508);
 - **touch**: it has a pointer target that is not hidden and has a size.
 
 Controls under an open modal (targets before the frame's `modal_first`, the `modal` line of a check) are inert and not asked about. The

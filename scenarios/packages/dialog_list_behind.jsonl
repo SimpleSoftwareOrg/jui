@@ -1,0 +1,23 @@
+{"scenario": {"title": "A Dialog in a row of a List, open from the start: Tab, an arrow, PageDown, the wheel on the dialog and beside it, and a drag on the dialog leave the List behind it where it is (#1508)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "t1", "name": "Table 1", "open": false}, {"id": "t2", "name": "Table 2", "open": true}, {"id": "t3", "name": "Table 3", "open": false}, {"id": "t4", "name": "Table 4", "open": false}, {"id": "t5", "name": "Table 5", "open": false}, {"id": "t6", "name": "Table 6", "open": false}, {"id": "t7", "name": "Table 7", "open": false}, {"id": "t8", "name": "Table 8", "open": false}, {"id": "t9", "name": "Table 9", "open": false}, {"id": "t10", "name": "Table 10", "open": false}, {"id": "t11", "name": "Table 11", "open": false}, {"id": "t12", "name": "Table 12", "open": false}, {"id": "t13", "name": "Table 13", "open": false}, {"id": "t14", "name": "Table 14", "open": false}, {"id": "t15", "name": "Table 15", "open": false}, {"id": "t16", "name": "Table 16", "open": false}, {"id": "t17", "name": "Table 17", "open": false}, {"id": "t18", "name": "Table 18", "open": false}, {"id": "t19", "name": "Table 19", "open": false}, {"id": "t20", "name": "Table 20", "open": false}, {"id": "t21", "name": "Table 21", "open": false}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "row"}}, {"id": "row", "component": "Column", "children": ["go", "ask"]}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go"}}}, {"id": "go_t", "component": "Text", "text": {"@path": "name"}}, {"id": "ask", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Close the tab?", "open": {"@path": "open"}, "children": ["yes", "no"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}, {"id": "no", "component": "Button", "child": "no_t", "action": {"event": {"name": "no"}}}, {"id": "no_t", "component": "Text", "text": "No"}]}}
+{"expect": {}}
+{"scroll": [180, 160, 120]}
+{"scroll": [20, 300, 120]}
+{"pointer": ["down", 100, 215], "time": 2000000}
+{"pointer": ["move", 100, 195], "time": 2016000}
+{"pointer": ["move", 100, 175], "time": 2032000}
+{"pointer": ["move", 100, 155], "time": 2048000}
+{"pointer": ["move", 100, 135], "time": 2064000}
+{"pointer": ["move", 100, 115], "time": 2080000}
+{"pointer": ["up", 100, 115], "time": 2400000}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"golden": "open"}}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"key": "ArrowDown"}
+{"key": "Tab"}
+{"expect": {"golden": "open"}}

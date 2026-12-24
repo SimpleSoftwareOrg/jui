@@ -154,7 +154,8 @@ export class Sweep {
     const acted = this.changes(down, side).some((word) => ['an action', 'data'].includes(word));
     if (!acted && placesOf(down) === at && topOf(side, control) !== topOf(down, control)) this.note(control, 'scrolls the page', sideways);
     this.swiped += 1;
-    return placesOf(side) === at && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
+    // The lift may have opened a modal (#1098): the page behind it rightly stays (#1508), so the next control gets a fresh one.
+    return placesOf(side) === at && side.modal === before.modal && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
   }
 
   async run() {

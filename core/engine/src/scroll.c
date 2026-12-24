@@ -102,7 +102,7 @@ static bool takes(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point
     bool sideways = (amount & sdk_scroll_sideways) != 0;
     bool fits = amount == 0 || sideways == (scroll->axis == sdk_axis_horizontal);
     SdkPoint inner = point;
-    return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0;
+    return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0 && parts_reachable(frame, scroll->node);
 }
 
 static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {
