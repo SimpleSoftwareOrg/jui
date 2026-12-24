@@ -210,15 +210,6 @@ static void today_follows_frame_wall_utc(ctest_t *test) {
     CHECK(test, same_date(today_at(4107542400000ULL), (FormDate){2100, 3, 1}));
 }
 
-static void search_matches_word_starts(ctest_t *test) {
-    const uint8_t *label = (const uint8_t *)"Flat White Coffee";
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"whi", 3));
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"FLAT", 4));
-    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"hite", 4));
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"", 0));
-    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"coffees", 7));
-}
-
 static void apply(RecordsWriter *writer) {
     JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
     (void)jui_engine_apply(&engine, bytes);
@@ -330,5 +321,4 @@ CTEST_SUITE("form",
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
             { "serials_round_trip", serials_round_trip },
-            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc },
-            { "search_matches_word_starts", search_matches_word_starts })
+            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc })

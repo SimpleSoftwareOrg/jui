@@ -63,6 +63,8 @@ typedef struct {
 _Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
+void table_fold(SdkNode node, uint8_t *text, uint32_t length);
+TableBytes table_read_small(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 TableBytes table_control_bytes(SdkNode grid, uint32_t slot);
 TableBytes table_cell_bytes(SdkNode grid, uint32_t field);
 uint32_t table_type(SdkNode column);

@@ -25,7 +25,7 @@ the agent may write `error` too. With `summary`, the form lists every error abov
 
 Done and tested natively (`packages/form/tests`, 9 tests): money formatting and parsing in minor units (grouping, sign, overflow
 refused, no floating point), the minor digits of ISO 4217 currencies, ISO 8601 date parsing and formatting with leap years, weekdays
-(Monday first) and month lengths, and the case-insensitive word-prefix match the searchable Select uses. Drawn today: the field boxes
+(Monday first) and month lengths. Drawn today: the field boxes
 with labels, placeholders, the Select's option list and the AutoComplete's suggestions (placed below the field), the calendar grid
 and its focused day, the Form's label and field columns with help and error lines. Keys and taps work as the table above says where
 they only need numbers and flags.

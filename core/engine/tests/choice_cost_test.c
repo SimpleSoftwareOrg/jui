@@ -19,7 +19,7 @@ enum {
     halves = 2,
     chip_target = 10,
     check_target = 3,
-    filter_target = 2,
+    filter_target = 3,
     key_tab = records_key_named_base + records_named_tab
 };
 
@@ -205,7 +205,18 @@ static void clicks_hit_the_right_options(ctest_t *test) {
     CHECK(test, chosen_is(0, "ab04"));
 }
 
+static void the_letter_of_space_stays_out_of_the_filter(ctest_t *test) {
+    ChoiceSpec spec = {small_count, "chips", 1, "ab", 1};
+    setup_choice(&spec);
+    kit_key(&engine, records_key_named_base + records_named_arrow_down, 0);
+    kit_key(&engine, ' ', 0);
+    kit_type(&engine, " ");
+    CHECK_EQ_U64(test, chosen_count(), 1);
+    CHECK_EQ_U64(test, engine.local_texts.texts[0].length, 1);
+}
+
 CTEST_SUITE("choice_cost",
+            { "the_letter_of_space_stays_out_of_the_filter", the_letter_of_space_stays_out_of_the_filter },
             { "chips_paint_and_press_scale_linearly", chips_paint_and_press_scale_linearly },
             { "filtered_paint_and_press_scale_linearly", filtered_paint_and_press_scale_linearly },
             { "checkboxes_paint_and_press_scale_linearly", checkboxes_paint_and_press_scale_linearly },

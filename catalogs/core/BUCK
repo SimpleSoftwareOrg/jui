@@ -151,6 +151,7 @@ _exports = [
     "sdk_text_draw_width",
     "sdk_text_edit",
     "sdk_text_editor",
+    "sdk_text_fold",
     "sdk_text_hash",
     "sdk_text_hit",
     "sdk_text_index",

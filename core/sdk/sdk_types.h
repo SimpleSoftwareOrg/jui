@@ -374,6 +374,7 @@ enum {
     sdk_editor_date = 32,
     sdk_editor_time = 64,
     sdk_editor_lines = 128,
+    sdk_editor_yields = 256,
 };
 
 enum {

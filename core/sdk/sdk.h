@@ -118,6 +118,7 @@ void sdk_write_to(SdkNode node, SdkNode owner, uint32_t target, uint32_t source)
 void sdk_overlay_children(SdkNode node, uint32_t first, uint32_t layer);
 void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box);
 uint32_t sdk_text_byte(SdkNode node, uint32_t slot, uint32_t index);
+void sdk_text_fold(SdkNode node, const SdkTextSpan *text);
 void sdk_scratch_clear(void);
 uint32_t sdk_scratch_put(uint32_t byte);
 void sdk_row_key(SdkNode key_node, uint32_t key_slot);
