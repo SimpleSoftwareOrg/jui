@@ -90,13 +90,12 @@ static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, ui
 
 void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     engine->drag.mouse = point;
-    engine->drag.hover_again = true;
     uint32_t stop = scroll_owner(engine, point, amount);
     uint32_t node = offer_scroll(engine, parts_node_at(&engine->frame, point), stop, amount);
-    if (node != jui_row_none && node != stop) {
-        return;
+    if (node == stop) {
+        node = scroll_wheel(engine, point, amount) ? jui_row_none : offer_scroll(engine, stop, jui_row_none, amount);
     }
-    if (!scroll_wheel(engine, point, amount) && node == stop) {
-        offer_scroll(engine, stop, jui_row_none, amount);
+    if (node != jui_row_none) {
+        input_scrolled(engine, node);
     }
 }

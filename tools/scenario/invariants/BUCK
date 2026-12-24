@@ -34,6 +34,8 @@ c_library(
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",
+        "src/row_once.c",
+        "src/told.c",
         "src/timeline.c",
         "src/under.c",
         "src/wake.c",

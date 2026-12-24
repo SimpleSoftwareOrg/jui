@@ -88,6 +88,32 @@ static void quantity(SdkNode node, SdkPoint point) {
     sdk_text_draw_width(node, pos_cart_line_quantity, spot, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
 }
 
+static void say_part(SdkNode node, uint32_t part, SdkPoint corner, const char *word) {
+    uint32_t cell = sdk_token(sdk_token_control_height);
+    uint32_t entry = sdk_a11y_row(node, part, 0, sdk_role_button);
+    sdk_a11y_row_box(entry, sdk_point(sdk_left(corner) + (part == part_plus ? cell * pos_halves : 0), sdk_top(corner)), sdk_size(cell, cell));
+    sdk_scratch_clear();
+    pos_put_text(word);
+    pos_put_slot(node, pos_cart_line_label);
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
+    sdk_a11y_row_state(entry, part_off(node, part) ? sdk_a11y_disabled : 0);
+}
+
+static void say_line(SdkNode node, SdkPoint inner) {
+    sdk_scratch_clear();
+    pos_put_slot(node, pos_cart_line_label);
+    pos_put_text(", ");
+    pos_put_slot(node, pos_cart_line_quantity);
+    pos_put_text(", ");
+    pos_put_slot(node, pos_cart_line_price);
+    sdk_a11y(node, sdk_role_listitem, sdk_ref_scratch);
+    if (sdk_text_length(node, pos_cart_line_note) > 0) {
+        sdk_a11y_description(node, pos_cart_line_note);
+    }
+    say_part(node, part_minus, inner, "Remove one ");
+    say_part(node, part_plus, inner, "Add one ");
+}
+
 static void draw_line(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style_width) {
     sdk_text_draw_width(node, slot, point, style_width | sdk_text_one_line);
 }
@@ -120,7 +146,7 @@ void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
     sdk_focus(node, point, size);
-    sdk_a11y(node, sdk_role_listitem, pos_cart_line_label);
+    say_line(node, inner);
 }
 
 static uint32_t step(SdkNode node, int32_t delta) {

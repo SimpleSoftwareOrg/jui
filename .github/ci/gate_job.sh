@@ -44,6 +44,7 @@ check "The web test's parts play the full list, and CI starts each (platform/web
 check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"'
 check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'
 check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'
+check "The build scripts compile what Buck2 builds (tools/build_globs_check.py)" 'python3 -I tools/build_globs_check.py'
 check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh'
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
