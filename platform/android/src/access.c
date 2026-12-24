@@ -26,14 +26,14 @@ struct access_state {
     jmethodID update;
     jmethodID hover;
     jmethodID inset;
-    int ends[access_ends];
     bool waiting;
     bool late;
     uint32_t length;
     _Alignas(8) uint8_t bytes[jui_a11y_update_bytes];
 };
 
-static struct access_state bridge = {.lock = PTHREAD_MUTEX_INITIALIZER, .ends = {-1, -1}};
+static struct access_state bridge = {.lock = PTHREAD_MUTEX_INITIALIZER};
+static int update_pipe[access_ends] = {-1, -1};
 
 static void lock(void) {
     if (pthread_mutex_lock(&bridge.lock) != 0) {
@@ -108,10 +108,10 @@ static int on_update(int descriptor, int events, void *data) {
 
 static bool listen(void) {
     ALooper *looper = ALooper_forThread();
-    if (looper == NULL || pipe2(bridge.ends, O_CLOEXEC | O_NONBLOCK) != 0) {
+    if (looper == NULL || pipe2(update_pipe, O_CLOEXEC | O_NONBLOCK) != 0) {
         return false;
     }
-    return ALooper_addFd(looper, bridge.ends[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_update, NULL) == 1;
+    return ALooper_addFd(looper, update_pipe[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_update, NULL) == 1;
 }
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view) {
@@ -153,7 +153,7 @@ void android_access_push(const uint8_t *bytes, uint32_t length) {
         bridge.waiting = true;
     }
     unlock();
-    if (!fits || write(bridge.ends[1], &signal, sizeof signal) != (ssize_t)sizeof signal) {
+    if (!fits || write(update_pipe[1], &signal, sizeof signal) != (ssize_t)sizeof signal) {
         android_note("access update dropped, bytes", length, fits ? 1 : 0);
     }
 }
@@ -181,14 +181,14 @@ void android_access_origin(uint32_t left, uint32_t top) {
 
 void android_access_stop(void) {
     ALooper *looper = ALooper_forThread();
-    if (looper != NULL && bridge.ends[0] >= 0) {
-        (void)ALooper_removeFd(looper, bridge.ends[0]);
+    if (looper != NULL && update_pipe[0] >= 0) {
+        (void)ALooper_removeFd(looper, update_pipe[0]);
     }
     for (uint32_t end = 0; end < access_ends; end++) {
-        if (bridge.ends[end] >= 0 && close(bridge.ends[end]) != 0) {
+        if (update_pipe[end] >= 0 && close(update_pipe[end]) != 0) {
             android_note("access pipe close failed", end, 0);
         }
-        bridge.ends[end] = -1;
+        update_pipe[end] = -1;
     }
     lock();
     bridge.view = NULL;
