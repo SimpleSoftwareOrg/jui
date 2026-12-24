@@ -222,6 +222,8 @@ console.log('ok   what the agent and the person send in one frame is read the ag
 
 // Each page names every module it will load in a modulepreload line (docs/web-driver.md, "Preload lines"): one left out is found only
 // when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
+// The modules that tools/web/minify.sh puts into main.js are no files of their own on a page; nobody else may import one.
+const parts = readFileSync(new URL('../../../tools/web/minify.sh', import.meta.url), 'utf8').match(/^parts="(.+)"$/m)[1].split(' ').map((name) => `js/${name}`);
 const fromSite = (path) => (path.startsWith('agent/') ? `../../../demo/agent/${path.slice(6, -3)}.mjs` : path.startsWith('js/') ? `../${path}` : `../../../site/${path}`);
 const staged = (path) => `../${path}`;
 for (const [page, script, place] of [['../../../site/index.html', 'site.js', fromSite], ['../index.html', 'demo.js', staged]]) {
@@ -230,7 +232,9 @@ for (const [page, script, place] of [['../../../site/index.html', 'site.js', fro
     const source = readFileSync(new URL(place(path), import.meta.url), 'utf8');
     for (const [, name] of source.matchAll(/^(?:import|export) [^']*?from '(\.[^']+)';/gm)) {
       const next = new URL(name.replace(/\.mjs$/, '.js'), `file:///${path}`).pathname.slice(1);
-      if (!found.has(next)) {
+      if (parts.includes(next)) {
+        assert.ok(path === 'js/main.js', `${path} imports ${next}, which ships inside js/main.js`);
+      } else if (!found.has(next)) {
         found.add(next);
         walk(next);
       }
