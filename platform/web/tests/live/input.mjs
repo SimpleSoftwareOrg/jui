@@ -161,6 +161,8 @@ export class LiveInput {
     await this.session.send('Page.captureScreenshot', { format: 'png' });
     if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await sleep(200);
+    // Under a finger the next step is judged by the drawn layout: the new size takes a frame, as in the native runner (#1367).
+    if (this.buttons) await this.page('frame()');
   }
 
   async preferences(value) {
