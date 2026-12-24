@@ -10,7 +10,7 @@ static bool showing(SdkNode node) {
 
 void form_suggest_constrain(SdkNode node, SdkSize max) {
     if (max != 0 && showing(node)) {
-        sdk_overlay_children(node, 0, sdk_overlay_anchored);
+        sdk_overlay_children(node, sdk_overlay_anchored);
     }
 }
 

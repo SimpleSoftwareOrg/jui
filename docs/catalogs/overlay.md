@@ -56,10 +56,11 @@ The package uses the overlay SDK of core #196; nothing is stubbed (`sdk_next.c` 
 | `MenuItem` | a destructive item draws its label and icon in `sdk_style_error` |
 
 **Menus and the overlay stack.** A menu's anchor is child 0 and its items are children 1 to n. An open Menu or ContextMenu lifts the
-items as one overlay with `sdk_overlay_children(node, 1, sdk_overlay_anchored)` in `constrain` (one stack entry and one slot of the
-cap, however many items), places them next to the anchor (at the pointer for a ContextMenu) and draws their panel with
+items as one overlay with `sdk_overlay_children(node, sdk_overlay_anchored)` in `constrain` (one stack entry and one slot of the
+cap, however many items; the component table says with `sdk_value_scrolls_rest` which children these are), places them next to the anchor (at the pointer for a ContextMenu) and draws their panel with
 `sdk_overlay_box`, so the panel and items paint above the page, unclipped, and a press on the panel between items reaches nothing
-beneath. A press outside sends `sdk_event_dismiss` to the menu, which closes it. Once the focus is on neither the anchor (the target)
+beneath. A panel higher than the room beside the anchor ends 8 px before the window's edge and scrolls its items by wheel, finger, bar
+and arrow keys; the page behind it stays where it is, at the list's end too (#994, #1556). A press outside sends `sdk_event_dismiss` to the menu, which closes it. Once the focus is on neither the anchor (the target)
 nor an item, as after a Tab past the last item, the menu closes in `paint`, as Ant and Material close theirs. Tab and Shift+Tab never
 reach a package and overlays come after the page in Tab order, so Tab from an item steps to the next item first and leaves after the
 last one to the page start; closing straight away and moving on from the anchor needs the core (#363).

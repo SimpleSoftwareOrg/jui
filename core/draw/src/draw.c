@@ -54,7 +54,7 @@ static bool under_modal(const JuiFrame *frame, uint32_t node) {
     bool modal = false;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *overlay = &frame->overlays[i];
-        if (overlay->layer == sdk_overlay_modal && overlay->children == 0 && !jui_frame_hidden(frame, overlay->node)) {
+        if (overlay->layer == sdk_overlay_modal && !jui_frame_hidden(frame, overlay->node)) {
             modal = true;
             if (jui_frame_within(frame, node, overlay->node)) {
                 return false;

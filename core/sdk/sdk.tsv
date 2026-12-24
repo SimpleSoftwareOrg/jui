@@ -20,6 +20,8 @@ enum	sdk_value	number	2048
 enum	sdk_value	wide	4096
 enum	sdk_value	passes	8192
 enum	sdk_value	scrolls	16384
+enum	sdk_value	scrolls_all	32768
+enum	sdk_value	scrolls_rest	65536
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -480,7 +482,8 @@ fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how
 fn	void	sdk_shortcut	SdkNode node, uint32_t slot
 fn	void	sdk_focus_move	SdkNode node
 fn	void	sdk_write_to	SdkNode node, SdkNode owner, uint32_t target, uint32_t source
-fn	void	sdk_overlay_children	SdkNode node, uint32_t first, uint32_t layer
+fn	void	sdk_overlay_children	SdkNode node, uint32_t layer
+fn	void	sdk_overlay_shows	SdkNode child
 fn	void	sdk_overlay_box	SdkNode node, SdkPoint point, SdkSize size, uint32_t box
 fn	uint32_t	sdk_text_byte	SdkNode node, uint32_t slot, uint32_t index
 fn	void	sdk_text_fold	SdkNode node, const SdkTextSpan *text

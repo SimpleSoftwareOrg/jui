@@ -32,7 +32,7 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
 
 static void modal_dialog(JuiFrame *frame, uint32_t node) {
     uint32_t overlay = jui_frame_overlay_of(frame, node);
-    bool modal = overlay < jui_overlay_cap && frame->overlays[overlay].layer == sdk_overlay_modal && frame->overlays[overlay].children == 0;
+    bool modal = overlay < jui_overlay_cap && frame->overlays[overlay].layer == sdk_overlay_modal;
     JuiA11y *entry = modal ? context_a11y_entry(frame, node, true) : 0;
     if (entry != 0 && entry->role == sdk_role_group) {
         entry->role = sdk_role_dialog;

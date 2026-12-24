@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/components/basic/basic.h"
+#include "core/frame/panels.h"
 
 typedef struct {
     uint32_t code;
@@ -109,7 +110,7 @@ bool diagnose_node(JuiEngine *engine, uint32_t node) {
         jui_frame_leave_out(&engine->frame, node);
         report(engine, row, &unknown_type);
     }
-    if (parts_is_dialog(engine, node) || !cyclic(&engine->frame, node)) {
+    if (parts_is_dialog(engine, node) || !cyclic(&engine->frame, node) || jui_frame_is_pane(&engine->frame, node)) {
         return false;
     }
     jui_frame_hide(&engine->frame, node);

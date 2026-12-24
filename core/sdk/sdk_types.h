@@ -31,6 +31,8 @@ enum {
     sdk_value_wide = 4096,
     sdk_value_passes = 8192,
     sdk_value_scrolls = 16384,
+    sdk_value_scrolls_all = 32768,
+    sdk_value_scrolls_rest = 65536,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,

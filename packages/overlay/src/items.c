@@ -44,6 +44,9 @@ static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
 
 void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, item_box(node));
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
     if (sdk_number(node, overlay_menu_item_icon) > 0) {
         paint_icon(node, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), size);
     }

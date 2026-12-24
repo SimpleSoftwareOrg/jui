@@ -50,12 +50,21 @@ static bool stays_open(SdkNode node) {
 
 void form_select_constrain(SdkNode node, SdkSize max) {
     if (open_now(node) && max != 0 && sdk_child_count(node) > 0) {
-        sdk_overlay_children(node, 0, sdk_overlay_anchored);
+        sdk_overlay_children(node, sdk_overlay_anchored);
     }
 }
 
 SdkSize form_select_measure(SdkNode node, SdkSize max) {
     return form_field_measure(node, form_select_label, max);
+}
+
+static uint32_t entered(SdkNode node, uint32_t plain) {
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        if (form_chosen(sdk_child(node, i))) {
+            return i;
+        }
+    }
+    return plain;
 }
 
 static void place_list(SdkNode node, SdkPoint point, uint32_t width) {
@@ -66,6 +75,7 @@ static void place_list(SdkNode node, SdkPoint point, uint32_t width) {
         sdk_place(option, sdk_point(sdk_left(point), top), sdk_size(width, height));
         top += height;
     }
+    sdk_overlay_shows(sdk_child(node, entered(node, 0)));
     sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_popup);
 }
 
@@ -208,14 +218,23 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose(node, open);
 }
 
-static uint32_t enter_list(SdkNode node, bool last) {
+static bool to_edge(uint32_t key) {
+    return key == sdk_key_home || key == sdk_key_end;
+}
+
+static bool walks(SdkNode node, uint32_t key) {
+    return key == sdk_key_down || key == sdk_key_up || (to_edge(key) && open_now(node));
+}
+
+static uint32_t enter_list(SdkNode node, uint32_t key) {
     uint32_t count = sdk_child_count(node);
     if (!open_now(node)) {
         sdk_write_flag(node, form_select_open, 1);
         return 1;
     }
+    uint32_t plain = key == sdk_key_up || key == sdk_key_end ? count - 1 : 0;
     if (count > 0) {
-        sdk_focus_move(sdk_child(node, last ? count - 1 : 0));
+        sdk_focus_move(sdk_child(node, to_edge(key) ? plain : entered(node, plain)));
     }
     return 1;
 }
@@ -226,8 +245,8 @@ uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument) {
         close_list(node);
         return 1;
     }
-    if (key && (argument == sdk_key_down || argument == sdk_key_up)) {
-        return enter_list(node, argument == sdk_key_up);
+    if (key && walks(node, argument)) {
+        return enter_list(node, argument);
     }
     if (!form_activates(kind, argument)) {
         return form_held(kind);
