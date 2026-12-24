@@ -34,6 +34,7 @@ const kinds = {
   keyboard: 'no Tab, Shift+Tab or arrow key reaches it',
   touch: 'it has no pointer target',
   shift_tab: 'Tab reaches it but Shift+Tab does not, or the other way round',
+  behind: 'the page behind the open dialog moves when the focus moves in it',
   trap: 'a Tab or Shift+Tab walk falls into a cycle from here that never comes back to its first stop (keyboard trap, WCAG 2.1.2)',
 };
 const defaults = { themes: 'ant,material', modes: 'light', densities: 'touch,comfortable,compact', scales: '100,200', arrows: 'on' };
@@ -71,7 +72,7 @@ export function openingOf(file, scale, entryMatrix) {
 
 class Pass {
   constructor(context, enums, opening) {
-    Object.assign(this, { context, enums, opening, stepper: new Stepper(context), time: opening.time, controls: new Map(), roles: new Map() });
+    Object.assign(this, { context, enums, opening, stepper: new Stepper(context), time: opening.time, controls: new Map(), roles: new Map(), behind: new Set() });
     this.lines = [{ scenario: opening.header }, ...opening.lines];
   }
 
@@ -89,7 +90,10 @@ class Pass {
     }
     const { results } = await this.stepper.advance(this.lines);
     this.names = this.stepper.names;
-    for (const result of results) this.note(result);
+    for (const result of results) {
+      this.note(result);
+      this.watchBehind(result);
+    }
     this.shown = results.map(({ places }) => new Set(places.filter(([, , , , width, height, hidden]) => hidden === 0 && width > 0 && height > 0)
       .map(([slot, item]) => `${slot} ${item}`)));
     return results.map((result) => this.focusOf(result));
@@ -116,6 +120,13 @@ class Pass {
       control.touch ||= own === true;
       this.controls.set(key, control);
     }
+  }
+
+  // The controls in front of the first one of an open modal are the page behind it: no key moves them while it is open (#1508).
+  watchBehind({ modal, places }) {
+    const now = new Map(modal === none ? [] : places.slice(0, modal).map(([slot, item, left, top]) => [`${slot} ${item}`, `${left} ${top}`]));
+    for (const [key, place] of now) if ((this.placesBehind?.get(key) ?? place) !== place) this.behind.add(Number(key.split(' ')[0]));
+    this.placesBehind = now;
   }
 
   focusOf(result) {
@@ -150,6 +161,7 @@ async function tabCycles(context, enums, opening) {
   const pass = new Pass(context, enums, opening);
   pass.note(await pass.check([]));
   const ahead = await pass.walk('Tab');
+  for (const key of pass.placesBehind.size > 0 ? ['ArrowDown', 'PageDown'] : []) await pass.press(key);
   await pass.close();
   const back = new Pass(context, enums, opening);
   back.note(await back.check([]));
@@ -160,7 +172,8 @@ async function tabCycles(context, enums, opening) {
   const traps = [ahead, behind].filter((walk) => !walk.closed).map((walk) => cycleStart(walk.stops)).filter((stop) => stop !== null);
   // What closed on the way, a Menu left by Tab, was passed once: the two ways enter it at its two ends, and the arrows reach all of it.
   const passed = (key) => [ahead, behind].some(({ stops, shown }) => stops.includes(key) && !shown.has(key));
-  return { forward: ahead.stops, backward: behind.stops, passed, closed, traps, controls: pass.controls, roles: pass.roles, names: pass.names };
+  return { forward: ahead.stops, backward: behind.stops, passed, closed, traps, controls: pass.controls, roles: pass.roles, names: pass.names,
+    behind: new Set([...pass.behind, ...back.behind]) };
 }
 
 function cycleStart(stops) {
@@ -170,7 +183,7 @@ function cycleStart(stops) {
   return earlier < 0 ? last : stops.slice(earlier + 1).reduce((low, stop) => (stops.indexOf(stop) < stops.indexOf(low) ? stop : low));
 }
 
-async function arrowsFrom(context, enums, opening, tabs, budget) {
+async function arrowsFrom(context, enums, { opening, behind }, tabs, budget) {
   const pass = new Pass(context, enums, opening);
   pass.note(await pass.check([]));
   if (tabs > 0) await pass.batch('Tab', tabs);
@@ -185,6 +198,7 @@ async function arrowsFrom(context, enums, opening, tabs, budget) {
     }
   }
   await pass.close();
+  for (const slot of pass.behind) behind.add(slot);
   return reached;
 }
 
@@ -208,7 +222,7 @@ async function sweepEntry(context, enums, opening) {
   const budget = Math.min(controls.size + 1, arrowCap);
   for (const tabs of context.arrows ? arrowStarts(cycles, enums, reached) : []) {
     if ([...controls.keys()].every((key) => reached.has(key))) break;
-    for (const key of await arrowsFrom(context, enums, opening, tabs, budget)) reached.add(key);
+    for (const key of await arrowsFrom(context, enums, { opening, behind: cycles.behind }, tabs, budget)) reached.add(key);
   }
   const ahead = new Set(forward);
   const behind = new Set(backward);
@@ -219,6 +233,7 @@ async function sweepEntry(context, enums, opening) {
     if (!control.touch) findings.push({ id, kind: 'touch' });
     if (closed && !passed(key) && ahead.has(key) !== behind.has(key)) findings.push({ id, kind: 'shift_tab' });
   }
+  for (const slot of cycles.behind) findings.push({ id: names?.components[slot]?.componentId ?? `slot ${slot}`, kind: 'behind' });
   for (const stop of traps) {
     const slot = Number(stop.split(' ')[0]);
     findings.push({ id: names?.components[slot]?.componentId ?? `slot ${slot}`, kind: 'trap' });

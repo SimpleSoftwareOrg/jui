@@ -1,0 +1,17 @@
+{"scenario": {"title": "Tab, an arrow and PageDown in an open Modal leave the List behind it where it is (#1508), also when the Modal stands in a row of that List; after Escape the row it came from is where it was", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "t1", "name": "Table 1"}, {"id": "t2", "name": "Table 2"}, {"id": "t3", "name": "Table 3"}, {"id": "t4", "name": "Table 4"}, {"id": "t5", "name": "Table 5"}, {"id": "t6", "name": "Table 6"}, {"id": "t7", "name": "Table 7"}, {"id": "t8", "name": "Table 8"}, {"id": "t9", "name": "Table 9"}, {"id": "t10", "name": "Table 10"}, {"id": "t11", "name": "Table 11"}, {"id": "t12", "name": "Table 12"}, {"id": "t13", "name": "Table 13"}, {"id": "t14", "name": "Table 14"}, {"id": "t15", "name": "Table 15"}, {"id": "t16", "name": "Table 16"}, {"id": "t17", "name": "Table 17"}, {"id": "t18", "name": "Table 18"}, {"id": "t19", "name": "Table 19"}, {"id": "t20", "name": "Table 20"}, {"id": "t21", "name": "Table 21"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "ask"}}, {"id": "ask", "component": "Modal", "trigger": "row", "content": "inside"}, {"id": "row", "component": "Text", "text": {"@path": "name"}}, {"id": "inside", "component": "Column", "children": ["yes", "no", "more"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}, {"id": "no", "component": "Button", "child": "no_t", "action": {"event": {"name": "no"}}}, {"id": "no_t", "component": "Text", "text": "No"}, {"id": "more", "component": "Button", "child": "more_t", "action": {"event": {"name": "more"}}}, {"id": "more_t", "component": "Text", "text": "More"}]}}
+{"expect": {"golden": "list"}}
+{"pointer": ["down", 40, 80]}
+{"pointer": ["up", 40, 80]}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"key": "ArrowDown"}
+{"expect": {}}
+{"key": "Escape"}
+{"expect": {"golden": "list"}}

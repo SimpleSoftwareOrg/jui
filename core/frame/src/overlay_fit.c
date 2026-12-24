@@ -75,13 +75,14 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     if (lifted->layer != sdk_overlay_anchored || !jui_frame_overlay_rect(frame, overlay, &box) || lifted->caller >= frame->nodes) {
         return;
     }
-    SdkPoint origin = frame->point[lifted->caller];
+    JuiShift from = jui_frame_origin(frame, lifted->caller);
+    JuiShift shift = jui_frame_content_shift(frame, lifted->caller);
     SdkSize size = frame->size[lifted->caller];
-    Span wide = {sdk_left(box.point), sdk_width(box.size)};
-    Span tall = {sdk_top(box.point), sdk_height(box.size)};
-    int64_t left = fitted(wide, (Span){sdk_left(origin), sdk_width(size)}, sdk_width(engine->viewport));
-    int64_t top = fitted(tall, (Span){sdk_top(origin), sdk_height(size)}, sdk_height(engine->viewport));
-    move_roots(frame, lifted, left - wide.start, top - tall.start);
+    Span wide = {(int64_t)sdk_left(box.point) - shift.across, sdk_width(box.size)};
+    Span tall = {(int64_t)sdk_top(box.point) - shift.down, sdk_height(box.size)};
+    int64_t left = fitted(wide, (Span){from.across, sdk_width(size)}, sdk_width(engine->viewport));
+    int64_t top = fitted(tall, (Span){from.down, sdk_height(size)}, sdk_height(engine->viewport));
+    move_roots(frame, lifted, left - sdk_left(box.point), top - sdk_top(box.point));
 }
 
 static bool across(uint32_t start, uint32_t length, uint32_t from, uint32_t span) {

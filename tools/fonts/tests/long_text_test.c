@@ -163,6 +163,8 @@ static void add_long_text(void) {
     frame.text_used = length;
     frame.draw_count = 1;
     frame.draws[0] = (JuiDraw){jui_draw_text, sdk_point(0, 0), sdk_size(page_width, sdk_height(size)), sdk_style_body, 0, length, 0, 0};
+    frame.nodes = 1;
+    frame.inner[0] = 1;
     frame.clip_count = 1;
     frame.clips[0] = (JuiRect){sdk_point(0, clip_top), sdk_size(page_width, clip_height)};
 }

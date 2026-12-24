@@ -6,9 +6,14 @@ const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node) {
         if (scroll != 0) {
             return scroll;
         }
-        node = frame->parent[node];
+        node = jui_frame_overlay_of(frame, node) < jui_overlay_cap ? jui_row_none : frame->parent[node];
     }
     return 0;
+}
+
+const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll) {
+    bool lifted = jui_frame_overlay_of(frame, scroll->node) < jui_overlay_cap;
+    return lifted ? 0 : scroll_around(frame, frame->parent[scroll->node]);
 }
 
 static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
@@ -36,7 +41,7 @@ void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect) {
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         reveal_rect(engine, scroll, rect);
         rect = scroll->rect;
-        scroll = scroll_around(frame, frame->parent[scroll->node]);
+        scroll = scroll_outside(frame, scroll);
     }
 }
 
@@ -100,7 +105,7 @@ bool scroll_reveal_caret(JuiEngine *engine) {
         uint32_t offset = jui_frame_scrolled(engine, scroll->node);
         moved = moved || offset != scroll->offset;
         rect = seen_from(scroll, rect, offset);
-        scroll = scroll_around(frame, frame->parent[scroll->node]);
+        scroll = scroll_outside(frame, scroll);
     }
     return moved;
 }

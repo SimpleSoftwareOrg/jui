@@ -1,0 +1,8 @@
+{"scenario": {"title": "A PieChart 40 px wide at 200 % text: half the width is less than the swatch and its gaps, so the legend has swatches and no names", "matrix": ["ant-light-comfortable"]}}
+{"preferences": {"textScale": 200}, "time": 0}
+{"viewport": [40, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shares": [60, 40], "names": ["Bar", "Kitchen"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pie"]}, {"id": "pie", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "accessibility": {"label": "Takings by area"}, "values": {"@path": "/shares"}, "labels": {"@path": "/names"}, "height": 100}]}}
+{"frame": 1766000000000}
+{"expect": {"golden": "g"}}

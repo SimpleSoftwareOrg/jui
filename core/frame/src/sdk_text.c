@@ -116,6 +116,10 @@ static JuiBytes cut_to_fit(JuiBytes text, uint32_t style, SdkSize space) {
     return with_ellipsis(text, start + kept);
 }
 
+JuiBytes edit_held(JuiBytes text, uint32_t style, uint32_t width) {
+    return cut_to_fit(text, style | sdk_text_one_line, sdk_size(width, sdk_pack_mask));
+}
+
 static JuiBytes fitted(uint32_t node, SdkPoint point, uint32_t style, JuiBytes text) {
     uint32_t space = room(&context_engine()->frame, node, point);
     uint32_t index = jui_host_text_index(text, plain(style), space);

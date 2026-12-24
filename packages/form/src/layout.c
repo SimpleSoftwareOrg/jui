@@ -116,7 +116,8 @@ static uint32_t above(SdkNode node, SdkNode item, uint32_t form) {
 static uint32_t item_height(SdkNode node, SdkNode item, uint32_t width) {
     uint32_t field = sdk_child_count(item) > 0 ? sdk_height(sdk_child_size(sdk_child(item, 0))) : 0;
     uint32_t hint = under(node, item, width);
-    return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + hint + sdk_token(sdk_token_padding);
+    uint32_t apart = sdk_token(sdk_token_padding) + (label_width(node, width) == 0 ? sdk_token(sdk_token_gap) : 0);
+    return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + hint + apart;
 }
 
 static uint32_t child_height(SdkNode node, SdkNode child, uint32_t width) {
