@@ -47,7 +47,6 @@ enum	sdk_box	placeholder	12
 enum	sdk_box	popup	15
 enum	sdk_box	ink	16
 enum	sdk_box	count	17
-enum	sdk_box	eases	65536
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
@@ -486,6 +485,7 @@ fn	uint32_t	sdk_modifiers	void
 fn	void	sdk_escape_target	SdkNode node
 fn	void	sdk_key_editor	SdkNode node, uint32_t flags
 enum	sdk_variant	error	16
+enum	sdk_rect	eases	65536
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot

@@ -60,8 +60,8 @@ void context_box(JuiEngine *engine, JuiRect rect, uint32_t box) {
     JuiFrame *frame = &engine->frame;
     uint32_t count = frame->draw_count;
     JuiDraw old = frame->draws[count < jui_draw_cap ? count : 0];
-    context_draw(jui_draw_rect, rect, box & ~(uint32_t)sdk_box_eases, (JuiBytes){0, 0});
-    if ((box & sdk_box_eases) != 0 && frame->draw_count > count) {
+    context_draw(jui_draw_rect, rect, box & ~(uint32_t)sdk_rect_eases, (JuiBytes){0, 0});
+    if ((box & sdk_rect_eases) != 0 && frame->draw_count > count) {
         move(engine, &old);
     }
 }
