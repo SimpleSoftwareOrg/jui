@@ -76,6 +76,11 @@ static void put_local_text(uint32_t row, uint32_t item, const char *bytes) {
     engine.local_texts.count++;
 }
 
+static void put_kept(uint32_t place, uint32_t row, uint32_t word) {
+    engine.tables.kept[place].owner = row;
+    engine.tables.kept[place].words[2] = word;
+}
+
 static void open_two_surfaces(ctest_t *test) {
     jui_engine_init(&engine);
     CHECK_EQ_U64(test, send_catalog(), jui_apply_ok);
@@ -141,7 +146,28 @@ static void a_component_moved_to_another_surface_starts_afresh(ctest_t *test) {
     CHECK_EQ_U64(test, engine.item_states.items[0].value, 7);
 }
 
+static void deleting_a_surface_forgets_its_kept_words(ctest_t *test) {
+    open_two_surfaces(test);
+    put_kept(0, jui_component_row(&engine.tables, slot_first), 11);
+    put_kept(1, jui_component_row(&engine.tables, slot_second), 22);
+    CHECK_EQ_U64(test, delete_surface(surface_first), jui_apply_ok);
+    CHECK_EQ_U64(test, engine.tables.kept[0].owner, jui_row_none);
+    CHECK_EQ_U64(test, engine.tables.kept[1].owner, jui_component_row(&engine.tables, slot_second));
+}
+
+static void a_component_that_leaves_its_surface_forgets_its_kept_words(ctest_t *test) {
+    open_two_surfaces(test);
+    put_kept(0, jui_component_row(&engine.tables, slot_first), 11);
+    put_kept(1, jui_component_row(&engine.tables, slot_second), 22);
+    CHECK_EQ_U64(test, add_root(surface_second, slot_first), jui_apply_ok);
+    CHECK_EQ_U64(test, engine.tables.kept[0].owner, jui_row_none);
+    CHECK_EQ_U64(test, engine.tables.kept[1].owner, jui_component_row(&engine.tables, slot_second));
+}
+
 CTEST_SUITE("surface",
+            { "deleting_a_surface_forgets_its_kept_words", deleting_a_surface_forgets_its_kept_words },
+            { "a_component_that_leaves_its_surface_forgets_its_kept_words",
+              a_component_that_leaves_its_surface_forgets_its_kept_words },
             { "a_component_moved_to_another_surface_starts_afresh", a_component_moved_to_another_surface_starts_afresh },
             { "deleting_one_surface_keeps_other_entries", deleting_one_surface_keeps_other_entries },
             { "deleting_surface_drops_all_interleaved_states", deleting_surface_drops_all_interleaved_states })

@@ -210,6 +210,9 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize card = overlay_toast_measure(node, size);
     if (card == 0) {
         overlay_settle(node, 0);
+        if (sdk_mark(node) != 0) {
+            sdk_set_mark(node, 0);
+        }
         return;
     }
     uint32_t margin = sdk_token(sdk_token_padding);
@@ -232,7 +235,7 @@ static uint32_t ran(SdkNode node, uint32_t part) {
         return 0;
     }
     if (part == part_action) {
-        sdk_action(node, overlay_toast_action);
+        (void)sdk_action(node, overlay_toast_action);
     }
     return close_toast(node);
 }

@@ -50,6 +50,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("said", said) +
     LAYOUT_MEMBER("say_next", say_next) +
     LAYOUT_MEMBER("refused", refused) +
+    LAYOUT_MEMBER("told_bytes", told_bytes) +
     LAYOUT_MEMBER("windows", windows) +
     LAYOUT_MEMBER("scope_count", scope_count) +
     LAYOUT_MEMBER("gutter_count", gutter_count) +
@@ -66,6 +67,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("theme", theme) +
     LAYOUT_MEMBER("move_count", move_count) +
     LAYOUT_MEMBER("open_count", open_count) +
+    LAYOUT_MEMBER("kept_lengths", kept_lengths) +
+    LAYOUT_MEMBER("reserved", reserved) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("open overlay", JuiOpenOverlay) +
@@ -73,8 +76,10 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +
     LAYOUT_ITEM("change", JuiChange) +
+    LAYOUT_ITEM("typed", JuiTyped) +
     LAYOUT_ITEM("local text", SnapshotLocal) +
+    LAYOUT_ITEM("kept word of an item", uint32_t) +
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +
     LAYOUT_ITEM("route error", JuiRouteError) +
-    LAYOUT_NAME("item keys hold lists");
+    LAYOUT_NAME("values in one entry");

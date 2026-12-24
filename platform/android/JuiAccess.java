@@ -44,6 +44,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int ACTIVE = 1048576;
     private static final int POSITIONED = 2097152;
     private static final int PROTECTED = 4194304;
+    private static final int READS_ON = 33554432;
+    private static final int READS_BACK = 67108864;
     private static final int POSITION_WORDS = 5;
     private static final int ROLE_GRID = 27;
     private static final int ROLE_COLUMN_HEADER = 30;
@@ -57,6 +59,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int NOBODY = 0;
     private static final int FOCUS = 1;
     private static final int ACTIVATE = 2;
+    private static final int SCROLL_FORWARD = 7;
+    private static final int SCROLL_BACKWARD = 8;
     private static final String TAG = "jui";
     private static final String[] CLASSES = {
         "android.view.View", "android.widget.TextView", "android.widget.Button", "android.view.ViewGroup", "android.widget.ImageView",
@@ -105,6 +109,8 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private int focused = NOBODY;
     private int active = NOBODY;
     private int hovered = NOBODY;
+    private int scrolled = NOBODY;
+    private boolean moved;
     private int insetLeft;
     private int insetTop;
 
@@ -113,7 +119,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         manager = (AccessibilityManager) host.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
     }
 
-    void apply(byte[] update) {
+    void apply(byte[] update, boolean more) {
         ByteBuffer words = ByteBuffer.wrap(update).order(ByteOrder.LITTLE_ENDIAN);
         int count = update.length >= WORD ? words.getInt(0) : 0;
         int at = WORD;
@@ -122,7 +128,12 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
         link();
         announce(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
-        activate();
+        activate(moved);
+        if (moved && !more) {
+            announce(scrolled, AccessibilityEvent.TYPE_VIEW_SCROLLED);
+            scrolled = NOBODY;
+            moved = false;
+        }
         for (int id : spoken) {
             announce(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
@@ -146,6 +157,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
                 nodes.put(id, node);
             }
             fill(node, words, at);
+            moved = moved || node.parent == scrolled && scrolled != NOBODY;
             String name = new String(update, text, nameLength, StandardCharsets.UTF_8);
             String value = new String(update, text + nameLength, valueLength, StandardCharsets.UTF_8);
             speak(node, known && !(name.equals(node.name) && value.equals(node.value)));
@@ -205,12 +217,12 @@ final class JuiAccess extends AccessibilityNodeProvider {
         }
     }
 
-    private void activate() {
+    private void activate(boolean quiet) {
         int now = NOBODY;
         for (Node node : nodes.values()) {
             now = node.has(ACTIVE) ? node.id : now;
         }
-        if (now != active && now != NOBODY) {
+        if (now != active && now != NOBODY && !quiet) {
             announce(now, AccessibilityEvent.TYPE_VIEW_FOCUSED);
         }
         active = now;
@@ -284,6 +296,13 @@ final class JuiAccess extends AccessibilityNodeProvider {
             int column = Math.max(0, node.position[2] - 1);
             boolean heading = node.role == ROLE_COLUMN_HEADER;
             info.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(row, 1, column, 1, heading, node.has(SELECTED)));
+        }
+        info.setScrollable(node.has(READS_ON | READS_BACK));
+        if (node.has(READS_ON)) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+        }
+        if (node.has(READS_BACK)) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
         }
         if (node.has(HAS_EXPANDED)) {
             info.addAction(node.has(EXPANDED) ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
@@ -385,9 +404,19 @@ final class JuiAccess extends AccessibilityNodeProvider {
                 return node.has(HAS_EXPANDED) && node.has(EXPANDED) == open && act(node, ACTIVATE);
             case AccessibilityNodeInfo.ACTION_FOCUS:
                 return !node.has(FOCUSED) && act(node, FOCUS);
+            case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:
+                return node.has(READS_ON) && scroll(node, SCROLL_FORWARD);
+            case AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:
+                return node.has(READS_BACK) && scroll(node, SCROLL_BACKWARD);
             default:
                 return false;
         }
+    }
+
+    private boolean scroll(Node node, int action) {
+        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role);
+        scrolled = node.id;
+        return JuiInput.act(node.id, action);
     }
 
     private boolean focus(Node node) {
@@ -398,7 +427,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
             announce(focused, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
         }
         focused = node.id;
-        Log.i(TAG, "accessibility focus " + node.id + " role " + node.role + " [" + node.name + "] " + node.box.toShortString());
+        Log.i(TAG, "accessibility focus " + node.id + " role " + node.role + " " + node.box.toShortString());
         host.invalidate();
         announce(node.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
         return true;
@@ -418,7 +447,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         if (!node.has(FOCUSABLE) || node.has(DISABLED) || node.has(HIDDEN)) {
             return false;
         }
-        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role + " [" + node.name + "]");
+        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role);
         if (!JuiInput.act(node.id, action)) {
             return false;
         }

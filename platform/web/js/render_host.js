@@ -266,7 +266,10 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'selection', text: textOf(state, pointer, length) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
-  (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
+  (state, [pointer, length]) => {
+    state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() });
+    state.shown = true;
+  },
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
   (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & areaMask), number, size, placed >>> areaShift) : forget(state, number)),
@@ -313,16 +316,21 @@ function forget(state, number) {
 }
 
 const pictureAgain = 2;
-let pictures = null;
 let asks = 0;
 
-// The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment. A file that does not come is told
-// once for all that wait for it; after the person has come back it is asked for by a name that has not failed yet.
-const loadPictures = (state) => pictures ??= again('pictures.js', () => import(`./pictures.js${query(asks++)}`)).catch((error) => {
-  pictures = null;
-  state.post({ type: 'error', error: error.message });
-  throw error;
-});
+// A file that only some pages need. One that does not come is told once for all that wait for it; the next time it is asked for by a name that
+// has not failed yet.
+const late = (name, bring) => {
+  let file = null;
+  return (state) => file ??= again(name, () => bring(query(asks++))).catch((error) => {
+    file = null;
+    state.post({ type: 'error', error: error.message });
+    throw error;
+  });
+};
+
+// The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment.
+const loadPictures = late('pictures.js', (asked) => import(`./pictures.js${asked}`));
 
 async function loadPicture(state, url, number, size, placement) {
   state.wanted.add(number);
@@ -352,10 +360,21 @@ export function runCommands(state) {
 // A page without packages still loads the core's own late file, its regular expressions, from the release that its layout names.
 function requestCatalog(state, catalog) {
   if (!state.packages || (state.partsOnly && catalog !== 'regex')) return;
+  state.coming++;
   state.packages.load(catalog).then((result) => {
     state.post({ type: 'package', ...result });
+    if (!--state.coming) state.waits = false;
     wake(state);
   });
+}
+
+// The first picture with something on it (the empty page before it does not count) waits for the packages it names, so that nothing moves
+// when they come, but no longer than this. Meanwhile what the agent and the person send stays in its ring, as it does while the fonts come.
+const longestHold = 200;
+
+function resume(state) {
+  state.waits = false;
+  wake(state);
 }
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
@@ -477,12 +496,16 @@ function sendActions(state) {
 
 function frame(state) {
   state.scheduled = false;
-  if (state.fontsPending) return;
+  if (state.waits) return;
   const tick = now();
   state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
   put(state, state.frames.take());
   collect(state);
   deliver(state);
+  if (state.coming && !state.shown) {
+    state.waits = state.shown = setTimeout(resume, longestHold, state);
+    return;
+  }
   let result = framePart;
   while (result & framePart) {
     result = state.exports.jui_web_frame();
@@ -577,29 +600,10 @@ function tellFonts(state, results) {
   wake(state);
 }
 
-// Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent; with
-// the URL '' it comes back as `ring` instead (the site's Save session button, #277), and with no URL it is not read at all.
-function exportReplay(state) {
-  const { jui_web_replay_size: size, jui_web_replay_export: take } = state.exports;
-  const bytes = new Uint8Array(size());
-  for (let offset = 0, count = 1; offset < bytes.length && count > 0; offset += count) {
-    count = take(offset);
-    bytes.set(bytesOf(state, state.exports.jui_web_inbox(), count), offset);
-  }
-  return bytes;
-}
+// Replay ring (#26): only the recording core has one. The file that sends it comes at the start (startRender): a page that is left loads nothing.
+const loadReplay = late('replay.js', (asked) => import(`./replay.js${asked}`));
 
-export async function uploadReplay(state, url, keepalive = false) {
-  const records = state.exports.jui_web_replay_size;
-  const bytes = records && url != null ? exportReplay(state) : null;
-  if (!bytes || !url) return { type: 'replay', uploaded: false, reason: bytes ? 'kept' : records ? 'url' : 'off', bytes: bytes ? bytes.length : 0, ring: bytes };
-  try {
-    const response = await fetch(url, { method: 'POST', body: bytes, keepalive });
-    return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };
-  } catch {
-    return { type: 'replay', uploaded: false, reason: 'fetch', bytes: bytes.length };
-  }
-}
+export const uploadReplay = (state, ...rest) => loadReplay(state).then(({ send }) => send(state, ...rest), () => ({ type: 'replay', uploaded: false, reason: 'fetch', bytes: 0 }));
 
 async function openDriver(config) {
   try {
@@ -651,7 +655,7 @@ async function followDevice(state, message) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, wanted: new Set(),
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);
@@ -668,6 +672,7 @@ export async function startRender(message, post, raf) {
   state.shader = await shader;
   state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
   await instantiateCore(state);
+  if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
   startPackages(state, manifest, layout);
   state.capacity = state.exports.jui_web_inbox_capacity();
   state.records = openReader(message.records);
@@ -679,12 +684,9 @@ export async function startRender(message, post, raf) {
   runCommands(state);
   if (state.exports.jui_web_device_lost) followDevice(state, message);
   if (fonts && state.exports.jui_web_font_reserve) {
-    state.fontsPending = true;
+    state.waits = true;
     const handed = handFonts(state, config, fonts).then((results) => tellFonts(state, results), (error) => post({ type: 'error', error: String(error) }));
-    Promise.race([handed, fonts.late]).then(() => {
-      state.fontsPending = false;
-      wake(state);
-    });
+    Promise.race([handed, fonts.late]).then(() => resume(state));
   }
   state.adapter = info;
   const wrong = await state.fault;
@@ -776,10 +778,37 @@ let canvas = null;
 const asked = {};
 
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
-const fromPage = (type) => new Promise((resolve) => {
-  asked[type] = resolve;
+const fromPage = (type) => (asked[type] ??= ask(type)).answer;
+
+function ask(type) {
+  const question = {};
+  question.answer = new Promise((resolve) => { question.give = resolve; });
   postMessage({ type });
-});
+  return question;
+}
+
+// The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
+// So the page gives a frame that is `frameOwed` ms late, and those after it at once, until the worker's own come again. Out of sight neither comes.
+const frameOwed = 500;
+let owed = false;
+
+function nextFrame(call) {
+  let open = true;
+  const give = () => {
+    if (!open) return;
+    open = false;
+    clearTimeout(late);
+    call();
+  };
+  const late = setTimeout(() => {
+    owed = true;
+    fromPage('raf').then(give);
+  }, owed ? 0 : frameOwed);
+  requestAnimationFrame(() => {
+    owed = false;
+    give();
+  });
+}
 
 async function probe() {
   const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
@@ -800,14 +829,15 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    start = startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback));
+    start = startRender(data, (message) => postMessage(message), nextFrame);
     start.catch(broken);
   }
   if (data.type === 'canvas') {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
     canvas = data.canvas;
   }
-  asked[data.type]?.(canvas);
+  asked[data.type]?.give(canvas);
+  asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;

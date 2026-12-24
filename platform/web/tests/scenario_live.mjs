@@ -64,13 +64,14 @@ import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.m
 const headerOf = (path) => readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
 
 // The reason why this pass does not play the scenario, from its header's `notLive`. A pass written `sometimes:PASS` names a difference
-// that comes and goes: such a run is played and may pass or fail, and says which.
+// that comes and goes: such a run is played and may pass or fail, and says which. What cannot hold by touch cannot on WebGL2 by touch either.
+const passNames = webgl && touch ? [passName, 'touch'] : [passName];
 function excuseOf(path) {
   const header = headerOf(path);
   for (const [passes, why] of Object.entries(header.notLive ?? {})) {
     const named = passes.split(',');
-    const sometimes = named.includes(`sometimes:${passName}`);
-    if (sometimes || passes === 'all' || named.includes(passName)) return { why: why.replace(' ', ': '), sometimes };
+    const sometimes = passNames.some((name) => named.includes(`sometimes:${name}`));
+    if (sometimes || passes === 'all' || passNames.some((name) => named.includes(name))) return { why: why.replace(' ', ': '), sometimes };
   }
   return undefined;
 }

@@ -91,7 +91,8 @@ static void add_row(uint32_t row, uint32_t column, uint32_t role, const char *na
     JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count++];
     uint32_t length = (uint32_t)strlen(name);
     memcpy(frame->text + frame->text_used, name, length);
-    *entry = (JuiA11yRow){1, row, column, role, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, length, {6, 900, column, 3, 2}};
+    *entry = (JuiA11yRow){row, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, {6, 900}, {column & UINT16_MAX, 3}, length & UINT16_MAX,
+                          1,   column & UINT16_MAX, role & UINT8_MAX, 2};
     frame->text_used += length;
 }
 
@@ -189,8 +190,23 @@ static void a_shortened_entry_is_marked(ctest_t *test) {
     CHECK(test, button != NULL && !button->clipped);
 }
 
+static void a_protected_field_is_known_until_it_goes(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    access_reset(&tree);
+    screen("Password", false);
+    CHECK(test, mirror_into_tree());
+    CHECK(test, !access_protects(&tree));
+    engine.frame.a11y[1].flags = sdk_a11y_protected;
+    CHECK(test, mirror_into_tree());
+    CHECK(test, access_protects(&tree));
+    engine.frame.a11y[1].flags = 0;
+    CHECK(test, mirror_into_tree());
+    CHECK(test, !access_protects(&tree));
+}
+
 CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_the_tree},
             {"changes_and_removals_follow", changes_and_removals_follow}, {"focus_is_found", focus_is_found},
             {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
             {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions},
-            {"a_shortened_entry_is_marked", a_shortened_entry_is_marked})
+            {"a_shortened_entry_is_marked", a_shortened_entry_is_marked},
+            {"a_protected_field_is_known_until_it_goes", a_protected_field_is_known_until_it_goes})

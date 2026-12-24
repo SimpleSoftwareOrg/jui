@@ -1,0 +1,21 @@
+{"scenario": {"title": "A tab pressed with Enter 100 ms after the agent wrote the text at `change`: nothing is sent, the tab does not open and the text stays the agent's; the next press opens it and is sent", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [1000, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"layout": "tabs(runs,alarms,cost)", "change": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "P"}, "layout": {"@path": "/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}], "children": ["Mark", "runs", "alarms", "cost"], "change": {"@path": "/change"}, "action": {"event": {"name": "go", "context": {"change": {"@path": "/change"}}}}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runs", "component": "Text", "text": "runs"}, {"id": "alarms", "component": "Text", "text": "alarms"}, {"id": "cost", "component": "Text", "text": "cost"}]}}
+{"expect": {}}
+{"frame": 1786000001000, "time": 1000000}
+{"expect": {}}
+{"key": "Tab", "time": 1100000}
+{"key": "ArrowRight", "time": 1200000}
+{"frame": 1786000002000, "time": 2000000}
+{"expect": {}}
+{"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/change", "value": "done"}}
+{"expect": {}}
+{"key": "Enter", "time": 2400000}
+{"expect": {"actions": [], "data": {"/change": "done"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "Runs", "flags": {"selected": true}}, {"row": 1, "role": "tab", "name": "Alarms", "flags": {"selected": false}}, {"row": 2, "role": "tab", "name": "Cost", "flags": {"selected": false}}]}}, "pageChanged": true}}
+{"frame": 1786000005000, "time": 5000000}
+{"expect": {"pageChanged": true}}
+{"key": "Enter", "time": 5450000}
+{"expect": {"actions": [{"name": "go", "context": {"change": "open alarms"}}], "data": {"/change": "open alarms"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "Runs", "flags": {"selected": false}}, {"row": 1, "role": "tab", "name": "Alarms", "flags": {"selected": true}}, {"row": 2, "role": "tab", "name": "Cost", "flags": {"selected": false}}]}}}}

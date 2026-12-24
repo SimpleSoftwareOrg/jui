@@ -1,0 +1,74 @@
+{"scenario": {"title": "Pasted into a number TextField: digits with one point or comma are the number, everything else is refused, the old value stays and the field says what it takes (#1799)", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "a paste is judged as a whole, letters typed one by one are not (#1799)", "coalescing.ime": "a keyboard that composes shows the digits before the commit, and a refused commit leaves them (#1799)"}}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"n": "7", "m": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["n", "m"]}, {"id": "n", "component": "TextField", "variant": "number", "label": "Amount", "value": {"@path": "/n"}}, {"id": "m", "component": "TextField", "label": "Name", "value": {"@path": "/m"}}]}}
+{"tap": "n", "time": 1100000}
+{"key": ["a", "control"], "time": 1200000}
+{"type": "48", "time": 1300000}
+{"expect": {"data": {"/n": "48"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 1400000}
+{"type": "12,5", "time": 1500000}
+{"expect": {"data": {"/n": "12.5"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 1600000}
+{"type": "-7,25", "time": 1700000}
+{"expect": {"data": {"/n": "-7.25"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 1800000}
+{"type": "0,125", "time": 1900000}
+{"expect": {"data": {"/n": "0.125"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 2000000}
+{"type": "12,", "time": 2100000}
+{"expect": {"data": {"/n": "12."}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 2200000}
+{"type": ",5", "time": 2300000}
+{"expect": {"data": {"/n": ".5"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 2400000}
+{"type": "1234,567", "time": 2500000}
+{"expect": {"data": {"/n": "1234.567"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 2600000}
+{"type": "1.234", "time": 2700000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 2800000}
+{"type": "12,50 €", "time": 2900000}
+{"expect": {"golden": "refused", "data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3000000}
+{"type": "1.234,50", "time": 3100000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3200000}
+{"type": "1 234,5", "time": 3300000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3400000}
+{"type": "1,234", "time": 3500000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3600000}
+{"type": "-1,234", "time": 3700000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3800000}
+{"type": "1/2", "time": 3900000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 4000000}
+{"type": "(5,00)", "time": 4100000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 4200000}
+{"type": "12-5", "time": 4300000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 4400000}
+{"type": "1e5", "time": 4500000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 4600000}
+{"type": "12½", "time": 4700000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 4800000}
+{"type": "ж5", "time": 4900000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 5200000}
+{"type": "--5", "time": 5300000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 5400000}
+{"type": ",.", "time": 5500000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 5600000}
+{"type": "9999999999999999999999999999999999999999999999999999999999999999999999x", "time": 5700000}
+{"expect": {"data": {"/n": "1.234"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["z", "control"], "time": 5800000}
+{"expect": {"data": {"/n": "1234.567"}}}

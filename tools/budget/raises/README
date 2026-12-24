@@ -1,5 +1,7 @@
-A change whose work (tools/work) is knowingly dearer than main plus 5 % adds a file here, named after its issue, one line per number:
+A change whose work (tools/work) is knowingly dearer than main plus 2 % (at least 0.05 M) adds a file here, named after its issue, one line per number:
 
     work_till_move 1.80 the reason
 
 (tools/budget/check.sh).
+
+The why says what the change buys. Up to 5 % over main the author writes the line himself; more than 5 % needs a maintainer's agreement first.

@@ -6,6 +6,7 @@
 // writes nothing is red. A number in `needsPath` is then given what no input can hold (`unheld`, #1543): read-only and unchanged again; one in `chooses`
 // may write, but only one of its own options.
 // `turns` are the read-only ones that still send an action for what they show. `keeps` are the ones that keep their state themselves: the hands must still change what is drawn.
+// Each input also plays as the field of a FormItem with an error of the agent, which must go with the first change of the value and not before (#1559).
 //
 // RUNNER=... node fixed.mjs [--jobs N] [--out DIR] [Component ...]
 import { mkdirSync } from 'node:fs';
@@ -22,6 +23,7 @@ import { Stepper } from './stepper.mjs';
 
 const stays = {
   DataGrid: 'sorts, scrolls and sends its row action',
+  Dock: 'opens its tabs and sends its action',
   Dialog: 'shows what it holds', Drawer: 'shows its items', Popover: 'shows what it holds', Sheet: 'shows what it holds',
   List: 'its rows are the page\'s own components',
   Menu: 'its items act', Toast: 'its button acts',
@@ -32,6 +34,7 @@ const keeps = ['Tabs', 'Modal'];
 const unheld = { 'a text': 'abc', 'a list': [1, 2], 'a number beyond 2^53': 2 ** 53 + 2 };
 const chooses = { DataPager: { pageSize: [10, 20, 50, 100] } };
 const act = { event: { name: 'go' } };
+const agentError = 'The agent says no';
 const second = 1000000;
 const tapMicroseconds = 50000;
 const across = 30;
@@ -131,6 +134,35 @@ async function cut(context, all, component, names, after) {
   return faults;
 }
 
+// The input as the field of a FormItem that has an error of the agent (#1559): the error is drawn until the hands change the value, then no more.
+function inItem(lines, all) {
+  const catalogId = all.find(({ name }) => name === 'FormItem').catalog;
+  const around = [{ id: 'form', '@catalogId': catalogId, component: 'Form', layout: 'vertical', children: ['item'] },
+    { id: 'item', '@catalogId': catalogId, component: 'FormItem', label: 'Item', error: agentError, child: 'x' }];
+  return lines.map((line) => {
+    const parts = line.updateComponents?.components;
+    if (!parts?.some(({ id }) => id === 'x')) return line;
+    const held = parts.map((part) => (Array.isArray(part.children) ? { ...part, children: part.children.map((id) => (id === 'x' ? 'form' : id)) } : part));
+    return { ...line, updateComponents: { ...line.updateComponents, components: [...held, ...around] } };
+  });
+}
+
+const drawsError = ({ draws }) => draws.some((draw) => Buffer.from(draw.split(' ')[7] ?? '', 'hex').toString().includes(agentError));
+
+async function answers(context, all, component, names) {
+  const played = await play(context, inItem(page(all, component, names, {}), all), names).catch(() => null);
+  if (!played) return ['not judged in a FormItem: the core refuses the page'];
+  if (!drawsError(played.results[0])) return ['the error of its FormItem is not drawn'];
+  const differs = (result, name) => changed({ results: [played.results[0], result] }, name);
+  const first = played.results.findIndex((result) => needsPath[component.name].some((name) => differs(result, name)));
+  if (first < 0) return ['not judged in a FormItem: no press or key changes its value'];
+  const other = names.filter((name) => name !== 'open');
+  const faults = [];
+  if (played.results.slice(first).some(drawsError)) faults.push('the error of its FormItem about the old value stands beside the new one');
+  if (played.results.slice(0, first).some((result) => !drawsError(result) && !other.some((name) => differs(result, name)))) faults.push('the error of its FormItem goes though nobody changed the value');
+  return faults;
+}
+
 async function judge(context, all, component) {
   const { names, after } = await written(context, all, component);
   const stay = stays[component.name];
@@ -144,6 +176,7 @@ async function judge(context, all, component) {
   if (keeps.includes(component.name) && played.results.every(({ digest }) => digest === played.results[0].digest)) faults.push('keeps its state itself, and no press or key changes what is drawn');
   if (names.length === 0 || stay) return { names, faults: told ? [...faults, 'says read-only and is no input'] : faults };
   faults.push(...await listed(context, all, component, fixed), ...await cut(context, all, component, names, after));
+  faults.push(...await answers(context, all, component, names));
   if (!told) faults.push(`writes ${names.join(', ')}; with fixed values the tree does not say read-only`);
   if (played.results.some((result) => said(result) !== said(played.results[0]))) faults.push('changes data with fixed values');
   const acts = played.results.some(({ actions }) => actions.length > 0);

@@ -2,6 +2,14 @@
 
 static const uint8_t number_characters[] = "0123456789.-";
 
+enum {
+    first_money = 0xA2,
+    last_money = 0xA5,
+    first_currency = 0x20A0,
+    last_currency = 0x20CF,
+    minus_sign = 0x2212
+};
+
 static bool is_date(SdkNode node) {
     return sdk_kind(node) == jui_basic_date_time;
 }
@@ -26,19 +34,15 @@ static uint32_t failed_check(SdkNode node) {
     return basic_failed(node, checks_slot(node), value_slot(node));
 }
 
-static uint32_t field_loss(SdkNode node) {
-    return sdk_text_edit(node, jui_basic_field_value, sdk_edit_loss, 0);
-}
-
 static uint32_t message_height(SdkNode node) {
-    uint32_t fault = is_date(node) ? basic_date_fault(node) : field_loss(node);
+    uint32_t fault = is_date(node) ? basic_date_fault(node) : basic_number_loss(node);
     bool wrong = failed_check(node) != 0 || fault != basic_date_fine;
     return wrong ? sdk_token(sdk_token_line_height_caption) : 0;
 }
 
 static uint32_t shown_fault(SdkNode node) {
     if (!is_date(node)) {
-        return field_loss(node);
+        return basic_number_loss(node);
     }
     return basic_date_judged(node) ? basic_date_fault(node) : basic_date_fine;
 }
@@ -48,7 +52,8 @@ static bool note(SdkNode node, uint32_t fault) {
         return basic_date_note(node, fault);
     }
     sdk_scratch_clear();
-    basic_put_text(fault == sdk_loss_cut ? "Too long: the rest was left out" : "Too long to edit here");
+    const char *lost = fault == sdk_loss_cut ? "Too long: the rest was left out" : "Too long to edit here";
+    basic_put_text(fault == sdk_loss_unread ? "Only digits and one point or comma" : lost);
     return true;
 }
 
@@ -80,7 +85,7 @@ static uint32_t editor_flags(SdkNode node, uint32_t fault) {
     if (is_date(node)) {
         return off | basic_date_keyboard(node);
     }
-    uint32_t number = kind == jui_basic_field_number ? sdk_editor_number : 0;
+    uint32_t number = kind == jui_basic_field_number ? sdk_editor_number | sdk_editor_decimal : 0;
     int32_t limit = sdk_number(node, jui_basic_field_max_length);
     uint32_t most = limit > 0 && limit < basic_field_limit_cap ? (uint32_t)limit : 0;
     return off | masked | number | most << sdk_editor_limit_shift;
@@ -202,6 +207,10 @@ static void describe(SdkNode node, uint32_t shown) {
     }
 }
 
+static uint32_t shown_value_slot(SdkNode node) {
+    return is_date(node) && sdk_focused(node) == 0 && basic_date_worded(node) ? sdk_ref_scratch : value_slot(node);
+}
+
 static void field_semantics(SdkNode node, uint32_t fault) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     int32_t kind = kind_of_text(node);
@@ -209,14 +218,14 @@ static void field_semantics(SdkNode node, uint32_t fault) {
     lines |= field_error(node, fault) != 0 ? sdk_a11y_invalid : 0;
     lines |= locked_text(node, fault) ? sdk_a11y_read_only : 0;
     lines |= kind == jui_basic_field_obscured ? sdk_a11y_protected : 0;
-    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : value_slot(node));
+    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : shown_value_slot(node));
     describe(node, fault);
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
     bool empty = sdk_text_length(node, value_slot(node)) == 0;
     if (!empty || sdk_focused(node) != 0) {
-        sdk_text_draw(node, value_slot(node), origin, value_style(node));
+        sdk_text_draw(node, shown_value_slot(node), origin, value_style(node));
     }
     if (!empty) {
         return;
@@ -289,8 +298,18 @@ static bool listed(const uint8_t *characters, uint32_t count, uint32_t code_poin
     return found;
 }
 
-static bool accepts(SdkNode node, uint32_t code_point) {
-    return kind_of_text(node) != jui_basic_field_number || listed(number_characters, sizeof number_characters, code_point);
+static bool beside_number(uint32_t code_point) {
+    bool money = (code_point >= first_money && code_point <= last_money) || (code_point >= first_currency && code_point <= last_currency);
+    return code_point == ' ' || code_point == '$' || money;
+}
+
+static uint32_t typed_number(SdkNode node, uint32_t slot, uint32_t code_point) {
+    if (beside_number(code_point)) {
+        return 1;
+    }
+    uint32_t sign = code_point == ',' ? '.' : code_point == minus_sign ? '-' : code_point;
+    bool part = listed(number_characters, sizeof number_characters, sign);
+    return part && sdk_text_edit(node, slot, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
 }
 
 uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoint where) {
@@ -304,14 +323,14 @@ uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoin
 }
 
 static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
-    if (!accepts(node, code_point)) {
-        return 0;
+    if (kind_of_text(node) == jui_basic_field_number) {
+        return typed_number(node, slot, code_point);
     }
     if (sdk_text_edit(node, slot, sdk_edit_insert, code_point) == sdk_node_none) {
         return 0;
     }
     if (is_date(node)) {
-        basic_date_from_dotted(node);
+        basic_date_from_typed(node);
     }
     return 1;
 }
@@ -319,7 +338,12 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t slot = value_slot(node);
     if (kind == sdk_event_press) {
-        return basic_editor_press(node, slot, value_style(node), argument);
+        bool words = is_date(node) && sdk_text_edit(node, slot, sdk_edit_caret, 0) == 0 && basic_date_worded(node);
+        uint32_t used = basic_editor_press(node, slot, value_style(node), argument);
+        if (words) {
+            sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_byte_end);
+        }
+        return used;
     }
     if (kind == sdk_event_text) {
         return typed(node, slot, argument);

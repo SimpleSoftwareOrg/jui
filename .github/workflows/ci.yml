@@ -66,7 +66,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_dock catalog_dock_wasm32 package_regex
+            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_dock catalog_dock_wasm32 package_regex package_work catalog_work_wasm32 package_code catalog_code_wasm32 package_track catalog_track_wasm32 package_mark catalog_mark_wasm32
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -268,6 +268,8 @@ jobs:
           took 'rows'
           OUT="$RUNNER_TEMP/out/turn" node tools/scenario/explore/turn.mjs 2>&1 | tee "$reports/turn.txt" || code=1
           took 'turn'
+          OUT="$RUNNER_TEMP/out/over" node tools/scenario/explore/over.mjs 2>&1 | tee "$reports/over.txt" || code=1
+          took 'over'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
@@ -276,9 +278,10 @@ jobs:
             "a finger gets past every component of a long page (nest.mjs)=$reports/nest.txt" \
             "every list with many entries (many.mjs)=$reports/many.txt" \
             "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" \
-            "every phone turned there and back (turn.mjs)=$reports/turn.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "every phone turned there and back (turn.mjs)=$reports/turn.txt" \
+            "a Toast covers no button that stays (over.mjs)=$reports/over.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, nothing_jumps, twins and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -296,6 +299,8 @@ jobs:
           took 'hover'
           OUT="$RUNNER_TEMP/out/motion" node tools/scenario/explore/motion.mjs 2>&1 | tee "$reports/motion.txt" || code=1
           took 'motion'
+          OUT="$RUNNER_TEMP/out/smooth" node tools/scenario/explore/smooth.mjs 2>&1 | tee "$reports/smooth.txt" || code=1
+          took 'smooth'
           OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
           took 'twins'
           wait "$self_test" || code=1
@@ -304,6 +309,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
             "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "motion_expected, catalogs/motion.tsv (motion.mjs)=$reports/motion.txt" \
+            "nothing_jumps by wheel, finger and mouse, docs/smooth.md (smooth.mjs)=$reports/smooth.txt" \
             "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
@@ -776,7 +782,7 @@ jobs:
             if git diff --quiet FETCH_HEAD HEAD -- budgets.json; then echo "budgets.json unchanged in this pull request"
             else echo "::notice title=budgets::budgets.json changes in this pull request"; git diff FETCH_HEAD HEAD -- budgets.json; fi
           fi
-          # a pull request alone also holds its work to main plus 5 % (tools/budget/check.sh)
+          # a pull request alone also holds its work to main plus 2 % (tools/budget/check.sh)
           [ "$EVENT" != pull_request ] || export JUDGE_ALONE=1
           code=0
           tools/budget/check.sh "$RUNNER_TEMP/record.json" budgets.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/table.md" || code=$?

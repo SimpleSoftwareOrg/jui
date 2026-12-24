@@ -7,6 +7,7 @@ import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
 import { compileScenario } from '../js/compile.mjs';
+import { liveFailures } from '../js/refusals.mjs';
 import { Pace, readMicroseconds, stepMicroseconds } from '../js/pace.mjs';
 import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
 
@@ -70,6 +71,11 @@ assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: ['124'] } 
   [{ version: '1.0', updateDataModel: { surfaceId: 'issues', path: '/status', value: 'Picked #124' } }]);
 assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: [] } }), []);
 assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0].updateDataModel.juiWindow.length, 50);
+// a wrong form of each kind of step, which was compiled into something else (#1762)
+const wrong = [{ hover: 'delete' }, { hover: [1] }, { scroll: [1, 2] }, { viewport: 'phone' }, { pointer: ['down', 'ok'] }, { key: 7 }, { key: [] }, { type: 5 },
+  { leave: [1, 2] }, { frame: 'next' }, { tap: 'open', time: '5' }, { refused: 'full' }, { ime: 'a' }, { preferences: 'dark' }, { burst: {} }, { burst: [{ hover: 'open' }] }];
+for (const value of wrong) assert.throws(() => compileScenario(table, [{ line: 3, value }]), /^Error: line 3: (hover|scroll|viewport|pointer|key|type|leave|frame|time|refused|ime|preferences|burst): /, JSON.stringify(value));
+
 const headed = (scenario) => () => compileScenario(table, [{ line: 1, value: { scenario } }]);
 for (const scenario of [{ pointer: 'mouse' }, { pointer: 'touch' }, { pointer: 'touch', device: 'phone' }, {}]) assert.doesNotThrow(headed(scenario));
 for (const scenario of [{ pointer: 'mous' }, { pointer: 'mouse', device: 'phone' }]) assert.throws(headed(scenario), /^Error: line 1: pointer: /);
@@ -97,3 +103,9 @@ for (const folder of ['scenarios/hosts', 'scenarios/demo']) {
     assert.equal(JSON.parse(header ?? '{"scenario":{}}').scenario.page, true, `${folder}/${name}: a page of a host or of the demo fills the window: "page": true`);
   }
 }
+
+const said = (message) => ({ type: 'protocol-error', json: JSON.stringify({ error: { path: '/components/1', message } }) });
+assert.deepEqual(liveFailures([said('not drawn')], ['/components/1: not drawn']), [], 'an error that the header names is no failure');
+assert.equal(liveFailures([said('not drawn'), said('not drawn')], ['/components/1: not drawn']).length, 1, 'the second of the same is one');
+assert.equal(liveFailures([], ['/components/1: not drawn']).length, 1, 'a named error that does not come is one');
+assert.equal(liveFailures([{ type: 'error', error: 'lost' }], []).length, 1, 'an error of the driver is one');

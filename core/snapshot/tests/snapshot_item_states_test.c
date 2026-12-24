@@ -17,6 +17,9 @@ enum {
     test_caret = 5,
     test_draft_bytes = 5,
     test_local_head_bytes = 12,
+    test_kept_count = 2,
+    test_kept_first = 18,
+    test_kept_second = 3,
     test_route_entry_bytes = 48,
     test_route_book_bytes = 20,
     test_name_bytes = 24,
@@ -65,6 +68,7 @@ static StateMember state_members[] = {
     {STATE_NAME(said), STATE_OFFSET(said), STATE_SIZE(said), STATE_ALIGNMENT(said)},
     {STATE_NAME(say_next), STATE_OFFSET(say_next), STATE_SIZE(say_next), STATE_ALIGNMENT(say_next)},
     {STATE_NAME(refused), STATE_OFFSET(refused), STATE_SIZE(refused), STATE_ALIGNMENT(refused)},
+    {STATE_NAME(told_bytes), STATE_OFFSET(told_bytes), STATE_SIZE(told_bytes), STATE_ALIGNMENT(told_bytes)},
     {STATE_NAME(windows), STATE_OFFSET(windows), STATE_SIZE(windows), STATE_ALIGNMENT(windows)},
     {STATE_NAME(scope_count), STATE_OFFSET(scope_count), STATE_SIZE(scope_count), STATE_ALIGNMENT(scope_count)},
     {STATE_NAME(gutter_count), STATE_OFFSET(gutter_count), STATE_SIZE(gutter_count), STATE_ALIGNMENT(gutter_count)},
@@ -81,6 +85,8 @@ static StateMember state_members[] = {
     {STATE_NAME(theme), STATE_OFFSET(theme), STATE_SIZE(theme), STATE_ALIGNMENT(theme)},
     {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
     {STATE_NAME(open_count), STATE_OFFSET(open_count), STATE_SIZE(open_count), STATE_ALIGNMENT(open_count)},
+    {STATE_NAME(kept_lengths), STATE_OFFSET(kept_lengths), STATE_SIZE(kept_lengths), STATE_ALIGNMENT(kept_lengths)},
+    {STATE_NAME(reserved), STATE_OFFSET(reserved), STATE_SIZE(reserved), STATE_ALIGNMENT(reserved)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
@@ -252,7 +258,20 @@ static void history_is_restored(ctest_t *test) {
     CHECK(test, memcmp(twin.history.bytes, engine.history.bytes, test_history_bytes) == 0);
 }
 
+static void populate_kept(JuiEngine *target) {
+    target->tables.kept[1].owner = jui_component_row(&target->tables, slot_first);
+    target->tables.kept[1].item = 1;
+    for (uint32_t i = 0; i < test_kept_first; i++) {
+        target->tables.kept[1].words[i] = UINT32_MAX - i;
+    }
+    memset(&target->tables.kept[3], 0, sizeof target->tables.kept[3]);
+    target->tables.kept[3].owner = jui_component_row(&target->tables, slot_second);
+    target->tables.kept[3].item = jui_row_none;
+    target->tables.kept[3].words[test_kept_second - 1] = 5;
+}
+
 static void populate_all_sections(JuiEngine *target) {
+    populate_kept(target);
     populate_item_states(target);
     populate_history(&target->history);
     JuiLocalText *text = &target->local_texts.texts[0];
@@ -288,11 +307,13 @@ static uint64_t items_hash(void) {
                                  {"item state", 0, sizeof(JuiSnapshotItemState), 0},
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},
                                  {"change", 0, sizeof(JuiChange), 0},
+                                 {"typed", 0, sizeof(JuiTyped), 0},
                                  {"local text", 0, test_local_head_bytes, 0},
+                                 {"kept word of an item", 0, sizeof(uint32_t), 0},
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},
                                  {"route error", 0, sizeof(JuiRouteError), 0}};
-    uint64_t hash = name_hash("item keys hold lists");
+    uint64_t hash = name_hash("values in one entry");
     for (uint32_t i = 0; i < sizeof items / sizeof items[0]; i++) {
         hash += member_hash(&items[i]);
     }
@@ -354,11 +375,16 @@ static void swapped_members_change_the_marker(ctest_t *test) {
     CHECK_EQ_U64(test, computed_layout_hash(), jui_snapshot_layout_hash);
 }
 
+static uint32_t kept_bytes(void) {
+    return (2 * test_kept_count + test_kept_first + test_kept_second) * sizeof(uint32_t);
+}
+
 static uint32_t populated_bytes(void) {
     uint32_t bytes = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
     bytes += sizeof(uint32_t) + test_local_head_bytes + test_draft_bytes;
     bytes += test_item_count * sizeof(JuiSnapshotItemState) + test_rows * sizeof(JuiSnapshotRow);
     bytes += test_changes * sizeof(JuiChange) + test_history_bytes;
+    bytes += kept_bytes();
     return bytes + test_route_book_bytes + test_route_entry_bytes + sizeof(JuiRouteError);
 }
 

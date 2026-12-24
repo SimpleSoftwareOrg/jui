@@ -278,7 +278,7 @@ static uint32_t go_to(SdkNode node, uint32_t page) {
     uint32_t next = table_less(page, page_count(node) - 1);
     if (next != current_page(node)) {
         sdk_write_number(node, table_data_pager_page, (int32_t)next);
-        sdk_action(node, table_data_pager_action);
+        (void)sdk_action(node, table_data_pager_action);
     }
     return 1;
 }
@@ -298,7 +298,7 @@ static uint32_t resized(SdkNode node, bool larger) {
     uint32_t first = current_page(node) * page_size(node);
     sdk_write_number(node, table_data_pager_page_size, (int32_t)next);
     sdk_write_number(node, table_data_pager_page, (int32_t)(first / next));
-    sdk_action(node, table_data_pager_action);
+    (void)sdk_action(node, table_data_pager_action);
     return 1;
 }
 

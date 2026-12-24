@@ -14,4 +14,4 @@
 {"expect": {"a11yRows": {"out": {"count": 85, "entries": [{"row": 25, "role": "listitem", "position": [26, 110, 0, 0]}, {"row": 109, "role": "listitem", "position": [110, 110, 0, 0]}]}}}}
 {"key": "Home"}
 {"viewport": [1024, 400]}
-{"expect": {"a11yRows": {"out": {"count": 16, "entries": [{"row": 0, "role": "listitem", "position": [1, 110, 0, 0]}, {"row": 14, "role": "listitem", "position": [15, 110, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"out": {"count": 17, "entries": [{"row": 0, "role": "listitem", "position": [1, 110, 0, 0]}, {"row": 14, "role": "listitem", "position": [15, 110, 0, 0]}]}}}}

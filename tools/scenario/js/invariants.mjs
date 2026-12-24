@@ -8,7 +8,7 @@ export const roles = ['none', 'text', 'button', 'group', 'image', 'checkbox', 't
   'dialog', 'tablist', 'tab', 'tabpanel', 'menu', 'menuitem', 'navigation', 'heading', 'link', 'radio', 'switch', 'slider', 'progressbar',
   'tooltip', 'date_time', 'grid', 'row', 'cell', 'columnheader', 'combobox', 'listbox', 'option', 'tree', 'treeitem', 'radiogroup', 'log'];
 export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpanded', 'selected', 'hasSelected', 'focused', 'focusable', 'readOnly',
-  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened'];
+  'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened', 'readsOn', 'readsBack'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 
 import { untold } from '../invariants/rules/told.mjs';
@@ -133,6 +133,7 @@ function boxMismatch(box, wanted) {
 }
 
 export function flagsMismatch(flags, wanted) {
+  if (typeof (wanted ?? {}) !== 'object') return `flags ${wanted}: expected named flags, as {"hidden": true}`;
   for (const [name, on] of Object.entries(wanted ?? {})) {
     const bit = flagNames.indexOf(name);
     if (bit < 0) return `unknown flag ${name}`;

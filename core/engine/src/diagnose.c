@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/components/basic/basic.h"
+#include "core/frame/panels.h"
 
 typedef struct {
     uint32_t code;
@@ -18,12 +19,15 @@ static const char unheld_text[] = "The value is no number this input can hold; t
 
 static const char unread_text[] = "A regex here is not supported (for example lookbehind, backreference, overlapping repeats, too long); its check is off";
 
+static const char unshown_text[] = "A value here is not shown: it is no number up to 9007199254740991, or no date (YYYY-MM-DD)";
+
 enum {
     unknown_bytes = sizeof unknown_text - 1,
     cyclic_bytes = sizeof cyclic_text - 1,
     fixed_bytes = sizeof fixed_text - 1,
     unheld_bytes = sizeof unheld_text - 1,
-    unread_bytes = sizeof unread_text - 1
+    unread_bytes = sizeof unread_text - 1,
+    unshown_bytes = sizeof unshown_text - 1
 };
 
 static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
@@ -88,9 +92,15 @@ void diagnose_unheld(JuiEngine *engine, uint32_t node) {
 
 static const Diagnosis unread_regex = {records_code_expression_error, jui_note_unread_told, unread_text, unread_bytes};
 
-void diagnose_unread(JuiEngine *engine, uint32_t node) {
-    if (jui_component_noted(&engine->tables, engine->frame.row[node], jui_note_unread)) {
-        report(engine, engine->frame.row[node], &unread_regex);
+static const Diagnosis unshown_figure = {records_code_data_error, jui_note_unshown_told, unshown_text, unshown_bytes};
+
+void diagnose_painted(JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    if (jui_component_noted(&engine->tables, row, jui_note_unread)) {
+        report(engine, row, &unread_regex);
+    }
+    if (jui_component_noted(&engine->tables, row, jui_note_unshown)) {
+        report(engine, row, &unshown_figure);
     }
 }
 
@@ -100,7 +110,7 @@ bool diagnose_node(JuiEngine *engine, uint32_t node) {
         jui_frame_leave_out(&engine->frame, node);
         report(engine, row, &unknown_type);
     }
-    if (parts_is_dialog(engine, node) || !cyclic(&engine->frame, node)) {
+    if (parts_is_dialog(engine, node) || !cyclic(&engine->frame, node) || jui_frame_is_pane(&engine->frame, node)) {
         return false;
     }
     jui_frame_hide(&engine->frame, node);

@@ -10,7 +10,7 @@ static bool showing(SdkNode node) {
 
 void form_suggest_constrain(SdkNode node, SdkSize max) {
     if (max != 0 && showing(node)) {
-        sdk_overlay_children(node, 0, sdk_overlay_anchored);
+        sdk_overlay_children(node, sdk_overlay_anchored);
     }
 }
 
@@ -64,7 +64,7 @@ void form_suggest_take(SdkNode option) {
     form_scratch_text(option, form_select_option_value);
     sdk_write_text(field, form_auto_complete_value, sdk_ref_scratch);
     sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
-    sdk_action(field, form_auto_complete_action);
+    (void)sdk_action(field, form_auto_complete_action);
     sdk_focus_move(field);
     uint32_t caret = sdk_text_edit(field, form_auto_complete_value, sdk_edit_caret_to, sdk_text_length(option, form_select_option_value));
     (void)caret;
@@ -86,7 +86,7 @@ static uint32_t changed(SdkNode node) {
     uint32_t hash = sdk_text_hash(node, form_auto_complete_value);
     if (hash != sdk_state(node) && sdk_text_length(node, form_auto_complete_value) > 0) {
         sdk_set_state(node, hash);
-        sdk_action(node, form_auto_complete_action);
+        (void)sdk_action(node, form_auto_complete_action);
     }
     return 1;
 }

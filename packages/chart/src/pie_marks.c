@@ -111,16 +111,15 @@ int32_t chart_share(int32_t value, int32_t total) {
 }
 
 ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
-    int32_t value = sdk_list_value(node, chart_pie_chart_values, mark);
-    ChartTipRow row = {.node = node, .name = sdk_slot_count, .figure = true, .present = true};
+    ChartTipRow row = {.node = node, .name = sdk_slot_count, .present = true};
     if (order > 0) {
-        row.value = chart_share(value, chart_pie_total(node));
-        row.format = sdk_format_percent | 1;
+        row.share = chart_share(sdk_list_value(node, chart_pie_chart_values, mark), chart_pie_total(node));
         return row;
     }
     row.name = chart_named(node, chart_pie_chart_labels, mark) ? chart_label(chart_pie_chart_labels, mark) : sdk_slot_count;
-    row.colour = chart_colour(mark);
-    row.value = value;
+    row.colour = chart_slice_colour(mark, chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap));
+    row.slot = chart_pie_chart_values;
+    row.item = mark + 1;
     row.format = chart_format(node, chart_pie_chart_decimals);
     return row;
 }

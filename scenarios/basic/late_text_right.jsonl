@@ -1,0 +1,21 @@
+{"scenario": {"title": "The agent corrects a text while the person types in it: the new text shows at once, the caret stays behind the same letter, and nothing is doubled; what was typed since goes (#1610)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["f"]}, {"id": "f", "component": "TextField", "label": "C", "value": {"@path": "/t"}}]}}
+{"tap": "f", "time": 1000000}
+{"type": "sofia", "time": 1100000}
+{"frame": 1766000001600, "time": 1600000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "Sofia"}}
+{"expect": {"data": {"/t": "Sofia"}, "edit": {"selection": [5, 5]}}}
+{"type": "!", "time": 1700000}
+{"expect": {"data": {"/t": "Sofia!"}, "edit": {"selection": [6, 6]}}}
+{"key": "Home", "time": 1750000}
+{"key": "ArrowRight", "time": 1760000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"t": "Sofiq!"}}}
+{"expect": {"data": {"/t": "Sofiq!"}, "edit": {"selection": [1, 1]}}}
+{"key": "End", "time": 1800000}
+{"type": " b", "time": 1900000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "Sofia?"}}
+{"expect": {"data": {"/t": "Sofia?"}, "edit": {"selection": [6, 6]}}}

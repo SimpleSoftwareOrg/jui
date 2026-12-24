@@ -115,6 +115,8 @@ typedef struct {
     uint8_t bytes[protocol_json_outbox_bytes];
     uint32_t drained;
     uint32_t used;
+    bool answering;
+    bool left_out;
 } ProtocolJsonOut;
 
 typedef struct {
@@ -157,6 +159,7 @@ typedef struct {
     uint16_t index[protocol_id_index_slots];
     uint8_t surface[records_cap_component];
     uint8_t defined[records_cap_component];
+    bool weighted[records_cap_component];
     uint8_t catalog[records_cap_component];
     uint16_t type[records_cap_component];
     uint16_t forward[records_cap_component];

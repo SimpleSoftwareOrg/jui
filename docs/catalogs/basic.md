@@ -61,6 +61,10 @@ Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scena
 
 ## Tabs
 
+The panel is as high as its content, at most as high as the Tabs is below its bar. When the content is a Column with a part that has a
+`weight`, the panel takes all of that height, and the part gets what the others leave, as on a page (#1663). That Column may stand in a Card,
+a NavHost or another Tabs. `scenarios/basic/tabs_panel_list.jsonl`.
+
 The open tab is the component `child` names, not its place in `tabs`: when the agent puts a tab in front or takes another one away, the
 page the person reads stays open (#1305). That holds from the first frame on, also before anybody chose a tab. When the open tab itself
 goes, the one now in its place opens, or the first when there is none. A press goes to the tab that was under the pointer when it came
@@ -96,6 +100,13 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 - TextField itself keeps only two jobs:
   - placing the caret on a single press;
   - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes anything, and shows what is wrong (below).
+- In the `number` variant a comma is the decimal point and is shown as one (#1799); the value written is a text such as `12.5`. A space or a
+  currency sign typed beside the number is left out. Any other sign is refused, and "Only digits and one point or comma" stands below the
+  field until something is deleted or pasted, or the field is left; it also stands there while the text has two points or a `-` inside. A paste
+  is taken as a whole: digits with one point or comma, and a `-` in front. Everything else, `12,50 €` and `1/2` too, is refused, and the old
+  value stays. So is `1,234`, which is one number in English and another in German. At its `maxLength` the field refuses without a word.
+  What a keyboard is still composing is shown while it is digits with one point and a `-` in front, and left out otherwise. A refused commit
+  leaves the text alone and ends the composition; an empty commit deletes the composed text, as in every field.
 - A TextField edits up to 4,096 bytes. A paste that is longer keeps what fits, cut between whole letters, and the field says "Too long: the rest
   was left out" where a failed check stands, until its text changes. A longer value of the agent is shown, read-only, with "Too long to edit
   here" (#611). `maxLength` is the page's own limit and stays silent, as in a browser. A line break never gets into a one-line field (#1300).

@@ -1,0 +1,12 @@
+{"scenario": {"title": "A Keypad with a currency shows an amount in minor units as money while the digits come in from the right, and a screen reader hears the same (#1563): 5, 0 and 00 are €50.00 as in a MoneyInput of the same locale; yen have no minor digits; what is no amount stays a dash", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 1500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "dataModel": {"paid": 0, "yen": 1234567, "word": "soon"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["paid", "same", "leva", "bad"]}, {"id": "paid", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Paid", "value": {"@path": "/paid"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", ""], "currency": "EUR", "locale": "en-GB", "max": 99999999}, {"id": "same", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "label": "The same amount", "value": {"@path": "/paid"}, "currency": "EUR", "locale": "en-GB"}, {"id": "leva", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Yen", "value": {"@path": "/yen"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", ""], "currency": "JPY", "locale": "de-DE"}, {"id": "bad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "No amount", "value": {"@path": "/word"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", ""], "currency": "EUR"}]}}
+{"expect": {"a11y": {"paid": {"value": "€0.00"}, "same": {"value": "€0.00"}, "leva": {"value": "1.234.567 ¥"}, "bad": {"value": "–"}}}}
+{"key": "Tab"}
+{"type": "5"}
+{"expect": {"data": {"/paid": 5}, "a11y": {"paid": {"value": "€0.05"}}}}
+{"type": "000"}
+{"expect": {"golden": "fifty", "data": {"/paid": 5000}, "a11y": {"paid": {"value": "€50.00"}, "same": {"value": "€50.00"}}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/paid": 500}, "a11y": {"paid": {"value": "€5.00"}}}}

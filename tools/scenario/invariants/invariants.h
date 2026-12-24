@@ -90,6 +90,7 @@ typedef struct {
     bool round_trip_ending;
     bool addressed;
     bool touched;
+    bool mouse;
 } InvariantTimeline;
 
 typedef struct {

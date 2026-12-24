@@ -156,7 +156,7 @@ static uint32_t step(SdkNode node, int32_t delta) {
         return 1;
     }
     sdk_write_number(node, pos_cart_line_quantity, next);
-    sdk_action(node, pos_cart_line_action);
+    (void)sdk_action(node, pos_cart_line_action);
     return 1;
 }
 

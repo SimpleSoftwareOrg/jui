@@ -1,12 +1,12 @@
 component	part	gesture	promise	ant	material	android	ios	gap	probe	play	expect	source	reason
-Keypad	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	keypad#pad@17,40	slide:130,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
-CartLine	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	cart#beer@6,50	slide:95,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
-DataPager	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	pager#pager@60,50	slide:80,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
-ChoicePicker	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	choice#size@14,58	slide:0,56*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
-Calendar	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	calendar#day@20,50	slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons; sideways turns the month, see below
-DateRangePicker	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	#1622	range#stay@20,55	data:/open=true slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons; sideways turns the month, see below
-Calendar	days, sideways	slide	the next or the previous month, by touch	none	?	months lie side by side and snap; the range picker is a vertical list	?	#1651	calendar#day@80,60	slide:-240,0*	words:Jan_2027	S3	the arrows stay; up and down scrolls the page; after #1622
-DateRangePicker	days, sideways	slide	the next or the previous month, by touch	none	?	months lie side by side and snap; the range picker is a vertical list	?	#1651	range#stay@80,60	data:/open=true slide:-240,0*	words:Jan_2027	S3	the arrows stay; up and down scrolls the page; after #1622
+Keypad	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	keypad#pad@17,40	slide:130,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+CartLine	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	cart#beer@6,50	slide:95,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+DataPager	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	pager#pager@60,50	slide:80,0*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+ChoicePicker	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	choice#size@14,58	slide:0,56*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+Calendar	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	calendar#day@20,50	slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons; sideways turns the month, see below
+DateRangePicker	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	range#stay@20,55	data:/open=true slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons; sideways turns the month, see below
+Calendar	days, sideways	slide	the next or the previous month, by touch	none	?	months lie side by side and snap; the range picker is a vertical list	?	#1651	calendar#day@80,60	slide:-240,0*	words:Jan_2027	S3	the arrows stay; up and down scrolls the page
+DateRangePicker	days, sideways	slide	the next or the previous month, by touch	none	?	months lie side by side and snap; the range picker is a vertical list	?	#1651	range#stay@80,60	data:/open=true slide:-240,0*	words:Jan_2027	S3	the arrows stay; up and down scrolls the page
 Slider	-	slide	the value follows	?	?	yes	?	-	slider#volume@25,75	slide:180,0*	data:/volume>40	S4	up and down scrolls the page
 LineChart	plot, sideways	slide	the hint follows the finger	?	no chart in Material 3	none	a selection along x is built in; its touch gesture is not named	#1650	line#line@20,50	tap drag:200,0*	words!	S5	up and down scrolls the page; no reference found that names this gesture, decided for JUI
 BarChart	plot, sideways	slide	the hint follows the finger	?	no chart in Material 3	none	a selection along x is built in; its touch gesture is not named	#1650	bars#bars@20,50	tap drag:200,0*	words!	S5	up and down scrolls the page; no reference found that names this gesture, decided for JUI
@@ -16,7 +16,7 @@ PieChart Kpi Series	-	slide	nothing, or the page scrolls	?	?	none	?	-	pie#pie@30
 TextField DateTimeInput AutoComplete MoneyInput	text	slide	a mouse selects, a finger scrolls	native	native	?	?	-	-	by:swipe.mjs	-	J1	-
 LogView	-	slide	scrolls both ways	native	native	?	?	-	-	by:packages/log_finger.jsonl	-	J2	a cut text can be pulled into view
 DataGrid	-	slide	scrolls both ways	native	native	?	?	-	-	by:packages/table_touch_pan.jsonl	-	J2	a cut text can be pulled into view
-DataGrid	from row to row	slide	nothing is pressed	native: no click	native: no click	press taken back	touchUpOutside	#1656	grid#grid@4,30	slide:0,96*	nothing tap_acts	S1 S2	the boxes that choose rows, and the rows
+DataGrid	from row to row	slide	nothing is pressed	native: no click	native: no click	press taken back	touchUpOutside	-	grid#grid@4,30	slide:0,96*	nothing tap_acts	S1 S2	the boxes that choose rows, and the rows
 DataColumn	right edge	slide	the width follows	?	?	none	none	-	-	by:packages/table_resize.jsonl	-	J2	-
 Dock	bar between two panels	slide	the panels beside it follow; one action at the end	Splitter: the bar follows, by touch too	?	?	?	#1391	docking#screen@50,60	slide:120,0*	moved:two action:1	S26	a bar between panels one below the other follows after a hold only (#1357)
 Dock	tab of an open panel	slide	the tab goes where it is dropped; one action	Tabs: none	?	?	?	#1392	docking#screen@5,3	slide:300,0*	action:1	S27	sideways at once, any other way after a hold (#1357)
@@ -51,3 +51,75 @@ TextField	longText	enter	a new line	native	native	?	?	-	enter#notes@30,70	tap ty
 AutoComplete	list	enter	takes the marked suggestion; with none as a TextField	?	?	?	?	-	suggest#guest@30,70	tap type:T key:ArrowDown key:Enter*	data:/guest="tea"	J5	-
 Select	open list	enter	takes the marked option	?	?	?	?	-	select#drink@50,70	tap key:ArrowDown key:Enter*	data:/open=false	J5	a searchable one: #1476
 Text Image Icon Video AudioPlayer Row Column List Card Tabs Modal Divider Button CheckBox ChoicePicker Slider Series LineChart BarChart PieChart ScatterChart HeatMap Kpi Tree TreeItem Timeline TimelineItem QRCode Picture HistoryButton SelectOption DateRangePicker Calendar Form FormItem LogView NavHost NavItem NavBar NavigationRail Drawer Breadcrumb Steps Dialog Sheet Popover Tooltip Toast Menu MenuItem ContextMenu Keypad ProductGrid ProductTile CartLine DataGrid DataColumn DataPager Descriptions DescriptionItem Statistic Dock DockMark	-	enter	the same as a press, when it has the focus	native	native	?	?	-	-	by:reach.mjs	-	J6	what cannot be pressed does nothing
+
+StateRow	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+
+Badge	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+
+PaceBar	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+
+Sparkline	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+
+TreeList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+
+Palette	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+
+MoveList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+
+DiffView	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+
+Spans	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+
+StepMap	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+
+MarkLayer	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+
+Compare	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)

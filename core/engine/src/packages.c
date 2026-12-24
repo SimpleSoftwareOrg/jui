@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/panels.h"
 #include "core/frame/acts.h"
 
 static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
@@ -34,9 +35,20 @@ bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact) {
     return part != 0 && (part->value & fact) != 0;
 }
 
-static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
+static const SdkComponent *own_part(const JuiEngine *engine, uint32_t node) {
     uint32_t kind = kind_of(engine, node);
     return kind < jui_basic_kind_count ? &jui_basic_components[kind] : loaded_part(engine, node);
+}
+
+uint32_t parts_scrolls(const JuiEngine *engine, uint32_t node) {
+    const SdkComponent *part = own_part(engine, node);
+    return part != 0 ? part->value & (sdk_value_scrolls_all | sdk_value_scrolls_rest) : 0;
+}
+
+static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
+    const SdkComponent *part = own_part(engine, node);
+    bool pane = part != 0 && (part->value & (sdk_value_scrolls_all | sdk_value_scrolls_rest)) != 0 && jui_frame_is_pane(&engine->frame, node);
+    return pane ? 0 : part;
 }
 
 static const int64_t number_most = INT32_MAX;
@@ -81,7 +93,7 @@ static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) 
 SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
     const SdkComponent *part = part_of(engine, node);
     if (part == 0) {
-        return placeholder(engine, node, max);
+        return jui_frame_is_pane(&engine->frame, node) ? 0 : placeholder(engine, node, max);
     }
     JuiEngine *outer = call_part(engine, node, part);
     SdkSize measured = part->measure(node, max);
@@ -109,7 +121,7 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
     }
     part->paint(node, point, size);
     jui_frame_call_close(outer);
-    diagnose_unread(engine, node);
+    diagnose_painted(engine, node);
     return true;
 }
 

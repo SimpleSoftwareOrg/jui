@@ -84,3 +84,11 @@ uint32_t linux_input_key_code(const struct wayland_input *event) {
     }
     return code != 0 ? code : only_scalar(event->text, event->length);
 }
+
+bool linux_input_moves_focus(const struct wayland_input *event) {
+    if (event->kind == wayland_input_button) {
+        return event->pressed;
+    }
+    uint32_t code = event->kind == wayland_input_key && event->pressed ? linux_input_key_code(event) : 0;
+    return code == records_key_named_base + platform_key_tab || code == records_key_named_base + platform_key_enter;
+}

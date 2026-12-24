@@ -51,15 +51,11 @@ static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .handled
 static struct worker_state worker;
 
 static void lock(void) {
-    if (pthread_mutex_lock(&shared.lock) != 0) {
-        android_note("mutex lock failed", 0, 0);
-    }
+    android_lock(&shared.lock);
 }
 
 static void unlock(void) {
-    if (pthread_mutex_unlock(&shared.lock) != 0) {
-        android_note("mutex unlock failed", 0, 0);
-    }
+    android_unlock(&shared.lock);
 }
 
 static void wait_on(pthread_cond_t *condition) {
@@ -240,7 +236,6 @@ static void write_viewport(void) {
         android_note("viewport record dropped", viewport.width, viewport.height);
     }
     unlock();
-    android_note("viewport at, across and down", area.left, area.top);
 }
 
 static void open_atlas(void) {
@@ -288,9 +283,6 @@ static bool tell_text(const uint8_t *record, uint32_t length, RecordsText *text)
         return false;
     }
     memcpy(text, record, sizeof *text);
-    bool inside = text->text.offset <= length && text->text.length <= length - text->text.offset;
-    android_note_text("text record", record + (inside ? text->text.offset : 0u), inside ? text->text.length : 0u, text->phase);
-    android_note("text cursor", text->cursor_start, text->cursor_end);
     return true;
 }
 
@@ -352,9 +344,6 @@ static void draw(void) {
         return;
     }
     worker.frames += list != NULL ? 1u : 0u;
-    if (list != NULL && (worker.frames & (worker.frames - 1u)) == 0) {
-        android_note("frames drawn", worker.frames, list->count);
-    }
 }
 
 static uint32_t drain(void) {

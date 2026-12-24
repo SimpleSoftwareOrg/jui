@@ -251,6 +251,15 @@ grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.
 report="$ring/many.report"
 OUT="$ring/many" "$root/tools/scenario/run.sh" "$root/tools/scenario/tests/ring/motion_many.jsonl" > "$report" 2>&1 \
   || broken "more boxes on their way than a snapshot carries: the replay from it, or past it, draws something else (#1501)"
+case="$root/scenarios/basic/textfield_obscured_undo.jsonl"
+report="$ring/secret.report"
+OUT="$ring/secret" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the obscured field's scenario fails"
+{ cat "$ring/secret/basic/textfield_obscured_undo/ant-light-comfortable/replay.log"; printf '{"version":"self-test","matrix":"ant-light-comfortable","device":"desktop"}'; } > "$ring/secret.bin"
+OUT="$ring/secret_convert" node "$root/tools/scenario/js/from_replay.mjs" "$ring/secret.bin" --messages "$case" > "$ring/secret.jsonl" 2> "$report" \
+  || broken "dots of stand-ins do not draw what the dots of the letters drew (#1072)"
+grep -q 'from frame [0-9]* on stand-ins are played' "$report" || broken "the conversion does not say from where the letters are stand-ins (#1072)"
+! grep -q '"type":"y"' "$ring/secret.jsonl" || broken "a letter typed into an obscured field is in the recording (#1072)"
+grep -q '"type":"b"' "$ring/secret.jsonl" || broken "a letter typed into an ordinary field is not in the recording as it was typed (#1072)"
 case="$root/tools/scenario/tests/ring/late_regex.jsonl"
 report="$ring/late_regex.report"
 OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"
@@ -365,6 +374,8 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
   || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/smooth_test.mjs" "$work/smooth" > "$report" 2>&1 \
+  || broken "nothing_jumps passes a jump, calls a scroll one, or reads tools/scenario/smooth_known.tsv wrongly"
 node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
   || broken "gesture_kept passes a wrong row of tools/scenario/gestures.tsv, or fails it without its message"
 code=0
@@ -394,6 +405,10 @@ code=0
 JUI_FINGER_STILL=1 OUT="$work/nest" node "$root/tools/scenario/explore/nest.mjs" "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: finger_leaves: f0 (TextField in List): swipes from .* the wheel goes on' "$report" \
   || broken "finger_leaves passes a finger that moves nothing (exit $code)"
+code=0
+JUI_TOAST_LOW=1 OUT="$work/over" node "$root/tools/scenario/explore/over.mjs" "$root/scenarios/packages/overlay_toast_bar.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'overlay_toast_bar.jsonl: under_a_toast: pay: toast: its middle .* lies under the Toast ' "$report" \
+  || broken "under_a_toast passes a Toast that lies on the bottom buttons (exit $code)"
 JUI_PAGE_KEY=Home finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: page_down: ' "$report" \
   || broken "finger_reaches passes a list that Page Down does not scroll (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \

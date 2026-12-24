@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "engine",
@@ -27,6 +27,7 @@ c_library(
         "src/packages.c",
         "src/pan.c",
         "src/page.c",
+        "src/pane.c",
         "src/passes.c",
         "src/press.c",
         "src/attribute.c",
@@ -46,6 +47,7 @@ c_library(
         "src/toast.c",
         "src/turn.c",
         "src/wake.c",
+        "src/ways.c",
         "src/window.c",
     ],
     headers = ["engine.h"],
@@ -215,6 +217,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/lifted_row_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "action_answer_test",
+    srcs = [
+        "tests/action_answer_test.c",
+        "tests/kit.c",
     ],
     deps = [
         ":engine",
@@ -467,6 +481,31 @@ c_test(
 )
 
 c_test(
+    name = "kept_words_test",
+    srcs = [
+        "tests/kept_words_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "snapshot_kept_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_kept_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "sdk_test",
     srcs = [
         "tests/kit.c",
@@ -506,6 +545,19 @@ c_test(
 )
 
 c_test(
+    name = "ways_test",
+    srcs = [
+        "tests/ways_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "sdk_input_test",
     srcs = [
         "tests/kit.c",
@@ -523,6 +575,52 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/snapshot_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "snapshot_values_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_values_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_fuzz(
+    name = "snapshot_fuzz",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_fuzz.c",
+    ],
+    corpus = [
+        "tests/corpus/deep",
+        "tests/corpus/form",
+        "tests/corpus/rows",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
+    name = "secret_ring_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/secret_ring_test.c",
     ],
     deps = [
         ":engine",
@@ -687,6 +785,19 @@ c_test(
 )
 
 c_test(
+    name = "typed_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/typed_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "named_children_test",
     srcs = [
         "tests/kit.c",
@@ -704,6 +815,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/item_scroll_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "glide_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/glide_test.c",
     ],
     deps = [
         ":engine",

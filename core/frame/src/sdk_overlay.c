@@ -6,17 +6,9 @@
 #include "core/frame/scroll.h"
 #include "core/frame/window.h"
 
-static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
-    if (lifted->children == 0) {
-        return lifted->node == node;
-    }
-    uint32_t parent = frame->parent[node];
-    return parent < frame->nodes && parent == lifted->node && node >= frame->first[parent] + lifted->from;
-}
-
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
-        if (lifts(frame, &frame->overlays[i], node)) {
+        if (frame->overlays[i].node == node) {
             return i;
         }
     }
@@ -59,9 +51,7 @@ static bool layer_known(SdkNode node, uint32_t layer) {
 static bool lift(JuiFrame *frame, const JuiOverlay *overlay) {
     if (frame->overlay_count >= jui_overlay_cap) {
         frame->overlay_wanted = true;
-        if (overlay->children == 0) {
-            jui_frame_hide(frame, overlay->node);
-        }
+        jui_frame_hide(frame, overlay->node);
         return false;
     }
     frame->overlays[frame->overlay_count] = *overlay;
@@ -82,27 +72,15 @@ void sdk_overlay(SdkNode node, uint32_t layer) {
     }
 }
 
-static bool children_lifted(const JuiFrame *frame, uint32_t node) {
-    for (uint32_t i = 0; i < frame->overlay_count; i++) {
-        if (frame->overlays[i].children != 0 && frame->overlays[i].node == node) {
-            return true;
-        }
+void sdk_overlay_children(SdkNode node, uint32_t layer) {
+    if (context_node(node)) {
+        sdk_overlay(jui_frame_pane_of(&context_engine()->frame, node), layer);
     }
-    return false;
 }
 
-void sdk_overlay_children(SdkNode node, uint32_t first, uint32_t layer) {
-    if (!layer_known(node, layer)) {
-        return;
-    }
-    JuiEngine *engine = context_engine();
-    JuiFrame *frame = &engine->frame;
-    JuiOverlay overlay = {.node = node, .caller = node, .layer = layer, .children = 1, .from = first};
-    if (first >= frame->count[node] || children_lifted(frame, node) || !lift(frame, &overlay)) {
-        return;
-    }
-    for (uint32_t i = first; i < frame->count[node]; i++) {
-        frame->max[frame->first[node] + i] = engine->viewport;
+void sdk_overlay_shows(SdkNode child) {
+    if (context_node(child)) {
+        context_engine()->frame.shows = child;
     }
 }
 
@@ -115,6 +93,9 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
             lifted->box = rect;
             lifted->box_style = box;
             lifted->boxed = 1;
+            if (jui_frame_is_pane(frame, lifted->node)) {
+                sdk_place(lifted->node, point, size);
+            }
             return;
         }
     }
@@ -129,18 +110,18 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
         return;
     }
     JuiBytes none = {0, 0};
-    uint32_t node = lifted->children != 0 ? frame->first[lifted->node] + lifted->from : lifted->node;
-    frame->current = node;
-    frame->clip[node] = 0;
+    frame->current = lifted->node;
+    frame->clip[lifted->node] = 0;
     context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {
-    bool found = false;
     for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
-        found |= frame->scope_marks[i].node == node;
+        if (frame->scope_marks[i].node == node) {
+            return true;
+        }
     }
-    return found;
+    return false;
 }
 
 void sdk_focus_scope(SdkNode node, uint32_t trap) {
@@ -173,8 +154,10 @@ SdkNode sdk_parent(SdkNode node) {
     if (!context_node(node)) {
         return sdk_node_none;
     }
-    uint32_t parent = context_engine()->frame.parent[node];
-    return parent < context_engine()->frame.nodes ? parent : sdk_node_none;
+    const JuiFrame *frame = &context_engine()->frame;
+    uint32_t parent = frame->parent[node];
+    parent = jui_frame_is_pane(frame, parent) ? frame->parent[parent] : parent;
+    return parent < frame->nodes ? parent : sdk_node_none;
 }
 
 uint32_t sdk_now_ms(void) {

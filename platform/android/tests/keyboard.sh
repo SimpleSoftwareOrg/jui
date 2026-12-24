@@ -6,7 +6,8 @@
 #   1. the gallery's first text field (class android.widget.EditText): the input method reports the keyboard shown (dumpsys input_method);
 #   2. typed text (`input text`) reaches that field's accessibility text;
 #   3. the keyboard's Done key hides the keyboard, the text stays, and a tap on the field shows the keyboard again (#1454);
-#   4. the Primary button, with the keyboard still up: the keyboard hides and the agent receives the button's action.
+#   4. the Primary button, with the keyboard still up: the keyboard hides and the agent receives the button's action;
+#   5. the word typed in 2 and a password typed into the obscured field stand nowhere in the app's log, not letter by letter either.
 # Prints one `ok`/`FAIL` line per check and writes OUT (one JSON object with every check) and OUT.log (the app's log and the agent's).
 # Exit 0 when every check holds. Needs adb, node and an emulator that already booted (platform/android/tests/emulator.sh starts one).
 set -euo pipefail
@@ -16,6 +17,7 @@ root="$(cd "$here/../../.." && pwd)"
 package=dev.jui.gallery
 activity="$package/android.app.NativeActivity"
 port=8040
+word=quozjk secret=vexzqh # letters only, words that stand nowhere else
 work="$(mktemp -d)"
 results=()
 failed=0
@@ -42,15 +44,21 @@ dump() {
 centre_of() {
   python3 -I -c '
 import re, sys, xml.etree.ElementTree as tree
-kind, prefix = sys.argv[2], sys.argv[3]
+kind, prefix, hidden = sys.argv[2], sys.argv[3], sys.argv[4] or "false"
 for node in tree.parse(sys.argv[1]).iter("node"):
     named = "".join((inner.get("text") or "") + (inner.get("content-desc") or "") for inner in node.iter("node"))
-    if node.get("class") == kind and named.startswith(prefix) and node.get("package") == "dev.jui.gallery":
+    if node.get("class") == kind and named.startswith(prefix) and node.get("password") == hidden and node.get("package") == "dev.jui.gallery":
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         if right > left and bottom > top:
             print((left + right) // 2, (top + bottom) // 2)
             break
-' "$work/tree.xml" "$1" "$2"
+' "$work/tree.xml" "$1" "$2" "${3:-}"
+}
+
+# 1 when the app's own log holds the text $1, whole or one letter in each line
+logged() {
+  adb logcat -d -v raw --pid="$(adb shell pidof "$package" | tr -d '\r')" > "$work/app.log"
+  if grep -q "$1" "$work/app.log" || grep -oE '\b[a-z]\b' "$work/app.log" | tr -d '\n' | grep -q "$1"; then echo 1; else echo 0; fi
 }
 
 # the centre of the key at the lower right of the image's own keyboard: Done in a field of one line
@@ -103,21 +111,21 @@ if [ -n "$field" ] && [ -n "$button" ]; then
   # shellcheck disable=SC2086
   adb shell input tap $field
   check "a tap on the text field shows the keyboard" "$(wait_for shown && echo 1 || echo 0)"
-  adb shell input text jui283
+  adb shell input text "$word"
   typed=0
   for _ in $(seq 20); do
     sleep 1
-    dump && grep -q 'jui283' "$work/tree.xml" && typed=1 && break
+    dump && grep -q "$word" "$work/tree.xml" && typed=1 && break
   done
   check "typed text reaches the field" "$typed"
   for _ in $(seq 25); do adb shell dumpsys window InputMethod | grep -q 'isVisible=true' && break; sleep 0.4; done
   # shellcheck disable=SC2046
   adb shell input tap $(done_key)
   check "Done hides the keyboard" "$(wait_for hidden && echo 1 || echo 0)"
-  check "the text is still there after Done" "$(sleep 1; dump && grep -q 'jui283' "$work/tree.xml" && echo 1 || echo 0)"
+  check "the text is still there after Done" "$(sleep 1; dump && grep -q "$word" "$work/tree.xml" && echo 1 || echo 0)"
   # the page may have moved for the keyboard: the field is where its text is now
   # shellcheck disable=SC2046
-  adb shell input tap $(centre_of android.widget.EditText jui283)
+  adb shell input tap $(centre_of android.widget.EditText "$word")
   check "a tap on the same field shows the keyboard again" "$(wait_for shown && echo 1 || echo 0)"
   before="$(grep -c '"sourceComponentId":"button_primary"' "$work/agent.log" || true)"
   dump || true
@@ -132,6 +140,20 @@ if [ -n "$field" ] && [ -n "$button" ]; then
     sleep 0.2
   done
   check "the Primary action reaches the agent" "$([ "$after" -gt "$before" ] && echo 1 || echo 0)"
+  dump || true
+  # shellcheck disable=SC2046
+  adb shell input tap $(centre_of android.widget.EditText '' true)
+  wait_for shown || true
+  adb shell input text "$secret"
+  sleep 1
+  dump || true
+  check "the password goes into the obscured field, which has the focus" "$(grep -qE ' focused="true"[^>]* password="true"' "$work/tree.xml" && echo 1 || echo 0)"
+  check "the app writes no typed word into the log of the device" "$([ "$(logged "$word")" = 0 ] && echo 1 || echo 0)"
+  check "the app writes no typed password into the log of the device" "$([ "$(logged "$secret")" = 0 ] && echo 1 || echo 0)"
+  # with the keyboard left open, Android still calls it shown when the next app starts
+  # shellcheck disable=SC2046
+  adb shell input tap $(done_key)
+  check "Done hides the keyboard of the password" "$(wait_for hidden && echo 1 || echo 0)"
 fi
 
 adb logcat -d -s jui:V > "$out.log" 2>&1 || true

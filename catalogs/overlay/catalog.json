@@ -85,7 +85,7 @@
         },
         "open": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Whether the popover is shown. A press on the anchor toggles it; Escape and a press outside write false."
+          "description": "Whether the popover is shown. A press on the anchor toggles it; Escape and a press outside write false. A Button as the anchor only opens the popover: the action that every Button must have is not sent then."
         },
         "placement": {
           "type": "string",
@@ -100,7 +100,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "The anchor first (usually a Button), then the content shown in the popover."
+          "description": "The anchor first, a Button or an Icon, then the content shown in the popover. The content brings its own ground: put it in a Card."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -203,7 +203,7 @@
         },
         "open": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Whether the menu is shown. A press on the anchor, Enter, Space or ArrowDown open it; a choice, Escape or a press outside close it."
+          "description": "Whether the menu is shown. A press on the anchor, Enter, Space or ArrowDown open it; a choice, Escape or a press outside close it. A Button as the anchor only opens the menu: the action that every Button must have is not sent then."
         },
         "placement": {
           "type": "string",
@@ -218,7 +218,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "The anchor first (usually a Button), then MenuItem components and Divider components between groups."
+          "description": "The anchor first, a Button or an Icon, then MenuItem components and Divider components between groups."
         },
         "weight": {
           "$ref": "#/$defs/Weight"

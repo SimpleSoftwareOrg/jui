@@ -216,7 +216,10 @@ How the core handles them (`core/engine/src/access.c`, #959), one scenario per a
   already, it sends Enter, which takes the part that the arrow keys have chosen.
 - `focus`, and every action that needs the focus, scrolls the node into view and selects a field's text, as Tab does.
 - `increment` and `decrement` send Right and Left to a node of role `slider`, and nothing to others; `argument` counts up to 100.
-- `scroll_forward` and `scroll_backward` move the scroll container at or around the node; `argument` counts up to 100 pages.
+- `scroll_forward` and `scroll_backward` move the scroll container at or around the node; `argument` counts up to 100 pages. A component that tells rows
+  (`sdk_a11y_row`: DataGrid, LogView) moves by the rows told, not by the rows in view: the last two rows told stay, so whoever reads on misses none (#1677).
+  The cursor stays while it is in view, the selection always. The flags `sdk_a11y_reads_on` and `sdk_a11y_reads_back` on the container say where more is to come;
+  on Android they give the node the scroll actions, by which TalkBack goes on past the last row.
 - `set_value` selects the field's whole value, and the `text` commit that follows replaces it. With `argument` 0 the value is cleared.
 
 ### Child locations
@@ -502,7 +505,7 @@ is usable from the next message on, by every surface whose protocol version it h
 
 The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
 `overlay.c` and `table.c`, with the package layout, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
-its file (nav `0x765eb70eb1d6c3de`, overlay `0x894573672fc7c500`, table `0x06f812174c9923e0`). They are not defaults: a platform
+its file (nav `0x765eb70eb1d6c3de`, overlay `0x317f7ddf0d776f49`, table `0x06f812174c9923e0`). They are not defaults: a platform
 links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/known.h`) lists every generated table,
 `protocol_catalog_known[]` and `protocol_catalog_known_count` (basic first), and finds one by id, `protocol_catalog_find(catalog_id)`
 (NULL for an id without a table). The web protocol wasm registers every known catalog at `proto_start` ([transport.md](transport.md#web));
@@ -667,6 +670,15 @@ left out`. It is said once for the property's name and the component's type, how
 are sent, until a surface is created. Where something else is wrong with the component too, or the schema is closed, or in strict
 mode, the message is refused and nothing says "left out". The error is written while the message is read, so it also stands when a
 later component refuses the message.
+
+A type that JUI does not draw yet (a catalog and a name in `protocol/src/undrawn.c`) is taken as well, and the agent gets one
+`VALIDATION_FAILED` for its first component, at that component's path: `s (StepMap): this type is not drawn yet; only its words and what is
+inside it are shown` (#1700). It is said once for the type, until a surface is created.
+
+In the same way the agent hears of a `weight` that counts for nothing (#1732): `wide: "weight" counts only directly in a Row or
+Column`, at the component's path, when a message is taken after which a List, a Card or another component of the basic catalog that
+gives no room by weight holds `wide`. It is said once for the component's name, until a surface is created. A component that nothing
+holds is not judged, nor one in a component of a package or of an unknown type.
 
 ### Core refusals
 

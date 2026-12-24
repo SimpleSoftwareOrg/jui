@@ -83,6 +83,11 @@ its JSON outbox has no room for an error line. The transport then keeps the unre
 `transport_descriptors`), and TCP stops the agent. After the caller drains, the next step goes on where it stopped; nothing is lost.
 The window should drain every frame; each step takes at most 8 reads of 16 KiB per connection.
 
+The answer to an action `POST` does not wait for that room (#1819), as no other `POST` starts before the answer is read: with about 270 actions
+waiting the two would wait for each other for good. The transport sets `protocol.json.answering` while it feeds an answer. An error line that
+finds no room then is left out, and once lines have gone out the agent hears one time: "Some errors were left out: too many lines wait to be
+sent". No action is left out. The Android app does the same for all it feeds; the web takes every line out at once and has no such limit.
+
 ## Messages to the agent
 
 Every line the render core's records turn into goes to the agent as it is: `action`, `error`, `rendererFunctionResponse` and
@@ -164,7 +169,7 @@ transport.close();
 
 `proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
 Basic and every JUI package under `catalogs/`, relaxed mode; each takes a catalog slot when a message first names it, so one connection
-may use all nine of them (`records_cap_catalog` is 16). The page advertises the release's `supportedCatalogIds`
+may use all fifteen of them (`records_cap_catalog` is 16). The page advertises the release's `supportedCatalogIds`
 ([web-driver.md](web-driver.md)), which are Basic and the packages of `catalogs/`, so the protocol type-checks every surface the page can
 render and refuses (`CATALOG_NOT_FOUND`) only catalogs it has no table for; a package surface without its package loaded is accepted and
 the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a catalog under `catalogs/` has no table.

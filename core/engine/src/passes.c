@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/window.h"
+
 #include "core/components/basic/basic.h"
 
 #include <string.h>
@@ -398,6 +400,7 @@ static void paint_own(JuiEngine *engine, uint32_t node, SdkSize given) {
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
+    jui_frame_missing(&engine->frame, node);
 }
 
 static void paint_scrolled(JuiEngine *engine, uint32_t node, SdkSize full, SdkSize given) {
@@ -436,7 +439,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     frame->clip[node] = root ? 0 : frame->inner[parent];
     frame->inner[node] = frame->clip[node];
     frame->current = node;
-    if (hidden_now(frame, node)) {
+    if (pane_paint(engine, node) || hidden_now(frame, node)) {
         return;
     }
     uint32_t space = page_space(engine, node);
@@ -472,6 +475,7 @@ static void paint_overlays(JuiEngine *engine) {
         paint_layer(engine, order[i]);
         engine->frame.draw_count -= engine->frame.draws[engine->frame.draw_count - 1].kind == jui_draw_way ? 1 : 0;
     }
+    jui_told_line(engine);
 }
 
 void passes_run(JuiEngine *engine) {

@@ -73,6 +73,7 @@ static void host_records_reset(JuiEngine *engine) {
 
 static void clear_pointer(JuiEngine *engine) {
     memset(&engine->item_states, 0, sizeof engine->item_states);
+    memset(&engine->typed, 0, sizeof engine->typed);
     engine->press = (JuiPress){.place = parts_nowhere};
     engine->acted = engine->press;
     memset(&engine->shown, 0, sizeof engine->shown);
@@ -248,6 +249,9 @@ static void build_settled(JuiEngine *engine) {
 
 void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
+    if (engine->data_unsettled || engine->tree_unsettled) {
+        turn_keep(engine, true);
+    }
     engine->input_unsettled = false;
     engine->data_unsettled = false;
     engine->tree_unsettled = false;

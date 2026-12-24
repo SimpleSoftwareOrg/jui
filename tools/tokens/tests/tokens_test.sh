@@ -6,6 +6,9 @@
 #     and four other seeds; the slots Ant does not define (states, shapes, type scale) are derived and checked by the properties below;
 #   - high contrast reaches WCAG AAA for text and accents 3:1 for borders and 4.5:1 for chart colours in every theme and mode (3:1 in normal contrast), reduced motion zeroes the durations, and colours
 #     do not depend on density, scale or motion nor metrics on mode or contrast;
+#   - neighbours_stay_apart: chart colours that stand beside each other differ by 8 (CIEDE2000) for people without red, green or blue cones, in every
+#     theme, mode and contrast, in a row and in a pie of 3 to 8 slices, which closes (the rings that packages/chart/tests/chart_test.c holds the
+#     pie to), and stand out from the container and the page by 3:1 (apart_probe.awk; the formula gives reference/ciede2000.tsv);
 #   - aliases of DTCG files resolve, unknown densities, axes, algorithms and aliases are refused;
 #   - every look has a way of each kind (ways.tsv);
 #   - the committed theme_slots.h, theme_axes.h, theme_ways.h, tests/ways_lines.h and src/*.c are what generate.sh writes now.
@@ -18,6 +21,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failed=0
 defaults="scale=100,contrast=normal,motion=full"
+rings="$(sed -n '/ rings\[\] = {/,/};/p' "$root/packages/chart/tests/chart_test.c" | grep -o '"[1-8]*"' | tr -d '"' | tr '\n' ' ' || true)"
 
 expect() { # expect NAME WANTED-EXIT COMMAND...
   local name="$1" wanted="$2" got=0
@@ -54,6 +58,8 @@ make_matrix() { # make_matrix DIRECTORY THEME SEEDFILE: a matrix of THEME alone,
 }
 
 expect "hct solves the colours of material-color-utilities" 0 ${AWK:-awk} -f "$tools/hct.awk" -f "$here/hct_probe.awk" "$tools/reference/hct-grid.tsv"
+
+expect "the colour difference is the published CIEDE2000" 0 ${AWK:-awk} -f "$here/apart_probe.awk" "$tools/reference/ciede2000.tsv"
 
 for mode in light dark; do
   covers "ant $mode equals Ant Design 6.7.4" "$tools/reference/ant-6.7.4-$mode.tsv" env PORTED=1 "$tools/resolve.sh" "$root/theme/matrix.json" ant "$mode" comfortable
@@ -92,6 +98,10 @@ for theme in ant material; do
   for mode in light dark; do
     "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=normal,motion=full" > "$work/normal"
     expect "$theme $mode text reaches 4.5:1 and chart colours 3:1 in normal contrast" 0 bash -c "${AWK:-awk} -f '$here/contrast_probe.awk' -v text=4.5 -v weak=1.5 -v border=1.2 -v chart=3 < '$work/normal' | grep -v 'colorPrimary\|colorSuccess\|colorWarning\|colorError\|colorInfo\|colorLink' | { ! grep .; }"
+    for contrast in normal high; do
+      "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=$contrast,motion=full" > "$work/chart"
+      expect "neighbours_stay_apart: chart colours of $theme $mode in $contrast contrast" 0 ${AWK:-awk} -f "$here/apart_probe.awk" -v apart=8 -v panel=3 -v rings="$rings" "$work/chart"
+    done
     for density in touch comfortable compact; do
       "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" "$density" "scale=100,contrast=high,motion=full" > "$work/high"
       expect "$theme $mode $density high contrast reaches AAA text, 3:1 borders and 4.5:1 chart colours" 0 ${AWK:-awk} -f "$here/contrast_probe.awk" -v text=7 -v weak=4.5 -v border=3 -v chart=4.5 "$work/high"

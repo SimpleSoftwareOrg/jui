@@ -1,7 +1,8 @@
 // Every setting a catalog accepts changes something (#1158): for every property of every component in every catalog, a page of the component
 // (settings_base.mjs) is played with each of a set of values and without the property, and by the same hands after each: what is drawn, what
 // assistive technology reads, what is sent and written. No difference at all is red, unless settings.tsv names the property with an issue;
-// such a line is red again once the property does something. A value the core refuses does not count.
+// such a line is red again once the property does something. A value the core refuses does not count. Then figures.mjs asks whether the numbers a
+// person reads are the numbers that were sent (#1543).
 //
 // RUNNER=... node settings.mjs [--jobs N] [--out DIR] [Component[.property] ...]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { loadTable } from '../js/records.mjs';
 import { Stepper } from './stepper.mjs';
 import { matrixIds } from './play.mjs';
 import { bases } from './settings_base.mjs';
+import { figuresOf } from './figures.mjs';
 import { tellStale } from './stale.mjs';
 
 const step = 16000;
@@ -22,7 +24,7 @@ const tapsMost = 10;
 const causeAt = 12;
 const watched = { data: Object.fromEntries(['/chosen', '/route', '/text', '/number', '/date', '/picked', '/flag', '/open', '/from', '/to', '/nav/route', '/nav/stack'].map((path) => [path, null])) };
 const common = [true, false, 0, 1, 2, 3, 100, 1000, -5, 'Zed', 'two', '/home', '2026-12-23', '2027-06-01', '2026-01-05', ['two'], ['one', 'two'], [9, 1, 4], { '@path': '/text' }, { event: { name: 'other' } }];
-const hands = ['Enter', 'Space', 'ArrowRight', 'ArrowDown', 'Escape'];
+const hands = ['Enter', 'Space', 'ArrowRight', 'Enter', 'ArrowDown', 'Escape'];
 
 export function componentsOf(catalogs, root) {
   const basic = loadBasic(root);
@@ -149,12 +151,13 @@ async function main() {
   const bare = all.filter((each) => !bases[each.name]).map((each) => each.name);
   const cases = all.filter((each) => bases[each.name]).flatMap((component) => component.properties.map((property) => ({ component, property })))
     .filter(({ component, property }) => words.length === 0 || words.includes(component.name) || words.includes(`${component.name}.${property.name}`));
+  const chosen = all.map((component) => ({ ...component, properties: cases.filter((each) => each.component === component).map((each) => each.property) }));
   const known = knownOf(root);
   const results = [];
   let next = 0;
   const started = Date.now();
-  await Promise.all(Array.from({ length: jobs }, async (_, lane) => {
-    const context = { root, runner: process.env.RUNNER, out: join(out, `lane${lane}`), ids: matrixIds(root, 'ant-light-comfortable'), table };
+  const contexts = Array.from({ length: jobs }, (_, lane) => ({ root, runner: process.env.RUNNER, out: join(out, `lane${lane}`), ids: matrixIds(root, 'ant-light-comfortable'), table }));
+  await Promise.all(contexts.map(async (context) => {
     while (next < cases.length) {
       const { component, property } = cases[next++];
       const name = `${component.name}.${property.name}`;
@@ -175,7 +178,10 @@ async function main() {
     bad += line ? 1 : 0;
   }
   bad += tellStale(cured);
-  console.log(`settings: ${results.length} properties of ${all.length} components, ${known.size} known, ${bad} fail, ${Math.round((Date.now() - started) / 1000)} s`);
+  const figures = await figuresOf(contexts, chosen, all);
+  bad += figures.lines.length;
+  for (const line of figures.lines) console.log(line);
+  console.log(`settings: ${results.length} properties of ${all.length} components, ${known.size} known, ${figures.shown} show a number, ${bad} fail, ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(bad > 0 || results.length === 0 ? 1 : 0);
 }
 

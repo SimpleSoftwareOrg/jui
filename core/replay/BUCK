@@ -6,6 +6,7 @@ c_library(
     srcs = [
         "src/note.c",
         "src/ring.c",
+        "src/veil.c",
     ],
     headers = ["replay.h"],
     exported_deps = [

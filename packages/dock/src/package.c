@@ -13,7 +13,7 @@ static void mark_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static const SdkComponent dock_components[dock_kind_count] = {
-    [dock_dock] = {dock_constrain, dock_measure, dock_paint, 0, 0},
+    [dock_dock] = {dock_constrain, dock_measure, dock_paint, dock_event, 0},
     [dock_dock_mark] = {0, mark_measure, mark_paint, 0, 0},
 };
 

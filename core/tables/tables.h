@@ -28,6 +28,8 @@ enum {
     jui_bind_entry_cap = 1024,
     jui_bind_words = jui_row_cap / 32,
     jui_surface_cap = records_cap_surface,
+    jui_kept_cap = 4,
+    jui_kept_words = 18,
     jui_catalog_basic = 0,
     jui_catalog_count = 1 + records_cap_catalog,
     jui_field_children = sdk_slot_count,
@@ -49,8 +51,10 @@ typedef enum {
     jui_note_unheld = 16384,
     jui_note_unread = 1 << 16,
     jui_note_unread_told = 1 << 17,
+    jui_note_unshown = 1 << 18,
+    jui_note_unshown_told = 1 << 19,
     jui_note_mask = jui_note_unknown_type | jui_note_cyclic | jui_note_event | jui_note_fixed | jui_note_unheld |
-                    jui_note_unread | jui_note_unread_told
+                    jui_note_unread | jui_note_unread_told | jui_note_unshown | jui_note_unshown_told
 } JuiNote;
 
 static const uint32_t jui_row_none = UINT32_MAX;
@@ -84,6 +88,12 @@ typedef struct {
 } JuiBindIndex;
 
 typedef struct {
+    uint32_t words[jui_kept_words];
+    uint32_t owner;
+    uint32_t item;
+} JuiKept;
+
+typedef struct {
     uint16_t row_of[records_cap_component];
     uint32_t slot_of[jui_row_cap];
     uint32_t surface[jui_row_cap];
@@ -91,6 +101,7 @@ typedef struct {
     uint32_t kind[jui_row_cap];
     uint32_t id_hash[jui_row_cap];
     uint32_t state[jui_row_cap];
+    JuiKept kept[jui_kept_cap];
     uint32_t flags[jui_row_cap];
     uint32_t next_free[jui_row_cap];
     uint32_t offsets[jui_arena_handles];
@@ -145,6 +156,7 @@ JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLoca
 bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
 
 uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
+bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
 bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
 void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);

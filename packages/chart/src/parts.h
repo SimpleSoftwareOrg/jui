@@ -31,6 +31,17 @@ enum chart_layout {
     chart_mark_cap = 65535
 };
 
+enum chart_place {
+    chart_place_blue = 0,
+    chart_place_orange = 1,
+    chart_place_cyan = 2,
+    chart_place_gold = 3,
+    chart_place_magenta = 4,
+    chart_place_green = 5,
+    chart_place_purple = 6,
+    chart_place_red = 7
+};
+
 typedef struct {
     int32_t low;
     int32_t high;
@@ -75,11 +86,17 @@ typedef struct {
     uint32_t name;
     uint32_t letter;
     uint32_t colour;
-    int32_t value;
+    uint32_t slot;
+    uint32_t item;
     uint32_t format;
-    bool figure;
+    int32_t share;
     bool present;
 } ChartTipRow;
+
+typedef struct {
+    uint32_t low;
+    uint32_t high;
+} ChartEnds;
 
 uint32_t chart_less(uint32_t first, uint32_t second);
 uint32_t chart_more(uint32_t first, uint32_t second);
@@ -91,6 +108,8 @@ SdkSize chart_none(SdkNode node, SdkSize max);
 
 ChartScale chart_scale_of(int32_t lowest, int32_t highest);
 int32_t chart_bounded(int32_t value);
+ChartEnds chart_ends(SdkNode node, uint32_t slot);
+ChartScale chart_list_range(SdkNode node, uint32_t slot);
 uint32_t chart_tick_count(const ChartScale *scale, uint32_t limit);
 int32_t chart_tick(const ChartScale *scale, uint32_t index);
 uint32_t chart_offset(const ChartScale *scale, int32_t value, uint32_t extent);
@@ -111,6 +130,7 @@ uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
 uint32_t chart_value_top(const ChartPlot *plot, int32_t value);
 
 uint32_t chart_colour(uint32_t order);
+uint32_t chart_slice_colour(uint32_t order, uint32_t count);
 uint32_t chart_series_colour(SdkNode node, uint32_t order);
 uint32_t chart_faded(uint32_t colour, uint32_t alpha);
 void chart_disc(uint32_t left, uint32_t top, uint32_t radius, uint32_t colour);
@@ -152,7 +172,9 @@ void chart_expose_heat(SdkNode node, uint32_t chosen);
 void chart_expose_pie(SdkNode node, uint32_t chosen);
 void chart_expose_total(SdkNode node, int32_t total);
 void chart_expose_scatter(SdkNode node, uint32_t chosen);
-void chart_expose_kpi(SdkNode node, uint32_t decimals, int32_t value, int32_t delta);
+void chart_expose_kpi(SdkNode node);
+uint32_t chart_kpi_change(SdkNode node);
+uint32_t chart_row_figure(const ChartTipRow *row);
 
 SdkSize chart_line_measure(SdkNode node, SdkSize max);
 void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size);

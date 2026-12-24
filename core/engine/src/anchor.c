@@ -1,3 +1,4 @@
+#include "core/frame/panels.h"
 #include "item_keys.h"
 
 enum {
@@ -64,7 +65,7 @@ static Scale scale_of(const JuiEngine *engine, const PartsBuilt *built) {
     return place > 0 ? (Scale){place, built->last_index} : (Scale){mean_of(engine, built), 1};
 }
 
-static void shift_by(JuiEngine *engine, uint32_t node, int64_t delta) {
+void anchor_shift(JuiEngine *engine, uint32_t node, int64_t delta) {
     uint32_t offset = jui_unsigned_part(jui_frame_scrolled(engine, node) + delta);
     bool pressed = delta != 0 && engine->drag.pressed && jui_frame_stands(&engine->frame, node, engine->drag.place);
     jui_frame_scroll_to(engine, node, pressed ? scroll_shifted(&engine->drag, offset) : offset);
@@ -79,7 +80,7 @@ static uint32_t first_place(JuiEngine *engine, const PartsBuilt *built, JuiScrol
     int64_t guess = (int64_t)built->index * mean;
     bool from_guess = back > near || place_of(anchor) != place_known;
     if (built->index == 0 || place < (from_guess ? guess / halves : built->index)) {
-        shift_by(engine, built->list, guess - place);
+        anchor_shift(engine, built->list, guess - place);
         place = guess;
         from_guess = true;
     }
@@ -246,7 +247,7 @@ bool layout_unsettled(JuiEngine *engine, bool final) {
 }
 
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset) {
-    JuiAnchor none = {0, 0, 0, 0};
+    JuiAnchor none = {0, 0, 0, jui_frame_is_pane(&engine->frame, node) ? 1 : 0};
     JuiAnchor anchor = lists_items(engine, node) ? jui_frame_anchor(engine, node) : none;
     jui_frame_keep_scroll(engine, node, offset, &anchor);
     (void)anchors_settle(engine, false);

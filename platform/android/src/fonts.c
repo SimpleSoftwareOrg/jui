@@ -47,15 +47,11 @@ struct fonts_state {
 static struct fonts_state fonts = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static void lock(void) {
-    if (pthread_mutex_lock(&fonts.lock) != 0) {
-        android_note("fonts lock failed", 0, 0);
-    }
+    android_lock(&fonts.lock);
 }
 
 static void unlock(void) {
-    if (pthread_mutex_unlock(&fonts.lock) != 0) {
-        android_note("fonts unlock failed", 0, 0);
-    }
+    android_unlock(&fonts.lock);
 }
 
 static bool open_chunk(uint32_t index) {
@@ -103,7 +99,6 @@ bool android_fonts_step(void) {
     lock();
     fonts.ready = true;
     unlock();
-    android_note("font chunks ready, of", opened, android_chunk_count);
     android_thread_post(lifecycle_redraw, 0, 0);
     return true;
 }
@@ -240,7 +235,6 @@ static uint32_t decide(struct text_atlas *atlas, uint32_t codepoint) {
     bool held = fonts.system_open && drawable(codepoint);
     bool matched = held || android_match(codepoint, fonts.candidate, sizeof fonts.candidate);
     if (held || (matched && !fonts.system_open && adopt(atlas, codepoint))) {
-        android_note_text("font fallback system", (const uint8_t *)fonts.system_path, (uint32_t)strlen(fonts.system_path), codepoint);
         return verdict_system;
     }
     if (matched && fonts.system_open && strcmp(fonts.candidate, fonts.system_path) != 0) {

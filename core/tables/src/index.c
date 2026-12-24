@@ -142,6 +142,27 @@ static bool row_related(const JuiTables *tables, uint32_t row, JuiBytes path) {
     return false;
 }
 
+static bool reads_path(JuiBytes bound, JuiBytes path) {
+    if (bound.length > 0 && bound.bytes[0] == '/') {
+        return jui_data_paths_related(bound, path);
+    }
+    uint32_t start = path.length > bound.length ? path.length - bound.length : 0;
+    return start > 0 && path.bytes[start - 1] == '/' && memcmp(path.bytes + start, bound.bytes, bound.length) == 0;
+}
+
+bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path) {
+    bool reads = false;
+    for (uint32_t field = 0; field < sdk_slot_count; field++) {
+        JuiBytes program = jui_component_field(tables, row, field);
+        JuiBytes bound = {0, 0};
+        uint32_t position = 0;
+        while (jui_expr_next_path(program, &position, &bound)) {
+            reads = reads || reads_path(bound, path);
+        }
+    }
+    return reads;
+}
+
 typedef struct {
     JuiTables *tables;
     uint32_t surface;

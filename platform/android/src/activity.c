@@ -61,9 +61,6 @@ static void on_content_rect(ANativeActivity *activity, const ARect *rect) {
         margins.left = rect->left > 0 ? (uint32_t)rect->left : 0u;
     }
     margins.floor = rect->bottom > 0 ? (uint32_t)rect->bottom : 0u;
-    android_note("content rect", rect->right - rect->left, rect->bottom - rect->top);
-    android_note("window insets, left and top", margins.left, margins.top);
-    android_note("window insets, right and bottom", margins.right, margins.bottom);
     android_thread_set_content(&margins);
     android_access_origin(margins.left, margins.top);
 }

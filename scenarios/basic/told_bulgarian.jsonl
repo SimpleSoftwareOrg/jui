@@ -1,0 +1,9 @@
+{"scenario": {"title": "A mistake in Bulgarian is read out whole", "matrix": ["material-light-touch"]}}
+{"viewport": [360, 480, 2]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pin": "", "other": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pin", "other"]}, {"id": "pin", "component": "TextField", "label": "Нова парола", "variant": "obscured", "value": {"@path": "/pin"}, "@checks": [{"condition": {"@call": "length", "args": {"value": {"@path": "/pin"}, "min": 8}}, "message": "Паролата трябва да има поне 8 знака, с една цифра и една главна буква"}]}, {"id": "other", "component": "TextField", "label": "Телефон", "value": {"@path": "/other"}}]}}
+{"tap": "pin"}
+{"type": "abc"}
+{"tap": "other"}
+{"expect": {"golden": "a", "a11yRows": {"root": {"count": 1, "entries": [{"row": 2147483646, "role": "status", "name": "Нова парола: Паролата трябва да има поне 8 знака, с една цифра и една главна буква"}]}}}}

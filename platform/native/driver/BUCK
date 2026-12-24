@@ -31,6 +31,7 @@ _exported = [
 c_library(
     name = "driver",
     srcs = [
+        "src/apply.c",
         "src/driver.c",
         "src/record.c",
     ],
@@ -47,6 +48,7 @@ c_library(
 c_library(
     name = "plain",
     srcs = [
+        "src/apply.c",
         "src/driver.c",
         "src/silent.c",
     ],
@@ -119,6 +121,21 @@ c_test(
     name = "turns_test",
     srcs = ["tests/turns_test.c"],
     deps = _turns + [":driver"],
+)
+
+c_test(
+    name = "access_parts_test",
+    srcs = ["tests/access_parts_test.c"],
+    deps = [
+        ":driver",
+        "//core/host:text",
+        "//platform/native/apps:desktop",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
 )
 
 # the same turns and the same sleep without the recorder

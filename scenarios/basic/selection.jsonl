@@ -1,4 +1,4 @@
-{"scenario": {"title": "Selection over a List (JUI extension juiSelection): click, Ctrl+click, Shift+click, arrows with Shift and Ctrl, Space, Ctrl+A, Home and End past the built window, long press; the selection is the keys in the data model, so it survives scrolling and agent updates; items announce their selected state", "matrix": ["ant-light-comfortable"], "notLive": {"webkit": "#1164 the first differing check comes after a modifier or right press: state holds, only the digest differs"}}}
+{"scenario": {"title": "Selection over a List (JUI extension juiSelection): click, Ctrl+click, Shift+click, arrows with Shift and Ctrl, Space, Ctrl+A, Home and End past the built window, long press; the selection is the keys in the data model, so it survives scrolling and agent updates; items announce their selected state", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -7,12 +7,15 @@
 {"expect": {"golden": "none", "data": {"/selected": {"$count": 0}}}}
 {"tap": ["main", "item", 1]}
 {"expect": {"data": {"/selected": {"$count": 1}, "/selected/0": "k1"}}}
+{"hover": [10, 101]}
 {"pointer": ["down", 10, 101, "control"]}
 {"pointer": ["up", 10, 101, "control"]}
 {"expect": {"data": {"/selected": {"$count": 2}, "/selected/0": "k1", "/selected/1": "k3"}}}
+{"hover": [10, 155]}
 {"pointer": ["down", 10, 155, "shift"]}
 {"pointer": ["up", 10, 155, "shift"]}
 {"expect": {"data": {"/selected": {"$count": 3}, "/selected/0": "k3", "/selected/1": "k4", "/selected/2": "k5"}}}
+{"hover": [10, 131]}
 {"pointer": ["down", 10, 131, "control"]}
 {"pointer": ["up", 10, 131, "control"]}
 {"expect": {"golden": "pointer", "data": {"/selected": {"$count": 2}, "/selected/0": "k3", "/selected/1": "k5"}}}

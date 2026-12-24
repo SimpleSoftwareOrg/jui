@@ -147,8 +147,7 @@ static bool request_catalogs(void) {
 }
 
 static uint32_t apply_one(JuiBytes record) {
-    (void)core_tell(core_record_taken, record);
-    if (jui_engine_apply(&engine, record) == jui_apply_ok) {
+    if (core_listener.apply(&engine, record) == jui_apply_ok) {
         return 0;
     }
     (void)records_refusal(&engine.writer, record.bytes, record.length, records_code_validation_failed);
@@ -264,6 +263,7 @@ static bool paint(void) {
 
 static bool tell_cursor(void) {
     uint32_t cursor = jui_engine_cursor(&engine) | (jui_engine_gliding(&engine) ? (uint32_t)jui_core_cursor_gliding : 0u);
+    cursor |= (jui_ways_all & ~jui_engine_ways(&engine)) << jui_core_cursor_closed_shift;
     if (cursor != cursor_told && !host_cursor(cursor)) {
         return false;
     }

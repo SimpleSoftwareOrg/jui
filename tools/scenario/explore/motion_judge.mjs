@@ -47,12 +47,13 @@ function numbersOf(result) {
   });
 }
 
-// The painted items by the component that owns them, their kind, and their draw.
+// The painted items by the component that owns them, their kind, and their draw. The scroll bars come after the last draw and are no component's:
+// smooth.mjs looks after them (docs/smooth.md).
 export function itemsOf(result) {
   const items = new Map();
   const counts = new Map();
   const numbers = numbersOf(result);
-  for (const fields of result.paint ?? []) {
+  for (const fields of (result.paint ?? []).filter(([draw]) => Number(draw) < result.draws.length)) {
     const draw = Number(fields[0]);
     const family = `${ownerOf(result, draw)} ${fields[1]} ${numbers[draw]}`;
     const count = counts.get(family) ?? 0;

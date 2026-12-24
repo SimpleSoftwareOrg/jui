@@ -2,7 +2,7 @@
 
 #include "platform/linux/wayland/src/internal.h"
 
-enum { content_hint_none = 0, content_purpose_normal = 0, caret_width = 1 };
+enum { hint_hidden_text = 0x40, hint_sensitive_data = 0x80, caret_width = 1 };
 
 static int32_t area_across;
 static int32_t area_down;
@@ -27,15 +27,21 @@ static void commit(struct wayland_window *window) {
     window->text.commits++;
 }
 
+static void send_content(struct wayland_window *window) {
+    bool secret = window->text.secret;
+    wire_begin(&window->wire, window->ids.text_input, zwp_text_input_v3_set_content_type);
+    wire_uint(&window->wire, secret ? hint_hidden_text | hint_sensitive_data : 0);
+    wire_uint(&window->wire, secret ? zwp_text_input_v3_content_purpose_password : zwp_text_input_v3_content_purpose_normal);
+    wire_end(&window->wire);
+}
+
 static void enable(struct wayland_window *window) {
     request_plain(window, zwp_text_input_v3_enable);
-    wire_begin(&window->wire, window->ids.text_input, zwp_text_input_v3_set_content_type);
-    wire_uint(&window->wire, content_hint_none);
-    wire_uint(&window->wire, content_purpose_normal);
-    wire_end(&window->wire);
+    send_content(window);
     send_area(window);
     commit(window);
     window->text.enabled = true;
+    window->text.composing = false;
 }
 
 static void copy_text(struct wire_text text, char *target, uint32_t *length) {
@@ -59,6 +65,7 @@ static void deliver(struct wayland_window *window) {
         memcpy(input.text, text->preedit, text->preedit_length + 1);
         window_push(window, &input);
     }
+    text->composing = text->preedit_changed && text->preedit_length > 0;
     text->commit_length = 0;
     text->preedit_changed = false;
 }
@@ -90,5 +97,20 @@ void wayland_text_area(struct wayland_window *window, int32_t across, int32_t do
     if (moved && window->text.enabled && window->ids.text_input != 0) {
         send_area(window);
         commit(window);
+    }
+}
+
+void wayland_text_secret(struct wayland_window *window, bool secret) {
+    bool changed = window->text.secret != secret;
+    window->text.secret = secret;
+    if (changed && window->text.enabled) {
+        enable(window);
+        wire_flush(&window->wire);
+    }
+}
+
+void wayland_text_secret_early(struct wayland_window *window) {
+    if (!window->text.composing) {
+        wayland_text_secret(window, true);
     }
 }

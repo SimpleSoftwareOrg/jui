@@ -71,6 +71,16 @@ static uint32_t declared_length(double number) {
     return length < jui_data_length_cap ? length : jui_data_length_cap;
 }
 
+JuiApplyStatus jui_frame_data_put(JuiEngine *engine, uint32_t surface, JuiBytes path, const JuiScalar *value) {
+    if (!jui_surface_live(&engine->tables, surface)) {
+        return jui_apply_integrity;
+    }
+    JuiDataStatus status = jui_data_put(&engine->data, surface, path, value);
+    mark(engine, surface, path, status);
+    data_changed(engine, status);
+    return status_of(status);
+}
+
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record) {
     JuiScalar scalar = {kind_of(record->value), record->number > 0 || record->number < 0, {0, 0}, {0, 0}};
     JuiBytes path = span_of(&record->header, record->path);
@@ -82,10 +92,7 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
     }
     scalar.number.scale = scalar.kind == jui_kind_array ? declared_length(record->number) : scalar.number.scale;
     scalar.text = span_of(&record->header, record->text);
-    JuiDataStatus status = jui_data_put(&engine->data, record->surface, path, &scalar);
-    mark(engine, record->surface, path, status);
-    data_changed(engine, status);
-    return status_of(status);
+    return jui_frame_data_put(engine, record->surface, path, &scalar);
 }
 
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {

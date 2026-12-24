@@ -57,6 +57,8 @@ export function parseResult(text) {
     else if (word === 'owners') result.owners = rest.map(Number);
     else if (word === 'shifts' || word === 'seen') result[word] = rest.map((numbers) => numbers.split(',').map(Number));
     else if (word === 'paint') (result.paint ??= []).push(rest);
+    else if (word === 'scroll') (result.scrolls ??= []).push(rest.map(Number));
+    else if (word === 'clear') result.clear = rest[0];
     else if (word === 'wake') result.wake = rest[0] === 'none' ? null : { after: Number(rest[0]), cause: rest[1] };
     else if (word === 'focus') result.focus = rest.map(Number);
     else if (word === 'saved') result.saved = { ended: rest[0] === '1', name: Buffer.from(rest[1], 'hex').toString(), text: rest[2] === '-' ? '' : Buffer.from(rest[2], 'hex').toString() };

@@ -184,6 +184,22 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     return (ProtocolText){writer->bytes, writer->used};
 }
 
+void json_tell_left_out(Protocol *protocol) {
+    if (protocol->json.left_out) {
+        ProtocolWriter writer = json_writer(protocol);
+        writer_text(&writer, "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\","
+                             "\"message\":\"Some errors were left out: too many lines wait to be sent\"}}\n");
+        json_commit(protocol, &writer);
+        protocol->json.left_out = writer.failed;
+    }
+}
+
+void error_count(Protocol *protocol, bool written) {
+    protocol->errors += written ? 1 : 0;
+    protocol->refused += written ? 0 : 1;
+    protocol->json.left_out = protocol->json.left_out || !written;
+}
+
 static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     const ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
@@ -193,9 +209,12 @@ static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     return json_error_text(protocol, &error);
 }
 
+static void tell(Protocol *protocol, const char *text) {
+    error_count(protocol, write_refusal(protocol, records_code_validation_failed, text));
+}
+
 uint32_t protocol_tell(Protocol *protocol) {
-    bool written = write_refusal(protocol, records_code_validation_failed, "");
-    protocol->errors += written ? 1 : 0;
+    tell(protocol, "");
     answer_open(protocol);
     return 0;
 }
@@ -209,9 +228,7 @@ static void surface_lose(Protocol *protocol) {
 }
 
 static void refuse(Protocol *protocol, uint32_t code, const char *text) {
-    bool written = text == NULL || write_refusal(protocol, code, text);
-    protocol->errors += written ? 1 : 0;
-    protocol->refused += written ? 0 : 1;
+    error_count(protocol, text == NULL || write_refusal(protocol, code, text));
     protocol->message.failed = true;
     answer_open(protocol);
     surface_lose(protocol);
@@ -288,12 +305,21 @@ uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+static void take_place(Protocol *protocol, const ProtocolPlace *place) {
     ProtocolComponent *component = &protocol->message.component;
     component->type.present = false;
     component->ident.present = name_set(&component->ident, &place->component);
     place_path(protocol, place);
+}
+
+uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    take_place(protocol, place);
     return report(protocol, code, message);
+}
+
+void protocol_tell_place(Protocol *protocol, const char *text, const ProtocolPlace *place) {
+    take_place(protocol, place);
+    tell(protocol, text);
 }
 
 void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {

@@ -164,14 +164,18 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
-static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
-    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
-    uint32_t bit = hash_text(hash_text(0, &type), key) % (protocol_told_bytes * told_bits);
+bool already_told(Protocol *protocol, uint32_t hash) {
+    uint32_t bit = hash % (protocol_told_bytes * told_bits);
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];
     bool before = (*told & mask) != 0;
     *told = (*told | mask) & UINT8_MAX;
     return before;
+}
+
+static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
+    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
+    return already_told(protocol, hash_text(hash_text(0, &type), key));
 }
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
@@ -238,6 +242,14 @@ static void check_required(Protocol *protocol, uint32_t place, const SchemaScope
     }
 }
 
+static uint32_t tell_undrawn(Protocol *protocol, const SchemaScope *scope) {
+    static const ProtocolText whole = {NULL, 0};
+    if (type_is_undrawn(scope->catalog->catalog_id, scope->catalog->strings + scope->entry->name) && !told_before(protocol, scope, &whole)) {
+        answer_undrawn(protocol);
+    }
+    return 0;
+}
+
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
@@ -250,5 +262,6 @@ uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog 
         check_entry(protocol, cursor, &scope);
     }
     check_required(protocol, place, &scope);
-    return answer_close(protocol);
+    uint32_t code = answer_close(protocol);
+    return code != 0 ? code : tell_undrawn(protocol, &scope);
 }

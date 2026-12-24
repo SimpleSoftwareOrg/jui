@@ -87,7 +87,7 @@ uint32_t pos_tile_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     if (pos_activates(kind, argument)) {
-        sdk_action(node, pos_product_tile_action);
+        (void)sdk_action(node, pos_product_tile_action);
         return 1;
     }
     return kind == sdk_event_press ? 1 : 0;

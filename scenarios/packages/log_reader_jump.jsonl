@@ -25,7 +25,7 @@
 {"pointer": ["up", 100, 196], "time": 6556000}
 {"frame": 1766000006656, "time": 6656000}
 {"frame": 1766000006756, "time": 6756000}
-{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 12}}}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 13}}}}
 {"a11y": ["activate", "out", 0, [2147483645, 0]], "time": 7000000}
 {"frame": 1766000007100, "time": 7100000}
 {"expect": {"a11yRows": {"out": {"entries": [{"row": 28, "name": "line 28"}, {"row": 39, "name": "line 39"}], "count": 12}}}}

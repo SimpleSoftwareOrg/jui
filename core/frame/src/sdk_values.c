@@ -1,12 +1,15 @@
 #include "items.h"
 
+#include <string.h>
+
 #include "core/host/host.h"
 
 enum {
     value_bytes = 32,
     decimal_base = 10,
     decimals_largest = 6,
-    compact_steps = 3,
+    compact_steps = 4,
+    digits_most = 20,
     symbol_minus = 0,
     symbol_point = 1,
     symbol_percent = 2
@@ -17,10 +20,14 @@ typedef struct {
     uint32_t used;
 } ValueText;
 
+static ValueText figure;
+
 static const uint8_t zero_mark[] = "0";
 static const uint8_t symbol_marks[] = "-.%";
-static const uint8_t compact_marks[] = "GMk";
-static const uint32_t compact_units[compact_steps] = {1000000000u, 1000000u, 1000u};
+static const uint8_t compact_marks[] = "TGMk";
+static const uint64_t compact_units[compact_steps] = {1000000000000, 1000000000, 1000000, 1000};
+static const uint8_t no_figure[] = {0xE2, 0x80, 0x93};
+static const int64_t figure_most = 9007199254740991;
 
 static void put(ValueText *out, const uint8_t *bytes, uint32_t length) {
     for (uint32_t i = 0; i < length && out->used < value_bytes; i++) {
@@ -29,24 +36,24 @@ static void put(ValueText *out, const uint8_t *bytes, uint32_t length) {
     }
 }
 
-static void put_digits(ValueText *out, uint32_t number, uint32_t width) {
-    uint8_t digits[items_digit_cap];
+static void put_digits(ValueText *out, uint64_t number, uint32_t width) {
+    uint8_t digits[digits_most];
     uint32_t count = items_digits(digits, number);
-    for (uint32_t i = count; i < width && i < items_digit_cap; i++) {
+    for (uint32_t i = count; i < width && i < digits_most; i++) {
         put(out, zero_mark, 1);
     }
     put(out, digits, count);
 }
 
-static void put_whole(ValueText *out, uint32_t whole, bool compact) {
+static void put_whole(ValueText *out, uint64_t whole, bool compact) {
     uint32_t step = 0;
     while (step < compact_steps && (!compact || whole < compact_units[step])) {
         step++;
     }
-    uint32_t unit = step < compact_steps ? compact_units[step] : 1;
+    uint64_t unit = step < compact_steps ? compact_units[step] : 1;
     put_digits(out, whole / unit, 1);
     if (unit > 1) {
-        uint32_t tenths = whole / (unit / decimal_base) % decimal_base;
+        uint64_t tenths = whole / (unit / decimal_base) % decimal_base;
         if (tenths > 0) {
             put(out, &symbol_marks[symbol_point], 1);
             put_digits(out, tenths, 1);
@@ -63,12 +70,12 @@ static uint32_t unit_of(uint32_t decimals) {
     return unit;
 }
 
-static JuiBytes formatted(ValueText *out, int32_t value, uint32_t format) {
+static JuiBytes formatted(ValueText *out, int64_t value, uint32_t format) {
     uint32_t decimals = format & sdk_format_decimals_mask;
     uint32_t unit = unit_of(decimals);
-    uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
+    uint64_t magnitude = value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
     out->used = 0;
-    if (value < 0) {
+    if (value < 0 && (format & sdk_format_unsigned) == 0) {
         put(out, &symbol_marks[symbol_minus], 1);
     }
     bool compact = (format & sdk_format_compact) != 0;
@@ -100,4 +107,29 @@ void sdk_value_draw(int32_t value, uint32_t format, SdkPoint point, uint32_t sty
     JuiBytes text = formatted(&out, value, format);
     JuiRect rect = {point, jui_host_text_size(text, style_of(style), sdk_pack_mask)};
     context_draw(jui_draw_text, rect, style_of(style), text);
+}
+
+void sdk_unshown(SdkNode node) {
+    JuiEngine *engine = context_engine();
+    if (context_node(node) && !engine->call_unheld) {
+        jui_component_note(&engine->tables, engine->frame.row[node], jui_note_unshown);
+    }
+}
+
+JuiBytes context_figure(void) {
+    return (JuiBytes){figure.bytes, figure.used};
+}
+
+uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format) {
+    JuiValue value = item == 0 ? context_eval(node, slot) : items_value(node, slot, item - 1);
+    if (value.type == jui_type_number && jui_expr_held(value, figure_most)) {
+        (void)formatted(&figure, jui_expr_whole(value), format);
+        return sdk_ref_figure;
+    }
+    figure.used = 0;
+    put(&figure, no_figure, sizeof no_figure);
+    if (value.type > jui_type_null) {
+        sdk_unshown(node);
+    }
+    return sdk_ref_figure;
 }

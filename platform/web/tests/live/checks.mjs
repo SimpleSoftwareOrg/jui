@@ -30,7 +30,13 @@ export class LiveChecks extends LiveInput {
     }
     if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`);
     await this.keyboardFollows(line);
-    const mirror = await this.page('a11y()');
+    // More than one update holds comes in several, a few frames apart: a row can be there again before the end of its old cells is told (#1677).
+    const mirrorBy = Date.now() + digestWait;
+    let mirror = await this.page('a11y()');
+    while (mirror.wrong.length + mirror.roled.length > 0 && Date.now() < mirrorBy) {
+      await sleep(25);
+      mirror = await this.page('a11y()');
+    }
     if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
     await this.openedAre(value.opened ?? [], line);
@@ -53,7 +59,7 @@ export class LiveChecks extends LiveInput {
     await this.textsFollow(value.a11y ?? {}, line);
     await this.boxesFollow(value.a11y ?? {}, line);
     if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
-    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(this.native.pointed[index])], line);
   }
 
   // WebKit (the nightly pass) has no stub and opens a real tab, which its context refuses the address of.

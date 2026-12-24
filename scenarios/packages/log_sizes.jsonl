@@ -14,15 +14,15 @@
 {"key": "PageUp"}
 {"expect": {"a11yRows": {"out": {"count": 87, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 84, "role": "listitem", "position": [85, 112, 0, 0]}]}}}}
 {"viewport": [720, 1540]}
-{"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"out": {"count": 69, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}}}
 {"key": "PageDown"}
 {"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 44, "role": "listitem", "position": [45, 112, 0, 0]}, {"row": 111, "role": "listitem", "position": [112, 112, 0, 0]}]}}}}
 {"key": "Home"}
 {"viewport": [560, 1540]}
-{"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}, "golden": "narrow"}}
+{"expect": {"a11yRows": {"out": {"count": 69, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}, "golden": "narrow"}}
 {"key": "PageDown"}
 {"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 44, "role": "listitem", "position": [45, 112, 0, 0]}, {"row": 111, "role": "listitem", "position": [112, 112, 0, 0]}]}}}}
 {"key": "PageDown"}
 {"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 44, "role": "listitem", "position": [45, 112, 0, 0]}, {"row": 111, "role": "listitem", "position": [112, 112, 0, 0]}]}}}}
 {"key": "PageUp"}
-{"expect": {"a11yRows": {"out": {"count": 68, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"out": {"count": 69, "entries": [{"row": 0, "role": "listitem", "position": [1, 112, 0, 0]}, {"row": 66, "role": "listitem", "position": [67, 112, 0, 0]}]}}}}

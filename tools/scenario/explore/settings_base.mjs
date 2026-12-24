@@ -57,7 +57,7 @@ export const bases = {
   Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },
   LogView: { x: { label: 'Log' } },
-  Dock: { x: { layout: bound('/layout'), tabs: panels, children: ['k', 'c', 'd'] }, also: [{ id: 'k', component: 'DockMark' }, ...words], data: { layout: 'tabs(one,two*)' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
+  Dock: { x: { layout: bound('/layout'), tabs: panels, children: ['k', 'c', 'd'] }, also: [{ id: 'k', component: 'DockMark' }, ...words], data: { layout: 'tabs(one,two)' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
   DockMark: { x: {}, also: words, under: { component: 'Dock', layout: 'tabs(one,two)', tabs: panels, children: ['x', 'c', 'd'] } },
   NavHost: { x: { route: bound('/route'), routes: ['/home', '/more'], children: ['c', 'd'] }, also: words, data: { route: '/more' }, values: { stack: [bound('/stack')], route: ['/more'] } },
   NavItem: { x: { label: 'Home', icon: 'home', route: '/home' }, under: { component: 'NavBar', route: bound('/nav/route'), children: ['x'] }, data: { nav: { route: '/other' } } },
@@ -74,14 +74,39 @@ export const bases = {
   Menu: { x: { open: true, children: ['t', 'm'] }, also: [text('t', 'Actions'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }] },
   MenuItem: { x: { label: 'Delete', action: act }, also: words.slice(0, 1), under: { component: 'Menu', open: true, children: ['c', 'x'] } },
   ContextMenu: { x: { children: ['c', 'm'] }, also: [text('c', 'Hold me'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }] },
-  Keypad: { x: { value: bound('/number'), keys: ['1', '2', '3', 'C'] }, data: { number: 4 } },
+  Keypad: { x: { value: bound('/number'), keys: ['1', '2', '3', 'C'], currency: 'EUR' }, data: { number: 4 }, values: { locale: ['en-GB'] } },
   ProductGrid: { x: { children: ['p', 'q'] }, also: [{ id: 'p', component: 'ProductTile', label: 'Cola', price: '2.00', action: act }, { id: 'q', component: 'ProductTile', label: 'Water', price: '1.00', action: act }] },
   ProductTile: { x: { label: 'Cola', price: '2.00', action: act } },
   CartLine: { x: { label: 'Cola', quantity: bound('/number'), price: '2.00', action: act }, data: { number: 2 } },
   DataGrid: { x: { ...grid, selectionMode: 'multiple', selection: bound('/chosen') }, also: columns, data: { rows, chosen: ['Bread'] }, values: { filter: ['price:ge:3'], selection: [['a']], rowKey: ['name'], selectAllLabel: ['Every row'] }, judgedWith: { emptyText: { rows: [] } } },
-  DataColumn: { x: { field: 'price', title: 'Price', type: 'number' }, under: { ...grid, children: ['c', 'x'] }, also: columns.slice(0, 1), data: { rows } },
+  DataColumn: { x: { field: 'price', title: 'Price', type: 'number' }, under: { ...grid, children: ['c', 'x'] }, also: columns.slice(0, 1), data: { rows }, figures: (value) => ({ rows: [{ name: 'Bread', price: value }] }) },
   DataPager: { x: { page: bound('/number'), total: 95 }, data: { number: 2 } },
   Descriptions: { x: { children: ['e', 'f'] }, also: [{ id: 'e', component: 'DescriptionItem', label: 'Name', child: 'c' }, { id: 'f', component: 'DescriptionItem', label: 'City', child: 'd' }, ...words] },
   DescriptionItem: { x: { label: 'Name', child: 'c' }, also: words, under: { component: 'Descriptions', columns: 2, children: ['x', 'f'] } },
   Statistic: { x: { title: 'Sales', value: 1234.5 } },
+
+  // The parts of work, code, track and mark: a blank line between two of them stays, so that two branches that fill two parts merge (#1700).
+  StateRow: { x: { sign: 'question', tone: 'warning', title: 'Which export format?', note: 'Factory, spec', label: 'Needs you', time: '12 min', count: 3, action: act }, values: { tone: ['accent', 'error', bound('/nothing')], sign: ['done', 'question'] } },
+
+  Badge: { x: { text: 'Needs you', tone: bound('/tone') }, data: { tone: 'warning' }, values: { tone: ['accent', 'error', bound('/nothing')] } },
+
+  PaceBar: { x: { label: 'Tokens this week', value: bound('/used'), due: 680, text: '71 %, should be 68' }, data: { used: 710 }, values: { tone: ['accent', 'error', bound('/nothing')] } },
+
+  Sparkline: { x: { label: 'Tokens in 7 days', values: bound('/values') }, data: { values: [3, 5, 4, 8, 7, 9, 12] }, values: { tone: ['accent', 'error', bound('/nothing')] } },
+
+  TreeList: { x: { label: 'Projects', rows: bound('/rows'), selection: bound('/chosen') }, data: { rows: [{ key: 'jui', label: 'JUI', level: 0, open: 2, sign: 'folder' }, { key: 'r1', label: 'Release 1', level: 1, open: 0, tone: 'accent', count: 3 }], chosen: 'r1' } },
+
+  Palette: { x: { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), action: act }, data: { open: true, query: '', rows: [{ key: 'costs', label: 'Costs', group: 'Pages', keys: 'Ctrl+K' }] } },
+
+  MoveList: { x: { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: act }, data: { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' } },
+
+  DiffView: { x: { label: 'Changes of 1700', rows: bound('/rows'), selection: bound('/line') }, data: { line: 1, rows: [{ k: 3, t: 'packages/work/work.h' }, { k: 2, a: 7, t: 'int old;' }, { k: 1, b: 7, t: 'int new;' }] } },
+
+  Spans: { x: { label: 'Run 41', rows: bound('/rows'), bars: bound('/bars'), from: 0, to: 900, selection: bound('/bar') }, data: { rows: [{ label: 'Build' }, { label: 'Test', level: 1 }], bars: [{ row: 0, start: 0, length: 600, key: 'build', tone: 'accent' }, { row: 1, start: 600, length: 300, key: 'test', tone: 'error' }], bar: '' } },
+
+  StepMap: { x: { label: 'Requests by step', steps: [{ title: 'Spec', count: 1 }, { title: 'Build', count: 2, wait: '20 min' }], rows: bound('/rows'), marks: bound('/marks'), selection: bound('/row') }, data: { rows: [{ key: 'a', title: 'Export', tone: 'accent' }, { key: 'c', title: 'Costs' }], marks: [{ row: 0, step: 1, sign: 'machine' }, { row: 1, step: 0, sign: 'question', tone: 'warning' }], row: '' } },
+
+  MarkLayer: { x: { label: 'The costs page', child: 'c', on: bound('/on'), marks: bound('/marks'), place: bound('/place'), action: act }, also: words.slice(0, 1), data: { on: true, marks: [{ x: 200, y: 500, number: 1, tone: 'error' }], place: '' } },
+
+  Compare: { x: { label: 'The costs page before and now', children: ['c', 'd'], labels: ['Before', 'Now'], shown: bound('/shown') }, also: words, data: { shown: 1 } },
 };

@@ -14,13 +14,15 @@ enum {
     basic_date_outside = 2,
     basic_date_unreal = 3,
     basic_icon_unknown = 19,
-    basic_icon_refresh = 38
+    basic_icon_refresh = 38,
+    basic_icon_down = 59
 };
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
 uint32_t basic_states(SdkNode node);
 void basic_disable(SdkNode node, uint32_t slot);
 uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value);
+uint32_t basic_number_loss(SdkNode node);
 uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value);
 
 typedef struct {
@@ -70,7 +72,8 @@ uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
 const char *basic_date_format(SdkNode node);
 uint32_t basic_date_keyboard(SdkNode node);
 uint32_t basic_date_fault(SdkNode node);
-void basic_date_from_dotted(SdkNode node);
+void basic_date_from_typed(SdkNode node);
+bool basic_date_worded(SdkNode node);
 bool basic_date_judged(SdkNode node);
 void basic_put_text(const char *text);
 bool basic_date_note(SdkNode node, uint32_t fault);

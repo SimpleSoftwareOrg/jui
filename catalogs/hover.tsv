@@ -42,7 +42,7 @@ display	Timeline	line	none		default	-	-	none	-	gallery_display#timeline@1,50	A r
 display	TimelineItem	row	none		default	-	-	none	-	gallery_display#t_ordered@50,50	As Timeline
 display	QRCode	symbol	none		default	-	-	none	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
 display	Picture	picture	none		default	-	-	none	-	packages/display_picture.jsonl#whole@50,50	A picture to look at; a reaction would promise an action
-dock	Dock	title	none		default	-	-	none	-	packages/dock.jsonl#Dock@3,5	A press on a title does nothing yet: a tab that can be chosen gets its own verdict (#1389)
+dock	Dock	tab	feedback		pointer	press	arrows	none	-	packages/dock.jsonl#Dock@3,5;10,5	A press opens one tab, so only the tab under the pointer reacts
 dock	Dock	gap	none		default	-	-	none	-	packages/dock.jsonl#Dock@56,50	The space between two groups
 dock	DockMark	self	none		-	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	enabled	feedback		pointer	press	focus	none	-	packages/edit.jsonl:typed#undo@50,50	A press acts
@@ -57,7 +57,7 @@ form	MoneyInput	field	feedback		text	tap	focus	number	-	gallery_form#deposit@50,
 form	Form	box	none		default	-	-	none	-	gallery_form#booking@99,99	Layout only
 form	FormItem	label	none		default	-	-	none	-	gallery_form#deposit_item@2,50	A label; the field reacts
 log	LogView	lines	none		default	-	-	none	-	packages/log.jsonl:tail#out@50,50	Text to read; a press on a line does nothing
-log	LogView	jump	feedback		pointer	press	focus	none	-	packages/log.jsonl:held#out@50,98	A press goes to the newest line; only the bar reacts, not the lines above it
+log	LogView	jump	feedback		pointer	press	focus	none	-	packages/log.jsonl:held#out@94,92	A press goes to the newest line; only the button reacts, not the lines around it
 nav	NavHost	page	none		default	-	-	none	-	gallery_nav#host@99,99	Shows a page
 nav	NavItem	item	feedback		pointer	press	focus	none	-	gallery_nav#rail_orders@50,50	A press navigates
 nav	NavBar	bar	none		default	-	-	none	-	gallery_nav#bar@1,50	The items react
@@ -67,7 +67,7 @@ nav	Breadcrumb	separator	none		default	-	-	none	-	gallery_nav#crumbs@99,50	A lev
 nav	Steps	step	none		default	-	-	none	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
 overlay	Dialog	card	none		default	-	-	none	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
 overlay	Sheet	panel	none		default	-	-	none	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
-overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Text) gives no sign
+overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Row, an Icon) gives no sign; a Button as the anchor is judged as a Button (#1483)
 overlay	Menu	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#menu@5,50	As Popover
 overlay	MenuItem	row	feedback		pointer	press	focus	none	-	packages/overlay_menu.jsonl:open#m_edit@50,50	A press acts
 overlay	ContextMenu	target	none		default	long_press	context_key	none	-	packages/overlay_states.jsonl#context@50,50	The target reacts by itself; a second menu nobody asked for must not announce itself on hover
@@ -91,3 +91,27 @@ table	DataPager	gap_or_end	none		default	-	-	none	-	gallery_table#pager@90,50	Th
 table	Descriptions	box	none		default	-	-	none	-	gallery_table#order@50,2	Text to read
 table	DescriptionItem	cell	none		default	-	-	none	-	gallery_table#who@50,50	Text to read
 table	Statistic	figure	none		default	-	-	none	-	gallery_table#stat_guests@50,50	The figure is printed in full
+
+work	StateRow	label	none		default	-	-	none	-	packages/work_state_row.jsonl#part@50,50	A stub that draws its label only (#1712)
+
+work	Badge	label	none		default	-	-	none	-	packages/work_badge.jsonl#part@50,50	A stub that draws its label only (#1712)
+
+work	PaceBar	label	none		default	-	-	none	-	packages/work_pace_bar.jsonl#part@50,50	A stub that draws its label only (#1713)
+
+work	Sparkline	label	none		default	-	-	none	-	packages/work_sparkline.jsonl#part@50,50	A stub that draws its label only (#1713)
+
+work	TreeList	label	none		default	-	-	none	-	packages/work_tree_list.jsonl#part@50,50	A stub that draws its label only (#1714)
+
+work	Palette	label	none		default	-	-	none	-	packages/work_palette.jsonl#part@50,50	A stub that draws its label only (#1715)
+
+work	MoveList	label	none		default	-	-	none	-	packages/work_move_list.jsonl#part@50,50	A stub that draws its label only (#1725)
+
+code	DiffView	label	none		default	-	-	none	-	packages/code_diff_view.jsonl#part@50,50	A stub that draws its label only (#1716)
+
+track	Spans	label	none		default	-	-	none	-	packages/track_spans.jsonl#part@50,50	A stub that draws its label only (#1717)
+
+track	StepMap	label	none		default	-	-	none	-	packages/track_step_map.jsonl#part@50,50	A stub that draws its label only (#1727)
+
+mark	MarkLayer	label	none		default	-	-	none	-	packages/mark_mark_layer.jsonl#part@50,50	A stub that draws its label and what is inside it (#1718)
+
+mark	Compare	label	none		default	-	-	none	-	packages/mark_compare.jsonl#part@50,50	A stub that draws its label and what is inside it (#1719)

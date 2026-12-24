@@ -26,6 +26,7 @@ typedef struct {
     uint32_t kind;
     uint32_t hint;
     uint32_t hint_caret;
+    uint64_t typed;
 } JuiSnapshotHistory;
 
 typedef struct {
@@ -75,6 +76,7 @@ typedef struct {
     uint32_t said;
     uint32_t say_next;
     uint32_t refused;
+    uint32_t told_bytes;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     uint32_t gutter_count;
@@ -91,6 +93,8 @@ typedef struct {
     JuiSnapshotTheme theme;
     uint32_t move_count;
     uint32_t open_count;
+    uint32_t kept_lengths;
+    uint32_t reserved;
 } JuiSnapshotState;
 
 typedef struct {
@@ -107,6 +111,7 @@ typedef struct {
 
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
 bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay);
+JuiApplyStatus jui_snapshot_record(JuiEngine *engine, JuiReplay *replay, JuiBytes record);
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
 JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
 void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry);

@@ -22,11 +22,11 @@ enum {
 };
 
 static const uint8_t words[jui_said_count][jui_notice_text_bytes] = {"Some content is not shown", "Not sent: too much text", "The last step may be lost",
-                                                                     "Not sent: the page has just changed"};
+                                                                     "Not sent: the page has just changed", "Not sent: too many steps waiting"};
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
                                   "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind\0pictures\0"
-                                  "rows without `action` are sorted or filtered";
+                                  "kept choices\0rows without `action` are sorted or filtered";
 
 typedef struct {
     uint8_t bytes[message_bytes];
@@ -60,17 +60,23 @@ static bool send(JuiEngine *engine, uint32_t row, const Message *message) {
     return parts_error(engine, place, (JuiBytes){message->bytes, message->length});
 }
 
+static bool unsent(const JuiEngine *engine) {
+    uint32_t said = engine->notices[engine->surface].said;
+    return said == jui_said_too_long || said == jui_said_waiting;
+}
+
 static bool send_loss(JuiEngine *engine, uint32_t limit) {
     const JuiLoss *loss = &engine->frame.loss[limit];
     const char *name = limit_names;
     for (uint32_t i = 0; i < limit; i++) {
         name += strlen(name) + 1;
     }
+    bool waiting = limit == jui_limit_action && engine->notices[engine->surface].said == jui_said_waiting;
     Message message = {{0}, 0};
     put_number(&message, "At most ", loss->cap, 1);
     put(&message, " ");
-    put(&message, name);
-    if (limit != jui_limit_rows) {
+    put(&message, waiting ? "bytes of waiting actions; the last is not sent" : name);
+    if (limit != jui_limit_rows && !waiting) {
         put(&message, limit == jui_limit_action ? "; it is not sent" : " in a frame; the rest is left out");
     }
     return send(engine, loss->row, &message);
@@ -136,7 +142,7 @@ void notice_open(JuiEngine *engine) {
                                             .role = sdk_role_status,
                                             .flags = sdk_a11y_live_polite,
                                             .text_offset = jui_text_unread,
-                                            .text_length = said.length,
+                                            .text_length = said.length & UINT16_MAX,
                                             .point = sdk_point(0, sdk_height(engine->viewport)),
                                             .size = sdk_size(sdk_width(engine->viewport), engine->notice_height)};
 }
@@ -210,8 +216,7 @@ static void say_waiting(JuiEngine *engine) {
         jui_frame_say(engine, jui_row_none, engine->say_next);
         engine->say_next = jui_said_nothing;
     }
-    bool too_long = engine->notices[engine->surface].said == jui_said_too_long;
-    engine->frame.losses |= too_long ? 1u << jui_limit_action : 0;
+    engine->frame.losses |= unsent(engine) ? 1u << jui_limit_action : 0;
 }
 
 bool notice_turns(JuiEngine *engine) {

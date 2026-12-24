@@ -10,8 +10,9 @@ data, not by sending the chart again.
 ## Numbers
 
 Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
-ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. Values are
-clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
+ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. A figure (a Kpi, the
+tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543); axes, bars, slices and colours stop at
+±(2^30 − 1) (#1778). Axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
 On a low or narrow plot, or with large text, an axis labels every second, third, … tick, so that the labels keep a readable gap; the
 lowest and the highest label always stay, one at zero goes first when it fits, and every tick keeps its grid line. The labels along the bottom of a line or bar chart stay inside the plot (#934).
 A line, bar or scatter chart takes the pointer from the top of its plot down to its lower edge, the labels included, so that large
@@ -65,14 +66,23 @@ The theme gives the colours (#61), as SDK tokens from `theme/slots.txt`:
 
 | Token | Use |
 |---|---|
-| `sdk_token_color_chart_1` … `_8` | series and slices in order (blue, green, gold, red, cyan, purple, magenta, orange); `color` picks one by name; the KPI's rising mark is the green, its falling mark the red |
+| `sdk_token_color_chart_1` … `_8` | series and slices in order (blue, orange, cyan, gold, magenta, green, purple, red); `color` picks one by name; the KPI's rising mark is the green, its falling mark the red |
 | `sdk_token_color_sequential_low`, `_high` | the heat map's ramp, from few to many |
 | `sdk_token_color_diverging_low`, `_middle`, `_high` | for charts around a midpoint (no component uses them yet) |
 
-Each theme derives them from the eight hue seeds in its `seed.tokens.json` (`color.chart.*`): Ant takes step 6 of each hue's palette
-and darkens (light mode) or lightens (dark mode) it toward the text colour until it reaches 3:1 against `colorBgContainer`; Material
-takes tone 40 (light) or 80 (dark) of each hue's HCT palette, or the nearest tone that reaches 3:1 against its lowest container. In
-high contrast the ratio is 4.5:1. `tools/tokens/tests/tokens_test.sh` checks those ratios for every theme, mode and density in CI.
+The eight colours of the series stand in each theme's `light.tokens.json` and `dark.tokens.json` (`color.chart.*`) and are taken as they are.
+Two that stand beside each other in this order, the eighth and the first too, differ by at least 8 (CIEDE2000) for people without red, green
+or blue cones, as Machado, Oliveira and Fernandes (2009) simulate them (#1701); the smallest difference is 8.9. A pie closes, so its last slice
+touches its first: with 7 slices (or 15, 23, …) it leaves out the green and ends in purple and red, and with 9 (or 17, 25, …) its last slice is
+cyan instead of a second blue. So the promise holds for a pie of any number of slices. It does not hold across a gap: a slice of zero is not
+drawn but keeps its colour, and the two slices on its sides may look alike. In high contrast a colour that
+does not reach 4.5:1 against the container goes on until it does: in Ant toward the text colour, in Material to another tone of its hue.
+
+The heat map and the diverging colours come from the two hue seeds of `seed.tokens.json` (`color.chart.cool`, `color.chart.warm`): Ant takes
+step 6 of the hue's palette and darkens (light mode) or lightens (dark mode) it toward the text colour until it reaches 3:1 against
+`colorBgContainer`; Material takes tone 40 (light) or 80 (dark) of the hue's HCT palette, or the nearest tone that reaches 3:1 against its
+lowest container. In high contrast the ratio is 4.5:1. `tools/tokens/tests/tokens_test.sh` checks the ratios (`contrast_probe.awk`) and the
+differences (`neighbours_stay_apart`, `apart_probe.awk`) for every theme and mode in both contrasts, in CI.
 
 ## Tests
 

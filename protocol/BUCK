@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "protocol",
     srcs = glob(["src/*.c"]),
-    headers = ["protocol.h", "src/held.h", "src/internal.h", "src/answer.h"],
+    headers = ["protocol.h", "src/answer.h", "src/bignum.h", "src/held.h", "src/internal.h", "src/slots.h", "src/template.h", "src/writing.h"],
     exported_deps = ["//records:records", "//protocol/json:json", "//protocol/catalogs:catalogs"],
     visibility = ["PUBLIC"],
     small_wasm = True,
@@ -25,6 +25,12 @@ c_test(
     name = "xid_test",
     srcs = ["tests/xid_test.c"],
     deps = [":protocol"],
+)
+
+c_test(
+    name = "weight_test",
+    srcs = ["tests/weight_test.c", "tests/harness.c", "tests/describe.c", "tests/input.c"],
+    deps = [":protocol", "//records:records"],
 )
 
 c_test(

@@ -49,14 +49,14 @@ uint32_t table_rows_width(SdkNode grid, SdkSize size) {
     return width < sdk_pack_mask && width > bar ? width - bar : width;
 }
 
-static bool free_column(SdkNode column) {
+bool table_free_column(SdkNode column) {
     return sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
 }
 
 static uint32_t free_count(SdkNode grid) {
     uint32_t count = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        count += free_column(sdk_child(grid, i)) ? 1 : 0;
+        count += table_free_column(sdk_child(grid, i)) ? 1 : 0;
     }
     return count;
 }
@@ -70,19 +70,28 @@ static void spread_spare(SdkNode grid, uint32_t room) {
     uint32_t share = (room - total) / count;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
-        if (free_column(column)) {
+        if (table_free_column(column)) {
             table_widen(column, table_column_width(column) + share);
         }
     }
 }
 
+static uint32_t content_of(SdkNode grid, SdkNode column) {
+    if (!table_free_column(column)) {
+        return 0;
+    }
+    return table_holds_figures(column) ? table_figure_width(grid, column) : table_cell_width(grid, column);
+}
+
 static void measure_columns(SdkNode grid, uint32_t room) {
+    table_size_figures(grid);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
-        table_set_content(column, free_column(column) ? table_cell_width(grid, column) : 0);
+        table_set_content(column, content_of(grid, column));
     }
     for (uint32_t i = 0; i < sdk_child_count(grid) && table_columns_width(grid) > room; i++) {
-        table_set_content(sdk_child(grid, i), 0);
+        SdkNode column = sdk_child(grid, i);
+        table_set_content(column, table_holds_figures(column) ? table_content_width(column) : 0);
     }
     spread_spare(grid, room);
 }
@@ -111,10 +120,12 @@ static bool column_shown(SdkPoint point) {
 static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
     bool shown = column_shown(point);
     if (row == header_row) {
+        if (shown) {
+            table_a11y_column();
+        }
         sdk_place(column, point, shown ? sdk_size(table_column_width(column), table_row_height()) : 0);
     } else if (shown) {
         table_draw_cell(grid, row, column, point);
-        table_cell_a11y(grid, row, column, point);
     }
 }
 

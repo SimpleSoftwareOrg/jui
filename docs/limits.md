@@ -37,13 +37,14 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
+| Rows and cells told to a screen reader, on the whole page: a DataGrid, a LogView, the parts of a Toast (`sdk_a11y_row`). A DataGrid leaves 32 of them to the others. When its rows and cells are more than the rest, it tells whole rows around the one the cursor is on and hides the others (#1405) | `core/frame/rows.h` `jui_a11y_row_cap` (`sdk_a11y_row_cap`) | 192 | 7,680 | 158 (`table_rows_told`) |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
 | List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action: its row and its payload, written straight into the free end of the outbox | `jui_outbox_bytes` | 16 KiB: three full text fields. A longer action is not sent: the page says "Not sent: too much text", the agent gets one error, and the texts stay (#1319) | | |
 | One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB of text and its head | 8,224 | |
 | One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB. These are bytes, not letters: a field holds 4,096 letters of an English text and about 2,300 of a Bulgarian one, whose letters take two bytes each and its spaces one (`textfield_too_long`); `maxLength` counts characters. A longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
-| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 11 (Basic and the ten packages) |
+| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 15 (Basic and the fourteen packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 260 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
@@ -55,6 +56,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Fields named or hinted by another node this frame (`sdk_a11y_name_from`, `sdk_a11y_hint`: a FormItem, a DescriptionItem, a chart), in view or not | `core/frame/marks.h` `jui_name_cap` | 128; past it the field has no name, flags or hint for a screen reader, and `refused` counts it | 3,076 | 60 (`form_long`) |
 | Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 4 KiB, 512 nodes | 4,228 | 1 |
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 12 KiB (one change of a full text field) | 13,600 | |
+| What was typed over (#1610): fields with their path, and older values as hashes | `jui_typed_fields`, `jui_typed_path`, `jui_typed_over` | 8 fields of 80 bytes of path, 32 values | 1,104; in a snapshot 264 for one field typed in and 120 for each more, nothing on a page where nobody typed | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
@@ -62,6 +64,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 120 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
+| Words a component keeps for itself (`sdk_set_word`, [sdk.md](sdk.md)): 18 of 32 bits, such as the tabs a person opened in a Dock | `core/tables/tables.h` `jui_kept_cap`, `jui_kept_words` | 4 components, each item of a List counts | 320 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 | Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line (`desktop` profile `JUI_PROFILE=desktop`: 4 logs, 256 KiB, 8,192 lines, 1,024 B a line) | 10,272 (desktop: 1,310,848) | 50 lines (`packages/log`) |
 
@@ -84,7 +87,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 27,648 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 23,552 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### What is lost is said
 
@@ -111,7 +114,9 @@ told "At most 256 rows without `action` are sorted or filtered", and the grid sa
 ([table.md](catalogs/table.md)).
 
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
-"At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
+"At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent. When the outbox is more
+than half full of actions that wait (#1819), the person reads "Not sent: too many steps waiting" and the agent "At most 16384 bytes of waiting
+actions; the last is not sent".
 
 It also says "Not sent: the page has just changed" when the data of an action changed just before the press or during it
 ([sdk.md](sdk.md#package-entry)); the agent gets `INVALID_ACTION`. That check does not see:
@@ -216,17 +221,20 @@ measurement: guards, not targets.
 
 `tools/work/run.sh` (job `web page tests`) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
 one typed letter, on nine pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
-letters, a grid that holds 48 of 100,000 rows, the till, a table, a table wider than the page, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
+letters, a grid that holds 48 of 100,000 rows, the till, a table, a table wider than the page, a long list of heavy cards and a `Row` of 300 texts, one on each line (`tools/work/pages.mjs`). Two more pages, of 60 answers and of 60 labels, are turned as a phone is; an edge of a window that is dragged costs the same in every frame (#1616). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
 package; the shipped files stay as they are. The same modules give the same number every time.
 
-- **Two limits.** A pull request's own run holds each number to main's plus 5 % (main: the commit the run was merged with, from the ledger;
+- **Two limits.** A pull request's own run holds each number to main's plus 2 %, at least 0.05 M (main: the commit the run was merged with, from the ledger;
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
   min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
   the exception, those of the first picture (below).
-- **Over a frame on purpose:** `work_lines_scroll` (23.53) is a `Row` of 300 lines that nobody sends. It shows whether the cost follows the parts or
-  the parts times the lines, so its ceiling is its number plus 5 %, 24.7.
-- **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`. It counts up to the
+- **Over a frame on purpose:** `work_answers_turn` (22.3), 60 texts of 20 to 750 letters that all get new lines when the phone is turned. Its ceiling
+  is its number plus 5 %, 23.4.
+- **Texts are measured once** (#1616): `jui_host_text_size` keeps the sizes of the last texts it measured (256 places, 3 KB, `core/host/src/text.c`), found by a hash
+  of the text, its font, size, width and length. A frame that measures the same texts as the one before pays for the hash only.
+- **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`, the why saying what it buys.
+  Up to 5 % over main the author writes it without asking; more than that needs a maintainer's agreement first. It counts up to the
   ceiling. A line that main has caught up with is printed as spent; whoever changes a budget next deletes it.
 
 - **The number** `work_<page>_<action>` is the dearest frame of the action, in millions of instructions, with the records that led to it.
@@ -254,9 +262,12 @@ package; the shipped files stay as they are. The same modules give the same numb
 - Kept state (`jui_item_state_cap`): a value of 0 takes no entry. When all 256 are in use, the oldest whose component and item have no node
   in the frame goes: a row opened long ago and scrolled away is closed when it comes back, or a List in it starts at its top again. When
   all 256 are on the page the new one is refused and counted in `frame.refused`.
-- Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
-  [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
-  needs the ring from the start.
+- Kept words (`jui_kept_cap`): the first word that a component writes takes a place, reading takes none. When all four are in use, one whose
+  component and item have no node in the frame is given away. With four on the page the fifth write is refused, counted in `frame.refused` and told to
+  the agent once per surface.
+- Snapshots for replay (#26) live in the replay ring, written at surface and action boundaries (no copy of the engine,
+  [scenarios.md](scenarios.md)). The data model of a page is one dense entry, a few bytes for each value beside its key and content (#1627). A page
+  that reaches several limits at once can still be over 57,344 B; then the session has times without a whole snapshot, and replay needs the ring from the start.
 - Replay ring build id (`platform/native/driver/src/record.c`): mixes in the log profile caps, adding `0` for the default caps so
   default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
   profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
@@ -299,7 +310,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
 | `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the 512 `components` with ids of up to 136 bytes |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
-| `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the ten JUI packages take 11 |
+| `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the fourteen JUI packages take 15 |
 | `components` | 512 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 512 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
@@ -364,7 +375,7 @@ before another shrinks needs the room of both.
 |---|---|---|
 | 1,024 entries (an insert probes at most 1,023 slots, 6,224 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
-| 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
+| 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it, but in the answer to an action ([transport.md](transport.md), Backpressure) |
 | 49,152 bytes | `protocol_json_outbox_bytes` | room for the largest action of the core (16 KiB) with every letter written as two, a line end for example (#1319). JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
 | 16,384 bytes | `protocol_record_reserve_bytes` | records waiting for render: above this, parsing pauses until render drains them |
 | 256 each | `records_cap_type`, `records_cap_key`, `records_cap_function` | the slots a record can carry for one catalog's component types, properties of a type and functions; the basic catalog uses 18, 7 and 14 |

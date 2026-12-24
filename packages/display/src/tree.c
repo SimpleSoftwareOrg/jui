@@ -151,7 +151,7 @@ void display_select(SdkNode item) {
     }
     if (tree != sdk_node_none && sdk_kind(tree) == display_tree && sdk_text_length(item, display_tree_item_key) > 0) {
         sdk_write_to(item, tree, display_tree_selection, display_tree_item_key);
-        sdk_action(tree, display_tree_action);
+        (void)sdk_action(tree, display_tree_action);
     }
 }
 

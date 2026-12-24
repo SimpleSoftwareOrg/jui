@@ -51,10 +51,12 @@ uint32_t sdk_holds(SdkNode node) {
 void context_batch_open(LocalBatch *batch, uint32_t node) {
     JuiEngine *engine = context_engine();
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
+    engine->typed.stale = true;
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
     batch->quiet = false;
     batch->masked = edit_masked(node);
     batch->emptied = false;
+    batch->turned = false;
     batch->node = node;
 }
 
@@ -64,6 +66,7 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
     if (record == 0) {
         return;
     }
+    batch->turned = value->kind == records_value_boolean;
     batch->emptied = value->text.length == 0 && !(value->number > 0 || value->number < 0);
     record->surface = batch->surface;
     record->value = value->kind;
@@ -74,17 +77,38 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
     (void)length;
 }
 
+static void note_change(const LocalBatch *batch) {
+    const JuiFrame *frame = &context_engine()->frame;
+    const JuiA11y *entry = context_a11y(batch->node);
+    if (batch->turned && (entry == 0 || (entry->flags & sdk_a11y_has_checked) == 0)) {
+        return;
+    }
+    context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
+    uint32_t node = batch->node;
+    while (context_node(node) && !jui_frame_hinted_invalid(frame, node)) {
+        node = frame->parent[node];
+    }
+    uint32_t item = context_node(node) ? frame->parent[node] : jui_row_none;
+    if (context_node(item)) {
+        context_set_local_flag(item, context_flag_changed, true);
+    }
+}
+
 void context_batch_apply(const LocalBatch *batch) {
     JuiEngine *engine = context_engine();
+    if (engine->focus.keyboard == jui_focus_unseen) {
+        return;
+    }
     if (batch->masked) {
         history_pass_masked(batch);
     } else if (!batch->quiet) {
         history_record(batch);
     }
-    context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
+    note_change(batch);
     uint32_t offset = 0;
     while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
         const RecordsDataWrite *record = (const void *)(engine->local + offset);
+        (void)jui_frame_typed(engine, record, true);
         JuiApplyStatus status = jui_frame_data_write(engine, record);
         (void)status;
         offset += record->header.length;

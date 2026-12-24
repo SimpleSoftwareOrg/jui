@@ -6,10 +6,6 @@ enum {
     look_mask = 255
 };
 
-static uint32_t first_lifted(const JuiFrame *frame, const JuiOverlay *overlay) {
-    return overlay->children != 0 ? frame->first[overlay->node] + overlay->from : overlay->node;
-}
-
 static bool panel_draw(const JuiOverlay *overlay, const JuiDraw *draw) {
     return draw->kind == jui_draw_rect && draw->style == overlay->box_style && draw->point == overlay->box.point && draw->size == overlay->box.size;
 }
@@ -20,7 +16,7 @@ static uint32_t apart(int32_t one, int32_t two) {
 
 static void judge_panel(const Pass *pass, const JuiOverlay *overlay) {
     const JuiFrame *frame = pass->frame;
-    JuiShift content = jui_frame_content_shift(frame, first_lifted(frame, overlay));
+    JuiShift content = jui_frame_content_shift(frame, overlay->node);
     for (uint32_t i = 0; overlay->boxed != 0 && i < frame->draw_count; i++) {
         if (panel_draw(overlay, &frame->draws[i])) {
             JuiShift panel = jui_frame_content_shift(frame, frame->draws[i].node);
@@ -48,7 +44,7 @@ static void judge_place(const Pass *pass, uint32_t index) {
         return;
     }
     JuiRect caller = pass_shown(frame, overlay->caller, pass_node_rect(frame, overlay->caller));
-    JuiRect seen = pass_shown(frame, first_lifted(frame, overlay), own);
+    JuiRect seen = pass_shown(frame, overlay->node, own);
     if (!pass_meets(widened(caller, sdk_token(sdk_token_gap) + 1), seen)) {
         pass_found(pass, "overlay_astray", overlay->caller, sdk_top(seen.point));
     }
@@ -60,7 +56,7 @@ void rule_lifted(const Pass *pass) {
         const JuiOverlay *overlay = &frame->overlays[i];
         uint32_t look = overlay->box_style & look_mask;
         bool panel = overlay->layer == sdk_overlay_anchored && overlay->boxed != 0;
-        if (!pass_node(frame, overlay->caller) || !pass_node(frame, first_lifted(frame, overlay))) {
+        if (!pass_node(frame, overlay->caller) || !pass_node(frame, overlay->node)) {
             continue;
         }
         if (panel && look != sdk_box_popup) {

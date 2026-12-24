@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/panels.h"
 
 #include <string.h>
 
@@ -6,15 +7,63 @@ enum { component_shift = 32, heading_gaps = 2 };
 
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
+static bool marked(const uint32_t *words, uint32_t node) {
+    return (words[node / jui_mark_bits] >> (node % jui_mark_bits) & 1) != 0;
+}
+
+static void mark(uint32_t *words, uint32_t node) {
+    words[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
+}
+
+bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node) {
+    return frame->marks.pane_count != 0 && node < frame->nodes && marked(frame->marks.panes, node);
+}
+
+void jui_frame_mark_pane(JuiFrame *frame, uint32_t node) {
+    mark(frame->marks.panes, node);
+    mark(frame->marks.holders, frame->parent[node]);
+    frame->marks.pane_count++;
+}
+
+uint32_t jui_frame_pane_of(const JuiFrame *frame, uint32_t node) {
+    if (frame->marks.pane_count == 0 || !marked(frame->marks.holders, node)) {
+        return jui_row_none;
+    }
+    uint32_t first = frame->first[node];
+    return marked(frame->marks.panes, first) ? first : first + 1;
+}
+
 uint32_t sdk_child_count(SdkNode node) {
-    return context_node(node) ? context_engine()->frame.count[node] : 0;
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiFrame *frame = &context_engine()->frame;
+    uint32_t pane = jui_frame_pane_of(frame, node);
+    return frame->count[node] + (pane != jui_row_none ? frame->count[pane] - 1 : 0);
+}
+
+static SdkNode held_child(const JuiFrame *frame, SdkNode node, uint32_t index) {
+    uint32_t pane = jui_frame_pane_of(frame, node);
+    uint32_t inside = frame->count[pane];
+    uint32_t child = frame->first[node] + index;
+    if (index >= frame->count[node] + inside - 1) {
+        return sdk_node_none;
+    }
+    if (child < pane) {
+        return child;
+    }
+    return child - pane < inside ? frame->first[pane] + child - pane : child - inside + 1;
 }
 
 SdkNode sdk_child(SdkNode node, uint32_t index) {
-    if (!context_node(node) || index >= context_engine()->frame.count[node]) {
+    if (!context_node(node)) {
         return sdk_node_none;
     }
-    return context_engine()->frame.first[node] + index;
+    const JuiFrame *frame = &context_engine()->frame;
+    if (frame->marks.pane_count != 0 && marked(frame->marks.holders, node)) {
+        return held_child(frame, node, index);
+    }
+    return index < frame->count[node] ? frame->first[node] + index : sdk_node_none;
 }
 
 uint32_t sdk_kind(SdkNode node) {
@@ -113,7 +162,7 @@ bool jui_frame_left_out(const JuiFrame *frame, uint32_t node) {
 
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
-        if ((frame->marks.disabled[walked / jui_mark_bits] >> (walked % jui_mark_bits) & 1) != 0) {
+        if (marked(frame->marks.disabled, walked)) {
             return true;
         }
     }
@@ -131,12 +180,38 @@ bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node) {
 
 void sdk_disable(SdkNode node) {
     if (context_node(node)) {
-        context_engine()->frame.marks.disabled[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
+        mark(context_engine()->frame.marks.disabled, node);
     }
 }
 
 uint32_t sdk_disabled(SdkNode node) {
     return context_node(node) && jui_frame_disabled(&context_engine()->frame, node) ? 1 : 0;
+}
+
+bool jui_frame_opening(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && marked(frame->marks.opening, node);
+}
+
+SdkNode sdk_opener(SdkNode node, uint32_t opens) {
+    JuiMarks *marks = &context_engine()->frame.marks;
+    uint32_t anchor = sdk_child(node, 0);
+    while (anchor != sdk_node_none && !marked(marks->opening, anchor)) {
+        mark(marks->anchors, anchor);
+        if (opens == sdk_opens_menu) {
+            mark(marks->menus, anchor);
+        }
+        anchor = sdk_child_count(anchor) == 1 ? sdk_child(anchor, 0) : sdk_node_none;
+    }
+    return anchor;
+}
+
+uint32_t sdk_opens(SdkNode node) {
+    JuiMarks *marks = &context_engine()->frame.marks;
+    if (!context_node(node) || !marked(marks->anchors, node)) {
+        return sdk_opens_nothing;
+    }
+    mark(marks->opening, node);
+    return marked(marks->menus, node) ? sdk_opens_menu : sdk_opens_panel;
 }
 
 void sdk_hide(SdkNode child) {

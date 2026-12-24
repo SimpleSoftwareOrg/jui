@@ -3,10 +3,6 @@
 static void start(void) {
 }
 
-static void skip_record(JuiBytes record) {
-    (void)record;
-}
-
 static void skip_packages(const JuiEngine *engine) {
     (void)engine;
 }
@@ -27,4 +23,4 @@ static bool restore(JuiEngine *engine, const JuiReplayEntry *entry) {
     return false;
 }
 
-const DriverRecorder driver_recorder = {0, start, skip_record, skip_packages, skip_font, jui_engine_frame, passed, restore};
+const DriverRecorder driver_recorder = {0, start, jui_engine_apply, skip_packages, skip_font, jui_engine_frame, passed, restore};
