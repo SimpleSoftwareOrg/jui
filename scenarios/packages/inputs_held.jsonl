@@ -60,5 +60,8 @@
 {"expect": {"actions": [{"name": "pay", "context": {"amount": 9007199254740991}}]}}
 {"tap": "price"}
 {"key": ["a", "control"]}
-{"type": "90071992547409,92"}
+{"type": "90071992547409,91"}
+{"expect": {"data": {"/price": 9007199254740991}}}
+{"key": "Home"}
+{"type": "1"}
 {"expect": {"data": {"/price": 9007199254740991}}}
