@@ -90,7 +90,7 @@ typedef struct {
     bool round_trip_ending;
     bool addressed;
     bool touched;
-    bool mouse; // the pointer that acted last: a touch page draws hover under a mouse, as a tablet with a trackpad does
+    bool mouse;
 } InvariantTimeline;
 
 typedef struct {

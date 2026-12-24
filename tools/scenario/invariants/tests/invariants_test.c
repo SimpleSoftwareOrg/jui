@@ -181,7 +181,6 @@ static void pressed_and_hover_are_exclusive(ctest_t *test) {
     CHECK(test, broke("hover_exclusive"));
 }
 
-// a mouse's record and then a finger's, or the other way round, in a touch run; then a frame that draws hover: whether the rule finds it
 static bool hover_found_after(uint32_t first_phase, uint32_t first_buttons, uint32_t phase, uint32_t buttons) {
     fresh(invariant_touch);
     const uint32_t records[2][2] = {{first_phase, first_buttons}, {phase, buttons}};
