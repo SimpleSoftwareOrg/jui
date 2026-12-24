@@ -1,0 +1,12 @@
+load("//tools/packages:package.bzl", "window_module")
+
+export_file(name = "catalog.json", visibility = ["PUBLIC"])
+
+window_module(
+    name = "wasm",
+    window = "track",
+    deps = ["//packages/track:track", "//packages/shared:shared"],
+    exports = ["track_package"],
+    catalog = ":catalog.json",
+    visibility = ["PUBLIC"],
+)

@@ -84,6 +84,7 @@ void sdk_action(SdkNode node, uint32_t slot) {
     }
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
+    jui_frame_typed_end(engine, node);
     engine->frame.refused += sent ? 0 : 1;
     if (dispatched) {
         engine->lost_acts += sent ? 0 : 1;

@@ -73,6 +73,7 @@ static void host_records_reset(JuiEngine *engine) {
 
 static void clear_pointer(JuiEngine *engine) {
     memset(&engine->item_states, 0, sizeof engine->item_states);
+    memset(&engine->typed, 0, sizeof engine->typed);
     engine->press = (JuiPress){.place = parts_nowhere};
     engine->acted = engine->press;
     memset(&engine->shown, 0, sizeof engine->shown);

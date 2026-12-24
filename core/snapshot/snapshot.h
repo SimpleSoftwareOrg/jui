@@ -26,6 +26,7 @@ typedef struct {
     uint32_t kind;
     uint32_t hint;
     uint32_t hint_caret;
+    uint64_t typed;
 } JuiSnapshotHistory;
 
 typedef struct {

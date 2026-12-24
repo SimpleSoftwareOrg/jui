@@ -508,6 +508,11 @@ fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	uint32_t	sdk_writes	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_holds	SdkNode node
+enum	sdk_opens	nothing	0
+enum	sdk_opens	panel	1
+enum	sdk_opens	menu	2
+fn	SdkNode	sdk_opener	SdkNode node, uint32_t opens
+fn	uint32_t	sdk_opens	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_hint	SdkNode node, uint32_t flags, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_child_state	SdkNode child, uint32_t flags

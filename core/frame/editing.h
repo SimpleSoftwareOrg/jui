@@ -21,6 +21,9 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick);
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state);
 void jui_frame_editor_note(JuiEngine *engine);
 bool jui_frame_editor_carry(JuiEngine *engine);
+const RecordsDataWrite *jui_frame_typed(JuiEngine *engine, const RecordsDataWrite *record, bool own);
+void jui_frame_typed_note(JuiEngine *engine);
+void jui_frame_typed_end(JuiEngine *engine, uint32_t node);
 bool jui_frame_wants_keyboard(JuiEngine *engine);
 
 #endif

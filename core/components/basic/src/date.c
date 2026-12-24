@@ -33,6 +33,7 @@ typedef struct {
 static const char *const date_day = "YYYY-MM-DD";
 static const char *const date_clock = "HH:MM";
 static const char *const date_moment = "YYYY-MM-DDTHH:MM";
+static const char *const date_moment_shown = "YYYY-MM-DD HH:MM";
 
 const char *basic_date_format(SdkNode node) {
     bool date = sdk_number(node, jui_basic_date_enable_date) != 0;
@@ -173,6 +174,10 @@ void basic_put_text(const char *text) {
     }
 }
 
+static uint32_t shown(uint32_t byte) {
+    return byte == 'T' ? ' ' : byte;
+}
+
 static bool put_bound(SdkNode node, uint32_t slot, const char *format, const char *before) {
     DateText bound;
     uint32_t length = bound_length(node, slot, format, &bound);
@@ -180,7 +185,7 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
         basic_put_text(before);
     }
     for (uint32_t i = 0; i < length; i++) {
-        sdk_scratch_put(bound.bytes[i]);
+        sdk_scratch_put(shown(bound.bytes[i]));
     }
     return length > 0;
 }
@@ -194,7 +199,7 @@ static const char *example_of(const char *format) {
     if (format == date_day) {
         return "2026-12-31";
     }
-    return format == date_clock ? "14:30" : "2026-12-31T14:30";
+    return format == date_clock ? "14:30" : "2026-12-31 14:30";
 }
 
 static bool undotted(const DateText *typed, DateText *taken) {
@@ -211,11 +216,22 @@ static bool undotted(const DateText *typed, DateText *taken) {
     return real_day(taken);
 }
 
-void basic_date_from_dotted(SdkNode node) {
+static bool unspaced(const DateText *typed, DateText *taken) {
+    if (typed->length != length_of(date_moment) || typed->bytes[date_day_length] != ' ') {
+        return false;
+    }
+    *taken = *typed;
+    taken->bytes[date_day_length] = 'T';
+    return well_formed(taken, date_moment);
+}
+
+void basic_date_from_typed(SdkNode node) {
     DateText typed;
     DateText taken;
     read_text(node, jui_basic_date_value, &typed);
-    if (basic_date_format(node) != date_day || !undotted(&typed, &taken)) {
+    const char *format = basic_date_format(node);
+    bool read = format == date_day ? undotted(&typed, &taken) : format == date_moment && unspaced(&typed, &taken);
+    if (!read) {
         return;
     }
     sdk_scratch_clear();
@@ -240,7 +256,7 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         return false;
     }
     if (fault == basic_date_fine) {
-        basic_put_text(format);
+        basic_put_text(format == date_moment ? date_moment_shown : format);
     } else if (fault == basic_date_outside) {
         put_range(node, format);
     } else if (fault == basic_date_unreal) {
@@ -250,4 +266,17 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         basic_put_text(example_of(format));
     }
     return true;
+}
+
+bool basic_date_worded(SdkNode node) {
+    if (basic_date_format(node) != date_moment || basic_date_fault(node) != basic_date_fine) {
+        return false;
+    }
+    sdk_scratch_clear();
+    uint32_t count = 0;
+    for (uint32_t byte = sdk_text_byte(node, jui_basic_date_value, 0); byte != sdk_byte_end; byte = sdk_text_byte(node, jui_basic_date_value, count)) {
+        sdk_scratch_put(shown(byte));
+        count++;
+    }
+    return count > 0;
 }

@@ -1,0 +1,19 @@
+{"scenario": {"title": "An AutoComplete that sends an action with every letter: what the agent was told is older than what stands there now, also eight seconds later; a text the field never held shows (#1610)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["f"]}, {"id": "f", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "C", "value": {"@path": "/t"}, "action": {"event": {"name": "q", "context": {"t": {"@path": "/t"}}}}, "children": []}]}}
+{"tap": "f", "time": 1000000}
+{"type": "S", "time": 1100000}
+{"type": "o", "time": 1300000}
+{"type": "f", "time": 1500000}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {"data": {"/t": "Sof"}, "actions": [{"name": "q", "context": {"t": "S"}}, {"name": "q", "context": {"t": "So"}}, {"name": "q", "context": {"t": "Sof"}}]}}
+{"frame": 1766000009500, "time": 9500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"t": "So"}}}
+{"expect": {"data": {"/t": "Sof"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "S"}}
+{"expect": {"data": {"/t": "Sof"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "Sofia"}}
+{"expect": {"data": {"/t": "Sofia"}}}
