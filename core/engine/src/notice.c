@@ -15,11 +15,13 @@ enum {
     shown_limits = (1 << jui_limit_shown) - 1
 };
 
-static const uint8_t words[] = "Some content is not shown";
-_Static_assert(sizeof words - 1 <= jui_notice_text_bytes, "the words have a place behind the texts of the page");
+static const uint8_t missing_words[] = "Some content is not shown";
+static const uint8_t unsent_words[] = "Not sent: too much text";
+_Static_assert(sizeof missing_words - 1 <= jui_notice_text_bytes, "the words have a place behind the texts of the page");
+_Static_assert(sizeof unsent_words <= sizeof missing_words, "both have it");
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
-                                  "accessible parts\0named fields\0descriptions\0check messages\0shortcuts\0marks of a kind";
+                                  "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind";
 
 typedef struct {
     uint8_t bytes[message_bytes];
@@ -57,7 +59,7 @@ static bool send(JuiEngine *engine, uint32_t limit) {
     put_number(&message, loss->cap);
     put(&message, " ");
     put(&message, name);
-    put(&message, " in a frame; the rest is left out");
+    put(&message, limit == jui_limit_action ? "; it is not sent" : " in a frame; the rest is left out");
     return parts_error(engine, (ErrorPlace){records_code_validation_failed, engine->surface, component}, (JuiBytes){message.bytes, message.length});
 }
 
@@ -70,10 +72,15 @@ static void tell(JuiEngine *engine, JuiNotice *notice) {
     }
 }
 
+static JuiBytes words_of(const JuiEngine *engine) {
+    bool unsent = engine->notices[engine->surface].unsent;
+    return unsent ? (JuiBytes){unsent_words, sizeof unsent_words - 1} : (JuiBytes){missing_words, sizeof missing_words - 1};
+}
+
 static SdkSize words_size(const JuiEngine *engine) {
     uint32_t margin = sdk_token(sdk_token_gap) * halves;
     uint32_t width = sdk_width(engine->viewport);
-    return jui_host_text_size((JuiBytes){words, sizeof words - 1}, sdk_style_caption, width > margin ? width - margin : width);
+    return jui_host_text_size(words_of(engine), sdk_style_caption, width > margin ? width - margin : width);
 }
 
 void notice_open(JuiEngine *engine) {
@@ -81,13 +88,14 @@ void notice_open(JuiEngine *engine) {
     if (engine->notice_height == 0) {
         return;
     }
-    memcpy(frame->text + jui_text_unread, words, sizeof words - 1);
+    JuiBytes words = words_of(engine);
+    memcpy(frame->text + jui_text_unread, words.bytes, words.length);
     frame->a11y_rows.count = 1;
     frame->a11y_rows.rows[0] = (JuiA11yRow){.row = notice_row,
                                             .role = sdk_role_status,
                                             .flags = sdk_a11y_live_polite,
                                             .text_offset = jui_text_unread,
-                                            .text_length = sizeof words - 1,
+                                            .text_length = words.length,
                                             .point = sdk_point(0, sdk_height(engine->viewport)),
                                             .size = sdk_size(sdk_width(engine->viewport), engine->notice_height)};
 }
@@ -116,7 +124,7 @@ void notice_draw(JuiEngine *engine) {
     JuiDraw *text = &frame->draws[frame->draw_count - 1];
     text->kind = jui_draw_text;
     text->text_offset = jui_text_unread;
-    text->text_length = sizeof words - 1;
+    text->text_length = words_of(engine).length;
 }
 
 static void place(JuiEngine *engine, bool shown) {
@@ -159,6 +167,7 @@ bool notice_turns(JuiEngine *engine) {
         return false;
     }
     JuiNotice *notice = &engine->notices[engine->surface];
+    engine->frame.losses |= notice->unsent ? 1u << jui_limit_action : 0;
     tell(engine, notice);
     if (engine->drag.held) {
         return false;

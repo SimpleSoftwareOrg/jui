@@ -51,6 +51,7 @@ uint32_t basic_date_keyboard(SdkNode node);
 uint32_t basic_date_fault(SdkNode node);
 void basic_date_from_dotted(SdkNode node);
 bool basic_date_judged(SdkNode node);
+void basic_put_text(const char *text);
 bool basic_date_note(SdkNode node, uint32_t fault);
 SdkSize basic_icon_measure(SdkNode node, SdkSize max);
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size);

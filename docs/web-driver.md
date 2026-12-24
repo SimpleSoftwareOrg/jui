@@ -370,6 +370,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
   `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
+  A page about the mouse (`"pointer": "mouse"` in its header) is left out by touch.
   A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,
   `touch`, `webgl`, `webkit`. Such a scenario is played too and must still fail; once it passes, it is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for

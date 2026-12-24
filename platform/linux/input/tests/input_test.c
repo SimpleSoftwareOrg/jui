@@ -153,20 +153,20 @@ static void sequences_continue(ctest_t *test) {
 }
 
 static void pastes_split_between_characters(ctest_t *test) {
-    static uint8_t text[2000];
+    static uint8_t text[linux_input_paste_bytes + 200];
     for (uint32_t index = 0; index < sizeof text; index += 2) {
         text[index] = 0xd0;
         text[index + 1] = 0xb0;
     }
     linux_input_open(&input);
     uint32_t taken = 0;
-    uint32_t length = linux_input_paste(&input, text, 1001, 7, &taken);
+    uint32_t length = linux_input_paste(&input, text, linux_input_paste_bytes + 101, 7, &taken);
     const RecordsHeader *head = first(length);
     CHECK(test, head != NULL && head->kind == records_kind_text);
     CHECK_EQ_U64(test, taken, linux_input_paste_bytes);
     uint32_t rest = 0;
-    length = linux_input_paste(&input, text + taken, 1001 - taken, 7, &rest);
-    CHECK_EQ_U64(test, rest, 1001 - linux_input_paste_bytes);
+    length = linux_input_paste(&input, text + taken, linux_input_paste_bytes + 101 - taken, 7, &rest);
+    CHECK_EQ_U64(test, rest, 101);
     CHECK(test, first(length) != NULL);
     length = linux_input_paste(&input, text + 1, 3, 7, &rest);
     CHECK_EQ_U64(test, rest, 3);

@@ -91,8 +91,10 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
+| `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
 A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
+An action or a link that found no room in the outbox counts in `lost_acts`, which no frame clears: the rule `nothing_lost` finds it at every later frame (#1319).
 A frame that is laid out more than twice breaks the rule `layouts_per_frame`; a jump to items nobody has seen may take four, in one frame only. A key that moves the focus, such as Tab to a row that is not built, may add a second such frame, not a third. When the last frame of
 a scenario took more than two, the runner draws one more to see whether the page settles.
 
@@ -151,7 +153,8 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 **Phone runs.** In a touch run the presses are a finger's (`records_button_touch`), except those with a modifier or `right`; else a mouse's.
 `hover` plays a mouse and, for its `touch` ways, a finger; `twins` plays a mouse; `swipe` plays a finger; `press` plays both; `reach` plays a finger only in a scenario with
 `"device": "phone"`. The live web test by touch compares with a native run that plays a finger too. `"device": "phone"` makes a run a touch run with the 44 px bound; `"pointer": "touch"` only a touch run (no hover,
-24 px bound). `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
+24 px bound). `"pointer": "mouse"` marks a page about the mouse (a cursor, a drag from the press on): it is played natively and live by mouse,
+and the live web test leaves it out by touch. `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
 ## Variants
 
@@ -168,7 +171,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
-| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed | the same actions, data model and display list at every `expect` |
+| `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
 out a relation or a variant, with a reason that the report lists:

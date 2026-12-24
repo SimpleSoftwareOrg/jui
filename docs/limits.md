@@ -40,8 +40,9 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
 | List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
-| One action's payload | `jui_payload_bytes` | 8 KiB | 8,192 | |
-| Local edit text, edit buffer | `jui_local_bytes`, `jui_edit_bytes` | 2 KiB, 1 KiB | 3,072 | |
+| One action: its row and its payload, written straight into the free end of the outbox | `jui_outbox_bytes` | 16 KiB: three full text fields. A longer action is not sent: the page says "Not sent: too much text", the agent gets one error, and the texts stay (#1319) | | |
+| One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB | 8,192 | |
+| One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB; a longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 132 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
@@ -52,10 +53,10 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Focus scopes this frame (`sdk_focus_scope`) and open scopes with their openers | `jui_scope_cap` | 8 + 8 | 224 | |
 | Accessible descriptions this frame (`sdk_a11y_description` and the hint of `sdk_a11y_hint`; text in the frame text) | `jui_description_cap` | 128 | 1,540 | 60 (`form_long`) |
 | Fields named or hinted by another node this frame (`sdk_a11y_name_from`, `sdk_a11y_hint`: a FormItem, a DescriptionItem, a chart), in view or not | `core/frame/marks.h` `jui_name_cap` | 128; past it the field has no name, flags or hint for a screen reader, and `refused` counts it | 3,076 | 60 (`form_long`) |
-| Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 1 KiB, 512 nodes | 1,156 | 1 |
-| Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 8 KiB | 9,504 | |
+| Text editor (#126): the text of the last copy or cut, the flags of the focused editor (`sdk_text_editor`), a masked bit per frame node | `jui_edit_bytes` | 4 KiB, 512 nodes | 4,228 | 1 |
+| Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 12 KiB (one change of a full text field) | 13,600 | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
-| What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 14 kinds | 312 | |
+| What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
@@ -69,7 +70,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 |---|---|---|---|
 | Inbox (whole records from the driver) | `core/core.h` `jui_core_inbox_bytes` | `records_cap_record_bytes` | 65,536 |
 | Replay ring and its snapshots (#26); its 224-byte header holds a hash per catalog slot (`records_cap_catalog`) | `core/replay/replay.h` `jui_replay_ring_bytes` | 64 KiB | 65,808 |
-| Accessibility mirror (#45). An element whose name, value and description are together longer than an empty update holds (4,044 bytes, 4,024 for a row or cell) is cut at a whole character: the description gives way first, then the value, the name last. It carries `sdk_a11y_shortened` (#1004) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4 KiB update | 18,968 |
+| Accessibility mirror (#45). An element whose name, value and description are together longer than an empty update holds (4,556 bytes, 4,536 for a row or cell: a full text field with its label and its error) is cut at a whole character: the value gives way first, then the description, which can be the error that says why (#611), the name last. A value that is a text of the data model is read there and takes no frame text. It carries `sdk_a11y_shortened` (#1004) | `core/a11y/a11y.h` | 512 entries over 512 frame nodes, 4.5 KiB update | 19,480 |
 | Render instances (largest use 811, the gallery) | `jui_core_instance_cap` | 1,024 × 88 B | 90,112 |
 | Glyph table and MSDF scratch of the atlas | `text/atlas/atlas.h` (render lane) | 256 glyphs | 75,264 |
 | Pictures (`JuiImages` in `core/draw/draw.h`: key, number, size and state of each; the texels are the driver's: three windows full, at least 16 MiB, [images.md](images.md)) | `core/draw/draw.h` `jui_draw_picture_cap` | 64 × 28 B | 1,800 |
@@ -82,7 +83,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 996,352 bytes (its window, `catalogs/windows.tsv`, less its stack): 146,854 bytes are left, so a new pool of more than that takes its bytes from another (or from a package window).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 29,696 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### What is lost is said
 
@@ -95,6 +96,9 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
   line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, or marks
   of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen.
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
+
+An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
+"At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
 
 The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
 second time it stays until the surface is created anew or the window changes its size, so a stream does not make a page at the edge blink. The
@@ -285,7 +289,7 @@ How the caps meet:
 | 1,024 entries (an insert probes at most 1,023 slots, 6,224 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
 | 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it |
-| 16,384 bytes | `protocol_json_outbox_bytes` | JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
+| 49,152 bytes | `protocol_json_outbox_bytes` | room for the largest action of the core (16 KiB) with every letter written as two, a line end for example (#1319). JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
 | 16,384 bytes | `protocol_record_reserve_bytes` | records waiting for render: above this, parsing pauses until render drains them |
 | 256 each | `records_cap_type`, `records_cap_key`, `records_cap_function` | the slots a record can carry for one catalog's component types, properties of a type and functions; the basic catalog uses 18, 7 and 14 |
 

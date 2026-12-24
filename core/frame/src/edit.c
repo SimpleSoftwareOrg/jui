@@ -35,18 +35,33 @@ uint32_t edit_high(const Edit *edit) {
     return edit->caret > edit->anchor ? edit->caret : edit->anchor;
 }
 
-bool edit_replace(Edit *edit, uint32_t low, uint32_t high, JuiBytes insert) {
-    JuiBytes text = edit_text(edit);
-    uint32_t start = jui_bytes_point_at(text, low);
-    uint32_t end = jui_bytes_point_at(text, high);
-    if (end < start || insert.length > jui_edit_bytes - (edit->length - (end - start))) {
-        return false;
-    }
+uint32_t edit_room(const Edit *edit, uint32_t start, uint32_t end) {
+    return jui_edit_bytes - (edit->length - (end - start));
+}
+
+static void put_between(Edit *edit, uint32_t start, uint32_t end, JuiBytes insert) {
     memmove(edit->bytes + start + insert.length, edit->bytes + end, edit->length - end);
     if (insert.length > 0) {
         memcpy(edit->bytes + start, insert.bytes, insert.length);
     }
     edit->length = edit->length - (end - start) + insert.length;
+}
+
+bool edit_replace(Edit *edit, uint32_t low, uint32_t high, JuiBytes insert) {
+    JuiBytes text = edit_text(edit);
+    uint32_t start = jui_bytes_point_at(text, low);
+    uint32_t end = high == low ? start : jui_bytes_point_at(text, high);
+    if (end < start) {
+        return false;
+    }
+    if (insert.length > edit_room(edit, start, end)) {
+        edit_cut();
+        return false;
+    }
+    JuiBytes gone = {edit->bytes + start, end - start};
+    edit->points = edit->points - jui_bytes_points(gone) + jui_bytes_points(insert);
+    edit->place = start;
+    put_between(edit, start, end, insert);
     edit->caret = low + jui_bytes_points(insert);
     edit->anchor = edit->caret;
     return true;

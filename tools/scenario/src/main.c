@@ -202,6 +202,11 @@ static bool read_exactly(uint8_t *into, uint32_t length) {
     return length == 0 || fread(into, 1, length, stdin) == length;
 }
 
+static uint32_t no_steps(void) {
+    (void)fprintf(stderr, "the steps of this run do not load, or do not fit in %zu bytes (steps_capacity)\n", sizeof steps);
+    return 0;
+}
+
 static uint32_t step_stdin(const char *directory) {
     uint32_t length = 0;
     bool done = true;
@@ -211,8 +216,7 @@ static uint32_t step_stdin(const char *directory) {
         uint32_t padded = (size + step_align - 1) / step_align * step_align;
         uint32_t start = length + step_header_bytes;
         if (padded > sizeof steps - start) {
-            (void)fprintf(stderr, "the steps of this run do not fit in %zu bytes (steps_capacity)\n", sizeof steps);
-            return 0;
+            return no_steps();
         }
         done = read_exactly(steps + start, padded);
         JuiBytes payload = {steps + start, done ? size : 0};
@@ -225,7 +229,8 @@ static uint32_t step_stdin(const char *directory) {
 static uint32_t load_steps(const char *path, const char *directory) {
     stepping = strcmp(path, "-") == 0;
     if (!stepping) {
-        return runner_load(path, steps, sizeof steps);
+        uint32_t length = runner_load(path, steps, sizeof steps);
+        return length > 0 ? length : no_steps();
     }
     runner_found_echo(stdout);
     return step_stdin(directory);

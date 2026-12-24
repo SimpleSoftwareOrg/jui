@@ -37,8 +37,8 @@ enum {
     jui_ink_cap = 64,
     jui_list_window = 48,
     jui_outbox_bytes = 16384,
-    jui_edit_bytes = 1024,
-    jui_local_bytes = 2048,
+    jui_edit_bytes = 4096,
+    jui_local_bytes = 4736,
     jui_payload_bytes = 8192,
     jui_placeholder_width = 160,
     jui_pointer_unit = 64,
@@ -292,6 +292,9 @@ typedef struct {
     uint32_t compose_start;
     uint32_t compose_end;
     uint32_t compose_over;
+    uint32_t cut_row;
+    uint32_t cut_item;
+    uint32_t cut_text;
     uint32_t clicks;
     uint64_t click_time;
     SdkPoint click_point;
@@ -391,6 +394,7 @@ typedef struct {
     uint32_t windows_asked;
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
+    uint32_t lost_acts;
     uint32_t protocol_sequence;
     uint32_t content_revision;
     RecordsViewport viewport_record;
@@ -432,7 +436,9 @@ void jui_frame_call_close(JuiEngine *outer);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
+JuiSpace jui_frame_payload(const JuiEngine *engine);
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length);
+void jui_frame_sent(JuiEngine *engine, uint32_t row, bool sent);
 JuiBytes jui_engine_outbox(const JuiEngine *engine);
 JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
@@ -449,6 +455,7 @@ bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);
 void jui_frame_hide(JuiFrame *frame, uint32_t node);
 void jui_frame_row_shares(JuiFrame *frame, uint32_t node, uint32_t filler);
 void jui_engine_outbox_clear(JuiEngine *engine);
+JuiBytes jui_frame_text(const JuiFrame *frame, uint32_t offset, uint32_t length);
 JuiBytes jui_frame_words(const JuiFrame *frame, const JuiDraw *draw);
 JuiBytes jui_engine_draw_text(const JuiEngine *engine, const JuiDraw *draw);
 JuiBytes jui_frame_selection(JuiEngine *engine);

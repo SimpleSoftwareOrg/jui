@@ -29,7 +29,7 @@ enum {
     check_raster = 1,
     step_header_bytes = 8,
     step_align = 8,
-    steps_capacity = 4194304,
+    steps_capacity = 16777216,
     path_capacity = 512,
     band_pixels = 4194304
 };

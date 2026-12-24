@@ -10,6 +10,7 @@ void input_focus_on(JuiEngine *engine, const JuiTarget *target);
 SdkPoint press_begin(JuiEngine *engine, const PointerInput *pointer);
 void press_held(JuiEngine *engine, uint64_t time);
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time);
+void press_drag(JuiEngine *engine, const PointerInput *pointer);
 void press_end(JuiEngine *engine, const PointerInput *pointer);
 
 #endif

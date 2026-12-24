@@ -105,6 +105,16 @@ report="$work/shown.report"
 [ "$code" = 1 ] || broken "the notShown cases exited $code, not 1"
 grep -q 'not_expected .*: notShown: the line "Some content is not shown" is shown' "$report" || broken "a page that says something is missing passes a check that does not expect it"
 grep -q 'not_there .*: notShown: the line "Some content is not shown" is missing' "$report" || broken "a page without the line passes notShown"
+mkdir -p "$work/sent"
+over="$root/scenarios/basic/form_too_much_text.jsonl"
+sed -e 's/"notSent": true, //; s/"golden": "told", //' "$over" > "$work/sent/not_expected.jsonl"
+sed -e 's/{"tap": "send"}/{"tap": "text1"}/; s/"golden": "told", //' "$over" > "$work/sent/not_there.jsonl"
+code=0
+OUT="$work/sent_out" "$root/tools/scenario/run.sh" "$work"/sent/*.jsonl > "$work/sent.report" || code=$?
+report="$work/sent.report"
+[ "$code" = 1 ] || broken "the notSent cases exited $code, not 1"
+grep -q 'not_expected .*: notSent: the line "Not sent: too much text" is shown' "$report" || broken "a page that says it did not send passes a check that does not expect it"
+grep -q 'not_there .*: notSent: the line "Not sent: too much text" is missing' "$report" || broken "a page without the line passes notSent"
 mkdir -p "$work/messages"
 plain="$work/messages/stale.jsonl"
 reason='/components/1/value: Property value does not match its schema'

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
+import { compileScenario } from '../js/compile.mjs';
 import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '../../../..');
@@ -67,4 +68,7 @@ assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: ['124'] } 
   [{ version: '1.0', updateDataModel: { surfaceId: 'issues', path: '/status', value: 'Picked #124' } }]);
 assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: [] } }), []);
 assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0].updateDataModel.juiWindow.length, 50);
+const headed = (scenario) => () => compileScenario(table, [{ line: 1, value: { scenario } }]);
+for (const scenario of [{ pointer: 'mouse' }, { pointer: 'touch' }, { pointer: 'touch', device: 'phone' }, {}]) assert.doesNotThrow(headed(scenario));
+for (const scenario of [{ pointer: 'mous' }, { pointer: 'mouse', device: 'phone' }]) assert.throws(headed(scenario), /^Error: line 1: pointer: /);
 console.log('compile_test: ok');

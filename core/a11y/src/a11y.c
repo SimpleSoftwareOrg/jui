@@ -142,7 +142,7 @@ static JuiBytes description_of(const JuiFrame *frame, uint32_t node) {
 static void fill_text(JuiEngine *engine, const JuiA11y *entry, Node *out) {
     const JuiFrame *frame = &engine->frame;
     out->name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
-    out->value = (JuiBytes){frame->text + entry->value_offset, entry->value_length};
+    out->value = jui_frame_text(frame, entry->value_offset, entry->value_length);
     out->description = description_of(frame, entry->node);
     out->words[field_name] = out->name.length;
     out->words[field_value] = entry->value_length;
@@ -246,8 +246,8 @@ static uint32_t cut(Node *node, uint32_t field, JuiBytes *text, uint32_t room) {
 static void send(JuiA11yMirror *mirror, Node *node, uint32_t hint) {
     uint32_t room = sizeof mirror->bytes - (1 + node->word_count) * word_bytes;
     room = cut(node, field_name, &node->name, room);
-    room = cut(node, field_value, &node->value, room);
-    (void)cut(node, field_description, &node->description, room);
+    room = cut(node, field_description, &node->description, room);
+    (void)cut(node, field_value, &node->value, room);
     uint32_t hash = low_bits(hash_node(node), UINT32_MAX);
     uint32_t old = old_index(mirror, node->words[field_id], hint);
     bool known = old < jui_a11y_entry_cap;

@@ -1,4 +1,4 @@
-{"scenario": {"title": "The mouse cursor follows the control under it (#868): the pointer over a Button, a CheckBox, a Slider and a column header, the text cursor over a TextField, a date field and an AutoComplete, the column resize cursor over a header's right edge and while the edge is dragged, and the default over plain text, an empty place, a disabled Button and after the mouse left", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"pointer": "mouse", "title": "The mouse cursor follows the control under it (#868): the pointer over a Button, a CheckBox, a Slider and a column header, the text cursor over a TextField, a date field and an AutoComplete, the column resize cursor over a header's right edge and while the edge is dragged, and the default over plain text, an empty place, a disabled Button and after the mouse left", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [420, 700]}
 {"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

@@ -5,10 +5,10 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
-const notShownWords = 'Some content is not shown';
+const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text' };
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden', 'notShown'];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden', ...Object.keys(notes)];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -150,14 +150,14 @@ export class Checker {
       this.fail(check, `refused records: expected ${expected}, got ${result.applied?.refused} (first: record ${result.applied?.first}, status ${result.applied?.status})`);
     }
     if (check.expect.notShown === undefined && result.frameRefused !== 0) this.fail(check, `the frame refused ${result.frameRefused} items (a cap was hit)`);
-    this.checkNotShown(check, result);
+    for (const [key, words] of Object.entries(notes)) this.checkNote(check, result, key, words);
   }
 
-  // The line that tells the person that something is missing: only where the scenario says so, and with a loss that caused it.
-  checkNotShown(check, result) {
-    const expected = check.expect.notShown ?? false;
-    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notShownWords)}`));
-    if (shown !== expected) this.fail(check, `notShown: the line "${notShownWords}" is ${shown ? 'shown' : 'missing'}`);
+  // The line that tells the person that something is missing or was not sent: only where the scenario says so.
+  checkNote(check, result, key, words) {
+    const expected = check.expect[key] ?? false;
+    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(words)}`));
+    if (shown !== expected) this.fail(check, `${key}: the line "${words}" is ${shown ? 'shown' : 'missing'}`);
   }
 
   checkActions(check, result) {

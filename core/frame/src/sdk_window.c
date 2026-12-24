@@ -55,7 +55,8 @@ static uint32_t range_payload(JuiEngine *engine, const JuiVisibleRange *seen, Ju
     put_number(writer, key_length, sizeof key_length - 1, seen->length);
     records_program_emit(writer, records_op_object, range_members, 0);
     records_program_emit(writer, records_op_object, action_members, 0);
-    return records_program_finish(writer, engine->payload, jui_payload_bytes);
+    JuiSpace space = jui_frame_payload(engine);
+    return records_program_finish(writer, space.bytes, space.capacity);
 }
 
 bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen) {

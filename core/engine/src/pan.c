@@ -43,7 +43,7 @@ static int64_t length_of(int64_t value) {
     return value < 0 ? -value : value;
 }
 
-static bool sideways(const JuiDrag *drag, SdkPoint point) {
+bool pan_sideways(const JuiDrag *drag, SdkPoint point) {
     int64_t across = length_of(apart(sdk_left(drag->pan.start), sdk_left(point)));
     int64_t down = length_of(apart(sdk_top(drag->pan.start), sdk_top(point)));
     return drag->pan.active || (across > jui_scroll_slop && across > down);
@@ -68,7 +68,7 @@ static void pan_by(JuiEngine *engine, int64_t pending) {
 bool pan_move(JuiEngine *engine, SdkPoint point) {
     JuiDrag *drag = &engine->drag;
     drag->pan.armed = drag->pan.armed && !drag->dragging;
-    if (!drag->pan.armed || !sideways(drag, point)) {
+    if (!drag->pan.armed || !pan_sideways(drag, point)) {
         return false;
     }
     int64_t pending = apart(sdk_left(drag->pan.start), sdk_left(point)) - drag->pan.used;

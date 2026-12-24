@@ -2,9 +2,15 @@
 # scenario	component	why it may open cut
 basic/agent_actions	col_price	#965: the grid is wider than its box and does not scroll sideways
 basic/button	skip	its Row scrolls sideways (#328)
+basic/finger_way	side2	its List scrolls sideways (#1099)
+basic/finger_way	side3	its List scrolls sideways (#1099)
+basic/finger_way	side9	its List scrolls sideways (#1099)
 basic/history_snapshot	history_save	its Row scrolls sideways (#328)
 basic/input_obscured_overflow	button_primary	its Row scrolls sideways (#328)
 basic/input_obscured_overflow	button_borderless	its Row scrolls sideways (#328)
+basic/mouse_way	side2	its List scrolls sideways (#1099)
+basic/mouse_way	side3	its List scrolls sideways (#1099)
+basic/mouse_way	side9	its List scrolls sideways (#1099)
 basic/row_scroll	second	its Row scrolls sideways (#328)
 basic/scroll_caret	cell2	the List runs sideways and scrolls
 basic/scroll_nested_page	button_primary	its Row scrolls sideways (#328)

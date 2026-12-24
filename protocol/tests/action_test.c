@@ -7,6 +7,7 @@
 
 static Protocol protocol;
 static Capture capture;
+static uint64_t inbound[2048];
 
 #define BASIC "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 #define CREATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC "\","
@@ -85,8 +86,47 @@ static void other_shapes_stay_as_written(ctest_t *test) {
     CHECK_EQ_U64(test, program_of("other").flags, 0);
 }
 
+enum { full_text = 4096, full_fields = 3, written_twice = 2 };
+
+static uint32_t full_action(void) {
+    static RecordsProgramWriter program;
+    static uint8_t payload[sizeof inbound];
+    static uint8_t text[full_text];
+    static const char *const names[] = {"a", "b", "c"};
+    memset(text, '\n', sizeof text);
+    records_program_reset(&program);
+    records_program_text(&program, records_op_string, (const uint8_t *)"name", 4);
+    records_program_text(&program, records_op_string, (const uint8_t *)"go", 2);
+    records_program_text(&program, records_op_string, (const uint8_t *)"context", 7);
+    for (uint32_t i = 0; i < full_fields; i++) {
+        text[0] = (uint8_t)names[i][0];
+        records_program_text(&program, records_op_string, (const uint8_t *)names[i], 1);
+        records_program_text(&program, records_op_string, text, sizeof text);
+    }
+    records_program_emit(&program, records_op_object, full_fields, 0);
+    records_program_emit(&program, records_op_object, 2, 0);
+    uint32_t length = records_program_finish(&program, payload, sizeof payload);
+    RecordsWriter writer;
+    records_writer_open(&writer, (uint8_t *)inbound, sizeof inbound, 1);
+    RecordsAction *action = records_writer_start(&writer, records_kind_action, 0);
+    action->component = 0;
+    action->payload = records_writer_tail(&writer, payload, length);
+    return records_writer_finish(&writer) ? writer.used : 0;
+}
+
+static void three_full_texts_of_line_ends_go_out(ctest_t *test) {
+    run_default(true, SURFACE "\"action\":{\"event\":" EVENT "}" TAIL);
+    uint32_t length = full_action();
+    CHECK(test, length > full_fields * full_text);
+    CHECK_EQ_U64(test, protocol_receive(&protocol, (const uint8_t *)inbound, length), length);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+    harness_drain(&protocol, &capture);
+    CHECK(test, capture.json_used > full_fields * full_text * written_twice - full_fields);
+}
+
 CTEST_SUITE("action",
             {"events_are_unwrapped", events_are_unwrapped},
             {"unwrapped_events_are_the_plain_object", unwrapped_events_are_the_plain_object},
             {"function_calls_stay_wrapped", function_calls_stay_wrapped},
-            {"other_shapes_stay_as_written", other_shapes_stay_as_written})
+            {"other_shapes_stay_as_written", other_shapes_stay_as_written},
+            {"three_full_texts_of_line_ends_go_out", three_full_texts_of_line_ends_go_out})

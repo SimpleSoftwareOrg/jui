@@ -630,7 +630,7 @@ from surface id to that surface's data model as a JSON object, and allows no oth
 `surfaces` holds the data model of every active surface with `sendDataModel`, as `protocol_data_model` writes it. The wrapper
 is what the transport sends as the message and its metadata (A2A `message.metadata`). Lines `protocol_feed` writes (errors
 about the agent's own messages and the protocol's own `rendererFunctionResponse` refusals) are not wrapped: they keep a fixed
-4 KiB reserve. A wrapped line that does not fit the 16 KiB JSON outbox is refused like any line that does not fit.
+4 KiB reserve. A wrapped line that does not fit the 48 KiB JSON outbox is refused like any line that does not fit.
 
 ### Batches and topology allowances
 

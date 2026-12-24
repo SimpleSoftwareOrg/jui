@@ -203,6 +203,19 @@ c_test(
 )
 
 c_test(
+    name = "unsent_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/unsent_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "text_room_test",
     srcs = [
         "tests/kit.c",
@@ -245,6 +258,18 @@ c_test(
     srcs = [
         "tests/edit_test.c",
         "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "long_text_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/long_text_test.c",
     ],
     deps = [
         ":engine",

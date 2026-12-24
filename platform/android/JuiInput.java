@@ -38,7 +38,7 @@ public final class JuiInput extends View {
     private static final int TIME = 64;
     private static final int NONE = -1;
     private static final int HEADER = 36;
-    private static final int PASTE_BYTES = 4096;
+    private static final int TEXT_BYTES = 4352;
     private static final char HIDDEN = '*';
     private static int sent;
 
@@ -192,13 +192,13 @@ public final class JuiInput extends View {
         }
     }
 
-    private static byte[] fit(CharSequence text) {
+    static byte[] fit(CharSequence text) {
         int end = 0;
         int bytes = 0;
         while (end < text.length()) {
             int point = Character.codePointAt(text, end);
             int size = point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
-            if (bytes + size > PASTE_BYTES) {
+            if (bytes + size > TEXT_BYTES) {
                 break;
             }
             bytes += size;

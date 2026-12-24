@@ -14,7 +14,7 @@
 #include "render/render.h"
 #include "text/layout/layout.h"
 
-enum android_limits { android_property_bytes = 92, android_text_bytes = 4096 };
+enum android_limits { android_property_bytes = 92, android_text_bytes = 4352 };
 
 enum android_font_limits {
     android_chunk_count = 6,
