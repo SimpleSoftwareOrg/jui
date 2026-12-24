@@ -263,6 +263,9 @@ export const longestText = 16000;
 const pointerUnit = 64;
 // What the core's holds last (250 and 500 ms) and one more, since a timer drops the fraction of its delay.
 const holdTimes = [251, 501];
+// Before the core's long press, and after a tap; not at the edge, where the page's scrollbar may lie over the field.
+const yieldTimes = [400];
+const barReach = 24;
 const lateMs = 20;
 const graceMs = 300;
 const graceTries = 3;
@@ -392,11 +395,11 @@ function createEditor(canvas, listen) {
   return editor;
 }
 
-function placeEditor({ element, editing, field: over }, canvas, scale, x, y, width, height) {
+function placeEditor({ element, editing, finger, field: over }, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
-  const field = matchMedia('(pointer:coarse)').matches && editing && y / scale <= lowest && over;
+  const field = (finger ?? matchMedia('(pointer:coarse)').matches) && editing && y / scale <= lowest && over;
   Object.assign(element.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
@@ -415,18 +418,22 @@ function listenPointer(target, input, canvas) {
   // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
   // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
   // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
-  const stillDown = (press, due, tries) => {
+  // A finger that rests on the field being edited is the browser's (#290): it answers with its own word and its own edit menu, and an answer of
+  // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
+  const stillDown = (press, due, tries, phase) => {
     const now = performance.now();
     if (state.press !== press || !state.last || now < due - lateMs) return;
-    if (now - due < lateMs || tries === 0) send(pointerPhase.move, state.last, 0, 0, clock());
-    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1);
+    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock());
+    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
     input.editor.caught = input.editor.gliding;
     send(pointerPhase.down, event, 0, 0);
-    holdTimes.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries));
+    const finger = input.editor.finger = event.pointerType !== 'mouse';
+    const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
+    times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
   target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.

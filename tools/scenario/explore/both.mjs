@@ -48,9 +48,10 @@ const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const olderId = 'both-older';
 const newer = 'new ';
 // Components that have parts, the keys of a first action after the tap and those of the second. `shows`: their card or page shows what was chosen.
+// The second goes down, not up: upwards it would rightly reach the entry that came in front.
 const turns = [
   [/^(ChoicePicker|DataGrid)$/, ['ArrowDown'], ['Enter']],
-  [/^DataGrid$/, ['Space'], ['ArrowUp', 'ArrowUp', 'shift and Space']],
+  [/^DataGrid$/, ['Space'], ['ArrowDown', 'ArrowDown', 'shift and Space']],
   [/^Tabs$|Chart$|^HeatMap$/, [], ['ArrowRight']],
 ];
 // What a card says without the place of its value and its share of the whole: both move with a new entry.
@@ -70,15 +71,16 @@ const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
-  'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
-  'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/table_header',
-  'packages/table_pick_window', 'packages/table_pressed_moves_touch',
+  'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
+  'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
+  'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu',
+  'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
   { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
+  { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
-  { issue: 1317, covers: ({ type }, finding) => /^(ChoicePicker|DataGrid|HeatMap)$|Chart$/.test(type) && finding.startsWith('then,') },
 ];
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
@@ -136,7 +138,8 @@ export class Both extends Press {
     const messages = [];
     const all = [...this.components(surfaceId).values()];
     const model = this.model(surfaceId);
-    this.arrays(surfaceId, '', model, messages);
+    const fixed = this.fixed(surfaceId, all);
+    this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows[0]), ...rows]));
     for (const path of new Set(all.flatMap((each) => plotted.map((name) => each[name]?.['@path'])).filter((each) => each?.startsWith('/')))) {
       const value = path.slice(1).split('/').reduce((at, name) => at?.[name], model);
       if (!Array.isArray(value) || value.length === 0) continue;
@@ -146,6 +149,21 @@ export class Both extends Press {
     const components = all.map((each) => this.longer(each)).filter(Boolean);
     if (components.length > 0) messages.push({ version, updateComponents: { surfaceId, components: [...components, { id: olderId, component: 'Text', '@catalogId': basic, text: short }] } });
     return messages.length > 0 ? messages : null;
+  }
+
+  // Arrays that take no entry in front: one of which only a window is here, and one whose entries a component names by their number.
+  fixed(surfaceId, all) {
+    const windows = this.sent(surfaceId).filter(({ updateDataModel }) => updateDataModel?.juiWindow).map(({ updateDataModel }) => updateDataModel.path);
+    const paths = all.flatMap((each) => Object.values(each).map((value) => value?.['@path'])).filter((path) => typeof path === 'string');
+    return (path) => windows.some((each) => `${each}/`.startsWith(`${path}/`)) || paths.some((each) => each.startsWith(`${path}/`) && /^\d/.test(each.slice(path.length + 1)));
+  }
+
+  // A grid whose rows have no key counts by the place (docs/catalogs/table.md), so a row in front is another row there.
+  keyed({ surfaceId, id, type }) {
+    const { rows, rowKey = 'id' } = this.components(surfaceId).get(id) ?? {};
+    if (type !== 'DataGrid' || !rows?.['@path']?.startsWith('/')) return true;
+    const value = rows['@path'].slice(1).split('/').reduce((at, name) => at?.[name], this.model(surfaceId));
+    return !Array.isArray(value) || value.every((row) => row?.[rowKey] !== undefined);
   }
 
   longer(each) {
@@ -167,10 +185,12 @@ export class Both extends Press {
     return whole[''];
   }
 
-  arrays(surfaceId, path, value, messages, turned = (rows) => [fresh(rows[0]), ...rows]) {
+  arrays(surfaceId, path, value, messages, turned) {
     if (path !== '' && Array.isArray(value) && value.length > 0 && value.every((each) => each !== null && typeof each === 'object' && !Array.isArray(each))) {
+      const rows = turned(value, path);
+      if (!rows) return;
       this.shifted.push(path);
-      messages.push({ version, updateDataModel: { surfaceId, path, value: turned(value) } });
+      messages.push({ version, updateDataModel: { surfaceId, path, value: rows } });
     } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
       for (const [key, each] of Object.entries(value)) this.arrays(surfaceId, `${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`, each, messages, turned);
     }
@@ -304,7 +324,7 @@ export class Both extends Press {
   async later(control, page) {
     this.shifted = [];
     const messages = this.rows(control.surfaceId);
-    if (!messages) return;
+    if (!messages || !this.keyed(control)) return;
     for (const [type, first, second] of turns.filter(([each]) => each.test(control.type))) {
       const [quiet, busy] = [await this.twice(control, page, first, [], second), await this.twice(control, page, first, messages, second)];
       const how = `then, a finger${first.map((key) => ` and ${key}`).join('')}, rows:`;
@@ -360,16 +380,19 @@ export class Both extends Press {
     if (paged && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
     const [was, now] = [before, after].map((result) => this.firstRow(result));
     if (turned && was !== now) this.note({ id, type }, `${now} is the first row instead of ${was}`, how);
-    if (paged) await this.held(page, { id, type }, messages);
+    if (paged || turned) await this.held(page, { id, type }, messages, { paged, turned });
   }
 
   // At the very top too nothing moves under a finger that is down. A page that has no room to scroll cannot do that.
-  async held(page, list, messages) {
+  async held(page, list, messages, { paged, turned }) {
     await this.fresh('touch', page);
     const [before] = await this.play([this.at({ pointer: ['down', ...middle] }, restMicroseconds), this.check]);
     const [after] = await this.play([...messages, this.check]);
     const [step] = this.travels([before, after]);
-    if (step) this.note(list, `what stands there moves by ${-step} px`, 'held: a finger is down at the top of the page, rows:');
+    const how = 'held: a finger is down at the top of the page, rows:';
+    if (paged && step) this.note(list, `what stands there moves by ${-step} px`, how);
+    const [was, now] = [before, after].map((result) => this.firstRow(result));
+    if (turned && was !== now) this.note(list, `${now} is the first row instead of ${was}`, how);
   }
 
   // A grid in an item of a List: a new item in front brings a grid of its own, and the first row is one of that.

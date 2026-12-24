@@ -12,7 +12,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static uint32_t paint_boxes(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 
@@ -206,7 +206,7 @@ static bool placed(const struct render_instance *instance, const float *expected
 
 static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 
@@ -215,7 +215,7 @@ static void a_bar_is_cut_by_the_views_around_it(ctest_t *test) {
     frame.scrolls[0].rect = (JuiRect){sdk_point(0, 0), sdk_size(100, 60)};
     frame.clips[0] = frame.scrolls[0].rect;
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}};
     struct paint_scroll inner = {{sdk_point(0, 40), sdk_size(100, 200)}, 800, 0, sdk_axis_vertical, 0, opaque, {0, 10}};
     paint_clip_around(&target, &frame, 1);
     CHECK(test, paint_scrollbar(&target, &inner));

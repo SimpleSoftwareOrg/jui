@@ -71,7 +71,7 @@ static uint32_t paint_fixture_title(void *context) {
     struct render_colour ink = {0, 0, 0, 224};
     struct text_style title_style = {&state->strong, 14 * test_subpixel, ink};
     struct text_style icon_style = {&state->regular, 16 * test_subpixel, ink};
-    struct text_canvas canvas = {&state->list, &state->atlas};
+    struct text_canvas canvas = {.list = &state->list, .atlas = &state->atlas};
     const char *title = "JUI \xE2\x80\x94 Linux";
     const char *min_mark = "\xE2\x80\x93";
     const char *close_mark = "\xC3\x97";

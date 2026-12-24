@@ -88,7 +88,6 @@ void table_grid_constrain(SdkNode node, SdkSize max) {
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
-    table_follow_rows(node);
     uint32_t height = table_row_height() * (1 + shown_rows(node, max));
     measure_columns(node, table_rows_width(node, sdk_size(sdk_width(max), height)));
     return sdk_size(table_fill(max, columns_total(node) + bar_room(node, height)), height);
