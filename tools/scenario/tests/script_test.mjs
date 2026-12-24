@@ -13,6 +13,9 @@ assert.deepEqual(update({ id: 'tea', component: 'Modal', trigger: 'open', conten
 const data = (value) => mapped({ updateDataModel: { surfaceId: 'main', value } }).updateDataModel.value;
 assert.deepEqual(data({ filter: 'price:ge:2,name:contains:Tea', link: 'https://example.com', day: '2026-12-24' }),
   { filter: 'price:ge:2,name:contains:Уда', link: 'https://example.com', day: '2026-12-24' });
+const sent = { id: 'go', component: 'Button', child: 'go_t', action: { event: { name: 'go', context: { name: { '@path': '/name' } } } } };
+const page = [{ updateComponents: { surfaceId: 'main', components: [sent] } }, { updateDataModel: { surfaceId: 'main', path: '/name', value: 'Tea' } }];
+assert.equal(inCyrillic(page.map((value, line) => ({ line, value })))[1].value.updateDataModel.value, 'Уда');
 assert.equal(typesOrFilters([{ value: { type: '12' } }, { value: { key: 'Tab' } }]), false);
 assert.equal(typesOrFilters([{ value: { type: 'a' } }]), true);
 

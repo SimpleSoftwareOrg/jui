@@ -44,7 +44,7 @@ static bool operand_fits(const RecordsOp *instruction, uint32_t pool_start, uint
     }
 }
 
-static uint64_t pops_of(const RecordsOp *instruction) {
+uint64_t records_op_pops(const RecordsOp *instruction) {
     const RecordsOpShape *shape = &records_op_shapes[instruction->code];
     if (shape->pops_kind == records_pops_count) {
         return instruction->count;
@@ -85,7 +85,7 @@ static bool stack_steps(const uint8_t *program, uint32_t length, const RecordsPr
         if (!op_fits(&instruction, pool_start, length, constant_only)) {
             return false;
         }
-        uint64_t pops = pops_of(&instruction);
+        uint64_t pops = records_op_pops(&instruction);
         if (pops > depth) {
             return false;
         }

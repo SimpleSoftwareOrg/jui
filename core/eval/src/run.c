@@ -2,43 +2,6 @@
 
 #include "route.h"
 
-static const char *const function_names[] = {
-    "required", "regex",          "length",     "numeric", "email",   "formatString", "formatNumber",
-    "formatCurrency", "formatMinorUnits", "formatDate", "pluralize", "openUrl", "and", "or", "not",
-};
-
-EvalFunction eval_function_of(JuiBytes name) {
-    return jui_bytes_among(name, function_names, eval_function_count);
-}
-
-static JuiExprStatus checked(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    switch (function) {
-    case eval_required: return eval_required_call(call, result);
-    case eval_regex: return eval_regex_call(call, result);
-    case eval_length: return eval_length_call(call, result);
-    case eval_numeric: return eval_numeric_call(call, result);
-    default: return eval_email_call(call, result);
-    }
-}
-
-static JuiExprStatus dispatch(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    if (function <= eval_email) {
-        return checked(call, function, result);
-    }
-    if (function >= eval_and) {
-        return eval_logic(call, function, result);
-    }
-    switch (function) {
-    case eval_format_number: return eval_format_number_call(call, result);
-    case eval_format_currency: return eval_format_currency_call(call, result);
-    case eval_format_minor_units: return eval_format_minor_units_call(call, result);
-    case eval_format_date: return eval_format_date_call(call, result);
-    case eval_pluralize: return eval_pluralize_call(call, result);
-    case eval_open_url: return eval_open_url_call(call, result);
-    default: return eval_format_text(call, result);
-    }
-}
-
 uint32_t jui_eval_function_bit(JuiBytes name) {
     EvalFunction function = eval_function_of(name);
     return function == eval_function_count ? 0 : 1u << function;
@@ -47,7 +10,7 @@ uint32_t jui_eval_function_bit(JuiBytes name) {
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route) {
     EvalCall call = {expr, data, expr->arguments, route};
     JuiValue value = eval_blank(jui_type_null);
-    JuiExprStatus status = dispatch(&call, function, &value);
+    JuiExprStatus status = eval_dispatch(&call, function, &value);
     return status == jui_expr_ok ? jui_expr_answer(expr, value) : status;
 }
 

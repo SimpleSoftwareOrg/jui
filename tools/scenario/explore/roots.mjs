@@ -5,6 +5,9 @@
 // component is not nested. The nested ones are shown once more in a low window (240) with text at 200 %. `fits` names what is not meant to
 // scroll, each with its reason.
 //
+// Rule room_filled (#1663): a List with a weight, in a Column with a Button after it, takes the room of the page. The Column stands in every component
+// of `given`, alone and one inside the other, as the page and with a weight in a Column.
+//
 // RUNNER=... node roots.mjs [--jobs N] [--out DIR] [Component ...]
 // The last line says how much was judged; nothing at all fails. Writes OUT/roots.json and exits 1 on a finding or a line of `fits` or `known`
 // that nothing needs any more.
@@ -52,6 +55,8 @@ const known = [
 ];
 
 const overlays = ['Modal'];
+// These give their whole place to one child.
+const given = ['Card', 'Tabs', 'NavHost'];
 const wide = ['Row'];
 
 const act = { event: { name: 'go' } };
@@ -193,6 +198,29 @@ async function judge(context, all, each) {
   return { name, holder, size, high, findings };
 }
 
+const slotOf = (page, id) => page.stepper.names.components.findIndex((each) => each?.componentId === id);
+
+function roomLines(all, { outer, inner, holder }) {
+  const wide = around(outer, inner ? 'y' : 'panel');
+  const deep = inner ? around(inner, 'panel') : null;
+  const catalogOf = (name) => all.find((each) => each.name === name).catalog;
+  const part = (name, own) => ({ component: name, '@catalogId': catalogOf(name), ...own });
+  const page = [...(holder === 'weight' ? [{ id: 'root', component: 'Column', children: ['x'] }] : []), part(outer, { ...wide.x, id: holder === 'weight' ? 'x' : 'root', ...(holder === 'weight' ? { weight: 1 } : {}) }), ...wide.parts,
+    ...(deep ? [part(inner, { ...deep.x, id: 'y' }), ...deep.parts] : []), { id: 'panel', component: 'Column', children: ['list', 'foot'] },
+    { id: 'list', component: 'List', weight: 1, accessibility: { label: 'Entries' }, children: ['line'] }, { id: 'line', component: 'Text', text: 'Line' }, ...button('foot')];
+  return [{ viewport: [width, windows.usual.height] }, { version: '1.0', createSurface: { surfaceId: 'main', catalogId: catalogOf('Column') } },
+    { version: '1.0', updateDataModel: { surfaceId: 'main', value: { ...wide.data, ...deep?.data } } }, { version: '1.0', updateComponents: { surfaceId: 'main', components: page } }, { frame: true, time: step }];
+}
+
+async function filled(context, all, each) {
+  const page = { stepper: new Stepper({ ...context, out: join(context.out, `room-${each.outer}-${each.inner ?? 'alone'}-${each.holder}`) }) };
+  const { result } = await page.stepper.advance([{ scenario: { pointer: 'touch' } }, ...roomLines(all, each), check]);
+  const slot = slotOf(page, 'list');
+  const height = result.nodes[result.a11y.findIndex(([own]) => own === slot)]?.numbers[5] ?? 0;
+  await page.stepper.close();
+  return height > windows.usual.height / 2 ? [] : [`FAIL room_filled: a List with a weight in a ${[each.inner, each.outer].filter(Boolean).join(' in a ')} ${holderText(each.holder)} is ${height} px high in a window of ${windows.usual.height}`];
+}
+
 async function main() {
   const root = fileURLToPath(new URL('../../..', import.meta.url));
   const args = process.argv.slice(2);
@@ -220,12 +248,16 @@ async function main() {
     const told = high ? `its last child is not reached by ${findings.join(', ')}` : 'its page is not higher than the window, so nothing was judged';
     console.log(`${issueOf(each) ? `known ${issueOf(each)}` : 'FAIL'} all_in_reach: ${name} ${holderText(holder)}${size === 'low' ? ', low window, text at 200 %' : ''}: ${told}`);
   }
+  const rooms = named.length > 0 ? [] : given.flatMap((outer) => [undefined, ...given].flatMap((inner) => ['root', 'weight'].map((holder) => ({ outer, inner, holder }))));
+  const empty = (await pool(rooms, Number(value('--jobs', 8)), (each) => filled(context, all, each))).flat();
+  for (const line of empty) console.log(line);
   const gone = Object.keys(fits).filter((name) => !all.some((each) => each.name === name) || !holds(name));
   const cured = named.length > 0 ? [] : known.flatMap((line) => line.names.filter((name) => !wrong.some((each) => each.name === name && excuses(line, each))));
   for (const name of gone) console.log(`FAIL all_in_reach: ${name} takes no children any more: remove it from fits in tools/scenario/explore/roots.mjs`);
   const stale = tellStale(cured.map((name) => `all_in_reach: fixed: remove ${name} from known in tools/scenario/explore/roots.mjs`));
   const open = wrong.filter(issueOf).length;
-  const failed = wrong.length - open + gone.length + stale;
+  const failed = wrong.length - open + gone.length + stale + empty.length;
+  console.log(`room_filled: ${rooms.length} pages, ${empty.length} fail`);
   console.log(`all_in_reach: ${results.length} pages of ${names.length} components, ${results.length - wrong.length} reached by wheel, finger and Tab, ${open} known, ${Object.keys(fits).length} components not judged; ${failed} fail`);
   process.exitCode = failed > 0 || results.length === 0 ? 1 : 0;
 }

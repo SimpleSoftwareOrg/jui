@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mark",
+    srcs = [
+        "src/package.c",
+        "src/mark_layer.c",
+        "src/compare.c",
+    ],
+    headers = ["mark.h", "src/catalog.h"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_test(
+    name = "mark_test",
+    srcs = ["tests/mark_test.c"],
+    deps = [":mark", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "mark_layer_test",
+    srcs = ["tests/mark_layer_test.c"],
+    deps = [":mark", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "compare_test",
+    srcs = ["tests/compare_test.c"],
+    deps = [":mark", "//packages/shared:scene"],
+)

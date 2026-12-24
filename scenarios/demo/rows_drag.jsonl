@@ -1,4 +1,4 @@
-{"scenario": {"page": true, "title": "100,000 rows, the thumb of the scroll bar dragged in 20 steps with an agent that is slow (#1623): one question goes out while it moves, and one more, for the rows in view, when it rests; unanswered, it asks again where the thumb rests next", "agent": "rows", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.moves": "the first question names the first place that is drawn, which is another one when the drag comes in more steps; the last one is the same"}}}
+{"scenario": {"page": true, "title": "100,000 rows, the thumb of the scroll bar dragged in 20 steps with an agent that is slow: a grey line stands for each row that is not there yet (#1623); one question goes out while it moves, and one more, for the rows in view, when it rests; unanswered, it asks again where the thumb rests next", "agent": "rows", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.moves": "the first question names the first place that is drawn, which is another one when the drag comes in more steps; the last one is the same"}}}
 {"viewport": [360, 400]}
 {"preferences": {"scroll": "desktop"}}
 {"frame": 1766000000000}
@@ -44,7 +44,7 @@
 {"pointer": ["move", 355, 258], "time": 1304000}
 {"expect": {"actions": []}}
 {"pointer": ["move", 355, 268], "time": 1320000}
-{"expect": {"actions": []}}
+{"expect": {"golden": "moving", "actions": []}}
 {"frame": 1766000001500, "time": 1500000}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "first": 68020, "count": 11, "length": 100000}}]}}
 {"pointer": ["move", 355, 168], "time": 1516000}

@@ -202,16 +202,23 @@ function chartshade(name, back, ratio,    tone) {
   return fromargb(palettetone(name, tone))
 }
 
+function chartseries(token, back, ratio) {
+  if (hct_ratio_of_tones(hct_lstar_from_argb(seedargb(token)), back) >= ratio) return S[token]
+  custompalette(token, token)
+  return fromargb(palettetone(token, foregroundtone(back, ratio)))
+}
+
 function charts(    names, count, i, ratio, back) {
   ratio = HIGH ? 4.5 : 3
   back = tonefor("surfaceContainerLowest")
-  count = split("blue green gold red cyan purple magenta orange", names, " ")
-  for (i = 1; i <= count; i++) { custompalette("chart" i, "color.chart." names[i]); T["chartCategory" i] = chartshade("chart" i, back, ratio) }
-  T["chartSequentialLow"] = fromargb(palettetone("chart1", dark ? 30 : 90))
-  T["chartSequentialHigh"] = T["chartCategory1"]
-  T["chartDivergingLow"] = T["chartCategory4"]
+  count = split("blue orange cyan gold magenta green purple red", names, " ")
+  for (i = 1; i <= count; i++) T["chartCategory" i] = chartseries("color.chart." names[i], back, ratio)
+  custompalette("cool", "color.chart.cool"); custompalette("warm", "color.chart.warm")
+  T["chartSequentialLow"] = fromargb(palettetone("cool", dark ? 30 : 90))
+  T["chartSequentialHigh"] = chartshade("cool", back, ratio)
+  T["chartDivergingLow"] = chartshade("warm", back, ratio)
   T["chartDivergingMiddle"] = fromargb(palettetone("neutral", dark ? 30 : 90))
-  T["chartDivergingHigh"] = T["chartCategory1"]
+  T["chartDivergingHigh"] = T["chartSequentialHigh"]
   T["scrollbarTrack"] = overlay(T["colorTextBase"], 0.08)
 }
 

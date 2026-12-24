@@ -17,7 +17,7 @@ static uint32_t value_of(JuiKind kind) {
     }
 }
 
-static double number_of(const JuiData *data, uint32_t node) {
+double history_number(const JuiData *data, uint32_t node) {
     JuiKind kind = jui_data_kind(data, node);
     if (kind == jui_kind_number) {
         return jui_number_to_double(jui_data_number(data, node));
@@ -35,7 +35,7 @@ static bool put_delete(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
     return records_writer_finish(writer) > 0;
 }
 
-static bool put_write(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t node) {
+bool history_put(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t node) {
     const JuiData *data = &context_engine()->data;
     RecordsDataWrite *record = records_writer_start(writer, records_kind_data_write, context_engine()->input_cause);
     if (record == 0) {
@@ -45,7 +45,7 @@ static bool put_write(RecordsWriter *writer, uint32_t surface, JuiBytes path, ui
     JuiBytes text = kind == jui_kind_string ? jui_data_text(data, node) : (JuiBytes){0, 0};
     record->surface = surface;
     record->value = value_of(kind);
-    record->number = number_of(data, node);
+    record->number = history_number(data, node);
     record->path = records_writer_tail(writer, path.bytes, path.length);
     record->text = records_writer_tail(writer, text.bytes, text.length);
     return records_writer_finish(writer) > 0;
@@ -59,7 +59,7 @@ static bool put_before(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
     if (kind == jui_kind_object || kind == jui_kind_array) {
         return false;
     }
-    return kind == jui_kind_absent ? put_delete(writer, surface, path) : put_write(writer, surface, path, node);
+    return kind == jui_kind_absent ? put_delete(writer, surface, path) : history_put(writer, surface, path, node);
 }
 
 static JuiBytes path_of(const uint8_t *bytes) {
@@ -236,7 +236,9 @@ static void replay(JuiEngine *engine, uint32_t start, uint32_t length) {
     while (offset < start + length) {
         const RecordsHeader *header = (const void *)(engine->history.bytes + offset);
         if (header->kind == records_kind_data_write) {
-            (void)jui_frame_data_write(engine, (const void *)header);
+            const RecordsDataWrite *write = (const void *)header;
+            (void)jui_frame_typed(engine, write, true);
+            (void)jui_frame_data_write(engine, write);
         } else {
             (void)jui_frame_data_delete(engine, (const void *)header);
         }
