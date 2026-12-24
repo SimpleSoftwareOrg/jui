@@ -20,7 +20,8 @@ typedef struct {
     uint32_t length;
 } ItemText;
 
-uint32_t items_digits(uint8_t *out, uint32_t number);
+uint32_t items_digits(uint8_t *out, uint64_t number);
+JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index);
 bool items_open(ItemPath *path, JuiBytes base);
 JuiBytes items_array(const ItemPath *path);
 JuiBytes items_path(ItemPath *path, uint32_t index);

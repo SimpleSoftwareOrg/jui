@@ -178,14 +178,23 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     fill_text(engine, entry, out);
 }
 
+static uint32_t reading_flags(const JuiFrame *frame, uint32_t node) {
+    const JuiScroll *rows = jui_frame_rows_at(frame, jui_frame_place(frame, node), sdk_axis_vertical);
+    const JuiScroll *scroll = rows != 0 ? rows : jui_frame_scroll_of(frame, node);
+    JuiToldRows told = jui_frame_told_rows(frame, node);
+    bool back = told.first > told.top || (scroll != 0 && scroll->offset > 0);
+    bool onward = told.last < told.bottom || (scroll != 0 && scroll->offset < jui_scroll_limit(scroll));
+    return (back ? sdk_a11y_reads_back : 0) | (onward ? sdk_a11y_reads_on : 0);
+}
+
 static uint32_t state_flags(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t flags = 0;
+    uint32_t flags = reading_flags(frame, node);
     for (uint32_t i = 0; i < frame->target_count; i++) {
         flags |= frame->targets[i].node == node ? sdk_a11y_focusable : 0;
     }
     bool focused = engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
-    bool held = focused && (flags != 0 || jui_frame_unavailable(frame, node));
+    bool held = focused && ((flags & sdk_a11y_focusable) != 0 || jui_frame_unavailable(frame, node));
     return flags | (held ? sdk_a11y_focusable | sdk_a11y_focused : 0);
 }
 

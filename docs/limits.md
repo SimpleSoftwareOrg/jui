@@ -262,9 +262,9 @@ package; the shipped files stay as they are. The same modules give the same numb
 - Kept words (`jui_kept_cap`): the first word that a component writes takes a place, reading takes none. When all four are in use, one whose
   component and item have no node in the frame is given away. With four on the page the fifth write is refused, counted in `frame.refused` and told to
   the agent once per surface.
-- Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
-  [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
-  needs the ring from the start.
+- Snapshots for replay (#26) live in the replay ring, written at surface and action boundaries (no copy of the engine,
+  [scenarios.md](scenarios.md)). The data model of a page is one dense entry, a few bytes for each value beside its key and content (#1627). A page
+  that reaches several limits at once can still be over 57,344 B; then the session has times without a whole snapshot, and replay needs the ring from the start.
 - Replay ring build id (`platform/native/driver/src/record.c`): mixes in the log profile caps, adding `0` for the default caps so
   default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
   profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
