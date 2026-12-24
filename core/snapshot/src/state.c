@@ -348,7 +348,7 @@ static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
         JuiNotice *notice = &engine->notices[state->surface];
         notice->said = state->said & UINT8_MAX;
         notice->refused = state->refused != 0;
-        notice->told = state->said == jui_said_too_long ? 1u << jui_limit_action : 0;
+        notice->told = state->said == jui_said_too_long || state->said == jui_said_waiting ? 1u << jui_limit_action : 0;
     }
 }
 

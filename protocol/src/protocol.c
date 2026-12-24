@@ -51,11 +51,13 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     outbox_open(&protocol->outbox);
     protocol->json.drained = 0;
     protocol->json.used = 0;
+    protocol->json.answering = false;
+    protocol->json.left_out = false;
     write_hello(protocol);
 }
 
 static bool start_message(Protocol *protocol) {
-    if (!json_room(protocol, protocol_error_line_bytes) || !outbox_room_for_message(&protocol->outbox)) {
+    if ((!protocol->json.answering && !json_room(protocol, protocol_error_line_bytes)) || !outbox_room_for_message(&protocol->outbox)) {
         return false;
     }
     ProtocolMessage *message = &protocol->message;
@@ -279,4 +281,5 @@ const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length) {
 void protocol_json_drained(Protocol *protocol, uint32_t length) {
     uint32_t waiting = protocol->json.used - protocol->json.drained;
     protocol->json.drained += length < waiting ? length : waiting;
+    json_tell_left_out(protocol);
 }

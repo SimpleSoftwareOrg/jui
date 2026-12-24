@@ -342,6 +342,8 @@ void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);
 bool json_error_text(Protocol *protocol, const ProtocolError *error);
+void json_tell_left_out(Protocol *protocol);
+void error_count(Protocol *protocol, bool written);
 bool json_error_synced(Protocol *protocol, const ProtocolError *error);
 void line_open(ProtocolWriter *writer, const Protocol *protocol);
 void line_close(ProtocolWriter *writer, const Protocol *protocol);
