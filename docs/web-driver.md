@@ -211,7 +211,7 @@ before it sends it (#1215).
 {"version": 1,
  "faces": [{"family": "noto", "weight": "regular", "unitsPerEm": 1000,
             "ranges": [{"first": 32, "advances": [260, 269]}], "maxKerning": [[65, 30]]}],
- "drawnAsSpace": [[5760, 5760]], "drawnAsNothing": [[0, 31]], "drawnOnlyAtBreaks": []}
+ "drawnAsSpace": [[9, 9]], "drawnAsNothing": [[0, 8]], "drawnOnlyAtBreaks": [[173, 173]]}
 ```
 
 - `version` is the shape of the file. A reader that does not know it must refuse the file.
@@ -220,11 +220,11 @@ before it sends it (#1215).
   A line of `n` signs is at most `(sum of advances + maxKerning) * font size / unitsPerEm + n / 64` pixels wide (font size and width in the
   page's CSS pixels). The `n / 64` is rounding: the core counts in 64ths of a pixel and rounds each advance and each kerning step to the
   nearest one.
-- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
+- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space. The tab is one of them.
 - `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls). Do not refuse a text for them:
-  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line. A tab breaks nothing
-  and takes no room: `a<tab>b` reads as `ab`, though a long line may wrap after the tab.
-- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
+  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line.
+- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks after them: the soft hyphen, U+00AD. Elsewhere it takes no room.
+  At the end of a line it is a hyphen, and the line is as wide as with one.
 - A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
   icon font and the monospaced face, which the page does not load (#883), are not listed.
 

@@ -5,6 +5,7 @@
 # It also writes OUT/signs-HASH.json, which fonts.json names (`signs`): which signs these fonts draw and how wide they are, for a server
 # that checks a text before it sends it (docs/web-driver.md). The page never loads it. The widths are chunks/advances.tsv's, which
 # cut.sh reads from the chunks; the signs without a glyph that are drawn as a space or as nothing are text/layout/src/walk.c's.
+# The soft hyphen (walk_soft_hyphen) shows only where a line breaks after it.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?give the output directory}"
@@ -28,8 +29,8 @@ ranges() {
 }
 spaces="$(ranges spaces)"
 widthless="$(ranges widthless)"
-# controls, U+0085, U+2028 and U+2029 are drawn as nothing before any font is asked (is_invisible)
-nothing="[[0,31],[133,133],[8232,8233],$widthless]"
+# controls but the tab, U+0085, U+2028 and U+2029 are drawn as nothing before any font is asked (is_invisible)
+nothing="[[0,8],[10,31],[133,133],[8232,8233],$widthless]"
 jq -R -n -c --argjson spaces "[$spaces]" --argjson nothing "$nothing" '
   def number: ltrimstr("U+") | explode | reduce .[] as $digit (0; . * 16 + (if $digit >= 65 then $digit - 55 else $digit - 48 end));
   [inputs | split("\t") | select(.[0] != "family" and .[0] != "noto-sans-mono")
@@ -37,7 +38,7 @@ jq -R -n -c --argjson spaces "[$spaces]" --argjson nothing "$nothing" '
       maxKerning: ((.[6] // "") | split(",") | map(split("=") | [(.[0] | number), (.[1] | tonumber)]))}] as $lines
   | {version: 1,
      faces: [$lines | group_by([.family, .weight])[] | {family: .[0].family, weight: .[0].weight, unitsPerEm: .[0].unitsPerEm, ranges: map({first, advances}), maxKerning: (map(.maxKerning) | add)}],
-     drawnAsSpace: $spaces, drawnAsNothing: ($nothing | sort), drawnOnlyAtBreaks: []}' < "$here/chunks/advances.tsv" > "$out/signs.json"
+     drawnAsSpace: $spaces, drawnAsNothing: ($nothing | sort), drawnOnlyAtBreaks: [[173, 173]]}' < "$here/chunks/advances.tsv" > "$out/signs.json"
 signs="signs-$(sha256sum "$out/signs.json" | cut -c1-12).json"
 rm -f "$out"/signs-*.json
 mv "$out/signs.json" "$out/$signs"

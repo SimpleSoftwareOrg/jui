@@ -1,5 +1,7 @@
 #include "internal.h"
 
+#include <string.h>
+
 #include "text/breaks/breaks.h"
 
 enum { control_limit = 0x20 };
@@ -15,9 +17,22 @@ struct wrap_places {
     struct text_line here;
 };
 
-static void note_place(struct wrap_places *places, const struct text_walk *walk, enum breaks_kind kind) {
+bool text_breaks_softly(struct text_span span, uint32_t end) {
+    static const uint8_t soft[] = {0xC2, walk_soft_hyphen};
+    return end >= sizeof soft && end < span.length && memcmp(span.bytes + end - sizeof soft, soft, sizeof soft) == 0;
+}
+
+static void note_chance(struct wrap_places *places, const struct text_walk *walk, int32_t width) {
+    struct text_line chance = places->here;
+    chance.width += walk->previous == walk_soft_hyphen ? text_width(walk->style, text_hyphen) : 0;
+    if (walk->previous != walk_soft_hyphen || chance.width <= width) {
+        places->chance = chance;
+    }
+}
+
+static void note_place(struct wrap_places *places, const struct text_walk *walk, enum breaks_kind kind, int32_t width) {
     if (kind == breaks_allowed) {
-        places->chance = places->here;
+        note_chance(places, walk, width);
     } else if (breaks_cluster_boundary(walk->previous, walk->codepoint)) {
         places->letter = places->here;
     }
@@ -37,7 +52,7 @@ static bool takes_glyph(struct wrap_places *places, const struct text_walk *walk
 
 static bool goes_on(struct wrap_places *places, const struct text_walk *walk, int32_t width) {
     enum breaks_kind kind = breaks_line_next(&places->breaks, walk->codepoint);
-    note_place(places, walk, kind);
+    note_place(places, walk, kind, width);
     return kind != breaks_mandatory && takes_glyph(places, walk, width);
 }
 

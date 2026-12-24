@@ -1,0 +1,10 @@
+{"scenario": {"title": "A soft hyphen shows only where the line breaks after it (#1408), and a tab is as wide as a space (#1412)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [200, 220]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "Donau\u00addampf\u00adschiff\u00adfahrts\u00adgesell\u00adschaft"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["wide", "narrow", "tabs", "note"]}, {"id": "wide", "component": "Text", "text": "Donau\u00addampf\u00adschiff"}, {"id": "narrow", "component": "Text", "text": "Die Donau\u00addampf\u00adschiff\u00adfahrts\u00adgesell\u00adschaft"}, {"id": "tabs", "component": "Text", "text": "beer\t4.20\twater\t2.00"}, {"id": "note", "component": "TextField", "variant": "longText", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {"golden": "shown"}}
+{"tap": "note"}
+{"key": "End"}
+{"type": "!"}
+{"expect": {"golden": "typed", "data": {"/note": "Donau\u00addampf\u00adschiff\u00adfahrts!\u00adgesell\u00adschaft"}}}
