@@ -73,18 +73,14 @@ function instance(compiled, finding) {
   return { id, text: finding.item === none ? id : `${id} item ${finding.item}` };
 }
 
-// every version of the component: a later message may give its id another type
-function writtenAs(compiled, slot) {
-  const own = compiled.names.components[slot];
-  if (!own) return [];
-  const written = compiled.messages.flatMap(({ message }) => message.updateComponents?.surfaceId === own.surfaceId ? message.updateComponents.components : []);
-  return written.filter((each) => each.id === own.componentId);
-}
-
-// An author's own accessibility label replaces the drawn words; the other types are the known gaps of the table.
-function toldElsewhere(written) {
-  const own = written.accessibility ?? written['@accessibility'];
-  return own?.label !== undefined || Object.hasOwn(untold, written.component);
+// A finding of `told` that stands already: an author's own accessibility label replaces the drawn words, and the types of the table are
+// the known gaps. Every version of the component counts, since a later message may give its id another type. `messages` are the agent's.
+export function notToldYet(finding, names, messages) {
+  const own = finding.rule === 'told' ? names.components[finding.slot] : undefined;
+  if (!own) return false;
+  return messages.flatMap((message) => message.updateComponents?.surfaceId === own.surfaceId ? message.updateComponents.components : [])
+    .filter((written) => written.id === own.componentId)
+    .some((written) => (written.accessibility ?? written['@accessibility'])?.label !== undefined || Object.hasOwn(untold, written.component));
 }
 
 export function invariantFailures({ compiled, known, out, label, findings }) {
@@ -92,7 +88,7 @@ export function invariantFailures({ compiled, known, out, label, findings }) {
   for (const finding of findings) {
     const { id, text } = instance(compiled, finding);
     if (known.excuse(finding, id)) continue;
-    if (finding.rule === 'told' && writtenAs(compiled, finding.slot).some(toldElsewhere)) continue;
+    if (notToldYet(finding, compiled.names, compiled.messages.map((each) => each.message))) continue;
     const line = lineOf(compiled, finding.cause);
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
     failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${invariantDetail(finding)}${picture}`);
