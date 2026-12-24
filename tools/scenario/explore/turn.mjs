@@ -3,6 +3,9 @@
 // and 320 x 480 again. Between the state after the tap and the state after the second turn nothing may differ: data, states, focus,
 // selection, what is open, where the page stands. Turned once, a focus and what is open must still be there.
 //
+// A colour that eases, or a panel that comes in, is over long before a turn that waits `settle`. So the first control of each type that moves is
+// tapped once more and the phone turned there and back `early` after it: at the same moment as before, the page must look the same (#1501).
+//
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario is named as stale
 // (stale.mjs). What a list reports of the rows in view (jui.visibleRange) is no action of the person's and is not counted.
 //
@@ -19,6 +22,8 @@ import { contextOf } from './twins.mjs';
 
 const settle = 600000;
 const tap = 100000;
+const early = 30000;
+const moving = new Set(['Button', 'CheckBox', 'DateTimeInput', 'ProductTile', 'TextField']);
 
 const lists = (scenario, id) => ({ issue: 1592, scenario, id, changes: ['the place of', 'what is shown'] });
 const field = (scenario, id) => ({ issue: 1674, scenario, id, changes: ['the place of', 'what is shown'] });
@@ -44,8 +49,21 @@ const known = [
 ];
 
 class Turn extends Press {
-  window(size) {
-    return [this.at({ viewport: size }, settle), this.check];
+  window(size, wait = settle) {
+    return [this.at({ viewport: size }, wait), this.check];
+  }
+
+  tapped({ point }) {
+    return [this.at({ pointer: ['down', ...point] }, 2000000), this.at({ pointer: ['up', ...point] }, tap), this.check];
+  }
+
+  // The same tap again with full motion, and the turns in the middle of what it set off: the end is the one with reduced motion.
+  async turnedEarly(control, digest) {
+    await this.fresh('full', 0);
+    const tapping = this.tapped(control);
+    const turns = [...this.window([480, 320], early), ...this.window(viewport, early), ...this.window(viewport, 2 * (settle - early))];
+    const last = (await this.play([...tapping, ...turns])).at(-1);
+    if (last.digest !== digest) this.note(control, `turned_back: tapped, turned twice within ${(2 * early) / 1000} ms: the page looks different in the end`);
   }
 
   differ(before, after) {
@@ -90,6 +108,8 @@ class Turn extends Press {
   }
 
   async run() {
+    const { touch } = this.openings;
+    this.openings.full = { ...touch, header: { ...touch.header, motion: 'full' } };
     const rest = await this.fresh('touch', 0);
     const controls = this.chosen(rest);
     for (const scrolled of [0, 1]) {
@@ -99,12 +119,16 @@ class Turn extends Press {
       if (scrolled) this.turned(page, steps[0]);
       for (const word of this.differ(page, back)) this.note({ id: 'page' }, `turned_back: ${scrolled} pages down, turned twice changes ${word}`);
     }
+    const eased = new Set();
     for (const control of controls) {
       await this.fresh('touch', 0);
-      const down = [this.at({ pointer: ['down', ...control.point] }, 2000000), this.at({ pointer: ['up', ...control.point] }, tap), this.check];
-      const [before] = (await this.play(down)).slice(-1);
+      const [before] = (await this.play(this.tapped(control))).slice(-1);
       const [once, back] = await this.play([...this.window([480, 320]), ...this.window(viewport)]);
       this.pressed += 1;
+      if (moving.has(control.type) && !eased.has(control.type)) {
+        eased.add(control.type);
+        await this.turnedEarly(control, back.digest);
+      }
       for (const word of this.differ(before, back)) this.note(control, `turned_back: tapped, turned twice changes ${word}`);
       if (this.name(before) !== this.name(once)) this.note(control, `turned_back: tapped, turned once: focus ${this.name(before)}, then ${this.name(once)}`);
     }
