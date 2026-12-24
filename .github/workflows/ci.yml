@@ -262,12 +262,15 @@ jobs:
           took 'many'
           OUT="$RUNNER_TEMP/out/rows" node tools/scenario/explore/rows.mjs 2>&1 | tee "$reports/rows.txt" || code=1
           took 'rows'
+          OUT="$RUNNER_TEMP/out/turn" node tools/scenario/explore/turn.mjs 2>&1 | tee "$reports/turn.txt" || code=1
+          took 'turn'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
             "every list with many entries (many.mjs)=$reports/many.txt" \
-            "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" \
+            "every phone turned there and back (turn.mjs)=$reports/turn.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'
