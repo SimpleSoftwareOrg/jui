@@ -67,6 +67,9 @@ static void restore_gutters(JuiEngine *engine, const JuiSnapshotState *state) {
 static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->press = engine->press_shown;
     state->press.row = slot_of(engine, engine->press_shown.row);
+    state->meant = engine->meant;
+    state->meant.place.row = slot_of(engine, engine->meant.place.row);
+    state->meant.told.row = slot_of(engine, engine->meant.told.row);
     state->capture = engine->capture;
     state->capture.row = slot_of(engine, engine->capture.row);
     state->drag = engine->drag;
@@ -411,6 +414,9 @@ static void restore_history(JuiEngine *engine, const JuiSnapshotHistory *saved, 
 static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->press_shown = state->press;
     engine->press_shown.row = row_of(engine, state->press.row);
+    engine->meant = state->meant;
+    engine->meant.place.row = row_of(engine, state->meant.place.row);
+    engine->meant.told.row = row_of(engine, state->meant.told.row);
     engine->capture = state->capture;
     engine->capture.row = row_of(engine, state->capture.row);
     engine->long_press = state->long_press;

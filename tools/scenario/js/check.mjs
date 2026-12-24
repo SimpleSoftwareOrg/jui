@@ -5,9 +5,10 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
-const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text' };
+const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text', pageChanged: 'Not sent: the page has just changed' };
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
+export const saysNote = (result, key) => result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notes[key])}`));
 export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden', ...Object.keys(notes)];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
@@ -177,7 +178,7 @@ export class Checker {
   // The line that tells the person that something is missing or was not sent: only where the scenario says so.
   checkNote(check, result, key, words) {
     const expected = check.expect[key] ?? false;
-    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(words)}`));
+    const shown = saysNote(result, key);
     if (shown !== expected) this.fail(check, `${key}: the line "${words}" is ${shown ? 'shown' : 'missing'}`);
   }
 

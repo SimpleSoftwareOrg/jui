@@ -103,6 +103,12 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
 
+It also says "Not sent: the page has just changed" when the data of an action changed just before the press or during it
+([sdk.md](sdk.md#package-entry)); the agent gets `INVALID_ACTION`. That check does not see:
+- a control past the 200 that the kept pictures hold, or one that no kept picture shows: it is held to the data at the press, so only a
+  change during the press stops it;
+- a `functionCall` action, and a control that writes to the data model and sends nothing, but for a ChoicePicker's option by key.
+
 The same line says "The last step may be lost" when the connection was cut between the act and the agent's answer
 ([transport.md](transport.md)); if the cut took the page away, it says so on the first page of the new session. The agent gets no error for it.
 A component of the core that has something to say there calls `jui_frame_say` with one of `JuiSaid` (`core/frame/loss.h`).
