@@ -15,6 +15,7 @@ package_release(
         "//catalogs/chart:wasm",
         "//catalogs/edit:wasm",
         "//catalogs/log:wasm",
+        "//catalogs/dock:wasm",
     ],
     visibility = ["PUBLIC"],
 )

@@ -10,4 +10,5 @@ const JuiWindow jui_core_windows[jui_core_package_slots] = {
     {1015808, 1016832},
     {1016832, 1017856},
     {1017856, 1018880},
+    {1018880, 1020928},
 };

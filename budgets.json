@@ -141,7 +141,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/catalogs:dock", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -267,6 +267,18 @@
         "window_used_bytes": 1024
       }
     },
+    "package_dock": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/dock:wasm",
+      "ram_from": ["//packages/dock:dock"],
+      "window": "dock",
+      "budgets": {
+        "owned_ram_bytes": 2048,
+        "gz_bytes": 6144,
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
+      }
+    },
     "catalog_nav_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:nav",
@@ -335,6 +347,14 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:log",
       "ram_from": ["//protocol/catalogs:log"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_dock_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:dock",
+      "ram_from": ["//protocol/catalogs:dock"],
       "budgets": {
         "owned_ram_bytes": 2048
       }
