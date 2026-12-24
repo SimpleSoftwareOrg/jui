@@ -30,6 +30,7 @@ import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
+import { wallOf } from './stepper.mjs';
 
 const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
@@ -39,7 +40,6 @@ const flickMoves = 5;
 const flickStep = 12;
 const glideFrames = 12;
 const glideMicroseconds = 32000;
-const wall = 1766000000000;
 const glideSlack = 2;
 const noteId = 'both-note';
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -194,7 +194,7 @@ export class Both extends Press {
 
   // The page's own wall clock: a Calendar opens on its day, and a jump would show another month (#1418).
   started() {
-    return this.opening.lines.findLast((line) => line.frame)?.frame ?? wall;
+    return wallOf(this.opening.lines);
   }
 
   // The page as it opens, for `grow` with the short text on it. Its picture is kept: the next time its lines are only played with what follows.

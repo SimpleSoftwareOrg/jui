@@ -20,6 +20,11 @@ function parseFinding(line) {
   return { rule, slot: Number(slot), item: Number(item), frame: Number(frame), cause: Number(cause), detail: Number(detail), image: image === '1' };
 }
 
+// The clock of a page that sets none.
+export const wallClock = 1766000000000;
+// The clock the page stands at: a jump from there would show another month in a Calendar (#1418).
+export const wallOf = (lines) => lines.findLast((line) => typeof line.frame === 'number')?.frame ?? wallClock;
+
 export class Stepper {
   constructor(context) {
     rmSync(context.out, { recursive: true, force: true });

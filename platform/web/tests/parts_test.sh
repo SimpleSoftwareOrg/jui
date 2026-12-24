@@ -94,6 +94,21 @@ for job in $jobs; do
   case "$job" in ci-green | ledger) continue ;; esac
   [[ "$needs" == *" $job "* ]] || fail "job $job is not in the needs of ci green"
 done
+# `ci green` is the required check: its last step runs whatever happened before and is red for a job that failed, was cancelled or did
+# not run, and for one that ran beside a reused run.
+last="$(sed -n '/^  ci-green:$/,$ p' "$ci")"
+grep -qx '    name: ci green' <<< "$last" || fail "the job ci-green is not named 'ci green'"
+grep -A1 'name: Every required job succeeded' <<< "$last" | grep -qx '        if: always()' || fail "the verdict step of ci green does not always run"
+verdict="$(sed -n "s/^ *jq -e --arg reused \"\$REUSED\" '\(.*\)' <<< \"\$NEEDS\" > \/dev\/null$/\1/p" <<< "$last")"
+[ -n "$verdict" ] || fail "parts_test does not find the verdict of ci green"
+green() { jq -e --arg reused "$1" "$verdict" <<< "$2" > /dev/null; }
+one() { echo "{\"reuse\":{\"result\":\"skipped\"},\"build\":{\"result\":\"success\"},\"web\":{\"result\":\"$1\"}}"; }
+green "" "$(one success)" || fail "ci green is red when every job succeeded"
+for result in failure cancelled skipped; do
+  ! green "" "$(one $result)" || fail "ci green is green beside a job with result $result"
+done
+green 7 '{"reuse":{"result":"success"},"build":{"result":"skipped"}}' || fail "ci green is red on a reused run"
+! green 7 '{"reuse":{"result":"success"},"build":{"result":"failure"}}' || fail "ci green is green beside a failed job on a reused run"
 # live_seconds.tsv: what the shards are dealt out by.
 while IFS=$'\t' read -r scenario seconds more; do
   [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_seconds.tsv: no scenarios/$scenario.jsonl"
