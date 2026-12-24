@@ -15,6 +15,15 @@ uint32_t chart_colour(uint32_t order) {
     return sdk_token(sdk_token_color_chart_1 + order % chart_palette_size);
 }
 
+uint32_t chart_slice_colour(uint32_t order, uint32_t count) {
+    uint32_t over = count % chart_palette_size;
+    uint32_t left = count - order;
+    if (over == chart_palette_size - 1 && left <= chart_halves) {
+        return chart_colour(order + 1);
+    }
+    return chart_colour(over == 1 && left == 1 && order > 0 ? chart_place_cyan : order);
+}
+
 uint32_t chart_series_colour(SdkNode node, uint32_t order) {
     int32_t choice = sdk_number(node, chart_series_color);
     bool named = choice > chart_series_color_auto && choice <= chart_series_color_orange;

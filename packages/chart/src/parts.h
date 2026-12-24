@@ -122,6 +122,7 @@ uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
 uint32_t chart_value_top(const ChartPlot *plot, int32_t value);
 
 uint32_t chart_colour(uint32_t order);
+uint32_t chart_slice_colour(uint32_t order, uint32_t count);
 uint32_t chart_series_colour(SdkNode node, uint32_t order);
 uint32_t chart_faded(uint32_t colour, uint32_t alpha);
 void chart_disc(uint32_t left, uint32_t top, uint32_t radius, uint32_t colour);

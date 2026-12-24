@@ -395,6 +395,68 @@ static void a_figure_rises_in_green_and_falls_in_red(ctest_t *test) {
     CHECK_EQ_U64(test, drawn_in(jui_draw_fill, 0), 1);
 }
 
+static const char *const rings[] = {
+    "12",
+    "123",
+    "1234",
+    "12345",
+    "123456",
+    "1234578",
+    "12345678",
+    "123456783",
+    "1234567812",
+    "123456781234578",
+    "12345678123456783"};
+
+static void pie_of(uint32_t count) {
+    static const int32_t shares[] = {3, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
+    static const char *const names[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"};
+    chart_screen(&engine, chart_pie_chart);
+    chart_numbers(&engine, "/shares", shares, count);
+    chart_words(&engine, "/names", names, count);
+    kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");
+    kit_slot_bound(&engine, slot_chart, chart_pie_chart_labels, "/names");
+    jui_engine_frame(&engine);
+}
+
+static uint32_t ring_colour(const char *ring, uint32_t order) {
+    return jui_host_token(sdk_token_color_chart_1 + (uint32_t)(ring[order] - '1'));
+}
+
+static uint32_t last_arc_colour(void) {
+    uint32_t colour = 0;
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        colour = engine.frame.draws[index].kind == jui_draw_arc ? engine.frame.draws[index].style : colour;
+    }
+    return colour;
+}
+
+static uint32_t check_ring(ctest_t *test, const char *ring) {
+    uint32_t count = (uint32_t)strlen(ring);
+    uint32_t arcs = 0;
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        if (draw->kind == jui_draw_arc) {
+            CHECK_EQ_U64(test, draw->style, ring_colour(ring, arcs % count));
+            arcs++;
+        }
+    }
+    return arcs;
+}
+
+static void a_pie_closes_with_colours_that_stay_apart(ctest_t *test) {
+    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
+    for (uint32_t index = 0; index < sizeof rings / sizeof rings[0]; index++) {
+        uint32_t count = (uint32_t)strlen(rings[index]);
+        pie_of(count);
+        uint32_t arcs = check_ring(test, rings[index]);
+        CHECK(test, count > chart_palette_size ? arcs > count : arcs == count * 2);
+        (void)hovered_frame(90, 30);
+        CHECK_EQ_U64(test, marked_colour(), ring_colour(rings[index], count - 1));
+        CHECK_EQ_U64(test, last_arc_colour(), ring_colour(rings[index], count - 1));
+    }
+}
+
 static JuiBytes chart_value(void) {
     for (uint32_t index = 0; index < engine.frame.a11y_count; index++) {
         const JuiA11y *entry = &engine.frame.a11y[index];
@@ -429,4 +491,5 @@ CTEST_SUITE("chart",
             {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing},
             {"a_named_colour_is_that_colour", a_named_colour_is_that_colour},
             {"a_figure_rises_in_green_and_falls_in_red", a_figure_rises_in_green_and_falls_in_red},
+            {"a_pie_closes_with_colours_that_stay_apart", a_pie_closes_with_colours_that_stay_apart},
             {"a_share_that_does_not_fit_is_left_out_whole", a_share_that_does_not_fit_is_left_out_whole})

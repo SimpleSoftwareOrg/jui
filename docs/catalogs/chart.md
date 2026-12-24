@@ -70,8 +70,11 @@ The theme gives the colours (#61), as SDK tokens from `theme/slots.txt`:
 | `sdk_token_color_diverging_low`, `_middle`, `_high` | for charts around a midpoint (no component uses them yet) |
 
 The eight colours of the series stand in each theme's `light.tokens.json` and `dark.tokens.json` (`color.chart.*`) and are taken as they are.
-Two that stand beside each other, the last and the first too (a pie closes), differ by at least 8 (CIEDE2000) for people without red, green
-or blue cones, as Machado, Oliveira and Fernandes (2009) simulate them (#1701); the smallest difference is 8.9. In high contrast a colour that
+Two that stand beside each other in this order, the eighth and the first too, differ by at least 8 (CIEDE2000) for people without red, green
+or blue cones, as Machado, Oliveira and Fernandes (2009) simulate them (#1701); the smallest difference is 8.9. A pie closes, so its last slice
+touches its first: with 7 slices (or 15, 23, …) it leaves out the green and ends in purple and red, and with 9 (or 17, 25, …) its last slice is
+cyan instead of a second blue. So the promise holds for a pie of any number of slices. It does not hold across a gap: a slice of zero is not
+drawn but keeps its colour, and the two slices on its sides may look alike. In high contrast a colour that
 does not reach 4.5:1 against the container goes on until it does: in Ant toward the text colour, in Material to another tone of its hue.
 
 The heat map and the diverging colours come from the two hue seeds of `seed.tokens.json` (`color.chart.cool`, `color.chart.warm`): Ant takes

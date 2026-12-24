@@ -44,7 +44,7 @@
       }
     },
     "chart": {
-      "$description": "The colours of the series of a chart, in the order a chart takes them (#61, #1701). Two that stand beside each other, the last and the first too, stay apart for people who see no red, no green or no blue: neighbours_stay_apart in tools/tokens/tests/tokens_test.sh computes it.",
+      "$description": "The colours of the series of a chart, in the order a chart takes them (#61, #1701). Two that stand beside each other, the eighth and the first too, stay apart for people who see no red, no green or no blue; a pie, which closes at any count, ends in other places at 7 and 9 slices (chart_slice_colour). neighbours_stay_apart in tools/tokens/tests/tokens_test.sh computes both.",
       "blue": {
         "$value": {
           "colorSpace": "srgb",

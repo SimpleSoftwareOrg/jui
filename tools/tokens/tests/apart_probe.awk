@@ -1,6 +1,7 @@
-# apart_probe.awk -v apart=DIFFERENCE -v panel=RATIO: resolver output on stdin. Two chart colours that stand beside each other (chartCategory1..8, and
-# the last beside the first: a pie closes) must differ by `apart` for people without red, green or blue cones, and each must reach `panel` as a
-# WCAG contrast ratio on what a chart stands on: the container and the page. -v show=1 prints the smallest difference of each kind as well.
+# apart_probe.awk -v apart=DIFFERENCE -v panel=RATIO -v rings="123 1234 ...": resolver output on stdin. Two chart colours that stand beside each
+# other must differ by `apart` for people without red, green or blue cones: in a row (chartCategory1..8, then the first again) and in each of `rings`,
+# the colours of a pie by their numbers, whose last slice touches its first. There must be a ring for every count from 3 to 8. Each colour must reach
+# `panel` as a WCAG contrast ratio on what a chart stands on: the container and the page. -v show=1 prints the smallest difference of each kind as well.
 # The simulation is Machado, Oliveira and Fernandes 2009, severity 1.0 (matrices on linear sRGB, clamped to it); the difference is CIEDE2000
 # (Sharma, Wu and Dalal 2005) in CIELAB under D65. Lines "pair<TAB>L a b<TAB>L a b<TAB>difference" test the formula itself, to 0.0001.
 BEGIN {
@@ -54,15 +55,20 @@ function ratio(first, second,    bright, dim) {
   bright = luminance(first); dim = luminance(second)
   return bright > dim ? (bright + 0.05) / (dim + 0.05) : (dim + 0.05) / (bright + 0.05)
 }
-function neighbours(kind,    i, next_, got, least) {
+function neighbours(kind, ring,    i, one, two, got, least) {
   least = 1000
-  for (i = 1; i <= 8; i++) {
-    next_ = i % 8 + 1
-    got = difference(seen("chartCategory" i, kind), seen("chartCategory" next_, kind))
+  for (i = 1; i <= length(ring); i++) {
+    one = substr(ring, i, 1); two = substr(ring, i % length(ring) + 1, 1)
+    got = difference(seen("chartCategory" one, kind), seen("chartCategory" two, kind))
     if (got < least) least = got
-    if (got < apart) { printf "%s: chartCategory%d and %d differ by %.2f < %s\n", kind, i, next_, got, apart; bad = 1 }
+    if (got < apart) { printf "%s: chartCategory%d and %d differ by %.2f < %s in %s\n", kind, one, two, got, apart, ring; bad = 1 }
   }
-  if (show) printf "%s: smallest difference %.1f\n", kind, least
+  if (show) printf "%s: smallest difference %.1f in %s\n", kind, least, ring
+}
+function every_ring(    i, k, ring, slices, there) {
+  slices = split(rings, ring, " ")
+  for (i = 1; i <= slices; i++) { there[length(ring[i])] = 1; for (k = 1; k <= count; k++) neighbours(kinds[k], ring[i]) }
+  for (i = 3; i <= 8; i++) if (!(i in there)) { printf "no ring for a pie of %d slices\n", i; bad = 1 }
 }
 function stands(name, back,    got) {
   got = ratio(name, back)
@@ -72,7 +78,8 @@ $1 == "colour" { colour[$2] = $3; colours++ }
 $1 == "pair" { pairs++; got = difference($2, $3); if (got - $4 > 0.0001 || $4 - got > 0.0001) { printf "%s and %s: %.4f, published %s\n", $2, $3, got, $4; bad = 1 } }
 END {
   if (!colours && !pairs) { print "nothing to judge"; exit 1 }
-  for (i = 1; colours && i <= count; i++) neighbours(kinds[i])
+  for (i = 1; colours && i <= count; i++) neighbours(kinds[i], "12345678")
+  if (colours) every_ring()
   for (i = 1; colours && i <= 8; i++) { stands("chartCategory" i, "colorBgContainer"); stands("chartCategory" i, "colorBgLayout") }
   exit bad
 }
