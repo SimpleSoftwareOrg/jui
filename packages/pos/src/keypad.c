@@ -140,15 +140,22 @@ static uint32_t typed(SdkNode node, uint32_t code) {
     return 1;
 }
 
+static uint32_t released(SdkNode node, uint32_t inside) {
+    uint32_t key = sdk_state(node) - 1;
+    sdk_set_state(node, 0);
+    return inside != 0 && key < pos_key_none ? press_key(node, key) : 1;
+}
+
 uint32_t pos_keypad_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_part) {
+        return key_at(sdk_child_size(node), argument) + 1;
+    }
     if (kind == sdk_event_press) {
         sdk_set_state(node, key_at(sdk_child_size(node), argument) + 1);
         return 1;
     }
     if (kind == sdk_event_release) {
-        uint32_t key = sdk_state(node) - 1;
-        sdk_set_state(node, 0);
-        return argument != 0 && key < pos_key_none ? press_key(node, key) : 1;
+        return released(node, argument);
     }
     if (kind == sdk_event_key && (argument == sdk_key_backspace || argument == sdk_key_enter)) {
         return press_key(node, argument == sdk_key_enter ? pos_key_ok : pos_key_delete);

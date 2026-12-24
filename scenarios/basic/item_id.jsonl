@@ -16,15 +16,15 @@
 {"key": "Enter"}
 {"expect": {"actions": []}}
 {"expect": {}}
-{"pointer": ["down", 250, 16, "shift"]}
+{"pointer": ["down", 250, 16, "shift"], "time": 3000000}
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-2", "name": "Run 2"}, {"id": "run-4", "name": "Run 4"}]}}
 {"expect": {}}
-{"pointer": ["up", 250, 16, "shift"]}
-{"expect": {"actions": []}}
-{"pointer": ["down", 250, 16, "shift"]}
-{"expect": {}}
+{"pointer": ["up", 250, 16, "shift"], "time": 3080000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"pointer": ["down", 250, 16, "shift"], "time": 4000000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/runs", "value": [{"id": "run-3", "name": "Run 3"}, {"id": "run-4", "name": "Run 4"}, {"id": "run-2", "name": "Run 2"}]}}
-{"expect": {}}
-{"pointer": ["up", 250, 16, "shift"]}
+{"expect": {"pageChanged": true}}
+{"pointer": ["up", 250, 16, "shift"], "time": 4080000}
 {"expect": {"actions": [{"name": "discard", "context": {"run": "run-3"}}]}}

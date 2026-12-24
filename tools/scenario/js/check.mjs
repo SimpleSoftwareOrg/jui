@@ -63,6 +63,7 @@ export function parseResult(text) {
     else if (word === 'cursor') result.cursor = cursors[Number(rest[0])];
     else if (word === 'keyboard') result.keyboard = keyboards[Number(rest[0])];
     else if (word === 'modal') result.modal = Number(rest[0]);
+    else if (word === 'pressed') result.pressed = rest.map(Number);
     else if (word === 'caret') result.caret = rest[0] === 'none' ? null : rest.map(Number);
     else if (word === 'edit') result.edit = rest[0] === 'none' ? null : { selection: rest.slice(0, 2).map(Number), compose: rest.slice(2).map(Number) };
   }
@@ -83,7 +84,7 @@ export function actionMessage(table, names, bytes) {
   return { version: '1.0', action };
 }
 
-function dataValue(entry) {
+export function dataValue(entry) {
   if (!entry || entry.kind === 'absent') return '$absent';
   if (entry.kind === 'null') return null;
   if (entry.kind === 'bool') return entry.value === 'true';

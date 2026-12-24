@@ -46,7 +46,9 @@ static bool on_strip(const JuiScroll *scroll, const JuiThumb *thumb, SdkPoint po
 bool parts_reachable(const JuiFrame *frame, uint32_t node) {
     bool modal = frame->modal_first <= frame->target_count;
     for (uint32_t i = 0; modal && i < frame->overlay_count; i++) {
-        if (frame->overlays[i].layer == sdk_overlay_modal && jui_frame_within(frame, node, frame->overlays[i].node)) {
+        const JuiOverlay *lifted = &frame->overlays[i];
+        bool front = lifted->layer == sdk_overlay_modal && lifted->first_target == frame->modal_first;
+        if (front && jui_frame_within(frame, node, lifted->node)) {
             return true;
         }
     }
@@ -183,7 +185,7 @@ static bool fire_hold(JuiEngine *engine) {
         return false;
     }
     parts_cancel_press(engine);
-    engine->long_press.armed = false;
+    engine->press.armed = false;
     start_thumb(engine, scroll, drag->grab);
     return true;
 }

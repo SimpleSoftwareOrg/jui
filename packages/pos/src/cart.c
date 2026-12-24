@@ -167,6 +167,9 @@ static uint32_t released(SdkNode node, uint32_t inside) {
 }
 
 uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_part) {
+        return part_at(argument);
+    }
     if (kind == sdk_event_press) {
         sdk_set_state(node, part_at(argument));
         return sdk_state(node) != 0 ? 1 : 0;

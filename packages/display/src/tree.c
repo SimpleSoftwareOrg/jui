@@ -2,7 +2,9 @@
 
 enum {
     tree_width = 240,
-    minus_parts = 8
+    minus_parts = 8,
+    part_name = 1,
+    part_arrow = 2
 };
 
 static uint32_t stacked(SdkNode node) {
@@ -159,6 +161,9 @@ static bool activates(uint32_t kind, uint32_t argument) {
 }
 
 uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_part) {
+        return sdk_left(argument) < display_indent ? part_arrow : part_name;
+    }
     if (kind == sdk_event_key && display_item_key(node, argument) != 0) {
         return 1;
     }
