@@ -319,6 +319,11 @@ size before, where it must lose nothing; a page without a line is played at its 
 and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
 exact number from which each page loses.
 
+The same run plays what a refusal advises (`advice_works`, #1568, `limits_advice.mjs`): every property of every catalog whose value is a list gets 300 entries, more
+than one value holds. The refusal must say how many of them fit; that many must be accepted and one more refused. A list it says to bind with `@path` must be accepted
+bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
+advice of the other limits (templates, `juiWindow`) is not played.
+
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]
 ```

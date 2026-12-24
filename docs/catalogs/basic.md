@@ -150,6 +150,8 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 
 ## ChoicePicker filter and Modal trigger
 
+- `options` is written out in the page and takes no `@path`: at most 51 options of `label` and `value`, or 16 KiB of text; one more refuses the message, and the
+  refusal says how many fit. For a longer list take a `Select` of the form package.
 - A `filterable` ChoicePicker draws a field above its options. Letters typed while it has the focus filter the options by their labels
   (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
   The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from
