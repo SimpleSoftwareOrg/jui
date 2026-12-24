@@ -9,7 +9,7 @@ enum {
     context_unbounded = sdk_pack_mask,
     context_flag_emptied = 16,
     context_flag_wrong = 17,
-    context_flag_hushed = 18
+    context_flag_hushed = 19
 };
 
 typedef struct {
