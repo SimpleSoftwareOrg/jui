@@ -42,11 +42,11 @@ uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
 JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index) {
     JuiValue item;
     memset(&item, 0, sizeof item);
-    if (flat_item(node, slot, index, &item) || slot >= sdk_slot_count) {
+    if (!context_node(node) || slot >= sdk_slot_count || flat_item(node, slot, index, &item)) {
         return item;
     }
     JuiEngine *engine = context_engine();
-    return jui_expr_item(&engine->expr, &engine->data, context_eval(node, slot), index);
+    return jui_expr_item(&engine->expr, &engine->data, context_slot_value(node, slot), index);
 }
 
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {

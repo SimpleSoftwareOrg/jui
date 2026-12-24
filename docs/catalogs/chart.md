@@ -10,8 +10,9 @@ data, not by sending the chart again.
 ## Numbers
 
 Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
-ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. Values are
-clamped to ±(2^30 − 1); axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
+ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. A figure (a Kpi, the
+tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543); axes, bars, slices and colours stop at
+±(2^30 − 1) (#1778). Axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
 On a low or narrow plot, or with large text, an axis labels every second, third, … tick, so that the labels keep a readable gap; the
 lowest and the highest label always stay, one at zero goes first when it fits, and every tick keeps its grid line. The labels along the bottom of a line or bar chart stay inside the plot (#934).
 A line, bar or scatter chart takes the pointer from the top of its plot down to its lower edge, the labels included, so that large
