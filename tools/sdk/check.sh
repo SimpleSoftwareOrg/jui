@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/sdk/check.sh: core/sdk/sdk.h, core/sdk/sdk_types.h, core/sdk/sdk_abi_first.h and core/sdk/sdk_abi.h are what tools/sdk/gen.sh (parts calls and types) and tools/sdk/abi.sh make of core/sdk/sdk.tsv, and catalogs/core/BUCK :wasm exports every SDK function. Exit 0: all hold; 1: they do not.
+# tools/sdk/check.sh: core/sdk/sdk.h, core/sdk/sdk_types.h, core/sdk/sdk_abi_first.h and core/sdk/sdk_abi.h are what tools/sdk/gen.sh (parts calls and types) and tools/sdk/abi.sh make of core/sdk/sdk.tsv, and every SDK function is either exported by catalogs/core/BUCK :wasm or listed in catalogs/unexported.txt (no package calls it), never both, and docs/sdk.md names that list. Exit 0: all hold; 1: they do not.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
@@ -23,9 +23,14 @@ for pair in first:sdk_abi_first.h rest:sdk_abi.h; do
     exit 1
   fi
 done
-missing="$(awk -F '\t' '$1 == "fn" { print $3 }' "$root/core/sdk/sdk.tsv" | while read -r name; do grep -q "\"$name\"," "$root/catalogs/core/BUCK" || echo "$name"; done)"
-if [ -n "$missing" ]; then
-  echo "sdk: catalogs/core/BUCK :wasm does not export $(echo $missing)" >&2
+functions="$(awk -F '\t' '$1 == "fn" { print $3 }' "$root/core/sdk/sdk.tsv" | LC_ALL=C sort)"
+exported="$(grep -oE '^    "sdk_[a-z0-9_]+",$' "$root/catalogs/core/BUCK" | tr -d ' ",' | LC_ALL=C sort)"
+if ! diff <(echo "$functions") <({ echo "$exported"; cat "$root/catalogs/unexported.txt"; } | LC_ALL=C sort) >&2; then
+  echo "sdk: every SDK function (<) stands once (>): in _exports of catalogs/core/BUCK or, when no package calls it, in catalogs/unexported.txt" >&2
   exit 1
 fi
-echo "sdk: catalogs/core/BUCK :wasm exports every SDK function"
+if ! diff "$root/catalogs/unexported.txt" <(grep '^- \*\*Not exported on the web\*\*' "$root/docs/sdk.md" | grep -oE '`sdk_[a-z0-9_]+`' | tr -d '`') >&2; then
+  echo "sdk: the line \"Not exported on the web\" of docs/sdk.md does not name the functions of catalogs/unexported.txt" >&2
+  exit 1
+fi
+echo "sdk: catalogs/core/BUCK :wasm exports every SDK function but the $(wc -l < "$root/catalogs/unexported.txt") of catalogs/unexported.txt"
