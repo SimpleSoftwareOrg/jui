@@ -10,9 +10,9 @@
 {"key": "PageUp"}
 {"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["[31/50] cc -c src/part31.c", "[32/50] cc -c src/part32.c", "[33/50] cc -c src/part33.c", "[34/50] cc -c src/part34.c", "[35/50] cc -c src/part35.c"]}}
 {"expect": {"golden": "held"}}
-{"pointer": ["move", 200, 258]}
+{"pointer": ["move", 378, 246]}
 {"expect": {"golden": "jump_hover_material"}}
-{"pointer": ["move", 200, 282]}
+{"pointer": ["move", 378, 272]}
 {"expect": {"golden": "jump_hover"}}
 {"key": "End"}
 {"expect": {"golden": "followed"}}
