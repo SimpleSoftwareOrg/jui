@@ -135,6 +135,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast_plan(Invariants *checks, JuiEngine *engine);
 uint32_t invariants_contrast(Invariants *checks, JuiEngine *engine, const InvariantRaster *raster);
 uint32_t invariants_contrast_missed(Invariants *checks, JuiEngine *engine);
+uint32_t invariants_bar(Invariants *checks, JuiEngine *engine, JuiRect whole, JuiRect seen);
 uint32_t invariants_picture(Invariants *checks, JuiEngine *engine, uint64_t digest, uint64_t picture);
 
 #endif

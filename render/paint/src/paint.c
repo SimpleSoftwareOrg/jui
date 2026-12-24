@@ -40,6 +40,11 @@ static void clip_to(struct paint_target *target, const JuiFrame *frame, const Ju
     render_list_clip(target->canvas.list, &area);
 }
 
+void paint_clip_around(struct paint_target *target, const JuiFrame *frame, uint32_t node) {
+    const JuiDraw own = {.clip = frame->clip[node], .node = node};
+    clip_to(target, frame, &own);
+}
+
 static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
