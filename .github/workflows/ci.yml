@@ -677,7 +677,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      JUDGE: ${{ !cancelled() && !needs.reuse.outputs.run && needs.build.result == 'success' && needs.web_tests.result == 'success' && needs.gate.result == 'success' && needs.fonts.result == 'success' && needs.vulkan.result == 'success' && needs.desktop_log.result == 'success' }}
+      JUDGE: ${{ !needs.reuse.outputs.run && needs.build.result == 'success' && needs.web_tests.result == 'success' && needs.gate.result == 'success' && needs.fonts.result == 'success' && needs.vulkan.result == 'success' && needs.desktop_log.result == 'success' }}
     outputs:
       record: ${{ steps.record.outputs.name }}
       judged: ${{ steps.budgets.outputs.judged }}
@@ -748,6 +748,9 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           REUSED: ${{ needs.reuse.outputs.run }}
+          BUDGETS: ${{ steps.budgets.outcome }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e --arg reused "$REUSED" 'del(.reuse) | all(.[]; .result == (if $reused == "" then "success" else "skipped" end))' <<< "$NEEDS" > /dev/null
+          # JUDGE false by a mistake would skip the budgets and leave every job green
+          [ -n "$REUSED" ] || [ "$BUDGETS" = success ] || { echo "the budgets were not judged"; exit 1; }
