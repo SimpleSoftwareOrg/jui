@@ -130,9 +130,28 @@ static uint32_t held_listed(const JuiEngine *engine, uint32_t node, JuiBytes chi
     return jui_row_none;
 }
 
+static uint32_t listed_key(JuiBytes children, uint32_t index) {
+    uint32_t slot = 0;
+    return jui_children_at(children, index, &slot) ? slot + 1 : 0;
+}
+
+static uint32_t listed_found(const JuiEngine *engine, uint32_t node, JuiBytes children, uint32_t count) {
+    JuiAnchor anchor = jui_frame_anchor(engine, node);
+    if (anchor.key == 0 || listed_key(children, anchor.index) == anchor.key) {
+        return anchor.index;
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        if (listed_key(children, i) == anchor.key) {
+            return i;
+        }
+    }
+    return jui_row_none;
+}
+
 static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t count = jui_children_count(children);
-    uint32_t skipped = parts_is_list(engine, engine->frame.row[node]) ? anchor_start(engine, node, count, 0) : 0;
+    bool list = parts_is_list(engine, engine->frame.row[node]);
+    uint32_t skipped = list ? anchor_start(engine, node, count, listed_found(engine, node, children, count)) : 0;
     uint32_t held = held_listed(engine, node, children, skipped);
     if (held != jui_row_none) {
         keep(&engine->frame, engine->frame.nodes);
@@ -190,12 +209,18 @@ static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source
     }
 }
 
+static uint32_t template_found(const JuiEngine *engine, uint32_t node, const ItemSource *source) {
+    JuiAnchor anchor = jui_frame_anchor(engine, node);
+    return anchor.key != 0 ? item_found(engine, source, anchor.index, anchor.key) : anchor.index;
+}
+
 static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slot, JuiBytes path) {
     ItemSource source = item_source(engine, node, template_slot, path);
     if (source.row == jui_row_none) {
         return;
     }
-    uint32_t first = parts_is_list(engine, engine->frame.row[node]) ? anchor_start(engine, node, source.count, &source) : 0;
+    bool list = parts_is_list(engine, engine->frame.row[node]);
+    uint32_t first = list ? anchor_start(engine, node, source.count, template_found(engine, node, &source)) : 0;
     bool own = engine->focus.item != jui_row_none && parts_holds_focus(engine, source.row);
     uint32_t held = own ? item_focused(engine, &source) : jui_row_none;
     if (held != jui_row_none && held < first) {
@@ -222,13 +247,24 @@ static uint32_t listed_position(const JuiEngine *engine, JuiBytes children, uint
     return jui_row_none;
 }
 
-uint32_t parts_list_position(const JuiEngine *engine, uint32_t child) {
-    const JuiFrame *frame = &engine->frame;
-    JuiBytes children = jui_component_field(&engine->tables, frame->row[frame->parent[child]], jui_field_children);
+static bool templated(JuiBytes children) {
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
-    bool templated = jui_children_template(children, &template_slot, &path);
-    return templated ? frame->index[child] : listed_position(engine, children, child);
+    return jui_children_template(children, &template_slot, &path);
+}
+
+static JuiBytes siblings(const JuiEngine *engine, uint32_t child) {
+    return jui_component_field(&engine->tables, engine->frame.row[engine->frame.parent[child]], jui_field_children);
+}
+
+uint32_t parts_list_position(const JuiEngine *engine, uint32_t child) {
+    JuiBytes children = siblings(engine, child);
+    return templated(children) ? engine->frame.index[child] : listed_position(engine, children, child);
+}
+
+uint32_t parts_item_key(const JuiEngine *engine, uint32_t child) {
+    const JuiFrame *frame = &engine->frame;
+    return templated(siblings(engine, child)) ? frame->item[child] : jui_component_slot_id(&engine->tables, frame->row[child]) + 1;
 }
 
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {

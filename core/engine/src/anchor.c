@@ -86,7 +86,7 @@ static JuiAnchor look(const JuiEngine *engine, const PartsBuilt *built, uint32_t
     while (child > built->first && place_at(engine, built, child) > offset) {
         child--;
     }
-    return (JuiAnchor){built->index + child - built->first, offset > 0 ? engine->frame.item[child] : 0, place_at(engine, built, child), 0};
+    return (JuiAnchor){built->index + child - built->first, offset > 0 ? parts_item_key(engine, child) : 0, place_at(engine, built, child), 0};
 }
 
 static bool may_hide(const JuiEngine *engine, uint32_t from, uint32_t end) {
@@ -228,10 +228,9 @@ static uint32_t steps_back(JuiAnchor anchor, uint32_t offset, uint32_t factor) {
     return mean > 0 ? parts_min(1 + (anchor.place - offset - 1) * factor / mean, anchor.index) : anchor.index;
 }
 
-uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, const ItemSource *source) {
+uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, uint32_t found) {
     JuiAnchor anchor = jui_frame_anchor(engine, node);
     uint32_t offset = jui_frame_scrolled(engine, node);
-    uint32_t found = source != 0 && anchor.key != 0 ? item_found(engine, source, anchor.index, anchor.key) : anchor.index;
     uint32_t index = parts_min(found != jui_row_none ? found : anchor.index, count > 0 ? count - 1 : 0);
     if (index != anchor.index || found == jui_row_none) {
         anchor.mean |= sdk_point(0, place_guessed);
