@@ -65,6 +65,7 @@ static StateMember state_members[] = {
     {STATE_NAME(said), STATE_OFFSET(said), STATE_SIZE(said), STATE_ALIGNMENT(said)},
     {STATE_NAME(say_next), STATE_OFFSET(say_next), STATE_SIZE(say_next), STATE_ALIGNMENT(say_next)},
     {STATE_NAME(refused), STATE_OFFSET(refused), STATE_SIZE(refused), STATE_ALIGNMENT(refused)},
+    {STATE_NAME(told), STATE_OFFSET(told), STATE_SIZE(told), STATE_ALIGNMENT(told)},
     {STATE_NAME(windows), STATE_OFFSET(windows), STATE_SIZE(windows), STATE_ALIGNMENT(windows)},
     {STATE_NAME(scope_count), STATE_OFFSET(scope_count), STATE_SIZE(scope_count), STATE_ALIGNMENT(scope_count)},
     {STATE_NAME(gutter_count), STATE_OFFSET(gutter_count), STATE_SIZE(gutter_count), STATE_ALIGNMENT(gutter_count)},
