@@ -419,7 +419,7 @@ static void the_clock_alone_never_makes_a_long_press(ctest_t *test) {
         jui_engine_frame(&engine);
     }
     CHECK_EQ_U64(test, contexts, before);
-    CHECK(test, engine.focus.pressed_row != jui_row_none);
+    CHECK(test, engine.press.active);
     place.time = microseconds + 60000;
     kit_pointer_at(&engine, records_pointer_up, place);
     CHECK_EQ_U64(test, contexts, before);

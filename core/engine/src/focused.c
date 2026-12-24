@@ -20,7 +20,6 @@ void parts_focus_reset(JuiFocus *focus) {
     focus->row = jui_row_none;
     focus->item = jui_row_none;
     focus->list = jui_row_none;
-    focus->pressed_row = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;
     focus->hover_at = sdk_hover_none;
@@ -39,9 +38,7 @@ void parts_page_gone(JuiEngine *engine) {
     engine->frame.ways.drawn = 0;
     overlays_reset(engine);
     parts_focus_reset(&engine->focus);
-    memset(&engine->long_press, 0, sizeof engine->long_press);
-    memset(&engine->press_shown, 0, sizeof engine->press_shown);
-    memset(&engine->capture, 0, sizeof engine->capture);
+    engine->press = (JuiPress){.place = parts_nowhere};
     parts_drag_reset(&engine->drag);
     engine->drag.held = before.held;
     engine->drag.hovering = before.hovering;
@@ -98,7 +95,7 @@ bool parts_activates_nothing(const JuiEngine *engine, uint32_t key) {
 bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within) {
     uint32_t row = engine->focus.hover_row;
     uint32_t item = engine->focus.hover_item;
-    if (!engine->long_press.finger) {
+    if (!engine->press.finger) {
         engine->focus.hover_row = target->row;
         engine->focus.hover_item = target->item;
     }

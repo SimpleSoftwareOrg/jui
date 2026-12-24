@@ -212,7 +212,7 @@ void overlays_reset(JuiEngine *engine) {
     engine->open_sequence = 0;
     engine->overlay_evicted = false;
     engine->scope_count = 0;
-    engine->long_press.armed = false;
+    engine->press.armed = false;
     engine->wake_at = 0;
     engine->call_package = 0;
     engine->activating = false;

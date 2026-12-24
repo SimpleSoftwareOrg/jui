@@ -58,8 +58,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
-| Pictures a finger is judged by (#1284, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
-| Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
+| Pictures a press is judged by (#1284, #1440, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
+| The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 120 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |

@@ -126,7 +126,8 @@ uint32_t sdk_held(SdkNode node) {
     }
     const JuiEngine *engine = context_engine();
     bool moves = engine->drag.pressed || engine->drag.gliding || engine->drag.springing;
-    return moves && jui_frame_stands(&engine->frame, node, engine->drag.place) ? 1 : sdk_pressed(node);
+    bool rows = moves && jui_frame_stands(&engine->frame, node, engine->drag.place);
+    return rows || (engine->drag.held && jui_frame_stands(&engine->frame, node, engine->press.place)) ? 1 : 0;
 }
 
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node) {

@@ -123,15 +123,13 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
 }
 
 uint32_t sdk_pressed_part(void) {
-    return context_engine()->long_press.part;
+    return context_engine()->press.part;
 }
 
 uint32_t sdk_pressed(SdkNode node) {
-    const JuiEngine *engine = context_engine();
-    uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
-    const JuiLongPress *finger = &engine->long_press;
-    held |= finger->armed && finger->finger ? marked(node, finger->row, finger->item) : 0;
-    return marked(node, engine->focus.pressed_row, engine->focus.item) | held;
+    const JuiPress *press = &context_engine()->press;
+    bool looks = press->active || press->held || (press->armed && press->finger);
+    return looks ? marked(node, press->place.row, press->place.item) : 0;
 }
 
 uint32_t sdk_focus_visible(SdkNode node) {

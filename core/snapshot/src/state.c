@@ -65,19 +65,17 @@ static void restore_gutters(JuiEngine *engine, const JuiSnapshotState *state) {
 }
 
 static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
-    state->press = engine->press_shown;
-    state->press.row = slot_of(engine, engine->press_shown.row);
+    state->press = engine->press;
+    state->press.place.row = slot_of(engine, engine->press.place.row);
+    state->acted = engine->acted;
+    state->acted.place.row = slot_of(engine, engine->acted.place.row);
     state->meant = engine->meant;
     state->meant.place.row = slot_of(engine, engine->meant.place.row);
     state->meant.told.row = slot_of(engine, engine->meant.told.row);
-    state->capture = engine->capture;
-    state->capture.row = slot_of(engine, engine->capture.row);
     state->drag = engine->drag;
     state->drag.place.row = slot_of(engine, engine->drag.place.row);
     state->drag.bar.row = slot_of(engine, engine->drag.bar.row);
     state->drag.moved.row = slot_of(engine, engine->drag.moved.row);
-    state->long_press = engine->long_press;
-    state->long_press.row = slot_of(engine, engine->long_press.row);
 }
 
 static JuiScope scope_slots(const JuiEngine *engine, uint32_t index) {
@@ -199,7 +197,6 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->cut_slot = slot_of(engine, engine->focus.cut_row);
     state->cut_item = engine->focus.cut_item;
     state->cut_text = engine->focus.cut_text;
-    state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
     state->keyboard = engine->focus.keyboard;
     state->caret_reveal = engine->focus.caret_reveal;
     state->tab_pending = engine->focus.tab_pending;
@@ -356,7 +353,6 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     restore_focused_item(engine, state);
     engine->focus.caret = state->caret;
     engine->focus.anchor = state->anchor;
-    engine->focus.pressed_row = row_of(engine, state->pressed_slot);
     engine->focus.keyboard = state->keyboard & UINT8_MAX;
     engine->focus.caret_reveal = state->caret_reveal & UINT8_MAX;
     engine->focus.tab_pending = state->tab_pending;
@@ -416,15 +412,13 @@ static void restore_history(JuiEngine *engine, const JuiSnapshotHistory *saved, 
 }
 
 static void restore_pointer(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->press_shown = state->press;
-    engine->press_shown.row = row_of(engine, state->press.row);
+    engine->press = state->press;
+    engine->press.place.row = row_of(engine, state->press.place.row);
+    engine->acted = state->acted;
+    engine->acted.place.row = row_of(engine, state->acted.place.row);
     engine->meant = state->meant;
     engine->meant.place.row = row_of(engine, state->meant.place.row);
     engine->meant.told.row = row_of(engine, state->meant.told.row);
-    engine->capture = state->capture;
-    engine->capture.row = row_of(engine, state->capture.row);
-    engine->long_press = state->long_press;
-    engine->long_press.row = row_of(engine, state->long_press.row);
 }
 
 static void restore_heads(JuiEngine *engine, const JuiSnapshotState *state) {

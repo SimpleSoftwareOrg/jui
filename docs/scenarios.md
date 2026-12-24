@@ -271,6 +271,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
+- `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
+  which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.
@@ -287,6 +289,12 @@ values and named children, give every row other contents under the same id, or d
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);
+- a click whose control, row or part is no longer there may do nothing only when the page says "Not sent: the page has just changed" (#1440);
+- `quick`: five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers every click with the values
+  the page already has. What the person changed is no news to them. When a click puts something else at that place, as a Dialog that opens, the
+  quick ones after it do nothing (#1557);
+- `double`: the first press on a row's control takes the row away, and a second press at the same place 180, 300 and 450 ms later acts on
+  nothing (#1557);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows

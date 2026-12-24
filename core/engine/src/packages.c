@@ -135,7 +135,10 @@ static uint32_t refuse_input(JuiEngine *engine, uint32_t node, uint32_t kind, ui
     return 0;
 }
 
-static bool sent_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
+static bool begins_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
+    if (engine->notices[engine->surface].said == jui_said_changed) {
+        jui_frame_say(engine, jui_row_none, jui_said_nothing);
+    }
     bool sends = kind == sdk_event_key || jui_component_event(&engine->tables, engine->frame.row[node]) != 0;
     return sends && jui_act_changed(engine, node);
 }
@@ -170,7 +173,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     bool before = engine->activating;
     bool acts = activates(kind, argument);
     engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && sent_late(engine, node, kind);
+    engine->meant.changed = acts && begins_late(engine, node, kind);
     uint32_t used = part->event(node, kind, argument);
     acted(engine, node, kind, acts);
     engine->activating = before;
