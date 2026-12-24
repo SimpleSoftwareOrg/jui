@@ -170,7 +170,7 @@ static bool told_before(Protocol *protocol, const SchemaScope *scope, const Prot
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];
     bool before = (*told & mask) != 0;
-    *told = (uint8_t)(*told | mask);
+    *told = (*told | mask) & UINT8_MAX;
     return before;
 }
 
