@@ -1,11 +1,11 @@
 #include "parts.h"
 
 static const SdkComponent overlay_components[overlay_kind_count] = {
-    [overlay_dialog] = {overlay_dialog_constrain, overlay_dialog_measure, overlay_dialog_paint, overlay_dialog_event, 0},
-    [overlay_sheet] = {overlay_sheet_constrain, overlay_sheet_measure, overlay_sheet_paint, overlay_sheet_event, 0},
+    [overlay_dialog] = {overlay_dialog_constrain, overlay_dialog_measure, overlay_dialog_paint, overlay_dialog_event, sdk_value_lifted},
+    [overlay_sheet] = {overlay_sheet_constrain, overlay_sheet_measure, overlay_sheet_paint, overlay_sheet_event, sdk_value_lifted},
     [overlay_popover] = {overlay_popover_constrain, overlay_anchor_measure, overlay_popover_paint, overlay_popover_event, 0},
     [overlay_tooltip] = {0, overlay_anchor_measure, overlay_tooltip_paint, overlay_tooltip_event, 0},
-    [overlay_toast] = {overlay_toast_constrain, overlay_toast_measure, overlay_toast_paint, overlay_toast_event, 0},
+    [overlay_toast] = {overlay_toast_constrain, overlay_toast_measure, overlay_toast_paint, overlay_toast_event, sdk_value_lifted},
     [overlay_menu] = {overlay_menu_constrain, overlay_anchor_measure, overlay_menu_paint, overlay_menu_event, 0},
     [overlay_menu_item] = {0, overlay_item_measure, overlay_item_paint, overlay_item_event, 0},
     [overlay_context_menu] = {overlay_context_constrain, overlay_anchor_measure, overlay_context_paint, overlay_context_event, 0},
