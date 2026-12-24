@@ -116,6 +116,9 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_key_editor(node, sdk_editor_number | sdk_editor_own_keys);
     }
     sdk_a11y(node, sdk_role_group, pos_keypad_label);
+    sdk_scratch_clear();
+    pos_put_number((uint32_t)sdk_number(node, pos_keypad_value));
+    sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
 static uint32_t press_key(SdkNode node, uint32_t key) {

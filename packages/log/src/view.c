@@ -136,6 +136,9 @@ static void paint_jump(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_scratch_clear();
     put_text(jump_text);
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(row) + padding(), top), sdk_style_link | sdk_text_one_line);
+    uint32_t entry = sdk_a11y_row(node, log_jump_row, 0, sdk_role_button);
+    sdk_a11y_row_box(entry, row, sdk_size(sdk_width(size), line));
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
 }
 
 static void paint_body(SdkNode node, SdkPoint point, const LogLayout *layout) {

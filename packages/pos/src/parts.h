@@ -21,6 +21,9 @@ uint32_t pos_more(uint32_t first, uint32_t second);
 uint32_t pos_centered(uint32_t outer, uint32_t inner);
 uint32_t pos_fill(SdkSize max, uint32_t fallback);
 uint32_t pos_states(SdkNode node);
+void pos_put_text(const char *text);
+void pos_put_slot(SdkNode node, uint32_t slot);
+void pos_put_number(uint32_t value);
 bool pos_activates(uint32_t kind, uint32_t argument);
 
 SdkSize pos_keypad_measure(SdkNode node, SdkSize max);
