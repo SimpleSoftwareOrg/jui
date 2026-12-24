@@ -6,7 +6,7 @@
 
 enum {
     step_us = 16384,
-    ms = 1000,
+    thousand = 1000,
     longest = 40,
     unit = 1024,
     percent = 100,
@@ -23,12 +23,12 @@ static bool full_motion(uint32_t theme) {
 
 static uint64_t along(uint64_t first, uint64_t second, uint64_t part) {
     uint64_t left = unit - part;
-    uint64_t bends = thirds * left * part * (left * first + part * second) / ms;
+    uint64_t bends = thirds * left * part * (left * first + part * second) / thousand;
     return (bends + part * part * part) / unit;
 }
 
 static uint64_t expected(const JuiThemeWayLine *way, uint32_t step) {
-    uint64_t across = (uint64_t)step * step_us * unit * unit / (way->length * (uint64_t)ms);
+    uint64_t across = (uint64_t)step * step_us * unit * unit / (way->length * (uint64_t)thousand);
     uint64_t part = 0;
     while (part < unit && along(way->curve[0], way->curve[2], part) < across) {
         part++;
