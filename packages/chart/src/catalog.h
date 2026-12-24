@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_CHART_SRC_CATALOG_H
 #define JUI_PACKAGES_CHART_SRC_CATALOG_H
 
-#define chart_catalog_hash 0x95355d5bu
+#define chart_catalog_hash 0x18f3b5c9u
 
 enum {
     chart_series = 0,
