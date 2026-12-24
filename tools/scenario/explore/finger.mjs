@@ -23,8 +23,9 @@ const width = 320;
 // a wheel step, and the longer way of the finger: it loses a few pixels before the page takes it
 const distance = 60;
 const longest = 140;
-// columns change place as a whole: a long swipe passes the one that the wheel brought
-const lengths = [longest, 90];
+// columns change place as a whole: a long swipe passes the one that the wheel brought. A grid that shows one row brings none of the
+// wheel's words after a swipe past it, so a last one goes about as far as the wheel step (and the few pixels lost before it takes)
+const lengths = [longest, 90, distance + 8];
 // on the way to the end: shorter than two rows, so that the next rows still stand beside the last ones seen
 const shortest = 60;
 const leastDistance = 24;
