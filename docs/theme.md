@@ -10,8 +10,10 @@ values and no component code.
 theme/tokens/<theme>/*.tokens.json   seed, light, dark and density files (DTCG 2025.10)
 theme/matrix.json                    themes, their files, and the axes (modes, densities, text scales, contrasts, motions)
 theme/slots.txt                      the slots: colour, ratio, metric, shadow (order = enum order of theme_slots.h); `spare`: not in the tables
+theme/ways.tsv                       the ways of a change: one line per look and kind with length, curve, library, version and file
   tools/tokens/resolve.sh            one theme x mode x density x axes -> slot values   (hct.awk, common.awk, ant.awk | material.awk)
   tools/tokens/generate.sh           -> theme_slots.h, theme_axes.h, src/<theme>_palettes.c, src/<theme>_metrics.c, src/registry.c (committed)
+  tools/tokens/ways.awk              ways.tsv -> theme_ways.h, src/ways.c, tests/ways_lines.h (part of generate.sh)
 ```
 
 `tools/tokens/tests/tokens_test.sh` fails when the committed files are stale. The resolver is POSIX awk (mawk and gawk give the same output), jq
@@ -23,6 +25,26 @@ mode, in the web download and in memory (all 300: 2.8 KB gzip and 13.8 KB). Whoe
 it there, beside the name, and in the last line of `generate.sh`: a token that feeds only spare slots changes nothing on screen yet. To
 read one, delete the word `spare` and run `tools/tokens/generate.sh`. `tokens_test.sh` fails when a slot in the tables is read by no program. No ratio is read today, so the tables
 hold none; the first one needs its column in `jui_theme_palette` and `table.awk` again.
+
+## Ways
+
+What changes over time takes the way of its look. A component says only what kind of change it is; the look says how long it takes and by which
+curve. `theme/ways.tsv` has one line for each look and kind, with the library, the version and the file the numbers come from:
+
+| Kind | What takes it |
+|---|---|
+| `colour` | a box that turns to another colour: hovered, released, checked |
+| `opens` | what opens beside its anchor or in a corner: Menu, Popover, a list of choices, Toast |
+| `covers` | what comes over the whole page with its scrim: Dialog, Modal |
+| `moves` | what changes its place |
+
+`ways.awk` turns a line into samples, one for every 16.384 ms, each a share of 256. The core only looks a sample up, so a curve costs the same as a
+spring: a further look is a further block of lines, and one with springs gives its own samples. `core/tests/motion_test.c` reckons every
+sample again from the same line. Three things to know:
+
+- A screen with 120 pictures a second shows each sample twice.
+- Material's curve for places goes 6 % past its end and comes back. Ours stops at the end: a share above the whole would touch every reader.
+- With reduced motion every way is at its end at once.
 
 ## Tables
 

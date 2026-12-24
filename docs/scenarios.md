@@ -449,6 +449,7 @@ is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pi
 | `asks` | it wants frames after its end: the page does not rest |
 | `still` | it moves without asking for the next frame: a browser would show it standing still |
 | `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
+| `flashes` | on real pictures, a bare spot of a panel that comes in goes darker or lighter and back, by more than 5 of 255. Measured against the page beside it, for a scrim darkens both |
 | `reduced` | with reduced motion a picture shows it between its ends |
 | `end` | its last picture is not, item by item, the one with reduced motion |
 | `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
@@ -469,8 +470,8 @@ The columns, tab-separated:
   the check also turns the change round half way.
 - `reason`: one line, why. A jump on purpose needs it most.
 
-**In a scenario no colour eases**, so that a picture does not depend on when it is taken; scrolling is as a person has it. `"motion": "full"` in
-the header lets colours ease too: `motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2). In the browser a page without it
+**In a scenario no colour eases and no overlay fades in**, so that a picture does not depend on when it is taken; scrolling is as a person has it. `"motion": "full"` in
+the header lets both happen: `motion_hover`, `motion_replay` and `motion_overlays` (also in the browser, on WebGPU and WebGL2). In the browser a page without it
 runs with reduced motion, so a page whose digest hangs on a glide says full as well. A page that says full gives its `frame` lines a `time`: only
 then the browser reads the runner's clock too. The runner then gets the time before each input, as every host sends it before it draws. The finding
 `end` above is what makes this safe. A way begins with the first picture after the change, and a `frame` line alone draws none: put an `expect`
