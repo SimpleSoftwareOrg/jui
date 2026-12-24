@@ -77,13 +77,16 @@ void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown) 
     }
 }
 
-static JuiBytes words_of(const JuiEngine *engine) {
-    const uint8_t *said = words[engine->notices[engine->surface].said];
+JuiBytes notice_words(uint32_t said) {
     uint32_t length = 0;
-    while (said[length] != 0) {
+    while (words[said][length] != 0) {
         length++;
     }
-    return (JuiBytes){said, length};
+    return (JuiBytes){words[said], length};
+}
+
+static JuiBytes words_of(const JuiEngine *engine) {
+    return notice_words(engine->notices[engine->surface].said);
 }
 
 static SdkSize words_size(const JuiEngine *engine) {

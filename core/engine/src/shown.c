@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "core/frame/acts.h"
 #include "core/frame/panels.h"
 #include "core/frame/scroll.h"
 
@@ -25,35 +26,41 @@ static void drop_oldest(JuiShown *shown) {
     memmove(shown->pictures, &shown->pictures[1], shown->count * sizeof shown->pictures[0]);
 }
 
-static void add(JuiShown *shown, JuiShownTarget entry) {
+static void add(JuiShown *shown, const JuiShownTarget *entry) {
     JuiShownPicture *picture = &shown->pictures[shown->count];
     uint32_t place = start_of(shown, shown->count) + picture->count;
     picture->cropped = place == jui_shown_cap;
     if (!picture->cropped) {
-        shown->targets[place] = entry;
+        shown->targets[place] = *entry;
         picture->count++;
     }
 }
 
-static void add_box(JuiEngine *engine, uint32_t node, uint32_t part, JuiRect rect) {
-    const JuiFrame *frame = &engine->frame;
-    if (jui_frame_shown_rect(frame, node, &rect)) {
-        add(&engine->shown, (JuiShownTarget){frame->row[node], frame->item[node], part, rect, jui_frame_origin(frame, node)});
-    }
-}
-
-static void add_rows(JuiEngine *engine, const JuiTarget *target) {
+static void add_rows(JuiEngine *engine, const JuiTarget *target, JuiShownTarget *box) {
     const JuiA11yRows *rows = &engine->frame.a11y_rows;
     for (uint32_t i = 0; i < rows->count; i++) {
         const JuiA11yRow *line = &rows->rows[i];
         if (line->node == target->node && line->column == 0) {
             uint32_t left = sdk_left(line->point) + sdk_width(line->size) / halves - sdk_left(target->rect.point);
             uint32_t top = sdk_top(line->point) + sdk_height(line->size) / halves - sdk_top(target->rect.point);
-            uint32_t part = parts_event(engine, target->node, sdk_event_part, sdk_point(left, top));
-            if (part != 0) {
-                add_box(engine, target->node, part, (JuiRect){line->point, line->size});
+            box->part = parts_event(engine, target->node, sdk_event_part, sdk_point(left, top));
+            box->rect = (JuiRect){line->point, line->size};
+            if (box->part != 0 && jui_frame_shown_rect(&engine->frame, target->node, &box->rect)) {
+                add(&engine->shown, box);
             }
         }
+    }
+}
+
+static void add_target(JuiEngine *engine, const JuiTarget *target) {
+    JuiShownTarget box = {target->row & UINT16_MAX, 0, target->item, 0, target->rect, jui_frame_origin(&engine->frame, target->node)};
+    if (jui_frame_shown_rect(&engine->frame, target->node, &box.rect)) {
+        JuiRect rect = box.rect;
+        box.act = jui_act_hash(engine, target->node);
+        add_rows(engine, target, &box);
+        box.part = 0;
+        box.rect = rect;
+        add(&engine->shown, &box);
     }
 }
 
@@ -62,7 +69,7 @@ static void add_panels(JuiEngine *engine, uint32_t first_target) {
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         JuiRect rect;
         if (frame->overlays[i].first_target == first_target && jui_frame_overlay_rect(frame, i, &rect)) {
-            add(&engine->shown, (JuiShownTarget){.row = jui_row_none, .rect = rect});
+            add(&engine->shown, &(JuiShownTarget){.row = jui_shown_ground, .rect = rect});
         }
     }
 }
@@ -77,9 +84,7 @@ static void keep(JuiEngine *engine) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     add_panels(engine, frame->target_count);
     for (uint32_t i = frame->target_count; i > floor; i--) {
-        const JuiTarget *target = &frame->targets[i - 1];
-        add_rows(engine, target);
-        add_box(engine, target->node, 0, target->rect);
+        add_target(engine, &frame->targets[i - 1]);
         add_panels(engine, i - 1);
     }
     shown->count++;
@@ -96,8 +101,7 @@ static bool by_agent(const RecordsHeader *header) {
 }
 
 void shown_record(JuiEngine *engine, const RecordsHeader *header) {
-    JuiShown *shown = &engine->shown;
-    shown->acted = shown->acted || by_person(header) || jui_engine_gliding(engine);
+    const JuiShown *shown = &engine->shown;
     const JuiShownPicture *last = shown->count > 0 ? &shown->pictures[shown->count - 1] : 0;
     bool due = last == 0 || (last->replaced && engine->clock >= last->end + spacing_us);
     if (due && !shown->acted && engine->frame.nodes != 0 && by_agent(header)) {
@@ -105,9 +109,15 @@ void shown_record(JuiEngine *engine, const RecordsHeader *header) {
     }
 }
 
+void shown_applied(JuiEngine *engine, const RecordsHeader *header) {
+    jui_frame_record_applied(engine, header->kind);
+    engine->shown.acted = engine->shown.acted || by_person(header) || jui_engine_gliding(engine);
+}
+
 void shown_gone(JuiEngine *engine) {
     for (uint32_t i = 0; i < jui_shown_cap; i++) {
-        engine->shown.targets[i].row = jui_row_none;
+        engine->shown.targets[i].row = jui_shown_ground;
+        engine->shown.targets[i].item = shown_deleted;
     }
 }
 
@@ -132,6 +142,28 @@ static uint32_t picture_at(const JuiShown *shown, uint64_t time) {
     return picture;
 }
 
+static uint32_t act_shown(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
+    const JuiShown *shown = &engine->shown;
+    uint32_t end = start_of(shown, shown->count);
+    for (uint32_t i = start_of(shown, picture_at(shown, time)); i < end; i++) {
+        if (shown->targets[i].row == row && shown->targets[i].item == item) {
+            return shown->targets[i].act;
+        }
+    }
+    uint32_t index = parts_target_of(&engine->frame, row, item);
+    return index != jui_row_none ? jui_act_hash(engine, engine->frame.targets[index].node) : 0;
+}
+
+void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
+    JuiMeant *meant = &engine->meant;
+    uint64_t since = time - meant->told_at;
+    bool told = meant->told.row == row && meant->told.item == item;
+    bool again = told && (engine->key_repeated || since < jui_meant_again_us);
+    meant->act = again ? jui_act_never : act_shown(engine, row, item, time);
+    meant->place = (JuiPlace){told && !again && since < jui_meant_told_us ? jui_row_none : row, item};
+    meant->time = time;
+}
+
 ShownFound shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, JuiShownTarget *found) {
     const JuiShown *shown = &engine->shown;
     uint32_t picture = picture_at(shown, time);
@@ -142,7 +174,7 @@ ShownFound shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, Ju
     for (uint32_t i = 0; i < shown->pictures[picture].count; i++) {
         if (parts_inside(first[i].rect, point)) {
             *found = first[i];
-            return first[i].row != jui_row_none ? shown_target : shown_nothing;
+            return first[i].row != jui_shown_ground ? shown_target : shown_nothing;
         }
     }
     return shown->pictures[picture].cropped ? shown_unknown : shown_nothing;

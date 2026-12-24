@@ -220,7 +220,8 @@ export class Compiler {
     const base = { surface, component: slot, key: keyed.key, flags: 0, key_name: key };
     const values = this.table.enums;
     if (key === 'action') {
-      this.emit('property', { ...base, value: values.value_program, flags: values.property_action, text: this.program(actionValue(value)) });
+      const flags = values.property_action | (value.functionCall ? 0 : values.property_event);
+      this.emit('property', { ...base, value: values.value_program, flags, text: this.program(actionValue(value)) });
     } else if (typeof value === 'string') {
       this.emit('property', { ...base, value: values.value_string, text: value });
     } else if (typeof value === 'number') {

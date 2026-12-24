@@ -65,7 +65,9 @@ static void taken(void) {
 }
 
 static void press(void) {
-    kit_click(&engine, width / 2, middle);
+    kit_tick(&engine, engine.clock + jui_shown_us);
+    jui_engine_frame(&engine);
+    kit_click_at(&engine, (KitPlace){width / 2, middle, engine.clock + jui_shown_us});
     jui_engine_frame(&engine);
     taken();
 }

@@ -181,7 +181,11 @@ JuiApplyStatus kit_action(JuiEngine *engine, uint32_t slot, const char *name, co
     op_text(records_op_path, path);
     records_program_emit(&program_writer, records_op_object, 1, 0);
     records_program_emit(&program_writer, records_op_object, 2, 0);
-    return with_program(engine, slot, "action");
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    RecordsProperty *record = property(slot, "action", records_value_program);
+    record->flags |= records_property_event;
+    record->text = tail(program, length);
+    return finish(engine);
 }
 
 JuiApplyStatus kit_accessibility(JuiEngine *engine, uint32_t slot, const char *label, const char *description) {
@@ -327,18 +331,20 @@ static JuiApplyStatus pointer_record(JuiEngine *engine, Pointer pointer) {
 }
 
 JuiApplyStatus kit_pointer(JuiEngine *engine, uint32_t phase, uint32_t left, uint32_t top) {
-    Pointer pointer = {phase, left, top, 0, 0, 0};
-    return pointer_record(engine, pointer);
+    return kit_pointer_at(engine, phase, (KitPlace){left, top, 0});
+}
+
+JuiApplyStatus kit_click_at(JuiEngine *engine, KitPlace place) {
+    JuiApplyStatus status = kit_pointer_at(engine, records_pointer_down, place);
+    return status == jui_apply_ok ? kit_pointer_at(engine, records_pointer_up, place) : status;
 }
 
 JuiApplyStatus kit_pointer_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
-    Pointer pointer = {phase, place.left, place.top, 0, place.time, 0};
-    return pointer_record(engine, pointer);
+    return pointer_record(engine, (Pointer){phase, place.left, place.top, 0, place.time, 0});
 }
 
 JuiApplyStatus kit_touch_at(JuiEngine *engine, uint32_t phase, KitPlace place) {
-    Pointer pointer = {phase, place.left, place.top, 0, place.time, records_button_touch};
-    return pointer_record(engine, pointer);
+    return pointer_record(engine, (Pointer){phase, place.left, place.top, 0, place.time, records_button_touch});
 }
 
 JuiApplyStatus kit_right_press(JuiEngine *engine, uint32_t left, uint32_t top) {
@@ -365,8 +371,7 @@ JuiApplyStatus kit_scroll(JuiEngine *engine, uint32_t left, uint32_t top, int32_
 }
 
 JuiApplyStatus kit_click(JuiEngine *engine, uint32_t left, uint32_t top) {
-    JuiApplyStatus status = kit_pointer(engine, records_pointer_down, left, top);
-    return status == jui_apply_ok ? kit_pointer(engine, records_pointer_up, left, top) : status;
+    return kit_click_at(engine, (KitPlace){left, top, 0});
 }
 
 JuiApplyStatus kit_viewport(JuiEngine *engine, uint32_t width, uint32_t height) {
@@ -400,12 +405,17 @@ JuiApplyStatus kit_key(JuiEngine *engine, uint32_t usage, uint32_t modifiers) {
     return finish(engine);
 }
 
-JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage) {
+JuiApplyStatus kit_key_at(JuiEngine *engine, uint32_t usage, bool repeated, uint64_t time) {
     RecordsKey *record = begin(records_kind_key);
     record->phase = records_key_down;
     record->code = usage;
-    record->flags = 1;
+    record->flags = repeated ? 1 : 0;
+    record->time = time;
     return finish(engine);
+}
+
+JuiApplyStatus kit_key_held(JuiEngine *engine, uint32_t usage) {
+    return kit_key_at(engine, usage, true, 0);
 }
 
 JuiApplyStatus kit_type(JuiEngine *engine, const char *text) {

@@ -55,7 +55,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     note_input(engine, header);
     jui_expr_forget(&engine->expr);
     JuiApplyStatus status = record_applied(engine, view, header->kind);
-    jui_frame_record_applied(engine, header->kind);
+    shown_applied(engine, header);
     notice_incomplete(engine, header, status);
     return status;
 }
@@ -75,6 +75,7 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->press_shown, 0, sizeof engine->press_shown);
     memset(&engine->capture, 0, sizeof engine->capture);
     memset(&engine->shown, 0, sizeof engine->shown);
+    engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
 }
 
 static void stores_init(JuiEngine *engine) {

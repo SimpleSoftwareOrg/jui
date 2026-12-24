@@ -61,6 +61,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("tab_pending", tab_pending) +
     LAYOUT_MEMBER("focus_order", focus_order) +
     LAYOUT_MEMBER("press", press) +
+    LAYOUT_MEMBER("meant", meant) +
     LAYOUT_MEMBER("capture", capture) +
     LAYOUT_MEMBER("long_press", long_press) +
     LAYOUT_MEMBER("history", history) +
