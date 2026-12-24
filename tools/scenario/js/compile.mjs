@@ -7,8 +7,8 @@ import { keyCode, modifierBits, named } from './keys.mjs';
 import { Pace } from './pace.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
-const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
-const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, painted: 8192, seedShift: 16 };
+const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'painted', 'cadence', 'variants', 'known', 'knownInVariants',
   'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
@@ -161,7 +161,8 @@ function checkOptions(header) {
   const phone = header.device === 'phone';
   const late = header.packages === 'late' ? option.packagesLate : 0;
   const trace = header.trace === 'scroll' ? option.traceScroll : 0;
-  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace;
+  const painted = header.painted ? option.painted : 0;
+  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace | painted;
 }
 
 // A touch run presses with a finger. As in the browser (scenario_live.mjs), presses with a modifier and moves with nothing down are a mouse's.

@@ -387,6 +387,50 @@ Change the row and its `reason` in a pull request. Ask, in this order: does a pr
 know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
 is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
 
+## Motion
+
+[`catalogs/motion.tsv`](../catalogs/motion.tsv) says for every component and every change of its state whether it moves or jumps, in the Ant
+and in the Material theme, and for how long; `tools/scenario/explore/motion.mjs` (`motion_expected`, #1501) plays the changes and holds the
+components to it. A component of the Basic catalog or of a `catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/motion.mjs                     # the table, as in CI
+RUNNER=... node tools/scenario/explore/motion.mjs --only Button       # the rows of one component, or of one change: Button.hovered
+```
+
+Every row has a page of its own (`explore/motion_pages.mjs`): the component alone in a small window, its state bound to the data. The check
+lets the page come to rest, makes the change and then draws a picture every 16 ms until nothing changes any more. It compares what is painted,
+item by item as the graphics chip gets it (`paint` lines of the check dump, `"painted": true` in the header), so it sees an animation wherever it
+is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pictures:
+
+| Finding | What is wrong |
+|---|---|
+| `jumps` | it should move, and no picture shows it between its two ends |
+| `moves` | it is seen between its ends, and the table says that it jumps, or names other things that move |
+| `long` | it ends more than two frames after the time in the table |
+| `flickers`, `runs backwards` | an item goes and comes back, or a value turns round on its way. An effect may come and go once |
+| `asks` | it wants frames after its end: the page does not rest |
+| `still` | it moves without asking for the next frame: a browser would show it standing still |
+| `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
+| `reduced` | with reduced motion a picture shows it between its ends |
+| `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
+| `nothing changes` | the steps change nothing, so the row judges nothing |
+
+The columns, tab-separated:
+
+- `ant`, `material`: `WORDS MS (WORDS)`: the first words must move and be done after so many milliseconds, those in brackets may move with them.
+  The words are `place`, `size`, `shape` (radius, width of the edge), `colour`, `opacity`, `text` and `effect` (something that is there only on
+  the way, as a ripple). `jumps` is a jump on purpose. `none`: the component has no state of its own; its row has no probe and no steps.
+- `mui`, `antd`: what Material UI and Ant Design do for this change, and the file or page where it is written; `-` for nothing.
+- `gap`: `-`, or `#N`, the open issue because of which it does not do this yet; `ant:#N` and `material:#N` for one theme. It excuses `jumps`
+  and `moves`, nothing else, and once the row does what it says, the check fails with `fixed: remove gap #N`. The job summary lists the gaps a
+  pull request adds.
+- `probe`: `PAGE#component@x,y`, the point in percent of the component's box where the pointer goes.
+- `play`: the steps, separated by a space: `hover`, `leave`, `down`, `up`, `drag:DX,DY`, `wheel:DY`, `tab`, `shift_tab`, `key:NAME`,
+  `type:TEXT`, `log:LINE`, `data:/PATH=JSON`. A step with `*` is judged; the others lead to it. Where a second step takes the first one back,
+  the check also turns the change round half way.
+- `reason`: one line, why. A jump on purpose needs it most.
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and

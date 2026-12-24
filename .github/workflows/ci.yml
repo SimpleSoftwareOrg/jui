@@ -254,7 +254,7 @@ jobs:
           [ -z "$BASE" ] || node tools/scenario/summary.mjs --base "$BASE" \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -270,6 +270,8 @@ jobs:
           took 'reach'
           OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           took 'hover'
+          OUT="$RUNNER_TEMP/out/motion" node tools/scenario/explore/motion.mjs 2>&1 | tee "$reports/motion.txt" || code=1
+          took 'motion'
           OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
           took 'twins'
           wait "$self_test" || code=1
@@ -277,7 +279,8 @@ jobs:
           took 'self_test rest'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "motion_expected, catalogs/motion.tsv (motion.mjs)=$reports/motion.txt" \
+            "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: settings, swipe_scrolls, finger_reaches, hold_acts, both_at_once and nothing_lost
