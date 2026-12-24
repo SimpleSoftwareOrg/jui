@@ -18,6 +18,7 @@ static uint32_t extra_points;
 static bool layered;
 static uint32_t listed;
 static int32_t values[4];
+static bool wide;
 
 static SdkSize plot_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(plot_width, plot_height) : 0;
@@ -42,6 +43,9 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_value_draw(4500000, sdk_format_compact, point, sdk_style_caption);
     sdk_value_draw(50, sdk_format_percent, point, sdk_style_caption);
     sdk_value_draw(-2147483647 - 1, 0, point, sdk_style_caption);
+    for (uint32_t item = 0; wide && item < 7; item++) {
+        sdk_text_draw_width(node, sdk_figure(0, item, item == 5 ? sdk_format_compact : 0), point, sdk_style_body | sdk_text_one_line | sdk_text_uncut);
+    }
     sdk_item_draw(node, sdk_point(1, 1), point, sdk_style_body);
     sdk_item_draw(node, sdk_point(1, 7), point, sdk_style_body);
     sdk_clip(node, point, size);
@@ -64,6 +68,14 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
 static const SdkComponent plot_components[] = {{0, plot_measure, plot_paint, 0, 0}};
 static const SdkPackage plot = {.abi_hash = sdk_abi_hash, .catalog_hash = plot_hash, .component_count = 1, .components = plot_components};
 
+static void wide_values(void) {
+    kit_data_number(&engine, "/values/0", 3000000000.0);
+    kit_data_number(&engine, "/values/1", -9007199254740991.0);
+    kit_data_number(&engine, "/values/2", 9007199254740992.0);
+    kit_data_text(&engine, "/values/3", "soon");
+    kit_data_number(&engine, "/values/4", 2500000000000.0);
+}
+
 static void screen(uint32_t points, bool layer) {
     static const uint32_t root[] = {slot_plot};
     jui_engine_init(&engine);
@@ -78,6 +90,9 @@ static void screen(uint32_t points, bool layer) {
     kit_data_number(&engine, "/values/0", 12.4);
     kit_data_number(&engine, "/values/1", -3);
     kit_data_number(&engine, "/values/2", 7.5);
+    if (wide) {
+        wide_values();
+    }
     kit_slot_bound(&engine, slot_plot, 0, "/values");
     kit_data_container(&engine, "/labels", records_value_array);
     kit_data_text(&engine, "/labels/0", "Mon");
@@ -176,20 +191,39 @@ static void a_slot_bound_to_a_list_reads_its_numbers(ctest_t *test) {
     CHECK(test, values[0] == 12 && values[1] == -3 && values[2] == 8 && values[3] == 0);
 }
 
-static void numbers_and_items_draw_as_text(ctest_t *test) {
-    screen(0, false);
-    static const char *const expected[] = {"-12.34", "12.3k", "4.5M", "50%", "-2147483648", "Tue"};
+static uint32_t texts_found(const char *const *expected, uint32_t count) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
         const JuiDraw *draw = &engine.frame.draws[index];
         JuiBytes text = jui_engine_draw_text(&engine, draw);
-        found += draw->kind == jui_draw_text && found < 6 && kit_text_is(text, expected[found]) ? 1 : 0;
+        found += draw->kind == jui_draw_text && found < count && kit_text_is(text, expected[found]) ? 1 : 0;
     }
-    CHECK_EQ_U64(test, found, 6);
+    return found;
+}
+
+static void numbers_and_items_draw_as_text(ctest_t *test) {
+    static const char *const expected[] = {"-12.34", "12.3k", "4.5M", "50%", "-2147483648", "Tue"};
+    screen(0, false);
+    CHECK_EQ_U64(test, texts_found(expected, 6), 6);
+}
+
+static void a_figure_is_the_number_sent_or_a_dash(ctest_t *test) {
+    static const char *const expected[] = {"-", "3000000000", "-9007199254740991", "-", "-", "2.5T", "-"};
+    static const char *shown[7];
+    for (uint32_t index = 0; index < 7; index++) {
+        shown[index] = expected[index][1] == 0 ? "\xe2\x80\x93" : expected[index];
+    }
+    wide = true;
+    screen(0, false);
+    wide = false;
+    CHECK_EQ_U64(test, texts_found(shown, 7), 7);
+    uint32_t row = engine.frame.row[draw_of(jui_draw_stroke, 0)->node];
+    CHECK(test, jui_component_noted(&engine.tables, row, jui_note_unshown_told));
 }
 
 CTEST_SUITE("engine_shapes",
             { "numbers_and_items_draw_as_text", numbers_and_items_draw_as_text },
+            { "a_figure_is_the_number_sent_or_a_dash", a_figure_is_the_number_sent_or_a_dash },
             { "a_slot_bound_to_a_list_reads_its_numbers", a_slot_bound_to_a_list_reads_its_numbers },
             { "shapes_are_drawn_from_the_point_pool", shapes_are_drawn_from_the_point_pool },
             { "an_arc_keeps_its_centre_radii_and_turns", an_arc_keeps_its_centre_radii_and_turns },
