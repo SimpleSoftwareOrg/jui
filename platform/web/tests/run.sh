@@ -21,25 +21,27 @@
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh). JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
-# LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs web tests and web); unset, every part runs:
+# LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs web_tests and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU, but for the touch pages ("pointer": "touch" or "device": "phone" in the header):
 #           those are a touch run in every pass, so only the touch pass plays them
 #   touch   the same by touch
 #   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs and device_lost_test.mjs, on WebGPU and on WebGL2
-#   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
+#   live    both, their scenarios dealt out together by length; what CI runs (mouse and touch are for a run by hand)
+#   core    the driver's tests on the core, the frame-time tests among them: they stay alone on their runner
+#   page    the tests of the page in the browser, the fling test and the packages
 # LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part runs besides in K 1,
 # but for the runs it gives the last shard.
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
-parts="base mouse touch webgl"
+parts="core page live webgl"
 only="${LIVE_PART:-}"
-[ -z "$only" ] || [[ " $parts " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts" >&2; exit 2; }
-part() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+[ -z "$only" ] || [[ " $parts mouse touch " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts mouse touch" >&2; exit 2; }
+part() { [ -z "$only" ] || [ "$only" = "$1" ] || { [ "$only" = live ] && [[ "$1" == mouse || "$1" == touch ]]; }; }
 shard="${LIVE_SHARD:-1/1}"
 [[ "$shard" =~ ^([1-9])/([1-9])$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "run.sh: LIVE_SHARD=$shard is not K/N" >&2; exit 2; }
 shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
-[ "$shard" = 1/1 ] || { [ -n "$only" ] && [ "$only" != base ]; } || { echo "run.sh: LIVE_SHARD needs LIVE_PART mouse, touch or webgl" >&2; exit 2; }
+[ "$shard" = 1/1 ] || [[ " live mouse touch webgl " == *" ${only:-none} "* ]] || { echo "run.sh: LIVE_SHARD needs LIVE_PART live, mouse, touch or webgl" >&2; exit 2; }
 first_shard() { [ "$shard_index" = 1 ]; }
 last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
@@ -129,7 +131,7 @@ if [ -n "${JUI_WEB_STAGE_ONLY:-}" ]; then
   exit 0
 fi
 fi
-if part base; then
+if part core; then
 node "$here/unit.mjs"
 node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
@@ -144,6 +146,8 @@ node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$ca
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
+fi
+if part page; then
 node --experimental-websocket "$here/start_files_test.mjs" "$stage" "$cache/chrome-profile-start-files" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
@@ -167,19 +171,36 @@ fi
 # 4 s and more (the mean over the passes, from the `time:` lines of a CI run); every other one counts 2 s.
 in_shard() {
   awk -F '\t' -v top="$root/scenarios/" 'NR == FNR { seconds[$1] = $2; next }
-    { name = substr($0, length(top) + 1); sub(/[^\/]+\/\.\.\//, "", name); sub(/\.jsonl$/, "", name)
+    { name = substr($1, length(top) + 1); sub(/[^\/]+\/\.\.\//, "", name); sub(/\.jsonl$/, "", name)
       print (name in seconds ? seconds[name] : 2) "\t" $0 }' "$here/live_seconds.tsv" - \
-    | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 \
+    | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,3 \
     | awk -F '\t' -v k="$shard_index" -v n="$shard_count" '{
         best = 1
         for (i = 2; i <= n; i++) if (load[i] + 0 < load[best] + 0) best = i
         load[best] += $1
-        if (best == k) print $2 }'
+        if (best == k) print $2 (NF > 2 ? "\t" $3 : "") }'
 }
-mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | in_shard)
-# The mouse pass's own list: a touch page would be a touch run there too, the same run as in the touch pass.
-touch_pages='^\{ *"scenario".*("pointer": *"touch"|"device": *"phone")'
-mapfile -t mouse < <(find "$root/scenarios" -name '*.jsonl' -exec grep -L -E "$touch_pages" {} + | LC_ALL=C sort | in_shard)
+mapfile -t all < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort)
+# A pass's own pages. A touch page would be a touch run by mouse too, the same run as by touch; a page about the mouse says nothing
+# about a finger.
+# kinds: a line "KIND PATH" for each, KIND the header's own "pointer" (not one inside its "explore"), a phone's page a touch page.
+kinds="$(command node -e 'const { readFileSync } = require("node:fs");
+  for (const path of process.argv.slice(1)) {
+    const line = readFileSync(path, "utf8").split("\n").find((text) => text.startsWith("{") && JSON.parse(text).scenario);
+    const header = line ? JSON.parse(line).scenario : {};
+    console.log(`${header.device === "phone" ? "touch" : header.pointer ?? "-"} ${path}`);
+  }' "${all[@]}")"
+mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
+mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
+if [ "$only" = live ]; then
+  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | in_shard)
+  mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p' | LC_ALL=C sort)
+  mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p' | LC_ALL=C sort)
+else
+  mapfile -t mouse < <(printf '%s\n' "${mouse[@]}" | in_shard)
+  mapfile -t touch < <(printf '%s\n' "${touch[@]}" | in_shard)
+fi
+mapfile -t live < <(printf '%s\n' "${all[@]}" | in_shard)
 # On a pull request WebGL2 plays a chosen set, these and the package scenarios; the nightly (LIVE_ALL=1) plays every scenario on it too.
 gl=()
 for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y_parts a11y_scroll a11y_set_value a11y_set_value_refused \
@@ -195,7 +216,7 @@ if part mouse; then
 live_pass chrome-profile-live "${mouse[@]}"
 fi
 if part touch; then
-LIVE_TOUCH=1 live_pass chrome-profile-live "${live[@]}"
+LIVE_TOUCH=1 live_pass chrome-profile-live "${touch[@]}"
 fi
 if part webgl; then
 if first_shard; then
@@ -224,4 +245,4 @@ if last_shard; then
 LIVE_RENDER_MAIN=1 LIVE_LAG=1000 LIVE_TOUCH=1 live_pass chrome-profile-live-page "$root"/scenarios/{basic/tabs,basic/textfield,demo/till}.jsonl
 fi
 fi
-if part base && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi
+if part page && { [ -n "${CLANG:-}" ] || [ -n "$list" ]; }; then node --experimental-websocket "$here/packages_test.mjs" "$stage" "$cache/chrome-profile-packages" "$icd"; fi

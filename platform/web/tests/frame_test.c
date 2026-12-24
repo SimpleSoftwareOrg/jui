@@ -117,7 +117,8 @@ static void a_lost_device_gets_every_letter_and_the_frame_again(ctest_t *test) {
     uint32_t letters = tiles;
     uint32_t shown = last_draw_count;
     CHECK_EQ_U64(test, run_until_idle(), 0);
-    jui_web_device_lost();
+    jui_web_device_lost(0);
+    jui_web_device_returned();
     CHECK(test, run_until_idle() < call_limit);
     CHECK_EQ_U64(test, tiles, letters);
     CHECK_EQ_U64(test, draws, 1);

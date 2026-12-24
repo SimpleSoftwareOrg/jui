@@ -270,8 +270,9 @@ export const committed = (batch, time, text) => {
 };
 
 function modifiersOf(event) {
-  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey ? modifier.control : 0)
-    | (event.altKey ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
+  const graph = event.key?.length === 1 && event.getModifierState('AltGraph'); // Windows: AltGr (@, €) is Ctrl+Alt (#1396)
+  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey && !graph ? modifier.control : 0)
+    | (event.altKey && !graph ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
@@ -439,7 +440,7 @@ const pasteRequest = 2;
 function listenKeys(target, input, canvas) {
   const { batch, add } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
-  const chord = (event) => event.ctrlKey || event.metaKey;
+  const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {
@@ -848,6 +849,7 @@ function hostMessage(session, data) {
     session.input.editor.gliding = data.code > 255;
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
+  else if (data.lost) canvas.addEventListener('pointerdown', session.follow, { once: true });
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'open_url') openLink(window, data.url);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
@@ -916,7 +918,7 @@ export async function startJui(canvas, options = {}) {
   const session = connect(canvas, config, listener);
   const life = new AbortController();
   let helpers = [];
-  const follow = () => {
+  const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
     helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
   };

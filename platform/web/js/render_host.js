@@ -622,7 +622,7 @@ async function openDriver(config) {
 
 // The browser may take the graphics device at any time (#1370). The core has the whole page and gives a new device its letters, its pictures
 // and the frame. A device that keeps dying gets a few tries with growing pauses; then the host hears of it, and nothing goes on until the
-// person comes back to the page. In a worker WebGPU needs a new canvas as well: when its graphics process has ended, Chrome shows nothing
+// person comes back to the page or taps it. In a worker WebGPU needs a new canvas as well: when its graphics process has ended, Chrome shows nothing
 // of the old one any more (seen in Chrome 159).
 const deviceTries = 5;
 const lasting = 60000;
@@ -631,8 +631,10 @@ async function followDevice(state, message) {
   const { config } = message;
   for (let [tried, since] = [0, 0];; tried++) {
     await state.gpu.lost;
+    // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
+    state.exports.jui_web_device_lost(performance.now() + state.shift / 1000);
     if (now() - since > lasting) tried = 0;
-    if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost' });
+    if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost', lost: true });
     await new Promise((done) => {
       whenBack(() => { tried = 0; done(); });
       state.driver.whenAble?.(message.canvas, done);
@@ -647,7 +649,7 @@ async function followDevice(state, message) {
       state.gpu = state.driver.configure(message.canvas, device, config);
       state.driver.createPipeline(state.gpu, state.shader);
       since = now();
-      state.exports.jui_web_device_lost();
+      state.exports.jui_web_device_returned();
       // A frame that was asked for on the old canvas may never come.
       state.scheduled = false;
       wake(state);

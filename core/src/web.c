@@ -88,7 +88,12 @@ bool core_open_atlas(void) {
     return reset;
 }
 
-void jui_web_device_lost(void) {
+void jui_web_device_lost(uint32_t time_ms) {
+    core_blank_lost(time_ms);
+}
+
+void jui_web_device_returned(void) {
+    core_blank_returned();
     core_atlas_forget();
     jui_draw_images_lost(&drawing);
     fill_rounds = 0;
@@ -106,6 +111,7 @@ void jui_web_start(void) {
     unrecorded += core_open_atlas() ? 0 : 1;
     core_fonts_clear();
     core_edit_reset();
+    core_blank_reset();
 }
 
 uint32_t jui_web_theme(uint32_t theme, uint32_t density) {
@@ -170,11 +176,14 @@ static bool frame_due(JuiBytes record, uint32_t kind) {
 }
 
 static void accept_one(Batch *batch, JuiBytes record, uint32_t kind) {
+    batch->count++;
+    if (core_blank_refuses(&engine, record, kind)) {
+        return;
+    }
     batch->due |= frame_due(record, kind) ? 1 : 0;
     batch->pointers += kind == records_kind_pointer ? 1 : 0;
     batch->ticks += kind == records_kind_frame ? 1 : 0;
     batch->refused |= apply_one(record);
-    batch->count++;
 }
 
 static bool only_pointers_or_ticks(const Batch *batch) {
@@ -271,6 +280,9 @@ static uint32_t finish(void) {
     batch_next = 0;
     shown_known = batch_drawn && core_publish_edit(&engine);
     shown_digest = jui_draw_digest(&engine);
+    if (shown_known) {
+        core_blank_drawn();
+    }
     uint32_t again = settle(core_glyphs_step(drawing.missing));
     return (shown_known ? jui_core_frame_drawn : 0) | again;
 }

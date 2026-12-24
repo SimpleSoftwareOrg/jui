@@ -75,10 +75,10 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 |---|---|
 | `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
 | `scenarios relations` | the relations of `tools/scenario` on every scenario, and every relation on the scenarios a change adds or edits; builds the runner alone |
-| `scenarios sweeps` | every scenario natively, the sweeps of `tools/scenario/explore` and the self test; builds the runner alone |
+| `scenarios sweeps`, `scenarios gestures` | every scenario natively, the sweeps of `tools/scenario/explore` (swipes, presses, settings, limits and both-at-once in the second) and the self test; each builds the runner alone |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
-| `web tests` | the web driver's tests but its live passes, the fling and frame-time tests among them (`platform/web/tests/run.sh`, `LIVE_PART=base`), the instruction counts (`tools/work`) and the site (`site/test.sh`) |
-| `web mouse`, `web touch`, `web webgl` | one live pass of the web driver each, on its own runner (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
+| `web core tests`, `web page tests` | the web driver's tests but its live passes (`platform/web/tests/run.sh`, `LIVE_PART=core` and `page`), the frame-time and fling tests among them; the second also the instruction counts (`tools/work`) and the site (`site/test.sh`) |
+| `web live`, `web webgl` | the live passes of the web driver: by mouse and by touch dealt out to six runners, WebGL2 to two (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check, the committed shaders against naga |
