@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
-enum { literal_shown = 48, names_room = 24, words_exclusive = 2 };
+enum { literal_shown = 48, names_room = 24, left_room = 24, words_exclusive = 2 };
 
 static const char *const shape_names[] = {
     [shape_null] = "null",
@@ -43,12 +43,20 @@ static const char *const kind_names[catalog_kind_count] = {
 void answer_open(Protocol *protocol) {
     protocol->message.answer_used = 0;
     protocol->message.answer_count = 0;
+    protocol->message.answer_left = 0;
 }
 
 uint32_t answer_close(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (message->answer_count == 0) {
         return 0;
+    }
+    if (message->answer_left > 0) {
+        ProtocolWriter writer = {message->said + message->answer_used, left_room, 0, false};
+        writer_text(&writer, "; and ");
+        writer_unsigned(&writer, message->answer_left, 1);
+        writer_text(&writer, " more");
+        message->answer_used += writer.used;
     }
     if (message->answer_count > 1) {
         return protocol_fail_component(protocol, records_code_validation_failed, "", "");
@@ -73,7 +81,7 @@ static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
         ProtocolPlace first = {message->components, {NULL, 0}, place->key, place->item};
         place_member(protocol, &first, &place->member);
     }
-    ProtocolWriter writer = {message->said + message->answer_used, protocol_answer_cap - message->answer_used, 0, false};
+    ProtocolWriter writer = {message->said + message->answer_used, protocol_answer_cap - left_room - message->answer_used, 0, false};
     writer_text(&writer, message->answer_count > 0 ? "; \"" : "\"");
     writer_raw(&writer, place->key.bytes, place->key.length);
     put_inner(&writer, place);
@@ -84,16 +92,17 @@ static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
 
 static void keep(Protocol *protocol, const ProtocolWriter *writer) {
     protocol->message.answer_used += writer->failed ? 0 : writer->used;
+    protocol->message.answer_left += writer->failed ? 1 : 0;
 }
 
 static void put_names(ProtocolWriter *writer, const AnswerRows *rows) {
     const ProtocolCatalog *catalog = rows->catalog;
-    for (uint32_t i = rows->first; i < rows->first + rows->count; i++) {
+    bool fits = true;
+    for (uint32_t i = rows->first; fits && i < rows->first + rows->count; i++) {
         ProtocolText name = catalog_text(catalog, rows->listed ? catalog->names[i] : catalog->properties[i].name);
-        if (writer->capacity - writer->used > name.length + names_room) {
-            writer_text(writer, i == rows->first ? "" : ", ");
-            writer_raw(writer, name.bytes, name.length);
-        }
+        fits = writer->capacity - writer->used > name.length + names_room;
+        writer_text(writer, i == rows->first ? "" : ", ");
+        writer_raw(writer, fits ? name.bytes : (const uint8_t *)"...", fits ? name.length : sizeof "..." - 1);
     }
 }
 
