@@ -16,6 +16,7 @@ enum {
     dock_tabs_most = 8,
     dock_whole = 1000,
     dock_known_most = 16,
+    dock_kept_words = 4,
     dock_nothing = 255,
     dock_byte_mask = 255,
     dock_half_mask = 65535,
@@ -61,12 +62,18 @@ typedef struct {
     uint8_t text[dock_text_most];
     DockNode nodes[dock_nodes_most];
     DockPanel panels[dock_known_most];
+    uint32_t keys[dock_known_most];
     uint16_t bar;
     uint8_t node_count;
     uint8_t panel_count;
     uint8_t opened;
+    uint8_t known;
     bool stacked;
 } DockLayout;
+
+typedef struct {
+    uint32_t words[dock_kept_words];
+} DockKept;
 
 uint32_t dock_less(uint32_t first, uint32_t second);
 uint32_t dock_more(uint32_t first, uint32_t second);
@@ -79,6 +86,8 @@ uint32_t dock_group_with(const DockLayout *layout, uint32_t tab);
 uint32_t dock_current(const DockLayout *layout, uint32_t tab);
 uint32_t dock_marked(const DockLayout *layout, uint32_t mark, uint32_t opened);
 uint32_t dock_beside(const DockLayout *layout, uint32_t tab, bool back);
+uint32_t dock_recall(const DockLayout *layout, const DockKept *kept);
+DockKept dock_keep(const DockLayout *layout, uint32_t state);
 uint32_t dock_settle(DockLayout *layout, uint32_t state);
 void dock_choose(DockLayout *layout, uint32_t state);
 uint32_t dock_pick(const DockLayout *layout, uint32_t state, uint32_t tab);

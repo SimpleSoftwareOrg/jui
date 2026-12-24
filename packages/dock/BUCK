@@ -6,6 +6,8 @@ c_library(
         "src/choice.c",
         "src/event.c",
         "src/flow.c",
+        "src/keep.c",
+        "src/memory.c",
         "src/package.c",
         "src/places.c",
         "src/read.c",
@@ -36,6 +38,12 @@ c_test(
 c_test(
     name = "choice_test",
     srcs = ["tests/choice_test.c", "tests/kit.c"],
+    deps = [":dock"],
+)
+
+c_test(
+    name = "keep_test",
+    srcs = ["tests/keep_test.c", "tests/kit.c"],
     deps = [":dock"],
 )
 

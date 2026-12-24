@@ -2,44 +2,34 @@
 
 static DockLayout arranged;
 
-static uint32_t known_tabs(SdkNode node) {
-    return dock_less(sdk_option_count(node, dock_dock_tabs), dock_known_most);
-}
-
-uint32_t dock_part_of(SdkNode node, uint32_t tab) {
-    return dock_more(sdk_text_hash(node, sdk_option(dock_dock_tabs, tab, sdk_option_value)), 1);
-}
-
-uint32_t dock_tab_of(SdkNode node, uint32_t part) {
-    for (uint32_t tab = 0; tab < known_tabs(node); tab++) {
-        if (dock_part_of(node, tab) == part) {
-            return tab;
-        }
-    }
-    return dock_nothing;
-}
-
-uint32_t dock_mark_of(SdkNode node, const DockLayout *layout) {
-    return dock_marked(layout, dock_tab_of(node, sdk_mark(node)), dock_tab_of(node, sdk_anchor(node)));
-}
-
 static void know_tabs(SdkNode node) {
     uint8_t name[dock_name_most];
     SdkTextSpan word = {name, dock_name_most, 0};
-    for (uint32_t i = 0; i < known_tabs(node); i++) {
+    for (uint32_t i = 0; i < arranged.known; i++) {
         dock_know(&arranged, i, name, sdk_text_copy(node, sdk_option(dock_dock_tabs, i, sdk_option_value), &word));
+    }
+}
+
+static void read_keys(SdkNode node) {
+    arranged.known = dock_known_tabs(node) & dock_byte_mask;
+    for (uint32_t i = 0; i < arranged.known; i++) {
+        arranged.keys[i] = dock_part_of(node, i);
     }
 }
 
 const DockLayout *dock_settled(SdkNode node) {
     SdkTextSpan text = {arranged.text, dock_text_most, 0};
+    read_keys(node);
+    dock_forget_gone(node);
+    uint32_t state = dock_state(node, &arranged);
     if (dock_read(&arranged, sdk_text_copy(node, dock_dock_layout, &text))) {
         know_tabs(node);
-        sdk_set_state(node, dock_settle(&arranged, sdk_state(node)));
+        state = dock_settle(&arranged, state);
     } else {
-        dock_one_group(&arranged, known_tabs(node));
+        dock_one_group(&arranged, arranged.known);
     }
-    dock_choose(&arranged, sdk_state(node));
+    dock_set_state(node, &arranged, state);
+    dock_choose(&arranged, state);
     return &arranged;
 }
 
@@ -106,7 +96,7 @@ void dock_paint(SdkNode node, SdkPoint point, SdkSize size) {
     const DockLayout *layout = dock_arranged(node, point, size);
     DockLook look = dock_look(node, layout);
     sdk_clip(node, point, size);
-    for (uint32_t i = 1; i < dock_more(sdk_child_count(node), known_tabs(node) + 1); i++) {
+    for (uint32_t i = 1; i < dock_more(sdk_child_count(node), layout->known + 1); i++) {
         uint32_t group = dock_group_of(layout, i - 1);
         if (group != dock_nothing) {
             dock_strip(node, layout, group, &look);

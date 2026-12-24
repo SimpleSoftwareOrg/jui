@@ -54,7 +54,9 @@ What the package does with a text:
   leaves the tab out or a tab is opened. A key that a panel does not use is not taken by the Dock.
 - **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group where
   nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves out is
-  forgotten. In the stack the tab opened last is in front. The core keeps this with the component. Moving the mark
+  forgotten. What a person opened belongs to the `value` of the tab: tabs that come, go or change places in `tabs` move it nowhere, and when the
+  `value` itself is gone, its group shows the star or its first tab again. In the stack the tab opened last is in front. The core keeps this with the `Dock` and its `DockMark`,
+  12 names as short prints of their values, so replay and snapshots hold it. Moving the mark
   changes none of it.
 - **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
@@ -75,10 +77,10 @@ tabs come after the contents in the accessibility tree.
   and the Dock scrolls nothing. A Column that is higher than its group is cut at the edge of the Dock only, so it would lie on the group
   below.
 - **Give it a name**: `"@accessibility": {"label": "Panels"}`, as every control without a text of its own.
-- **Give every tab a `value` of its own**, and keep it: a tab with a new `value` is a new tab for a press or a mark.
-- **Let `tabs` and `children` only grow, at the end**: which tab is open in each group is remembered by the place in `tabs`. Send the content with
-  its tab: a tab without one is shown, and its panel is empty. To close a panel, leave its name out of
-  the text.
+- **Values must be different**: nothing reports two tabs with the same `value`, and a press on the second opens the first.
+- **Change `tabs` and `children` together**, in any order of the tabs: the Dock takes the content of a tab by its place, one child per tab after the
+  mark. A child that is left out of the list moves the contents after it to the wrong tabs; an id whose component has not come yet shows an empty
+  panel. To close a panel for a while, leave its name out of the text: a tab that leaves `tabs` is forgotten, one that keeps its entry is not.
 - Keep the titles short: titles that do not fit are cut to the same width.
 
 ## Scenarios
@@ -92,4 +94,5 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_stack.jsonl`: the stack on a phone, the groups from 600 px on, and back.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
+- `scenarios/packages/dock_tabs_change.jsonl`, `dock_tabs_change_narrow.jsonl`: `tabs` changes and the layout text does not, wide and as a stack.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.

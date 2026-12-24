@@ -37,7 +37,7 @@ static uint32_t open_tab(SdkNode node, uint32_t tab) {
     if (dock_group_with(layout, tab) == dock_nothing) {
         return 1;
     }
-    sdk_set_state(node, dock_pick(layout, sdk_state(node), tab));
+    dock_set_state(node, layout, dock_pick(layout, dock_state(node, layout), tab));
     sdk_set_anchor(node, dock_part_of(node, tab));
     sdk_set_mark(node, 0);
     if (!open) {

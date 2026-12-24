@@ -45,6 +45,12 @@ static bool chosen_well(uint32_t state) {
     return (settled & dock_half_mask & ~held) == 0;
 }
 
+static bool kept_well(uint32_t state) {
+    uint32_t settled = dock_settle(&layout, state);
+    DockKept kept = dock_keep(&layout, settled);
+    return dock_recall(&layout, &kept) == settled;
+}
+
 static bool marked_well(uint32_t mark, uint32_t opened) {
     uint32_t marked = dock_marked(&layout, mark, opened);
     bool none = dock_current(&layout, dock_nothing) == dock_nothing;
@@ -77,7 +83,8 @@ static void judge(uint32_t length, uint32_t seed) {
         layout.panels[i].width = seed >> i & 1023;
     }
     layout.bar = 1 + seed % 128;
-    bool chosen = chosen_well(seed * 31);
+    kit_keys(&layout, dock_known_most, seed);
+    bool chosen = chosen_well(seed * 31) && kept_well(seed * 31);
     dock_arrange(&layout, seed % dock_known_most, sdk_point(seed % 7, seed % 5), size);
     bool placed = kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
     if (!chosen || !placed || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well()) {

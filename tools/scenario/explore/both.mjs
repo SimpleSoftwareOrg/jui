@@ -62,6 +62,7 @@ const turns = [
   [/^(ChoicePicker|DataGrid)$/, ['ArrowDown'], ['Enter']],
   [/^DataGrid$/, ['Space'], ['ArrowDown', 'ArrowDown', 'shift and Space']],
   [/^Tabs$|Chart$|^HeatMap$/, [], ['ArrowRight']],
+  [/^Dock$/, [], ['ArrowLeft', 'Enter']],
 ];
 // What a card says without the place of its value and its share of the whole: both move with a new entry.
 const said = (text) => text.replace(/^\d+: /, '').replace(/, [\d.]+%$/, '');

@@ -22,6 +22,13 @@ void kit_know_letters(DockLayout *layout) {
     }
 }
 
+void kit_keys(DockLayout *layout, uint32_t known, uint32_t seed) {
+    layout->known = known & dock_byte_mask;
+    for (uint32_t i = 0; i < known; i++) {
+        layout->keys[i] = (seed + i + 1) * 2246822519u;
+    }
+}
+
 static bool seen(const DockNode *node) {
     return node->kind == dock_group && node->parts > 0;
 }
