@@ -10,8 +10,8 @@ static bool is_basic(const Pass *pass, uint32_t node, uint32_t kind) {
 }
 
 static bool to_the_edge(const JuiFrame *frame, uint32_t node) {
-    for (uint32_t at = node; at < frame->nodes; at = frame->parent[at]) {
-        if ((frame->again[at] & jui_round_edge) != 0) {
+    for (uint32_t outer = node; outer < frame->nodes; outer = frame->parent[outer]) {
+        if ((frame->again[outer] & jui_round_edge) != 0) {
             return true;
         }
     }
