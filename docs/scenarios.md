@@ -404,7 +404,7 @@ Next to the scenarios, in `goldens/`. The display list is text, one draw per lin
 for every mode (light, dark) of one theme family and density, so a review sees what moved. The image is a PNG of the CPU rasteriser (`render/raster`) per
 matrix entry; `TOLERANCE` sets the largest channel difference allowed (default 0: the rasteriser is deterministic on x86-64).
 
-`UPDATE=1 tools/scenario/run.sh [files]` writes the goldens instead of comparing them; look at every image before committing it.
+`UPDATE=1 tools/scenario/run.sh [files]` writes the goldens instead of comparing them; look at every image before committing it. It fails, naming the first record, when two themes of a family draw other parts: they share one list.
 
 ## A failure
 

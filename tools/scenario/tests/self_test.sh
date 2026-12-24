@@ -58,6 +58,14 @@ awk -F '\t' '$1 == "kind" && $4 == "platform" { print "{\"record\": \"" $2 "\"}"
 grep -q '"a11y_action"' "$kinds" || fail "no platform kind found in records.tsv"
 echo '{"expect": {}}' >> "$kinds"
 OUT="$work/kinds" "$root/tools/scenario/run.sh" "$kinds" > "$work/report" || fail "the core refuses a record that a platform sends"
+node --input-type=module -e '
+import assert from "node:assert";
+const { keptList } = await import(process.argv[1]);
+const written = new Map();
+assert.equal(keptList(written, "g/a.list", "ant-light", "1 box 0\n"), null);
+assert.equal(keptList(written, "g/a.list", "ant-dark", "1 box 0\n"), null);
+assert.match(keptList(written, "g/a.list", "ant-dark", "1 box 10\n"), /ant-dark draws other parts than ant-light.*a\.list: record 1:/s);
+' "$root/tools/scenario/js/check.mjs" > "$work/report" 2>&1 || fail "UPDATE=1 lets two themes write other parts into one list"
 cases="$root/tools/scenario/tests/invariants"
 code=0
 OUT="$work/invariants" "$root/tools/scenario/run.sh" "$cases"/*.jsonl > "$work/invariants.report" || code=$?
