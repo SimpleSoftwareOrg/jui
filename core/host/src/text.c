@@ -3,13 +3,16 @@
 #include "fallback.h"
 #include "text/edit/edit.h"
 
+#include <string.h>
+
 enum {
     pixel_limit = 65535,
     halves = 2,
     known_text_count = 64,
     known_text_least = 96,
     known_text_first = 32,
-    known_text_shift = 32
+    known_text_shift = 32,
+    known_size_count = 256
 };
 
 typedef struct {
@@ -27,7 +30,17 @@ typedef struct {
     Lines before;
 } KnownText;
 
+typedef struct {
+    uint32_t font;
+    int32_t size;
+    uint32_t height;
+    uint32_t width;
+    uint32_t length;
+} Asked;
+
 static KnownText known_texts[known_text_count];
+static uint64_t known_marks[known_size_count];
+static SdkSize known_sizes[known_size_count];
 
 static const struct render_colour no_colour = {0, 0, 0, 0};
 
@@ -59,6 +72,7 @@ void text_forget(void) {
     for (uint32_t i = 0; i < known_text_count; i++) {
         known_texts[i].checked = 0;
     }
+    memset(known_marks, 0, sizeof known_marks);
 }
 
 static KnownText *known_text(const struct text_style *chosen, JuiBytes text, uint32_t width) {
@@ -91,19 +105,39 @@ static Lines lines_of(const struct text_style *chosen, JuiBytes text, uint32_t w
     return lines;
 }
 
+static SdkSize size_of(const struct text_style *chosen, JuiBytes text, uint32_t height, uint32_t max_width) {
+    if (max_width == 0) {
+        return sdk_size(pixels(text_width(chosen, span_of(text))), height);
+    }
+    KnownText unknown = {.checked = 0};
+    KnownText *known = text.length < known_text_least ? &unknown : known_text(chosen, text, max_width);
+    Lines lines = lines_of(chosen, text, max_width, known);
+    return sdk_size(pixels(lines.widest), height * lines.count < pixel_limit ? height * lines.count : pixel_limit);
+}
+
+static uint64_t mark_of(const Asked *asked, JuiBytes text) {
+    uint8_t bytes[sizeof *asked];
+    memcpy(bytes, asked, sizeof *asked);
+    return jui_bytes_mix(jui_bytes_mix(0, (JuiBytes){bytes, sizeof bytes}), text) | 1;
+}
+
 SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
     struct text_style chosen = style_of(style);
     uint32_t height = jui_host_token(paint_words_of(style)->line);
     if (chosen.font == NULL) {
         return fallback_text_size(text, style, max_width);
     }
-    if (max_width == 0 || text.length == 0) {
-        return sdk_size(pixels(text_width(&chosen, span_of(text))), height);
+    if (text.length == 0) {
+        return sdk_size(0, height);
     }
-    KnownText unknown = {.checked = 0};
-    KnownText *known = text.length < known_text_least ? &unknown : known_text(&chosen, text, max_width);
-    Lines lines = lines_of(&chosen, text, max_width, known);
-    return sdk_size(pixels(lines.widest), height * lines.count < pixel_limit ? height * lines.count : pixel_limit);
+    const Asked asked = {fonts_number(chosen.font), chosen.size, height, max_width, text.length};
+    uint64_t mark = mark_of(&asked, text);
+    uint64_t place = (mark >> known_text_shift) % known_size_count;
+    if (known_marks[place] != mark) {
+        known_sizes[place] = size_of(&chosen, text, height, max_width);
+        known_marks[place] = mark;
+    }
+    return known_sizes[place];
 }
 
 uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index) {
