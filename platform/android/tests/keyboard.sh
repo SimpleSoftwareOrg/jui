@@ -150,7 +150,10 @@ if [ -n "$field" ] && [ -n "$button" ]; then
   check "the password goes into the obscured field, which has the focus" "$(grep -qE ' focused="true"[^>]* password="true"' "$work/tree.xml" && echo 1 || echo 0)"
   check "the app writes no typed word into the log of the device" "$([ "$(logged "$word")" = 0 ] && echo 1 || echo 0)"
   check "the app writes no typed password into the log of the device" "$([ "$(logged "$secret")" = 0 ] && echo 1 || echo 0)"
-  adb shell am force-stop "$package"
+  # with the keyboard left open, Android still calls it shown when the next app starts
+  # shellcheck disable=SC2046
+  adb shell input tap $(done_key)
+  check "Done hides the keyboard of the password" "$(wait_for hidden && echo 1 || echo 0)"
 fi
 
 adb logcat -d -s jui:V > "$out.log" 2>&1 || true

@@ -414,7 +414,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     }
 
     private boolean scroll(Node node, int action) {
-        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role + " [" + node.name + "]");
+        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role);
         scrolled = node.id;
         return JuiInput.act(node.id, action);
     }
@@ -427,7 +427,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
             announce(focused, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
         }
         focused = node.id;
-        Log.i(TAG, "accessibility focus " + node.id + " role " + node.role + " [" + node.name + "] " + node.box.toShortString());
+        Log.i(TAG, "accessibility focus " + node.id + " role " + node.role + " " + node.box.toShortString());
         host.invalidate();
         announce(node.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
         return true;
@@ -447,7 +447,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         if (!node.has(FOCUSABLE) || node.has(DISABLED) || node.has(HIDDEN)) {
             return false;
         }
-        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role + " [" + node.name + "]");
+        Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role);
         if (!JuiInput.act(node.id, action)) {
             return false;
         }
