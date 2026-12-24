@@ -252,6 +252,12 @@ has no room for them. `sdk_style_code`, and with it a LogView, draws in the them
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
 compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
 
+**The space above and below a page (#1457).** A surface that fills the window and whose root is a `Column` also keeps `card_padding`
+free above its first part and below its last one; the space scrolls with the content. Where the content fits the window without the
+space below, that space gives way instead of making the page scroll. A first or last part that reaches the edges
+(see below) has none on its side, so there is none above a NavBar at the top or under a DataGrid that ends a phone's page. A root
+`List` has no such space yet.
+
 **The space beside a page (#1376).** A surface that fills the window keeps `card_padding` free left and right of what is on the page;
 scroll containers, the NavBar and the rail, overlays, and a DataGrid or LogView narrower than 600 px reach the edges. The driver takes a
 surface for such a page when the document is the top one and the canvas is as wide as it. `startJui(canvas, { page: true | false })`

@@ -25,6 +25,7 @@ c_library(
         "src/overlay.c",
         "src/packages.c",
         "src/pan.c",
+        "src/page.c",
         "src/passes.c",
         "src/press.c",
         "src/attribute.c",

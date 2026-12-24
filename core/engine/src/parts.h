@@ -85,6 +85,12 @@ typedef struct {
 bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
+
+uint32_t page_basic_kind(const JuiEngine *engine, uint32_t node);
+bool page_list_along(const JuiEngine *engine, uint32_t node, bool across);
+uint32_t page_edge(const JuiEngine *engine, uint32_t node, bool last);
+uint32_t page_edges(const JuiEngine *engine, uint32_t node);
+uint32_t page_space(const JuiEngine *engine, uint32_t node);
 void notice_open(JuiEngine *engine);
 JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);
