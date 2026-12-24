@@ -23,6 +23,8 @@ loads it. Android and Linux have it built in.
 - **After that** a judgement costs what it always did: the same code in the same memory.
 - **A recording says when it came:** bit 30 of the mask in a package entry (`jui_eval_no_regex`) means "not there yet", and a replay holds the
   expressions back until then. Recordings from before have 0 there and are played with them from the start.
+- **Check what you serve:** `tools/packages/release_check.sh DIR` fails when a file of the manifest is missing in the release or is not the
+  one whose hash the manifest names. The site build and the web tests run it.
 - The module is `//catalogs/regex:wasm`, a `window_module` with `part = True`: it has a window but no catalog, so it stands in `catalogs` of the
   manifest under its own name, without a hash, and not in `supportedCatalogIds`. Its limit is `package_regex` in `budgets.json`.
 
