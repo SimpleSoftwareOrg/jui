@@ -43,7 +43,7 @@ spring: a further look is a further block of lines, and one with springs gives i
 sample again from the same line. Five things to know:
 
 - A screen with 120 pictures a second shows each sample twice.
-- Material's curve for places goes 6 % past its end and comes back. Ours stops at the end: a share above the whole would touch every reader.
+- Material's curve for places passes its end by 0.06 %, less than a pixel for a panel up to 1,600 px. Ours stops at the end: a share above the whole would touch every reader.
 - With reduced motion every way is at its end at once.
 - An overlay fades part by part, not as one picture: a button on a half clear panel is a little lighter than in a browser.
 - The shadow of a popup comes in the last quarter of the way, for it is drawn under its own box too (#1681).
