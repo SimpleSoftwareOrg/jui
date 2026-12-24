@@ -142,6 +142,9 @@ async function main() {
     await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
     await until(session, `${rows}.length > 1 ? "x" : null`, 60000, 'the rows');
     await evaluate(session, watch);
+    // a command that fails is answered too: without a reply the promise, and the test, stood for good (#1705)
+    const refused = await evaluate(session, 'Promise.race([jui.debug({ command: "pixels" }).then(({ error }) => error ? String(error) : "no error"), new Promise((resolve) => setTimeout(resolve, 5000, "no answer"))])');
+    check('a debug command that fails is answered with its error', refused.includes('Error'), refused);
     await judge(session);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await evaluate(session, 'delete PointerEvent.prototype.getCoalescedEvents');
