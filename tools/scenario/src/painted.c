@@ -1,6 +1,8 @@
 #include <inttypes.h>
 #include <stddef.h>
+#include <string.h>
 
+#include "core/frame/motion.h"
 #include "core/draw/cpu.h"
 #include "runner.h"
 #include "tools/scenario/src/rest.h"
@@ -104,16 +106,20 @@ static bool dump_wake(FILE *file, const JuiEngine *engine) {
 bool runner_painted(FILE *file, JuiEngine *engine) {
     const JuiDrawing *drawing = runner_still_drawing();
     JuiFrame *frame = &engine->frame;
-    JuiDraw first = frame->draws[0];
+    JuiDraw first[] = {frame->draws[0], frame->draws[1]};
+    JuiDraw way = {.kind = jui_draw_way, .style = jui_motion_full};
     uint32_t count = frame->draw_count;
     bool done = dump_wake(file, engine);
     for (uint32_t i = 0; i < count && done; i++) {
-        frame->draws[0] = i == 0 ? first : frame->draws[i];
-        frame->draw_count = 1;
+        JuiDraw draw = i < sizeof first / sizeof first[0] ? first[i] : frame->draws[i];
+        way = draw.kind == jui_draw_way ? draw : way;
+        frame->draws[0] = way;
+        frame->draws[1] = draw;
+        frame->draw_count = 2;
         paint_one(engine, drawing);
         done = dump_items(file, i);
     }
-    frame->draws[0] = first;
+    memcpy(frame->draws, first, sizeof first);
     frame->draw_count = count;
     return done;
 }

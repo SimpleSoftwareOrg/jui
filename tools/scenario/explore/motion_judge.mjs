@@ -110,16 +110,33 @@ function movementOf(frames) {
 const alphaAt = channels.indexOf('alpha');
 const areaOf = (vector) => (vector ? vector[2] * vector[3] : 0);
 
+const seenAlpha = 16;
+
 // The largest item that comes, goes or changes its strength: a panel that stands at once while its words fade has not faded.
-function standsAtOnce(series) {
+function largestOf(series) {
   let largest = null;
   for (const [key, each] of series) {
     const [from, to] = [each[0], each.at(-1)];
     const changes = from === undefined ? to !== undefined : to === undefined || far(from[alphaAt], to[alphaAt], alphaAt);
     const area = Math.max(areaOf(from), areaOf(to));
-    if (changes && area > (largest?.area ?? -1)) largest = { key, area, moves: each.slice(1, -1).some((now) => betweenOf(from, now, to).includes('opacity')) };
+    if (changes && area > (largest?.area ?? -1)) largest = { key, area, vector: to ?? from };
   }
-  return largest && !largest.moves ? largest.key : null;
+  return largest;
+}
+
+const fades = (each) => each.slice(1, -1).some((now) => betweenOf(each[0], now, each.at(-1)).includes('opacity'));
+const liesOn = (vector, panel) => [0, 1].every((axis) => vector[axis] >= panel[axis] && vector[axis] + vector[axis + 2] <= panel[axis] + panel[axis + 2]);
+
+const shadowKind = '1';
+
+// What must fade and stands at once: the panel, or something that comes with it and lies on it. A shadow comes later than its panel.
+function standsAtOnce(all) {
+  const series = new Map([...all].filter(([key]) => key.split(' ')[2] !== shadowKind));
+  const largest = largestOf(series);
+  if (!largest) return null;
+  if (!fades(series.get(largest.key))) return { key: largest.key, text: 'the largest part of', rest: 'only smaller ones change their opacity' };
+  const early = [...series].find(([, each]) => each[0] === undefined && each.at(-1) && each.at(-1)[alphaAt] > seenAlpha && liesOn(each.at(-1), largest.vector) && !fades(each));
+  return early ? { key: early[0], text: 'a part of', rest: 'while the panel under it comes in' } : null;
 }
 
 const listed = (names) => names.join(' and ');
@@ -142,7 +159,7 @@ export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `sl
   const extra = seen.filter((word) => !verdict.moves.includes(word) && !verdict.may.includes(word));
   if (missing.length) fault('jumps', `${listed(missing)} should move for ${verdict.most} ms`);
   const stands = verdict.moves.includes('opacity') && !missing.includes('opacity') ? standsAtOnce(series) : null;
-  if (stands) fault('jumps', `the largest part of ${nameOf(slotOf(stands))} stands at once, only smaller ones change their opacity`);
+  if (stands) fault('jumps', `${stands.text} ${nameOf(slotOf(stands.key))} stands at once, ${stands.rest}`);
   if (extra.length) fault('moves', `though it should not: ${where(extra)}`);
   const ms = frames[ended].at - frames[0].at;
   if (ms > verdict.most + graceFrames * frameMs) fault('long', `it ends after ${ms} ms, the table says ${verdict.most}`);

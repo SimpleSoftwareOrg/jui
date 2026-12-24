@@ -8,6 +8,7 @@
 //   asks       it wants frames after its end; still: it moves without asking for one, so a browser would not show it
 //   waits      a press, the focus or the accessibility tree is not in its end state at the first picture
 //   reduced    with reduced motion a picture still shows it on its way
+//   flashes    a panel that comes in is lighter or darker on its way than before and after (motion_pictures.mjs, on real pictures)
 //   end        its last picture is not, item by item, the one with reduced motion: scenarios play reduced and would not see it
 //   turned     turned round half way by the row's next step, it does not go back from where it is
 //
@@ -22,6 +23,7 @@ import { loadTable } from '../js/records.mjs';
 import { componentsOf } from './hover_table.mjs';
 import { frameMs, frameOf, judge, middleOf, sameItems, turnFault } from './motion_judge.mjs';
 import { dataLine, linesOf } from './motion_pages.mjs';
+import { flashOf, pixelsOf } from './motion_pictures.mjs';
 import { gapOf, nameOf, readTable, tableFindings, themes } from './motion_table.mjs';
 import { matrixIds } from './play.mjs';
 import { pool } from './reach.mjs';
@@ -43,10 +45,13 @@ export function contextOf(root, { runner, out, player = Stepper }) {
 
 // One page in one runner, and the clock that goes with it.
 export class Scene {
-  constructor(context, probe, theme, { reduced = false } = {}) {
+  constructor(context, probe, theme, { reduced = false, drawn = false } = {}) {
     context.played += 1;
     this.probe = probe;
+    this.expect = { expect: drawn ? { golden: 'way' } : {} };
+    this.checks = [];
     this.stepper = new context.player({ ...context, ids: matrixIds(context.root, `${theme}-light-comfortable`), out: join(context.out, String(context.played)) });
+    this.folder = join(context.out, String(context.played));
     this.lines = [{ scenario: { title: probe.page, trace: 'paint' } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
     this.time = this.lines.length * frameMs;
     this.wall = wallOf(this.lines);
@@ -118,7 +123,8 @@ export class Scene {
       const count = Math.min(frames.length === 1 ? firstFrames : moreFrames, most);
       const times = [];
       for (let index = 0; index < count; index += 1) {
-        lines.push(this.frame(ms), { expect: {} });
+        lines.push(this.frame(ms), this.expect);
+        this.checks.push(this.lines.filter((line) => line.expect).length + lines.filter((line) => line.expect).length - 1);
         times.push(this.time - start);
       }
       const results = await this.ask(lines);
@@ -183,6 +189,23 @@ async function turned(context, row, theme, change) {
   });
 }
 
+// A panel that comes in, on real pictures.
+async function flashed(context, row, theme, change) {
+  const { step, frames } = change;
+  return scened(context, row, theme, { drawn: true }, async (scene) => {
+    const pixels = pixelsOf(frames[0], frames.at(-1), scene.lines[2].viewport);
+    if (!pixels) return null;
+    for (const earlier of row.steps.slice(0, row.steps.indexOf(step))) await scene.pass(earlier);
+    await scene.ask([scene.frame(frameMs), scene.expect]);
+    const before = scene.lines.filter((line) => line.expect).length - 1;
+    const first = scene.checks.length;
+    await scene.change(step);
+    // The runner answers before it has written the picture: one more step, and the last one is whole.
+    await scene.rest();
+    return flashOf(scene.folder, [before, ...scene.checks.slice(first)], pixels);
+  });
+}
+
 async function rowFindings(context, row, theme) {
   const told = (step, text) => `${nameOf(row)} [${theme}] (${row.probe} ${step}): ${text}`;
   const gap = gapOf(row, theme);
@@ -199,6 +222,8 @@ async function rowFindings(context, row, theme) {
   for (const change of movers) {
     const fault = await turned(context, row, theme, change);
     if (fault) findings.push(told(change.step.text, fault));
+    const flash = change.moved.includes('opacity') ? await flashed(context, row, theme, change) : null;
+    if (flash) findings.push(told(change.step.text, flash));
   }
   return { findings, seen: changes.map(({ step, moved, ms }) => ({ row: nameOf(row), theme, step: step.text, moved, ms })) };
 }

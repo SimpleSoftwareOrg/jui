@@ -6,6 +6,7 @@ import { deepStrictEqual, match, ok } from 'node:assert';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check, contextOf } from '../explore/motion.mjs';
+import { backOf } from '../explore/motion_pictures.mjs';
 import { nameOf, readTable, tableFindings } from '../explore/motion_table.mjs';
 import { componentsOf } from '../explore/hover_table.mjs';
 import { Stepper } from '../explore/stepper.mjs';
@@ -86,6 +87,7 @@ class Planted extends Stepper {
       const largest = areas.indexOf(Math.max(...areas));
       result.paint = this.shown.map((fields, index) => (index === largest ? target[index] : fields));
     }
+    if (running && fault === 'words') result.paint = this.shown.map((fields, index) => (index >= this.from.length && fields[1] === '2' ? target[index] : fields));
     if (running && fault !== 'still') result.wake = { after: 0, cause: 'motion' };
     if (!running && !instant && fault === 'asks' && age < 2 * plantedMs) result.wake = { after: 0, cause: 'motion' };
     if (fault === 'late') {
@@ -138,6 +140,7 @@ await failsWith(planted, 'still', ...slider, /: still: it moves on after 16 ms w
 await failsWith(planted, 'waits', ...slider, /: waits: what can be pressed, the focus or what a screen reader is told is not the end state/);
 await failsWith({ ...planted, themes: ['ant'], out: join(out, 'late') }, 'late', 'Button.released', { ...moves('colour 200'), play: 'hover down up*' }, /: waits: the action is sent later than at the first frame$/);
 await failsWith(planted, 'half', 'Dialog.opened', moves('opacity 200 (place,size,colour)'), /: jumps: the largest part of ask stands at once, only smaller ones change their opacity$/);
+await failsWith(planted, 'words', 'Dialog.opened', moves('opacity 200 (place,size,colour)'), /: jumps: a part of \w+ stands at once, while the panel under it comes in$/);
 await failsWith(planted, 'reduced', ...slider, /: reduced: with reduced motion it still moves: /);
 await failsWith({ ...planted, themes: ['ant'], out: join(out, 'end') }, 'end', 'Button.hovered', { ...moves('colour 200'), play: 'hover*' }, /: end: its last picture is not the one with reduced motion$/);
 await failsWith(planted, null, 'List.first_gone', {}, /: (?:moves: though it should not: .*\(entry\)|long: .*the table says 0|runs backwards: entry: )/);
@@ -149,6 +152,8 @@ await failsWith(planted, null, 'Slider.set', { ...moves('place,size 200'), gap: 
 await failsWith(plain, null, 'Text.text_changed', { play: 'data:/words=[]*', probe: 'button#pay' }, /: nothing changes: /);
 await failsWith(plain, null, 'Text.text_changed', { probe: 'text#other' }, /: not played: the page text has no component other$/);
 deepStrictEqual((await play(plain, null, 'Slider.set', { ...moves('place,size 200'), gap: '#1' })).findings, []);
+
+deepStrictEqual([[245, 248, 255], [255, 240, 122], [249, 245, 234, 238], [249, 227, 238], [122, 170, 130, 204]].map(backOf), [0, 0, 4, 11, 40]);
 
 const components = componentsOf(plain.table.catalogs);
 function tableFailsWith(rows, message) {

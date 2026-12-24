@@ -20,7 +20,7 @@ enum mark_geometry {
     bar_points = 2
 };
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2, lift_begins = 192 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token == paint_black) {
@@ -154,7 +154,7 @@ static void lift_layer(struct render_list *list, const JuiHostShadow *layer, int
     struct render_area cast = {area->left + signed_scaled(layer->across, scale) - spread, area->top + signed_scaled(layer->down, scale) - spread,
                                area->width + spread * sigma_share, area->height + spread * sigma_share};
     struct render_shadow_style style = {radius > 0 ? radius : 0, signed_scaled(layer->blur, scale) / sigma_share, paint_rgba(layer->colour)};
-    style.colour.alpha = fainter(style.colour.alpha);
+    style.colour.alpha = faint > lift_begins ? style.colour.alpha * (faint - lift_begins) / (jui_motion_full - lift_begins) & UINT8_MAX : 0;
     if (style.colour.alpha > 0 && cast.width > 0 && cast.height > 0) {
         render_list_shadow(list, &cast, &style);
     }
