@@ -3,6 +3,10 @@
 // and 320 x 480 again. Between the state after the tap and the state after the second turn nothing may differ: data, states, focus,
 // selection, what is open, where the page stands. Turned once, a focus and what is open must still be there.
 //
+// A colour that eases, or a panel that comes in, is over long before a turn that waits `settle`. So the first control of each type that moves is
+// tapped once more and the phone turned there and back `early` after it, with full motion and with reduced: in the end both must look the same
+// (#1501). Both pages get the time before each input, so that a Toast's time runs out in both or in neither.
+//
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario is named as stale
 // (stale.mjs). What a list reports of the rows in view (jui.visibleRange) is no action of the person's and is not counted.
 //
@@ -19,6 +23,8 @@ import { contextOf } from './twins.mjs';
 
 const settle = 600000;
 const tap = 100000;
+const early = 30000;
+const moving = new Set(['Button', 'CheckBox', 'DateTimeInput', 'ProductTile', 'TextField']);
 
 const lists = (scenario, id) => ({ issue: 1592, scenario, id, changes: ['the place of', 'what is shown'] });
 const field = (scenario, id) => ({ issue: 1674, scenario, id, changes: ['the place of', 'what is shown'] });
@@ -45,9 +51,34 @@ const known = [
   toast('packages/overlay_toast_dialog'),
 ];
 
-class Turn extends Press {
-  window(size) {
-    return [this.at({ viewport: size }, settle), this.check];
+export class Turn extends Press {
+  window(size, wait = settle) {
+    return [this.at({ viewport: size }, wait), this.check];
+  }
+
+  tapped({ point }) {
+    return [this.at({ pointer: ['down', ...point] }, 2000000), this.at({ pointer: ['up', ...point] }, tap), this.check];
+  }
+
+  // The same tap again, and the turns in the middle of what it sets off with full motion: the end is the one with reduced motion.
+  async turnedEarly(control) {
+    const moved = await this.playedEarly('full', control);
+    const still = await this.playedEarly('still', control);
+    if (moved.digest !== still.digest) this.note(control, `turned_back: tapped, turned twice within ${(2 * early) / 1000} ms: the page looks different in the end`);
+  }
+
+  async playedEarly(opening, control, left = 2 * (settle - early)) {
+    await this.fresh(opening, 0);
+    const turns = [...this.window([480, 320], early), ...this.window(viewport, early), ...this.window(viewport, left)];
+    return (await this.play([...this.tapped(control), ...turns])).at(-1);
+  }
+
+  // The opening with the time before each input, which a header with full motion gives; what moves in the page is said by its preferences.
+  timed(motion) {
+    const { touch } = this.openings;
+    const said = ({ preferences, ...line }) => (preferences ? { ...line, preferences: { ...preferences, motion } } : line);
+    const [first, ...lines] = touch.lines;
+    return { ...touch, header: { ...touch.header, motion: 'full' }, lines: [first, { preferences: { motion } }, ...lines.map(said)] };
   }
 
   differ(before, after) {
@@ -92,6 +123,7 @@ class Turn extends Press {
   }
 
   async run() {
+    Object.assign(this.openings, { full: this.timed('full'), still: this.timed('reduced') });
     const rest = await this.fresh('touch', 0);
     const controls = this.chosen(rest);
     for (const scrolled of [0, 1]) {
@@ -101,41 +133,49 @@ class Turn extends Press {
       if (scrolled) this.turned(page, steps[0]);
       for (const word of this.differ(page, back)) this.note({ id: 'page' }, `turned_back: ${scrolled} pages down, turned twice changes ${word}`);
     }
+    const eased = new Set();
     for (const control of controls) {
       await this.fresh('touch', 0);
-      const down = [this.at({ pointer: ['down', ...control.point] }, 2000000), this.at({ pointer: ['up', ...control.point] }, tap), this.check];
-      const [before] = (await this.play(down)).slice(-1);
+      const [before] = (await this.play(this.tapped(control))).slice(-1);
       const [once, back] = await this.play([...this.window([480, 320]), ...this.window(viewport)]);
       this.pressed += 1;
+      if (moving.has(control.type) && !eased.has(control.type)) {
+        eased.add(control.type);
+        await this.turnedEarly(control);
+      }
       for (const word of this.differ(before, back)) this.note(control, `turned_back: tapped, turned twice changes ${word}`);
       if (this.name(before) !== this.name(once)) this.note(control, `turned_back: tapped, turned once: focus ${this.name(before)}, then ${this.name(once)}`);
     }
   }
 }
 
-const root = join(fileURLToPath(import.meta.url), '../../../..');
-const options = argumentsOf(process.argv.slice(2));
-const out = options.out ?? process.env.OUT ?? join(root, 'buck-out/turn');
-mkdirSync(out, { recursive: true });
-const context = contextOf(root, { runner: process.env.RUNNER, out, matrix: options.matrix });
-const files = options.files.length ? options.files : everyOpening(root, options.matrix);
-const started = Date.now();
-const results = await pool(files, options.jobs, (file) => sweep(context, sdkEnums(root), file.replace(`${root}/`, ''), file, options, Turn));
-writeFileSync(join(out, 'turn.json'), `${JSON.stringify(results, null, 1)}\n`);
-const used = new Set();
-const lines = results.flatMap(({ name, findings }) => findings.flatMap((finding) => {
-  const [id] = finding.split(': ', 1);
-  const fresh = finding.slice(id.length + 2).split('; ').filter((problem) => {
-    const at = known.findIndex((entry) => name === `scenarios/${entry.scenario}.jsonl` && entry.id === id && entry.changes.some((words) => problem.includes(words)));
-    used.add(at);
-    return at < 0;
-  });
-  return fresh.length ? [`${name}: ${id}: ${fresh.join('; ')}`] : [];
-}));
-for (const line of lines) console.log(`FAIL ${line}`);
-const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
-const red = tellStale(stale.map(({ issue, scenario, id }) => `turned_back: fixed: remove ${id} of ${scenario} (#${issue}) from known in tools/scenario/explore/turn.mjs`));
-const taps = results.reduce((sum, each) => sum + each.pressed, 0);
-const issues = [...new Set(known.filter((unused, index) => used.has(index)).map(({ issue }) => `#${issue}`))].join(' ');
-console.log(`turned_back: ${taps} taps in ${files.length} openings, ${lines.length} fail, known ${issues || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
-process.exit(lines.length > 0 || red > 0 || taps === 0 ? 1 : 0);
+async function main() {
+  const root = join(fileURLToPath(import.meta.url), '../../../..');
+  const options = argumentsOf(process.argv.slice(2));
+  const out = options.out ?? process.env.OUT ?? join(root, 'buck-out/turn');
+  mkdirSync(out, { recursive: true });
+  const context = contextOf(root, { runner: process.env.RUNNER, out, matrix: options.matrix });
+  const files = options.files.length ? options.files : everyOpening(root, options.matrix);
+  const started = Date.now();
+  const results = await pool(files, options.jobs, (file) => sweep(context, sdkEnums(root), file.replace(`${root}/`, ''), file, options, Turn));
+  writeFileSync(join(out, 'turn.json'), `${JSON.stringify(results, null, 1)}\n`);
+  const used = new Set();
+  const lines = results.flatMap(({ name, findings }) => findings.flatMap((finding) => {
+    const [id] = finding.split(': ', 1);
+    const fresh = finding.slice(id.length + 2).split('; ').filter((problem) => {
+      const at = known.findIndex((entry) => name === `scenarios/${entry.scenario}.jsonl` && entry.id === id && entry.changes.some((words) => problem.includes(words)));
+      used.add(at);
+      return at < 0;
+    });
+    return fresh.length ? [`${name}: ${id}: ${fresh.join('; ')}`] : [];
+  }));
+  for (const line of lines) console.log(`FAIL ${line}`);
+  const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
+  const red = tellStale(stale.map(({ issue, scenario, id }) => `turned_back: fixed: remove ${id} of ${scenario} (#${issue}) from known in tools/scenario/explore/turn.mjs`));
+  const taps = results.reduce((sum, each) => sum + each.pressed, 0);
+  const issues = [...new Set(known.filter((unused, index) => used.has(index)).map(({ issue }) => `#${issue}`))].join(' ');
+  console.log(`turned_back: ${taps} taps in ${files.length} openings, ${lines.length} fail, known ${issues || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  process.exit(lines.length > 0 || red > 0 || taps === 0 ? 1 : 0);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

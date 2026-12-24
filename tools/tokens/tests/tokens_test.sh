@@ -10,7 +10,8 @@
 #     theme, mode and contrast, in a row and in a pie of 3 to 8 slices, which closes (the rings that packages/chart/tests/chart_test.c holds the
 #     pie to), and stand out from the container and the page by 3:1 (apart_probe.awk; the formula gives reference/ciede2000.tsv);
 #   - aliases of DTCG files resolve, unknown densities, axes, algorithms and aliases are refused;
-#   - the committed theme_slots.h, theme_axes.h and src/*.c are what generate.sh writes now.
+#   - every look has a way of each kind (ways.tsv);
+#   - the committed theme_slots.h, theme_axes.h, theme_ways.h, tests/ways_lines.h and src/*.c are what generate.sh writes now.
 # AWK=mawk (or gawk) picks the awk; CI uses the machine's.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -135,14 +136,15 @@ expect "a text scale the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/t
 expect "a contrast the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "scale=100,contrast=medium,motion=full"
 expect "an unknown axis is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable "$defaults,tint=red"
 expect "a theme the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" carbon light comfortable
+expect "a look without a line for each kind of way is refused" 2 awk -f "$tools/ways.awk" <(sed '$d' "$root/theme/ways.tsv")
 expect "a table the algorithm lacks is refused" 2 env DUMP=roles "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable
 
 mkdir -p "$work/generated"
-cp -r "$root/theme/matrix.json" "$root/theme/slots.txt" "$root/theme/tokens" "$work/generated/"
+cp -r "$root/theme/matrix.json" "$root/theme/ways.tsv" "$root/theme/slots.txt" "$root/theme/tokens" "$work/generated/"
 mkdir -p "$work/generated/src"
 cp "$root/theme/src/theme.c" "$work/generated/src/theme.c"
 "$tools/generate.sh" "$work/generated/matrix.json"
-for file in theme_slots.h theme_axes.h; do
+for file in theme_slots.h theme_axes.h theme_ways.h src/ways.c tests/ways_lines.h; do
   expect "$file is current" 0 diff "$root/theme/$file" "$work/generated/$file"
 done
 for file in "$work"/generated/src/*_*.c "$work"/generated/src/registry.c; do

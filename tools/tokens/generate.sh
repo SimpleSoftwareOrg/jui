@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # tools/tokens/generate.sh MATRIX: writes, next to MATRIX, theme_slots.h (from slots.txt), theme_axes.h (the enums of the axes of MATRIX) and, per theme,
 # src/<theme>_palettes.c (colours and shadows, per mode and contrast) and src/<theme>_metrics.c (lengths, type scale, durations, per density, text
-# scale and motion), and src/registry.c, from resolve.sh. Colours do not depend on density, scale or motion and metrics not on mode or contrast;
+# scale and motion), and src/registry.c, from resolve.sh; from ways.tsv, src/ways.c, theme_ways.h and tests/ways_lines.h. Colours do not depend on density, scale or motion and metrics not on mode or contrast;
 # the generator checks that on every table it writes. The output is committed; tools/tokens/tests/tokens_test.sh fails when it is stale.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 matrix="$1"
 directory="$(dirname "$matrix")"
-mkdir -p "$directory/src"
+mkdir -p "$directory/src" "$directory/tests"
 rm -f "$directory"/src/*_palettes.c "$directory"/src/*_metrics.c "$directory"/src/registry.c
 ${AWK:-awk} -f "$here/names.awk" -f "$here/header.awk" "$directory/slots.txt" > "$directory/theme_slots.h"
+for part in "table src/ways.c" "names theme_ways.h" "lines tests/ways_lines.h"; do
+  ${AWK:-awk} -f "$here/ways.awk" -v out="${part%% *}" "$directory/ways.tsv" > "$directory/${part#* }"
+done
 axis() { jq -r --arg name "$1" '.axes[$name][] | tostring' "$matrix"; }
 mapfile -t themes < <(jq -r '.themes[].theme' "$matrix")
 mapfile -t modes < <(axis modes)

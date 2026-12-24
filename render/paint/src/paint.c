@@ -95,6 +95,7 @@ static void paint_plain(struct paint_target *target, const JuiFrame *frame, cons
     } else if (kind == jui_draw_image) {
         paint_picture(target, draw, index);
     } else if (kind == jui_draw_scrim) {
+        paint_faint(draw->style < jui_motion_full ? jui_motion_full - draw->style : 0);
         paint_scrim(target);
     } else if (kind >= jui_draw_stroke && kind <= jui_draw_arc) {
         paint_shape(target, frame, draw);
@@ -122,20 +123,37 @@ static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, u
     return missing;
 }
 
+static uint32_t share_before(const JuiFrame *frame, uint32_t index) {
+    uint32_t share = jui_motion_full;
+    for (uint32_t i = 0; i < index; i++) {
+        share = frame->draws[i].kind == jui_draw_way ? frame->draws[i].style : share;
+    }
+    return share;
+}
+
+static uint32_t paint_step(struct paint_target *target, const JuiFrame *frame, uint32_t index, uint32_t layer) {
+    if (index == 0 || frame->draws[index].kind == jui_draw_way) {
+        paint_faint(share_before(frame, index + 1));
+    }
+    return (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
+}
+
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
     struct render_list *list = target->canvas.list;
     uint32_t draws = frame->draw_count < jui_draw_cap ? frame->draw_count : jui_draw_cap;
     uint32_t missing = 0;
     uint32_t step = list->next.step;
     list->line = list->next.line;
+    paint_faint(share_before(frame, step < draws ? step : step - draws));
     while (step < draws + draws && !render_list_filled(list)) {
         uint32_t index = step < draws ? step : step - draws;
         uint32_t layer = step < draws ? 0 : jui_clip_layer;
-        missing += (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
+        missing += paint_step(target, frame, index, layer);
         step++;
         list->line = 0;
         render_list_place(list, step, 0, 0);
     }
+    paint_faint(jui_motion_full);
     render_list_clip(list, NULL);
     return missing;
 }

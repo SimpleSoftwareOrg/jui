@@ -30,7 +30,7 @@ to 49 it is counted.** Both are a proposal.
 | S, the step | how far an edge went, 0 at 0.05 degrees and 1 at 0.26; or how far the brightness went, 0 at a contrast step of 0.02 and 1 at 0.1; the larger one. 1 for what is new or gone | the ends of the edge are measured [1] [6], the rest is convention |
 | K, contrast | how much it stands out from what lies under it: 0 at 0.02, 1 at 0.2 | derived [7], the upper end is convention |
 | G, area | the root of the changed area against 0.16 square degrees (an icon of 16 px) | derived [8], the root is convention |
-| M, smoothness | 0.4 when it goes on in one direction for three pictures or more | convention; the studies disagree [9] [10] |
+| M, smoothness | 0.4 when it goes on in one direction for three pictures or more; one too faint to be seen counts when no picture takes more than three fifths of the way | convention; the studies disagree [9] [10] |
 | V, direction | 0.5 for going, shrinking and fading | convention |
 | U, unrest | 0.8 while the page scrolls | convention |
 | Q, asked for | 0.3 for a change at the control that was pressed less than 500 ms ago. Scrolling asks for nothing, and neither does a mouse elsewhere | the 500 ms are those of Cumulative Layout Shift [11], the 0.3 is convention |
@@ -66,7 +66,7 @@ page (`*`) where the cause belongs to the part, as a Tooltip that comes in one s
 jump of 50 or more fails.** Cure it; if that is for later, file an issue under #1595 and add the line. When a listed jump is gone the check says
 `fixed: remove …`: a warning in a pull request, a failure in the night.
 
-It plays with full motion, as a person has it who did not ask for less. It does not see: a flash between two of its pictures, a stroke or a shape
+It waits until what fades in with the page is there. It plays with full motion, as a person has it who did not ask for less. It does not see: a flash between two of its pictures, a stroke or a shape
 that only moves its points, a page whose packages come late, the host's own scroll bars, and where a person looks. It plays the Ant look, light, at
 the comfortable density.
 

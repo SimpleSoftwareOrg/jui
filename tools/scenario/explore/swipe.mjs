@@ -51,7 +51,8 @@ export const placesOf = (result) => result.places.map((place) => place.slice(0, 
 // With full motion the runner gets the time before each input, so a Toast closes by itself: a sweep that compares two presses plays reduced (#1501).
 export function phoneOpening(file, matrix, pointer = 'touch', motion = 'full') {
   const opening = openingOf(file, 100, matrix);
-  const lines = opening.lines.filter((line) => !line.viewport);
+  const own = ({ preferences, ...line }) => (preferences ? { ...line, preferences: { ...preferences, motion } } : line); // the sweep says the motion, not the page
+  const lines = opening.lines.filter((line) => !line.viewport).map(own);
   // the mouse is a desk's: its scroll bar and its strip (#1403), not Android's
   const desk = pointer === 'touch' ? [] : [{ preferences: { scroll: 'desktop' } }];
   return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks', motion }, lines: [{ viewport }, ...desk, ...lines] };

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
@@ -20,6 +21,7 @@ enum mark_geometry {
 };
 
 enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
+enum { lift_begins = 192 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token == paint_black) {
@@ -31,10 +33,20 @@ struct render_colour paint_colour(uint32_t token) {
     return paint_rgba(jui_host_token(token));
 }
 
+static uint32_t faint = jui_motion_full;
+
+void paint_faint(uint32_t share) {
+    faint = share;
+}
+
+static uint8_t fainter(uint8_t alpha) {
+    return alpha * faint / jui_motion_full & UINT8_MAX;
+}
+
 struct render_colour paint_rgba(uint32_t value) {
     uint8_t bytes[word_bytes];
     memcpy(bytes, &value, sizeof bytes);
-    return (struct render_colour){bytes[red_byte], bytes[green_byte], bytes[blue_byte], bytes[alpha_byte]};
+    return (struct render_colour){bytes[red_byte], bytes[green_byte], bytes[blue_byte], fainter(bytes[alpha_byte])};
 }
 
 int32_t paint_scaled(uint32_t pixels, int32_t scale) {
@@ -143,6 +155,7 @@ static void lift_layer(struct render_list *list, const JuiHostShadow *layer, int
     struct render_area cast = {area->left + signed_scaled(layer->across, scale) - spread, area->top + signed_scaled(layer->down, scale) - spread,
                                area->width + spread * sigma_share, area->height + spread * sigma_share};
     struct render_shadow_style style = {radius > 0 ? radius : 0, signed_scaled(layer->blur, scale) / sigma_share, paint_rgba(layer->colour)};
+    style.colour.alpha = faint > lift_begins ? style.colour.alpha * (faint - lift_begins) / (jui_motion_full - lift_begins) & UINT8_MAX : 0;
     if (style.colour.alpha > 0 && cast.width > 0 && cast.height > 0) {
         render_list_shadow(list, &cast, &style);
     }

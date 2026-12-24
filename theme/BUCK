@@ -9,8 +9,9 @@ c_library(
         "src/material_palettes.c",
         "src/registry.c",
         "src/theme.c",
+        "src/ways.c",
     ],
-    headers = ["theme.h", "theme_axes.h", "theme_slots.h"],
+    headers = ["theme.h", "theme_axes.h", "theme_slots.h", "theme_ways.h", "tests/ways_lines.h"],
     visibility = ["PUBLIC"],
     small_wasm = True,
 )

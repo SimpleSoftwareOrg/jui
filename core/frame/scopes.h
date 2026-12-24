@@ -4,10 +4,12 @@
 #include <stdint.h>
 
 typedef struct {
-    uint32_t row;
+    uint32_t component;
     uint32_t item;
     uint32_t layer;
     uint32_t sequence;
+    uint32_t since;
+    uint32_t rested;
 } JuiOpenOverlay;
 
 typedef struct {

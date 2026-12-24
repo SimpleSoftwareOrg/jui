@@ -1,5 +1,6 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
 #include "core/frame/refuse.h"
 enum {
     layer_shift = 24,
@@ -8,30 +9,16 @@ enum {
     dismiss_tab = 2
 };
 
-static uint32_t open_index(const JuiEngine *engine, uint32_t row, uint32_t item) {
-    for (uint32_t i = 0; i < engine->open_count; i++) {
-        if (engine->open[i].row == row && engine->open[i].item == item) {
-            return i;
-        }
+static uint32_t line_of(const JuiEngine *engine, uint32_t overlay) {
+    return jui_frame_open_line(engine, engine->frame.overlays[overlay].caller);
+}
+
+static uint32_t overlay_index(const JuiEngine *engine, uint32_t line) {
+    uint32_t index = 0;
+    while (index < engine->frame.overlay_count && line_of(engine, index) != line) {
+        index++;
     }
-    return jui_overlay_cap;
-}
-
-static uint32_t caller_row(const JuiEngine *engine, uint32_t overlay) {
-    return engine->frame.row[engine->frame.overlays[overlay].caller];
-}
-
-static uint32_t caller_item(const JuiEngine *engine, uint32_t overlay) {
-    return engine->frame.item[engine->frame.overlays[overlay].caller];
-}
-
-static bool shown(const JuiEngine *engine, const JuiOpenOverlay *open) {
-    for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {
-        if (caller_row(engine, i) == open->row && caller_item(engine, i) == open->item) {
-            return true;
-        }
-    }
-    return false;
+    return index;
 }
 
 static void remove_open(JuiEngine *engine, uint32_t index) {
@@ -43,7 +30,7 @@ static void remove_open(JuiEngine *engine, uint32_t index) {
 
 static void drop_closed(JuiEngine *engine) {
     for (uint32_t i = engine->open_count; i > 0; i--) {
-        if (!shown(engine, &engine->open[i - 1])) {
+        if (overlay_index(engine, i - 1) == engine->frame.overlay_count) {
             remove_open(engine, i - 1);
         }
     }
@@ -66,11 +53,10 @@ static void evict(JuiEngine *engine) {
         jui_frame_refuse(&engine->frame, jui_limit_overlays, jui_overlay_cap, 0);
         return;
     }
-    for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {
-        if (caller_row(engine, i) == engine->open[oldest].row && caller_item(engine, i) == engine->open[oldest].item) {
-            uint32_t used = parts_event(engine, engine->frame.overlays[i].caller, sdk_event_dismiss, dismiss_evicted);
-            (void)used;
-        }
+    uint32_t overlay = overlay_index(engine, oldest);
+    if (overlay < engine->frame.overlay_count) {
+        uint32_t used = parts_event(engine, engine->frame.overlays[overlay].caller, sdk_event_dismiss, dismiss_evicted);
+        (void)used;
     }
     remove_open(engine, oldest);
 }
@@ -82,22 +68,26 @@ static void make_room(JuiEngine *engine) {
     }
 }
 
+static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
+    engine->open_sequence++;
+    uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
+    uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
+    JuiOpenOverlay open = {component, engine->frame.item[lifted->caller], lifted->layer, engine->open_sequence, since, 0};
+    engine->open[engine->open_count] = open;
+    engine->open_count++;
+}
+
 void overlays_open(JuiEngine *engine) {
     drop_closed(engine);
     for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {
-        uint32_t row = caller_row(engine, i);
-        uint32_t item = caller_item(engine, i);
-        if (open_index(engine, row, item) < jui_overlay_cap) {
+        if (line_of(engine, i) < jui_overlay_cap) {
             continue;
         }
         if (engine->open_count >= jui_overlay_cap) {
             evict(engine);
         }
         if (engine->open_count < jui_overlay_cap) {
-            engine->open_sequence++;
-            JuiOpenOverlay open = {row, item, engine->frame.overlays[i].layer, engine->open_sequence};
-            engine->open[engine->open_count] = open;
-            engine->open_count++;
+            add_line(engine, &engine->frame.overlays[i]);
         }
     }
     make_room(engine);
@@ -112,8 +102,8 @@ static uint32_t height_of(uint32_t layer) {
 }
 
 static uint32_t stack_key(const JuiEngine *engine, uint32_t overlay) {
-    uint32_t index = open_index(engine, caller_row(engine, overlay), caller_item(engine, overlay));
-    uint32_t sequence = index < jui_overlay_cap ? engine->open[index].sequence : 0;
+    uint32_t line = line_of(engine, overlay);
+    uint32_t sequence = line < jui_overlay_cap ? engine->open[line].sequence : 0;
     return height_of(engine->frame.overlays[overlay].layer) << layer_shift | (sequence & ((1u << layer_shift) - 1));
 }
 
@@ -132,20 +122,29 @@ uint32_t overlays_order(const JuiEngine *engine, uint32_t *order) {
     return count;
 }
 
-bool overlays_modal_above(const JuiEngine *engine, const uint32_t *order, uint32_t from, uint32_t count) {
-    for (uint32_t i = from; i < count; i++) {
-        if (engine->frame.overlays[order[i]].layer == sdk_overlay_modal) {
-            return true;
-        }
+static uint32_t way_share(JuiEngine *engine, uint32_t overlay) {
+    uint32_t line = line_of(engine, overlay);
+    if (line == jui_overlay_cap || engine->open[line].rested != 0) {
+        return jui_motion_full;
     }
-    return false;
+    JuiOpenOverlay *open = &engine->open[line];
+    uint32_t kind = open->layer == sdk_overlay_modal ? JUI_THEME_WAY_COVERS : JUI_THEME_WAY_OPENS;
+    uint32_t share = jui_motion_share(open->since, engine->clock & UINT32_MAX, kind);
+    open->rested = share == jui_motion_full;
+    return share;
 }
 
-void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top) {
-    const JuiOverlay *lifted = &engine->frame.overlays[overlay];
-    if (top && lifted->layer == sdk_overlay_modal && !jui_frame_hidden(&engine->frame, lifted->node)) {
-        jui_frame_scrim(engine, lifted->node);
+void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count) {
+    const JuiOverlay *lifted = &engine->frame.overlays[order[0]];
+    uint32_t share = way_share(engine, order[0]);
+    if (lifted->layer == sdk_overlay_modal && !jui_frame_hidden(&engine->frame, lifted->node)) {
+        uint32_t above = 1;
+        while (above < count && engine->frame.overlays[order[above]].layer != sdk_overlay_modal) {
+            above++;
+        }
+        jui_frame_scrim(engine, lifted->node, above < count ? way_share(engine, order[above]) : jui_motion_full - share);
     }
+    jui_motion_way(engine, lifted->node, share);
 }
 
 uint32_t overlays_top_caller(const JuiEngine *engine) {

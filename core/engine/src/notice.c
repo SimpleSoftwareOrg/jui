@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
+
 #include <string.h>
 
 #include "core/frame/refuse.h"
@@ -11,7 +13,7 @@ enum {
     halves = 2,
     returns_most = 2,
     notice_row = 0x7fffffff,
-    notice_draws = 3,
+    notice_draws = 4,
     shown_limits = (1 << jui_limit_shown) - 1,
     signs_told = 1 << jui_limit_count,
     signs_named = 4,
@@ -162,7 +164,7 @@ void notice_draw(JuiEngine *engine) {
     SdkPoint corner = sdk_point(0, sdk_height(engine->viewport));
     uint32_t left = (width - parts_min(sdk_width(size), width)) / halves;
     leave_room(frame);
-    frame->current = 0;
+    jui_motion_way(engine, 0, jui_motion_full);
     sdk_rect(corner, sdk_size(width, engine->notice_height), sdk_box_surface);
     sdk_rect(corner, sdk_size(width, sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
     sdk_rect(corner + sdk_point(left, sdk_token(sdk_token_gap) / halves), size, sdk_style_caption);

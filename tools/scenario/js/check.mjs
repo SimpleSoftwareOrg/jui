@@ -109,6 +109,9 @@ export function drawText(line) {
   return `${parts.slice(0, -1).join(' ')} ${JSON.stringify(text)}`;
 }
 
+// The mark in front of an overlay that is wholly there says nothing: a list has it only while the overlay is on its way (#1501).
+const wayIsOver = (line) => /^10 0 0 0 0 256 /.test(line);
+
 function focusMismatch(names, focus, wanted) {
   const [slot, item] = focus ?? [none, none];
   const actual = slot === none ? null : { id: names.components[slot]?.componentId ?? `slot ${slot}`, item: item === none ? null : item };
@@ -220,7 +223,7 @@ export class Checker {
       return;
     }
     const actualImage = readPpm(readFileSync(drawn));
-    const actualList = result.draws.map(drawText).join('\n') + '\n';
+    const actualList = result.draws.filter((line) => !wayIsOver(line)).map(drawText).join('\n') + '\n';
     if (!result.draws.length || oneColour(actualImage)) {
       this.fail(check, `golden ${check.expect.golden}: the page is blank, so the golden would compare nothing`);
       return;

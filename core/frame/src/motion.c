@@ -5,20 +5,7 @@
 
 #include <string.h>
 
-enum {
-    thirds = 3,
-    halves = 2,
-    tick = 1024,
-    picture = 16
-};
-
-static uint32_t share_of(uint32_t done, uint32_t whole) {
-    if (done >= whole) {
-        return jui_motion_full;
-    }
-    uint32_t part = done * jui_motion_full / whole;
-    return part * part * (thirds * jui_motion_full - halves * part) / (jui_motion_full * jui_motion_full);
-}
+enum { step_us = 16384 };
 
 static bool same_box(const JuiFrame *frame, const JuiDraw *old, const JuiDraw *draw) {
     return old->kind == draw->kind && old->point == draw->point && old->node == frame->row[draw->node] && old->clip == frame->item[draw->node];
@@ -30,30 +17,52 @@ static bool stands_at_once(uint32_t before, uint32_t after) {
     return ((before ^ after) & (always | pressed)) != 0;
 }
 
-static uint32_t done_of(const JuiDraw *way, uint32_t now, uint32_t whole) {
-    uint32_t done = (now - way->text_offset) / tick & ~(uint32_t)(picture - 1);
-    return done < whole ? done : whole;
+uint32_t jui_frame_open_line(const JuiEngine *engine, uint32_t caller) {
+    uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[caller]);
+    for (uint32_t i = 0; i < engine->open_count; i++) {
+        if (engine->open[i].component == component && engine->open[i].item == engine->frame.item[caller]) {
+            return i;
+        }
+    }
+    return jui_overlay_cap;
 }
 
-static void turn(JuiDraw *way, uint32_t style, uint32_t now, uint32_t whole) {
+uint32_t jui_motion_share(uint32_t since, uint32_t now, uint32_t kind) {
+    return jui_host_way(kind, (now - since) / step_us);
+}
+
+uint32_t jui_motion_start(uint32_t now, uint32_t share, uint32_t kind) {
+    uint32_t step = 1;
+    while (jui_host_way(kind, step) < share) {
+        step++;
+    }
+    return now - step * step_us;
+}
+
+void jui_motion_way(JuiEngine *engine, uint32_t node, uint32_t share) {
+    JuiFrame *frame = &engine->frame;
+    frame->current = node;
+    context_draw(jui_draw_way, (JuiRect){0, 0}, share, (JuiBytes){0, 0});
+    frame->ways.moving = frame->ways.moving || share != jui_motion_full;
+}
+
+static void turn(JuiDraw *way, uint32_t style, uint32_t now) {
     bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
-    uint32_t passed = picture + (back ? whole - done_of(way, now, whole) : 0);
-    way->text_offset = now - passed * tick;
+    way->text_offset = jui_motion_start(now, back ? jui_motion_full - jui_motion_share(way->text_offset, now, JUI_THEME_WAY_COLOUR) : 0, JUI_THEME_WAY_COLOUR);
     way->text_length = way->style << jui_motion_style_shift | jui_motion_full;
 }
 
 static void move(JuiEngine *engine, JuiDraw *way) {
     JuiFrame *frame = &engine->frame;
     JuiDraw *draw = &frame->draws[frame->draw_count - 1];
-    uint32_t whole = jui_host_token(sdk_token_motion_duration);
     uint32_t now = engine->clock & UINT32_MAX;
     if (frame->draw_count > frame->ways.drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
     if (way->style != draw->style && frame->ways.after_shown) {
-        turn(way, draw->style, now, whole);
+        turn(way, draw->style, now);
     }
-    uint32_t share = share_of(done_of(way, now, whole), whole);
+    uint32_t share = jui_motion_share(way->text_offset, now, JUI_THEME_WAY_COLOUR);
     if (way->text_length != 0 && share != jui_motion_full) {
         draw->text_offset = way->text_offset;
         draw->text_length = (way->text_length & ~(uint32_t)jui_motion_mask) | share;

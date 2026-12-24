@@ -848,6 +848,18 @@ c_test(
 )
 
 c_test(
+    name = "overlay_way_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/overlay_way_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "overlay_test",
     srcs = [
         "tests/kit.c",

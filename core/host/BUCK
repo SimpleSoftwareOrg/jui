@@ -20,6 +20,19 @@ c_library(
 )
 
 c_library(
+    name = "ways",
+    srcs = ["src/ways.c"],
+    headers = ["ways.h"],
+    deps = [
+        ":host",
+        "//core/sdk:sdk",
+    ],
+    exported_deps = ["//theme:theme"],
+    small_wasm = True,
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "text",
     srcs = [
         "src/fallback.c",

@@ -114,7 +114,8 @@ typedef enum {
     jui_draw_area = 6,
     jui_draw_arc = 7,
     jui_draw_image = 8,
-    jui_draw_scrim = 9
+    jui_draw_scrim = 9,
+    jui_draw_way = 10
 } JuiDrawKind;
 
 typedef struct {
@@ -460,7 +461,7 @@ uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node);
-void jui_frame_scrim(JuiEngine *engine, uint32_t node);
+void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing);
 void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay);
 uint32_t jui_frame_owner(const JuiFrame *frame, uint32_t node);
 bool jui_frame_within(const JuiFrame *frame, uint32_t node, uint32_t ancestor);

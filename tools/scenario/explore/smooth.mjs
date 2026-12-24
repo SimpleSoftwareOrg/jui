@@ -82,7 +82,8 @@ class Play {
 }
 
 const still = (count, cause) => Array.from({ length: count }, () => ({ cause }));
-const rest = { ms: restMs, skip: true, cause: 'rest' };
+// The page as it opens, and again when what came in with it has faded in: that belongs to the opening, not to the wheel, the finger or the mouse.
+const opened = [{ skip: true, cause: 'rest' }, { ms: restMs, skip: true, cause: 'rest' }];
 
 function openingLines(opening, viewport, preferences) {
   return [{ viewport }, { preferences }, ...opening.lines.filter((line) => !line.viewport && !line.preferences)];
@@ -96,7 +97,7 @@ const players = {
     const point = size.map((side) => Math.floor(side / 2));
     const play = new Play(context, { ...opening.header, pointer: undefined, device: undefined }, openingLines(opening, size, { scroll: 'desktop' }), size);
     const wheel = (amount) => ({ input: [{ scroll: [...point, amount] }], wheel: amount, cause: 'wheel', scrolls: true });
-    await play.show([rest, { input: [{ hover: point }], skip: true, cause: 'rest' }, ...wheels.map(wheel), ...still(2, 'after the wheel'), ...wheels.map((amount) => wheel(-amount)), ...still(returnPictures, 'after the wheel')]);
+    await play.show([...opened, { input: [{ hover: point }], skip: true, cause: 'rest' }, ...wheels.map(wheel), ...still(2, 'after the wheel'), ...wheels.map((amount) => wheel(-amount)), ...still(returnPictures, 'after the wheel')]);
     return play;
   },
   async finger(context, opening) {
@@ -107,13 +108,13 @@ const players = {
     const move = (share) => ({ input: [{ pointer: ['move', across, Math.round(from - way * share)] }], cause: 'finger', scrolls: true });
     const swipe = [{ input: [{ pointer: ['down', across, from] }], cause: 'finger', scrolls: true }, ...[0.2, 0.4, 0.6, 0.8, 1].map(move),
       { input: [{ pointer: ['up', across, from - way] }], cause: 'finger', scrolls: true }, ...still(4, 'finger').map((step) => ({ ...step, scrolls: true }))];
-    await play.show([rest, ...swipe, ...swipe, ...still(3, 'finger').map((step) => ({ ...step, scrolls: true }))]);
+    await play.show([...opened, ...swipe, ...swipe, ...still(3, 'finger').map((step) => ({ ...step, scrolls: true }))]);
     return play;
   },
   async mouse(context, opening) {
     const size = sizeOf(opening);
     const play = new Play(context, { ...opening.header, pointer: undefined, device: undefined }, openingLines(opening, size, { scroll: 'desktop' }), size);
-    const { places } = await play.show([rest, { cause: 'rest', skip: true }]);
+    const { places } = await play.show([...opened, { cause: 'rest', skip: true }]);
     const middles = places.filter(([, , left, top, width, height, away]) => away === 0 && width > 0 && left + width / 2 < size[0] && top + height / 2 < size[1] && top + height / 2 > 0)
       .map(([, , left, top, width, height]) => [Math.floor(left + width / 2), Math.floor(top + height / 2)]);
     const points = [...middles.slice(0, mouseStops), [size[0] - 4, Math.floor(size[1] / 3)], [Math.floor(size[0] / 2), 1]];
@@ -125,7 +126,7 @@ const players = {
     const play = new Play(context, opening.header, openingLines(opening, size, { scroll: 'desktop' }), size);
     const [width, height] = size;
     const sizes = [[width, height - Math.min(100, Math.floor(height / 4))], size, [width + 40, height], size];
-    await play.show([rest, ...sizes.flatMap((resize) => [{ resize, cause: 'window' }, { cause: 'window' }])]);
+    await play.show([...opened, ...sizes.flatMap((resize) => [{ resize, cause: 'window' }, { cause: 'window' }])]);
     return play;
   },
   // The scenario as it stands, with a picture after every line that had none, from its first picture on.
