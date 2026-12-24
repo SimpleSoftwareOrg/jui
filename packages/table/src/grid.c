@@ -362,10 +362,23 @@ static void expose_sort(SdkNode node) {
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
+static bool sorts(SdkNode node) {
+    SdkNode grid = sdk_parent(node);
+    return sdk_writes(grid, table_data_grid_sort) != 0 || sdk_acts(grid, table_data_grid_action, 0) != 0 || table_stuck(grid);
+}
+
+static uint32_t header_states(SdkNode node) {
+    if (sorts(node)) {
+        return table_states(node);
+    }
+    sdk_hover_takes(node, 0);
+    return table_states(node) & sdk_variant_focused;
+}
+
 static void paint_header(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t style = 0;
-    sdk_rect(point, size, sdk_box_button_borderless | table_states(node) << sdk_variant_shift);
+    sdk_rect(point, size, sdk_box_button_borderless | header_states(node) << sdk_variant_shift);
     SdkPoint text = sdk_point(sdk_left(point) + title_left(node, size, &style), sdk_top(point) + table_centered(sdk_height(size), line));
     sdk_text_draw_width(node, table_data_column_title, text, style);
     if (table_sort_mark(node) != table_sort_none) {
@@ -387,6 +400,9 @@ uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
     if (table_resizing(node, kind, argument)) {
         return 1;
+    }
+    if (!sorts(node)) {
+        return 0;
     }
     if (kind == sdk_event_press) {
         return 1;

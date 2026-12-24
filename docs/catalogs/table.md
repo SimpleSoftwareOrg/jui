@@ -82,6 +82,8 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
   to end the range, and a new range starts there. `scenarios/packages/table_row_kept.jsonl`, `table_range_kept.jsonl`,
   `table_held_in_front.jsonl`, `table_keyboard_in_front.jsonl`, `table_many_in_front.jsonl`.
 - `selection`: the `rowKey` values of the selected rows.
+- To sort, a grid needs a path for `sort` or an `action`. With neither, a header does not sort: it has no hover and no pressed look and a tap,
+  Enter or Space does nothing. Tab still reaches it, as Alt+Left and Alt+Right change its column's width; so does a drag of its right edge.
 - Client or server: without `action` the grid sorts and filters the rows it holds (up to 256 rows, a stable sort of a row index); with
   `action` it only writes the state and sends the action, and the agent answers with new rows.
 
@@ -211,7 +213,7 @@ Also needed: frame timing in the scenario runner for #55 (the scenario
 
 `scenarios/packages/table_reach.jsonl` covers:
 
-- Each DataColumn header takes Tab and cycles its sort with Enter or Space.
+- Each DataColumn header takes Tab and cycles its sort with Enter or Space (without a sort: `scenarios/packages/table_header_still.jsonl`).
 - The grid's rows take Tab; the arrow keys move the row cursor, drawn with the focus ring.
 - The DataPager turns pages with the arrow keys.
 
