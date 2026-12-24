@@ -36,6 +36,7 @@ void parts_drag_reset(JuiDrag *drag) {
 void parts_page_gone(JuiEngine *engine) {
     JuiDrag before = engine->drag;
     build_reset(&engine->frame);
+    engine->frame.ways.drawn = 0;
     overlays_reset(engine);
     parts_focus_reset(&engine->focus);
     memset(&engine->long_press, 0, sizeof engine->long_press);

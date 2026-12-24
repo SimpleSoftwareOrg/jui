@@ -320,6 +320,25 @@ static void a_tap_eases_then_rests(ctest_t *test) {
     tap_eases_then_rests(test, JUI_THEME_ID_MATERIAL);
 }
 
+static void a_button_on_a_crowded_page_eases(ctest_t *test) {
+    uint32_t list[rows];
+    uint32_t parts[rows];
+    for (uint32_t i = 0; i < rows; i++) {
+        list[i] = slot_note;
+        parts[i] = i == 0 ? slot_first : slot_label;
+    }
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    kit_open();
+    kit_component(slot_root, "root", "List");
+    kit_children(slot_root, list, rows);
+    kit_component(slot_note, "note", "Row");
+    kit_children(slot_note, parts, rows);
+    (void)kit_send();
+    (void)run();
+    uint32_t eased = move_to(10, first_y);
+    CHECK(test, eased > 2 && eased <= most_eased);
+}
+
 static void a_press_between_moves_is_never_skipped(ctest_t *test) {
     rest_on_first(test);
     kit_open();
@@ -438,6 +457,7 @@ CTEST_SUITE("web_idle",
             { "a_late_image_draws", a_late_image_draws },
             { "a_late_font_draws", a_late_font_draws },
             { "a_resize_or_a_cleared_canvas_draws", a_resize_or_a_cleared_canvas_draws },
+            { "a_button_on_a_crowded_page_eases", a_button_on_a_crowded_page_eases },
             { "a_tap_eases_then_rests", a_tap_eases_then_rests },
             { "an_ease_is_the_same_at_any_time", an_ease_is_the_same_at_any_time },
             { "a_fast_screen_draws_an_ease_no_more_often", a_fast_screen_draws_an_ease_no_more_often },

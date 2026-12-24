@@ -72,6 +72,9 @@ void context_box(JuiEngine *engine, JuiRect rect, uint32_t box) {
 }
 
 void jui_motion_reset(JuiFrame *frame) {
+    if (frame->draw_count == 0 && !frame->ways.shown) {
+        return;
+    }
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         JuiDraw *draw = &frame->draws[i];
         draw->clip = frame->item[draw->node];

@@ -133,14 +133,13 @@ static void box_colour(const struct render_instance *instance, struct shade_poin
     float distance = shade_rounded_rect_distance(local, half_size, instance->radii);
     float inner = shade_coverage(distance + instance->params[render_param_border]);
     float outer = shade_coverage(distance);
-    float blend[render_colour_size];
+    float edge[render_colour_size];
+    float fill[render_colour_size];
+    shade_premultiplied(instance->edge, outer, edge);
+    shade_premultiplied(instance->fill, outer, fill);
     for (uint32_t index = 0; index < render_colour_size; index++) {
-        blend[index] = mixed(unit_of(instance->edge[index]), unit_of(instance->fill[index]), inner);
+        colour[index] = mixed(edge[index], fill[index], inner);
     }
-    for (uint32_t index = 0; index < render_colour_channels; index++) {
-        colour[index] = blend[index] * blend[render_alpha] * outer;
-    }
-    colour[render_alpha] = blend[render_alpha] * outer;
 }
 
 static void shadow_colour(const struct render_instance *instance, struct shade_point pixel, float *colour) {
