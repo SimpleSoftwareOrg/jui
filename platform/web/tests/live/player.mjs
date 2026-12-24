@@ -6,6 +6,10 @@ import { webkit, touch } from './config.mjs';
 import { failureLine } from './report.mjs';
 import { LiveChecks } from './checks.mjs';
 
+// What may wait in real time while nothing is pressed: the 250 ms render_host.js waits for the next part of a message and the browser's
+// 300 ms for a double tap. The timers of a press (main.js, stillDown) end with it, and the core's own wake-ups read the held clock.
+const longestUnpressed = 500000;
+
 export class Live extends LiveChecks {
   constructor(session, native, name) {
     super();
@@ -24,9 +28,17 @@ export class Live extends LiveChecks {
   async pace(value) {
     const pause = this.gaps.before(value);
     const next = value.time ?? this.clock + pause;
-    if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round((next - this.clock) / 1000)));
+    if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round(this.slept(next - this.clock) / 1000)));
     this.clock = next;
     if (this.heldFrom !== undefined) await this.page(`hold(${(this.clock - this.heldFrom) / 1000})`);
+  }
+
+  // How much of a gap in the scenario passes in real time. While the clock is held the page reads the scenario's time, in the worker
+  // too, and a gap is a jump of it at its end, as before: the sleep draws nothing either way. Under a finger or a button that is down,
+  // on a released clock and on a page that says why ("realtime") all of the gap passes.
+  slept(microseconds) {
+    if (this.heldFrom === undefined || this.buttons || this.realtime) return microseconds;
+    return Math.min(microseconds, longestUnpressed);
   }
 
   async press() {

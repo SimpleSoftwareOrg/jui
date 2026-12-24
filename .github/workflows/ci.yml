@@ -254,7 +254,7 @@ jobs:
           [ -z "$BASE" ] || node tools/scenario/summary.mjs --base "$BASE" \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -270,6 +270,8 @@ jobs:
           took 'reach'
           OUT="$RUNNER_TEMP/out/hover" node tools/scenario/explore/hover.mjs --sweep 2>&1 | tee "$reports/hover.txt" || code=1
           took 'hover'
+          OUT="$RUNNER_TEMP/out/motion" node tools/scenario/explore/motion.mjs 2>&1 | tee "$reports/motion.txt" || code=1
+          took 'motion'
           OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
           took 'twins'
           wait "$self_test" || code=1
@@ -277,7 +279,8 @@ jobs:
           took 'self_test rest'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
             "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "motion_expected, catalogs/motion.tsv (motion.mjs)=$reports/motion.txt" \
+            "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: settings, editors, swipe_scrolls, finger_reaches, hold_acts, both_at_once and nothing_lost
@@ -294,6 +297,8 @@ jobs:
           took 'swipe'
           OUT="$RUNNER_TEMP/out/finger" node tools/scenario/explore/finger.mjs 2>&1 | tee "$reports/finger.txt" || code=1
           took 'finger'
+          OUT="$RUNNER_TEMP/out/cut" node tools/scenario/explore/cut.mjs 2>&1 | tee "$reports/cut.txt" || code=1
+          took 'cut'
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
           took 'press'
           OUT="$RUNNER_TEMP/out/both" node tools/scenario/explore/both.mjs --since "${BASE:-HEAD}" 2>&1 | tee "$reports/both.txt" || code=1
@@ -306,6 +311,7 @@ jobs:
             "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
+            "a cut text can be read whole (cut.mjs)=$reports/cut.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
             "a page that is too large says so (limits.mjs)=$reports/limits.txt" \

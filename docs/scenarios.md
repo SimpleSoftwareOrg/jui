@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -232,6 +232,11 @@ a wheel step down and across at points over every component, in a phone's window
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
 
+`tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
+finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
+it at. The texts that stay cut until #873 shows a hint stand by name in the script: a new one fails, and so does one that is cured and still
+stands there.
+
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
 nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field; the self test uses it.
@@ -390,6 +395,56 @@ A stroke or a filled shape that only moves its points looks unchanged to the che
 Change the row and its `reason` in a pull request. Ask, in this order: does a press here do something (`feedback`)? Does the user want to
 know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
 is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
+
+## Motion
+
+[`catalogs/motion.tsv`](../catalogs/motion.tsv) says for every component and every change of its state whether it moves or jumps, in the Ant
+and in the Material theme, and for how long; `tools/scenario/explore/motion.mjs` (`motion_expected`, #1501) plays the changes and holds the
+components to it. A component of the Basic catalog or of a `catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/motion.mjs                     # the table, as in CI
+RUNNER=... node tools/scenario/explore/motion.mjs --only Button       # the rows of one component, or of one change: Button.hovered
+```
+
+Every row has a page of its own (`explore/motion_pages.mjs`): the component alone in a small window, its state bound to the data. The check
+lets the page come to rest, makes the change and then draws a picture every 16 ms until nothing changes any more. It compares what is painted,
+item by item as the graphics chip gets it (`paint` lines of the check dump, `"trace": "paint"` in the header), so it sees an animation wherever it
+is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pictures:
+
+| Finding | What is wrong |
+|---|---|
+| `jumps` | it should move, and no picture shows it between its two ends |
+| `moves` | it is seen between its ends, and the table says that it jumps, or names other things that move |
+| `long` | it ends more than two frames after the time in the table |
+| `flickers`, `runs backwards` | an item goes and comes back, or a value turns round on its way. An effect may come and go once |
+| `asks` | it wants frames after its end: the page does not rest |
+| `still` | it moves without asking for the next frame: a browser would show it standing still |
+| `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
+| `reduced` | with reduced motion a picture shows it between its ends |
+| `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
+| `nothing changes` | the steps change nothing, so the row judges nothing |
+
+The columns, tab-separated:
+
+- `ant`, `material`: `WORDS MS (WORDS)`: the first words must move and be done after so many milliseconds, those in brackets may move with them.
+  The words are `place`, `size`, `shape` (radius, width of the edge), `colour`, `opacity`, `text` and `effect` (something that is there only on
+  the way, as a ripple). `jumps` is a jump on purpose. `none`: the component has no state of its own; its row has no probe and no steps.
+- `mui`, `antd`: what Material UI and Ant Design do for this change, and the file or page where it is written; `-` for nothing.
+- `gap`: `-`, or `#N`, the open issue because of which it does not do this yet; `ant:#N` and `material:#N` for one theme. It excuses `jumps`
+  and `moves`, nothing else, and once the row does what it says, the check fails with `fixed: remove gap #N`. The job summary lists the gaps a
+  pull request adds.
+- `probe`: `PAGE#component@x,y`, the point in percent of the component's box where the pointer goes.
+- `play`: the steps, separated by a space: `hover`, `leave`, `down`, `up`, `drag:DX,DY`, `wheel:DY`, `tab`, `shift_tab`, `key:NAME`,
+  `type:TEXT`, `log:LINE`, `data:/PATH=JSON`. A step with `*` is judged; the others lead to it. Where a second step takes the first one back,
+  the check also turns the change round half way.
+- `reason`: one line, why. A jump on purpose needs it most.
+
+A new component needs its rows, in three steps:
+
+1. Give it a small page in `explore/motion_pages.mjs`, with the state that changes bound to the data: `open: bound('/open')`.
+2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
+3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
 ## Looks lint
 

@@ -12,6 +12,7 @@ package is its own `.wasm`, loaded into a fixed window of the render worker's on
 | `catalogs/<name>/BUCK` | `:wasm`, the package's web module (`window_module`) |
 | `catalogs/windows.tsv` | the one window table |
 | `catalogs/hover.tsv` | what every part of every component does under the mouse; a new component needs its rows ([scenarios.md](scenarios.md#hover)) |
+| `catalogs/motion.tsv` | what moves when a component changes its state, and for how long; a new component needs its rows ([scenarios.md](scenarios.md#motion)) |
 | `catalogs/BUCK` | `:release`, the content-hashed modules and `manifest.json` (`package_release`) |
 | `packages/<name>/` | the package library: `<name>.h` declares `<name>_package()`, the descriptor; `src/catalog.h` is generated |
 | `tools/packages/` | the generators, the link and its window check, the release step, their tests |

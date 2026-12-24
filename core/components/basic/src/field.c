@@ -201,7 +201,8 @@ static void paint_value(SdkNode node, SdkPoint origin) {
 }
 
 static uint32_t box_variant(SdkNode node, bool focused, uint32_t fault) {
-    uint32_t state = (focused ? sdk_variant_focused : 0) | (sdk_hovered(node) != 0 ? sdk_variant_hover : 0);
+    bool hovered = sdk_hovered(node) != 0 && !locked_text(node, fault);
+    uint32_t state = (focused ? sdk_variant_focused : 0) | (hovered ? sdk_variant_hover : 0);
     return sdk_box_field | (state | field_error(node, fault)) << sdk_variant_shift;
 }
 

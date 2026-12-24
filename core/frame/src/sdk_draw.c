@@ -105,7 +105,8 @@ static uint32_t marked(SdkNode node, uint32_t row, uint32_t item) {
 }
 
 uint32_t sdk_hovered(SdkNode node) {
-    return marked(node, context_engine()->focus.hover_row, context_engine()->focus.hover_item);
+    const JuiEngine *engine = context_engine();
+    return engine->call_fixed ? 0 : marked(node, engine->focus.hover_row, engine->focus.hover_item);
 }
 
 SdkPoint sdk_hover_point(SdkNode node) {

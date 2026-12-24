@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/scroll.h"
 #include "core/host/host.h"
 #include "ctest/ctest.h"
 #include "tools/scenario/invariants/invariants.h"
@@ -62,6 +63,46 @@ static void texts_inside_their_card(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static JuiDraw *cut_text(uint32_t clip_side) {
+    fresh();
+    JuiFrame *frame = &engine.frame;
+    (void)drawn(jui_draw_rect, sdk_box_card, sdk_size(side, side));
+    JuiDraw *text = drawn(jui_draw_text, sdk_style_body, sdk_size(view_side, side));
+    frame->clips[0] = (JuiRect){frame->point[first_node], sdk_size(clip_side, side)};
+    frame->clip_count = 1;
+    frame->inner[first_node] = 1;
+    return text;
+}
+
+static void texts_cut_by_their_own_clip(ctest_t *test) {
+    cut_text(side)->clip = 1;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    cut_text(side + aside)->clip = 1;
+    CHECK(test, broke("text_inside_card", aside));
+    cut_text(side)->clip = 0;
+    CHECK(test, broke("text_inside_card", view_side - side));
+    JuiDraw *text = cut_text(side);
+    text->clip = 1;
+    engine.frame.clip[first_node] = 1;
+    CHECK(test, broke("text_inside_card", view_side - side));
+}
+
+static void own_text_under_a_resting_bar(ctest_t *test) {
+    uint32_t room = side;
+    for (uint32_t bar = 0; bar <= 1; bar++) {
+        (void)cut_text(room);
+        engine.preferences_record.scroll = records_scroll_desktop;
+        room = side - jui_scroll_bar_room(&engine);
+        JuiFrame *frame = &engine.frame;
+        frame->row[first_node] = 0;
+        frame->clip[first_node] = 0;
+        frame->draws[1].clip = frame->inner[first_node];
+        JuiRect box = {frame->point[first_node], sdk_size(side, side)};
+        frame->scrolls[frame->scroll_count++] = (JuiScroll){.node = first_node, .rect = box, .content = view_side, .axis = sdk_axis_vertical};
+        CHECK(test, bar == 1 ? invariants_frame(&checks, &engine) == 0 : broke("under_scroll_bar", side - room));
+    }
+}
+
 static void lines_inside_their_component(ctest_t *test) {
     uint32_t line = jui_host_token(sdk_token_line_height_body);
     uint32_t lines = line + line;
@@ -94,5 +135,7 @@ static void the_line_below_the_page_ends_in_the_window(ctest_t *test) {
 
 CTEST_SUITE("inside",
             { "texts_inside_their_card", texts_inside_their_card },
+            { "texts_cut_by_their_own_clip", texts_cut_by_their_own_clip },
+            { "own_text_under_a_resting_bar", own_text_under_a_resting_bar },
             { "lines_inside_their_component", lines_inside_their_component },
             { "the_line_below_the_page_ends_in_the_window", the_line_below_the_page_ends_in_the_window })

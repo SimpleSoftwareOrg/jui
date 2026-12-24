@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/layouts.c", "src/program.c", "src/records.c"],
     headers = ["program.h", "records.h"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_library(
@@ -13,6 +14,7 @@ c_library(
     headers = ["refusal.h"],
     exported_deps = [":records"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_test(name = "records_test", srcs = ["tests/records_test.c", "tests/sample.c", "tests/walk.c"], deps = [":records"])
