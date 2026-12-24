@@ -27,6 +27,8 @@ const known = [
   lists('basic/named_in_front', 'page'),
   lists('basic/targets_phone', 'page'),
   lists('basic/textfield_grow_caret', 'page'),
+  lists('packages/dock_list', 'page'),
+  { ...lists('packages/dock_list_five', 'page'), changes: ['the place of', 'was first in sight'] },
   field('basic/states', 'field'),
   field('packages/cursor', 'guest'),
   field('packages/form', 'note'),

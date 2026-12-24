@@ -75,7 +75,14 @@ tabs come after the contents in the accessibility tree.
   Leave out of the `context` what changes together with the layout. The core sends no action whose context has changed in the last 200 ms
   ([sdk.md](../sdk.md), #1334): the tab does not open then, the text at `change` goes back to what it was, the person reads "Not sent: the page
   has just changed" and presses again. The text at `change` counts as well, so the agent reads it and leaves the writing to the Dock. A new
-  `layout` alone stops no press.
+  `layout` alone stops no press. With an agent that writes ten times a second, measured from 20 moments between two writes:
+
+  | The agent writes | A press on a tab |
+  |---|---|
+  | another path, or the `change` or `layout` of another item of a List | the first one is sent, 20 of 20 |
+  | this Dock's own `layout` | the first one is sent, 20 of 20 |
+  | this Dock's own `change` | the first one is refused, 20 of 20; the next one 0.6 s or more after it is sent |
+
   Take the opening from the `context` of the action, not from the text at `change` read later: Ctrl+Z sets that text back and leaves the tab
   open (#1753).
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its

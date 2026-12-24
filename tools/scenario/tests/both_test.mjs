@@ -1,6 +1,7 @@
 // RUNNER=... node tools/scenario/tests/both_test.mjs OUT: explore/both.mjs (both_at_once, #1222, #1280) on a core that is wrong on purpose.
 // The page as it is passes. A press that is judged on a picture nobody saw presses the control the text pushed there; a page that stops when
 // text comes glides no further; a letter that is lost after the agent's text is missed; and so are another tab after the second action and a page that jumps.
+// A List that gets a new item in front is judged item by item: what the new one brings passes, another tab in an old one does not.
 import { deepStrictEqual, match, strictEqual } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +32,7 @@ const story = (id, lines) => ({ id, component: 'Text', text: Array(lines).fill('
 const pay = page('pay', ['pay', 'cancel', 'story', 'later', 'rest'], [...['pay', 'cancel', 'later'].flatMap(button), story('story', 12), story('rest', 60)]);
 const tabs = page('tabs', ['tabs'], [{ id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'first' }, { title: 'Two', child: 'second' }, { title: 'Three', child: 'third' }] },
   story('first', 1), story('second', 2), story('third', 3)]);
+const items = join(root, 'scenarios/packages/dock_list.jsonl');
 const name = page('name', ['name'], [{ id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } }]);
 
 // Every message is drawn at once, so the press that comes with it finds the new picture.
@@ -64,6 +66,13 @@ class Further extends Both {
   }
 }
 
+// A new item comes in front of a List, and the one that was pressed opens another tab.
+class OtherTab extends Both {
+  async twice(control, shown, first, messages, second) {
+    return super.twice(control, shown, messages.length > 0 ? [...first, 'ArrowLeft', 'Enter'] : first, messages, second);
+  }
+}
+
 // The page that is read moves with every message.
 class Jumps extends Both {
   travels(pictures) {
@@ -82,3 +91,5 @@ match((await judged(LostLetter, name)).findings.join('\n'), /^name: letters: a t
 const said = ({ findings, known }) => [...findings, ...known].join('\n');
 strictEqual(said(await judged(Further, tabs)) === '', false);
 strictEqual(said(await judged(Jumps, pay)) === '', false);
+strictEqual(said(await judged(Both, items)), '');
+match(said(await judged(OtherTab, items)), /^Dock: then, a finger, rows: \["item 0: selected active Alarms",[^\]]*\] instead of \["item 0: selected active Cost",/m);

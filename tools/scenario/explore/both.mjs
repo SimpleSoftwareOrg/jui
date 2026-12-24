@@ -410,7 +410,8 @@ export class Both extends Press {
       const [quiet, busy] = [await this.twice(control, page, first, [], second), await this.twice(control, page, first, messages, second)];
       const how = `then, a finger${first.map((key) => ` and ${key}`).join('')}, rows:`;
       const chosen = shows.test(control.type) ? this.brought(quiet) : [];
-      const [wanted, kept] = [quiet.look, busy.look].map((result) => this.kept(result, chosen));
+      const grown = this.grown(control.surfaceId);
+      const [wanted, kept] = [this.kept(quiet.look, chosen, grown, 0), this.kept(busy.look, chosen, grown, 1)];
       if (kept !== wanted) this.note(control, `${kept} instead of ${wanted}`, how);
       const words = this.differing(quiet.done, busy.done);
       if (words.length > 0) this.note(control, `${second.at(-1)} leaves another ${words.join(' and ')}`, how);
@@ -427,11 +428,41 @@ export class Both extends Press {
     return { rest, look: results.at(-1 - second.length), done: results.at(-1) };
   }
 
-  // The names of what is chosen or active, and which of the texts that the first action brought are there.
-  kept({ a11yRows, nodes }, chosen) {
-    const named = a11yRows.filter(({ numbers }) => numbers[rowFlags] & marks).map(({ numbers: [slot, row, , , flags], name }) => {
-      const cells = a11yRows.filter(({ numbers }) => numbers[0] === slot && numbers[1] === row).map((each) => each.name);
-      return `${flagNames.filter((unused, bit) => flags & marks & 2 ** bit).join(' ')} ${name || cells.join(' ')}`;
+  // The components that stand in the items of a List whose array `rows` gave one more entry in front.
+  grown(surfaceId) {
+    const components = this.components(surfaceId);
+    const inside = (id) => [id, ...[components.get(id)?.child, components.get(id)?.children ?? []].flat().filter((each) => typeof each === 'string').flatMap(inside)];
+    const lists = [...components.values()].filter(({ children }) => this.shifted.includes(children?.path));
+    return { surfaceId, ids: new Set(lists.flatMap(({ children }) => inside(children.componentId))) };
+  }
+
+  // The item of each row, as it was numbered before `added` items came in front; a new one is below 0. Rows are told one item after the other and
+  // carry no item, so a row that comes again begins the next one. Null where that does not give as many as there are: then all rows are one.
+  itemsOf({ a11yRows, a11y }, slot, added) {
+    const items = a11y.filter(([own, item]) => own === slot && item !== noItem).map(([, item]) => item);
+    let [index, seen] = [0, new Set()];
+    const places = a11yRows.filter(({ numbers }) => numbers[0] === slot).map(({ numbers: [, row, column] }) => {
+      const cell = `${row} ${column}`;
+      if (seen.has(cell)) [index, seen] = [index + 1, new Set()];
+      seen.add(cell);
+      return index;
+    });
+    return places.length > 0 && index + 1 === items.length ? places.map((place) => items[place] - added) : null;
+  }
+
+  // The names of what is chosen or active, and which of the texts that the first action brought are there. In a List that got a new item in front
+  // each item that was there is told by itself, and what the new one brings is left out.
+  kept(result, chosen, grown, added) {
+    const { a11yRows, nodes } = result;
+    const named = [...new Set(a11yRows.map(({ numbers }) => numbers[0]))].flatMap((slot) => {
+      const rows = a11yRows.filter(({ numbers }) => numbers[0] === slot);
+      const { surfaceId, componentId } = this.stepper.names.components[slot] ?? {};
+      const items = surfaceId === grown.surfaceId && grown.ids.has(componentId) ? this.itemsOf(result, slot, added) : null;
+      return rows.flatMap(({ numbers: [, row, , , flags], name }, at) => {
+        if (!(flags & marks) || items?.[at] < 0) return [];
+        const cells = rows.filter(({ numbers }, other) => numbers[1] === row && items?.[other] === items?.[at]).map((each) => each.name);
+        return [`${items ? `item ${items[at]}: ` : ''}${flagNames.filter((unused, bit) => flags & marks & 2 ** bit).join(' ')} ${name || cells.join(' ')}`];
+      });
     });
     const there = new Set(nodes.flatMap((node) => node.texts).map(said));
     return JSON.stringify([...named, ...chosen.filter((text) => there.has(text))]);
