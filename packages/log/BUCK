@@ -6,6 +6,7 @@ c_library(
         "src/move.c",
         "src/package.c",
         "src/room.c",
+        "src/side.c",
         "src/view.c",
     ],
     headers = ["log.h"],

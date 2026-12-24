@@ -123,6 +123,9 @@ static uint32_t key_step(uint32_t key, uint32_t page) {
 }
 
 static uint32_t key_moved(SdkNode node, uint32_t key) {
+    if (key == sdk_key_left || key == sdk_key_right) {
+        return log_slid(node, log_side_step, key == sdk_key_left);
+    }
     LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
     bool back = key == sdk_key_up || key == sdk_key_page_up || key == sdk_key_home;
     uint32_t step = key_step(key, page_step(node, &layout, back));
@@ -134,7 +137,7 @@ static uint32_t scrolled(SdkNode node, uint32_t argument) {
     uint32_t amount = argument & sdk_pack_mask;
     uint32_t steps = line > 0 && amount / line > 1 ? amount / line : 1;
     if ((argument & sdk_scroll_sideways) != 0) {
-        return 0;
+        return log_slid(node, amount, (argument & sdk_scroll_back) != 0);
     }
     LogLayout layout = log_layout(node, sdk_height(sdk_child_size(node)));
     return moved_to(node, stepped(layout.top, steps, (argument & sdk_scroll_back) != 0));

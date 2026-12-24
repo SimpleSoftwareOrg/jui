@@ -36,11 +36,14 @@ enum {
     described_before_kind = 5,
     narrow_kind = 6,
     wrapped_kind = 7,
+    slid_kind = 8,
     narrow = 100,
     mark_bytes = 3
 };
 
 static JuiEngine engine;
+static uint32_t boxes;
+static JuiDraw drawn_last;
 
 static SdkSize line_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(line_width, line_height) : 0;
@@ -86,12 +89,23 @@ static void paint_wrapped(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw_width(node, label, size > 0 ? point : 0, sdk_style_body | narrow << sdk_text_width_shift);
 }
 
+static void paint_slid(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_clip(node, point, size);
+    for (uint32_t i = 0; i < boxes; i++) {
+        sdk_rect(point, size, sdk_box_divider);
+    }
+    sdk_text_draw_width(node, label, point, sdk_style_body | sdk_text_one_line | sdk_text_uncut | sdk_text_slid | narrow << sdk_text_width_shift);
+    drawn_last = engine.frame.draws[engine.frame.draw_count - 1];
+    sdk_rect(point, size, sdk_box_divider);
+}
+
 static const SdkComponent components[] = {{0, line_measure, paint_both, 0},         {0, line_measure, draw_line, 0},
                                           {0, line_measure, announce_line, 0},      {0, line_measure, paint_field, 0},
                                           {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0},
                                           {0, line_measure, paint_narrow, 0},
-                                          {0, three_lines, paint_wrapped, 0}};
-static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 8, .components = components};
+                                          {0, three_lines, paint_wrapped, 0},
+                                          {0, line_measure, paint_slid, 0}};
+static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 9, .components = components};
 
 static void start(const uint32_t *children, uint32_t count) {
     jui_engine_init(&engine);
@@ -444,6 +458,28 @@ static void a_cut_text_without_room_leaves_the_others_whole(ctest_t *test) {
     }
 }
 
+static void slid_after(uint32_t before) {
+    const uint32_t children[] = {slot_first};
+    start(children, 1);
+    line(slot_first, slid_kind, "/label");
+    boxes = before;
+    jui_engine_frame(&engine);
+}
+
+static void a_slid_text_is_cut_by_the_clip_of_its_own_node(ctest_t *test) {
+    slid_after(1);
+    CHECK_EQ_U64(test, drawn_last.kind, jui_draw_text);
+    CHECK_EQ_U64(test, drawn_last.clip, 1);
+    CHECK_EQ_U64(test, engine.frame.draws[0].clip, 0);
+    CHECK_EQ_U64(test, engine.frame.draws[2].clip, 0);
+}
+
+static void a_slid_text_without_room_leaves_the_clip_of_the_last_draw(ctest_t *test) {
+    slid_after(jui_draw_cap);
+    CHECK_EQ_U64(test, drawn_last.kind, jui_draw_rect);
+    CHECK_EQ_U64(test, drawn_last.clip, 0);
+}
+
 CTEST_SUITE("text_room",
             { "a_drawn_and_announced_text_is_kept_once", a_drawn_and_announced_text_is_kept_once },
             { "another_text_is_kept_beside_it", another_text_is_kept_beside_it },
@@ -456,4 +492,6 @@ CTEST_SUITE("text_room",
             { "a_changed_text_in_place_is_a_new_picture", a_changed_text_in_place_is_a_new_picture },
             { "a_made_text_without_room_ends_in_dots", a_made_text_without_room_ends_in_dots },
             { "a_cut_text_with_room_keeps_what_fits", a_cut_text_with_room_keeps_what_fits },
-            { "a_cut_text_without_room_leaves_the_others_whole", a_cut_text_without_room_leaves_the_others_whole })
+            { "a_cut_text_without_room_leaves_the_others_whole", a_cut_text_without_room_leaves_the_others_whole },
+            { "a_slid_text_is_cut_by_the_clip_of_its_own_node", a_slid_text_is_cut_by_the_clip_of_its_own_node },
+            { "a_slid_text_without_room_leaves_the_clip_of_the_last_draw", a_slid_text_without_room_leaves_the_clip_of_the_last_draw })
