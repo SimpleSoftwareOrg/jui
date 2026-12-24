@@ -6,3 +6,7 @@ callbacks = ["SdkComponent.constrain", "SdkComponent.measure", "SdkComponent.pai
 
 [module."//core/frame:frame"]
 callbacks = ["SdkFunction.call"]
+
+# Lead decision 2026-12-24 (#265): the regex comes as a late file on the web; core/eval calls it only through JuiRegexPart.test.
+[module."//core/eval:eval"]
+callbacks = ["JuiRegexPart.test"]

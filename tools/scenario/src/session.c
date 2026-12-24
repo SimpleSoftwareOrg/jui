@@ -38,6 +38,7 @@ bool session_theme(const Theme *theme) {
 void session_start(const Theme *theme) {
     chosen = *theme;
     jui_engine_init(&engine);
+    jui_eval_regex_set(regex_package());
     runner_saved_reset();
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     scenario_fonts_note(&replay, theme->theme);
@@ -61,8 +62,8 @@ static void load_packages(void) {
     }
 }
 
-void session_packages(uint32_t bound) {
-    if (bound == 0) {
+void session_packages(uint32_t bound, bool wanted) {
+    if (wanted) {
         late = false;
         load_packages();
         return;
@@ -211,6 +212,7 @@ static bool replay_from(JuiBytes steps, JuiBytes log, uint32_t offset) {
 
 static bool fresh_twin(void) {
     jui_engine_init(&twin);
+    jui_eval_regex_set(regex_package());
     replayed_after = 0;
     return session_theme(&chosen);
 }

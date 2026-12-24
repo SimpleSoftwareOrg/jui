@@ -289,6 +289,7 @@ static bool prepare_theme(void) {
 
 static bool setup_engine(void) {
     jui_engine_init(&engine);
+    jui_eval_regex_set(regex_package());
     jui_frame_cost_reset();
     return prepare_theme() && frame_cost_setup_surface(&engine) &&
            frame_cost_setup_viewport(&engine, viewport_width, viewport_height);

@@ -170,7 +170,7 @@ static bool run_step(const char *directory, uint32_t tag, JuiBytes payload) {
         return true;
     }
     if (tag == step_packages) {
-        session_packages(read_word(payload.bytes));
+        session_packages(read_word(payload.bytes), read_word(payload.bytes + sizeof(uint32_t)) != 0);
         return true;
     }
     if (tag == step_a11y) {

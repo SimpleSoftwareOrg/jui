@@ -140,7 +140,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         batch = [];
       } else if (value.packages === 'load') {
         flush();
-        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, 0]) });
+        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, value.bound === undefined ? 1 : 0]) });
       } else if (value.tap !== undefined) {
         const at = input.now(value);
         flush();
