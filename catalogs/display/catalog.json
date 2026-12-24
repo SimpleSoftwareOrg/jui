@@ -5,7 +5,7 @@
   "title": "JUI Display Catalog",
   "description": "Read-only structure: a Tree with expandable items, a Timeline of events, and a QRCode encoded on the client.",
   "catalogId": "io.github.simplesoftwareorg.jui.display.v1",
-  "instructions": "Use Tree for hierarchies (folders, menu categories) with a stable `key` per item and the selection bound in the data model. Use Timeline for events in order (order status, shift log). Use Picture for a photo or poster whose shape matters; give `ratio` when you know it, so that nothing is cropped and nothing moves. Use QRCode for a link or payment text the user scans with a phone; keep `value` short (at most 180 bytes at level M).",
+  "instructions": "Use Tree for hierarchies (folders, menu categories) with a stable `key` per item and the selection bound in the data model. Use Timeline for events in order (order status, shift log). Use Picture for a photo or poster whose shape matters; give `ratio` when you know it, so that nothing is cropped and nothing moves. Use QRCode for a link or payment text the user scans with a phone; keep `value` short (at most 180 bytes at level M). With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.display.v1\"`: without it a Tree is an unknown component type.",
   "components": {
     "Tree": {
       "type": "object",
