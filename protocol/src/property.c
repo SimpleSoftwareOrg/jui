@@ -1,13 +1,9 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/writing.h"
 
 enum { template_pairs_max = 2, ops_per_pair = 2, wrapped_event_min_ops = 3, event_wrapper_ops = 2 };
-
-static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, limit_message);
-}
 
 RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
     ProtocolComponent *component = &protocol->message.component;
@@ -26,7 +22,7 @@ RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
 
 uint32_t property_done(Protocol *protocol) {
     if (!outbox_finish(&protocol->outbox)) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     protocol->message.component.records++;
     protocol->message.component.properties++;
@@ -59,7 +55,7 @@ uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
     }
     RecordsProperty *record = property_start(protocol, values[event->kind]);
     if (record == NULL) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     fill_plain(protocol, record, event);
     return property_done(protocol);
@@ -88,7 +84,7 @@ static RecordsChildren *children_start(Protocol *protocol, uint32_t count) {
 
 static uint32_t children_done(Protocol *protocol) {
     if (!outbox_finish(&protocol->outbox)) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     protocol->message.component.records++;
     return 0;
@@ -101,7 +97,7 @@ static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
 
 static uint32_t list_open(Protocol *protocol) {
     if (children_start(protocol, 0) == NULL) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     protocol->message.component.list_start = outbox_align(&protocol->outbox);
     return 0;
@@ -113,7 +109,7 @@ static uint32_t list_add(Protocol *protocol, const ProtocolText *text) {
     if (code != 0) {
         return code;
     }
-    return outbox_append(&protocol->outbox, &slot, sizeof slot) ? 0 : outbox_full(protocol);
+    return outbox_append(&protocol->outbox, &slot, sizeof slot) ? 0 : outbox_is_full(protocol);
 }
 
 static uint32_t list_end(Protocol *protocol, uint32_t count) {
@@ -225,7 +221,7 @@ static uint32_t template_record(Protocol *protocol, const ProtocolText *ident, c
     }
     RecordsChildren *record = children_start(protocol, 0);
     if (record == NULL) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     record->template = slot;
     record->path = outbox_tail(&protocol->outbox, path->bytes, path->length);
@@ -268,7 +264,7 @@ uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
         return protocol_fail(protocol, records_code_validation_failed, protocol_limits[protocol_limit_value_ops].message);
     }
     if (length == 0) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     outbox_advance(&protocol->outbox, length);
     *span = outbox_span(&protocol->outbox, offset);
@@ -317,7 +313,7 @@ uint32_t property_finish(Protocol *protocol) {
     }
     RecordsProperty *record = property_start(protocol, records_value_program);
     if (record == NULL) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     record->flags |= event ? records_property_event : 0;
     return property_program(protocol, record);
