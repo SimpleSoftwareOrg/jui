@@ -11,7 +11,7 @@ enum {
     jui_route_message_bytes = 160,
     jui_route_open_bytes = 2048,
     jui_route_id_bytes = 12,
-    jui_route_all_local = 0x3FFF,
+    jui_route_all_local = 0x7FFF,
     jui_route_all_remote = 0xFFFF,
     jui_route_name_cap = 32,
     jui_route_depth_cap = 64,

@@ -4,7 +4,7 @@
 
 static const char *const function_names[] = {
     "required", "regex",          "length",     "numeric", "email",   "formatString", "formatNumber",
-    "formatCurrency", "formatDate", "pluralize", "openUrl", "and", "or", "not",
+    "formatCurrency", "formatMinorUnits", "formatDate", "pluralize", "openUrl", "and", "or", "not",
 };
 
 EvalFunction eval_function_of(JuiBytes name) {
@@ -36,6 +36,7 @@ static JuiExprStatus dispatch(const EvalCall *call, EvalFunction function, JuiVa
     switch (function) {
     case eval_format_number: return eval_format_number_call(call, result);
     case eval_format_currency: return eval_format_currency_call(call, result);
+    case eval_format_minor_units: return eval_format_minor_units_call(call, result);
     case eval_format_date: return eval_format_date_call(call, result);
     case eval_pluralize: return eval_pluralize_call(call, result);
     case eval_open_url: return eval_open_url_call(call, result);
