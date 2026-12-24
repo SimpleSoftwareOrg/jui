@@ -282,7 +282,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
         return false;
     }
-    if (!drag->dragging) {
+    if (engine->press.active) {
         parts_cancel_press(engine);
     }
     drag->dragging = true;

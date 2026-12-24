@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "core/components/basic/basic.h"
@@ -219,6 +220,72 @@ static void a_glide_under_a_resting_mouse_hovers_once_it_is_over(ctest_t *test) 
     CHECK(test, engine.focus.hover_item != before);
 }
 
+static uint32_t offset_now(void) {
+    jui_engine_frame(&engine);
+    return engine.frame.scrolls[0].offset;
+}
+
+static void full_buttons_screen(uint32_t scroll) {
+    static char path[32];
+    buttons_screen(scroll);
+    for (uint32_t i = 0; i < 100; i++) {
+        snprintf(path, sizeof path, "/rows/%u", i);
+        kit_data_text(&engine, path, "Row");
+    }
+    jui_engine_frame(&engine);
+    jui_engine_outbox_clear(&engine);
+}
+
+static void tap_at(uint64_t time) {
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, time});
+    jui_engine_frame(&engine);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 100, time + 50000});
+    jui_engine_frame(&engine);
+}
+
+static uint64_t swipe_and_catch(uint32_t scroll, uint32_t from, uint32_t onto) {
+    full_buttons_screen(scroll);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, from, 1000000});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, onto, 1016000});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, onto, 1016000});
+    kit_tick(&engine, 1048000);
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, 1048000});
+    jui_engine_frame(&engine);
+    kit_tick(&engine, 1100000);
+    return 1100000;
+}
+
+static void a_finger_that_catches_a_glide_and_lifts_does_nothing_else(ctest_t *test) {
+    static const uint32_t profiles[] = {records_scroll_ios, records_scroll_android};
+    for (uint32_t i = 0; i < 2; i++) {
+        uint64_t time = swipe_and_catch(profiles[i], 150, 100);
+        uint32_t caught = offset_now();
+        CHECK(test, caught > 0);
+        kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 100, time});
+        kit_tick(&engine, time + 1000000);
+        CHECK_EQ_U64(test, offset_now(), caught);
+        CHECK_EQ_U64(test, outbox_actions(), 0);
+        tap_at(time + 2000000);
+        CHECK_EQ_U64(test, outbox_actions(), 1);
+    }
+}
+
+static void a_finger_that_catches_the_bounce_and_lifts_lets_it_go_on(ctest_t *test) {
+    uint64_t time = swipe_and_catch(records_scroll_ios, 20, 190);
+    int32_t caught = engine.drag.over;
+    CHECK(test, caught < 0);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 100, time});
+    CHECK(test, engine.drag.springing);
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, (uint64_t)caught);
+    for (uint32_t i = 0; i < 100; i++) {
+        time += 16000;
+        kit_tick(&engine, time);
+    }
+    CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
+    CHECK_EQ_U64(test, offset_now(), 0);
+    CHECK_EQ_U64(test, outbox_actions(), 0);
+}
+
 static void a_held_button_waits_for_the_release(ctest_t *test) {
     buttons_screen(records_scroll_desktop);
     kit_pointer(&engine, records_pointer_move, 50, 10);
@@ -349,6 +416,8 @@ CTEST_SUITE("sdk_input",
             { "a_left_pointer_is_not_hovered_again", a_left_pointer_is_not_hovered_again },
             { "a_glide_after_a_touch_hovers_nothing", a_glide_after_a_touch_hovers_nothing },
             { "a_glide_under_a_resting_mouse_hovers_once_it_is_over", a_glide_under_a_resting_mouse_hovers_once_it_is_over },
+            { "a_finger_that_catches_a_glide_and_lifts_does_nothing_else", a_finger_that_catches_a_glide_and_lifts_does_nothing_else },
+            { "a_finger_that_catches_the_bounce_and_lifts_lets_it_go_on", a_finger_that_catches_the_bounce_and_lifts_lets_it_go_on },
             { "a_held_button_waits_for_the_release", a_held_button_waits_for_the_release },
             { "the_hover_point_is_the_argument_of_a_press_there", the_hover_point_is_the_argument_of_a_press_there },
             { "a_leave_or_a_key_ends_the_hover_point", a_leave_or_a_key_ends_the_hover_point },
