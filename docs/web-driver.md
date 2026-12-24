@@ -189,9 +189,13 @@ before it sends it (#1215).
 - `version` is the shape of the file. A reader that does not know it must refuse the file.
 - `faces`: for each family of the manifest and each weight, `ranges` of code points that have a glyph: from `first` on, one advance for each,
   in `unitsPerEm` units. `maxKerning` lists `[code point, units]` for the signs that kerning can make wider as the left one of a pair.
-  A sum of advances plus these is an upper limit of a line's width in pixels after `* font size / unitsPerEm`.
+  A line of `n` signs is at most `(sum of advances + maxKerning) * font size / unitsPerEm + n / 64` pixels wide (font size and width in the
+  page's CSS pixels). The `n / 64` is rounding: the core counts in 64ths of a pixel and rounds each advance and each kerning step to the
+  nearest one.
 - `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
-- `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls).
+- `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls). Do not refuse a text for them:
+  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line. A tab breaks nothing
+  and takes no room: `a<tab>b` reads as `ab`, though a long line may wrap after the tab.
 - `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
 - A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
   icon font and the monospaced face, which the page does not load (#883), are not listed.
