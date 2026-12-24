@@ -38,12 +38,12 @@ struct ime_state {
     JNIEnv *env;
     jobject view;
     struct ime_methods methods;
-    int ends[ime_ends];
     uint8_t text[android_text_bytes];
     uint8_t taken[input_edit_header_bytes + jui_edit_bytes];
 };
 
-static struct ime_state ime = {.ends = {-1, -1}};
+static struct ime_state ime;
+static int request_pipe[ime_ends] = {-1, -1};
 static struct ime_outbox outbox = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 _Static_assert(sizeof ime.taken >= sizeof outbox.save, "a save path fits the taken buffer");
@@ -213,10 +213,10 @@ static int on_request(int descriptor, int events, void *data) {
 
 static bool listen(void) {
     ALooper *looper = ALooper_forThread();
-    if (looper == NULL || pipe2(ime.ends, O_CLOEXEC | O_NONBLOCK) != 0) {
+    if (looper == NULL || pipe2(request_pipe, O_CLOEXEC | O_NONBLOCK) != 0) {
         return false;
     }
-    return ALooper_addFd(looper, ime.ends[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_request, NULL) == 1;
+    return ALooper_addFd(looper, request_pipe[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_request, NULL) == 1;
 }
 
 bool android_ime_start(ANativeActivity *activity) {
@@ -229,7 +229,7 @@ bool android_ime_start(ANativeActivity *activity) {
 }
 
 static void post_signal(uint8_t request) {
-    if (ime.ends[1] >= 0 && write(ime.ends[1], &request, sizeof request) != (ssize_t)sizeof request) {
+    if (request_pipe[1] >= 0 && write(request_pipe[1], &request, sizeof request) != (ssize_t)sizeof request) {
         android_note("ime request dropped", request, 0);
     }
 }
@@ -278,14 +278,14 @@ void android_ime_save(const char *path, uint32_t mime) {
 void android_ime_stop(void) {
     android_access_stop();
     ALooper *looper = ALooper_forThread();
-    if (looper != NULL && ime.ends[0] >= 0) {
-        (void)ALooper_removeFd(looper, ime.ends[0]);
+    if (looper != NULL && request_pipe[0] >= 0) {
+        (void)ALooper_removeFd(looper, request_pipe[0]);
     }
     for (uint32_t end = 0; end < ime_ends; end++) {
-        if (ime.ends[end] >= 0 && close(ime.ends[end]) != 0) {
+        if (request_pipe[end] >= 0 && close(request_pipe[end]) != 0) {
             android_note("ime pipe close failed", end, 0);
         }
-        ime.ends[end] = -1;
+        request_pipe[end] = -1;
     }
     if (ime.view != NULL) {
         (*ime.env)->DeleteGlobalRef(ime.env, ime.view);
