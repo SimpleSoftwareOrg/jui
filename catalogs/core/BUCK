@@ -123,6 +123,7 @@ _exports = [
     "sdk_place",
     "sdk_pressed",
     "sdk_pressed_part",
+    "sdk_quiet",
     "sdk_rect",
     "sdk_redo",
     "sdk_room",

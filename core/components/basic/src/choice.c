@@ -148,7 +148,7 @@ static bool many_of(SdkNode node) {
 }
 
 static uint32_t message_index(SdkNode node) {
-    return sdk_check_failed(node, jui_basic_choice_checks);
+    return basic_failed(node, jui_basic_choice_checks, jui_basic_choice_value);
 }
 
 SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
@@ -199,7 +199,7 @@ static uint32_t pointed_option(SdkNode node) {
 }
 
 static uint32_t cursor_states(SdkNode node, uint32_t index, uint32_t pointed) {
-    uint32_t states = basic_error(node, jui_basic_choice_checks) | (index == pointed ? sdk_variant_hover : 0);
+    uint32_t states = basic_error(node, jui_basic_choice_checks, jui_basic_choice_value) | (index == pointed ? sdk_variant_hover : 0);
     return states | (sdk_focus_visible(node) != 0 && cursor_of(node) == index + 1 ? sdk_variant_focused : 0);
 }
 

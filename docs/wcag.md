@@ -46,7 +46,7 @@ the looks lint and `ring_check` on browser rings.
 | SC | Level | Status | Check |
 |---|---|---|---|
 | 2.1.1 Keyboard | A | auto | `control_reachable`, keyboard: every interactive control is reached by Tab, Shift+Tab or an arrow key in a composite (CI on every PR; all densities, text scales, light and dark nightly). New (checks): `key_activates`, Enter or Space on each reached button, checkbox, switch, tab and menu item has the effect a tap has (same action or data change) |
-| 2.1.2 No Keyboard Trap | A | auto | `control_reachable`: each Tab walk must come back to its first stop; `focus_return` when an overlay closes |
+| 2.1.2 No Keyboard Trap | A | auto | `control_reachable`: each Tab walk must come back to its first stop; `focus_return` when an overlay closes. In a browser Tab leaves the app after the last control: `tab_way_out.jsonl`, `mirror_keys_test.mjs` (#1645) |
 | 2.1.4 Character Key Shortcuts | A | new | Basic `Button` takes a `shortcut`. New (checks): `shortcut_scope`, a shortcut without Control, Alt or Meta does not fire while a text field has focus. Manual: a way to turn such shortcuts off or remap them |
 | 2.2.1 Timing Adjustable | A | manual | the core sets no time limits; an agent's own deadlines (a held reservation) are content |
 | 2.2.2 Pause, Stop, Hide | A | partial | `settles`: 4 s after the last input nothing animates (glides, springs, long-press timers end). Manual: carousels or progress the agent drives |

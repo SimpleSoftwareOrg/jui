@@ -298,8 +298,8 @@ export const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
-function createInput(canvas, send, page) {
-  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0);
+function createInput(canvas, send, { page, tabGoesRound }) {
+  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
@@ -331,7 +331,7 @@ function createInput(canvas, send, page) {
   canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
   return {
     editor,
-    keys: (target) => listenKeys(target, input),
+    keys: (target) => listenKeys(target, input, canvas),
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
@@ -461,7 +461,7 @@ function listenPointer(target, input, canvas) {
 const copyRequest = 1;
 const pasteRequest = 2;
 
-function listenKeys(target, input) {
+function listenKeys(target, input, canvas) {
   const { batch, add } = input;
   const plain = !('value' in target); // nothing of the browser's takes the letters
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
@@ -472,7 +472,14 @@ function listenKeys(target, input) {
   const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
     || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || input.editor.text.composing() || own(event)) return;
+    const { editor } = input;
+    if (event.isComposing || editor.text.composing() || own(event)) return;
+    // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
+    // the focused element is gone: then Tab enters the app again.
+    const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
+    const leaves = tab && tab === editor.tab && !editor.focused?.();
+    editor.tab = leaves ? 0 : tab;
+    if (leaves) return canvas.focus(still);
     if (!typed(event) || plain) event.preventDefault();
     send(keyPhase.down, event);
     if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
@@ -609,6 +616,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   const state = { scale: 1 };
   const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
+  editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
     const box = canvas.getBoundingClientRect();
@@ -699,7 +707,12 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const held = !away();
       const nodes = decodeUpdate(bytes);
       const touched = new Set();
-      nodes.forEach((node) => { if (node.flags & flag.removed) remove(node.id); else touched.add(upsert(node)); });
+      nodes.forEach((node) => {
+        if (node.flags & flag.removed) {
+          if (node.id === state.focused) editor.tab = 0;
+          remove(node.id);
+        } else touched.add(upsert(node));
+      });
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
@@ -889,7 +902,7 @@ function connect(canvas, config, listener) {
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
-  const input = createInput(canvas, inLine(openWriter(inputOut)), config.page);
+  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
   return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 

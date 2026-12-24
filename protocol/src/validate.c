@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 static RecordsComponent read_component(const Protocol *protocol, uint32_t place) {
     RecordsComponent record;
@@ -59,8 +59,18 @@ static uint32_t check_identity(Protocol *protocol, uint32_t place, const Records
     return 0;
 }
 
+void name_component(Protocol *protocol, uint32_t place) {
+    ProtocolComponent *component = &protocol->message.component;
+    RecordsComponent record = read_component(protocol, place);
+    ProtocolText ident = span_text(protocol, place, record.component_id);
+    ProtocolText type = span_text(protocol, place, record.type_name);
+    component->ident.present = ident.length > 0 && name_set(&component->ident, &ident);
+    component->type.present = type.length > 0 && name_set(&component->type, &type);
+}
+
 static uint32_t check_component(Protocol *protocol, uint32_t place, uint32_t surface_catalog) {
     RecordsComponent record = read_component(protocol, place);
+    name_component(protocol, place);
     uint32_t code = check_identity(protocol, place, &record);
     if (code != 0) {
         return code;
@@ -102,6 +112,7 @@ uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog) {
         }
         edges += kind == records_kind_children ? edge_count(protocol, place) : 0;
     }
+    protocol->message.component.ident.present = false;
     uint32_t code = check_edges(protocol, edges);
     return code != 0 ? code : graph_check(protocol);
 }

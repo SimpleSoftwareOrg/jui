@@ -10,6 +10,8 @@
 {"pointer": ["move", 355, 180]}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "first": 48242, "length": 100000}}]}}
 {"pointer": ["move", 355, 400]}
+{"expect": {"actions": []}}
+{"frame": 1766000001000, "time": 1000000}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "first": 99992, "length": 100000}}]}}
 {"pointer": ["move", 355, 70]}
 {"pointer": ["up", 355, 70]}

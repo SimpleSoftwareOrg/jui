@@ -2,16 +2,20 @@
 // The page moves, and no value, action, selection or focus changes. Each opening is shown in a small phone's window (320 x 480) at touch
 // density, and the sweep goes down the page by the wheel to its end, or until three windows bring no new control (a long List). Where
 // the wheel over a control moves the page, a finger that swipes up from that control must move it too. The finger then swipes back, and
-// moves sideways from the control: the page stays, and a text field keeps focus and text. Another control may take a finger that slides
-// and lifts on it as a tap (#1098); when it then sends an action or changes data, the page may change with it.
+// moves sideways from the control: the page stays, and a text field keeps focus and text.
+// Then a finger, and a mouse with its button down, slide across the first control of each type and lift at its other side (#1622). A tap where it began and a tap where it lifted, each on a
+// page of its own, say whether these are two parts of the control. If they are, the slide must not do what the tap at its start does. So no
+// component has to name its parts. A control that follows the finger (a Slider) ends as the tap at the lift does, and a Button is one part.
 //
 // RUNNER=... node swipe.mjs [--matrix ant-light-touch] [--pointer touch|mouse] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]   (default: every scenario, one per distinct opening)
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario fails as stale. The
-// last line says how many controls a finger swiped from; none at all fails. Writes OUT/swipe.json and exits 1 on a finding.
+// last line says how many controls a finger swiped from; none at all fails. JUI_SLIDE_STAYS (a slide that lifts where it began, judged as one
+// that moved) breaks what is judged, for the self test. Writes OUT/swipe.json and exits 1 on a finding.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAgent } from '../../../demo/agent/agent.mjs';
+import { actionMessage } from '../js/check.mjs';
 import { openingOf, pool, sdkEnums } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
 import { dataOf } from './twin_page.mjs';
@@ -30,9 +34,13 @@ const moves = 6;
 const itemsPerComponent = 2;
 export const middle = viewport.map((side) => side / 2);
 const swipesPerControl = 3;
+const sideMargin = 0.12;
+const leastSlide = 48;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
-const known = [];
+const parted = ['Calendar', 'CartLine', 'ChoicePicker', 'DataGrid', 'DataPager', 'DateRangePicker', 'Keypad'];
+const pressesFirst = 'presses the part where it began';
+const known = parted.map((type) => ({ issue: 1622, type, covers: (control, problem) => control.type === type && problem === pressesFirst }));
 export const pageStep = 400;
 export const emptyPages = 3;
 
@@ -51,7 +59,7 @@ export function phoneOpening(file, matrix, pointer = 'touch') {
 
 export class Sweep {
   constructor(context, enums, opening) {
-    Object.assign(this, { context, enums, opening, findings: new Map(), known: new Set(), swiped: 0, seen: new Set() });
+    Object.assign(this, { context, enums, opening, findings: new Map(), known: new Set(), swiped: 0, slid: 0, seen: new Set(), crossed: new Set() });
   }
 
   async start(page = 0) {
@@ -102,7 +110,16 @@ export class Sweep {
       if (!live || reach < least || this.seen.has(slot) || (counts.get(slot) ?? 0) >= itemsPerComponent) return [];
       counts.set(slot, (counts.get(slot) ?? 0) + 1);
       const type = types.get(this.idOf(slot));
-      return [{ slot, item, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach }];
+      return [{ slot, item, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach, lines: this.slideLines([left, top], [width, height], point) }];
+    });
+  }
+
+  // The two slides over a control, across and down: each from near one side to near the other, inside the window.
+  slideLines(start, size, middle) {
+    return [0, 1].flatMap((axis) => {
+      const margin = Math.round(size[axis] * sideMargin);
+      const [from, to] = [Math.max(edge, start[axis] + margin), Math.min(viewport[axis] - edge, start[axis] + size[axis] - margin)];
+      return to - from < leastSlide ? [] : [[from, to].map((place) => middle.with(axis, place))];
     });
   }
 
@@ -159,9 +176,66 @@ export class Sweep {
     return placesOf(side) === at && side.modal === before.modal && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
   }
 
+  // A corner of the window with no control in it. A press there closes what lies open, as a press on any control does.
+  groundOf({ places }) {
+    const corners = [1, viewport[0] - 2].flatMap((x) => [1, viewport[1] - 2].map((y) => [x, y]));
+    return corners.find(([x, y]) => !places.some(([, , left, top, width, height]) => x >= left && x < left + width && y >= top && y < top + height)) ?? corners[0];
+  }
+
+  tapLines([x, y]) {
+    return [this.at({ pointer: ['down', x, y] }, restMicroseconds), this.at({ pointer: ['up', x, y] }), this.check];
+  }
+
+  // What came of a gesture: the actions sent, without their time, and the data when they changed. Empty when nothing did.
+  outcome(before, after) {
+    const sent = after.actions.map((bytes) => actionMessage(this.context.table, this.stepper.names, bytes).action).map(({ name, sourceComponentId, context }) => ({ name, sourceComponentId, context }));
+    const [old, now] = [before, after].map(({ data }) => JSON.stringify(data));
+    return sent.length === 0 && old === now ? '' : JSON.stringify([sent, now]);
+  }
+
+  // The first control of each type, also where nothing scrolls. One that did something gets the next one a fresh page.
+  async slides(page, from) {
+    let rest = from;
+    for (const control of this.controls(rest, 0)) {
+      if (control.text || control.lines.length === 0 || this.crossed.has(control.type)) continue;
+      this.crossed.add(control.type);
+      for (const line of control.lines) rest = await this.slide(control, line, page, rest);
+    }
+    return rest;
+  }
+
+  // The same slides by mouse, in the first window of the page only. What they find counts for this sweep.
+  async slidesByMouse(context, opening) {
+    const mouse = new Sweep(context, this.enums, opening);
+    await this.close();
+    try {
+      await mouse.slides(0, await mouse.start());
+    } finally {
+      await mouse.close();
+    }
+    this.slid += mouse.slid;
+    for (const index of mouse.known) this.known.add(index);
+    for (const [id, problems] of mouse.findings) this.findings.set(id, new Set([...(this.findings.get(id) ?? []), ...problems]));
+  }
+
+  async slide(control, [first, last], page, rest) {
+    this.slid += 1;
+    const [after] = await this.play(this.swipe(first, last.map((place, axis) => (process.env.JUI_SLIDE_STAYS ? 0 : place - first[axis]))));
+    const slid = this.outcome(rest, after);
+    if (this.changes(rest, after).length === 0 && placesOf(after) === placesOf(rest) && after.modal === rest.modal) return rest;
+    const tapped = async (point) => {
+      const fresh = await this.start(page);
+      return this.outcome(fresh, (await this.play(this.tapLines(point)))[0]);
+    };
+    const firstPart = slid !== '' && slid !== await tapped(last) && slid === await tapped(first) && slid !== await tapped(this.groundOf(rest));
+    if (firstPart) this.note(control, pressesFirst, `a ${this.opening.header.pointer === 'touch' ? 'finger' : 'mouse'} that slid to another part of it`);
+    return this.start(page);
+  }
+
   async run() {
     let rest = await this.start();
     for (let page = 0, empty = 0; empty < emptyPages; page += 1) {
+      rest = await this.slides(page, rest);
       const controls = await this.scrolling(rest);
       empty = controls.length > 0 ? 0 : empty + 1;
       rest = await this.swipes(controls, page, rest);
@@ -197,17 +271,19 @@ export class Sweep {
 }
 
 export async function sweep(context, enums, name, file, { matrix, pointer }) {
-  const runner = new Sweep({ ...context, out: join(context.out, name.replaceAll('/', '_')) }, enums, phoneOpening(file, matrix, pointer));
+  const own = { ...context, out: join(context.out, name.replaceAll('/', '_')) };
+  const runner = new Sweep(own, enums, phoneOpening(file, matrix, pointer));
   let error = null;
   try {
     await runner.run();
+    if (pointer === 'touch') await runner.slidesByMouse(own, phoneOpening(file, matrix, 'mouse'));
   } catch (caught) {
     error = caught.message;
   }
   await runner.close();
   const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, swiped: runner.swiped, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, swiped: runner.swiped, slid: runner.slid, findings, known: [...runner.known] };
 }
 
 export function everyOpening(root, matrix) {
@@ -246,14 +322,15 @@ async function main() {
   writeFileSync(join(out, 'swipe.json'), `${JSON.stringify(results, null, 1)}\n`);
   for (const { name, findings } of results) for (const finding of findings) console.log(`${name}: swipe_scrolls: ${finding}`);
   const swiped = results.reduce((sum, each) => sum + each.swiped, 0);
+  const slid = results.reduce((sum, each) => sum + each.slid, 0);
   const pages = results.filter((each) => each.swiped > 0).length;
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
   const used = new Set(results.flatMap((each) => each.known));
   const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
-  const red = tellStale(stale.map(({ issue }) => `swipe_scrolls: fixed: remove the entry of #${issue} from known in tools/scenario/explore/swipe.mjs`));
-  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
-  process.exit(bad > 0 || red > 0 || swiped === 0 ? 1 : 0);
+  const red = tellStale(stale.map(({ issue, type }) => `swipe_scrolls: fixed: remove the entry of #${issue}${type ? ` for ${type}` : ''} from known in tools/scenario/explore/swipe.mjs`));
+  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, and with the mouse slid over controls ${slid} times, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  process.exit(bad > 0 || red > 0 || swiped === 0 || slid === 0 ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -35,6 +35,7 @@ loads it. Android and Linux have it built in.
 | `catalogs/windows.tsv` | the one window table |
 | `catalogs/hover.tsv` | what every part of every component does under the mouse; a new component needs its rows ([scenarios.md](scenarios.md#hover)) |
 | `catalogs/motion.tsv` | what moves when a component changes its state, and for how long; a new component needs its rows ([scenarios.md](scenarios.md#motion)) |
+| `tools/scenario/gestures.tsv` | what a slide, a swipe, a hold, a double tap and Enter do with a component; a new component needs a place in a row for each ([gestures.md](gestures.md)) |
 | `catalogs/BUCK` | `:release`, the content-hashed modules and `manifest.json` (`package_release`) |
 | `packages/<name>/` | the package library: `<name>.h` declares `<name>_package()`, the descriptor; `src/catalog.h` is generated |
 | `tools/packages/` | the generators, the link and its window check, the release step, their tests |

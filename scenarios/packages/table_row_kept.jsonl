@@ -5,6 +5,7 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": ""}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "a", "name": "Espresso"}, {"id": "b", "name": "Americano"}, {"id": "c", "name": "Cortado"}, {"id": "d", "name": "Latte"}, {"id": "e", "name": "Lungo"}, {"id": "f", "name": "Macchiato"}, {"id": "g", "name": "Flat-white"}, {"id": "h", "name": "Mocha"}, {"id": "i", "name": "Ristretto"}, {"id": "j", "name": "Doppio"}, {"id": "k", "name": "Affogato"}, {"id": "l", "name": "Breve"}, {"id": "m", "name": "Galao"}, {"id": "n", "name": "Melange"}, {"id": "o", "name": "Romano"}]}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/picked"}, "selectionMode": "single", "action": {"event": {"name": "pick", "context": {"picked": {"@path": "/picked"}}}}, "children": ["name"], "@accessibility": {"label": "Products"}, "selectAllLabel": "Select all rows", "weight": 1, "sort": {"@path": "/sort"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Product"}]}}
+{"frame": 1766000000000, "time": 0}
 {"expect": {}}
 {"key": "Tab"}
 {"key": "Tab"}

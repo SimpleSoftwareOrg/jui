@@ -278,6 +278,11 @@ static uint32_t next_stop(const JuiEngine *engine, uint32_t index, uint32_t skip
     return next;
 }
 
+static bool lets_go(const JuiEngine *engine, const Leap *leap, uint32_t skip) {
+    bool browser = (engine->viewport_record.device & records_device_browser) != 0;
+    return browser && leap->wrapped && skip == jui_row_none && scopes_allow(engine, 0);
+}
+
 void tab_move(JuiEngine *engine, bool backward) {
     frame_cost_tab_start();
     const JuiFrame *frame = &engine->frame;
@@ -288,7 +293,10 @@ void tab_move(JuiEngine *engine, bool backward) {
     Leap leap = {{0, side_at}, {0, side_at}, false, backward, layer_rank};
     uint32_t next = next_stop(engine, index, skip, &leap);
     bool held = engine->focus.row != jui_row_none && skip == jui_row_none && next != jui_row_none && held_at_gap(engine, &leap);
-    if (next != jui_row_none && !held) {
+    if (!held && index != jui_row_none && lets_go(engine, &leap, skip)) {
+        engine->focus.row = jui_row_none;
+        engine->focus.order = 0;
+    } else if (!held && next != jui_row_none) {
         input_focus_shown(engine, next);
     }
     frame_cost_tab_end();

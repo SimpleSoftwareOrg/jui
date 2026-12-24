@@ -47,6 +47,7 @@ void rule_choice(const Pass *pass);
 void rule_editor(const Pass *pass);
 void rule_reach(const Pass *pass);
 void rule_names(const Pass *pass);
+void rule_opens_red(const Pass *pass);
 void rule_boxes(const Pass *pass);
 void rule_focus_tree(const Pass *pass);
 bool pass_words(const JuiDraw *draw);
