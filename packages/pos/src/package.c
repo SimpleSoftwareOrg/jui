@@ -1,10 +1,10 @@
 #include "parts.h"
 
 static const SdkComponent pos_components[pos_kind_count] = {
-    [pos_keypad] = {0, pos_keypad_measure, pos_keypad_paint, pos_keypad_event},
-    [pos_product_grid] = {pos_grid_constrain, pos_grid_measure, pos_grid_paint, 0},
-    [pos_product_tile] = {0, pos_tile_measure, pos_tile_paint, pos_tile_event},
-    [pos_cart_line] = {0, pos_line_measure, pos_line_paint, pos_line_event},
+    [pos_keypad] = {0, pos_keypad_measure, pos_keypad_paint, pos_keypad_event, sdk_value_slot + pos_keypad_value},
+    [pos_product_grid] = {pos_grid_constrain, pos_grid_measure, pos_grid_paint, 0, 0},
+    [pos_product_tile] = {0, pos_tile_measure, pos_tile_paint, pos_tile_event, 0},
+    [pos_cart_line] = {0, pos_line_measure, pos_line_paint, pos_line_event, sdk_value_slot + pos_cart_line_quantity},
 };
 
 const SdkPackage pos_descriptor = {

@@ -152,6 +152,7 @@ window_module(
         "sdk_key_editor",
         "sdk_disable",
         "sdk_disabled",
+        "sdk_writes",
         "sdk_a11y_name_from",
         "sdk_a11y_hint",
         "sdk_a11y_child_state",

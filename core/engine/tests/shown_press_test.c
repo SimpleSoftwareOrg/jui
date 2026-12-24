@@ -129,10 +129,10 @@ static uint32_t menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
 }
 
 static const SdkComponent components[] = {
-    [kind_gap] = {0, gap_measure, bare_paint, 0},
-    [kind_pad] = {0, pad_measure, pad_paint, tell},
-    [kind_empty] = {0, empty_measure, bare_paint, 0},
-    [kind_menu] = {menu_constrain, menu_measure, menu_paint, menu_event},
+    [kind_gap] = {0, gap_measure, bare_paint, 0, 0},
+    [kind_pad] = {0, pad_measure, pad_paint, tell, 0},
+    [kind_empty] = {0, empty_measure, bare_paint, 0, 0},
+    [kind_menu] = {menu_constrain, menu_measure, menu_paint, menu_event, 0},
 };
 
 static const SdkPackage pads = {

@@ -1,0 +1,81 @@
+{"scenario": {"title": "A field without a path by keyboard alone (#1500): Tab, Home, Shift+End, Ctrl+A and the arrows of a long text do what they do in the readOnly field beside it; a cut, a letter and Backspace change nothing", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"viewport": [360, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "Ana Eva", "note": "line 1 of the note\nline 2 of the note\nline 3 of the note\nline 4 of the note\nline 5 of the note\nline 6 of the note\nline 7 of the note\nline 8 of the note\nline 9 of the note\nline 10 of the note\nline 11 of the note\nline 12 of the note"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["fixed", "locked", "fixed_note", "locked_note"]}, {"id": "fixed", "component": "TextField", "label": "Fixed", "value": "Ana Eva"}, {"id": "locked", "component": "TextField", "label": "Locked", "value": {"@path": "/name"}, "readOnly": true}, {"id": "fixed_note", "component": "TextField", "label": "Fixed note", "variant": "longText", "value": "line 1 of the note\nline 2 of the note\nline 3 of the note\nline 4 of the note\nline 5 of the note\nline 6 of the note\nline 7 of the note\nline 8 of the note\nline 9 of the note\nline 10 of the note\nline 11 of the note\nline 12 of the note"}, {"id": "locked_note", "component": "TextField", "label": "Locked note", "variant": "longText", "value": {"@path": "/note"}, "readOnly": true}]}}
+{"key": "Tab"}
+{"key": "Home"}
+{"expect": {"focus": "fixed", "keyboard": "none", "edit": {"selection": [0, 0]}}}
+{"key": ["End", "shift"]}
+{"expect": {"focus": "fixed", "keyboard": "none", "edit": {"selection": [0, 7]}}}
+{"key": "End"}
+{"expect": {"focus": "fixed", "keyboard": "none", "edit": {"selection": [7, 7]}}}
+{"key": ["a", "control"]}
+{"expect": {"focus": "fixed", "keyboard": "none", "edit": {"selection": [0, 7]}}}
+{"key": ["x", "control"]}
+{"type": "q"}
+{"key": "Backspace"}
+{"key": ["a", "control"]}
+{"expect": {"focus": "fixed", "keyboard": "none", "edit": {"selection": [0, 7]}, "data": {"/name": "Ana Eva"}, "actions": []}}
+{"key": "Tab"}
+{"key": "Home"}
+{"expect": {"focus": "locked", "keyboard": "none", "edit": {"selection": [0, 0]}}}
+{"key": ["End", "shift"]}
+{"expect": {"focus": "locked", "keyboard": "none", "edit": {"selection": [0, 7]}}}
+{"key": "End"}
+{"expect": {"focus": "locked", "keyboard": "none", "edit": {"selection": [7, 7]}}}
+{"key": ["a", "control"]}
+{"expect": {"focus": "locked", "keyboard": "none", "edit": {"selection": [0, 7]}}}
+{"key": ["x", "control"]}
+{"type": "q"}
+{"key": "Backspace"}
+{"key": ["a", "control"]}
+{"expect": {"focus": "locked", "keyboard": "none", "edit": {"selection": [0, 7]}, "data": {"/name": "Ana Eva"}, "actions": []}}
+{"key": "Tab"}
+{"key": ["Home", "control"]}
+{"expect": {"focus": "fixed_note", "keyboard": "none", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "fixed_note", "keyboard": "none", "edit": {"selection": [211, 211]}}}
+{"key": ["End", "shift"]}
+{"expect": {"focus": "fixed_note", "keyboard": "none", "edit": {"selection": [211, 230]}}}
+{"key": ["a", "control"]}
+{"expect": {"focus": "fixed_note", "keyboard": "none", "edit": {"selection": [0, 230]}}}
+{"key": ["x", "control"]}
+{"type": "q"}
+{"key": "Backspace"}
+{"key": ["a", "control"]}
+{"expect": {"focus": "fixed_note", "keyboard": "none", "edit": {"selection": [0, 230]}, "data": {"/note": "line 1 of the note\nline 2 of the note\nline 3 of the note\nline 4 of the note\nline 5 of the note\nline 6 of the note\nline 7 of the note\nline 8 of the note\nline 9 of the note\nline 10 of the note\nline 11 of the note\nline 12 of the note"}, "actions": []}}
+{"key": "Tab"}
+{"key": ["Home", "control"]}
+{"expect": {"focus": "locked_note", "keyboard": "none", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "locked_note", "keyboard": "none", "edit": {"selection": [211, 211]}}}
+{"key": ["End", "shift"]}
+{"expect": {"focus": "locked_note", "keyboard": "none", "edit": {"selection": [211, 230]}}}
+{"key": ["a", "control"]}
+{"expect": {"focus": "locked_note", "keyboard": "none", "edit": {"selection": [0, 230]}}}
+{"key": ["x", "control"]}
+{"type": "q"}
+{"key": "Backspace"}
+{"key": ["a", "control"]}
+{"expect": {"focus": "locked_note", "keyboard": "none", "edit": {"selection": [0, 230]}, "data": {"/note": "line 1 of the note\nline 2 of the note\nline 3 of the note\nline 4 of the note\nline 5 of the note\nline 6 of the note\nline 7 of the note\nline 8 of the note\nline 9 of the note\nline 10 of the note\nline 11 of the note\nline 12 of the note"}, "actions": []}}

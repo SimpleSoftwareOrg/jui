@@ -155,7 +155,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `opening` | `narrow_ant`, `narrow_material`: only the lines before the first input, at most 320 px wide, 200 % text (over the scenario's own) and touch density; `high`: the same lines in a window of 720 x 2,100 px, touch density | every invariant with `target_reachable` holds, and a target that is cut at the side is named, with its reason, in the scenario's header: `"cutAtOpening": {"componentId": "reason"}` |
 | `deviceScale` (nightly) | `dpr1`, `dpr2`, `dpr3`: the viewport's scale and every pointer position and wheel delta multiplied | the same actions, data model and display list (CSS px) at every `expect`, so the hit test at the same CSS point finds the same target |
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
-| `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead | the same display list and accessibility tree at every `expect` (#1171) |
+| `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead, but for what an input writes (`js/inputs.mjs`): without a path it is read-only by design (#1500) | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
@@ -258,7 +258,10 @@ desktop scroll profile, as in `swipe.mjs`), for
 
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
   itself before the lift: it changed data or a state, opened something or selected text.
-- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed. Each control is
+  tapped once more where the lower and the upper edge of the window cut it in half (#1551). There only a caret that the edge would cover
+  may be brought into view, and only as far as it needs.
+- `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
 
@@ -821,6 +824,18 @@ once it does not. Not judged: a Keypad, which draws its own keys, and the first 
 
 ```
 RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
+```
+
+## An input without a path
+
+`tools/scenario/explore/fixed.mjs` (`fixed_input`, #1500) finds the components that write by itself: it gives each property of each component of each catalog a path, presses the
+component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
+tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
+(a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
+change by a press (Tabs, Modal). On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+
+```
+RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]
 ```
 
 ## Scroll physics

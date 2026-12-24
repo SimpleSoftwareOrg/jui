@@ -54,7 +54,7 @@ static void picture_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
-static const SdkComponent picture_components[] = {{0, picture_measure, picture_paint, 0}};
+static const SdkComponent picture_components[] = {{0, picture_measure, picture_paint, 0, 0}};
 static const char *const picture_texts[url_count] = {"/first", "/second", "/third", "/fourth"};
 static const char *const picture_urls[url_count] = {"first.png", "second.png", "third.png", "fourth.png"};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = picture_hash, .component_count = 1,

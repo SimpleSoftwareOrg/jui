@@ -4,6 +4,9 @@
 //   hold_acts  the hold sends the actions of the tap and leaves the same data and states. It is excused when it did something itself
 //              before the lift: it changed data or a state, opened or closed something, or began a selection of text.
 //   tap_stays  after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+//              The same where an edge of the window cuts the control in half (#1551): only a caret that the edge would cover may be
+//              brought into view, and only as far as it needs.
+//   window_rests  the page that got a lower window for that stands still in the next frame.
 //   unseen_key where the focus stands on another control than the one the press went to, or on one in a page as it opened, nobody sees
 //              it without a ring or a caret: Enter and Space then send nothing and change no data.
 //
@@ -15,7 +18,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { actionMessage } from '../js/check.mjs';
 import { pool, sdkEnums } from './reach.mjs';
-import { Sweep, argumentsOf, emptyPages, everyOpening, middle, pageStep, phoneOpening, placesOf } from './swipe.mjs';
+import { Sweep, argumentsOf, emptyPages, everyOpening, middle, pageStep, phoneOpening, placesOf, viewport } from './swipe.mjs';
 import { contextOf } from './twins.mjs';
 import { tellStale } from './stale.mjs';
 
@@ -27,10 +30,14 @@ const nowhere = 2 ** 32 - 1;
 const focusedFlag = 128;
 const checksPerControl = 5;
 const controlsPerType = 2;
+const leastWindow = 48;
+const widestCaret = 4;
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
 const known = [
   // the sort brings longer names into view, and the columns are measured anew
   { issue: 1538, covers: ({ id, type }, problem) => type === 'DataColumn' && id === 'c1' && /^tap_stays: .* it moves by -?\d+, 0 px$/.test(problem) },
+  // a card in a List above a bar: after a lower window the page moves by 16 px in the next frame
+  { issue: 1555, covers: ({ id }, problem) => problem.startsWith('window_rests:') && ['_alerts_go', 'channel_switch'].includes(id) },
 ];
 
 export class Press extends Sweep {
@@ -145,6 +152,37 @@ export class Press extends Sweep {
       }
       left = left.slice(done);
     }
+    for (const control of controls) for (const edge of ['bottom', 'top']) await this.cut(control, page, pointer, edge);
+  }
+
+  // The page is scrolled until an edge of the window cuts the control in half, and its part in sight is tapped. What stands too near the
+  // start of the page for the lower edge gets a lower window.
+  async cut(control, page, pointer, edge) {
+    const rest = await this.fresh(pointer, page);
+    const boxOf = (result) => result.places.find(([slot, item]) => slot === control.slot && item === control.item);
+    const [, , , top, , height] = boxOf(rest) ?? [];
+    const seen = Math.min(Math.floor(height / 2), viewport[1] / 2);
+    const amount = edge === 'bottom' ? top + seen - viewport[1] : top + height - seen;
+    const low = edge === 'bottom' && amount < 0 ? Math.max(top + seen, leastWindow) : viewport[1];
+    const [first, placed = first] = await this.play(low < viewport[1] ? [this.at({ viewport: [viewport[0], low] }), this.check, this.check] : this.wheel({ point: middle }, amount));
+    if (placesOf(first) !== placesOf(placed)) this.note(control, 'the page moves in the next frame, without input', 'window_rests: a lower window');
+    const box = boxOf(placed);
+    const [from, to] = box ? [Math.max(box[3], 0), Math.min(box[3] + box[5], low)] : [0, 0];
+    if (!(to > from) || box[6] !== 0 || (edge === 'bottom' ? box[3] + box[5] <= low : box[3] >= 0)) return;
+    const point = [control.point[0], Math.floor((from + to) / 2)];
+    const [, after] = await this.play(this.linesOf({ point }, false));
+    const moved = this.moved({ ...control, index: placed.places.indexOf(box) }, placed, after);
+    this.cuts = (this.cuts ?? 0) + 1;
+    if (moved && !this.follows(after, placed, control, low)) this.note(control, moved, `tap_stays: cut at the ${edge}, after a tap by ${pointers[pointer]}`);
+  }
+
+  // A caret that the edge would cover may be brought into view, and only as far as it needs. Of a component with its own keys and no caret
+  // the core tells the whole box.
+  follows({ caret, places }, before, { slot, item }, low) {
+    if (!caret || caret[2] > widestCaret) return false;
+    const [from, to] = [before.places, places].map((list) => list.find((place) => place[0] === slot && place[1] === item)[3]);
+    const [top, bottom] = [caret[1], caret[1] + caret[3]];
+    return to < from ? bottom >= low - 1 : top <= 1;
   }
 
   note(control, problem, how) {
@@ -184,7 +222,7 @@ export async function sweep(context, enums, name, file, { matrix }, Kind = Press
   await runner.close();
   const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, pressed: runner.pressed, unseen: runner.unseenKeys ?? 0, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, pressed: runner.pressed, unseen: runner.unseenKeys ?? 0, cuts: runner.cuts ?? 0, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
 }
 
 async function main() {
@@ -204,10 +242,11 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
   const unseen = results.reduce((sum, each) => sum + each.unseen, 0);
+  const cuts = results.reduce((sum, each) => sum + each.cuts, 0);
   const used = new Set(results.flatMap((each) => each.known));
   const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
   const red = tellStale(stale.map(({ issue }) => `press: fixed: remove the entry of #${issue} from known in tools/scenario/explore/press.mjs`));
-  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, ${unseen} times Enter and Space on a focus nobody sees, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, ${cuts} taps on one cut by the window's edge, ${unseen} times Enter and Space on a focus nobody sees, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || red > 0 || pressed === 0 ? 1 : 0);
 }
 

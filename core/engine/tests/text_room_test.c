@@ -99,12 +99,12 @@ static void paint_slid(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_divider);
 }
 
-static const SdkComponent components[] = {{0, line_measure, paint_both, 0},         {0, line_measure, draw_line, 0},
-                                          {0, line_measure, announce_line, 0},      {0, line_measure, paint_field, 0},
-                                          {0, line_measure, paint_described_after, 0}, {0, line_measure, paint_described_before, 0},
-                                          {0, line_measure, paint_narrow, 0},
-                                          {0, three_lines, paint_wrapped, 0},
-                                          {0, line_measure, paint_slid, 0}};
+static const SdkComponent components[] = {{0, line_measure, paint_both, 0, 0},         {0, line_measure, draw_line, 0, 0},
+                                          {0, line_measure, announce_line, 0, 0},      {0, line_measure, paint_field, 0, 0},
+                                          {0, line_measure, paint_described_after, 0, 0}, {0, line_measure, paint_described_before, 0, 0},
+                                          {0, line_measure, paint_narrow, 0, 0},
+                                          {0, three_lines, paint_wrapped, 0, 0},
+                                          {0, line_measure, paint_slid, 0, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = room_hash, .component_count = 9, .components = components};
 
 static void start(const uint32_t *children, uint32_t count) {
