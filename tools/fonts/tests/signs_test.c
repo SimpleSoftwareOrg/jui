@@ -17,8 +17,6 @@
 #include "tools/fonts/chunks/roboto_regular_greek.h"
 #include "tools/fonts/chunks/roboto_regular_latin.h"
 
-/* signs.json (web_fonts.sh) takes its widths from advances.tsv: the core's own cmap reader must say the same about every sign in it,
-   and have no glyph for the signs beside its ranges. */
 
 enum { script_count = 3, range_capacity = 64, sign_limit = 0x110000, table_limit = 131072 + 1 };
 
@@ -56,7 +54,6 @@ static bool set_opens(struct set *set) {
     return opened;
 }
 
-/* The advance of the sign in the face of the set that has it, -1 when none has. */
 static int32_t width_of(const struct set *set, uint32_t sign) {
     for (uint32_t index = 0; index < script_count; index++) {
         uint32_t glyph = font_glyph(&set->faces[index], sign);
@@ -67,7 +64,6 @@ static int32_t width_of(const struct set *set, uint32_t sign) {
     return -1;
 }
 
-/* The next field of a line, after its tab or comma. */
 static const char *after(const char *at, char separator) {
     const char *found = strchr(at, separator);
     return found ? found + 1 : "";
@@ -85,7 +81,6 @@ static struct set *set_of(const char *line) {
     return NULL;
 }
 
-/* The most that kerning adds to the sign as the left one of a pair, asked of the reader for every right one. */
 static int32_t widest_of(const struct set *set, uint32_t sign) {
     int32_t most = 0;
     for (uint32_t index = 0; index < script_count; index++) {
@@ -98,7 +93,6 @@ static int32_t widest_of(const struct set *set, uint32_t sign) {
     return most;
 }
 
-/* What the line's last column lists for the sign, as U+XXXX=units; 0 when it lists none. */
 static int32_t listed_kerning(const char *column, uint32_t sign) {
     for (const char *entry = column; entry[0] == 'U'; entry = after(entry, ',')) {
         if (strtoul(entry + 2, NULL, 16) == sign) {
@@ -136,7 +130,6 @@ static bool listed(const struct set *set, uint32_t sign) {
     return found;
 }
 
-/* No glyph just outside a range, unless another range holds that sign. */
 static void edges_are_empty(ctest_t *test, const struct set *set) {
     for (uint32_t index = 0; index < set->range_count; index++) {
         uint32_t outside[] = {set->first[index] - 1, set->last[index] + 1};
