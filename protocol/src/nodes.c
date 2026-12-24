@@ -10,6 +10,7 @@ void nodes_open(Protocol *protocol) {
     data->free_head = 0;
     data->high_water = 1;
     data->live = 0;
+    data->room_bytes = 0;
     data->kind[0] = node_free;
     data->window_base[0] = 0;
     data->window_length[0] = 0;
@@ -53,6 +54,7 @@ uint32_t node_free_count(const Protocol *protocol) {
 
 static void node_release(Protocol *protocol, uint32_t node) {
     ProtocolData *data = &protocol->data;
+    data->room_bytes -= room_node(protocol, node);
     data->kind[node] = node_free;
     data->next_sibling[node] = data->free_head & UINT16_MAX;
     data->free_head = node;
@@ -192,6 +194,7 @@ bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, 
     } else {
         protocol->data.key_block[node] = block;
     }
+    protocol->data.room_bytes += is_value && protocol->data.kind[node] != node_string ? 0 : room_text(text->length);
     return true;
 }
 

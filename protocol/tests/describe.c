@@ -259,6 +259,10 @@ static void put_call_record(Line *line, const RecordsHeader *header) {
         put_program(line, metadata->metadata);
     } else if (header->kind == records_kind_log_append) {
         put_log(line, view);
+    } else if (header->kind == records_kind_error) {
+        const RecordsError *error = view;
+        put_slot(line, error->surface);
+        put_slot(line, error->code);
     }
 }
 

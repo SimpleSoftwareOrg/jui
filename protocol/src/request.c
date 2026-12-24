@@ -73,13 +73,13 @@ static uint32_t write_call(Protocol *protocol) {
     ProtocolOutbox *outbox = &protocol->outbox;
     RecordsFunctionCall *record = outbox_start(outbox, records_kind_function_call);
     if (record == NULL) {
-        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+        return protocol_fail(protocol, records_code_validation_failed, limit_message);
     }
     record->surface = message->surface;
     record->call_id = outbox_tail(outbox, message->call_id.text, message->call_id.length);
     uint32_t code = program_store(protocol, &record->program);
     if (code == 0 && !outbox_finish(outbox)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+        return protocol_fail(protocol, records_code_validation_failed, limit_message);
     }
     return code;
 }

@@ -15,6 +15,7 @@ enum {
 static const uint32_t fnv_offset = 2166136261;
 
 void slots_open(ProtocolSlots *slots) {
+    slots->renderer_rows = records_cap_component_row;
     memset(slots->index, 0, sizeof slots->index);
     memset(slots->surface, surface_free, sizeof slots->surface);
     slots->free_head = RECORDS_NONE;
@@ -215,6 +216,15 @@ void slot_resolve_pending(Protocol *protocol, uint32_t surface) {
             protocol->slots.forward[slot] = (found == RECORDS_NONE ? slot : found) & UINT16_MAX;
         }
     }
+}
+
+uint32_t slot_settled(const Protocol *protocol) {
+    uint32_t settled = protocol->slots.live;
+    for (uint32_t slot = 0; slot < protocol->slots.high_water && protocol->slots.fresh > 0; slot++) {
+        bool twice = protocol->slots.surface[slot] == surface_pending && protocol->slots.forward[slot] != slot;
+        settled -= twice ? 1 : 0;
+    }
+    return settled;
 }
 
 void slot_apply_pending(Protocol *protocol, uint32_t surface) {

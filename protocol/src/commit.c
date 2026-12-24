@@ -29,19 +29,30 @@ static uint32_t require_active(Protocol *protocol) {
 
 static uint32_t outbox_full(Protocol *protocol) {
     ProtocolText empty = {NULL, 0};
-    return protocol_fail_at(protocol, records_code_validation_failed, "Message exceeds the record outbox", &empty);
+    return protocol_fail_at(protocol, records_code_validation_failed, limit_message, &empty);
 }
 
 static uint32_t check_create_room(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (message->data_root == 0 && node_free_count(protocol) == 0) {
-        return fail_path(protocol, records_code_data_error, "Data model node cap reached", data_model_path);
+        return fail_path(protocol, records_code_data_error, limit_data, data_model_path);
     }
     if (message->catalog_slot == RECORDS_NONE) {
         ProtocolText none = {NULL, 0};
         message->catalog_slot = catalog_add(protocol, &none);
     }
     return message->catalog_slot == RECORDS_NONE ? fail_path(protocol, records_code_validation_failed, "Catalog cap reached", surface_path) : 0;
+}
+
+static uint32_t check_data_room(Protocol *protocol) {
+    ProtocolRoom root = {protocol->message.data_root == 0 ? 1 : 0, 0};
+    return room_enough(protocol, 0, &root) ? 0 : fail_path(protocol, records_code_data_error, limit_data, data_model_path);
+}
+
+static uint32_t check_component_room(Protocol *protocol) {
+    static const uint8_t path[] = "/components";
+    bool enough = slot_settled(protocol) <= protocol->slots.renderer_rows;
+    return enough ? 0 : fail_path(protocol, records_code_validation_failed, limit_components, path);
 }
 
 static const uint8_t catalog_path[] = "/catalogId";
@@ -75,11 +86,13 @@ static uint32_t commit_create(Protocol *protocol) {
     uint32_t code = check_create(protocol);
     code = code != 0 ? code : check_create_catalog(protocol);
     code = code != 0 ? code : late_calls(protocol);
+    code = code != 0 ? code : check_data_room(protocol);
     if (code != 0) {
         return code;
     }
     slot_resolve_pending(protocol, protocol->message.surface);
-    code = validate_components(protocol, protocol->message.catalog_slot);
+    code = check_component_room(protocol);
+    code = code != 0 ? code : validate_components(protocol, protocol->message.catalog_slot);
     if (code != 0 || protocol->message.data_root == 0) {
         return code;
     }
@@ -95,7 +108,8 @@ static uint32_t commit_components(Protocol *protocol) {
         return code;
     }
     slot_resolve_pending(protocol, protocol->message.surface);
-    return validate_components(protocol, protocol->surfaces.catalog[protocol->message.surface]);
+    code = check_component_room(protocol);
+    return code != 0 ? code : validate_components(protocol, protocol->surfaces.catalog[protocol->message.surface]);
 }
 
 static uint32_t commit_delete(Protocol *protocol) {
@@ -238,16 +252,21 @@ static uint32_t commit_version(Protocol *protocol) {
     return version_dispatch(protocol);
 }
 
+static bool write_ending(Protocol *protocol, bool over) {
+    if (!write_header(protocol) || (over && !shortage_tell(protocol, 0))) {
+        return false;
+    }
+    patch_records(protocol);
+    return write_commit(protocol);
+}
+
 uint32_t commit_message(Protocol *protocol) {
     uint32_t code = commit_version(protocol);
     if (code != 0 || protocol->message.failed || protocol->message.ignored) {
         return code;
     }
-    if (!write_header(protocol)) {
-        return outbox_full(protocol);
-    }
-    patch_records(protocol);
-    if (!write_commit(protocol)) {
+    bool over = shortage_over(protocol);
+    if (!write_ending(protocol, over)) {
         return outbox_full(protocol);
     }
     protocol->outbox.sequence++;
@@ -256,6 +275,9 @@ uint32_t commit_message(Protocol *protocol) {
     catalog_commit(protocol);
     slot_commit(protocol);
     outbox_commit(&protocol->outbox);
+    if (over) {
+        shortage_open(protocol);
+    }
     return 0;
 }
 

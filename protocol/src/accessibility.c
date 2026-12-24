@@ -63,7 +63,7 @@ static uint32_t live_value(Protocol *protocol, const JsonEvent *event) {
     }
     RecordsProperty *record = property_start(protocol, records_value_number);
     if (record == NULL) {
-        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+        return protocol_fail(protocol, records_code_validation_failed, limit_message);
     }
     record->number = live;
     return property_done(protocol);

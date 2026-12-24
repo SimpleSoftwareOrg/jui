@@ -69,7 +69,7 @@ static bool error_parts(const Protocol *protocol, ResponseError *error) {
 }
 
 static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+    return protocol_fail(protocol, records_code_validation_failed, limit_message);
 }
 
 static uint32_t write_response(Protocol *protocol, uint32_t entry, const ResponseError *error) {

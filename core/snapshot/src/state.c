@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0xcfe179ebd3929716ULL;
+const uint64_t jui_snapshot_layout_hash = 0xbb90d2122a59c2ddULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -239,6 +239,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->item_state_dropped = engine->item_states.dropped;
     state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
     state->say_next = engine->say_next;
+    state->refused = engine->surface < jui_surface_cap && engine->notices[engine->surface].refused ? 1 : 0;
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
     state->clock = engine->clock;
@@ -344,6 +345,7 @@ static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];
         notice->said = state->said & UINT8_MAX;
+        notice->refused = state->refused != 0;
         notice->told = state->said == jui_said_too_long ? 1u << jui_limit_action : 0;
     }
 }

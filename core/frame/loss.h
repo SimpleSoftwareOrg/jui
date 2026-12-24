@@ -46,6 +46,7 @@ typedef struct {
     bool trying;
     bool incomplete;
     uint8_t said;
+    bool refused;
 } JuiNotice;
 
 #endif

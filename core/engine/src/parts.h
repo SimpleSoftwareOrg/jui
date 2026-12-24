@@ -87,6 +87,7 @@ void notice_draw(JuiEngine *engine);
 void notice_place(JuiEngine *engine);
 bool notice_turns(JuiEngine *engine);
 void notice_window(JuiEngine *engine, SdkSize viewport);
+JuiApplyStatus notice_refused(JuiEngine *engine, const RecordsError *record);
 void notice_incomplete(JuiEngine *engine, const RecordsHeader *header, JuiApplyStatus status);
 void notice_forget(JuiEngine *engine, uint32_t surface);
 void window_report(JuiEngine *engine);

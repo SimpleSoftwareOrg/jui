@@ -13,7 +13,11 @@ enum {
     accepted_children = jui_row_cap - root_row,
     overflow_children = jui_row_cap,
     refused_children = 2100,
-    receive_rounds = 8
+    receive_rounds = 8,
+    window_bytes = 256,
+    window_width = 400,
+    window_height = 300,
+    window_scale = 1024
 };
 
 static const char head[] =
@@ -51,6 +55,16 @@ static void drain_records(void) {
     uint32_t size = 0;
     const uint8_t *records = protocol_records(&protocol, &size);
     protocol_records_drained(&protocol, driver_records(records, size));
+}
+
+static void open_window(void) {
+    static uint64_t bytes[window_bytes / sizeof(uint64_t)];
+    RecordsWriter writer;
+    records_writer_open(&writer, (uint8_t *)bytes, sizeof bytes, 0);
+    RecordsViewport *record = records_writer_start(&writer, records_kind_viewport, RECORDS_NONE);
+    *record = (RecordsViewport){record->header, 0, window_width, window_height, window_scale, 0};
+    uint32_t length = records_writer_finish(&writer);
+    driver_input((const uint8_t *)bytes, length);
 }
 
 static bool show_wide(uint32_t children, bool repeat) {
@@ -99,31 +113,33 @@ static void children_within_the_core_cap_are_kept(ctest_t *test) {
     CHECK(test, !agent_got("\"error\""));
 }
 
+static void agent_got_the_limit(ctest_t *test) {
+    CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
+    CHECK(test, agent_got("\"surfaceId\":\"wide\""));
+    CHECK(test, agent_got("at most 512 components"));
+    CHECK(test, !agent_got("The renderer refused"));
+}
+
 static void children_past_the_row_cap_leave_tables_unchanged(ctest_t *test) {
     CHECK(test, show_wide(overflow_children, false));
-    CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK_EQ_U64(test, driver_report().refused, 1);
-    CHECK_EQ_U64(test, driver_report().refused_kind, records_kind_children);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, driver_report().refused, 0);
+    open_window();
     driver_frame();
     uint32_t access_length = 0;
     CHECK(test, driver_access(&access_length) != NULL && access_length > 0);
     CHECK_EQ_U64(test, driver_report().nodes, 1);
     hand_on();
-    CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
-    CHECK(test, agent_got("\"surfaceId\":\"wide\""));
-    CHECK(test, agent_got("The renderer refused a children record"));
+    agent_got_the_limit(test);
     CHECK_EQ_U64(test, driver_outgoing().length, 0);
 }
 
-static void many_distinct_children_hit_the_list_cap(ctest_t *test) {
+static void many_distinct_children_hit_the_component_cap(ctest_t *test) {
     CHECK(test, show_wide(refused_children, false));
-    CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK_EQ_U64(test, driver_report().refused, 1);
-    CHECK_EQ_U64(test, driver_report().refused_kind, records_kind_children);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, driver_report().refused, 0);
     hand_on();
-    CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
-    CHECK(test, agent_got("\"surfaceId\":\"wide\""));
-    CHECK(test, agent_got("The renderer refused a children record"));
+    agent_got_the_limit(test);
     CHECK_EQ_U64(test, driver_outgoing().length, 0);
 }
 
@@ -141,5 +157,5 @@ static void repeated_children_past_the_list_cap_reach_the_agent_as_an_error(ctes
 
 CTEST_SUITE("refusal", {"children_within_the_core_cap_are_kept", children_within_the_core_cap_are_kept},
             {"children_past_the_row_cap_leave_tables_unchanged", children_past_the_row_cap_leave_tables_unchanged},
-            {"many_distinct_children_hit_the_list_cap", many_distinct_children_hit_the_list_cap},
+            {"many_distinct_children_hit_the_component_cap", many_distinct_children_hit_the_component_cap},
             {"repeated_children_past_the_list_cap_reach_the_agent_as_an_error", repeated_children_past_the_list_cap_reach_the_agent_as_an_error})

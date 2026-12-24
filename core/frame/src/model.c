@@ -10,7 +10,7 @@ void jui_frame_content_changed(JuiEngine *engine) {
 _Static_assert(records_kind_count <= 32, "every record kind has a bit");
 
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {
-    static const uint32_t unchanging = 1u << records_kind_hello | 1u << records_kind_commit | 1u << records_kind_action | 1u << records_kind_error |
+    static const uint32_t unchanging = 1u << records_kind_hello | 1u << records_kind_commit | 1u << records_kind_action |
                                        1u << records_kind_pointer | 1u << records_kind_key | 1u << records_kind_text | 1u << records_kind_viewport |
                                        1u << records_kind_frame | 1u << records_kind_a11y_action | 1u << records_kind_log_append;
     engine->frame.applied = true;

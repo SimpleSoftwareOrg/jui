@@ -99,12 +99,12 @@ uint32_t metadata_finish(Protocol *protocol) {
     }
     RecordsSurfaceMetadata *record = outbox_start(outbox, records_kind_surface_metadata);
     if (record == NULL) {
-        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+        return protocol_fail(protocol, records_code_validation_failed, limit_message);
     }
     record->surface = RECORDS_NONE;
     code = program_store(protocol, &record->metadata);
     if (code == 0 && !outbox_finish(outbox)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+        return protocol_fail(protocol, records_code_validation_failed, limit_message);
     }
     return code;
 }

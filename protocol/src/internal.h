@@ -231,6 +231,7 @@ void slot_rollback(Protocol *protocol);
 void slot_commit(Protocol *protocol);
 uint32_t slot_final(const Protocol *protocol, uint32_t slot);
 void slot_resolve_pending(Protocol *protocol, uint32_t surface);
+uint32_t slot_settled(const Protocol *protocol);
 void slot_apply_pending(Protocol *protocol, uint32_t surface);
 void slot_free_surface(Protocol *protocol, uint32_t surface);
 
@@ -281,6 +282,20 @@ bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, 
 bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block);
 void node_moved(Protocol *protocol, uint32_t owner, uint32_t block);
 
+typedef struct {
+    uint32_t nodes;
+    uint32_t bytes;
+} ProtocolRoom;
+
+uint32_t room_text(uint32_t length);
+uint32_t room_node(const Protocol *protocol, uint32_t node);
+bool room_enough(const Protocol *protocol, uint32_t replaced, const ProtocolRoom *more);
+
+void shortage_open(Protocol *protocol);
+void shortage_begin(Protocol *protocol, uint32_t code, const char *text);
+bool shortage_over(const Protocol *protocol);
+bool shortage_tell(Protocol *protocol, uint32_t code);
+
 uint32_t data_error(Protocol *protocol, const char *detail);
 uint32_t path_parse(Protocol *protocol, const ProtocolText *source);
 ProtocolText path_segment(const Protocol *protocol, uint32_t segment);
@@ -300,6 +315,9 @@ uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
 bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
 bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
+extern const char limit_components[];
+extern const char limit_data[];
+extern const char limit_message[];
 extern const char extension_window_key[];
 extern const char extension_log_key[];
 extern const char extension_digest_key[];
