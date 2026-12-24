@@ -2,8 +2,8 @@
 # on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
 # LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests` and,
-# the live passes dealt out to six runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
-# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in three jobs; `gate` runs
+# the live passes dealt out to eight runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
+# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in four jobs; `gate` runs
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
@@ -177,7 +177,7 @@ jobs:
         if: matrix.tests == 'page'
         run: tools/work/run.sh "$RUNNER_TEMP/jui-web/stage" "$RUNNER_TEMP/budget/work.json"
       - name: Site Save session button by touch, and the saved file back to a scenario (site/test.sh, #277 #278)
-        if: matrix.tests == 'page'
+        if: matrix.tests == 'core'
         run: |
           start=$SECONDS
           site/test.sh "$RUNNER_TEMP/site-test"
@@ -205,7 +205,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checks: [relations, sweeps, gestures]
+        checks: [relations, changed, sweeps, gestures]
     name: scenarios ${{ matrix.checks }}
     env:
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha }}
@@ -240,11 +240,19 @@ jobs:
           code=0
           OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           took 'relations'
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - name: Every relation on the scenarios a branch adds or changes (tools/scenario/changed_variants.sh)
+        if: matrix.checks == 'changed'
+        run: |
+          . .github/ci/took.sh
+          reports="$RUNNER_TEMP/out/reports"
+          code=0
           [ -z "$BASE" ] || OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
             | tee "$reports/variants_changed.txt" || code=1
           took 'changed_variants'
-          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" \
-            ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} | tee -a "$GITHUB_STEP_SUMMARY" || true
+          [ -z "$BASE" ] || node tools/scenario/summary.mjs --base "$BASE" \
+            "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, twins and the self test
         if: matrix.checks == 'sweeps'
@@ -314,13 +322,14 @@ jobs:
       fail-fast: false
       matrix:
         part: [live, webgl]
-        shard: [1, 2, 3, 4, 5, 6]
-        # WebGL2 plays a chosen set on a pull request: two shards are enough for it
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # WebGL2 plays a chosen set on a pull request: three shards are enough for it
         exclude:
-          - { part: webgl, shard: 3 }
           - { part: webgl, shard: 4 }
           - { part: webgl, shard: 5 }
           - { part: webgl, shard: 6 }
+          - { part: webgl, shard: 7 }
+          - { part: webgl, shard: 8 }
     name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -336,7 +345,7 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
-          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 2 || 6 }}
+          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 3 || 8 }}
           LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"

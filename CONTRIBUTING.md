@@ -74,11 +74,11 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 | Job | What |
 |---|---|
 | `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
-| `scenarios relations` | the relations of `tools/scenario` on every scenario, and every relation on the scenarios a change adds or edits; builds the runner alone |
+| `scenarios relations`, `scenarios changed` | the relations of `tools/scenario` on every scenario (`variants.sh`); every relation on the scenarios a change adds or edits (`changed_variants.sh`); each builds the runner alone |
 | `scenarios sweeps`, `scenarios gestures` | every scenario natively, the sweeps of `tools/scenario/explore` (swipes, presses, settings, limits and both-at-once in the second) and the self test; each builds the runner alone |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
-| `web core tests`, `web page tests` | the web driver's tests but its live passes (`platform/web/tests/run.sh`, `LIVE_PART=core` and `page`), the frame-time and fling tests among them; the second also the instruction counts (`tools/work`) and the site (`site/test.sh`) |
-| `web live`, `web webgl` | the live passes of the web driver: by mouse and by touch dealt out to six runners, WebGL2 to two (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
+| `web core tests`, `web page tests` | the web driver's tests but its live passes (`platform/web/tests/run.sh`, `LIVE_PART=core` and `page`), the frame-time and fling tests among them; the first also the site (`site/test.sh`), the second the instruction counts (`tools/work`) |
+| `web live`, `web webgl` | the live passes of the web driver: by mouse and by touch dealt out to eight runners, WebGL2 to three (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check, the committed shaders against naga |
