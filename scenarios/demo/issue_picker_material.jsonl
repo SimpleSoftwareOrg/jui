@@ -4,7 +4,7 @@
 {"agent": "start"}
 {"expect": {"golden": "top", "data": {"/issues": {"$count": 500}, "/issues/0/number": 101, "/issues/49/number": 150, "/issues/50": "$absent"}}}
 {"scroll": [240, 300, 16000]}
-{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/issues", "first": 400, "count": 6, "length": 500}}]}}
+{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/issues", "first": 400, "count": 5, "length": 500}}]}}
 {"agent": "respond"}
 {"expect": {"golden": "row400", "data": {"/issues": {"$count": 500}, "/issues/0": "$absent", "/issues/400/number": 501}}}
 {"key": "Tab"}

@@ -20,8 +20,6 @@ const mostEased = 20;
 const resizeHeld = 300;
 const movePhase = 3;
 const pointerUnit = 64;
-const firstRow = 16;
-const secondRow = 56;
 const tableCatalog = 'io.github.simplesoftwareorg.jui.table.v1';
 const clockWindow = 5000;
 const clockLeast = 3;
@@ -71,35 +69,42 @@ const lateResize = `(() => {
     if (message?.type !== 'resize' || !window.resizeLate) return post.call(this, message, ...rest);
     setTimeout(() => {
       post.call(this, message, ...rest);
-      window.jui.inject((batch) => batch.pointer(Math.round(performance.now() * 1000), ${movePhase}, 1, ${41 * pointerUnit}, ${firstRow * pointerUnit}, 0, 0, 0, 0));
+      window.jui.inject((batch) => batch.pointer(Math.round(performance.now() * 1000), ${movePhase}, 1, ...window.moveAt.map((at) => at * ${pointerUnit}), 0, 0, 0, 0));
       window.resizesSent = true;
     }, ${resizeHeld});
   };
 })()`;
 
+// Where the pointer goes is read from the buttons themselves, so that the space around the page may change.
+const within = (session, name) => evaluate(session, `(() => { const box = [...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => each.textContent === '${name}' || each.ariaLabel === '${name}').getBoundingClientRect(); return [Math.round(box.x) + 9, Math.round(box.y + box.height / 2)]; })()`);
+
 const motion = (session, value) => session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
 
 // A colour eases into its new look: a few pictures for at most a quarter of a second, and then none (#1501).
 async function countEase(session) {
-  await move(session, 40, firstRow);
+  const [left, firstRow] = await within(session, 'first');
+  const [other, secondRow] = await within(session, 'second');
+  await move(session, left, firstRow);
   const before = await steady(session, drawnNow);
-  await move(session, 50, secondRow);
+  await move(session, other, secondRow);
   const drawn = await steady(session, drawnNow) - before;
   check('the move into the next Button draws while its colour eases, then rests', drawn > 1 && drawn <= mostEased, `drawn ${drawn}`);
 }
 
 async function countDraws(session) {
   await motion(session, 'reduce');
-  await move(session, 40, firstRow);
+  const [left, firstRow] = await within(session, 'first');
+  const [other, secondRow] = await within(session, 'second');
+  await move(session, left, firstRow);
   const entered = await steady(session, drawnNow);
   check('a Button shows the pointer', await pointed(session) === 'pointer', await pointed(session));
   for (let step = 1; step <= insideMoves; step++) {
-    await move(session, 40 + step, firstRow);
+    await move(session, left + step, firstRow);
     await sleep(readGap);
   }
   const inside = await steady(session, drawnNow);
   check(`${insideMoves} moves inside one Button draw nothing`, inside === entered, `drawn ${entered} then ${inside}`);
-  await move(session, 50, secondRow);
+  await move(session, other + 10, secondRow);
   const next = await steady(session, drawnNow);
   check('the move into the next Button draws once', next === inside + 1, `drawn ${inside} then ${next}`);
   await move(session, 50, 260);
@@ -109,15 +114,19 @@ async function countDraws(session) {
 }
 
 async function resizeWhileMoving(session) {
-  await move(session, 40, firstRow);
+  // without the window's size the canvas is no longer the page, and there is no space around it: the button is looked for at this size
   await size(session, 300, 280);
+  await steady(session, picture);
+  const [left, firstRow] = await within(session, 'first');
+  await evaluate(session, `window.moveAt = [${left + 1}, ${firstRow}]`);
+  await move(session, left, firstRow);
   const resting = await steady(session, picture);
   await size(session, 240, 240);
   const small = await steady(session, picture);
   await evaluate(session, 'window.resizeLate = true');
   await size(session, 300, 280);
   if (await evaluate(session, 'window.jui.inWorker')) await until(session, 'window.resizesSent || null', settleLimit, 'the held resize');
-  else await move(session, 41, firstRow);
+  else await move(session, left + 1, firstRow);
   const moving = await steady(session, picture);
   check('a canvas resized while the mouse moves is drawn again', moving === resting && moving !== small);
 }
