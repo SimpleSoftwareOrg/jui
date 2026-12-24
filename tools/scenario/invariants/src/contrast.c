@@ -71,7 +71,7 @@ static JuiRect shown_of(const JuiFrame *frame, const JuiDraw *draw) {
     JuiRect shown = pass_shown(frame, draw->node, rect);
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        shown = pass_encloses(frame, scroll->node, draw->node) ? common(shown, pass_shown(frame, scroll->node, scroll->rect)) : shown;
+        shown = pass_moves(frame, scroll, draw->node) ? common(shown, pass_outer(frame, scroll->node, scroll->rect)) : shown;
     }
     return shown;
 }

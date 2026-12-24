@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_FORM_SRC_CATALOG_H
 #define JUI_PACKAGES_FORM_SRC_CATALOG_H
 
-#define form_catalog_hash 0x6c1cffb7u
+#define form_catalog_hash 0xab77b5f0u
 
 enum {
     form_select = 0,

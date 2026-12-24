@@ -193,6 +193,13 @@ static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     return json_error_text(protocol, &error);
 }
 
+uint32_t protocol_tell(Protocol *protocol) {
+    bool written = write_refusal(protocol, records_code_validation_failed, "");
+    protocol->errors += written ? 1 : 0;
+    answer_open(protocol);
+    return 0;
+}
+
 static void surface_lose(Protocol *protocol) {
     const ProtocolMessage *message = &protocol->message;
     if (message->kind == message_create_surface && message->surface_id.present && surface_find(protocol, &message->surface_id) == RECORDS_NONE) {

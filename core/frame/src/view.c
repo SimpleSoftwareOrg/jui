@@ -43,7 +43,7 @@ JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip) {
     JuiView view = {{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
         if (frame->inner[node] == clip && frame->clip[node] != clip) {
-            view = jui_view_cut(view, jui_view_of(frame->clips[clip - 1], jui_frame_content_shift(frame, node)));
+            view = jui_view_cut(view, jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node)));
             clip = frame->clip[node];
         }
         node = around(frame, node);

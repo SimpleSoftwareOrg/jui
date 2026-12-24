@@ -95,7 +95,7 @@ static JuiView seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, Box box) {
         mirror->view_clip = box.clip;
         mirror->view = jui_frame_view(frame, box.node, box.clip);
     }
-    return jui_view_cut(jui_view_of(box.rect, jui_frame_content_shift(frame, box.node)), mirror->view);
+    return jui_view_cut(jui_view_of(box.rect, jui_frame_outer_shift(frame, box.node)), mirror->view);
 }
 
 void jui_a11y_reset(JuiA11yMirror *mirror) {

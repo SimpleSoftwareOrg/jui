@@ -182,11 +182,12 @@ void overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
     }
 }
 
-void overlays_dismiss_tab(JuiEngine *engine, uint32_t node) {
+void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *lifted = &frame->overlays[i];
-        if (lifted->layer == sdk_overlay_anchored && jui_frame_within(frame, node, lifted->caller)) {
+        bool own = jui_frame_owner(frame, mark) == i || jui_frame_within(frame, lifted->node, mark);
+        if (lifted->layer == sdk_overlay_anchored && own) {
             uint32_t used = parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_tab);
             (void)used;
         }

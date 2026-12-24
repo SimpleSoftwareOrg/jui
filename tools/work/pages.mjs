@@ -87,7 +87,7 @@ const windowed = [
   message('updateComponents', { components: [
     inTables('root', 'DataGrid', { rows: { '@path': '/rows' }, children: ['name', 'price'], '@accessibility': { label: 'Orders' } }),
     inTables('name', 'DataColumn', { field: 'name', title: 'Product' }),
-    inTables('price', 'DataColumn', { field: 'price', title: 'Price', kind: 'number' }),
+    inTables('price', 'DataColumn', { field: 'price', title: 'Price' }),
   ] }),
 ];
 
