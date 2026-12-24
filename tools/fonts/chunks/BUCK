@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_embed")
 
 c_embed(
     name = "noto_regular_latin",
-    src = "noto-sans-regular-latin-5bf78026ec9e.ttf",
+    src = "noto-sans-regular-latin-6194e151a479.ttf",
     symbol = "noto_regular_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -10,7 +10,7 @@ c_embed(
 
 c_embed(
     name = "noto_regular_cyrillic",
-    src = "noto-sans-regular-cyrillic-d2696ec60c40.ttf",
+    src = "noto-sans-regular-cyrillic-dd018455efac.ttf",
     symbol = "noto_regular_cyrillic",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -18,7 +18,7 @@ c_embed(
 
 c_embed(
     name = "noto_regular_greek",
-    src = "noto-sans-regular-greek-03cdcf829cdc.ttf",
+    src = "noto-sans-regular-greek-9c8a0a5b3a86.ttf",
     symbol = "noto_regular_greek",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -26,7 +26,7 @@ c_embed(
 
 c_embed(
     name = "noto_semibold_latin",
-    src = "noto-sans-semibold-latin-527f317d2df5.ttf",
+    src = "noto-sans-semibold-latin-37bed54b08e5.ttf",
     symbol = "noto_semibold_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -34,7 +34,7 @@ c_embed(
 
 c_embed(
     name = "noto_semibold_cyrillic",
-    src = "noto-sans-semibold-cyrillic-41ce16b66577.ttf",
+    src = "noto-sans-semibold-cyrillic-82ddc89a8078.ttf",
     symbol = "noto_semibold_cyrillic",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -42,7 +42,7 @@ c_embed(
 
 c_embed(
     name = "noto_semibold_greek",
-    src = "noto-sans-semibold-greek-5c82f4fd3e55.ttf",
+    src = "noto-sans-semibold-greek-9052b558fbdf.ttf",
     symbol = "noto_semibold_greek",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -50,7 +50,7 @@ c_embed(
 
 c_embed(
     name = "roboto_regular_latin",
-    src = "roboto-regular-latin-325c041e74b5.ttf",
+    src = "roboto-regular-latin-1376fa9b9d99.ttf",
     symbol = "roboto_regular_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -58,7 +58,7 @@ c_embed(
 
 c_embed(
     name = "roboto_regular_cyrillic",
-    src = "roboto-regular-cyrillic-f9e5354cbdfb.ttf",
+    src = "roboto-regular-cyrillic-fe15d0ba3d79.ttf",
     symbol = "roboto_regular_cyrillic",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -66,7 +66,7 @@ c_embed(
 
 c_embed(
     name = "roboto_regular_greek",
-    src = "roboto-regular-greek-e60000519c52.ttf",
+    src = "roboto-regular-greek-fc79a6bc84fa.ttf",
     symbol = "roboto_regular_greek",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -74,7 +74,7 @@ c_embed(
 
 c_embed(
     name = "roboto_medium_latin",
-    src = "roboto-medium-latin-327f2650ac90.ttf",
+    src = "roboto-medium-latin-e422bdfada9a.ttf",
     symbol = "roboto_medium_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -82,7 +82,7 @@ c_embed(
 
 c_embed(
     name = "roboto_medium_cyrillic",
-    src = "roboto-medium-cyrillic-1c1715d8a0f9.ttf",
+    src = "roboto-medium-cyrillic-34f4e1597704.ttf",
     symbol = "roboto_medium_cyrillic",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -90,7 +90,7 @@ c_embed(
 
 c_embed(
     name = "roboto_medium_greek",
-    src = "roboto-medium-greek-07bb7f986068.ttf",
+    src = "roboto-medium-greek-91fc9ec9a62d.ttf",
     symbol = "roboto_medium_greek",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -98,7 +98,7 @@ c_embed(
 
 c_embed(
     name = "noto_mono_regular_latin",
-    src = "noto-sans-mono-regular-latin-4aa5aeb1dd9e.ttf",
+    src = "noto-sans-mono-regular-latin-c38c1421a5cd.ttf",
     symbol = "noto_mono_regular_latin",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -106,7 +106,7 @@ c_embed(
 
 c_embed(
     name = "noto_mono_regular_cyrillic",
-    src = "noto-sans-mono-regular-cyrillic-400be9cf94b8.ttf",
+    src = "noto-sans-mono-regular-cyrillic-bc117c2bea2f.ttf",
     symbol = "noto_mono_regular_cyrillic",
     max_bytes = 131072,
     visibility = ["PUBLIC"],
@@ -114,7 +114,7 @@ c_embed(
 
 c_embed(
     name = "icons_material",
-    src = "icons-material-5878c324b715.ttf",
+    src = "icons-material-13af0471cc4f.ttf",
     symbol = "icons_material",
     max_bytes = 131072,
     visibility = ["PUBLIC"],

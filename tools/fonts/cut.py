@@ -7,10 +7,15 @@ import sys
 import zipfile
 
 import brotli
+import pathops
 from fontTools import subset
+from fontTools.otlLib.optimize.gpos import compact
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.removeOverlaps import removeOverlaps, skPathFromGlyph, ttfGlyphFromSkPath
 from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+from fontTools.ttLib.tables._g_l_y_f import Glyph, dropImpliedOnCurvePoints
 from fontTools.varLib import instancer
 
 COMMON = ["U+0020-007E", "U+00A0-017F", "U+2010-2027", "U+2030-203A", "U+20AC", "U+2122", "U+2190-2193", "U+2212", "U+FFFD"]
@@ -20,8 +25,9 @@ SCRIPTS = {
     "greek": ["U+0370-03FF"],
 }
 MARKS = ["U+0300-0304", "U+0306-0308", "U+030A", "U+030C", "U+0327-0328"]
-# The core reads none of these. The chunks with the marks do without them, so that a theme's fonts fit the web core's font window
+# The core reads none of these. The chunks do without them, so that a theme's fonts fit the web core's font window
 # (jui_core_font_window_bytes, tools/fonts/tests/window_test.c).
+# Before you add a letter: with Roboto 468 bytes of that window are left, and of budgets.json 208 for Noto Sans SemiBold, 691 for Roboto Medium (#1821).
 UNREAD = ["GDEF", "GSUB", "OS/2", "name", "post"]
 MARKED = ("noto-sans", "roboto")
 EVERY_SCRIPT = ("latin", "cyrillic", "greek")
@@ -113,6 +119,44 @@ def drop_unread(font):
             del font[tag]
 
 
+def join_outlines(font):
+    """Outlines that lie over each other become one: the distance field would draw a hidden edge as a crack (#1821). A letter whose parts
+    overlap gets an outline of its own. A part that no letter uses any more keeps its number, for the kerning, and loses its outline."""
+    removeOverlaps(font)
+    glyphs, order, shapes = font["glyf"], font.getGlyphOrder(), font.getGlyphSet()
+    for name in order:
+        if glyphs[name].isComposite():
+            apart = skPathFromGlyph(name, shapes)
+            joined = pathops.simplify(apart, clockwise=apart.clockwise)
+            if len(list(joined.contours)) != len(list(apart.contours)):
+                glyphs[name] = ttfGlyphFromSkPath(joined)
+    used, waiting = set(), [order[0], *font.getBestCmap().values()]
+    while waiting:
+        name = waiting.pop()
+        waiting.extend(glyphs[name].getComponentNames(glyphs) if name not in used else [])
+        used.add(name)
+    for name in order:
+        if name not in used:
+            glyphs[name] = Glyph()
+
+
+def shorten(font):
+    """The same shapes in fewer bytes: without the points in the middle of their neighbours, which a reader puts back, and with one outline for
+    letters that look the same."""
+    glyphs, first = font["glyf"], {}
+    for name in font.getGlyphOrder():
+        glyph = glyphs[name]
+        if glyph.numberOfContours > 0:
+            dropImpliedOnCurvePoints(glyph)
+            glyph.recalcBounds(glyphs)
+            same = first.setdefault(glyph.compile(glyphs), name)
+            if same != name:
+                pen = TTGlyphPen(font.getGlyphSet())
+                pen.addComponent(same, (1, 0, 0, 1, 0, 0))
+                glyphs[name] = pen.glyph()
+                glyphs[name].recalcBounds(glyphs)
+
+
 def cut(source, ranges, moved=None):
     font = TTFont(io.BytesIO(source), recalcTimestamp=False)
     subsetter = subset.Subsetter(options())
@@ -120,7 +164,10 @@ def cut(source, ranges, moved=None):
     subsetter.subset(font)
     if moved:
         move_marks(font, moved)
-        drop_unread(font)
+    join_outlines(font)
+    shorten(font)
+    compact(font, 1)
+    drop_unread(font)
     output = io.BytesIO()
     font.save(output)
     return output.getvalue()
@@ -143,7 +190,9 @@ def icon_font(directory):
     record.cmap = {ICON_FIRST + index: glyph for index, (_, glyph) in enumerate(ICONS)}
     table.tables = [record]
     font["cmap"] = table
+    join_outlines(font)
     scale_upem(font, ICON_UNITS)
+    shorten(font)
     for tag in ("OS/2", "post", "name", "gasp", "prep", "STAT", "GSUB", "GPOS", "HVAR", "MVAR", "fvar", "avar", "gvar", "DSIG", "meta"):
         if tag in font:
             del font[tag]
