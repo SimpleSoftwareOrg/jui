@@ -559,7 +559,7 @@ function applyName(element, { name, value, role }) {
   const shown = role === textboxRole ? value : content ? name : '';
   if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   // no reader says a group's value: it goes into its name
-  toggle(element, 'aria-label', !content && name ? [name, role === groupRole && value].filter(Boolean).join(' ') : null);
+  toggle(element, 'aria-label', (!content && [name, role === groupRole && value].filter(Boolean).join(' ')) || null);
 }
 
 function applyState(element, node) {
