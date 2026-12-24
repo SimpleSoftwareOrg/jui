@@ -103,7 +103,7 @@ static void paint_one(const JuiEngine *engine, const JuiDrawing *drawing) {
 
 static bool dump_scroll(FILE *file, const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiFrame *frame = &engine->frame;
-    JuiShift shift = jui_frame_content_shift(frame, scroll->node);
+    JuiShift shift = jui_frame_outer_shift(frame, scroll->node);
     int64_t left = (int64_t)sdk_left(scroll->rect.point) - shift.across;
     int64_t top = (int64_t)sdk_top(scroll->rect.point) - shift.down;
     uint32_t slot = frame->row[scroll->node] != jui_row_none ? jui_component_slot_id(&engine->tables, frame->row[scroll->node]) : RECORDS_NONE;
