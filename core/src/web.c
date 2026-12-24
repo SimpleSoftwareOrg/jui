@@ -88,6 +88,13 @@ bool core_open_atlas(void) {
     return reset;
 }
 
+void jui_web_device_lost(void) {
+    core_atlas_forget();
+    jui_draw_images_lost(&drawing);
+    fill_rounds = 0;
+    core_redraw();
+}
+
 void jui_web_start(void) {
     jui_engine_init(&engine);
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);

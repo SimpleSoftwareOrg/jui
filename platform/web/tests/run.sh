@@ -24,7 +24,7 @@
 # LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs build wasm32 and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU
 #   touch   the same by touch
-#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
+#   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs and device_lost_test.mjs, on WebGPU and on WebGL2
 #   base    everything else, the fling and frame-time tests among them: they stay alone on their runner
 # LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part runs besides in K 1,
 # but for the runs it gives the last shard.
@@ -196,8 +196,12 @@ JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 if first_shard; then
 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
 fi
+if first_shard; then
+JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
+fi
 if last_shard; then
 JUI_WEBGL=1 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest-gl" "$icd"
+node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost" "$icd"
 fi
 if first_shard; then
 JUI_WEBGL=1 LIVE_TOUCH=1 live_pass chrome-profile-live-gl \
