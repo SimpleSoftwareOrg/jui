@@ -175,8 +175,25 @@ static void one_scrim_takes_over_from_the_other(ctest_t *test) {
     CHECK(test, reached(slot_high_button) && !reached(slot_low_button));
 }
 
+static void a_dialog_closed_on_its_way_starts_anew(ctest_t *test) {
+    screen(records_motion_full);
+    open_dialog("/low");
+    uint32_t first = share_of(jui_draw_way, slot_low);
+    step(3);
+    CHECK(test, share_of(jui_draw_way, slot_low) > first && engine.frame.ways.moving);
+    kit_data_flag(&engine, "/low", 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, share_of(jui_draw_way, slot_low), UINT32_MAX);
+    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), UINT32_MAX);
+    CHECK(test, !engine.frame.ways.moving);
+    CHECK_EQ_U64(test, engine.open_count, 0);
+    open_dialog("/low");
+    CHECK_EQ_U64(test, share_of(jui_draw_way, slot_low), first);
+}
+
 CTEST_SUITE("engine_overlay_way",
             { "a_dialog_comes_step_by_step_and_then_rests", a_dialog_comes_step_by_step_and_then_rests },
             { "a_dialog_that_stands_never_comes_again", a_dialog_that_stands_never_comes_again },
             { "a_dialog_stands_at_once_with_reduced_motion", a_dialog_stands_at_once_with_reduced_motion },
+            { "a_dialog_closed_on_its_way_starts_anew", a_dialog_closed_on_its_way_starts_anew },
             { "one_scrim_takes_over_from_the_other", one_scrim_takes_over_from_the_other })

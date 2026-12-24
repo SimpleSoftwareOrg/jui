@@ -112,14 +112,14 @@ const areaOf = (vector) => (vector ? vector[2] * vector[3] : 0);
 
 const seenAlpha = 16;
 
-// The largest item that comes, goes or changes its strength: a panel that stands at once while its words fade has not faded.
+// The largest item with a fill (no focus ring) that comes, goes or changes its strength: a panel that stands at once while its words fade has not faded.
 function largestOf(series) {
   let largest = null;
   for (const [key, each] of series) {
     const [from, to] = [each[0], each.at(-1)];
     const changes = from === undefined ? to !== undefined : to === undefined || far(from[alphaAt], to[alphaAt], alphaAt);
-    const area = Math.max(areaOf(from), areaOf(to));
-    if (changes && area > (largest?.area ?? -1)) largest = { key, area, vector: to ?? from };
+    const area = Math.max(...[from, to].map((vector) => (vector && vector[alphaAt] > seenAlpha ? areaOf(vector) : 0)));
+    if (changes && area > (largest?.area ?? 0)) largest = { key, area, vector: to ?? from };
   }
   return largest;
 }

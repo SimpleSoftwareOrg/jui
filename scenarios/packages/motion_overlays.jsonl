@@ -1,0 +1,79 @@
+{"scenario": {"title": "Overlays on their way in the replay from the snapshot (#1501): a Dialog comes in, Pay in it is pressed half way, so the snapshot of that action carries it; a second Dialog comes over it and one scrim hands over to the other; a Menu comes in under its anchor; Escape 50 ms after a Dialog opens leaves a bare page that rests, and opened again it comes in from the start", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"frame": 1766000000064, "time": 64000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"low": false, "top": false, "menu": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["go", "more", "low"]}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go"}}}, {"id": "go_t", "component": "Text", "text": "Go"}, {"id": "more", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["anchor", "first", "second"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "More"}, {"id": "first", "component": "Button", "child": "first_t", "action": {"event": {"name": "first"}}}, {"id": "first_t", "component": "Text", "text": "First"}, {"id": "second", "component": "Button", "child": "second_t", "action": {"event": {"name": "second"}}}, {"id": "second_t", "component": "Text", "text": "Second"}, {"id": "low", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Bill", "open": {"@path": "/low"}, "children": ["pay", "top"]}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "top", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Really?", "open": {"@path": "/top"}, "children": ["yes"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}]}}
+{"frame": 1766000000564, "time": 564000}
+{"expect": {"golden": "rest"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"frame": 1766000000580, "time": 580000}
+{"expect": {}}
+{"frame": 1766000000596, "time": 596000}
+{"expect": {}}
+{"frame": 1766000000612, "time": 612000}
+{"expect": {"golden": "half"}}
+{"key": "Tab", "time": 613000}
+{"key": "Enter", "time": 614000}
+{"frame": 1766000000628, "time": 628000}
+{"expect": {"actions": [{"name": "pay"}]}}
+{"frame": 1766000000644, "time": 644000}
+{"expect": {}}
+{"frame": 1766000000660, "time": 660000}
+{"expect": {}}
+{"frame": 1766000001160, "time": 1160000}
+{"expect": {"golden": "low"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": true}}
+{"frame": 1766000001176, "time": 1176000}
+{"expect": {}}
+{"frame": 1766000001192, "time": 1192000}
+{"expect": {}}
+{"frame": 1766000001208, "time": 1208000}
+{"expect": {"golden": "over"}}
+{"key": "Tab", "time": 1209000}
+{"key": "Enter", "time": 1210000}
+{"frame": 1766000001224, "time": 1224000}
+{"expect": {"actions": [{"name": "yes"}]}}
+{"frame": 1766000001240, "time": 1240000}
+{"expect": {}}
+{"frame": 1766000001256, "time": 1256000}
+{"expect": {}}
+{"frame": 1766000001756, "time": 1756000}
+{"expect": {"golden": "top"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": false}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": false}}
+{"frame": 1766000002256, "time": 2256000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
+{"frame": 1766000002272, "time": 2272000}
+{"expect": {}}
+{"frame": 1766000002288, "time": 2288000}
+{"expect": {}}
+{"frame": 1766000002304, "time": 2304000}
+{"expect": {"golden": "menu"}}
+{"frame": 1766000002804, "time": 2804000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": false}}
+{"frame": 1766000003304, "time": 3304000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"frame": 1766000003320, "time": 3320000}
+{"expect": {}}
+{"frame": 1766000003336, "time": 3336000}
+{"expect": {}}
+{"frame": 1766000003352, "time": 3352000}
+{"expect": {}}
+{"key": "Escape", "time": 3354000}
+{"frame": 1766000003368, "time": 3368000}
+{"expect": {"golden": "escaped"}}
+{"frame": 1766000003384, "time": 3384000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"frame": 1766000003400, "time": 3400000}
+{"expect": {}}
+{"frame": 1766000003416, "time": 3416000}
+{"expect": {}}
+{"frame": 1766000003432, "time": 3432000}
+{"expect": {"golden": "again"}}
+{"frame": 1766000003932, "time": 3932000}
+{"expect": {}}
