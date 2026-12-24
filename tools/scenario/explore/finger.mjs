@@ -77,6 +77,16 @@ function followed(before, after, finger) {
   return [...old].some(([key, place]) => now.has(key) && (now.get(key)[axis] - place[axis]) * finger[axis] > 0);
 }
 
+// A grid with room for a single row (demo/result at 240 px): once it moves, nothing is left that could be seen to follow. Another row in the
+// place of the only one says it, while all that the wheel leaves in place stays.
+function exchanged(before, after, stays) {
+  const [old, now] = [stands(before), stands(after)];
+  const rows = (one, other) => [...one].filter(([key]) => key.startsWith('text') && !stays.has(key) && !other.has(key)).map(([, place]) => place[1]);
+  const [went, came] = [new Set(rows(old, now)), new Set(rows(now, old))];
+  const left = [...old.keys()].some((key) => key.startsWith('text') && !stays.has(key) && now.has(key));
+  return !left && went.size === 1 && came.size === 1 && came.has([...went][0]);
+}
+
 class Finger extends Sweep {
   constructor(context, enums, opening, height) {
     const lines = opening.lines.map((line) => (line.viewport ? { viewport: [width, height] } : line));
@@ -174,7 +184,7 @@ class Finger extends Sweep {
         const after = (await this.play(lines)).at(-1);
         const [now, at] = [new Set(words(after)), stands(after)];
         const around = [...region.kept].some(([key, place]) => at.has(key) && String(at.get(key)) !== String(place));
-        if (region.come.some((word) => now.has(word)) || (followed(before, after, way.finger) && !around)) {
+        if (region.come.some((word) => now.has(word)) || ((followed(before, after, way.finger) || exchanged(before, after, region.kept)) && !around)) {
           region.good.push(point);
           break;
         }
@@ -235,7 +245,7 @@ class Finger extends Sweep {
       return;
     }
     const starts = [...new Set([...region.good, ...region.all, [width / 2, this.height - 16], [width / 2, this.height >> 1]])].filter(([, y]) => y - edge >= leastDistance);
-    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, shortest)), swipeSteps, (before, after) => followed(before, after, way.finger));
+    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, shortest)), swipeSteps, (before, after) => followed(before, after, way.finger) || exchanged(before, after, region.kept));
     const missing = wheel.last.filter((word) => !finger.seen.has(word));
     if (!finger.ended) this.skipped.end += 1;
     else if (missing.length > 0) this.report(region.id, 'end', `swipes never show what the wheel shows at its end: ${JSON.stringify(missing.slice(0, 3))}`);

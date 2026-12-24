@@ -38,11 +38,13 @@ for want in mouse:recording touch:recording webgl:plain; do
 done
 LIVE_ALL=1 LIVE_CORE=plain list mouse > "$work/plain"
 ! grep -v "^node LIVE_TOUCH= JUI_WEBGL= LIVE_CORE=plain " "$work/plain" > /dev/null || fail "the nightly's WebGPU pass is not on the plain core"
+# a list is searched in a file: `... | grep -q` under pipefail is red by chance, when grep ends before the writer does
+tr ' ' '\n' < "$work/plain" > "$work/tokens-plain"
 while IFS= read -r path; do
-  tr ' ' '\n' < "$work/plain" | grep -qxF "$path" || fail "${path#"$root"/} is not in the nightly's WebGPU pass on the plain core"
+  grep -qxF "$path" "$work/tokens-plain" || fail "${path#"$root"/} is not in the nightly's WebGPU pass on the plain core"
 done < <(find "$root/scenarios" -name '*.jsonl')
 for gallery in "LIVE_CORE=plain" "LIVE_CORE=recording" "JUI_WEBGL=1 LIVE_CORE=plain" "JUI_WEBGL=1 LIVE_CORE=recording"; do
-  grep -F "$gallery " "$work/full" | grep -F core_test.mjs | grep -q "demo/gallery" || fail "the gallery is not played with $gallery"
+  grep -F "$gallery " "$work/full" | grep -F core_test.mjs | grep "demo/gallery" > /dev/null || fail "the gallery is not played with $gallery"
 done
 [ "$(grep -F trouble_test.mjs "$work/full" | grep -c ' LIVE_CORE=plain ')" = 1 ] || fail "trouble_test.mjs does not play the plain core once"
 grep -q 'LIVE_CORE: plain' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGPU pass on the plain core"
@@ -113,7 +115,7 @@ done
 # not run, and for one that ran beside a reused run.
 last="$(sed -n '/^  ci-green:$/,$ p' "$ci")"
 grep -qx '    name: ci green' <<< "$last" || fail "the job ci-green is not named 'ci green'"
-grep -A1 'name: Every required job succeeded' <<< "$last" | grep -qx '        if: always()' || fail "the verdict step of ci green does not always run"
+grep -A1 'name: Every required job succeeded' <<< "$last" | grep -x '        if: always()' > /dev/null || fail "the verdict step of ci green does not always run"
 verdict="$(sed -n '/name: Every required job succeeded/,$ { /^        run: |$/,$ s/^          //p }' <<< "$last")"
 [ -n "$verdict" ] || fail "parts_test does not find the verdict of ci green"
 # green REUSED BUDGETS NEEDS: the step itself, as the job runs it.

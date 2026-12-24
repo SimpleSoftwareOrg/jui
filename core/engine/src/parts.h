@@ -66,6 +66,8 @@ PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis);
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset);
 void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
+void turn_keep(JuiEngine *engine);
+bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
