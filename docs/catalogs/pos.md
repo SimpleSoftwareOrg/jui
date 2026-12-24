@@ -10,7 +10,7 @@ Touch-first till components. Business rules stay in the agent: tiles and lines s
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Keypad` | `value`, `keys`, `max`, `action`, `label` | none | a readout of `value` (end-aligned, `label` as its caption, #333) over a 3 by 4 grid in calculator order (7 8 9, 4 5 6, 1 2 3, 00 0 delete) over a full-width OK key; a digit appends to `value`, `00` appends two zeros, delete drops the last digit, nothing passes `max`; OK and Enter send `action`; typed digits and Backspace work as the keys; focused, it is a key editor (`sdk_key_editor`, `sdk_editor_number`), so a phone shows the number keyboard; [read-only without a path](basic.md#an-input-without-a-path) |
+| `Keypad` | `value`, `keys`, `max`, `action`, `label`, `currency`, `locale` | none | a readout of `value` (end-aligned, `label` as its caption, #333; with `currency` an amount in minor units, 5000 as €50.00, written and read as a `MoneyInput` of the same `locale` does, #1563) over a 3 by 4 grid in calculator order (7 8 9, 4 5 6, 1 2 3, 00 0 delete) over a full-width OK key; a digit appends to `value`, `00` appends two zeros, delete drops the last digit, nothing passes `max`; OK and Enter send `action`; typed digits and Backspace work as the keys; focused, it is a key editor (`sdk_key_editor`, `sdk_editor_number`), so a phone shows the number keyboard; [read-only without a path](basic.md#an-input-without-a-path) |
 | `ProductGrid` | `columns` | ProductTiles | tiles in `columns` equal columns (3 by default), fewer when a tile would be narrower than four body font sizes (large text on a narrow screen, #680), rows as tall as the tallest tile |
 | `ProductTile` | `label`, `price`, `icon`, `badge`, `disabled`, `action` | none | a button: icon, name and price, each on one line ending in an ellipsis when it does not fit (the accessible name keeps the whole name); `badge` in a pill in the corner; a tap, Enter or Space sends `action`; `disabled` dims it and takes no input |
 | `CartLine` | `label`, `quantity`, `price`, `note`, `min`, `action` | none | minus, the quantity, plus, then the name with its note and the line price at the end (below the name and note when they do not fit beside it, #679; name and note end in an ellipsis when they do not fit); minus and plus (and ArrowDown, ArrowUp) write `quantity` within `min` and send `action`; [read-only without a path](basic.md#an-input-without-a-path) in `quantity`: minus and plus are drawn off and send nothing |
@@ -46,5 +46,5 @@ key it reads with `sdk_hover_point`, as the CartLine reads its stepper); a dimme
 - ProductTiles take Tab and Enter or Space, and a disabled tile is skipped.
 - A CartLine steps with ArrowUp and ArrowDown.
 - `quantity` and the Keypad's `value` hold up to 2^31 - 1. With anything else at the path, a text, a list or a larger number, both are read-only and the agent is told
-  (#1543); they still draw the number cut.
+  (#1543); a larger number is shown as it is, and the Keypad shows "–" for what is no number up to 2^53 - 1.
 - The Keypad takes digits, Backspace and Enter.

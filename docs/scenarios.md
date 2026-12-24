@@ -619,14 +619,19 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   regular expressions were not there yet ([packages.md](packages.md#the-regular-expressions-as-a-late-file)); the web core notes that first;
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
   (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
-  into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
-  surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
+  into the ring, with no copy of the engine: the viewport, preferences and wall-clock records, one entry for the data model of every live
+  surface (#1627), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
   one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
-  A snapshot is whole when all its records are still in the ring (the state entry counts them).
+  A snapshot is whole when all its entries before the state are still in the ring (the state entry counts them).
+  The entry of a data model (`core/snapshot/src/data.c` writes it, `values.c` reads it) is a record header and then the values in tree order. A value is
+  its kind and its depth, one byte each, its own key (an index inside a list) and what it holds: the length and bytes of a text, the digits and the scale
+  of a number, the declared length of a list. Whole numbers take as many bytes as they need. So a value costs a few bytes beside its key and content,
+  and a page with all 2,048 values fits when they are short. A snapshot over 57,344 B can lose its start before the next one is due; until then a recording that dropped
+  entries has no place to restart from. Reading refuses anything a page cannot hold; `core/engine/tests/snapshot_fuzz.c` tries it.
   The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The compiler makes it (`core/snapshot/src/layout.c`) from the
   name, offset and size of every member of `JuiSnapshotState` and the sizes of the state and of what follows it (scopes, kept texts, item states, rows,
   history, routing). Nobody writes the number: a new member gets a line there and in the snapshot test, which fails when a line is missing or
@@ -883,6 +888,12 @@ component (`settings_base.mjs`: one use in which the settings have something to 
 compares what is drawn, what assistive technology reads, what is sent and what is written. A property that changes nothing is red unless `tools/scenario/settings.tsv`
 names it with an issue, and such a line is red once the property does something. A component without a page is red too. It does not say whether a setting does the
 right thing: a slot read as another setting also changes something.
+
+Then the same run asks whether a number that is read is the number that was sent (`tools/scenario/explore/figures.mjs`, #1543). Every property that takes a path
+(and the cells of a DataGrid) gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
+text and null. The number has to stand there too, whole or short (`3G`), or "–" with a line to the agent; a text or null never reads as a number, but null where the
+component writes is the empty field. A text in a date's place stands there or is told. `tools/scenario/figures.tsv` names what is not cured, each with its issue, and
+such a line is red once it is. It does not judge the length of a bar, a slice or a colour, nor a number the component counts from others (a sum, a share).
 
 ```
 RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]

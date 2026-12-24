@@ -428,6 +428,11 @@ enum {
 };
 
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
+enum {
+    sdk_ref_figure = 247,
+    sdk_format_unsigned = 64,
+};
+
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

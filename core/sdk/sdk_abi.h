@@ -256,7 +256,12 @@ enum {
     sdk_abi_fn_sdk_heading_space = (sdk_abi_fn_sdk_log_line * 31ULL + 923234116ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading = (sdk_abi_fn_sdk_heading_space * 31ULL + 471916316ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_edge = (sdk_abi_fn_sdk_heading * 31ULL + 532079661ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_edge
+    sdk_abi_enum_sdk_ref_figure = (sdk_abi_fn_sdk_edge * 31ULL + 1599595935ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_format_unsigned = (sdk_abi_enum_sdk_ref_figure * 31ULL + 838236625ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_unshown = (sdk_abi_enum_sdk_format_unsigned * 31ULL + 1053100158ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_figure = (sdk_abi_fn_sdk_unshown * 31ULL + 1834345630ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_list_wide = (sdk_abi_fn_sdk_figure * 31ULL + 1988772330ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_list_wide
 };
 
 #endif

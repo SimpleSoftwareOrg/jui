@@ -1,4 +1,4 @@
-#include "parts.h"
+#include "packages/form/money.h"
 
 enum {
     code_bytes = 3,
@@ -37,7 +37,7 @@ static bool among(const uint8_t *languages, uint32_t bytes, const uint32_t *lang
 }
 
 static bool brazil(const uint8_t *tag, uint32_t length) {
-    return length >= language_bytes * form_halves + 1 && tag[language_bytes + 1] == 'B' && tag[language_bytes + form_halves] == 'R';
+    return length >= language_bytes * language_bytes + 1 && tag[language_bytes + 1] == 'B' && tag[language_bytes + language_bytes] == 'R';
 }
 
 FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length) {
@@ -55,10 +55,10 @@ FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length) {
 }
 
 static MoneySymbol symbol_of(const uint8_t *code) {
-    MoneySymbol found = {{code[0], code[1], code[form_halves]}, code_bytes, {code[0], code[1], code[form_halves]}};
+    MoneySymbol found = {{code[0], code[1], code[language_bytes]}, code_bytes, {code[0], code[1], code[language_bytes]}};
     for (uint32_t i = 0; i < sizeof money_symbols / sizeof money_symbols[0]; i++) {
         const MoneySymbol *entry = &money_symbols[i];
-        bool same = entry->code[0] == code[0] && entry->code[1] == code[1] && entry->code[form_halves] == code[form_halves];
+        bool same = entry->code[0] == code[0] && entry->code[1] == code[1] && entry->code[language_bytes] == code[language_bytes];
         found = same ? *entry : found;
     }
     return found;

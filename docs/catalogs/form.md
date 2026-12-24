@@ -89,7 +89,7 @@ typing money); moving them under `scenarios/packages/` turns them on.
 - Calendar moves its cursor ring with the arrow keys, Home and End, keeps the chosen day filled, and Enter moves the fill and sends its action (#350).
 - MoneyInput is selected by Tab, so that digits replace the amount; Up and Down step it.
 - MoneyInput holds amounts up to 2^53 - 1 minor units, below zero too, when `min` allows it. Typing beyond that says "At most ...", a step stops there. With a text, a list or
-  a larger number at its path it is read-only and the agent is told (#1543). When the agent puts such a value there while a person types, the typed text stays with
+  a larger number at its path it is read-only, shows "–" and the agent is told (#1543). When the agent puts such a value there while a person types, the typed text stays with
   "Changed elsewhere" under it until a right amount comes or the person leaves the field.
 
 The Calendar's title is its month as `YYYY-MM` (from `value`, else `form_today()`), drawn from the scratch text in the strong

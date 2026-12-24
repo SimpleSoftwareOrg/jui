@@ -31,6 +31,7 @@ static const uint8_t text_above[] = "At most ";
 static const uint8_t text_below[] = "At least ";
 static const uint8_t text_unread[] = "Not an amount";
 static const uint8_t text_changed[] = "Changed elsewhere";
+static const uint8_t text_unheld[] = {0xE2, 0x80, 0x93};
 
 static FormMoneyStyle money_style(SdkNode node) {
     uint8_t tag[locale_bytes];
@@ -104,8 +105,8 @@ static bool draft_writes(SdkNode node, int64_t *amount) {
 
 static MoneyFault fault_of(SdkNode node) {
     int64_t minor = sdk_number_wide(node, form_money_input_value);
-    if (editing(node) && sdk_holds(node) == 0) {
-        return fault_changed;
+    if (sdk_holds(node) == 0) {
+        return editing(node) ? fault_changed : fault_none;
     }
     if (editing(node) && !draft_read(node, &minor)) {
         return fault_unread;
@@ -134,6 +135,15 @@ static void put_amount(SdkNode node, int64_t value) {
 static void scratch_amount(SdkNode node, int64_t value) {
     sdk_scratch_clear();
     put_amount(node, value);
+}
+
+static void scratch_value(SdkNode node) {
+    if (sdk_holds(node) != 0) {
+        scratch_amount(node, sdk_number_wide(node, form_money_input_value));
+        return;
+    }
+    sdk_scratch_clear();
+    put_bytes(text_unheld, sizeof text_unheld);
 }
 
 static void note(SdkNode node, MoneyFault fault) {
@@ -186,12 +196,12 @@ static void paint_draft(SdkNode node, SdkPoint inside) {
 }
 
 static void paint_amount(SdkNode node, SdkPoint inside) {
-    int64_t value = sdk_number_wide(node, form_money_input_value);
-    if (value == 0 && sdk_text_length(node, form_money_input_placeholder) > 0) {
+    bool nothing = sdk_holds(node) != 0 && sdk_number_wide(node, form_money_input_value) == 0;
+    if (nothing && sdk_text_length(node, form_money_input_placeholder) > 0) {
         paint_nothing(node, inside);
         return;
     }
-    scratch_amount(node, value);
+    scratch_value(node);
     sdk_text_draw(node, sdk_ref_scratch, inside, sdk_style_body | sdk_text_one_line);
 }
 
@@ -205,7 +215,7 @@ static void paint_fault(SdkNode node, SdkPoint point, MoneyFault fault) {
 }
 
 static void describe(SdkNode node, uint32_t flags) {
-    scratch_amount(node, sdk_number_wide(node, form_money_input_value));
+    scratch_value(node);
     sdk_a11y(node, sdk_role_textbox, form_money_input_label);
     sdk_a11y_state(node, flags, editing(node) ? sdk_ref_local : sdk_ref_scratch);
 }
