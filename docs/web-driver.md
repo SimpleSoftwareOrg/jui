@@ -294,7 +294,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   after each group, once more with answers that come 500 ms late, and for the agent's writes with answers held back until the keys are in.
 - Selection from the textarea: a selection made in the hidden textarea itself (a long press on iOS, Select All in the edit menu, the
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
-  own mirror writes restore the textarea's selection, so they send nothing.
+  own mirror writes restore the textarea's selection, so they send nothing. The browser sends that event later than it selects, so an answer
+  that arrives in between first sends the new selection and is then too old to be shown (#1394).
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
   in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the

@@ -58,7 +58,10 @@ export function createTextInput(textarea, batch, add, life) {
   // Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
   const busy = () => part !== null && (part.base !== null || (!state.writing && textarea.value !== part.before));
 
+  // The browser tells of a new selection only later (`selectionchange`): one that is there already goes to the core first, or this answer would
+  // put the old one over it, and the next key would change what the person did not choose (#1394).
   const show = (edit, seen) => {
+    if (!busy()) select();
     if (seen < state.asked || busy()) return;
     const bytes = encoder.encode(edit.text);
     const unit = (offset) => decoder.decode(bytes.subarray(0, offset)).length;

@@ -4,8 +4,8 @@
 // selection it had then, afterwards the event goes out. The events of a group follow each other at once, as they did on the phone. The field,
 // the textarea and a Text that shows the same value of the data model must hold what the keyboard left (`play` says when), and the textarea
 // must never be written while the keys come. `person` stands for a mouse and a hardware keyboard: the browser does the change (`end` says what
-// must come out).
-// Usage: node same_text_test.mjs STAGE PROFILE ICD
+// must come out). `answers` inside a group hands over the answers that were held, between what the browser did and the event that tells of it.
+// Usage: node same_text_test.mjs STAGE PROFILE ICD   (LISTS=words: only the lists with these words in the name)
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -51,6 +51,7 @@ const player = `(() => {
       const textarea = area();
       if (type === 'person') { person[data](textarea, text, start); continue; }
       if (type === 'key') { for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key: data, bubbles: true, cancelable: true })); continue; }
+      if (type === 'answers') { window.release(); window.holding = true; continue; }
       if (type === 'blur' || type === 'focus') { textarea[type](); continue; }
       const typed = { data, inputType: more, isComposing: composing, bubbles: true };
       if (type === 'input') { textarea.dispatchEvent(new InputEvent('beforeinput', typed)); textarea.value = text; }
@@ -124,7 +125,7 @@ async function open(session, origin, list) {
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await until(session, 'document.activeElement.matches(".jui-input") ? "x" : null', wait, 'the field to edit');
   if (!list.field) await session.send('Input.insertText', { text });
-  await settles(session, (held) => held.shown === text && (list.field || held.textarea === text));
+  await settles(session, (held) => held.shown === text && (list.field?.variant === 'obscured' || held.textarea === text));
   await evaluate(session, `document.activeElement.setSelectionRange(${caret}, ${caret})`);
   await sleep(100);
 }
@@ -197,7 +198,7 @@ async function main() {
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: lateScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 400, deviceScaleFactor: 1, mobile: false });
     for (const file of readdirSync(keyboards).sort()) {
-      for (const list of JSON.parse(readFileSync(join(keyboards, file), 'utf8')).lists) {
+      for (const list of JSON.parse(readFileSync(join(keyboards, file), 'utf8')).lists.filter(({ name }) => name.includes(process.env.LISTS ?? ''))) {
         for (const mode of list.held ? ['held'] : ['prompt', 'late']) {
           await open(session, `http://127.0.0.1:${server.address().port}`, list);
           const said = await play(session, list, mode);
