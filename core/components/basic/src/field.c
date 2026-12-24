@@ -104,6 +104,12 @@ static uint32_t inner_width(SdkSize box) {
     return sdk_width(box) > sides ? sdk_width(box) - sides : 0;
 }
 
+static uint32_t last_line(SdkNode node) {
+    uint32_t length = sdk_text_copy(node, jui_basic_field_value, 0);
+    bool empty = length > 0 && sdk_text_byte(node, jui_basic_field_value, length - 1) == '\n';
+    return empty ? sdk_token(sdk_token_line_height_body) : 0;
+}
+
 static uint32_t box_height(SdkNode node, uint32_t width) {
     uint32_t control = sdk_token(sdk_token_control_height);
     uint32_t style = value_style(node);
@@ -111,7 +117,7 @@ static uint32_t box_height(SdkNode node, uint32_t width) {
         return control;
     }
     SdkSize wrapped = sdk_text_size(node, jui_basic_field_value, style, inner_width(sdk_size(width, control)));
-    uint32_t text = sdk_height(wrapped) + text_inset() * basic_halves;
+    uint32_t text = sdk_height(wrapped) + last_line(node) + text_inset() * basic_halves;
     return text > control ? text : control;
 }
 

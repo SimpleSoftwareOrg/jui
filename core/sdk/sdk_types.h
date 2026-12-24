@@ -358,6 +358,8 @@ enum {
     sdk_key_paste = 33,
     sdk_key_undo = 34,
     sdk_key_redo = 35,
+    sdk_key_select_up = 36,
+    sdk_key_select_down = 37,
     sdk_editor_masked = 1,
     sdk_editor_read_only = 2,
     sdk_editor_disabled = 4,
@@ -366,6 +368,7 @@ enum {
     sdk_editor_limit_shift = 16,
     sdk_editor_date = 32,
     sdk_editor_time = 64,
+    sdk_editor_lines = 128,
 };
 
 enum {

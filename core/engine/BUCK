@@ -681,6 +681,19 @@ c_test(
 )
 
 c_test(
+    name = "editor_lines_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/editor_lines_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "calls_test",
     srcs = [
         "tests/calls_test.c",

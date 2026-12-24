@@ -112,8 +112,6 @@ static uint32_t key_step(SdkNode grid, uint32_t key) {
     switch (key) {
     case sdk_key_up:
     case sdk_key_down: return 1;
-    case sdk_key_page_up:
-    case sdk_key_page_down: return view_rows(grid);
     case sdk_key_home:
     case sdk_key_end: return table_row_count(grid);
     default: return 0;
@@ -122,7 +120,7 @@ static uint32_t key_step(SdkNode grid, uint32_t key) {
 
 static bool key_target(SdkNode grid, uint32_t key, uint32_t *target) {
     uint32_t step = key_step(grid, key);
-    bool back = key == sdk_key_up || key == sdk_key_page_up || key == sdk_key_home;
+    bool back = key == sdk_key_up || key == sdk_key_home;
     *target = stepped(table_cursor_row(grid), step, back);
     return step > 0;
 }
@@ -250,7 +248,24 @@ static uint32_t released(SdkNode grid, uint32_t inside) {
     return picks && to_pressed_row(grid, table_cursor_row(grid)) ? select_cursor(grid) : 0;
 }
 
+static uint32_t paged(SdkNode grid, bool back) {
+    uint32_t before = sdk_state(grid);
+    uint32_t view = view_rows(grid);
+    if (last_first(grid) == 0) {
+        return 0;
+    }
+    if (sdk_focused(grid) != 0) {
+        move_cursor(grid, stepped(table_cursor_row(grid), view, back));
+    } else {
+        keep(grid, stepped(table_first_row(grid), view, back), table_cursor_row(grid));
+    }
+    return sdk_state(grid) != before ? 1 : 0;
+}
+
 static uint32_t key_pressed(SdkNode grid, uint32_t key) {
+    if (key == sdk_key_page_up || key == sdk_key_page_down) {
+        return paged(grid, key == sdk_key_page_up);
+    }
     if (key == sdk_key_space) {
         return select_cursor(grid);
     }

@@ -34,13 +34,7 @@ const wheelSteps = 30;
 const swipeSteps = 120;
 const ways = [{ name: 'down', rule: 'rows', wheel: [1, 0], finger: [0, -1] }, { name: 'across', rule: 'columns', wheel: [0, 1], finger: [-1, 0] }];
 const pageKey = process.env.JUI_PAGE_KEY ?? 'PageDown';
-const at = (folder, id, names) => names.split(' ').map((name) => `${folder}/${name} ${id}`);
-const known = [
-  { issue: 1406, rule: 'page_down', covers: [
-    'basic/shared_template_field pick', 'packages/finger_edge orders', 'packages/table grid', 'packages/table_scroll grid',
-    'packages/table_grid_pair ascending', 'packages/table_two_sorted ga',
-  ] },
-];
+const known = [];
 // "packages/table grid" for the component grid of scenarios/packages/table.jsonl
 const placeOf = (name, id) => `${name.replace(/^scenarios\/|\.jsonl$/g, '')} ${id}`;
 

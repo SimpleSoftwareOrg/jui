@@ -36,6 +36,7 @@ public final class JuiInput extends View {
     private static final int NUMBER = 8;
     private static final int DATE = 32;
     private static final int TIME = 64;
+    private static final int LINES = 128;
     private static final int NONE = -1;
     private static final int HEADER = 36;
     private static final int TEXT_BYTES = 4352;
@@ -279,7 +280,8 @@ public final class JuiInput extends View {
         if ((flags & TIME) != 0) {
             return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME;
         }
-        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+        int lines = (flags & LINES) != 0 ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0;
+        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | lines;
     }
 
     @Override
@@ -288,6 +290,7 @@ public final class JuiInput extends View {
         int end = Selection.getSelectionEnd(mirror);
         info.inputType = inputType();
         info.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_DONE;
+        info.imeOptions |= (flags & LINES) != 0 ? EditorInfo.IME_FLAG_NO_ENTER_ACTION : 0;
         info.initialSelStart = Math.max(0, Math.min(start, end));
         info.initialSelEnd = Math.max(0, Math.max(start, end));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
