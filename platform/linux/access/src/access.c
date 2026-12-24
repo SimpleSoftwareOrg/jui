@@ -194,6 +194,15 @@ const AccessNode *access_focused(const AccessTree *tree) {
     return NULL;
 }
 
+bool access_protects(const AccessTree *tree) {
+    for (uint32_t i = 0; i < tree->count; i++) {
+        if ((tree->nodes[i].flags & sdk_a11y_protected) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 const char *access_name(const AccessTree *tree, const AccessNode *node) {
     return tree->text + node->text_at + position_bytes(node);
 }

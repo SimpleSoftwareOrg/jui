@@ -70,6 +70,7 @@ struct window_text {
     int32_t caret;
     uint32_t commits;
     bool enabled;
+    bool secret;
     bool preedit_changed;
 };
 

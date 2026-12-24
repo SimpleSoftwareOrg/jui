@@ -33,6 +33,12 @@ void app_cursor(struct app_state *app) {
     }
 }
 
+void app_secret(struct app_state *app) {
+    JuiEditState state;
+    uint32_t field = 0;
+    wayland_text_secret(app->window, driver_edit_state(&state, &field) && (state.flags & sdk_editor_masked) != 0);
+}
+
 static void press_chrome(struct app_state *app, uint32_t edges, uint32_t hit) {
     int64_t now_ms = (int64_t)(app->now / micros_per_ms);
     bool twice = now_ms - app->pointer.last_click_ms < double_click_ms;
@@ -129,6 +135,9 @@ static bool idle_move(const struct app_state *app, const struct wayland_input *i
 void app_input(struct app_state *app, const struct wayland_input *input) {
     uint32_t hovered = app->chrome.hovered;
     app->moved = true;
+    if (linux_input_moves_focus(input) && access_protects(&app->access)) {
+        wayland_text_secret(app->window, true);
+    }
     switch (input->kind) {
     case wayland_input_move:
     case wayland_input_button:

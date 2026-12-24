@@ -4,6 +4,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
@@ -280,6 +281,73 @@ static void send_to_closed_reader_returns(ctest_t *test) {
     CHECK(test, fcntl(ends[1], F_GETFD) == -1);
 }
 
+static int text_window(void) {
+    int ends[2] = {-1, -1};
+    reset();
+    if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, ends) != 0) {
+        return -1;
+    }
+    window.wire.socket = ends[0];
+    window.ids.text_input = 9;
+    return ends[1];
+}
+
+static uint32_t content_sent(int reader, uint32_t *hints) {
+    uint32_t sent[64] = {0};
+    uint32_t purpose = UINT32_MAX;
+    bool enabled = false;
+    bool committed = false;
+    ssize_t length = recv(reader, sent, sizeof sent, 0);
+    size_t count = length > 0 ? (size_t)length / 4 : 0;
+    for (size_t word = 0; word + 1 < count && sent[word + 1] >> 16 >= 8; word += (sent[word + 1] >> 16) / 4) {
+        uint32_t opcode = sent[word] == 9 ? sent[word + 1] & 0xFFFF : UINT32_MAX;
+        enabled = enabled || opcode == zwp_text_input_v3_enable;
+        *hints = opcode == zwp_text_input_v3_set_content_type ? sent[word + 2] : *hints;
+        purpose = opcode == zwp_text_input_v3_set_content_type ? sent[word + 3] : purpose;
+        committed = opcode == zwp_text_input_v3_commit;
+    }
+    return enabled && committed ? purpose : UINT32_MAX;
+}
+
+static void text_event(uint32_t opcode) {
+    uint32_t surface = 3;
+    struct wire_message message = message_of(opcode, &surface, 1);
+    text_input_event(&window, &message);
+}
+
+static void a_password_is_told_at_once_and_only_when_it_changes(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = text_window();
+    CHECK(test, reader >= 0);
+    text_event(zwp_text_input_v3_enter_event);
+    CHECK(test, wire_flush(&window.wire));
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    CHECK_EQ_U64(test, hints, 0);
+    wayland_text_secret(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    CHECK_EQ_U64(test, hints, 0x40 | 0x80);
+    wayland_text_secret(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    wayland_text_secret(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    CHECK_EQ_U64(test, hints, 0);
+    close(reader);
+    close(window.wire.socket);
+}
+
+static void a_window_that_comes_back_tells_a_password_first(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = text_window();
+    wayland_text_secret(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    text_event(zwp_text_input_v3_enter_event);
+    CHECK(test, wire_flush(&window.wire));
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    CHECK_EQ_U64(test, hints, 0x40 | 0x80);
+    close(reader);
+    close(window.wire.socket);
+}
+
 CTEST_SUITE("linux_wayland",
             {"press_pushes_key", press_pushes_key},
             {"release_pushes_key_up", release_pushes_key_up},
@@ -294,4 +362,6 @@ CTEST_SUITE("linux_wayland",
             {"wire_round_trip", wire_round_trip},
             {"wire_refuses_short_size", wire_refuses_short_size},
             {"string_past_the_end_is_bad", string_past_the_end_is_bad},
-            {"send_to_closed_reader_returns", send_to_closed_reader_returns})
+            {"send_to_closed_reader_returns", send_to_closed_reader_returns},
+            {"a_password_is_told_at_once_and_only_when_it_changes", a_password_is_told_at_once_and_only_when_it_changes},
+            {"a_window_that_comes_back_tells_a_password_first", a_window_that_comes_back_tells_a_password_first})

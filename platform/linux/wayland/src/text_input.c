@@ -2,7 +2,7 @@
 
 #include "platform/linux/wayland/src/internal.h"
 
-enum { content_hint_none = 0, content_purpose_normal = 0, caret_width = 1 };
+enum { hint_hidden_text = 0x40, hint_sensitive_data = 0x80, caret_width = 1 };
 
 static int32_t area_across;
 static int32_t area_down;
@@ -27,12 +27,17 @@ static void commit(struct wayland_window *window) {
     window->text.commits++;
 }
 
+static void send_content(struct wayland_window *window) {
+    bool secret = window->text.secret;
+    wire_begin(&window->wire, window->ids.text_input, zwp_text_input_v3_set_content_type);
+    wire_uint(&window->wire, secret ? hint_hidden_text | hint_sensitive_data : 0);
+    wire_uint(&window->wire, secret ? zwp_text_input_v3_content_purpose_password : zwp_text_input_v3_content_purpose_normal);
+    wire_end(&window->wire);
+}
+
 static void enable(struct wayland_window *window) {
     request_plain(window, zwp_text_input_v3_enable);
-    wire_begin(&window->wire, window->ids.text_input, zwp_text_input_v3_set_content_type);
-    wire_uint(&window->wire, content_hint_none);
-    wire_uint(&window->wire, content_purpose_normal);
-    wire_end(&window->wire);
+    send_content(window);
     send_area(window);
     commit(window);
     window->text.enabled = true;
@@ -90,5 +95,14 @@ void wayland_text_area(struct wayland_window *window, int32_t across, int32_t do
     if (moved && window->text.enabled && window->ids.text_input != 0) {
         send_area(window);
         commit(window);
+    }
+}
+
+void wayland_text_secret(struct wayland_window *window, bool secret) {
+    bool changed = window->text.secret != secret;
+    window->text.secret = secret;
+    if (changed && window->text.enabled) {
+        enable(window);
+        wire_flush(&window->wire);
     }
 }
