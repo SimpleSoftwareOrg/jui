@@ -139,7 +139,7 @@ static void look_under(Protocol *protocol, uint32_t owner) {
     for (uint32_t i = 0; i < graph->count[owner]; i++) {
         uint32_t slot = graph->targets[graph->first[owner] + i];
         ProtocolText name = slot_text(protocol, slot);
-        if (protocol->slots.weighted[slot] && !told_before(protocol, hash_text(0, &name))) {
+        if (protocol->slots.weighted[slot] && !already_told(protocol, hash_text(0, &name))) {
             ProtocolPlace place = graph_component_place(protocol, slot);
             place.key = (ProtocolText){weight, sizeof weight};
             protocol_tell_place(protocol, "\"weight\" counts only directly in a Row or Column", &place);

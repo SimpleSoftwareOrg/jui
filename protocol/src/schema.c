@@ -164,7 +164,7 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
-bool told_before(Protocol *protocol, uint32_t hash) {
+bool already_told(Protocol *protocol, uint32_t hash) {
     uint32_t bit = hash % (protocol_told_bytes * told_bits);
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];
@@ -176,7 +176,7 @@ bool told_before(Protocol *protocol, uint32_t hash) {
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     bool refused = protocol->strict || (scope->entry->flags & catalog_type_closed) != 0;
     ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
-    if (!refused && told_before(protocol, hash_text(hash_text(0, &type), &place->key))) {
+    if (!refused && already_told(protocol, hash_text(hash_text(0, &type), &place->key))) {
         return;
     }
     protocol->message.answer_spare += refused ? 0 : 1;
