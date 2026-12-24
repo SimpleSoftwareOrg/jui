@@ -9,8 +9,7 @@
 // JUI_WEBGL=1 runs the WebGL2 driver.
 // Usage: node pictures_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { crc32, deflateSync } from 'node:zlib';
 import { evaluate, launch, serve, webgl } from './browser.mjs';
@@ -41,15 +40,15 @@ function red() {
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-function writePage(name, port, more) {
-  mkdirSync(join(stage, 'pictures'), { recursive: true });
-  const components = [{ id: 'root', component: 'Column', children: [...more.map(({ id }) => id), 'open'] }, ...more.map((image) => ({ ...image, url: `http://127.0.0.1:${port}/pictures/${image.url}` })), ...button];
+// The page comes from the server of its own play: two plays side by side on one stage must not get each other's pictures.
+function linesOf(port, more) {
+  const components = [{ id: 'root', component: 'Column', children: [...more.map(({ id }) => id), 'open'] }, ...more.map((image) => ({ ...image, url: `http://127.0.0.1:${port}/${image.url}` })), ...button];
   const messages = [{ version: '1.0', createSurface: { surfaceId: 'main', catalogId } }, { version: '1.0', updateComponents: { surfaceId: 'main', components } }];
-  writeFileSync(join(stage, 'pictures', `${name}.jsonl`), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
+  return `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`;
 }
 
 // `state.fate`: 'held' until the test lets go, 'absent', or nothing.
-async function serverOf(inner, fate) {
+async function serverOf(inner, fate, more) {
   const state = { fate, asked: 0, pictures: 0, sent: 0 };
   const held = new Promise((resolve) => { state.free = resolve; });
   const outer = createServer(async (request, response) => {
@@ -63,6 +62,7 @@ async function serverOf(inner, fate) {
       state.pictures++;
       return response.writeHead(200, { 'content-type': 'image/png' }).end(red());
     }
+    if (name === 'page.jsonl') return response.end(linesOf(outer.address().port, more));
     if (name === 'pictures.js') {
       state.asked++;
       if (state.fate === 'held') await held;
@@ -89,12 +89,11 @@ const redOf = (shot) => `(async () => {
 
 const places = 'JSON.stringify([...document.querySelectorAll("[data-jui-a11y] [role=img]")].map((each) => { const { width, height } = each.getBoundingClientRect(); return [width, height]; }))';
 
-async function page(inner, render, fate, name = 'two') {
-  const { state, outer, port } = await serverOf(inner, fate);
-  writePage(name, port, name === 'two' ? images : []);
+async function page(inner, render, fate, more = images) {
+  const { state, outer, port } = await serverOf(inner, fate, more);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 400, height: 500, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&render=${render}&protocol=protocol.wasm&stream=pictures/${name}.jsonl&actions=/actions` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&render=${render}&protocol=protocol.wasm&stream=page.jsonl&actions=/actions` });
   const check = (what, ok, detail = '') => {
     console.log(`${ok ? 'ok  ' : 'FAIL'} pictures ${webgl ? 'WebGL2' : 'WebGPU'} ${render}: ${what}${ok ? '' : `: ${detail}`}`);
     failures += ok ? 0 : 1;
@@ -147,7 +146,7 @@ async function absent(inner, render, size) {
 }
 
 async function none(inner, render) {
-  const it = await page(inner, render, '', 'none');
+  const it = await page(inner, render, '', []);
   it.check('a page without an Image: the button acts', await it.press());
   it.check('and the file is not asked for', it.state.asked === 0, `${it.state.asked} times`);
   it.close();
