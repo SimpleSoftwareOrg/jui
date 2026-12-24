@@ -76,13 +76,9 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
     return top > UINT32_MAX - step ? UINT32_MAX : top + step;
 }
 
-static uint32_t uncovered(uint32_t fit) {
-    return fit > 0 ? fit - 1 : 0;
-}
-
 static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack page) {
     uint32_t room = log_text_most - log_more_bytes(layout->kept - layout->top);
-    uint32_t fit = uncovered(layout->fit);
+    uint32_t fit = layout->fit;
     if (page.rows >= fit) {
         return page.rows > fit;
     }
@@ -91,7 +87,7 @@ static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack pag
 }
 
 static uint32_t page_back_step(SdkNode node, const LogLayout *layout) {
-    LogBack page = log_rows_before(node, layout->low, layout->top, uncovered(layout->fit));
+    LogBack page = log_rows_before(node, layout->low, layout->top, layout->fit);
     if (layout->top - page.rows <= layout->low) {
         page.rows = layout->top > layout->low ? layout->top - layout->low : 1;
     } else if (page.rows > 1) {
@@ -111,8 +107,7 @@ static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {
     if (back) {
         return page_back_step(node, layout);
     }
-    uint32_t seen = layout->jump && layout->rows == layout->fit ? uncovered(layout->rows) : layout->rows;
-    return seen > 1 ? seen - 1 : 1;
+    return layout->rows > 1 ? layout->rows - 1 : 1;
 }
 
 static uint32_t key_step(uint32_t key, uint32_t page) {
@@ -156,8 +151,8 @@ static uint32_t held(SdkNode node) {
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint point) {
-    uint32_t height = sdk_height(sdk_child_size(node));
-    if (log_layout(node, height).jump && sdk_top(point) + log_line_height() >= height) {
+    uint32_t widest = 0;
+    if (log_shown(node, &widest).jump && log_on_jump(node, point, widest)) {
         log_follow(node, true, 0);
     }
     return 1;
