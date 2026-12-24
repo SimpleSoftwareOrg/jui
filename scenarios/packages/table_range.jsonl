@@ -1,4 +1,4 @@
-{"scenario": {"title": "DataGrid Shift ranges (core #431 sdk_anchor): Space selects a row and sets the anchor, Shift+Space selects every row from the anchor to the cursor, Shift-click a range to the clicked row, a plain Space toggles its row and moves the anchor there", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "notLive": {"webkit": "#1164 the first differing check comes after a modifier or right press: state holds, only the digest differs"}}}
+{"scenario": {"title": "DataGrid Shift ranges (core #431 sdk_anchor): Space selects a row and sets the anchor, Shift+Space selects every row from the anchor to the cursor, Shift-click a range to the clicked row, a plain Space toggles its row and moves the anchor there", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}], "grid": {"selection": []}}}}
@@ -10,6 +10,7 @@
 {"key": "ArrowDown"}
 {"key": [" ", "shift"]}
 {"expect": {"golden": "range", "data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "r2", "/grid/selection/2": "r4"}}}
+{"hover": [120, 48]}
 {"pointer": ["down", 120, 48, "shift"]}
 {"pointer": ["up", 120, 48, "shift"]}
 {"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "r2", "/grid/selection/1": "r0", "/grid/selection/2": "r1"}}}

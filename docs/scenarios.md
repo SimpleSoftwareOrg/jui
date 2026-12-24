@@ -144,6 +144,11 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 24 px bound). `"pointer": "mouse"` marks a page about the mouse (a cursor, a drag from the press on): it is played natively and live by mouse,
 and the live web test leaves it out by touch. `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
+A mouse arrives somewhere before it presses, so a scenario has a `hover` at the place before a press with a modifier or `right`: without one it
+plays what no person can do, and WebKit, whose driver always moves the mouse there first, draws something else (#1618). A touch run may have a
+mouse, as a tablet with a trackpad does: hover may be drawn after a hover or a mouse's press, and not after the next finger's press.
+An `expect` with a `cursor` after a finger's press is judged as `"default"`.
+
 ## Variants
 
 `tools/scenario/variants.sh [SCENARIO.jsonl ...]` (`RELATIONS=cadence,density` picks some) runs each scenario in several variants on the
