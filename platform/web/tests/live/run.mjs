@@ -2,6 +2,7 @@
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { readScenario } from '../../../../tools/scenario/js/compile.mjs';
+import { liveFailures } from '../../../../tools/scenario/js/refusals.mjs';
 import { consoleEvents, consoleLines, evaluate, until, webgl } from '../browser.mjs';
 import { watchedPage } from '../rest.mjs';
 import { root, stage, offsite, sharedImageWarnings, webkit, browserName, touch } from './config.mjs';
@@ -82,8 +83,7 @@ export async function runOne(session, server, path) {
   await live.letGo();
   Object.assign(live, { steps, path });
   await restHolds(live, await checkRing(live, server, name));
-  const errors = await live.page('errors()');
-  if (errors.length) live.fail(`the driver reported ${JSON.stringify(errors)}`);
+  liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
   await live.page('quiet()');
   if (live.failures.length) await picture(session, name);
   await live.release();

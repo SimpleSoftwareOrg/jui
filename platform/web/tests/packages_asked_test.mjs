@@ -1,6 +1,7 @@
 // A page asks for the packages it uses and for no other: `a_page_without_them_loads_no_byte`, for work, code, track and mark (#1700). A page
 // for each of the four holds every part of the other three: those three are asked for once each and load, the fourth is not asked for, and
 // what the parts show as text is in the accessibility mirror. A page of Basic alone asks for no package at all, and one page holds all four.
+// A frame that the browser never gives the worker does not stop the page: the words of the packages come all the same.
 // Each page has a server of its own: a package that the browser keeps from the page before would not be asked for.
 // Usage: node packages_asked_test.mjs STAGE PROFILE ICD
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,6 +38,16 @@ function check(what, ok, detail) {
   failures += ok ? 0 : 1;
 }
 
+// In the page before its scripts: its worker never gets the Nth animation frame that it asks for.
+const without = (nth) => `(() => {
+  const Native = window.Worker;
+  const frames = 'let asked = 0; const own = self.requestAnimationFrame?.bind(self); if (own) self.requestAnimationFrame = (call) => (++asked === ${nth} ? 0 : own(call));';
+  window.Worker = function (url, options) {
+    const parts = ['data:text/javascript,' + encodeURIComponent(frames), String(new URL(url, location.href))];
+    return new Native(URL.createObjectURL(new Blob(parts.map((each) => 'import ' + JSON.stringify(each) + ';'), { type: 'text/javascript' })), options);
+  };
+})();`;
+
 async function play(session, name, packs) {
   const { shown, messages } = pageOf(packs);
   writeFileSync(join(stage, `asked/${name}.jsonl`), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
@@ -66,8 +77,14 @@ async function main() {
   }
   const all = await play(session, 'all_four', names);
   check('one page holds all parts of the four and loads each once', same(all.asked, names) && same(all.loaded.filter(([, ok]) => ok).map(([each]) => each), names), `asked for ${all.asked.join()}, told ${JSON.stringify(all.loaded)}`);
+  for (const nth of [1, 2]) {
+    const { result } = await session.send('Page.addScriptToEvaluateOnNewDocument', { source: without(nth) });
+    const { loaded } = await play(session, `without_frame_${nth}`, ['work', 'track', 'mark']);
+    check(`a page whose worker never gets frame ${nth} loads its packages`, loaded.length === 3, JSON.stringify(loaded));
+    await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: result.identifier });
+  }
   chrome.kill('SIGKILL');
-  console.log(`packages asked: ${names.length + 2} pages, ${failures ? `${failures} checks fail` : 'all checks hold'}`);
+  console.log(`packages asked: ${names.length + 4} pages, ${failures ? `${failures} checks fail` : 'all checks hold'}`);
   process.exit(failures ? 1 : 0);
 }
 

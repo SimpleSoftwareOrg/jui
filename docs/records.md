@@ -668,7 +668,7 @@ are sent, until a surface is created. Where something else is wrong with the com
 mode, the message is refused and nothing says "left out". The error is written while the message is read, so it also stands when a
 later component refuses the message.
 
-A type that JUI does not draw yet (a name in `protocol/src/undrawn.c`) is taken as well, and the agent gets one
+A type that JUI does not draw yet (a catalog and a name in `protocol/src/undrawn.c`) is taken as well, and the agent gets one
 `VALIDATION_FAILED` for its first component, at that component's path: `s (StepMap): this type is not drawn yet; only its words and what is
 inside it are shown` (#1700). It is said once for the type, until a surface is created.
 

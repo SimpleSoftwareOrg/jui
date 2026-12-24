@@ -59,7 +59,7 @@ check "a sign is one list of words in every catalog that has one" [ "$(words Sig
 # Two branches that fill two neighbouring parts: each changes every line of its part in FILE and adds one below.
 root="$here/../../.."
 # An entry of a page or a base starts its line; the same word inside another entry is a property (`badge:` of a ProductTile).
-entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *.c) printf '^    "%s",' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
+entry() { case "$1" in *.mjs) printf '^  %s:' "$2" ;; *.c) printf '^    {[A-Z]+, "%s"},' "$2" ;; *) printf '(^|\t)%s\t' "$2" ;; esac; } # entry FILE PART: the pattern of its lines
 filled() { awk -v entry="$(entry "$2" "$1")" '{hit = $0 ~ entry} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
 merges() { # merges FILE PARTS...
   local file="$1" before="" part order

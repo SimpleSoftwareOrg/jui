@@ -2,35 +2,45 @@
 
 #include "protocol/src/answer.h"
 
-static const char *const undrawn_types[] = {
-    "StateRow",
+#define WORK "io.github.simplesoftwareorg.jui.work.v1"
+#define CODE "io.github.simplesoftwareorg.jui.code.v1"
+#define TRACK "io.github.simplesoftwareorg.jui.track.v1"
+#define MARK "io.github.simplesoftwareorg.jui.mark.v1"
 
-    "Badge",
+typedef struct {
+    const char *catalog;
+    const char *type;
+} UndrawnType;
 
-    "PaceBar",
+static const UndrawnType undrawn_types[] = {
+    {WORK, "StateRow"},
 
-    "Sparkline",
+    {WORK, "Badge"},
 
-    "TreeList",
+    {WORK, "PaceBar"},
 
-    "Palette",
+    {WORK, "Sparkline"},
 
-    "MoveList",
+    {WORK, "TreeList"},
 
-    "DiffView",
+    {WORK, "Palette"},
 
-    "Spans",
+    {WORK, "MoveList"},
 
-    "StepMap",
+    {CODE, "DiffView"},
 
-    "MarkLayer",
+    {TRACK, "Spans"},
 
-    "Compare",
+    {TRACK, "StepMap"},
+
+    {MARK, "MarkLayer"},
+
+    {MARK, "Compare"},
 };
 
-bool type_is_undrawn(const char *type) {
+bool type_is_undrawn(const char *catalog, const char *type) {
     for (uint32_t i = 0; i < sizeof undrawn_types / sizeof undrawn_types[0]; i++) {
-        if (strcmp(undrawn_types[i], type) == 0) {
+        if (strcmp(undrawn_types[i].type, type) == 0 && strcmp(undrawn_types[i].catalog, catalog) == 0) {
             return true;
         }
     }

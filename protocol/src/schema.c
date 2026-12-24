@@ -240,7 +240,7 @@ static void check_required(Protocol *protocol, uint32_t place, const SchemaScope
 
 static uint32_t tell_undrawn(Protocol *protocol, const SchemaScope *scope) {
     static const ProtocolText whole = {NULL, 0};
-    if (type_is_undrawn(scope->catalog->strings + scope->entry->name) && !told_before(protocol, scope, &whole)) {
+    if (type_is_undrawn(scope->catalog->catalog_id, scope->catalog->strings + scope->entry->name) && !told_before(protocol, scope, &whole)) {
         answer_undrawn(protocol);
     }
     return 0;
