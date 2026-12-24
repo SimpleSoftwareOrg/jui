@@ -6,6 +6,7 @@ export default (detail) => `drawn and not told: a text that begins "${Buffer.fro
 // What is not told yet, by the type of the component that draws it, each line with the issue that says what a blind person misses there.
 export const untold = {
   TextField: 1638,
+  DateTimeInput: 1638,
   AutoComplete: 1638,
   Form: 1638,
   LineChart: 1639,
