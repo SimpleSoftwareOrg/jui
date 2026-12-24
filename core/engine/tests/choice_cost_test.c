@@ -215,7 +215,28 @@ static void the_letter_of_space_stays_out_of_the_filter(ctest_t *test) {
     CHECK_EQ_U64(test, engine.local_texts.texts[0].length, 1);
 }
 
+static void enter_with_no_option_left_chooses_nothing(ctest_t *test) {
+    ChoiceSpec spec = {small_count, "chips", 1, "ab", 1};
+    setup_choice(&spec);
+    kit_type(&engine, "q");
+    jui_engine_frame(&engine);
+    kit_key(&engine, records_key_named_base + records_named_enter, 0);
+    CHECK_EQ_U64(test, chosen_count(), 0);
+}
+
+static void a_press_beside_the_options_leaves_the_filter(ctest_t *test) {
+    ChoiceSpec spec = {small_count, "chips", 1, "ab", 1};
+    setup_choice(&spec);
+    CHECK(test, engine.frame.editor_node != jui_row_none);
+    kit_click(&engine, view_width - 1, view_height - 1);
+    jui_engine_frame(&engine);
+    CHECK(test, !jui_frame_editor_at(&engine, kit_node_of(&engine, slot_choice)));
+    CHECK_EQ_U64(test, chosen_count(), 0);
+}
+
 CTEST_SUITE("choice_cost",
+            { "enter_with_no_option_left_chooses_nothing", enter_with_no_option_left_chooses_nothing },
+            { "a_press_beside_the_options_leaves_the_filter", a_press_beside_the_options_leaves_the_filter },
             { "the_letter_of_space_stays_out_of_the_filter", the_letter_of_space_stays_out_of_the_filter },
             { "chips_paint_and_press_scale_linearly", chips_paint_and_press_scale_linearly },
             { "filtered_paint_and_press_scale_linearly", filtered_paint_and_press_scale_linearly },
