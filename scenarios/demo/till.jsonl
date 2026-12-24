@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "The till screen of the demo agent on a phone (360 px wide): add products, the cart and total follow, pay clears it; it still fits a wide window", "agent": "till"}}
+{"scenario": {"title": "The till screen of the demo agent on a phone (360 px wide): add products, the cart and total follow, pay clears it; it still fits a wide window", "agent": "till"}}
 {"viewport": [360, 640]}
 {"frame": 1766000000000}
 {"agent": "start"}

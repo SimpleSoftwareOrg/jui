@@ -1,4 +1,4 @@
-{"scenario":{"title":"Forty batches of an agent on a page over the limit: the line stays where it is (#588)","known":["nothing_refused#588"],"knownInVariants":["under_scroll_bar#1093"],"matrix":["ant-light-comfortable"]}}
+{"scenario":{"title":"Forty batches of an agent on a page over the limit: the line stays where it is (#588)","known":["nothing_refused#588"],"matrix":["ant-light-comfortable"]}}
 {"viewport":[390,600]}
 {"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["bar","form"]},{"id":"bar","component":"Row","justify":"end","children":["save"]},{"id":"save","component":"Button","variant":"primary","child":"save_text","action":{"event":{"name":"save","context":{}}}},{"id":"save_text","component":"Text","text":"Save"},{"id":"form","component":"Column","weight":1,"children":{"path":"/rows","componentId":"row"}},{"id":"row","component":"Row","children":{"path":"/cells","componentId":"cell"}},{"id":"cell","component":"Text","text":{"@path":"word"}}]}}

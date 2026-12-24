@@ -229,7 +229,21 @@ static void three_hundred_lines_stand_below_each_other(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_top(frame->point[last]) - sdk_top(frame->point[last - 1]), sdk_height(frame->size[last]) + sdk_token(sdk_token_gap));
 }
 
+static void an_empty_part_after_a_full_line_adds_no_way(ctest_t *test) {
+    open_row(narrow);
+    kit_text(&engine, add("Text"), "text", "A text that is long enough to need the whole line for itself, and some words more");
+    kit_number(&engine, slot_part, "weight", 1);
+    add("Row");
+    add_button("Retry");
+    static const uint32_t children[] = {slot_part, slot_part + 1, slot_part + 2};
+    kit_children(&engine, slot_row, children, parts);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, sdk_width(engine.frame.size[kit_node_of(&engine, slot_part)]), narrow);
+    CHECK_EQ_U64(test, engine.frame.scroll_count, 0);
+}
+
 CTEST_SUITE("wrap",
+            {"an_empty_part_after_a_full_line_adds_no_way", an_empty_part_after_a_full_line_adds_no_way},
             {"three_hundred_lines_stand_below_each_other", three_hundred_lines_stand_below_each_other},
             {"fields_beside_buttons_keep_their_labels", fields_beside_buttons_keep_their_labels},
             {"a_row_of_buttons_goes_on_below", a_row_of_buttons_goes_on_below},

@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "What a text pushes out of the window acts all the same: the person had pressed it. A finger's tap on a button and on a field whose control is below the window when the finger lifts; the field comes into view and takes the text. A mouse that lifts on another place presses nothing (Shift keeps a press the mouse's in a touch run)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "What a text pushes out of the window acts all the same: the person had pressed it. A finger's tap on a button and on a field whose control is below the window when the finger lifts; the field comes into view and takes the text. A mouse that lifts on another place presses nothing (Shift keeps a press the mouse's in a touch run)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [320, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"answer": "Line 1", "name": ""}}}

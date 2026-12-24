@@ -16,6 +16,10 @@ static uint32_t count_click(JuiFocus *focus, const JuiTarget *target, const Poin
     return focus->clicks;
 }
 
+static void pick_clicked(JuiEngine *engine, SdkPoint point) {
+    jui_frame_editor_pick(engine, point, engine->focus.clicks == jui_click_limit ? jui_pick_all : jui_pick_word);
+}
+
 void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor) {
     uint32_t clicks = count_click(&engine->focus, target, pointer);
     if (!jui_frame_editor_at(engine, target->node)) {
@@ -24,9 +28,10 @@ void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput
     engine->focus.selecting = true;
     if ((pointer->modifiers & records_modifier_shift) != 0) {
         engine->focus.anchor = anchor;
+        engine->focus.clicks = 1;
         jui_frame_editor_pick(engine, pointer->point, jui_pick_extend);
     } else if (clicks > 1) {
-        jui_frame_editor_pick(engine, pointer->point, clicks == jui_click_limit ? jui_pick_all : jui_pick_word);
+        pick_clicked(engine, pointer->point);
     }
 }
 
@@ -39,7 +44,10 @@ bool select_drag(JuiEngine *engine, SdkPoint point) {
     if (held->armed && engine->drag.mouse == point) {
         return false;
     }
-    if (!held->finger || !select_near(held->point, point)) {
+    bool near = select_near(held->point, point);
+    if (near && !held->finger && engine->focus.clicks > 1) {
+        pick_clicked(engine, held->point);
+    } else if (!held->finger || !near) {
         jui_frame_editor_pick(engine, point, jui_pick_extend);
     }
     return true;

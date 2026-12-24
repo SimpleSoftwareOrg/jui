@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A Keypad higher than its window (#1250): scrolled to its lower keys, it stays there under every tap and every typed digit, so two taps at one place press one key twice", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A Keypad higher than its window (#1250): scrolled to its lower keys, it stays there under every tap and every typed digit, so two taps at one place press one key twice", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [320, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"tendered": 0}}}

@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A DataGrid in the items of a List (#1014): each asks for its own rows, once for each range, also when the two show different ranges; nothing is sent while only the mouse moves", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A DataGrid in the items of a List (#1014): each asks for its own rows, once for each range, also when the two show different ranges; nothing is sent while only the mouse moves", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 700]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"groups": [{"id": "a"}, {"id": "b"}]}}}
