@@ -73,7 +73,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("row", JuiSnapshotRow) +
     LAYOUT_ITEM("change", JuiChange) +
     LAYOUT_ITEM("local text", SnapshotLocal) +
-    LAYOUT_ITEM("kept word", uint32_t) +
+    LAYOUT_ITEM("kept word of an item", uint32_t) +
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +
     LAYOUT_ITEM("route error", JuiRouteError) +

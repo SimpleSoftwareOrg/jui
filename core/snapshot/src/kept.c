@@ -4,6 +4,8 @@
 
 enum {
     word_bytes = sizeof(uint32_t),
+    head_words = 2,
+    most_words = head_words + jui_kept_words,
     length_bits = 8,
     length_mask = 255,
     sum_shift = 24
@@ -12,7 +14,7 @@ enum {
 static const uint32_t every_length = 0x01010101;
 
 _Static_assert(jui_kept_cap == word_bytes, "one word holds the length of every place");
-_Static_assert(jui_kept_cap * (jui_kept_words + 1) <= length_mask, "the lengths of all places add up in eight bits");
+_Static_assert(jui_kept_cap * most_words <= length_mask, "the lengths of all places add up in eight bits");
 
 uint32_t snapshot_kept_size(uint32_t lengths) {
     return (lengths * every_length >> sum_shift) * word_bytes;
@@ -21,7 +23,8 @@ uint32_t snapshot_kept_size(uint32_t lengths) {
 bool snapshot_kept_fits(uint32_t lengths) {
     bool fits = true;
     for (uint32_t left = lengths; left != 0; left >>= length_bits) {
-        fits = fits && (left & length_mask) <= jui_kept_words + 1;
+        uint32_t length = left & length_mask;
+        fits = fits && length <= most_words && (length == 0 || length >= head_words);
     }
     return fits;
 }
@@ -36,9 +39,10 @@ uint32_t snapshot_kept(Sink *sink, const JuiEngine *engine) {
             count = kept->words[word] != 0 ? word + 1 : count;
         }
         if (slot != jui_row_none) {
-            lengths |= (count + 1) << i * length_bits;
+            lengths |= (count + head_words) << i * length_bits;
             if (sink != 0) {
                 jui_replay_put(sink->replay, &slot, sizeof slot);
+                jui_replay_put(sink->replay, &kept->item, sizeof kept->item);
                 jui_replay_put(sink->replay, kept->words, count * word_bytes);
             }
         }
@@ -56,7 +60,8 @@ void snapshot_kept_restore(JuiEngine *engine, uint32_t lengths, const uint8_t *b
             uint32_t slot = 0;
             memcpy(&slot, next, sizeof slot);
             memset(kept->words, 0, sizeof kept->words);
-            memcpy(kept->words, next + sizeof slot, (length - 1) * word_bytes);
+            memcpy(&kept->item, next + sizeof slot, sizeof kept->item);
+            memcpy(kept->words, next + head_words * word_bytes, (length - head_words) * word_bytes);
             kept->owner = jui_component_row(&engine->tables, slot);
         }
         next += length * word_bytes;

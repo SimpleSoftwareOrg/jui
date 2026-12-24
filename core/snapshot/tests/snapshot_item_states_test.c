@@ -257,11 +257,13 @@ static void history_is_restored(ctest_t *test) {
 
 static void populate_kept(JuiEngine *target) {
     target->tables.kept[1].owner = jui_component_row(&target->tables, slot_first);
+    target->tables.kept[1].item = 1;
     for (uint32_t i = 0; i < test_kept_first; i++) {
         target->tables.kept[1].words[i] = UINT32_MAX - i;
     }
     memset(&target->tables.kept[3], 0, sizeof target->tables.kept[3]);
     target->tables.kept[3].owner = jui_component_row(&target->tables, slot_second);
+    target->tables.kept[3].item = jui_row_none;
     target->tables.kept[3].words[test_kept_second - 1] = 5;
 }
 
@@ -302,7 +304,7 @@ static uint64_t items_hash(void) {
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},
                                  {"change", 0, sizeof(JuiChange), 0},
                                  {"local text", 0, test_local_head_bytes, 0},
-                                 {"kept word", 0, sizeof(uint32_t), 0},
+                                 {"kept word of an item", 0, sizeof(uint32_t), 0},
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},
                                  {"route error", 0, sizeof(JuiRouteError), 0}};
@@ -369,7 +371,7 @@ static void swapped_members_change_the_marker(ctest_t *test) {
 }
 
 static uint32_t kept_bytes(void) {
-    return (test_kept_count + test_kept_first + test_kept_second) * sizeof(uint32_t);
+    return (2 * test_kept_count + test_kept_first + test_kept_second) * sizeof(uint32_t);
 }
 
 static uint32_t populated_bytes(void) {

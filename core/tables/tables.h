@@ -88,6 +88,7 @@ typedef struct {
 typedef struct {
     uint32_t words[jui_kept_words];
     uint32_t owner;
+    uint32_t item;
 } JuiKept;
 
 typedef struct {

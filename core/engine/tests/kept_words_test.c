@@ -165,6 +165,109 @@ static void a_new_session_has_no_words(ctest_t *test) {
     CHECK(test, !holds(0) && !holds(1));
 }
 
+static void items(uint32_t count) {
+    kit_data_length(&engine, "/items", count);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void list_screen(uint32_t count) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 600);
+    kit_component(&engine, slot_root, "root", "List");
+    kit_component(&engine, slot_line, "line", "Text");
+    kit_text(&engine, slot_line, "text", "line");
+    kit_template(&engine, slot_root, slot_line, "/items");
+    items(count);
+}
+
+static uint32_t item(uint32_t index) {
+    uint32_t row = jui_component_row(&engine.tables, slot_line);
+    uint32_t left = index;
+    for (uint32_t node = 0; node < engine.frame.nodes; node++) {
+        if (engine.frame.row[node] == row && left == 0) {
+            return node;
+        }
+        left -= engine.frame.row[node] == row ? 1 : 0;
+    }
+    return sdk_node_none;
+}
+
+static void fill_items(ctest_t *test, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        CHECK_EQ_U64(test, sdk_set_word(item(i), last_word, i + 1), 1);
+        sdk_set_state(item(i), i + 1);
+    }
+}
+
+static void check_items(ctest_t *test, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        CHECK_EQ_U64(test, sdk_word(item(i), last_word), i + 1);
+        CHECK_EQ_U64(test, sdk_state(item(i)), i + 1);
+    }
+}
+
+static void items_of_a_list_have_words_of_their_own(ctest_t *test) {
+    list_screen(2);
+    fill_items(test, 2);
+    check_items(test, 2);
+    items(1);
+    check_items(test, 1);
+    items(3);
+    check_items(test, 2);
+    CHECK_EQ_U64(test, sdk_word(item(2), last_word), 0);
+}
+
+static void a_fifth_item_takes_no_place_of_another(ctest_t *test) {
+    list_screen(lines);
+    fill_items(test, jui_kept_cap);
+    for (uint32_t again = 0; again < 2; again++) {
+        CHECK_EQ_U64(test, sdk_set_word(item(jui_kept_cap), last_word, 9), 0);
+        CHECK_EQ_U64(test, sdk_word(item(jui_kept_cap), last_word), 0);
+        check_items(test, jui_kept_cap);
+        items(lines);
+    }
+}
+
+static void page_with_list(void) {
+    static const uint32_t shown[] = {slot_line + 1, slot_line + 2};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 600);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_component(&engine, slot_line, "line", "Text");
+    kit_text(&engine, slot_line, "text", "line");
+    kit_component(&engine, slot_line + 1, "alone", "Text");
+    kit_component(&engine, slot_line + 2, "list", "List");
+    kit_template(&engine, slot_line + 2, slot_line, "/items");
+    kit_children(&engine, slot_root, shown, sizeof shown / sizeof shown[0]);
+    items(jui_kept_cap);
+}
+
+static void an_item_that_went_gives_its_place_away(ctest_t *test) {
+    page_with_list();
+    fill_items(test, jui_kept_cap);
+    CHECK_EQ_U64(test, sdk_set_word(line(1), last_word, 7), 0);
+    items(jui_kept_cap - 1);
+    CHECK_EQ_U64(test, sdk_set_word(line(1), last_word, 7), 1);
+    check_items(test, jui_kept_cap - 1);
+    items(jui_kept_cap);
+    CHECK_EQ_U64(test, sdk_word(item(jui_kept_cap - 1), last_word), 0);
+    CHECK_EQ_U64(test, sdk_word(line(1), last_word), 7);
+}
+
+static void another_type_forgets_the_words_of_every_item(ctest_t *test) {
+    list_screen(2);
+    fill_items(test, 2);
+    kit_component(&engine, slot_line, "line", "Column");
+    items(2);
+    kit_component(&engine, slot_line, "line", "Text");
+    items(2);
+    CHECK_EQ_U64(test, sdk_word(item(0), last_word), 0);
+    CHECK_EQ_U64(test, sdk_word(item(1), last_word), 0);
+}
+
 CTEST_SUITE("kept_words",
             { "words_belong_to_their_component", words_belong_to_their_component },
             { "reading_takes_no_place", reading_takes_no_place },
@@ -173,4 +276,8 @@ CTEST_SUITE("kept_words",
             { "a_free_place_is_taken_first", a_free_place_is_taken_first },
             { "a_component_that_comes_back_finds_its_words", a_component_that_comes_back_finds_its_words },
             { "another_type_forgets_the_words", another_type_forgets_the_words },
-            { "a_new_session_has_no_words", a_new_session_has_no_words })
+            { "a_new_session_has_no_words", a_new_session_has_no_words },
+            { "items_of_a_list_have_words_of_their_own", items_of_a_list_have_words_of_their_own },
+            { "a_fifth_item_takes_no_place_of_another", a_fifth_item_takes_no_place_of_another },
+            { "an_item_that_went_gives_its_place_away", an_item_that_went_gives_its_place_away },
+            { "another_type_forgets_the_words_of_every_item", another_type_forgets_the_words_of_every_item })

@@ -10,9 +10,10 @@ enum {
     slot_first,
     slot_second,
     word_bytes = 4,
+    head_words = 2,
     second_words = 3,
     slots = 2,
-    kept_bytes = (slots + jui_kept_words + second_words) * word_bytes
+    kept_bytes = (slots * head_words + jui_kept_words + second_words) * word_bytes
 };
 
 static JuiEngine engine;
@@ -34,11 +35,13 @@ static void screen(JuiEngine *target) {
 
 static void populate(void) {
     engine.tables.kept[1].owner = jui_component_row(&engine.tables, slot_first);
+    engine.tables.kept[1].item = jui_row_none;
     for (uint32_t i = 0; i < jui_kept_words; i++) {
         engine.tables.kept[1].words[i] = UINT32_MAX - i;
     }
     memset(&engine.tables.kept[3], 0, sizeof engine.tables.kept[3]);
     engine.tables.kept[3].owner = jui_component_row(&engine.tables, slot_second);
+    engine.tables.kept[3].item = 6;
     engine.tables.kept[3].words[second_words - 1] = 5;
 }
 
@@ -82,18 +85,18 @@ static JuiSnapshotStatus with_length(const JuiReplayEntry *entry, uint32_t place
 }
 
 static void damaged_kept_words_are_refused(ctest_t *test) {
-    static const uint8_t lengths[] = {jui_kept_words + 2, UINT8_MAX / 2, UINT8_MAX};
+    static const uint8_t lengths[] = {1, jui_kept_words + head_words + 1, UINT8_MAX / 2, UINT8_MAX};
     screen(&engine);
     screen(&twin);
     populate();
     JuiReplayEntry entry = state_entry();
-    CHECK_EQ_U64(test, with_length(&entry, 1, jui_kept_words + 1), jui_snapshot_ok);
+    CHECK_EQ_U64(test, with_length(&entry, 1, jui_kept_words + head_words), jui_snapshot_ok);
     JuiKept before[jui_kept_cap];
     memcpy(before, twin.tables.kept, sizeof before);
     for (uint32_t i = 0; i < jui_kept_cap * sizeof lengths; i++) {
         CHECK_EQ_U64(test, with_length(&entry, i % jui_kept_cap, lengths[i / jui_kept_cap]), jui_snapshot_malformed);
     }
-    CHECK_EQ_U64(test, with_length(&entry, 0, jui_kept_words + 1), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, with_length(&entry, 0, jui_kept_words + head_words), jui_snapshot_malformed);
     uint32_t whole = entry.bytes.length;
     for (uint32_t cut = 1; cut <= whole; cut++) {
         entry.bytes.length = whole - cut;
