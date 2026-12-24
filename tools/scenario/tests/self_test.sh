@@ -19,7 +19,8 @@
 # physics keep their reference curves per platform profile (tools/scenario/physics, #275); control_reachable (#472) reports the items of a
 # Menu opened by its data when the arrow keys are left out, passes with them, and reports a knownReach entry that excuses nothing;
 # every record kind that records.tsv marks as sent by the platform is taken by the core, not refused (#959);
-# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong; twins (#999) fails on pages whose
+# hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong;
+# motion_expected (#1501) passes planted animations that are right and fails each planted fault with its message; twins (#999) fails on pages whose
 # copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
 # rest (#1089) fails on a clock that tools/scenario/rest.tsv does not list, on a wake-up that is left and on a run it could not judge.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
@@ -349,6 +350,8 @@ OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
+  || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \

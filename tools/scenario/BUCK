@@ -53,6 +53,7 @@ c_binary(
         "src/raster.c",
         "src/saved.c",
         "src/packages.c",
+        "src/painted.c",
         "src/pictures.c",
         "src/session.c",
         "src/still.c",

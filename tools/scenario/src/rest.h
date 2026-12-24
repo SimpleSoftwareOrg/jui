@@ -21,6 +21,7 @@ typedef struct {
     uint64_t next;
 } Rest;
 
+const char *rest_cause(const JuiEngine *engine);
 Rest rest_measure(JuiEngine *engine);
 
 #endif

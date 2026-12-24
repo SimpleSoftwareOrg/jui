@@ -13,7 +13,7 @@ basic	Button	icon_only	feedback+hint	its accessible name	pointer	long_press	focu
 basic	Button	check_failed	hint	the failed check's message	default	long_press	name	none	#873	basic/states.jsonl#off@50,50	The reason exists as data and is shown nowhere at the button
 basic	Button	busy	none		default	-	-	none	-	basic/button_busy.jsonl:busy#stop@50,50	The progress mark already says why it waits
 basic	TextField	box	feedback		text	tap	focus	text	-	gallery#field_filled@50,80	A press edits
-basic	TextField	read_only	none		text	-	-	none	#884	gallery#field_read@50,80	A press does not edit; the text cursor says that the text can be selected
+basic	TextField	read_only	none		text	-	-	none	-	gallery#field_read@50,80 basic/textfield_too_long.jsonl:told#history@50,50	A press does not edit; the text cursor says that the text can be selected
 basic	CheckBox	row	feedback		pointer	press	focus	none	-	gallery#check_off@50,50	A press toggles
 basic	Icon	mark	none		default	-	-	none	-	basic/icon_names.jsonl#cart@50,50	A sign beside a text; an icon that carries meaning alone belongs in a Tooltip
 basic	Image	box	none		default	-	-	none	-	gallery_more#image_feature@50,50	The description replaces the picture; it adds nothing for who sees it
