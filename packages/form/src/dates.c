@@ -7,6 +7,7 @@ enum {
     weekday_letters = 2,
     year_digits = 4,
     mark_side = 4,
+    wide_day = 28,
     month_bytes = 7,
     icon_previous = 2,
     icon_next = 3
@@ -100,6 +101,10 @@ static void paint_turn(const FormDayMarks *marks, SdkPoint cell, uint32_t turn) 
     paint_arrow(cell, box, turn == form_hit_previous ? icon_previous : icon_next);
 }
 
+static bool cramped(uint32_t column) {
+    return column < sdk_width(sdk_value_size(wide_day, 0, sdk_style_body));
+}
+
 static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint point) {
     uint32_t side = row_height();
     uint32_t column = marks->column;
@@ -109,7 +114,7 @@ static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint poin
     paint_turn(marks, sdk_point(sdk_left(point) + column * (form_week_days - 1), sdk_top(point)), form_hit_next);
     for (uint32_t day = 0; day < form_week_days; day++) {
         sdk_scratch_clear();
-        put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, weekday_letters);
+        put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, cramped(column) ? 1 : weekday_letters);
         centered_scratch(node, sdk_point(sdk_left(point) + day * column, sdk_top(point) + side), sdk_size(column, side), sdk_style_caption);
     }
 }
@@ -186,7 +191,13 @@ static void paint_box(SdkPoint cell, SdkSize size, uint32_t box, const FormDayMa
 static void paint_day(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks) {
     SdkSize size = sdk_size(marks->column, row_height());
     uint32_t box = day_box(serial, marks);
+    bool narrow = cramped(marks->column);
+    bool ringed = narrow && box == sdk_box_button_primary;
+    box = ringed ? sdk_box_selection : box;
     paint_box(cell, size, box, serial == marks->pointed ? marks : 0);
+    if (ringed) {
+        paint_outline(cell, size, sdk_box_button_primary);
+    }
     if (marks->ring && serial == marks->cursor) {
         sdk_rect(cell, size, sdk_box_focus_ring);
     }
@@ -195,6 +206,9 @@ static void paint_day(SdkNode node, uint32_t serial, SdkPoint cell, const FormDa
     }
     uint32_t day = serial - marks->shown + 1;
     uint32_t style = day_style(box, form_allowed(marks, serial));
+    if (style == sdk_style_body && narrow) {
+        style = sdk_style_caption;
+    }
     SdkSize digits = sdk_value_size((int32_t)day, 0, style);
     SdkPoint text = sdk_point(sdk_left(cell) + form_centered(sdk_width(size), sdk_width(digits)),
                               sdk_top(cell) + form_centered(sdk_height(size), sdk_height(digits)));

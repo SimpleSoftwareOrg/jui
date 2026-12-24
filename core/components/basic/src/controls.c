@@ -86,7 +86,11 @@ SdkSize basic_button_measure(SdkNode node, SdkSize max) {
     SdkSize child = sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
     uint32_t width = sdk_width(child) + padding + padding + busy_room(node);
     (void)max;
-    return sdk_size(width, larger(sdk_height(child), sdk_token(sdk_token_control_height)));
+    uint32_t height = sdk_height(child);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    uint32_t least = sdk_token(sdk_token_control_height);
+    height += height > line && least > line ? least - line : 0;
+    return sdk_size(width, larger(height, least));
 }
 
 static SdkSize fitted(SdkNode node, SdkSize label, SdkSize size) {
