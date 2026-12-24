@@ -427,6 +427,7 @@ static void anchored_panel(uint32_t look) {
     overlay->caller = first_node;
     overlay->layer = sdk_overlay_anchored;
     overlay->boxed = 1;
+    overlay->box = (JuiRect){engine.frame.point[first_node], engine.frame.size[first_node]};
     overlay->box_style = look;
 }
 
