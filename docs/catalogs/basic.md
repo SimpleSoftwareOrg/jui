@@ -148,6 +148,14 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
+- An open `Modal` is a dialog in the middle of the window over the dimmed page (#1482): as wide as the overlay catalog's `Dialog` (at most
+  480 px inside its padding), as high as its content. Content higher than the window scrolls inside the dialog. A `Card` as content is
+  the dialog's own card, anything else gets its padding. A close sign stands at the upper right, last in Tab order, with at least 44 by
+  44 px to press and the name "Close"; Escape and a press beside the dialog close it too, a press on its empty part does not. A screen
+  reader is told the dialog's first text as its name, or the content's `@accessibility` label. An action inside does not close the
+  `Modal`. `scenarios/basic/modal_close.jsonl`, `modal_long.jsonl`.
+- The dialog is a node of its own in the frame: the core builds the `Modal` a second time, as the parent of its content
+  (`parts_is_dialog`), so the sign has a place on the modal layer to draw, to press and to be read from.
 
 ## Busy Button (#609)
 
