@@ -66,7 +66,7 @@ class Planted extends Stepper {
 
   draw(result, time, reduced) {
     const { fault } = Planted;
-    const target = result.paint;
+    const target = result.paint ?? [];
     const told = { a11y: result.a11y, nodes: result.nodes };
     if (!this.target) Object.assign(this, { target, from: target, shown: target, since: -plantedMs, told });
     if (JSON.stringify(target) !== JSON.stringify(this.target)) {

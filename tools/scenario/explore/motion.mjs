@@ -46,7 +46,7 @@ export class Scene {
     context.played += 1;
     this.probe = probe;
     this.stepper = new context.player({ ...context, ids: matrixIds(context.root, `${theme}-light-comfortable`), out: join(context.out, String(context.played)) });
-    this.lines = [{ scenario: { title: probe.page, painted: true } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
+    this.lines = [{ scenario: { title: probe.page, trace: 'paint' } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
     this.time = this.lines.length * frameMs;
     this.wall = wallOf(this.lines);
   }

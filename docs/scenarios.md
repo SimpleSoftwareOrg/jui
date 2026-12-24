@@ -404,7 +404,7 @@ RUNNER=... node tools/scenario/explore/motion.mjs --only Button       # the rows
 
 Every row has a page of its own (`explore/motion_pages.mjs`): the component alone in a small window, its state bound to the data. The check
 lets the page come to rest, makes the change and then draws a picture every 16 ms until nothing changes any more. It compares what is painted,
-item by item as the graphics chip gets it (`paint` lines of the check dump, `"painted": true` in the header), so it sees an animation wherever it
+item by item as the graphics chip gets it (`paint` lines of the check dump, `"trace": "paint"` in the header), so it sees an animation wherever it
 is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pictures:
 
 | Finding | What is wrong |

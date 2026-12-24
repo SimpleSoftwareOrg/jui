@@ -33,7 +33,7 @@ function vectorOf(fields) {
 export function itemsOf(result) {
   const items = new Map();
   const counts = new Map();
-  for (const fields of result.paint) {
+  for (const fields of result.paint ?? []) {
     const [slot, item] = result.a11y[result.owners[Number(fields[0])]] ?? [none, none];
     const family = `${slot} ${item} ${fields[1]}`;
     const count = counts.get(family) ?? 0;
