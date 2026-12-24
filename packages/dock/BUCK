@@ -3,10 +3,14 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "dock",
     srcs = [
+        "src/bars.c",
         "src/choice.c",
         "src/event.c",
         "src/flow.c",
+        "src/grab.c",
         "src/keep.c",
+        "src/line.c",
+        "src/measures.c",
         "src/memory.c",
         "src/package.c",
         "src/places.c",
@@ -44,6 +48,12 @@ c_test(
 c_test(
     name = "keep_test",
     srcs = ["tests/keep_test.c", "tests/kit.c"],
+    deps = [":dock"],
+)
+
+c_test(
+    name = "bars_test",
+    srcs = ["tests/bars_test.c", "tests/kit.c"],
     deps = [":dock"],
 )
 

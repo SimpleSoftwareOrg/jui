@@ -53,7 +53,25 @@ static bool chosen_well(uint32_t state) {
 static bool marked_well(uint32_t mark, uint32_t opened) {
     uint32_t marked = dock_marked(&layout, mark, opened);
     bool none = dock_current(&layout, dock_nothing) == dock_nothing;
-    return none ? marked == dock_nothing : dock_group_with(&layout, marked) != dock_nothing;
+    bool there = dock_group_with(&layout, marked) != dock_nothing || dock_bar_of(&layout, marked) != 0;
+    return none ? marked == dock_nothing : there;
+}
+
+static bool bars_well(void) {
+    uint32_t last = 0;
+    for (uint32_t bar = 1; bar < layout.node_count; bar++) {
+        if (dock_before(&layout, bar) == 0) {
+            continue;
+        }
+        uint32_t number = dock_bar_number(&layout, bar);
+        uint32_t share = dock_share_at(&layout, bar, dock_along(dock_bar_spot(&layout, bar, 0).point, dock_bar_row(&layout, bar)));
+        bool between = share >= dock_share_least && share <= dock_share_most;
+        if (!between || number <= last || number >= dock_groups_most || dock_bar_of(&layout, dock_bar_place(&layout, bar)) != bar) {
+            return false;
+        }
+        last = number;
+    }
+    return true;
 }
 
 static bool flows_well(void) {
@@ -72,6 +90,10 @@ static bool flows_well(void) {
     return true;
 }
 
+static bool placed_well(void) {
+    return kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
+}
+
 static void judge(uint32_t length, uint32_t seed) {
     SdkSize size = sdk_size(seed % 4096, seed / 4096 % 4096);
     if (!kit_read(&layout, text, length)) {
@@ -84,9 +106,12 @@ static void judge(uint32_t length, uint32_t seed) {
     layout.bar = 1 + seed % 128;
     kit_keys(&layout, dock_known_most, seed);
     bool chosen = chosen_well(seed * 31);
+    layout.phase = seed >> 3 & dock_asks;
+    layout.beside = seed >> 5 & (dock_known_most - 1);
+    layout.held = dock_bar_flag + seed % dock_known_most;
+    layout.held_share = dock_share_least + seed % (dock_share_most - dock_share_least + 1);
     dock_arrange(&layout, seed % dock_known_most, sdk_point(seed % 7, seed % 5), size);
-    bool placed = kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
-    if (!chosen || !placed || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well()) {
+    if (!chosen || !placed_well() || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well() || !bars_well()) {
         __builtin_trap();
     }
 }

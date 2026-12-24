@@ -30,7 +30,7 @@ const DockLayout *dock_settled(SdkNode node) {
     } else {
         dock_one_group(&arranged, arranged.known);
     }
-    dock_forget_gone(node, &arranged);
+    dock_forget_opened(node, &arranged);
     uint32_t before = dock_state(node, &arranged);
     uint32_t state = good ? dock_settle(&arranged, before) : before;
     dock_choose(&arranged, state);
@@ -55,16 +55,17 @@ static void flow_tabs(SdkNode node) {
         }
     }
     for (uint32_t i = 0; i < arranged.node_count; i++) {
-        if (arranged.nodes[i].kind == dock_group && arranged.nodes[i].parts > 0) {
-            dock_flow(&arranged, i);
-        }
+        dock_flow(&arranged, i);
     }
 }
 
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
-    dock_settled(node);
+    (void)dock_settled(node);
+    dock_grab(node, &arranged);
     arranged.bar = sdk_token(sdk_token_control_height) & dock_half_mask;
-    dock_arrange(&arranged, dock_tab_of(node, sdk_anchor(node)), point, size);
+    dock_arrange(&arranged, dock_place_of(node, sdk_anchor(node)), point, size);
+    dock_lose(node, &arranged);
+    dock_forget_mark(node, &arranged);
     if (arranged.stacked && dock_state(node, &arranged) == 0) {
         dock_set_state(node, &arranged, dock_settle(&arranged, 0));
     }
@@ -75,9 +76,19 @@ const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
     return &arranged;
 }
 
-static SdkSize content_size(const DockNode *group) {
-    uint32_t height = sdk_height(group->size);
-    return sdk_size(sdk_width(group->size), height - dock_less(group->strip, height));
+const DockLayout *dock_drawn(SdkNode node) {
+    return dock_arranged(node, 0, sdk_child_size(node));
+}
+
+static DockSpot content_of(SdkNode node, const DockLayout *layout, uint32_t child) {
+    uint32_t group = dock_group_of(layout, child - 1);
+    if (group == dock_nothing) {
+        sdk_hide(sdk_child(node, child));
+        return (DockSpot){0, 0};
+    }
+    const DockNode *place = &layout->nodes[group];
+    SdkSize tabs = sdk_size(0, dock_less(place->strip, sdk_height(place->size)));
+    return (DockSpot){place->point + tabs, place->size - tabs};
 }
 
 void dock_constrain(SdkNode node, SdkSize max) {
@@ -85,13 +96,15 @@ void dock_constrain(SdkNode node, SdkSize max) {
     bool endless = sdk_height(max) >= sdk_pack_mask;
     sdk_scroller(node, sdk_axis_vertical);
     sdk_scroller(node, sdk_axis_horizontal);
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        uint32_t group = i > 0 ? dock_group_of(layout, i - 1) : dock_nothing;
-        if (group == dock_nothing) {
-            sdk_hide(sdk_child(node, i));
-        } else {
-            SdkSize inner = content_size(&layout->nodes[group]);
-            sdk_constrain(sdk_child(node, i), endless ? sdk_size(sdk_width(inner), sdk_pack_mask) : inner);
+    if (layout->phase == dock_drags) {
+        sdk_overlay(sdk_child(node, 0), sdk_overlay_anchored);
+    } else if (layout->phase != dock_unheard) {
+        sdk_hide(sdk_child(node, 0));
+    }
+    for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+        DockSpot inner = content_of(node, layout, i);
+        if (inner.size != 0) {
+            sdk_constrain(sdk_child(node, i), endless ? sdk_size(sdk_width(inner.size), sdk_pack_mask) : inner.size);
         }
     }
 }
@@ -101,10 +114,23 @@ SdkSize dock_measure(SdkNode node, SdkSize max) {
     return sdk_size(sdk_width(max), dock_less(dock_more(least, dock_height_default), sdk_height(max)));
 }
 
-static void place_content(SdkNode child, const DockNode *group) {
-    SdkSize inner = content_size(group);
-    uint32_t top = sdk_top(group->point) + sdk_height(group->size) - sdk_height(inner);
-    sdk_place(child, sdk_point(sdk_left(group->point), top), inner);
+static void place_mark(SdkNode node, const DockLayout *layout) {
+    const DockNode *dock = &layout->nodes[0];
+    uint32_t height = layout->phase == dock_drags ? sdk_height(dock->size) : dock_less(layout->bar, sdk_height(dock->size));
+    SdkPoint start = dock->point + sdk_point(0, sdk_height(dock->size) - height);
+    sdk_place(sdk_child(node, 0), start, sdk_size(sdk_width(dock->size), height));
+    if (layout->phase >= dock_asks) {
+        sdk_wake_after(node, (layout->phase == dock_asks ? dock_answer_ms : dock_told_ms) - layout->waited);
+    }
+}
+
+static void take_focus(SdkNode node, const DockLayout *layout) {
+    const DockNode *dock = &layout->nodes[0];
+    uint32_t height = sdk_height(dock->size);
+    height = layout->node_count == 1 ? dock_less(dock_strips_height(layout), height) : height;
+    if (dock->parts > 0) {
+        sdk_focus(node, dock->point, sdk_size(sdk_width(dock->size), height));
+    }
 }
 
 void dock_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -112,16 +138,14 @@ void dock_paint(SdkNode node, SdkPoint point, SdkSize size) {
     DockLook look = dock_look(node, layout);
     sdk_clip(node, point, size);
     for (uint32_t i = 1; i < dock_more(sdk_child_count(node), layout->known + 1); i++) {
-        uint32_t group = dock_group_of(layout, i - 1);
-        if (group != dock_nothing) {
-            dock_strip(node, layout, group, &look);
-            place_content(sdk_child(node, i), &layout->nodes[group]);
-        } else {
-            sdk_hide(sdk_child(node, i));
+        DockSpot inner = content_of(node, layout, i);
+        if (inner.size != 0) {
+            dock_strip(node, layout, dock_group_with(layout, i - 1), &look);
+            sdk_place(sdk_child(node, i), inner.point, inner.size);
         }
     }
-    if (dock_current(layout, dock_nothing) != dock_nothing) {
-        sdk_focus(node, point, sdk_size(sdk_width(size), dock_less(dock_strips_height(layout), sdk_height(size))));
-    }
+    dock_paint_bars(node, layout, &look);
+    place_mark(node, layout);
+    take_focus(node, layout);
     sdk_a11y(node, sdk_role_tablist, sdk_slot_count);
 }

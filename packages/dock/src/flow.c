@@ -47,10 +47,10 @@ void dock_flow(DockLayout *layout, uint32_t group) {
     DockNode *node = &layout->nodes[group];
     uint32_t room = sdk_width(node->size);
     Strip strip = {room, room, bar};
-    node->strip = wrap(layout, group, &strip) & dock_half_mask;
+    node->strip = wrap(layout, group, &strip);
     if (node->strip > bar && (!layout->stacked || node->strip * dock_halves > sdk_height(node->size))) {
         strip.most = shared_width(room, node->parts, bar);
-        node->strip = wrap(layout, group, &strip) & dock_half_mask;
+        node->strip = wrap(layout, group, &strip);
     }
     for (uint32_t i = 0; i < layout->panel_count; i++) {
         DockPanel *panel = &layout->panels[i];
@@ -61,20 +61,23 @@ void dock_flow(DockLayout *layout, uint32_t group) {
 }
 
 uint32_t dock_strips_height(const DockLayout *layout) {
-    uint32_t end = 0;
-    for (uint32_t i = 0; i < layout->node_count; i++) {
-        const DockNode *node = &layout->nodes[i];
-        end = node->kind == dock_group && node->parts > 0 ? dock_more(end, sdk_top(node->point) + node->strip) : end;
+    uint32_t start = sdk_top(layout->nodes[0].point);
+    uint32_t end = start;
+    for (uint32_t i = 0; i < layout->panel_count; i++) {
+        const DockPanel *panel = &layout->panels[i];
+        end = panel->tab != dock_nothing ? dock_more(end, sdk_top(panel->point) + layout->bar) : end;
     }
-    return end - dock_less(sdk_top(layout->nodes[0].point), end);
+    return end - start;
+}
+
+bool dock_inside(SdkPoint point, SdkPoint corner, SdkSize size) {
+    return sdk_left(point) - sdk_left(corner) < sdk_width(size) && sdk_top(point) - sdk_top(corner) < sdk_height(size);
 }
 
 uint32_t dock_tab_at(const DockLayout *layout, SdkPoint point) {
     for (uint32_t i = 0; i < layout->panel_count; i++) {
         const DockPanel *panel = &layout->panels[i];
-        bool beside = sdk_left(point) < sdk_left(panel->point) || sdk_left(point) >= sdk_left(panel->point) + panel->width;
-        bool above = sdk_top(point) < sdk_top(panel->point) || sdk_top(point) >= sdk_top(panel->point) + layout->bar;
-        if (panel->tab != dock_nothing && !beside && !above) {
+        if (panel->tab != dock_nothing && dock_inside(point, panel->point, sdk_size(panel->width, layout->bar))) {
             return panel->tab;
         }
     }

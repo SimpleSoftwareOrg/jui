@@ -43,8 +43,8 @@ display	TimelineItem	row	none		default	-	-	none	-	gallery_display#t_ordered@50,5
 display	QRCode	symbol	none		default	-	-	none	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
 display	Picture	picture	none		default	-	-	none	-	packages/display_picture.jsonl#whole@50,50	A picture to look at; a reaction would promise an action
 dock	Dock	tab	feedback		pointer	press	arrows	none	-	packages/dock.jsonl#Dock@3,5;10,5	A press opens one tab, so only the tab under the pointer reacts
-dock	Dock	gap	none		default	-	-	none	-	packages/dock.jsonl#Dock@56,50	The space between two groups
-dock	DockMark	self	none		-	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
+dock	Dock	bar	feedback		pointer	drag	arrows	none	-	packages/dock_nested.jsonl#Dock@53,20	The bar between two groups can be dragged; a cursor that says in which way needs a role the core knows for it (cursor.c gives column_resize to the head of a column only)
+dock	DockMark	self	none		-	-	-	-	-	-	Says that a bar went back, for 6 s; else it draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	enabled	feedback		pointer	press	focus	none	-	packages/edit.jsonl:typed#undo@50,50	A press acts
 form	Select	field	feedback		pointer	press	focus	none	-	gallery_form#select_one@50,80	A press opens the list
 form	SelectOption	row	feedback		pointer	press	focus	none	-	packages/form_select.jsonl:open#tea@50,50	A press chooses

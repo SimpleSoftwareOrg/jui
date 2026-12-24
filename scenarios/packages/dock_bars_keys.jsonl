@@ -1,0 +1,38 @@
+{"scenario": {"title": "Page Down and Page Up go from the tabs of a Dock through its bars and back, the arrow keys move the bar by 5 %, each step sends one line and the next step waits for the answer; the bar stays marked when the new layout comes, and a held arrow stops at the least size", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(600:tabs(runs,alarms),400:column(500:tabs(cost),500:tabs(queue)))", "revision": 7}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "alarmsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}, "revision": {"@path": "/dock/plan/revision"}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "List", "children": ["runsC0", "runsC1"]}, {"id": "runsC0", "component": "Text", "text": "Run 418: building"}, {"id": "runsC1", "component": "Text", "text": "Run 417: passed"}, {"id": "alarmsC", "component": "List", "children": ["alarmsC0"]}, {"id": "alarmsC0", "component": "Text", "text": "Fan 2 is slow"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "Today 12.40"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "3 wait"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"expect": {"actions": [], "focus": "Dock", "a11yRows": {"Dock": {"count": 6, "entries": [{"row": 0, "role": "tab", "active": false}, {"row": 18, "role": "separator", "name": "Runs, Cost 60 %", "active": true}, {"row": 19, "role": "separator", "name": "Cost, Queue 50 %", "active": false}]}}, "golden": "marked"}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 650 at 7"}}], "data": {"/dock/change": "share 1 650 at 7"}, "a11y": {"runsC": {"box": [0, 32, 582, 328]}}}}
+{"key": "ArrowRight"}
+{"key": "ArrowLeft"}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 32, 582, 328]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(650:tabs(runs,alarms),350:column(500:tabs(cost),500:tabs(queue)))", "revision": 8}}}
+{"expect": {"a11yRows": {"Dock": {"count": 6, "entries": [{"row": 18, "role": "separator", "name": "Runs, Cost 65 %", "active": true}]}}}}
+{"key": "PageDown"}
+{"key": "ArrowUp"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 2 450 at 8"}}], "a11yRows": {"Dock": {"count": 6, "entries": [{"row": 19, "role": "separator", "name": "Cost, Queue 45 %", "active": true}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(950:tabs(runs,alarms),50:column(450:tabs(cost),550:tabs(queue)))", "revision": 9}}}
+{"key": "PageUp"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"key": "Space"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 6, "entries": [{"row": 18, "role": "separator", "name": "Runs, Cost 95 %", "active": true}]}}}}
+{"key": "PageUp"}
+{"expect": {"a11yRows": {"Dock": {"count": 6, "entries": [{"row": 0, "role": "tab", "active": true}, {"row": 18, "role": "separator", "name": "Runs, Cost 95 %", "active": false}]}}}}
+{"key": "PageUp"}
+{"expect": {"a11yRows": {"Dock": {"count": 6, "entries": [{"row": 19, "role": "separator", "name": "Cost, Queue 45 %", "active": true}]}}}}
+{"key": "PageDown"}
+{"key": "ArrowRight"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 6, "entries": [{"row": 1, "role": "tab", "name": "Alarms", "active": true}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(950:tabs(runs),50:column(450:tabs(cost),550:tabs(queue)))", "revision": 10}}}
+{"expect": {"a11yRows": {"Dock": {"count": 5, "entries": [{"row": 0, "role": "tab", "active": true}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(950:tabs(runs,alarms),50:column(450:tabs(cost),550:tabs(queue)))", "revision": 11}}}
+{"expect": {"a11yRows": {"Dock": {"count": 6, "entries": [{"row": 0, "role": "tab", "active": true}, {"row": 1, "role": "tab", "active": false}]}}}}
+{"a11y": ["activate", "Dock", 0, [19, 0]]}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 6, "entries": [{"row": 19, "role": "separator", "name": "Cost, Queue 45 %", "active": true}]}}}}

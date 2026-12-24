@@ -57,7 +57,8 @@ export const bases = {
   Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },
   LogView: { x: { label: 'Log' } },
-  Dock: { x: { layout: bound('/layout'), tabs: panels, children: ['k', 'c', 'd'] }, also: [{ id: 'k', component: 'DockMark' }, ...words], data: { layout: 'tabs(one,two)' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
+  // Two groups and wide enough for both: the bar between them writes the revision.
+  Dock: { viewport: [700, 844], x: { layout: bound('/layout'), change: bound('/text'), tabs: [...panels, { value: 'three', title: 'Three' }], children: ['k', 'c', 'd', 'e'] }, also: [{ id: 'k', component: 'DockMark' }, ...words, text('e', 'Gamma')], data: { layout: 'row(500:tabs(one,two),500:tabs(three))' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
   DockMark: { x: {}, also: words, under: { component: 'Dock', layout: 'tabs(one,two)', tabs: panels, children: ['x', 'c', 'd'] } },
   NavHost: { x: { route: bound('/route'), routes: ['/home', '/more'], children: ['c', 'd'] }, also: words, data: { route: '/more' }, values: { stack: [bound('/stack')], route: ['/more'] } },
   NavItem: { x: { label: 'Home', icon: 'home', route: '/home' }, under: { component: 'NavBar', route: bound('/nav/route'), children: ['x'] }, data: { nav: { route: '/other' } } },

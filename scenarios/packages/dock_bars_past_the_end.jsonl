@@ -1,0 +1,19 @@
+{"scenario": {"title": "A bar of a Dock that is pulled far past its end stops at the least size, and letting go there sends one line, over a panel and over a control of a panel", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 7}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "alarmsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}, "revision": {"@path": "/dock/plan/revision"}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "Button", "child": "runsB", "action": {"event": {"name": "run.open"}}}, {"id": "runsB", "component": "Text", "text": "Open the run"}, {"id": "alarmsC", "component": "List", "children": ["alarmsC0"]}, {"id": "alarmsC0", "component": "Text", "text": "Fan 2 is slow"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "Today 12.40"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "3 wait"}]}}
+{"pointer": ["move", 500, 200]}
+{"pointer": ["down", 500, 200]}
+{"pointer": ["move", 700, 200]}
+{"pointer": ["move", 999, 200]}
+{"expect": {"a11y": {"costC": {"box": [770, 32, 230, 328]}}}}
+{"pointer": ["up", 999, 200]}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 950 at 7"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 8}}}
+{"pointer": ["move", 500, 45]}
+{"pointer": ["down", 500, 45]}
+{"pointer": ["move", 300, 45]}
+{"pointer": ["move", 30, 45]}
+{"pointer": ["up", 30, 45]}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 50 at 8"}}]}}

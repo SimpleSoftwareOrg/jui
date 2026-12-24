@@ -1,0 +1,19 @@
+{"scenario": {"title": "How a bar of a Dock looks at rest, under the mouse, while it is pulled and when no answer came", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "pointer": "mouse"}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(600:tabs(runs,alarms),400:column(500:tabs(cost),500:tabs(queue)))"}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "alarmsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "List", "children": ["runsC0", "runsC1"]}, {"id": "runsC0", "component": "Text", "text": "Run 418: building"}, {"id": "runsC1", "component": "Text", "text": "Run 417: passed"}, {"id": "alarmsC", "component": "List", "children": ["alarmsC0"]}, {"id": "alarmsC0", "component": "Text", "text": "Fan 2 is slow"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "Today 12.40"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "3 wait"}]}}
+{"expect": {}}
+{"frame": 1766000000000, "time": 1000000}
+{"pointer": ["move", 558, 200]}
+{"expect": {"golden": "hovered"}}
+{"pointer": ["down", 558, 200]}
+{"pointer": ["move", 458, 220]}
+{"expect": {"golden": "pulled"}}
+{"pointer": ["up", 458, 220]}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 429"}}]}}
+{"pointer": ["cancel", 458, 220]}
+{"frame": 1766000000000, "time": 4000000}
+{"expect": {"golden": "told"}}
+{"frame": 1766000010000, "time": 14000000}
+{"expect": {}}

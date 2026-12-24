@@ -59,7 +59,10 @@ display	Picture	loaded	none	none	-	-	-	-	-	As Image
 dock	Dock	hovered	jumps	jumps	Tab.js: none	tabs/style: all 300	-	dock#screen@3,5	hover* leave*	Items side by side, as Tabs.hovered
 dock	Dock	tab_opened	jumps	jumps	Tabs.js: the line under the tab, 300 easeInOut	tabs/style: ink bar width, left 300	-	dock#screen	data:/layout=tabs(one,two) tab key:ArrowRight key:Enter* key:ArrowLeft key:Enter*	The next tab may stand in another group or another row: a line on its way there would cross panels that have nothing to do with it
 dock	Dock	layout_changed	jumps	jumps	-	-	-	dock#screen	data:/layout=row(300:tabs(two),700:tabs(one))* data:/layout=tabs(one,two)*	Panels hold a whole page each: on their way none could be read or pressed safely
-dock	DockMark	none	none	none	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
+dock	Dock	bar_hovered	jumps	jumps	-	-	-	docking#screen	hover* leave*	As Dock.hovered: the same band behind the same kind of place
+dock	Dock	bar_dragged	jumps	jumps	-	-	-	docking#screen	hover down drag:60,0* drag:0,0*	The bar and the panels beside it are under the finger
+dock	Dock	bar_moved_by_key	jumps	jumps	-	-	-	docking#screen	tab key:PageDown* key:ArrowRight*	As layout_changed; the answer of the program then changes nothing more
+dock	DockMark	told	none	none	-	-	-	-	-	The line that says a bar went back stands at once and goes at once, as an answer does; it needs 2 s without an answer, so the row cannot be played here and dock_unanswered.jsonl plays it. Else it draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	hovered	colour 200 (opacity)	colour 150 (opacity)	as Button	as Button	#1501	history#undo	tab type:x hover* leave*	A Button
 form	Select	hovered	colour 200	colour 150	as TextField	select/style: all 200	#1501	select#drink@50,70	hover* leave*	As TextField.hovered
 form	Select	opened	opacity 200 (place,size)	opacity 150 (place,size)	Menu.js: Grow, opacity and scale, about 240 for a small list	select/style: slide-up 200 easeOutQuint	-	select#drink@50,70	data:/open=true*	The list shows that it belongs to its field
