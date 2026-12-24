@@ -76,7 +76,7 @@ static void failed_messages_leave_nothing(ctest_t *test) {
            "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"q\",\"component\":\"T\"}]}}\n",
            "hello\ncatalog 0 0 ''\ncreate 0 0 0 's' ''\ncommit 0\ncomponent 0 0 0 - 0 'q' 'T'\ncommit 1\n",
            "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"path\":\"/components/2/id\","
-           "\"message\":\"Duplicate component id in one message\"}}\n");
+           "\"message\":\"z (T): Duplicate component id in one message\"}}\n");
 }
 
 static void values_compile_to_programs(ctest_t *test) {
@@ -161,7 +161,7 @@ static void strict_mode_refuses_unknown(ctest_t *test) {
                 "\"message\":\"Unknown message field\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"/bogus\",\"message\":\"Unknown message key\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/v/x\","
-                "\"message\":\"Unknown member in a binding or call\"}}\n");
+                "\"message\":\"p (T): Unknown member in a binding or call\"}}\n");
     run(false, input, &other);
     CHECK_EQ_U64(test, other.json_used, 0);
 }
@@ -395,7 +395,7 @@ static const char cycle_errors[] =
 
 static const char strict_errors[] =
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\","
-    "\"path\":\"/components/0/children/0\",\"message\":\"Dangling reference to a component that does not exist\"}}\n"
+    "\"path\":\"/components/0/children/0\",\"message\":\"root: Dangling reference to a component that does not exist\"}}\n"
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Missing root component\"}}\n"
     "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"message\":\"Component is not reachable from root\"}}\n";
 
@@ -451,9 +451,9 @@ static void composition_is_checked(ctest_t *test) {
     harness_run(&protocol, input, 0, &capture);
     static const char expected[] =
         "{\"version\":\"1.0\",\"error\":{\"code\":\"UNALLOWED_CHILD\",\"surfaceId\":\"s\",\"path\":\"/components/0/children/1\","
-        "\"message\":\"Container cannot contain this child\"}}\n"
+        "\"message\":\"root: Container cannot contain this child\"}}\n"
         "{\"version\":\"1.0\",\"error\":{\"code\":\"UNALLOWED_PARENT\",\"surfaceId\":\"s\",\"path\":\"/components/0\","
-        "\"message\":\"Component cannot be placed under this parent\"}}\n";
+        "\"message\":\"root: Component cannot be placed under this parent\"}}\n";
     CHECK_EQ_MEM(test, capture.json, capture.json_used, expected, strlen(expected));
 }
 
@@ -469,7 +469,7 @@ static void message_rules(ctest_t *test) {
     CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"u\",\"path\":\"/catalogId\""));
     CHECK(test, capture_has(&capture, "\"surfaceId\":\"m\",\"path\":\"/metadata\",\"message\":\"metadata only holds an extensions object\""));
     CHECK(test, capture_has(&capture, "\"surfaceId\":\"p\",\"path\":\"/components/0/text"));
-    CHECK(test, capture_has(&capture, "\"message\":\"Invalid path syntax\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"root (Text): Invalid path syntax\""));
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 

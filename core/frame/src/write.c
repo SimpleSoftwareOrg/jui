@@ -54,6 +54,8 @@ void context_batch_open(LocalBatch *batch, uint32_t node) {
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
     batch->quiet = false;
     batch->masked = edit_masked(node);
+    batch->emptied = false;
+    batch->node = node;
 }
 
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value) {
@@ -62,6 +64,7 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
     if (record == 0) {
         return;
     }
+    batch->emptied = value->text.length == 0 && !(value->number > 0 || value->number < 0);
     record->surface = batch->surface;
     record->value = value->kind;
     record->number = value->number;
@@ -78,6 +81,7 @@ void context_batch_apply(const LocalBatch *batch) {
     } else if (!batch->quiet) {
         history_record(batch);
     }
+    context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
     uint32_t offset = 0;
     while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
         const RecordsDataWrite *record = (const void *)(engine->local + offset);

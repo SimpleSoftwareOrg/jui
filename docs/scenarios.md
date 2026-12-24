@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"browser": true` (Tab does not go round but lets go after the last control, as on a web page, #1645; without it the live test asks the driver to go round, as the runner does), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -49,7 +49,7 @@ type's Child-typed locations:
 Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
-lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
@@ -244,7 +244,11 @@ opens shows, and opening moves no row of the List.
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
-Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
+
+It also slides, by finger and by mouse, across and down over the first control of each type, on pages that do not scroll too (#1622). Who lifts on
+another part of a control than the one that was pressed has taken the press back. Whether these are two parts the sweep finds out by itself:
+a tap where the slide began and a tap where it ended, each on a fresh page. When they do different things, the slide must not do what the
+first tap does. Buttons are one part, and a Slider ends where the pointer lifts, so both pass. The mouse is played in the first window only.
 
 `tools/scenario/explore/finger.mjs` (`finger_reaches`, #1395) asks the other way round: whatever a wheel moves, a finger must move. It tries
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
@@ -278,6 +282,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
+- `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
+  which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.
@@ -294,6 +300,12 @@ values and named children, give every row other contents under the same id, or d
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);
+- a click whose control, row or part is no longer there may do nothing only when the page says "Not sent: the page has just changed" (#1440);
+- `quick`: five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers every click with the values
+  the page already has. What the person changed is no news to them. When a click puts something else at that place, as a Dialog that opens, the
+  quick ones after it do nothing (#1557);
+- `double`: the first press on a row's control takes the row away, and a second press at the same place 180, 300 and 450 ms later acts on
+  nothing (#1557);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows
@@ -331,6 +343,9 @@ The same run plays what a refusal advises (`advice_works`, #1568, `limits_advice
 than one value holds. The refusal must say how many of them fit; that many must be accepted and one more refused. A list it says to bind with `@path` must be accepted
 bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
 advice of the other limits (templates, `juiWindow`) is not played.
+
+It also judges what a refusal says (`refusal_says`, #1581, `limits_refusals.mjs`): every property of every component gets values of each wrong kind. The refusal must read
+`ID (TYPE): "PROPERTY" is VALUE; EXPECTED`, name every word of an enum, and what it says it takes must be taken when it is sent.
 
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]

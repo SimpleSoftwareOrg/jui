@@ -10,9 +10,9 @@
 {"pointer": ["down", 60, 78], "time": 4000000}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15"}}
 {"pointer": ["up", 60, 78], "time": 4120000}
-{"expect": {"focus": null, "data": {"/size/0": "$absent"}}}
+{"expect": {"focus": null, "data": {"/size/0": "$absent"}, "pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
-{"expect": {}}
+{"expect": {"pageChanged": true}}
 {"pointer": ["down", 60, 78], "time": 6120000}
 {"pointer": ["up", 60, 78], "time": 6240000}
 {"expect": {"focus": "size", "data": {"/size/0": "o2"}}}

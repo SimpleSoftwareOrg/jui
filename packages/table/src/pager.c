@@ -340,9 +340,13 @@ uint32_t table_pager_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_key) {
         return keyed(node, argument);
     }
-    if (kind == sdk_event_press) {
+    if (kind == sdk_event_press || kind == sdk_event_part) {
         PagerLayout layout = layout_of(node, sdk_width(sdk_child_size(node)));
-        sdk_set_state(node, box_at(&layout, argument));
+        uint32_t box = box_at(&layout, argument);
+        if (kind == sdk_event_part) {
+            return box;
+        }
+        sdk_set_state(node, box);
         return 1;
     }
     return kind == sdk_event_release ? released(node, argument) : 0;

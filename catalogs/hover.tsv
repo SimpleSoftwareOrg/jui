@@ -42,6 +42,9 @@ display	Timeline	line	none		default	-	-	none	-	gallery_display#timeline@1,50	A r
 display	TimelineItem	row	none		default	-	-	none	-	gallery_display#t_ordered@50,50	As Timeline
 display	QRCode	symbol	none		default	-	-	none	-	gallery_display#qr@50,50	Read by a camera; its label is for screen readers
 display	Picture	picture	none		default	-	-	none	-	packages/display_picture.jsonl#whole@50,50	A picture to look at; a reaction would promise an action
+dock	Dock	title	none		default	-	-	none	-	packages/dock.jsonl#Dock@3,5	A press on a title does nothing yet: a tab that can be chosen gets its own verdict (#1389)
+dock	Dock	gap	none		default	-	-	none	-	packages/dock.jsonl#Dock@56,50	The space between two groups
+dock	DockMark	self	none		-	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	enabled	feedback		pointer	press	focus	none	-	packages/edit.jsonl:typed#undo@50,50	A press acts
 form	Select	field	feedback		pointer	press	focus	none	-	gallery_form#select_one@50,80	A press opens the list
 form	SelectOption	row	feedback		pointer	press	focus	none	-	packages/form_select.jsonl:open#tea@50,50	A press chooses

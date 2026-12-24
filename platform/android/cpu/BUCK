@@ -4,6 +4,6 @@ c_library(
     name = "cpu",
     srcs = ["src/cpu.c"],
     headers = ["cpu.h"],
-    deps = ["//platform/native/driver:driver"],
+    deps = ["//text/atlas:atlas"],
     visibility = ["PUBLIC"],
 )

@@ -1,0 +1,16 @@
+{"scenario": {"title": "The keyboard opens over a field: the whole field comes into view, not only the line with the caret, and in a form also its label and the message under it. Of a field that is higher than what is left, the line with the caret is seen (#1084)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"plain": "", "name": "", "long": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pic", "plain", "form", "long", "end"]}, {"id": "pic", "component": "Text", "text": "Line 0 above the fields\nLine 1 above the fields\nLine 2 above the fields\nLine 3 above the fields\nLine 4 above the fields\nLine 5 above the fields\nLine 6 above the fields\nLine 7 above the fields\nLine 8 above the fields\nLine 9 above the fields\nLine 10 above the fields\nLine 11 above the fields\nLine 12 above the fields\nLine 13 above the fields\nLine 14 above the fields\nLine 15 above the fields"}, {"id": "plain", "component": "TextField", "label": "Plain", "value": {"@path": "/plain"}}, {"id": "form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "layout": "vertical", "children": ["item"]}, {"id": "item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "error": "This name is taken, choose another", "child": "name"}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "long", "component": "TextField", "label": "Long", "value": {"@path": "/long"}, "variant": "longText"}, {"id": "end", "component": "Text", "text": "The end"}]}}
+{"tap": "plain"}
+{"viewport": [360, 320]}
+{"expect": {"focus": "plain", "golden": "plain"}}
+{"viewport": [360, 640]}
+{"tap": "name"}
+{"viewport": [360, 320]}
+{"expect": {"focus": "name", "golden": "item"}}
+{"viewport": [360, 640]}
+{"key": "Tab"}
+{"viewport": [360, 320]}
+{"expect": {"focus": "long", "golden": "long"}}

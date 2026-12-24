@@ -126,7 +126,7 @@ static void a_focused_child_above_the_view_costs_no_layout(ctest_t *test) {
     kit_component(&engine, slot_list, "root", "List");
     kit_children(&engine, slot_list, children, long_count);
     jui_engine_frame(&engine);
-    kit_click(&engine, 5, item_top(1));
+    kit_click_at(&engine, (KitPlace){5, item_top(1), 1000000});
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_child + 1));
     scroll_past(test, long_count);

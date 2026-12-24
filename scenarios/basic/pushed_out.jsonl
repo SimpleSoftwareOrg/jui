@@ -15,12 +15,12 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
 {"expect": {"actions": []}}
 {"pointer": ["up", 160, 60, "shift"], "time": 4100000}
-{"expect": {"actions": []}}
+{"expect": {"actions": [], "pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1"}}
-{"expect": {}}
+{"expect": {"pageChanged": true}}
 {"pointer": ["down", 160, 140], "time": 6000000}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/answer", "value": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20"}}
-{"expect": {}}
+{"expect": {"pageChanged": true}}
 {"pointer": ["up", 160, 140], "time": 6100000}
 {"expect": {"focus": "name"}}
 {"type": "Ann"}

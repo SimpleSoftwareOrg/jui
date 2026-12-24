@@ -80,23 +80,24 @@ static const char deep_template[] =
 
 static void template_errors(ctest_t *test) {
     static const char *const cases[][2] = {
-        {"${a", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"Unclosed interpolation"},
-        {"${a b}", "\"message\":\"Unexpected characters at end of expression\""},
-        {"${f(1)}", "\"message\":\"Expected ':' after argument name\""},
-        {"${f(: 1)}", "\"message\":\"Expected argument name before ':'\""},
-        {"${f(a: 1}", "\"message\":\"Expected ')' after function arguments\""},
-        {"${f(\u00b7a: 1)}", "\"message\":\"Expected ':' after argument name\""},
-        {"${a\u00bd}", "\"message\":\"Unexpected characters at end of expression\""},
-        {"${\u0660f()}", "\"message\":\"Invalid function name\""},
-        {"${1e999}", "\"message\":\"Number literal is out of range\""},
-        {"${f(a 1)}", "\"message\":\"Expected ':' after argument name\""},
-        {"${1.2.3}", "\"message\":\"Invalid number literal\""},
-        {"${1e}", "\"message\":\"Invalid number literal\""},
-        {"${@shout()}", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"Unknown system function"},
-        {"${@index(step: 1)}", "\"message\":\"@index only takes an offset\""},
-        {"${@1}", "\"message\":\"Invalid identifier starting with '@' in expression\""},
-        {"${a/b()}", "\"message\":\"Invalid function name\""},
-        {deep_template, "\"message\":\"Max recursion depth reached in parse\""},
+        {"${a", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\",\"message\":\"root (Text): Unclosed interpolation"},
+        {"${a b}", "\"message\":\"root (Text): Unexpected characters at end of expression\""},
+        {"${f(1)}", "\"message\":\"root (Text): Expected ':' after argument name\""},
+        {"${f(: 1)}", "\"message\":\"root (Text): Expected argument name before ':'\""},
+        {"${f(a: 1}", "\"message\":\"root (Text): Expected ')' after function arguments\""},
+        {"${f(\u00b7a: 1)}", "\"message\":\"root (Text): Expected ':' after argument name\""},
+        {"${a\u00bd}", "\"message\":\"root (Text): Unexpected characters at end of expression\""},
+        {"${\u0660f()}", "\"message\":\"root (Text): Invalid function name\""},
+        {"${1e999}", "\"message\":\"root (Text): Number literal is out of range\""},
+        {"${f(a 1)}", "\"message\":\"root (Text): Expected ':' after argument name\""},
+        {"${1.2.3}", "\"message\":\"root (Text): Invalid number literal\""},
+        {"${1e}", "\"message\":\"root (Text): Invalid number literal\""},
+        {"${@shout()}", "VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/text/args/value\","
+            "\"message\":\"root (Text): Unknown system function"},
+        {"${@index(step: 1)}", "\"message\":\"root (Text): @index only takes an offset\""},
+        {"${@1}", "\"message\":\"root (Text): Invalid identifier starting with '@' in expression\""},
+        {"${a/b()}", "\"message\":\"root (Text): Invalid function name\""},
+        {deep_template, "\"message\":\"root (Text): Max recursion depth reached in parse\""},
     };
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         run_template(false, cases[i][0]);
@@ -107,7 +108,7 @@ static void template_errors(ctest_t *test) {
 
 static void template_calls_are_checked(ctest_t *test) {
     run_template(true, "${shout(value: 'a')}");
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"Unrecognized function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"root (Text): Unrecognized function\""));
     run_template(false, "${shout(value: 'a')}");
     CHECK(test, described("[ s:value s:value s:a object:1 call:shout/1 concat:1" FORMAT));
     CHECK_EQ_U64(test, protocol.errors, 0);

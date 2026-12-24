@@ -168,10 +168,14 @@ static void pick(SdkNode node, uint32_t serial) {
     set_open(node, false);
 }
 
+static uint32_t part_of(SdkNode node, SdkPoint where) {
+    return sdk_top(where) < field_height(node, sdk_width(sdk_child_size(node))) ? field_held : grid_hit(node, where);
+}
+
 static uint32_t pressed(SdkNode node, SdkPoint where) {
     uint32_t keep = sdk_state(node) & kept;
-    uint32_t hit = grid_hit(node, where);
-    if (sdk_top(where) < field_height(node, sdk_width(sdk_child_size(node)))) {
+    uint32_t hit = part_of(node, where);
+    if (hit == field_held) {
         sdk_set_state(node, keep | field_held);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
@@ -232,6 +236,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
 
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
+    case sdk_event_part: return part_of(node, argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_release: return released(node, argument);
     case sdk_event_key: return keyed(node, argument);

@@ -5,6 +5,7 @@ const words = [text('c', 'Alpha'), text('d', 'Beta')];
 const act = { event: { name: 'go' } };
 const series = { id: 's', component: 'Series', values: [1, 5, 3], label: 'Sold', x: [1, 2, 3] };
 const options = [{ label: 'One', value: 'one' }, { label: 'Two', value: 'two' }, { label: 'Three', value: 'three' }];
+const panels = [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }];
 const bound = (path) => ({ '@path': path });
 const item = { id: 'n', component: 'NavItem', label: 'Home', icon: 'home', route: '/home' };
 const rows = [{ name: 'Bread', price: 2, id: 'a' }, { name: 'Apples', price: 5, id: 'b' }, { name: 'Cheese', price: 3, id: 'c' }];
@@ -20,7 +21,7 @@ export const bases = {
   AudioPlayer: { x: { url: 'https://example.org/a.mp3', description: 'Song' } },
   Row: { x: { children: ['c', 'e'] }, also: [words[0], { id: 'e', component: 'Column', children: ['d', 'f'] }, words[1], text('f', 'Gamma')] },
   Column: { x: { children: ['c', 'd'], weight: 1 }, also: words },
-  List: { x: { children: { '@path': '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] } },
+  List: { x: { children: { path: '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] } },
   Card: { x: { child: 'c' }, also: words.slice(0, 1) },
   Tabs: { x: { tabs: [{ title: 'First', child: 'c' }, { title: 'Second', child: 'd' }] }, also: words },
   Modal: { x: { trigger: 'c', content: 'd' }, also: words },
@@ -50,11 +51,14 @@ export const bases = {
   AutoComplete: { x: { label: 'City', value: bound('/text'), children: ['o'] }, also: [{ id: 'o', component: 'SelectOption', label: 'Sofia', value: 'sofia' }], data: { text: '' } },
   DateRangePicker: { x: { label: 'Stay', start: bound('/from'), end: bound('/to'), open: true }, data: { from: '2026-12-10', to: '2026-12-15' } },
   Calendar: { x: { value: bound('/date'), mode: 'range' }, data: { date: '2026-12-15' }, values: { marked: [['2026-12-20', '2026-12-21']], rangeEnd: ['2026-12-18'] } },
-  MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' } },
+  // The hands type 7777: a minimum above it, so that what they leave in the field is too little (an empty field says nothing at the opening, #1559).
+  MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' }, values: { min: [1000000] } },
   // The label stands beside its field only where it takes at most a quarter of the form (#1367): 60 px does on a phone, the default 120 does not.
   Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },
   LogView: { x: { label: 'Log' } },
+  Dock: { x: { layout: bound('/layout'), tabs: panels, children: ['k', 'c', 'd'] }, also: [{ id: 'k', component: 'DockMark' }, ...words], data: { layout: 'tabs(one,two*)' }, values: { layout: ['tabs(two)'], tabs: [panels.slice(1)] } },
+  DockMark: { x: {}, also: words, under: { component: 'Dock', layout: 'tabs(one,two)', tabs: panels, children: ['x', 'c', 'd'] } },
   NavHost: { x: { route: bound('/route'), routes: ['/home', '/more'], children: ['c', 'd'] }, also: words, data: { route: '/more' }, values: { stack: [bound('/stack')], route: ['/more'] } },
   NavItem: { x: { label: 'Home', icon: 'home', route: '/home' }, under: { component: 'NavBar', route: bound('/nav/route'), children: ['x'] }, data: { nav: { route: '/other' } } },
   NavBar: { x: { children: ['n'], route: '/other' }, also: [item] },

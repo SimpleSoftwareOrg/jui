@@ -465,7 +465,7 @@ static void a_letter_in_one_batch_with_new_text_lands_at_its_place(ctest_t *test
 static void a_drag_goes_on_from_its_letter_in_new_text(ctest_t *test) {
     screen(0, "two cups");
     kit_pointer(&engine, records_pointer_down, 90, 2);
-    engine.focus.pressed_row = engine.focus.row;
+    engine.press = (JuiPress){.place = {engine.focus.row, engine.focus.item}, .active = true};
     engine.focus.anchor = 4;
     jui_engine_frame(&engine);
     kit_data_text(&engine, "/text", "three cups");

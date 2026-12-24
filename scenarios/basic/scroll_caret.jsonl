@@ -26,4 +26,4 @@
 {"pointer": ["up", 42, 184]}
 {"expect": {"golden": "selected", "caret": [44, 173, 1, 22]}}
 {"type": "X"}
-{"expect": {"data": {"/cells/0": "aXeta gamma"}, "caret": [11, 173, 1, 22]}}
+{"expect": {"data": {"/cells/0": "aXeta gamma"}, "caret": [31, 173, 1, 22]}}

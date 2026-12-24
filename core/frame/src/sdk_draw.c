@@ -124,15 +124,13 @@ void sdk_hover_takes(SdkNode node, uint32_t press) {
 }
 
 uint32_t sdk_pressed_part(void) {
-    return context_engine()->long_press.part;
+    return context_engine()->press.part;
 }
 
 uint32_t sdk_pressed(SdkNode node) {
-    const JuiEngine *engine = context_engine();
-    uint32_t held = engine != 0 && engine->press_shown.held ? marked(node, engine->press_shown.row, engine->press_shown.item) : 0;
-    const JuiLongPress *finger = &engine->long_press;
-    held |= finger->armed && finger->finger ? marked(node, finger->row, finger->item) : 0;
-    return marked(node, engine->focus.pressed_row, engine->focus.item) | held;
+    const JuiPress *press = &context_engine()->press;
+    bool looks = press->active || press->held || (press->armed && press->finger);
+    return looks ? marked(node, press->place.row, press->place.item) : 0;
 }
 
 uint32_t sdk_focus_visible(SdkNode node) {
@@ -194,10 +192,18 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
         return;
     }
     entry->flags |= flags;
+    if (!context_in_hand(node)) {
+        context_set_local_flag(node, context_flag_wrong, (flags & sdk_a11y_invalid) != 0);
+    }
     if (value_slot != sdk_slot_count) {
         JuiBytes value = context_text(node, value_slot);
         context_place_text(value, &entry->value_offset, &entry->value_length);
         entry->flags |= entry->value_length < value.length ? sdk_a11y_shortened : 0;
+    }
+    if ((flags & sdk_a11y_invalid) != 0 && sdk_check_notes(node) > 0) {
+        sdk_scratch_clear();
+        (void)sdk_check_note(node, 0);
+        sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }
 

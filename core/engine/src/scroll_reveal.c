@@ -87,17 +87,21 @@ static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset)
     return rect;
 }
 
-static JuiRect caret_or_field(const JuiFrame *frame, uint32_t reveal) {
-    uint32_t node = frame->editor_node < frame->nodes ? frame->editor_node : 0;
-    JuiRect field = {frame->point[node], frame->size[node]};
-    return reveal == jui_reveal_caret || sdk_height(frame->caret_rect.size) > 0 ? frame->caret_rect : field;
+static JuiRect item_around(const JuiFrame *frame, uint32_t node) {
+    uint32_t item = node;
+    for (uint32_t i = 0; i < frame->marks.name_count; i++) {
+        item = frame->marks.names[i].node == node ? frame->marks.names[i].hint_source : item;
+    }
+    return (JuiRect){frame->point[item], frame->size[item]};
 }
 
 bool scroll_reveal_caret(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
-    JuiRect rect = caret_or_field(frame, engine->focus.caret_reveal);
-    bool due = engine->focus.caret_reveal != jui_reveal_none && sdk_height(rect.size) > 0 && jui_frame_editor_at(engine, frame->editor_node);
-    engine->focus.caret_reveal = jui_reveal_none;
+    uint32_t reveal = engine->focus.caret_reveal;
+    bool editing = reveal != jui_reveal_none && jui_frame_editor_at(engine, frame->editor_node);
+    JuiRect rect = editing && reveal == jui_reveal_field ? item_around(frame, frame->editor_node) : frame->caret_rect;
+    bool due = editing && sdk_height(rect.size) > 0;
+    engine->focus.caret_reveal = reveal == jui_reveal_field ? jui_reveal_caret : jui_reveal_none;
     const JuiScroll *scroll = due ? scroll_around(frame, frame->editor_node) : 0;
     bool moved = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
