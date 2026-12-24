@@ -80,8 +80,16 @@ static void apply_label(JuiFrame *frame, JuiA11y *entry, JuiBytes label, bool ke
     entry->flags |= entry->text_length < wanted ? sdk_a11y_shortened : 0;
 }
 
+static bool holds_focus(const JuiEngine *engine, uint32_t node) {
+    const JuiFocus *focus = &engine->focus;
+    return focus->keyboard == jui_focus_opened && focus->row == engine->frame.row[node] && focus->item == engine->frame.item[node];
+}
+
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
     modal_dialog(&engine->frame, node);
+    if (holds_focus(engine, node)) {
+        (void)entry_for(&engine->frame, node, true);
+    }
     JuiValue object = context_slot_value(node, jui_field_accessibility);
     if (object.type != jui_type_object) {
         return;
