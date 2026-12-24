@@ -94,5 +94,5 @@ void jui_told_line(JuiEngine *engine) {
     row->point = sdk_point(0, sdk_height(engine->viewport));
     row->size = sdk_size(1, 1);
     row->text_offset = context_keep_text((JuiBytes){line.bytes, line.length});
-    row->text_length = frame->text_used - row->text_offset;
+    row->text_length = (frame->text_used - row->text_offset) & UINT16_MAX;
 }
