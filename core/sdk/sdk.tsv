@@ -521,3 +521,7 @@ fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
 fn	uint32_t	sdk_heading_space	SdkNode node
 fn	uint32_t	sdk_heading	SdkNode node, uint32_t slot
 fn	void	sdk_edge	SdkNode node
+enum	sdk_ref	figure	247
+enum	sdk_format	unsigned	64
+fn	uint32_t	sdk_figure	uint32_t slot, uint32_t item, uint32_t format
+fn	int64_t	sdk_list_wide	SdkNode node, uint32_t slot, uint32_t index

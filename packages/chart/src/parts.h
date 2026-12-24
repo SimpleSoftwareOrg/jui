@@ -75,11 +75,15 @@ typedef struct {
     uint32_t name;
     uint32_t letter;
     uint32_t colour;
-    int32_t value;
-    uint32_t format;
-    bool figure;
+    uint32_t figure;
+    int32_t share;
     bool present;
 } ChartTipRow;
+
+typedef struct {
+    uint32_t low;
+    uint32_t high;
+} ChartEnds;
 
 uint32_t chart_less(uint32_t first, uint32_t second);
 uint32_t chart_more(uint32_t first, uint32_t second);
@@ -91,6 +95,8 @@ SdkSize chart_none(SdkNode node, SdkSize max);
 
 ChartScale chart_scale_of(int32_t lowest, int32_t highest);
 int32_t chart_bounded(int32_t value);
+ChartEnds chart_ends(SdkNode node, uint32_t slot);
+ChartScale chart_list_range(SdkNode node, uint32_t slot);
 uint32_t chart_tick_count(const ChartScale *scale, uint32_t limit);
 int32_t chart_tick(const ChartScale *scale, uint32_t index);
 uint32_t chart_offset(const ChartScale *scale, int32_t value, uint32_t extent);
@@ -152,7 +158,7 @@ void chart_expose_heat(SdkNode node, uint32_t chosen);
 void chart_expose_pie(SdkNode node, uint32_t chosen);
 void chart_expose_total(SdkNode node, int32_t total);
 void chart_expose_scatter(SdkNode node, uint32_t chosen);
-void chart_expose_kpi(SdkNode node, uint32_t decimals, int32_t value, int32_t delta);
+void chart_expose_kpi(SdkNode node, uint32_t delta);
 
 SdkSize chart_line_measure(SdkNode node, SdkSize max);
 void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size);

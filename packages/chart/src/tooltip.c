@@ -1,7 +1,8 @@
 #include "parts.h"
 
 enum {
-    digit_base = 10
+    digit_base = 10,
+    share_format = sdk_format_percent | 1
 };
 
 static const uint32_t tip_gap = 8;
@@ -51,8 +52,15 @@ static uint32_t name_width(const ChartTipRow *row) {
     return name == sdk_slot_count ? 0 : sdk_width(sdk_text_size(row->node, name, sdk_style_body, sdk_pack_mask));
 }
 
+static bool shared(const ChartTipRow *row) {
+    return row->figure == 0 && row->name == sdk_slot_count;
+}
+
 static uint32_t value_width(const ChartTipRow *row) {
-    return row->figure ? sdk_width(sdk_value_size(row->value, row->format, sdk_style_body)) : 0;
+    if (row->figure != 0) {
+        return sdk_width(sdk_text_size(row->node, row->figure, sdk_style_body, sdk_pack_mask));
+    }
+    return shared(row) ? sdk_width(sdk_value_size(row->share, share_format, sdk_style_body)) : 0;
 }
 
 static TipExtent extent_of(SdkNode node, uint32_t mark) {
@@ -89,9 +97,11 @@ static void draw_row(const ChartTipRow *row, const TipCard *card, uint32_t top) 
         uint32_t middle = (top + card->line / chart_halves) * chart_quarter;
         chart_disc((card->left + chart_swatch) * chart_quarter, middle, chart_swatch, row->colour);
     }
-    draw_name(row, sdk_point(name_left, top), row->figure ? value_left - chart_less(value_gap, value_left) : right);
-    if (row->figure) {
-        sdk_value_draw(row->value, row->format, sdk_point(value_left, top), sdk_style_body);
+    draw_name(row, sdk_point(name_left, top), value_left < right ? value_left - chart_less(value_gap, value_left) : right);
+    if (row->figure != 0) {
+        sdk_text_draw_width(row->node, row->figure, sdk_point(value_left, top), sdk_style_body | sdk_text_one_line | sdk_text_uncut);
+    } else if (shared(row)) {
+        sdk_value_draw(row->share, share_format, sdk_point(value_left, top), sdk_style_body);
     }
 }
 

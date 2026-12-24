@@ -64,6 +64,7 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);
 void context_write(uint32_t node, JuiBytes path, const LocalValue *value);
 JuiValue context_reference(uint32_t node, uint32_t reference);
 JuiValue context_package_text(uint32_t reference);
+JuiValue context_figure(uint32_t node, uint32_t reference);
 bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
 bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);

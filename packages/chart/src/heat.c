@@ -41,18 +41,6 @@ static uint32_t weight_of(const ChartScale *range, int32_t value) {
     return channel_mask - chart_offset(&span, value, channel_mask);
 }
 
-static ChartScale value_range(SdkNode node, uint32_t count) {
-    int32_t lowest = count > 0 ? chart_bounded(sdk_list_value(node, chart_heat_map_values, 0)) : 0;
-    int32_t highest = lowest;
-    for (uint32_t index = 1; index < count; index++) {
-        int32_t value = chart_bounded(sdk_list_value(node, chart_heat_map_values, index));
-        lowest = value < lowest ? value : lowest;
-        highest = value > highest ? value : highest;
-    }
-    ChartScale range = {lowest, highest, 1};
-    return range;
-}
-
 static uint32_t row_labels(SdkNode node, uint32_t rows) {
     uint32_t widest = 0;
     for (uint32_t row = 0; row < rows; row++) {
@@ -78,7 +66,7 @@ static uint32_t cell_colour(SdkNode node, const ChartScale *range, uint32_t inde
 }
 
 static void cells(SdkNode node, const Heat *heat) {
-    ChartScale range = value_range(node, heat->count);
+    ChartScale range = chart_list_range(node, chart_heat_map_values);
     for (uint32_t index = 0; index < heat->count; index++) {
         Cell cell = cell_of(heat, index);
         chart_block(cell.corner, cell.far, cell_colour(node, &range, index));
@@ -89,7 +77,7 @@ static void mark_cell(SdkNode node, const Heat *heat, uint32_t mark) {
     if (mark == 0) {
         return;
     }
-    ChartScale range = value_range(node, heat->count);
+    ChartScale range = chart_list_range(node, chart_heat_map_values);
     Cell cell = cell_of(heat, mark - 1);
     chart_block(cell.corner, cell.far, sdk_token(sdk_token_color_text));
     SdkPoint corner = sdk_point(sdk_left(cell.corner) + outline, sdk_top(cell.corner) + outline);
@@ -120,17 +108,19 @@ static void key_ramp(uint32_t left, uint32_t top) {
 }
 
 static void key_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    ChartScale range = value_range(node, sdk_list_count(node, chart_heat_map_values));
+    ChartEnds ends = chart_ends(node, chart_heat_map_values);
     uint32_t format = chart_format(node, chart_heat_map_decimals);
+    uint32_t lowest = sdk_figure(chart_heat_map_values, ends.low + 1, format);
+    uint32_t highest = sdk_figure(chart_heat_map_values, ends.high + 1, format);
     uint32_t line = chart_caption_line();
-    SdkSize low = sdk_value_size(range.low, format, sdk_style_caption);
-    SdkSize high = sdk_value_size(range.high, format, sdk_style_caption);
+    SdkSize low = sdk_text_size(node, lowest, sdk_style_caption, sdk_pack_mask);
+    SdkSize high = sdk_text_size(node, highest, sdk_style_caption, sdk_pack_mask);
     uint32_t total = sdk_width(low) + heat_gap + key_width + heat_gap + sdk_width(high);
     uint32_t left = sdk_left(point) + sdk_width(size) - chart_less(total, sdk_width(size));
     uint32_t top = sdk_top(point) + sdk_height(size) - chart_less(line, sdk_height(size));
-    sdk_value_draw(range.low, format, sdk_point(left, top), sdk_style_caption);
+    sdk_text_draw_width(node, lowest, sdk_point(left, top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
     key_ramp(left + sdk_width(low) + heat_gap, top + chart_less(line / chart_halves, key_height / chart_halves) - key_height / chart_halves);
-    sdk_value_draw(range.high, format, sdk_point(left + total - sdk_width(high), top), sdk_style_caption);
+    sdk_text_draw_width(node, highest, sdk_point(left + total - sdk_width(high), top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
 }
 
 uint32_t chart_heat_columns(SdkNode node) {
@@ -194,12 +184,11 @@ void chart_heat_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 ChartTipRow chart_heat_row(SdkNode node, uint32_t mark) {
     uint32_t column = mark % chart_heat_columns(node);
-    ChartScale range = value_range(node, sdk_list_count(node, chart_heat_map_values));
-    ChartTipRow row = {.node = node, .name = sdk_slot_count, .figure = true, .present = true};
+    ChartScale range = chart_list_range(node, chart_heat_map_values);
+    ChartTipRow row = {.node = node, .name = sdk_slot_count, .present = true};
     row.name = chart_named(node, chart_heat_map_column_labels, column) ? chart_label(chart_heat_map_column_labels, column) : sdk_slot_count;
     row.colour = cell_colour(node, &range, mark);
-    row.value = sdk_list_value(node, chart_heat_map_values, mark);
-    row.format = chart_format(node, chart_heat_map_decimals);
+    row.figure = sdk_figure(chart_heat_map_values, mark + 1, chart_format(node, chart_heat_map_decimals));
     return row;
 }
 

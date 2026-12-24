@@ -109,7 +109,7 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
     }
     part->paint(node, point, size);
     jui_frame_call_close(outer);
-    diagnose_unread(engine, node);
+    diagnose_painted(engine, node);
     return true;
 }
 

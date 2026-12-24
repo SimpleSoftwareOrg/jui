@@ -114,7 +114,6 @@ void table_speak_bytes(const char *text, uint32_t length);
 void table_speak_fit(const uint8_t *bytes, uint32_t length, uint32_t *room);
 void table_speak_slot(SdkNode node, uint32_t slot, uint32_t *room);
 void table_speak_number(uint32_t value);
-void table_speak_figure(int32_t value, uint32_t precision, uint32_t *room);
 void table_a11y_plan(uint32_t shown);
 void table_row_a11y(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index);
 void table_cell_a11y(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
