@@ -1,7 +1,7 @@
 #include "internal.h"
 
 enum { flag_candidate = 1, flag_found = 2, neighbour_count = 4, pick_count = 3, square_corner = 0, square_across = 1, square_along = 2, square_opposite = 3 };
-enum { value_start = 0, value_end = 1, value_middle = 2, value_count = 3, end_low = 0, end_high = 1, end_count = 2 };
+enum { value_start = 0, value_end = 1, value_middle = 2, value_count = 3, end_low = 0, end_high = 1, end_count = 2, falling_orders = 7 };
 
 static const double deviation_ratio = 1.1111111111111112;
 static const double improve_ratio = 1.1111111111111112;
@@ -114,7 +114,6 @@ static int32_t range_test(const struct artifact_probe *probe, const double ends[
 static bool distance_improves(const struct artifact_probe *probe, double fraction) {
     struct msdf_point step = point_scale(probe->direction, fraction);
     struct msdf_point position = point_add(probe->centre, step);
-    struct msdf_hit hits[hit_count];
     float old_texel[msdf_channels];
     float new_texel[msdf_channels];
     float own_median = median_texel(probe->texel);
@@ -123,8 +122,7 @@ static bool distance_improves(const struct artifact_probe *probe, double fractio
     for (int32_t channel = 0; channel < msdf_channels; channel++) {
         new_texel[channel] = old_texel[channel] + (float)(weight * (double)(own_median - probe->texel[channel]));
     }
-    msdf_channel_hits(probe->shape, probe->tile, position, hits);
-    double reference = (1.0 / probe->tile->range) * msdf_pseudo_distance(probe->shape, &hits[hit_nearest], position) + unit_half;
+    double reference = (1.0 / probe->tile->range) * msdf_nearest_distance(probe->shape, probe->tile, position) + unit_half;
     return improve_ratio * __builtin_fabs((double)median_texel(new_texel) - reference) < __builtin_fabs((double)median_texel(old_texel) - reference);
 }
 
@@ -244,6 +242,46 @@ static bool inside(const struct msdf_tile *tile, int32_t column, int32_t row) {
     return column >= 0 && row >= 0 && column < tile->width && row < tile->height;
 }
 
+static bool can_cross(uint32_t orders) {
+    return (orders & orders >> msdf_channels & falling_orders) != 0;
+}
+
+static uint32_t order_of(const float *texel) {
+    uint32_t order = 0;
+    for (int32_t index = 0; index < pick_count; index++) {
+        float first = texel[picks[index].first];
+        float second = texel[picks[index].second];
+        order |= (uint32_t)(first > second) << index | (uint32_t)(first < second) << (index + msdf_channels);
+    }
+    return order;
+}
+
+static uint32_t order_at(const struct msdf_tile *tile, int32_t column, int32_t row) {
+    return order_of(texel_at(tile, column, row));
+}
+
+static uint32_t column_orders(const struct msdf_tile *tile, int32_t column, int32_t row) {
+    if (column >= tile->width) {
+        return 0;
+    }
+    uint32_t orders = order_at(tile, column, row);
+    orders |= row > 0 ? order_at(tile, column, row - 1) : 0;
+    return row + 1 < tile->height ? orders | order_at(tile, column, row + 1) : orders;
+}
+
+void msdf_decide_plain(struct msdf_tile *tile) {
+    for (int32_t row = 0; row < tile->height; row++) {
+        uint32_t before = 0;
+        uint32_t here = column_orders(tile, 0, row);
+        for (int32_t column = 0; column < tile->width; column++) {
+            uint32_t after = column_orders(tile, column + 1, row);
+            bit_put(tile->decided, row * tile->width + column, !can_cross(before | here | after));
+            before = here;
+            here = after;
+        }
+    }
+}
+
 static bool side_artifact(struct artifact_probe *probe, int32_t column, int32_t row) {
     static const int32_t steps[neighbour_count][end_count] = {{-1, 0}, {0, -1}, {1, 0}, {0, 1}};
     for (int32_t index = 0; index < neighbour_count; index++) {
@@ -296,7 +334,7 @@ void msdf_find_errors(const struct msdf_shape *shape, struct msdf_tile *tile, bo
     for (int32_t row = 0; row < tile->height; row++) {
         for (int32_t column = 0; column < tile->width; column++) {
             int32_t index = row * tile->width + column;
-            if (checks_distance && bit_get(tile->flagged, index)) {
+            if (bit_get(tile->decided, index) || (checks_distance && bit_get(tile->flagged, index))) {
                 continue;
             }
             if (texel_has_artifact(&probe, column, row)) {
