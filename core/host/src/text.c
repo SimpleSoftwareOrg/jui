@@ -29,27 +29,6 @@ typedef struct {
 
 static KnownText known_texts[known_text_count];
 
-typedef struct {
-    uint32_t size;
-    uint32_t line;
-} Words;
-
-static const Words words[sdk_style_count] = {
-    [sdk_style_body] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_caption] = {sdk_token_font_size_caption, sdk_token_line_height_caption},
-    [sdk_style_strong] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_inverse] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_placeholder] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_link] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_error] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_borderless] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_code] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_added] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_removed] = {sdk_token_font_size_body, sdk_token_line_height_body},
-    [sdk_style_heading] = {sdk_token_font_size_heading, sdk_token_line_height_heading},
-    [sdk_style_note] = {sdk_token_font_size_caption, sdk_token_line_height_caption},
-};
-
 static const struct render_colour no_colour = {0, 0, 0, 0};
 
 static int32_t subpixels(uint32_t pixels_wide) {
