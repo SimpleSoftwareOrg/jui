@@ -3,8 +3,8 @@
 // native scenario runner. Every page runs natively first, as a scenario does: no message is refused and the page ends as its `expect` says. That
 // run also says when each frame came and what it drew. Then the same records go to the metered core and its packages (meter.mjs), and every
 // frame must draw the same.
-// The number of an action is its dearest frame, records included. The first step of an action is not counted: it may bring letters nobody has
-// drawn yet. OUT is a fragment for the ledger (tools/budget/record.sh), target `work`. Exit 1: a page did not run, or drew something else.
+// The number of an action is its dearest frame, records included. The first step of an action is not counted, as it may bring letters nobody has
+// drawn yet; only an action with `first` or `opening` counts them, and means to. OUT is a fragment for the ledger (tools/budget/record.sh), target `work`. Exit 1: a page did not run, or drew something else.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,16 +40,19 @@ function opening(page) {
   return [{ scenario: agent ? { agent } : {} }, { viewport }, ...lines.slice(1, first).filter((line) => !line.viewport)];
 }
 
-// The lines of a page; `done[line]` is the action that a line belongs to, and nothing for the opening, for `before` and for a first step.
+// The lines of a page; `done[line]` is the action that a line belongs to, and nothing for `before`, for a first step and for an opening
+// that is not asked for.
 // `then` of a step is what the page must hold after it.
 function linesOf(page) {
   const lines = opening(page);
   const done = [];
   lines.push({ expect: {} });
-  for (const [action, { before = [], steps }] of Object.entries(page.actions)) {
+  const [opened] = Object.keys(page.actions).filter((action) => page.actions[action].opening);
+  if (opened) lines.forEach((_, index) => { done[index + 1] = opened; });
+  for (const [action, { before = [], first, steps }] of Object.entries(page.actions)) {
     for (const step of before) lines.push(step, { expect: {} });
     steps.forEach(({ then = {}, ...step }, index) => {
-      if (index > 0) done[lines.length + 1] = action;
+      if (index > 0 || first) done[lines.length + 1] = action;
       lines.push(step, { expect: then });
     });
   }
