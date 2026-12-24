@@ -27,7 +27,10 @@ const focusedFlag = 128;
 const checksPerControl = 5;
 const controlsPerType = 2;
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
-const known = [];
+const known = [
+  // the sort brings longer names into view, and the columns are measured anew
+  { issue: 1538, covers: ({ id, type }, problem) => type === 'DataColumn' && id === 'c1' && /^tap_stays: .* it moves by -?\d+, 0 px$/.test(problem) },
+];
 
 export class Press extends Sweep {
   constructor(context, enums, openings) {

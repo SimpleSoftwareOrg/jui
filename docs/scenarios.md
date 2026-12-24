@@ -296,7 +296,7 @@ everything the agent sent:
 - after a press on a header the last row stands first;
 - no message, record or item of the frame was refused.
 
-A page may lose something only if it says so twice: a note on the page ("not shown", "earlier lines dropped") and an error to the agent
+A page may lose something only if it says so twice: a note on the page ("not shown", "earlier lines dropped", "not sorted or filtered") and an error to the agent
 that names the limit ("at most 256 ..."). Anything else is a finding.
 
 `tools/scenario/limits.tsv` lists where a page loses something today: page, windows, the first size of the page that loses, the issue and
