@@ -3,9 +3,9 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/scroll.h"
 
 enum {
-    word_bits = 32,
     hint_bytes = 4,
     function_name_cap = 256
 };
@@ -73,14 +73,6 @@ SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind) {
     return 0;
 }
 
-static uint32_t low_word(uint64_t value) {
-    uint32_t word = 0;
-    for (uint32_t bit = 0; bit < word_bits; bit++) {
-        word |= (value >> bit & 1) != 0 ? 1u << bit : 0;
-    }
-    return word;
-}
-
 static bool names_ended(const RecordsCatalog *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
     return record->functions.length == 0 || bytes[record->functions.length - 1] == 0;
@@ -109,7 +101,7 @@ JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record
     keep_names(engine, record);
     bool basic = parts_catalog_named(name) == jui_catalog_basic;
     engine->catalog_of[slot] = basic ? jui_catalog_basic : jui_catalog_basic + 1 + slot;
-    engine->catalog_hash[slot] = low_word(record->catalog_hash);
+    engine->catalog_hash[slot] = jui_low_half(record->catalog_hash);
     engine->packages[slot] = 0;
     memcpy(engine->catalog_name[slot], name.bytes, name.length);
     engine->catalog_name_length[slot] = name.length;

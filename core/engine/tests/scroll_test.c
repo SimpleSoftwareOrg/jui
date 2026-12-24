@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/frame/scroll.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -355,6 +356,32 @@ static void keys_page_and_jump(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), 0);
 }
 
+static void numbers_are_bounded_when_they_get_narrower(ctest_t *test) {
+    CHECK_EQ_I64(test, jui_signed_part(0), 0);
+    CHECK_EQ_I64(test, jui_signed_part(-1), -1);
+    CHECK_EQ_I64(test, jui_signed_part(INT32_MAX), INT32_MAX);
+    CHECK_EQ_I64(test, jui_signed_part((int64_t)INT32_MAX + 1), INT32_MAX);
+    CHECK_EQ_I64(test, jui_signed_part(INT32_MIN), -INT32_MAX);
+    CHECK_EQ_I64(test, jui_signed_part(INT64_MAX), INT32_MAX);
+    CHECK_EQ_I64(test, jui_signed_part(INT64_MIN), -INT32_MAX);
+    CHECK_EQ_U64(test, jui_unsigned_part(0), 0);
+    CHECK_EQ_U64(test, jui_unsigned_part(-1), 0);
+    CHECK_EQ_U64(test, jui_unsigned_part(INT64_MIN), 0);
+    CHECK_EQ_U64(test, jui_unsigned_part((int64_t)INT32_MAX + 1), (uint64_t)INT32_MAX + 1);
+    CHECK_EQ_U64(test, jui_unsigned_part(UINT32_MAX), UINT32_MAX);
+    CHECK_EQ_U64(test, jui_unsigned_part((int64_t)UINT32_MAX + 1), UINT32_MAX);
+    CHECK_EQ_U64(test, jui_unsigned_of(UINT32_MAX - 1), UINT32_MAX - 1);
+    CHECK_EQ_U64(test, jui_unsigned_of((uint64_t)UINT32_MAX + 1), UINT32_MAX);
+    CHECK_EQ_U64(test, jui_unsigned_of(UINT64_MAX), UINT32_MAX);
+}
+
+static void the_low_half_is_the_rest_by_two_to_the_32(ctest_t *test) {
+    CHECK_EQ_U64(test, jui_low_half(0), 0);
+    CHECK_EQ_U64(test, jui_low_half(UINT32_MAX), UINT32_MAX);
+    CHECK_EQ_U64(test, jui_low_half((uint64_t)UINT32_MAX + 1), 0);
+    CHECK_EQ_U64(test, jui_low_half(0x123456789abcdef0u), 0x9abcdef0u);
+}
+
 CTEST_SUITE("scroll",
            { "wheel_clamps_to_the_content", wheel_clamps_to_the_content },
            { "sideways_wheel_moves_only_a_row_list", sideways_wheel_moves_only_a_row_list },
@@ -374,4 +401,6 @@ CTEST_SUITE("scroll",
            { "android_has_no_rubber_band", android_has_no_rubber_band },
            { "desktop_drag_follows_but_never_flings", desktop_drag_follows_but_never_flings },
            { "desktop_has_no_rubber_band", desktop_has_no_rubber_band },
-           { "desktop_wheel_moves_at_once", desktop_wheel_moves_at_once })
+           { "desktop_wheel_moves_at_once", desktop_wheel_moves_at_once },
+           { "numbers_are_bounded_when_they_get_narrower", numbers_are_bounded_when_they_get_narrower },
+           { "the_low_half_is_the_rest_by_two_to_the_32", the_low_half_is_the_rest_by_two_to_the_32 })
