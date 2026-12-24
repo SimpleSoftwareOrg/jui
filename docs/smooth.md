@@ -61,7 +61,8 @@ It draws a picture every 32 ms, pairs what it shows with the picture before, by 
 change that is left its number (`explore/smooth_judge.mjs`). The window and the scenario's own steps are listed and never fail: much of what
 changes there was asked for by a press, a key or the agent.
 
-[`tools/scenario/smooth_known.tsv`](../tools/scenario/smooth_known.tsv) lists the jumps of today, each with its page, its cause and its issue. **A new
+[`tools/scenario/smooth_known.tsv`](../tools/scenario/smooth_known.tsv) lists the jumps of today, each with its cause and its issue: for every
+page (`*`) where the cause belongs to the part, as a Tooltip that comes in one step, else page by page. **A new
 jump of 50 or more fails.** Cure it; if that is for later, file an issue under #1595 and add the line. When a listed jump is gone the check says
 `fixed: remove …`: a warning in a pull request, a failure in the night.
 

@@ -154,7 +154,19 @@ deepStrictEqual(verdict(pageOf('three', [{ pull: bands.fail - 1 }, { pass: 'own'
 match(verdict(pageOf('one', [])).gone.join('|'), /^nothing_jumps: fixed: remove one from "Button box colour", wheel \(#1\)[^|]*$/);
 deepStrictEqual(verdict(pageOf('one', [], ['no picture'])).gone, []);
 deepStrictEqual(verdictOf([pageOf('one', [])], known, ['mouse']).gone, []);
-for (const wrong of [line('Button box colour', 'key', '#1', 'one', 'why'), line('Button box colour', 'wheel', '1', 'one', 'why'), line('Button box colour', 'wheel', '#1', 'one', ''), line('Button box colour', 'wheel', '#1', 'one,one', 'why')]) throws(() => knownIn(wrong), /smooth_known.tsv/);
+for (const wrong of [line('Button box colour', 'key', '#1', 'one', 'why'), line('Button box colour', 'wheel', '1', 'one', 'why'), line('Button box colour', 'wheel', '#1', 'one', ''), line('Button box colour', 'wheel', '#1', 'one,one', 'why'), line('Button box colour', 'wheel', '#1', 'one,*', 'why')]) throws(() => knownIn(wrong), /smooth_known.tsv/);
+
+// A line for every page: a new page with a Tooltip is known by itself, another jump there is new, and the line goes only when all pages were
+// played and none needs it.
+const tip = { type: 'Tooltip', part: 'text', what: 'appears', pass: 'mouse', cause: 'mouse' };
+const tips = knownIn([line('Tooltip text appears', 'mouse', '#1', '*', 'why'), line('Button box colour', 'wheel', '#1', 'one', 'why')].join('\n'));
+const all = (whole, ...pages) => verdictOf(pages, tips, ['mouse', 'wheel'], whole);
+deepStrictEqual(all(true, pageOf('one', [{}]), pageOf('new', [tip])), { fresh: [], gone: [], known: 2 });
+strictEqual(all(true, pageOf('one', [{}]), pageOf('new', [tip, { ...tip, part: 'box' }])).fresh.length, 1);
+strictEqual(all(true, pageOf('one', [{}]), pageOf('new', [tip, {}])).fresh.length, 1);
+match(all(true, pageOf('one', [{}]), pageOf('new', [])).gone.join('|'), /^nothing_jumps: fixed: remove the line for every page from "Tooltip text appears", mouse \(#1\)[^|]*$/);
+deepStrictEqual(all(false, pageOf('one', [{}]), pageOf('new', [])).gone, []);
+deepStrictEqual(all(true, pageOf('one', [{}]), pageOf('new', [], ['no picture'])).gone, []);
 
 // The whole way with a runner: a page with a known jump fails without its line, passes with it, and fails for a line too much.
 function played(name, table, stale) {

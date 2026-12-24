@@ -332,7 +332,7 @@ async function main() {
   const groups = ranked(results);
   writeFileSync(join(out, 'smooth.json'), `${JSON.stringify({ groups, strong: all.filter(({ pull }) => pull >= bands.fail), errors }, null, 1)}\n`);
   tell(groups, Number(options.top));
-  const verdict = verdictOf(results, known, wanted);
+  const verdict = verdictOf(results, known, wanted, options.files.length === 0);
   for (const line of [...errors, ...verdict.fresh]) console.log(line);
   const stale = tellStale(verdict.gone);
   const pictures = results.reduce((sum, each) => sum + each.pictures, 0);
