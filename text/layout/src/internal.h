@@ -3,6 +3,8 @@
 
 #include "text/layout/layout.h"
 
+enum { walk_soft_hyphen = 0xAD };
+
 struct text_walk {
     const struct text_style *style;
     struct text_span span;

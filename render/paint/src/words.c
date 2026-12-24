@@ -41,6 +41,11 @@ static uint32_t draw_line(struct paint_target *target, const struct text_style *
     return text_draw(&target->canvas, style, span, pen);
 }
 
+static uint32_t draw_hyphen(struct paint_target *target, const struct text_style *style, struct text_span words, struct render_area line) {
+    line.left += text_width(style, words);
+    return draw_line(target, style, text_hyphen, &line);
+}
+
 static uint32_t draw_lines(struct paint_target *target, const struct text_style *style, struct text_span span, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
@@ -53,7 +58,9 @@ static uint32_t draw_lines(struct paint_target *target, const struct text_style 
     for (uint32_t index = list->line; start < span.length && !render_list_filled(list) && !render_list_below(list, area.top - area.height); index++) {
         render_list_place(list, list->next.step, index, start);
         struct text_line line = text_next_line(&laid, span, start, paint_scaled(sdk_width(draw->size), paint_scale_unit));
-        missing += draw_line(target, style, (struct text_span){span.bytes + start, line.end - start}, &area);
+        struct text_span words = {span.bytes + start, line.end - start};
+        missing += draw_line(target, style, words, &area);
+        missing += text_breaks_softly(span, line.end) ? draw_hyphen(target, style, words, area) : 0;
         area.top += area.height;
         start = line.end;
     }

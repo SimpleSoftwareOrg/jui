@@ -89,6 +89,28 @@ static void wrap_keeps_words(ctest_t *test) {
     CHECK_EQ_U64(test, lines.items[2].start, 14);
 }
 
+static void check_soft(ctest_t *test, int32_t width, uint32_t end, int32_t wide) {
+    struct text_style style = {&font, 16 * pixel, ink};
+    struct text_span word = span_of("Donau\u00ADdampf\u00ADschiff");
+    struct text_line line = text_next_line(&style, word, 0, width);
+    CHECK_EQ_U64(test, line.end, end);
+    CHECK_EQ_U64(test, (uint64_t)line.width, (uint64_t)wide);
+    CHECK_EQ_U64(test, text_breaks_softly(word, line.end), end < word.length ? 1 : 0);
+}
+
+static void a_soft_hyphen_shows_only_at_a_break(ctest_t *test) {
+    enum { first_part = 7, second_part = 14, whole = 20 };
+    CHECK(test, open_fonts());
+    struct text_style style = {&font, 16 * pixel, ink};
+    int32_t hyphen = text_width(&style, span_of("-"));
+    int32_t one = text_width(&style, span_of("Donau")) + hyphen;
+    int32_t two = text_width(&style, span_of("Donau\u200Bdampf")) + hyphen;
+    int32_t all = text_width(&style, span_of("Donau\u200Bdampf\u200Bschiff"));
+    check_soft(test, all, whole, all);
+    check_soft(test, two, second_part, two);
+    check_soft(test, two - 1, first_part, one);
+}
+
 static void check_long_word(ctest_t *test, const char *word, uint32_t letter_bytes) {
     CHECK(test, open_fonts());
     struct text_style style = {&font, 16 * pixel, ink};
@@ -179,6 +201,7 @@ CTEST_SUITE("text",
             { "kerning_tightens_pairs", kerning_tightens_pairs },
             { "caret_and_hit_agree", caret_and_hit_agree },
             { "wrap_keeps_words", wrap_keeps_words },
+            { "a_soft_hyphen_shows_only_at_a_break", a_soft_hyphen_shows_only_at_a_break },
             { "a_word_wider_than_its_line_breaks_between_letters", a_word_wider_than_its_line_breaks_between_letters },
             { "a_mark_stays_with_its_letter", a_mark_stays_with_its_letter },
             { "words_after_a_long_word_go_on", words_after_a_long_word_go_on },

@@ -25,7 +25,7 @@ enum {
     range_mask = 0xFF
 };
 
-static const uint32_t spaces[] = {0x168001, 0x20000B, 0x202F01, 0x205F01, 0x300001};
+static const uint32_t spaces[] = {0x000901, 0x168001, 0x20000B, 0x202F01, 0x205F01, 0x300001};
 static const uint32_t widthless[] = {0x034F01, 0x061C01, 0x180B05, 0x200B05, 0x202A05, 0x206010, 0xFE0010, 0xFEFF01, 0xE000080, 0xE0100F0};
 static const uint32_t shortest[] = {0, 0, 0x80, 0x800, 0x10000};
 static const uint32_t lead_masks[] = {0, 0x7F, 0x1F, 0x0F, 0x07};
@@ -77,7 +77,8 @@ void walk_open(struct text_walk *walk, const struct text_style *style, struct te
 }
 
 static bool is_invisible(uint32_t codepoint) {
-    return codepoint < control_limit || codepoint == next_line || codepoint == line_separator || codepoint == paragraph_separator;
+    bool control = codepoint < control_limit && codepoint != '\t';
+    return control || codepoint == walk_soft_hyphen || codepoint == next_line || codepoint == line_separator || codepoint == paragraph_separator;
 }
 
 static bool within(const uint32_t *ranges, uint32_t count, uint32_t codepoint) {

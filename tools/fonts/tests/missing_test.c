@@ -98,6 +98,7 @@ static void signs_without_width_take_no_room(ctest_t *test) {
         {"a\u200Bb\u200Dc\uFE0Fd\u200Ee\u2060f\uFEFFg", "a\u200Bb\u200Bc\u200Bd\u200Be\u200Bf\u200Bg"},
         {"\u200B\u200C\u200D\u200E\u200F\u202A\u202E\u2066\u2069\u061C\u034F\U000E0067", ""},
         {"\U0001F389\u200B\U0001F389", "\uFFFD\uFFFD"},
+        {"Donau\u00ADdampf\u00AD", "Donau\u200Bdampf"},
     };
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
@@ -106,6 +107,7 @@ static void a_space_no_font_has_is_a_space(ctest_t *test) {
     const Pair pairs[] = {
         {"1\u202F000\u2009\u20AC", "1 000 \u20AC"},
         {"a\u3000b\u2003c", "a b c"},
+        {"name\tprice", "name price"},
     };
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
