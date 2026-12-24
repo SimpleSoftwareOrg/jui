@@ -1,5 +1,7 @@
 #include "pass.h"
 
+#include "core/frame/names.h"
+
 #include <string.h>
 
 enum {
@@ -20,11 +22,15 @@ static bool lies_in(const JuiFrame *frame, uint32_t node, uint32_t outer) {
     return pass_node(frame, outer) && (outer == node || jui_frame_within(frame, node, outer));
 }
 
+static JuiBytes said(const Pass *pass, uint32_t node, uint32_t offset, uint32_t length) {
+    return length == jui_name_unread ? jui_frame_name(pass->engine, node, offset, length) : jui_frame_text(pass->frame, offset, length);
+}
+
 static bool entry_says(const Pass *pass, const JuiA11y *entry, JuiBytes words) {
-    if (holds(jui_frame_name(pass->engine, entry->node, entry->text_offset, entry->text_length), words)) {
+    if (holds(said(pass, entry->node, entry->text_offset, entry->text_length), words)) {
         return true;
     }
-    return holds((JuiBytes){pass->frame->text + entry->value_offset, entry->value_length}, words);
+    return holds(said(pass, entry->node, entry->value_offset, entry->value_length), words);
 }
 
 static bool entries_say(const Pass *pass, uint32_t node, JuiBytes words) {
@@ -41,7 +47,7 @@ static bool rows_say(const Pass *pass, uint32_t node, JuiBytes words) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
-        if (lies_in(frame, node, entry->node) && holds(jui_frame_name(pass->engine, entry->node, entry->text_offset, entry->text_length), words)) {
+        if (lies_in(frame, node, entry->node) && holds(said(pass, entry->node, entry->text_offset, entry->text_length), words)) {
             return true;
         }
     }
@@ -52,7 +58,7 @@ static bool notes_say(const Pass *pass, uint32_t node, JuiBytes words) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->description_count; i++) {
         const JuiDescription *note = &frame->descriptions[i];
-        if (lies_in(frame, node, note->node) && holds((JuiBytes){frame->text + note->offset, note->length}, words)) {
+        if (lies_in(frame, node, note->node) && holds(said(pass, note->node, note->offset, note->length), words)) {
             return true;
         }
     }
