@@ -135,7 +135,7 @@ static void a_dialog_comes_step_by_step_and_then_rests(ctest_t *test) {
     while (engine.frame.ways.moving && steps < most_steps) {
         step(1);
         CHECK(test, share_of(jui_draw_way, slot_low) >= share);
-        CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), share_of(jui_draw_way, slot_low));
+        CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low) + share_of(jui_draw_way, slot_low), jui_motion_full);
         share = share_of(jui_draw_way, slot_low);
         steps++;
     }
@@ -157,7 +157,7 @@ static void a_dialog_stands_at_once_with_reduced_motion(ctest_t *test) {
     screen(records_motion_reduced);
     open_dialog("/low");
     CHECK_EQ_U64(test, share_of(jui_draw_way, slot_low), jui_motion_full);
-    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), jui_motion_full);
+    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), 0);
     CHECK(test, !engine.frame.ways.moving);
 }
 
@@ -171,7 +171,8 @@ static void one_scrim_takes_over_from_the_other(ctest_t *test) {
         CHECK_EQ_U64(test, share_of(jui_draw_way, slot_low), jui_motion_full);
         step(1);
     }
-    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), 0);
+    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), jui_motion_full);
+    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_high), 0);
     CHECK(test, reached(slot_high_button) && !reached(slot_low_button));
 }
 

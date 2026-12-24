@@ -95,7 +95,7 @@ static void paint_plain(struct paint_target *target, const JuiFrame *frame, cons
     } else if (kind == jui_draw_image) {
         paint_picture(target, draw, index);
     } else if (kind == jui_draw_scrim) {
-        paint_faint(draw->style);
+        paint_faint(draw->style < jui_motion_full ? jui_motion_full - draw->style : 0);
         paint_scrim(target);
     } else if (kind >= jui_draw_stroke && kind <= jui_draw_arc) {
         paint_shape(target, frame, draw);

@@ -155,7 +155,7 @@ void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count) {
         while (above < count && engine->frame.overlays[order[above]].layer != sdk_overlay_modal) {
             above++;
         }
-        jui_frame_scrim(engine, lifted->node, above < count ? jui_motion_full - way_share(engine, order[above]) : share);
+        jui_frame_scrim(engine, lifted->node, above < count ? way_share(engine, order[above]) : jui_motion_full - share);
     }
     jui_motion_way(engine, lifted->node, share);
 }
