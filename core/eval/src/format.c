@@ -8,7 +8,7 @@ enum {
     three_decimals = 3,
     first_with_three = 17,
     decimal_base = 10,
-    plural_two = 2,
+    plural_other = 3,
     case_bit = 0x20
 };
 
@@ -36,7 +36,7 @@ static const char uncommon_codes[] =
     "pyg\0rwf\0uyi\0vuv\0xpf\0bhd\0kwd\0omr\0jod\0tnd\0iqd\0lyd\0";
 
 static const uint8_t no_break_space[] = "\xc2\xa0";
-static const char *const plural_names[] = {"zero", "one", "two"};
+static const char *const plural_names[] = {"zero", "one", "two", "other"};
 
 static JuiExprStatus text_result(const EvalCall *call, JuiValue value, JuiValue *result) {
     JuiBytes text = {0, 0};
@@ -140,19 +140,16 @@ static uint32_t plural_category(const EvalCall *call) {
     JuiValue value = eval_argument(call, "value");
     bool known = value.type == jui_type_absent || eval_number(value, &number);
     double amount = jui_number_to_double(number);
-    for (uint32_t i = 0; known && i < sizeof plural_names / sizeof plural_names[0]; i++) {
-        double wanted = i;
-        if (amount == wanted && eval_argument(call, plural_names[i]).type != jui_type_absent) {
-            return i;
-        }
+    uint32_t category = known ? 0 : plural_other;
+    while (category < plural_other && amount != category) {
+        category++;
     }
-    return plural_two + 1;
+    return category;
 }
 
 JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result) {
-    uint32_t category = plural_category(call);
-    JuiValue chosen = category <= plural_two ? eval_argument(call, plural_names[category]) : eval_blank(jui_type_absent);
-    chosen = eval_missing(chosen) ? eval_argument(call, "other") : chosen;
+    JuiValue chosen = eval_argument(call, plural_names[plural_category(call)]);
+    chosen = eval_missing(chosen) ? eval_argument(call, plural_names[plural_other]) : chosen;
     return text_result(call, chosen, result);
 }
 

@@ -37,6 +37,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
+| Rows and cells told to a screen reader, on the whole page: a DataGrid, a LogView, the parts of a Toast (`sdk_a11y_row`). A DataGrid leaves 32 of them to the others. When its rows and cells are more than the rest, it tells whole rows around the one the cursor is on and hides the others (#1405) | `core/frame/rows.h` `jui_a11y_row_cap` (`sdk_a11y_row_cap`) | 192 | 7,680 | 158 (`table_rows_told`) |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
 | List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
@@ -235,6 +236,8 @@ package; the shipped files stay as they are. The same modules give the same numb
   `work_new_letters`, a frame with 50 letters nobody has drawn yet. They are the two known numbers over a frame, about four and a half frames
   each, nearly all of it making the letters (#1102). That is allowed because it happens once for a letter, not in every frame: the page
   stands still for that moment and then shows the finished text. Their budgets are the number of the day plus 5 %.
+- **Everything in motion:** `work_ease_stream` turns 256 CheckBoxes at once, as many as a page may have, and each eases to its new colour (#1501);
+  `work_ease_move` is the pointer on the same page. A picture on the way costs what any other picture of the page does.
 - **What counts:** every WebAssembly instruction that computes, reads, writes, jumps or calls. Constants, locals and the ends of blocks do
   not. `memory.copy` and `memory.fill`, one instruction for much work, count 17, and one more for every 16 bytes. That fits the time:
   five builds of one core, in Chrome and in WebKit, put one of them at 9 to 31 instructions, 19 on average, bytes included (#1316).

@@ -1,4 +1,4 @@
-{"scenario": {"title": "A finger scrolls the rows of a DataGrid by whole rows (#1395): the row under it stays under it, also when the way turns; a flick glides on; at the first and the last row the next swipe moves the page; a tap still selects", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A finger scrolls the rows of a DataGrid by whole rows (#1395): the row under it stays under it, also when the way turns; a flick glides on; at the first and the last row the next swipe moves the page; a tap still selects", "motion": "full", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"frame": 1766000000000, "time": 0}

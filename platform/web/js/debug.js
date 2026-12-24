@@ -90,6 +90,16 @@ function loseDevice(state, keep) {
   if (!keep) setTimeout(() => state.taken.restoreContext(), frameWait);
 }
 
+// The reply comes when the page draws again: until then Chrome goes on showing the lost context's last picture and frames are counted,
+// so neither says that a press counts again (#1768).
+async function restoreDevice(state) {
+  const { gpu } = state;
+  state.taken?.restoreContext();
+  for (let tries = 0; tries < frameTries && state.gpu === gpu; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+  if (state.gpu === gpu) throw new Error('the graphics did not come back');
+  await nextFrame(state);
+}
+
 function setClock(state, { at, behind = 0, origin }) {
   const shift = performance.timeOrigin - origin;
   state.shift = 0;
@@ -216,7 +226,7 @@ export async function run(state, message) {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
   if (message.command === 'lose') loseDevice(state, message.keep);
-  if (message.command === 'restore') state.taken?.restoreContext();
+  if (message.command === 'restore') await restoreDevice(state);
   if (message.command === 'pixels') reply.pixels = await pixels(state, message.points);
   if (message.command === 'canvas') reply.canvas = await canvasHash(state);
   if (message.command === 'digest') reply.digest = digestOf(state);

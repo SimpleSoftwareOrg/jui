@@ -400,6 +400,8 @@ static void right_click_long_press_and_the_menu_key_send_context(ctest_t *test) 
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, contexts, 2);
     CHECK_EQ_U64(test, jui_engine_hold_at(&engine), UINT64_MAX);
+    kit_tick(&engine, place.time + microseconds);
+    jui_engine_frame(&engine);
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     kit_key(&engine, key_f10, records_modifier_shift);
     CHECK_EQ_U64(test, contexts, 3);
