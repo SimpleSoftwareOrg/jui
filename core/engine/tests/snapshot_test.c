@@ -315,18 +315,18 @@ static void a_held_press_survives_a_snapshot(ctest_t *test) {
     jui_engine_frame(&engine);
     KitPlace place = {20, 10, 1000};
     kit_pointer_at(&engine, records_pointer_down, place);
-    CHECK(test, engine.long_press.armed);
+    CHECK(test, engine.press.armed);
     CHECK(test, restore(snapshot_log()));
-    CHECK(test, twin.long_press.armed);
-    CHECK_EQ_U64(test, twin.long_press.row, engine.long_press.row);
-    CHECK_EQ_U64(test, twin.long_press.down, engine.long_press.down);
+    CHECK(test, twin.press.armed);
+    CHECK_EQ_U64(test, twin.press.place.row, engine.press.place.row);
+    CHECK_EQ_U64(test, twin.press.down, engine.press.down);
     place.time += jui_long_press_us;
     kit_pointer_at(&engine, records_pointer_move, place);
     kit_pointer_at(&twin, records_pointer_move, place);
     jui_engine_frame(&engine);
     jui_engine_frame(&twin);
-    CHECK(test, !engine.long_press.armed);
-    CHECK(test, !twin.long_press.armed);
+    CHECK(test, !engine.press.armed);
+    CHECK(test, !twin.press.armed);
     CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
 }
 

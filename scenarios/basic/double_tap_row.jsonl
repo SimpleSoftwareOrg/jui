@@ -1,0 +1,39 @@
+{"scenario": {"title": "A double tap on a row's button takes one row (#1557): the agent takes the row away, the next one stands under the pointer, and the second press 180, 300 or 450 ms after the first is refused and said. After half a second it counts", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "o1", "name": "Order 1"}, {"id": "o2", "name": "Order 2"}, {"id": "o3", "name": "Order 3"}, {"id": "o4", "name": "Order 4"}, {"id": "o5", "name": "Order 5"}, {"id": "o6", "name": "Order 6"}, {"id": "o7", "name": "Order 7"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "row"}}, {"id": "row", "component": "Button", "child": "row_t", "action": {"event": {"name": "remove", "context": {"id": {"@path": "id"}}}}}, {"id": "row_t", "component": "Text", "text": {"@path": "name"}}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 60], "time": 2000000}
+{"pointer": ["up", 100, 60], "time": 2060000}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "o2"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "o1", "name": "Order 1"}, {"id": "o3", "name": "Order 3"}, {"id": "o4", "name": "Order 4"}, {"id": "o5", "name": "Order 5"}, {"id": "o6", "name": "Order 6"}, {"id": "o7", "name": "Order 7"}]}}
+{"frame": 1766000002100, "time": 2100000}
+{"expect": {}}
+{"pointer": ["down", 100, 60], "time": 2180000}
+{"pointer": ["up", 100, 60], "time": 2240000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"pointer": ["down", 100, 60], "time": 5000000}
+{"pointer": ["up", 100, 60], "time": 5060000}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "o3"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "o1", "name": "Order 1"}, {"id": "o4", "name": "Order 4"}, {"id": "o5", "name": "Order 5"}, {"id": "o6", "name": "Order 6"}, {"id": "o7", "name": "Order 7"}]}}
+{"frame": 1766000005100, "time": 5100000}
+{"expect": {}}
+{"pointer": ["down", 100, 60], "time": 5300000}
+{"pointer": ["up", 100, 60], "time": 5360000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"pointer": ["down", 100, 60], "time": 8000000}
+{"pointer": ["up", 100, 60], "time": 8060000}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "o4"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "o1", "name": "Order 1"}, {"id": "o5", "name": "Order 5"}, {"id": "o6", "name": "Order 6"}, {"id": "o7", "name": "Order 7"}]}}
+{"frame": 1766000008100, "time": 8100000}
+{"expect": {}}
+{"pointer": ["down", 100, 60], "time": 8450000}
+{"pointer": ["up", 100, 60], "time": 8510000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"pointer": ["down", 100, 60], "time": 11000000}
+{"pointer": ["up", 100, 60], "time": 11060000}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "o5"}}]}}
+{"pointer": ["down", 100, 60], "time": 11600000}
+{"pointer": ["up", 100, 60], "time": 11660000}
+{"expect": {"actions": [{"name": "remove", "context": {"id": "o5"}}]}}

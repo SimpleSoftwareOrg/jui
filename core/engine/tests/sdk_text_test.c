@@ -107,6 +107,53 @@ static void local_texts_belong_to_their_node(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_text_length(hidden, sdk_ref_local), 2);
 }
 
+static void a_local_text_that_yields_makes_room(ctest_t *test) {
+    kit_slider_screen(&engine);
+    uint32_t slider = kit_node_of(&engine, slot_slider);
+    uint32_t hidden = kit_node_of(&engine, slot_hidden);
+    uint32_t root = kit_node_of(&engine, slot_root);
+    put_text("abc");
+    sdk_write_text(slider, sdk_ref_local, sdk_ref_scratch);
+    sdk_write_text(hidden, sdk_ref_local, sdk_ref_scratch);
+    sdk_text_editor(slider, sdk_ref_local, sdk_editor_yields);
+    sdk_text_editor(hidden, sdk_ref_local, sdk_editor_yields);
+    sdk_text_editor(slider, sdk_ref_local, 0);
+    sdk_write_text(root, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, sdk_text_length(slider, sdk_ref_local), 3);
+    CHECK_EQ_U64(test, sdk_text_length(hidden, sdk_ref_local), 0);
+    CHECK_EQ_U64(test, sdk_text_length(root, sdk_ref_local), 3);
+    uint32_t refused = engine.frame.refused;
+    sdk_write_text(hidden, sdk_ref_local, sdk_ref_scratch);
+    CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
+}
+
+static int folds_to(const char *text, const char *expected) {
+    uint8_t bytes[64];
+    uint32_t length = (uint32_t)strlen(text);
+    memcpy(bytes, text, length);
+    SdkTextSpan span = {bytes, length, 0};
+    sdk_text_fold(kit_node_of(&engine, slot_slider), &span);
+    return length == strlen(expected) && memcmp(bytes, expected, length) == 0;
+}
+
+static void capitals_fold_in_place(ctest_t *test) {
+    kit_slider_screen(&engine);
+    CHECK(test, folds_to("Flat WHITE [@Z`{]", "flat white [@z`{]"));
+    CHECK(test, folds_to("АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ", "абвгдежзийклмнопрстуфхцчшщъьюя"));
+    CHECK(test, folds_to("абвгдежзийклмнопрстуфхцчшщъьюя", "абвгдежзийклмнопрстуфхцчшщъьюя"));
+    CHECK(test, folds_to("ЁЂЃЄІЇЏ Ґ Ғ Ә Ө Ӂ Ӏ Ӝ", "ёђѓєіїџ ґ ғ ә ө ӂ ӏ ӝ"));
+    CHECK(test, folds_to("ÀÖØÞ×÷ßÿ", "àöøþ×÷ßÿ"));
+    CHECK(test, folds_to("ĀĄĆČĐĞ Ĺň Ň ŁŐŘŠŽ ŹŻ źżž", "āąćčđğ ĺň ň łőřšž źż źżž"));
+    CHECK(test, folds_to("ΆΈΉΊΌΎΏ ΑΡΣΤΩ ς", "άέήίόύώ αρστω σ"));
+}
+
+static void what_has_no_capital_stays_as_it_is(ctest_t *test) {
+    kit_slider_screen(&engine);
+    CHECK(test, folds_to("5 € カ 😀", "5 € カ 😀"));
+    CHECK(test, folds_to("\xC3", "\xC3"));
+    CHECK(test, folds_to("\xC1\x81" "A\x90", "\xC1\xA1" "a\x90"));
+}
+
 static void fill_distinct_text(char *out, uint32_t length) {
     for (uint32_t i = 0; i < length; i++) {
         out[i] = (char)('!' + i);
@@ -249,4 +296,7 @@ CTEST_SUITE("sdk",
            { "packages_build_text_to_draw_and_write", packages_build_text_to_draw_and_write },
            { "packages_write_a_row_field", packages_write_a_row_field },
            { "local_texts_belong_to_their_node", local_texts_belong_to_their_node },
+           { "a_local_text_that_yields_makes_room", a_local_text_that_yields_makes_room },
+           { "capitals_fold_in_place", capitals_fold_in_place },
+           { "what_has_no_capital_stays_as_it_is", what_has_no_capital_stays_as_it_is },
            { "a_heading_is_read_once_and_never_out_of_date", a_heading_is_read_once_and_never_out_of_date })

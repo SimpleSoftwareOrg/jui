@@ -32,8 +32,9 @@
       "over": "//catalogs/core:wasm",
       "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 130 B to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,450: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 142776,
+        "gz_bytes": 146226,
         "over_gz_bytes": 3450
       }
     },
@@ -361,6 +362,9 @@
         "work_table_stream": 6.43,
         "work_table_scroll": 6.66,
         "work_table_move": 6.21,
+        "work_wide_stream": 4.87,
+        "work_wide_across": 6.90,
+        "work_wide_scroll": 4.81,
         "work_club_scroll": 20.00,
         "work_club_up": 11.14,
         "work_club_move": 6.65,
@@ -372,8 +376,9 @@
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "package": "//platform/android:jui_apk",
-      "ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:driver", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme"],
-      "cpu_fallback_ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:driver", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//render/raster:raster", "//platform/android/cpu:cpu"],
+      "ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:plain", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme"],
+      "cpu_fallback_ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:plain", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//render/raster:raster", "//platform/android/cpu:cpu"],
+      "stripped_why": "without the recorder the library is 611,968 B; the limit stays for approved work that waits for this room (#1559, #1553, #1581), then it is set anew",
       "budgets": {
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,

@@ -13,12 +13,4 @@ typedef struct {
     uint32_t end;
 } JuiTextInput;
 
-typedef struct {
-    uint32_t row;
-    uint32_t item;
-    bool unseen;
-    bool held;
-    bool drawn;
-} JuiPressShown;
-
 #endif

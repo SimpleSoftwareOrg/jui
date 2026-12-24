@@ -88,6 +88,18 @@ void jui_replay_init(JuiReplay *replay, uint64_t build) {
     replay->lost = false;
 }
 
+void jui_replay_restart(JuiReplay *replay) {
+    if (replay->header.entries == 0) {
+        return;
+    }
+    replay->header.dropped += replay->header.entries;
+    replay->header.entries = 0;
+    replay->start = 0;
+    replay->used = 0;
+    replay->since_snapshot = jui_replay_ring_bytes;
+    replay->snapshot_bytes = 0;
+}
+
 void jui_replay_set_catalog(JuiReplay *replay, uint32_t slot, uint64_t hash) {
     if (slot < records_cap_catalog) {
         replay->header.catalogs[slot] = hash;

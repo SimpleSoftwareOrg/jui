@@ -173,6 +173,7 @@ sources=(
   core/engine/src/input.c
   core/engine/src/overlay.c
   core/engine/src/packages.c
+  core/engine/src/page.c
   core/engine/src/passes.c
   core/engine/src/press.c
   core/engine/src/property.c
