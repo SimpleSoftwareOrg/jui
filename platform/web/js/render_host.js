@@ -266,7 +266,10 @@ const commandTable = [
   (state, [pointer, length]) => state.post({ type: 'selection', text: textOf(state, pointer, length) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
-  (state, [pointer, length]) => state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() }),
+  (state, [pointer, length]) => {
+    state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() });
+    state.shown = true;
+  },
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
   (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & areaMask), number, size, placed >>> areaShift) : forget(state, number)),
@@ -352,10 +355,21 @@ export function runCommands(state) {
 // A page without packages still loads the core's own late file, its regular expressions, from the release that its layout names.
 function requestCatalog(state, catalog) {
   if (!state.packages || (state.partsOnly && catalog !== 'regex')) return;
+  state.coming++;
   state.packages.load(catalog).then((result) => {
     state.post({ type: 'package', ...result });
+    if (!--state.coming) state.waits = false;
     wake(state);
   });
+}
+
+// The first picture with something on it (the empty page before it does not count) waits for the packages it names, so that nothing moves
+// when they come, but no longer than this. Meanwhile what the agent and the person send stays in its ring, as it does while the fonts come.
+const longestHold = 200;
+
+function resume(state) {
+  state.waits = false;
+  wake(state);
 }
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
@@ -477,12 +491,16 @@ function sendActions(state) {
 
 function frame(state) {
   state.scheduled = false;
-  if (state.fontsPending) return;
+  if (state.waits) return;
   const tick = now();
   state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
   put(state, state.frames.take());
   collect(state);
   deliver(state);
+  if (state.coming && !state.shown) {
+    state.waits = state.shown = setTimeout(resume, longestHold, state);
+    return;
+  }
   let result = framePart;
   while (result & framePart) {
     result = state.exports.jui_web_frame();
@@ -651,7 +669,7 @@ async function followDevice(state, message) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, wanted: new Set(),
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);
@@ -679,12 +697,9 @@ export async function startRender(message, post, raf) {
   runCommands(state);
   if (state.exports.jui_web_device_lost) followDevice(state, message);
   if (fonts && state.exports.jui_web_font_reserve) {
-    state.fontsPending = true;
+    state.waits = true;
     const handed = handFonts(state, config, fonts).then((results) => tellFonts(state, results), (error) => post({ type: 'error', error: String(error) }));
-    Promise.race([handed, fonts.late]).then(() => {
-      state.fontsPending = false;
-      wake(state);
-    });
+    Promise.race([handed, fonts.late]).then(() => resume(state));
   }
   state.adapter = info;
   const wrong = await state.fault;

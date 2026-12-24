@@ -9,7 +9,8 @@ enum {
     context_unbounded = sdk_pack_mask,
     context_flag_emptied = 16,
     context_flag_wrong = 17,
-    context_flag_changed = 18
+    context_flag_changed = 18,
+    context_flag_hushed = 19
 };
 
 typedef struct {
@@ -27,6 +28,11 @@ typedef struct {
     bool turned;
     uint32_t node;
 } LocalBatch;
+
+typedef struct {
+    uint32_t first;
+    uint32_t count;
+} ShapeSpan;
 
 JuiEngine *context_engine(void);
 void context_batch_open(LocalBatch *batch, uint32_t node);
@@ -72,9 +78,22 @@ JuiBytes context_figure(void);
 bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
 bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);
+void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong);
 
 #ifdef JUI_FRAME_COST
 extern uint32_t jui_frame_coordinate_overflows;
 #endif
+uint32_t context_state_index(const JuiItemStates *states, JuiPlace place);
+uint32_t context_state_kept(const JuiEngine *engine, uint32_t node, uint32_t bit);
+void context_state_drop(JuiItemStates *states, uint32_t index);
+void context_states_drop(JuiEngine *engine, uint32_t surface, uint32_t row);
+JuiLocalText *context_local_for(uint32_t node);
+JuiValue context_member(JuiEngine *engine, const JuiValue *object, const char *key);
+JuiBytes context_member_text(JuiEngine *engine, const JuiValue *object, const char *key);
+JuiA11y *context_a11y_entry(JuiFrame *frame, uint32_t node, bool labelled);
+bool context_text_of_package(const SdkPackage *package, uint32_t index, JuiBytes *text);
+bool context_reference_text(uint32_t node, uint32_t reference, JuiBytes *text);
+void context_add_shape(uint32_t kind, JuiRect rect, uint32_t style, ShapeSpan points);
+uint32_t context_along(SdkSize size, uint32_t axis);
 
 #endif

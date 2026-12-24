@@ -34,6 +34,8 @@ probes = {
             "src/icons.c",
             "src/ime.c",
             "src/insets.c",
+            "src/java.c",
+            "src/lock.c",
             "src/matcher.c",
             "src/note.c",
             "src/present.c",

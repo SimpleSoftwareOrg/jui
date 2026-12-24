@@ -242,8 +242,8 @@ public final class JuiInput extends View {
         }
     }
 
-    public void access(byte[] update) {
-        access.apply(update);
+    public void access(byte[] update, boolean more) {
+        access.apply(update, more);
     }
 
     public void inset(int left, int top) {

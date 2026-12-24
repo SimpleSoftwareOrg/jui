@@ -508,6 +508,18 @@ A new component needs its rows, in three steps:
 2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
 3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
+## Nothing jumps
+
+`tools/scenario/explore/smooth.mjs` (`nothing_jumps`, #1595) scrolls every page by the wheel and by a finger and moves the mouse over it, and looks for
+what changes from one picture to the next and was not asked for. [smooth.md](smooth.md) has the rules, the number a change gets and the list of
+known jumps, `tools/scenario/smooth_known.tsv`.
+
+It needs more than `paint` lines, so with `"trace": "paint"` the check dump also has:
+
+- `scroll SLOT ITEM AXIS LEFT TOP WIDTH HEIGHT CONTENT OFFSET OVER GUESSED`, one for every scroller, in CSS px;
+- `clear RRGGBBAA`, the colour under everything;
+- the `paint` lines of the scroll bars, after those of the last draw and with the number that would follow it.
+
 ## Gestures
 
 [`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what a slide, a swipe that throws it away, a hold, a double

@@ -39,10 +39,6 @@ static uint32_t moved_by(uint32_t place, int32_t shift) {
     return jui_unsigned_part(limited((int64_t)place + shift, 0, sdk_pack_mask));
 }
 
-static uint32_t along(SdkSize size, uint32_t axis) {
-    return axis == sdk_axis_horizontal ? sdk_width(size) : sdk_height(size);
-}
-
 JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node) {
     return (JuiPlace){frame->row[node], frame->item[node]};
 }
@@ -52,7 +48,7 @@ bool jui_frame_stands(const JuiFrame *frame, uint32_t node, JuiPlace place) {
 }
 
 uint32_t jui_scroll_limit(const JuiScroll *scroll) {
-    uint32_t view = along(scroll->rect.size, scroll->axis);
+    uint32_t view = context_along(scroll->rect.size, scroll->axis);
     return scroll->content > view ? scroll->content - view : 0;
 }
 
@@ -64,7 +60,7 @@ uint32_t jui_frame_reach(const JuiFrame *frame, uint32_t node, uint32_t axis) {
     uint32_t start = along_start((JuiRect){frame->point[node], 0}, axis);
     uint32_t reach = 0;
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
-        uint32_t end = along_start((JuiRect){frame->point[child], 0}, axis) + along(frame->size[child], axis);
+        uint32_t end = along_start((JuiRect){frame->point[child], 0}, axis) + context_along(frame->size[child], axis);
         bool flowed = frame->size[child] != 0 && !jui_frame_hidden(frame, child) && jui_frame_overlay_of(frame, child) == jui_overlay_cap;
         reach = flowed && end > start + reach ? end - start : reach;
     }
@@ -107,8 +103,8 @@ void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
 JuiScroll *jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
     JuiScroll *scroll = jui_frame_scroll_add(&engine->frame, node, rect, axis);
     if (scroll != 0) {
-        uint32_t own = along(engine->frame.size[node], scroll->axis);
-        scroll->content = own > along(rect.size, scroll->axis) ? own : jui_frame_reach(&engine->frame, node, scroll->axis);
+        uint32_t own = context_along(engine->frame.size[node], scroll->axis);
+        scroll->content = own > context_along(rect.size, scroll->axis) ? own : jui_frame_reach(&engine->frame, node, scroll->axis);
         jui_frame_scroll_clamp(engine, scroll);
     }
     return scroll;
@@ -284,7 +280,7 @@ static uint32_t across_end(JuiRect rect, uint32_t axis) {
 }
 
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb) {
-    uint32_t view = along(scroll->rect.size, scroll->axis);
+    uint32_t view = context_along(scroll->rect.size, scroll->axis);
     uint32_t room = jui_scroll_limit(scroll);
     if (room == 0 || view <= jui_scroll_bar_inset * both_sides) {
         return false;
