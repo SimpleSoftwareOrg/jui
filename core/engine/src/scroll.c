@@ -2,6 +2,7 @@
 
 enum {
     glide_cap_ms = 100,
+    first_step_us = 33000,
     android_min_speed = 50,
     android_max_speed = 8000,
     glide_max_speed = 20000,
@@ -320,6 +321,13 @@ static void fling_spline(JuiEngine *engine, bool dragged) {
     drag->travelled = 0;
 }
 
+static void glide_to_clock(JuiEngine *engine, uint64_t time) {
+    if (engine->clock > time) {
+        engine->drag.motion_clock = engine->clock - parts_min(jui_unsigned_of(engine->clock - time), first_step_us);
+        scroll_tick(engine, engine->clock);
+    }
+}
+
 bool scroll_release(JuiEngine *engine, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
@@ -337,6 +345,7 @@ bool scroll_release(JuiEngine *engine, uint64_t time) {
     drag->start_pull = 0;
     drag->dragging = false;
     drag->pressed = false;
+    glide_to_clock(engine, time);
     return dragged;
 }
 

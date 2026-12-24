@@ -12,7 +12,9 @@ enum {
     key_end = records_key_named_base + 10,
     key_page_down = records_key_named_base + 12,
     start_time = 1000000,
-    move_time = 8000
+    move_time = 8000,
+    two_frames = 33000,
+    long_wait = 1000000
 };
 
 static JuiEngine engine;
@@ -190,6 +192,39 @@ static uint32_t glide_speed_after(uint32_t flicks) {
     }
     flick(150, 120);
     return engine.drag.gliding ? engine.drag.speed : 0;
+}
+
+static uint32_t went_in_the_frame_of_the_lift(uint64_t began, uint64_t lifted) {
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 150, start_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 120, start_time + move_time});
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 100, start_time + 2 * move_time});
+    kit_tick(&engine, began);
+    uint32_t held = offset_now();
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 100, lifted});
+    return offset_now() - held;
+}
+
+static void a_glide_begins_in_the_frame_of_the_lift(ctest_t *test) {
+    uint64_t lifted = start_time + 2 * move_time;
+    uint64_t began = start_time + 4 * move_time;
+    items_screen();
+    CHECK(test, went_in_the_frame_of_the_lift(began, lifted) > 0);
+    ios_screen(records_motion_full);
+    CHECK(test, went_in_the_frame_of_the_lift(began, lifted) > 0);
+    ios_screen(records_motion_full);
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(began, began), 0);
+}
+
+static void a_lift_that_waited_begins_with_a_small_step(ctest_t *test) {
+    uint64_t lifted = start_time + 2 * move_time;
+    items_screen();
+    uint32_t soon = went_in_the_frame_of_the_lift(lifted + two_frames, lifted);
+    items_screen();
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(lifted + long_wait, lifted), soon);
+    ios_screen(records_motion_full);
+    soon = went_in_the_frame_of_the_lift(lifted + two_frames, lifted);
+    ios_screen(records_motion_full);
+    CHECK_EQ_U64(test, went_in_the_frame_of_the_lift(lifted + long_wait, lifted), soon);
 }
 
 static void a_fling_glides_like_ios(ctest_t *test) {
@@ -388,6 +423,8 @@ CTEST_SUITE("scroll",
            { "part_of_a_row_shifts_the_content", part_of_a_row_shifts_the_content },
            { "drag_follows_the_pointer_after_the_slop", drag_follows_the_pointer_after_the_slop },
            { "inertia_glides_and_stops", inertia_glides_and_stops },
+           { "a_glide_begins_in_the_frame_of_the_lift", a_glide_begins_in_the_frame_of_the_lift },
+           { "a_lift_that_waited_begins_with_a_small_step", a_lift_that_waited_begins_with_a_small_step },
            { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
