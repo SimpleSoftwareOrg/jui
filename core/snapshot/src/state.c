@@ -295,6 +295,11 @@ static uint32_t parts_end(const JuiSnapshotState *state) {
     return items_end + state->rows * sizeof(JuiSnapshotRow) + snapshot_ways_size(state);
 }
 
+static void put_kept(Sink *sink, const JuiEngine *engine, const JuiSnapshotState *state, const JuiMotionKept *moves) {
+    jui_replay_put(sink->replay, moves, state->move_count * sizeof *moves);
+    jui_replay_put(sink->replay, engine->open, state->open_count * sizeof *engine->open);
+}
+
 void snapshot_state(Sink *sink, JuiEngine *engine) {
     static JuiSnapshotState state;
     static JuiMotionKept moves[jui_motion_kept_cap];
@@ -311,8 +316,7 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     put_locals(sink, engine);
     put_item_states(sink, engine);
     put_rows(sink, engine);
-    jui_replay_put(sink->replay, moves, state.move_count * sizeof *moves);
-    jui_replay_put(sink->replay, engine->open, state.open_count * sizeof *engine->open);
+    put_kept(sink, engine, &state, moves);
     put_history(sink, &engine->history);
     snapshot_routing(sink, &engine->routing.book);
 }

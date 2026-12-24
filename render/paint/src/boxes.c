@@ -20,7 +20,8 @@ enum mark_geometry {
     bar_points = 2
 };
 
-enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2, lift_begins = 192 };
+enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
+enum { lift_begins = 192 };
 
 struct render_colour paint_colour(uint32_t token) {
     if (token == paint_black) {

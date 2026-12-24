@@ -68,6 +68,15 @@ static void make_room(JuiEngine *engine) {
     }
 }
 
+static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
+    engine->open_sequence++;
+    uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
+    uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
+    JuiOpenOverlay open = {component, engine->frame.item[lifted->caller], lifted->layer, engine->open_sequence, since, 0};
+    engine->open[engine->open_count] = open;
+    engine->open_count++;
+}
+
 void overlays_open(JuiEngine *engine) {
     drop_closed(engine);
     for (uint32_t i = 0; i < engine->frame.overlay_count; i++) {
@@ -78,13 +87,7 @@ void overlays_open(JuiEngine *engine) {
             evict(engine);
         }
         if (engine->open_count < jui_overlay_cap) {
-            engine->open_sequence++;
-            const JuiOverlay *lifted = &engine->frame.overlays[i];
-            uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
-            uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
-            JuiOpenOverlay open = {component, engine->frame.item[lifted->caller], lifted->layer, engine->open_sequence, since, 0};
-            engine->open[engine->open_count] = open;
-            engine->open_count++;
+            add_line(engine, &engine->frame.overlays[i]);
         }
     }
     make_room(engine);

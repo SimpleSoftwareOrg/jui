@@ -131,6 +131,13 @@ static uint32_t share_before(const JuiFrame *frame, uint32_t index) {
     return share;
 }
 
+static uint32_t paint_step(struct paint_target *target, const JuiFrame *frame, uint32_t index, uint32_t layer) {
+    if (index == 0 || frame->draws[index].kind == jui_draw_way) {
+        paint_faint(share_before(frame, index + 1));
+    }
+    return (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
+}
+
 uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
     struct render_list *list = target->canvas.list;
     uint32_t draws = frame->draw_count < jui_draw_cap ? frame->draw_count : jui_draw_cap;
@@ -141,10 +148,7 @@ uint32_t paint_frame(struct paint_target *target, const JuiFrame *frame) {
     while (step < draws + draws && !render_list_filled(list)) {
         uint32_t index = step < draws ? step : step - draws;
         uint32_t layer = step < draws ? 0 : jui_clip_layer;
-        if (index == 0 || frame->draws[index].kind == jui_draw_way) {
-            paint_faint(share_before(frame, index + 1));
-        }
-        missing += (frame->draws[index].clip & jui_clip_layer) == layer ? paint_draw(target, frame, index) : 0;
+        missing += paint_step(target, frame, index, layer);
         step++;
         list->line = 0;
         render_list_place(list, step, 0, 0);
