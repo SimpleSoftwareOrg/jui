@@ -396,6 +396,17 @@ void table_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose_sort(node);
 }
 
+static uint32_t sort_next(SdkNode node) {
+    if (table_stuck(sdk_parent(node))) {
+        table_set_column_sort(node, table_sort_asked);
+        return 1;
+    }
+    uint32_t next = (table_sort_mark(node) + 1) % table_sort_states;
+    table_set_column_sort(node, next);
+    table_write_sort(node, next);
+    return 1;
+}
+
 uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool key = kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space);
     if (table_resizing(node, kind, argument)) {
@@ -407,15 +418,5 @@ uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_press) {
         return 1;
     }
-    if (!key && (kind != sdk_event_release || argument == 0)) {
-        return 0;
-    }
-    if (table_stuck(sdk_parent(node))) {
-        table_set_column_sort(node, table_sort_asked);
-        return 1;
-    }
-    uint32_t next = (table_sort_mark(node) + 1) % table_sort_states;
-    table_set_column_sort(node, next);
-    table_write_sort(node, next);
-    return 1;
+    return key || (kind == sdk_event_release && argument != 0) ? sort_next(node) : 0;
 }
