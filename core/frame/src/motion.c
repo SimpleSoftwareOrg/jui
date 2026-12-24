@@ -31,7 +31,7 @@ uint32_t jui_motion_start(uint32_t now, uint32_t share, uint32_t kind) {
 
 static void turn(JuiDraw *way, uint32_t style, uint32_t now) {
     bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
-    way->text_offset = jui_motion_start(now, back ? jui_motion_full - jui_motion_share(way->text_offset, now, jui_way_colour) : 0, jui_way_colour);
+    way->text_offset = jui_motion_start(now, back ? jui_motion_full - jui_motion_share(way->text_offset, now, JUI_THEME_WAY_COLOUR) : 0, JUI_THEME_WAY_COLOUR);
     way->text_length = way->style << jui_motion_style_shift | jui_motion_full;
 }
 
@@ -45,7 +45,7 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     if (way->style != draw->style && frame->ways.after_shown) {
         turn(way, draw->style, now);
     }
-    uint32_t share = jui_motion_share(way->text_offset, now, jui_way_colour);
+    uint32_t share = jui_motion_share(way->text_offset, now, JUI_THEME_WAY_COLOUR);
     if (way->text_length != 0 && share != jui_motion_full) {
         draw->text_offset = way->text_offset;
         draw->text_length = (way->text_length & ~(uint32_t)jui_motion_mask) | share;

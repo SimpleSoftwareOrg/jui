@@ -1,0 +1,9 @@
+look	kind	ms	x1	y1	x2	y2	library	version	file
+ant	colour	200	0.645	0.045	0.355	1	antd	6.7.4	components/button/style/index.ts: motionDurationMid, motionEaseInOut
+ant	opens	200	0.23	1	0.32	1	antd	6.7.4	components/style/motion/slide.ts: motionDurationMid, motionEaseOutQuint (Popover: zoom.ts, 200 easeOutCirc; Tooltip 100)
+ant	covers	300	0.08	0.82	0.17	1	antd	6.7.4	components/modal/style/index.ts: motionDurationSlow; style/motion/zoom.ts: motionEaseOutCirc
+ant	moves	300	0.25	0.1	0.25	1	antd	6.7.4	components/drawer/style/motion.ts: all motionDurationSlow, no curve named, so the browser's ease
+material	colour	150	0.31	0.94	0.34	1	m3.material.io	December 2026	motion, web: standard scheme, fast effects
+material	opens	150	0.31	0.94	0.34	1	m3.material.io	December 2026	motion, web: standard scheme, fast effects
+material	covers	200	0.34	0.8	0.34	1	m3.material.io	December 2026	motion, web: standard scheme, default effects
+material	moves	350	0.27	1.06	0.18	1	m3.material.io	December 2026	motion, web: standard scheme, fast spatial; we stop at the end where the curve goes past it
