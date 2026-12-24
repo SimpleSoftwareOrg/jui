@@ -488,6 +488,12 @@ A new component needs its rows, in three steps:
 2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
 3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
+## Gestures
+
+[`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what a slide, a swipe that throws it away, a hold, a double
+tap and Enter do with it, beside what Ant, Material, Android and iOS do; `tools/scenario/explore/gestures.mjs` (`gesture_kept`, #1624) plays the
+rows. The columns, the steps and the sources stand in [gestures.md](gestures.md).
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
