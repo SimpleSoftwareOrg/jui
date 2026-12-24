@@ -1,9 +1,13 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
-enum { first_level = 2, decimal_base = 10, index_room = 12, said_room = 256 };
+enum { first_level = 2, decimal_base = 10, index_room = 12 };
+
+_Static_assert(sizeof ((Protocol *)0)->scratch >= protocol_answer_cap + 1024, "said_with");
+
+static const uint8_t component_path[] = {'/', 'c', 'o', 'm', 'p', 'o', 'n', 'e', 'n', 't', 's', '/'};
 
 static const uint8_t digit_text[] = "0123456789";
 
@@ -151,17 +155,32 @@ static void said_needed(const Protocol *protocol, ProtocolWriter *writer) {
     writer_unsigned(writer, protocol->held.free, 1);
 }
 
+static void said_component(const ProtocolMessage *message, ProtocolWriter *writer) {
+    const ProtocolComponent *component = &message->component;
+    bool inside = message->result.path_length > sizeof component_path && memcmp(message->result.path, component_path, sizeof component_path) == 0;
+    if (!inside || !component->ident.present) {
+        return;
+    }
+    writer_raw(writer, component->ident.text, component->ident.length);
+    if (component->type.present) {
+        writer_text(writer, " (");
+        writer_raw(writer, component->type.text, component->type.length);
+        writer_text(writer, ")");
+    }
+    writer_text(writer, ": ");
+}
+
 static ProtocolText said_with(const Protocol *protocol, const char *text, ProtocolWriter *writer) {
-    bool listed = text == protocol_limits[protocol_limit_value_ops].message && protocol->message.component.entries > 0;
-    if (text != limit_properties && !listed) {
-        return (ProtocolText){(const uint8_t *)text, text_size(text)};
-    }
+    const ProtocolMessage *message = &protocol->message;
+    said_component(message, writer);
     writer_text(writer, text);
-    if (listed) {
-        said_entries(&protocol->message.component, writer);
-    } else {
+    if (text == limit_properties) {
         said_needed(protocol, writer);
+    } else if (text == protocol_limits[protocol_limit_value_ops].message && message->component.entries > 0) {
+        said_entries(&message->component, writer);
     }
+    writer_text(writer, text[0] != 0 && message->answer_used > 0 ? "; " : "");
+    writer_raw(writer, message->said, message->answer_used);
     return (ProtocolText){writer->bytes, writer->used};
 }
 
@@ -169,13 +188,13 @@ static void refuse(Protocol *protocol, uint32_t code, const char *text) {
     ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
-    uint8_t bytes[said_room];
-    ProtocolWriter writer = {bytes, sizeof bytes, 0, false};
+    ProtocolWriter writer = {(uint8_t *)protocol->scratch, sizeof protocol->scratch, 0, false};
     ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, said_with(protocol, text, &writer)};
     bool written = json_error_text(protocol, &error);
     protocol->errors += written ? 1 : 0;
     protocol->refused += written ? 0 : 1;
     message->failed = true;
+    answer_open(protocol);
     shortage_begin(protocol, code, text);
 }
 
@@ -219,29 +238,16 @@ uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field) {
-    ProtocolResult *result = &protocol->message.result;
-    static const uint8_t prefix[] = "/components";
-    result->path_length = 0;
-    result_bytes(result, prefix, sizeof prefix - 1);
-    result_index(result, protocol->message.components);
-    if (field[0] != 0) {
-        result_byte(result, '/');
-        result_bytes(result, (const uint8_t *)field, text_size(field));
-    }
-    return report(protocol, code, message);
-}
-
 static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
-    static const uint8_t prefix[] = "/components";
     result->path_length = 0;
-    result_bytes(result, prefix, sizeof prefix - 1);
     if (place->index != RECORDS_NONE) {
+        result_bytes(result, component_path, sizeof component_path - 1);
         result_index(result, place->index);
-        return;
+    } else {
+        result_bytes(result, component_path, sizeof component_path);
+        result_bytes(result, place->component.bytes, place->component.length);
     }
-    result_byte(result, '/');
-    result_bytes(result, place->component.bytes, place->component.length);
+    result->key_start = result->path_length + 1;
 }
 
 void place_path(Protocol *protocol, const ProtocolPlace *place) {
@@ -256,16 +262,28 @@ void place_path(Protocol *protocol, const ProtocolPlace *place) {
     }
 }
 
+uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field) {
+    ProtocolPlace place = {protocol->message.components, {NULL, 0}, {(const uint8_t *)field, text_size(field)}, RECORDS_NONE};
+    place_path(protocol, &place);
+    return report(protocol, code, message);
+}
+
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place) {
+    ProtocolComponent *component = &protocol->message.component;
+    component->type.present = false;
+    component->ident.present = name_set(&component->ident, &place->component);
     place_path(protocol, place);
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_member(Protocol *protocol, const char *message, const ProtocolPlace *place, const ProtocolText *member) {
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {
     place_path(protocol, place);
     if (member->length > 0) {
         result_byte(&protocol->message.result, '/');
         result_bytes(&protocol->message.result, member->bytes, member->length);
     }
-    return report(protocol, records_code_validation_failed, message);
+}
+
+uint32_t protocol_fail_here(Protocol *protocol) {
+    return report(protocol, records_code_validation_failed, "");
 }

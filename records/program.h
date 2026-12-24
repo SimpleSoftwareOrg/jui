@@ -3,6 +3,17 @@
 
 #include "records/records.h"
 
+enum {
+    records_pops_fixed = 0,
+    records_pops_count = 1,
+    records_pops_pairs = 2,
+    records_operand_none = 0,
+    records_operand_text = 1,
+    records_operand_number = 2,
+    records_operand_component = 3,
+    records_operand_function = 4
+};
+
 typedef struct {
     uint8_t pops_kind;
     uint8_t pops;

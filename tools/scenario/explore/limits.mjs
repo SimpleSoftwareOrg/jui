@@ -8,13 +8,14 @@
 // tools/scenario/limits.tsv lists where a page loses something today, with its issue. Each listed page is played at the listed size, where
 // it must lose what the line says and no more, and at the size before, where it must not; a page that is not listed at its largest size. --night plays every size up to
 // the first that loses, also at 200 % text, and then names the exact number. The last line says what was judged; nothing at all fails.
-// A run over all pages also plays what the refusals advise (advice_works, limits_advice.mjs).
+// A run over all pages also plays what the refusals advise (advice_works, limits_advice.mjs) and judges what they say (refusal_says, limits_refusals.mjs).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeRecord } from '../js/records.mjs';
 import { adviceOf, listsOf } from './limits_advice.mjs';
+import { refusalsOf } from './limits_refusals.mjs';
 import { pages } from './limits_pages.mjs';
 import { pool } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
@@ -271,7 +272,10 @@ async function main() {
   const advice = options.only.length > 0 ? { lists: [], faults: [] } : advised(context);
   for (const fault of advice.faults) console.log(`advice_works: ${fault}`);
   if (options.only.length === 0) console.log(`advice_works: judged ${advice.lists.length} lists of the catalogs; ${advice.faults.length} fail`);
-  process.exit(red > 0 || texts === 0 || advice.faults.length > 0 ? 1 : 0);
+  const says = options.only.length > 0 ? { faults: [] } : refusalsOf((messages) => answersOf(context.runner, messages), listsOf(context.table.catalogs, context.root).all);
+  for (const fault of says.faults) console.log(`refusal_says: ${fault}`);
+  if (options.only.length === 0) console.log(`refusal_says: judged ${says.refusals} refusals of ${says.properties} properties, played ${says.played} values they say are taken; ${says.faults.length} fail`);
+  process.exit(red > 0 || texts === 0 || advice.faults.length > 0 || says.faults.length > 0 || (options.only.length === 0 && says.refusals === 0) ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

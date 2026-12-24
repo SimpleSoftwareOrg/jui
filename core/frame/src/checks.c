@@ -1,6 +1,9 @@
 #include "context.h"
 
 #include "core/frame/refuse.h"
+
+_Static_assert(sdk_slot_count <= context_flag_emptied, "the slots' flags end below the flags of the checks");
+
 static JuiBytes result_text(JuiValue result, const char *key) {
     JuiEngine *engine = context_engine();
     JuiBytes text = {0, 0};
@@ -55,6 +58,29 @@ static void note(SdkNode node, uint32_t severity, JuiBytes message) {
 
 static bool passes(JuiValue result) {
     return jui_eval_boolean(&context_engine()->expr, &context_engine()->data, result);
+}
+
+static bool nothing(JuiValue value) {
+    const JuiEngine *engine = context_engine();
+    if (value.type == jui_type_string) {
+        return value.text.length == 0;
+    }
+    return !jui_eval_boolean(&engine->expr, &engine->data, value) && jui_expr_length(&engine->data, value) == 0;
+}
+
+bool context_in_hand(uint32_t node) {
+    return sdk_focused(node) != 0 || context_engine()->press.active;
+}
+
+uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    uint32_t flags = context_local_flags(node);
+    if (context_in_hand(node) && (flags >> context_flag_wrong & 1) == 0) {
+        return 1;
+    }
+    return (flags >> context_flag_emptied & 1) == 0 && nothing(context_eval(node, slot)) ? 1 : 0;
 }
 
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {

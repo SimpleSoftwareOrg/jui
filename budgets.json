@@ -142,7 +142,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/catalogs:dock", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -268,6 +268,18 @@
         "window_used_bytes": 1024
       }
     },
+    "package_dock": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/dock:wasm",
+      "ram_from": ["//packages/dock:dock"],
+      "window": "dock",
+      "budgets": {
+        "owned_ram_bytes": 2048,
+        "gz_bytes": 6144,
+        "window_bytes": 2048,
+        "window_used_bytes": 2048
+      }
+    },
     "catalog_nav_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:nav",
@@ -340,6 +352,14 @@
         "owned_ram_bytes": 2048
       }
     },
+    "catalog_dock_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:dock",
+      "ram_from": ["//protocol/catalogs:dock"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
     "work": {
       "measured_by": "tools/work/run.sh in the build wasm32 job (docs/limits.md): the core's dearest frame for one action on a page, in millions of counted WebAssembly instructions; each budget is a ceiling (main plus 25 %, at most one frame), and a pull request alone is held to main plus 5 %; frame is one frame at 60 Hz on a slow phone",
       "frame": 20,
@@ -378,8 +398,9 @@
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
       "package": "//platform/android:jui_apk",
-      "ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:driver", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme"],
-      "cpu_fallback_ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:driver", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//render/raster:raster", "//platform/android/cpu:cpu"],
+      "ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:plain", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme"],
+      "cpu_fallback_ram_from": ["//platform/android:jui__lib[static-pic]", "//platform/native/driver:plain", "//platform/android/input:input", "//platform/android/lifecycle:lifecycle", "//platform/native/packages:packages", "//packages/nav:nav", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//core/sdk:sdk", "//icons:icons", "//records:records", "//render:render", "//render/shade:shade", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//render/raster:raster", "//platform/android/cpu:cpu"],
+      "stripped_why": "without the recorder the library is 611,968 B; the limit stays for approved work that waits for this room (#1559, #1553, #1581), then it is set anew",
       "budgets": {
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,

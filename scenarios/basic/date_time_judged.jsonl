@@ -32,6 +32,6 @@
 {"key": "Tab"}
 {"key": ["Tab", "shift"]}
 {"type": "2"}
-{"expect": {"data": {"/pasted": "2"}, "a11y": {"pasted": {"role": "date_time", "description": "YYYY-MM-DD", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/pasted": "2"}, "a11y": {"pasted": {"role": "date_time", "description": "Write it as 2026-12-31", "flags": {"invalid": true}}}}}
 {"key": "Tab"}
 {"expect": {"a11y": {"pasted": {"role": "date_time", "description": "Write it as 2026-12-31", "flags": {"invalid": true}}}}}

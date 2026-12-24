@@ -21,6 +21,7 @@
 #include "core/frame/reads.h"
 #include "core/frame/rect.h"
 #include "core/frame/rows.h"
+#include "core/frame/scopes.h"
 #include "core/frame/shown.h"
 #include "core/frame/states.h"
 #include "core/log/log.h"
@@ -360,23 +361,6 @@ typedef struct {
 } JuiWindowReport;
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t layer;
-    uint32_t sequence;
-    uint32_t since;
-    uint32_t rested;
-} JuiOpenOverlay;
-
-typedef struct {
-    uint32_t row;
-    uint32_t item;
-    uint32_t opener_row;
-    uint32_t opener_item;
-    uint32_t trap;
-} JuiScope;
-
-typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -469,6 +453,7 @@ JuiSaveChunk jui_engine_save_take(JuiEngine *engine);
 JuiRouteChange jui_engine_route_take(const JuiEngine *engine);
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index);
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_find(const JuiFrame *frame, uint32_t row, uint32_t item);
 uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node);
 bool jui_frame_disabled(const JuiFrame *frame, uint32_t node);
 bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node);

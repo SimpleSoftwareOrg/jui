@@ -56,6 +56,8 @@ display	Timeline	none	none	none	-	-	-	-	-	A record to read
 display	TimelineItem	text_changed	jumps	jumps	-	-	-	shown#timeline	data:/title="Paid"*	As Text
 display	QRCode	value_changed	jumps	jumps	-	-	-	shown#code	data:/code="https://example.org/8"*	A half code cannot be scanned
 display	Picture	loaded	none	none	-	-	-	-	-	As Image
+dock	Dock	layout_changed	jumps	jumps	-	-	-	dock#screen	data:/layout=row(300:tabs(two),700:tabs(one))* data:/layout=tabs(one,two)*	Panels hold a whole page each: on their way none could be read or pressed safely
+dock	DockMark	none	none	none	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	hovered	colour 200 (opacity)	colour 150 (opacity)	as Button	as Button	#1501	history#undo	tab type:x hover* leave*	A Button
 form	Select	hovered	colour 200	colour 150	as TextField	select/style: all 200	#1501	select#drink@50,70	hover* leave*	As TextField.hovered
 form	Select	opened	opacity 200 (place,size)	opacity 150 (place,size)	Menu.js: Grow, opacity and scale, about 240 for a small list	select/style: slide-up 200 easeOutQuint	-	select#drink@50,70	data:/open=true*	The list shows that it belongs to its field

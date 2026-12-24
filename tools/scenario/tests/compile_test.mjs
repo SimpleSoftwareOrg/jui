@@ -78,6 +78,12 @@ assert.ok(readMicroseconds > seenMicroseconds, 'a scenario presses before the co
 const pace = new Pace();
 pace.message();
 assert.deepEqual([{ key: 'Tab' }, { tap: 'open' }, { tap: 'open' }].map((step) => pace.before(step)), [stepMicroseconds, readMicroseconds, stepMicroseconds]);
+// two clicks close together with an expect between, the second stating its time: refused until a line pins the clock
+const clicks = (...first) => compileScenario(table, [...first, { expect: {} }, { pointer: ['down', 1, 1] }, { pointer: ['up', 1, 1] },
+  { expect: {} }, { pointer: ['down', 1, 1], time: 500000 }, { expect: {} }].map((value, index) => ({ line: index + 1, value }))).clickTooSoon;
+assert.match(clicks(), /^line \d: a click \d+ ms after the last one with an expect between: add \{"frame"/);
+assert.equal(clicks({ frame: 1766000000000, time: 0 }), null);
+
 console.log('compile_test: ok');
 
 for (const folder of ['scenarios/hosts', 'scenarios/demo']) {

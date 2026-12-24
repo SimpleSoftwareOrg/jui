@@ -19,6 +19,10 @@
 {"expect": {"data": {"/lev": -100050}, "a11y": {"lev": {"value": "-1000,5"}}}}
 {"key": ["a", "control"]}
 {"type": "12a34"}
+{"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "At most 999,99 €"}}}}
+{"key": ["Tab", "shift"]}
 {"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "At most 999,99 €"}}}}
 {"key": "ArrowDown"}
 {"expect": {"data": {"/lev": 99999}}}

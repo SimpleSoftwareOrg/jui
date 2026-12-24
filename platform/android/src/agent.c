@@ -104,6 +104,9 @@ bool android_agent_start(bool session) {
     choose(session);
     bool opened = agent_open(&packages_of_app, worker.screen, worker.server);
     android_note("catalogs linked into this app", agent_report().catalogs, packages_of_app.count);
+    if (driver_replay() == NULL && android_property_on(replay_property)) {
+        android_note("debug.jui.replay is set, but this build has no recorder; install jui_recording_apk", 0, 0);
+    }
     atomic_store_explicit(&worker.stop, false, memory_order_release);
     worker.running = pthread_create(&worker.thread, NULL, agent_main, NULL) == 0;
     return opened && worker.running;
@@ -114,8 +117,7 @@ void android_agent_show(bool shown) {
     agent_wake();
 }
 
-static void upload_ring(void) {
-    const JuiReplay *ring = driver_replay();
+static void upload_ring(const JuiReplay *ring) {
     uint32_t first = ring->used < jui_replay_ring_bytes - ring->start ? ring->used : jui_replay_ring_bytes - ring->start;
     AgentBody pieces[agent_upload_pieces] = {
         {(const uint8_t *)&ring->header, sizeof ring->header}, {ring->ring + ring->start, first}, {ring->ring, ring->used - first}};
@@ -129,8 +131,9 @@ void android_agent_stop(void) {
     if (worker.running && pthread_join(worker.thread, NULL) != 0) {
         android_note("agent thread join failed", 0, 0);
     }
-    if (worker.running && worker.screen[0] != 0 && android_property_on(replay_property)) {
-        upload_ring();
+    const JuiReplay *ring = driver_replay();
+    if (ring != NULL && worker.running && worker.screen[0] != 0 && android_property_on(replay_property)) {
+        upload_ring(ring);
     }
     worker.running = false;
 }

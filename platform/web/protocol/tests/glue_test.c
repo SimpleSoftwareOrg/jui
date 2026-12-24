@@ -362,7 +362,7 @@ static void package_catalogs_are_linked(ctest_t *test) {
     CHECK_EQ_U64(test, proto_failures(), 1);
     uint32_t length = proto_json_take();
     static const char expected[] = "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"table\","
-                                   "\"path\":\"/components/0/value\",\"message\":\"Component is missing a required property\"}}\n";
+                                   "\"path\":\"/components/0/value\",\"message\":\"root (Statistic): \\\"value\\\" is missing\"}}\n";
     CHECK_EQ_MEM(test, proto_json_outbox_address(), length, expected, strlen(expected));
 }
 

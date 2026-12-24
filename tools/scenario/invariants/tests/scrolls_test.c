@@ -7,8 +7,10 @@ enum {
     root_node = 0,
     first_node = 1,
     second_node = 2,
+    third_node = 3,
     node_count = 4,
     side = 40,
+    row_top = 60,
     view_side = 100,
     far_down = 300,
     control_side = 32
@@ -67,6 +69,32 @@ static void a_scroll_of_three_controls_may_be_longer(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
     scrolls_one_in_the_other(control_side * jui_weight_floor + 1);
     CHECK(test, broke("scroll_inside"));
+}
+
+static void text_at(uint32_t node, uint32_t top) {
+    engine.frame.draws[engine.frame.draw_count++] =
+        (JuiDraw){.kind = jui_draw_text, .node = node, .point = sdk_point(0, top), .size = sdk_size(side, side), .style = sdk_style_body, .text_length = 1};
+}
+
+static void row_of_a_scroll_beside_a_text(uint32_t height) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    frame->parent[second_node] = first_node;
+    frame->parent[third_node] = second_node;
+    frame->point[second_node] = frame->point[first_node];
+    frame->scrolls[0] = (JuiScroll){.node = second_node, .axis = sdk_axis_vertical, .rect = {frame->point[second_node], sdk_size(side, height)}};
+    frame->scroll_count = 1;
+    text_at(first_node, sdk_top(frame->point[first_node]) + side);
+    text_at(third_node, sdk_top(frame->point[first_node]) + row_top);
+}
+
+static void a_text_scrolled_out_of_view_lies_on_nothing(ctest_t *test) {
+    row_of_a_scroll_beside_a_text(side);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    row_of_a_scroll_beside_a_text(row_top);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    row_of_a_scroll_beside_a_text(row_top + 1);
+    CHECK(test, broke("text_overlap"));
 }
 
 static void scroll_above_a_sibling(uint32_t height) {
@@ -161,6 +189,7 @@ static void a_box_ends_with_what_is_seen(ctest_t *test) {
 }
 
 CTEST_SUITE("scrolls",
+            { "a_text_scrolled_out_of_view_lies_on_nothing", a_text_scrolled_out_of_view_lies_on_nothing },
             { "a_box_ends_with_what_is_seen", a_box_ends_with_what_is_seen },
             { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
             { "a_key_that_moves_the_focus_may_jump_again", a_key_that_moves_the_focus_may_jump_again },

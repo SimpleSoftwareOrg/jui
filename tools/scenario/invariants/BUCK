@@ -20,6 +20,7 @@ c_library(
         "src/layouts.c",
         "src/lifted.c",
         "src/names.c",
+        "src/opens_red.c",
         "src/overlap.c",
         "src/overlay.c",
         "src/page_space.c",

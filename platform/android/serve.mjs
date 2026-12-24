@@ -1,4 +1,4 @@
-// platform/android/serve.mjs [--host ADDRESS] [--port PORT]: the development server of the Android app, one port for both of its needs.
+// platform/android/serve.mjs [--host ADDRESS] [--port PORT] [--replays DIR]: the development server of the Android app, one port for both of its needs.
 // Fonts (J17, #36): GET /fonts/<name> only for the chunks tools/fonts/chunks/faces.tsv lists, from that directory.
 // The demo agent (#125): GET /<screen>.jsonl starts a session of demo/agent/agent.mjs and answers its first messages as JSONL;
 // POST /<screen>/actions takes one A2UI message from the app: an action gets the agent's answer as JSONL, an error (for example
@@ -8,8 +8,10 @@
 // 10.0.2.2:8040 (the app's default; a phone needs `adb reverse tcp:8040 tcp:8040` and `adb shell setprop debug.jui.server 127.0.0.1:8040`).
 // The extra screen `toast` shows a Toast that leaves after 15 s (tests/motion.mjs). The extra screen `scenario_<name>` plays the A2UI
 // messages of scenarios/basic/<name>.jsonl, or else of scenarios/packages/<name>.jsonl (its input steps are done by hand or adb).
+// POST /<screen>/replay takes the replay ring of the app that records (jui_recording_apk, docs/linux.md, "Replay"): with --replays it is kept as
+// DIR/<screen>-<n>.log beside the session's messages so far, DIR/<screen>-<n>.jsonl.
 // The app picks the screen with `adb shell setprop debug.jui.screen <screen>` (default gallery). Node, no dependencies.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +95,7 @@ function createScenario(screen) {
 const names = pinnedNames();
 const host = option('--host', '127.0.0.1');
 const port = Number(option('--port', '8040'));
+const replays = option('--replays', null);
 const sessions = new Map();
 const lines = (messages) => messages.map((message) => `${JSON.stringify(message)}\n`).join('');
 
@@ -114,8 +117,9 @@ function start(request, response, screen) {
   const scenario = screen.startsWith('scenario_') ? createScenario(screen) : null;
   if (!screens[screen] && !extraScreens[screen] && !scenario) return false;
   const agent = scenario ? scenario() : extraScreens[screen] ? extraScreens[screen]() : createAgent(screen);
-  sessions.set(screen, agent);
-  const body = Buffer.from(lines(agent.start()));
+  const first = lines(agent.start());
+  sessions.set(screen, { agent, transcript: [first], replays: sessions.get(screen)?.replays ?? 0 });
+  const body = Buffer.from(first);
   console.log(`${request.method} ${request.url} 200 session started, ${body.length} bytes`);
   answer(response, 200, body, 'application/jsonl');
   return true;
@@ -128,7 +132,10 @@ function reply(response, screen, text) {
     answer(response, 200, Buffer.alloc(0), 'application/jsonl');
     return;
   }
-  const body = Buffer.from(lines(respond(sessions.get(screen), message)));
+  const session = sessions.get(screen);
+  const messages = lines(respond(session.agent, message));
+  session.transcript.push(messages);
+  const body = Buffer.from(messages);
   console.log(`${screen}: action ${text.trim()} answered with ${body.length} bytes`);
   answer(response, 200, body, 'application/jsonl');
 }
@@ -151,6 +158,24 @@ function act(request, response, screen) {
   return true;
 }
 
+function keep(request, response, screen) {
+  const session = sessions.get(screen);
+  if (!session) return false;
+  const chunks = [];
+  request.on('data', (chunk) => chunks.push(chunk));
+  request.on('end', () => {
+    const body = Buffer.concat(chunks);
+    const name = `${screen}-${++session.replays}`;
+    if (replays) {
+      writeFileSync(join(replays, `${name}.log`), body);
+      writeFileSync(join(replays, `${name}.jsonl`), session.transcript.join(''));
+    }
+    console.log(`${screen}: replay ring ${name}, ${body.length} bytes, ${replays ? 'kept' : 'not kept (no --replays)'}`);
+    answer(response, 200, Buffer.alloc(0), 'text/plain; charset=utf-8');
+  });
+  return true;
+}
+
 function route(request, response) {
   const path = (request.url ?? '').split('?')[0];
   const fonts = /^\/fonts\/([^/#]+)$/.exec(path);
@@ -158,7 +183,9 @@ function route(request, response) {
   const actions = /^\/(\w+)\/actions$/.exec(path);
   if (request.method === 'GET' && fonts) return font(request, response, fonts[1]);
   if (request.method === 'GET' && stream) return start(request, response, stream[1]);
+  const replay = /^\/(\w+)\/replay$/.exec(path);
   if (request.method === 'POST' && actions) return act(request, response, actions[1]);
+  if (request.method === 'POST' && replay) return keep(request, response, replay[1]);
   return false;
 }
 
