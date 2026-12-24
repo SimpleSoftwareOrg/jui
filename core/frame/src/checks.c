@@ -78,12 +78,10 @@ uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
     }
     uint32_t flags = context_local_flags(node);
     if (context_in_hand(node) && (flags >> context_flag_wrong & 1) == 0) {
-        context_set_local_flag(node, context_flag_hushed, true);
+        context_set_local_flag(node, context_flag_hushed, sdk_focused(node) != 0 || (flags >> context_flag_hushed & 1) != 0);
         return 1;
     }
-    bool empty = (flags >> context_flag_emptied & 1) == 0 && nothing(context_eval(node, slot));
-    context_set_local_flag(node, context_flag_hushed, empty || (flags >> context_flag_hushed & 1) != 0);
-    return empty ? 1 : 0;
+    return (flags >> context_flag_emptied & 1) == 0 && nothing(context_eval(node, slot)) ? 1 : 0;
 }
 
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
