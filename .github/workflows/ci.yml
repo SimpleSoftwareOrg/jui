@@ -258,6 +258,10 @@ jobs:
           # every page, and here only because this is the shortest of the four jobs
           OUT="$RUNNER_TEMP/out/finger" node tools/scenario/explore/finger.mjs 2>&1 | tee "$reports/finger.txt" || code=1
           took 'finger'
+          OUT="$RUNNER_TEMP/out/roots" node tools/scenario/explore/roots.mjs 2>&1 | tee "$reports/roots.txt" || code=1
+          took 'roots'
+          OUT="$RUNNER_TEMP/out/nest" node tools/scenario/explore/nest.mjs 2>&1 | tee "$reports/nest.txt" || code=1
+          took 'nest'
           OUT="$RUNNER_TEMP/out/many" node tools/scenario/explore/many.mjs 2>&1 | tee "$reports/many.txt" || code=1
           took 'many'
           OUT="$RUNNER_TEMP/out/rows" node tools/scenario/explore/rows.mjs 2>&1 | tee "$reports/rows.txt" || code=1
@@ -268,6 +272,8 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
+            "the end of a page in every component (roots.mjs)=$reports/roots.txt" \
+            "a finger gets past every component of a long page (nest.mjs)=$reports/nest.txt" \
             "every list with many entries (many.mjs)=$reports/many.txt" \
             "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" \
             "every phone turned there and back (turn.mjs)=$reports/turn.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true

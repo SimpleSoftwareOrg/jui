@@ -387,6 +387,10 @@ JUI_FINGER_STILL=1 finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.js
   || broken "finger_reaches passes rows that a finger does not scroll (exit $code)"
 JUI_FINGER_STILL=1 finger "$root/scenarios/packages/table_scroll.jsonl" && grep -q 'table_scroll.jsonl: finger_reaches: grid: columns: ' "$report" \
   || broken "finger_reaches passes columns that a finger does not move (exit $code)"
+code=0
+JUI_FINGER_STILL=1 OUT="$work/nest" node "$root/tools/scenario/explore/nest.mjs" "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'touch_field.jsonl: finger_leaves: f0 (TextField in List): swipes from .* the wheel goes on' "$report" \
+  || broken "finger_leaves passes a finger that moves nothing (exit $code)"
 JUI_PAGE_KEY=Home finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: page_down: ' "$report" \
   || broken "finger_reaches passes a list that Page Down does not scroll (exit $code)"
 node "$root/tools/scenario/tests/press_test.mjs" "$work/press" > "$report" 2>&1 \

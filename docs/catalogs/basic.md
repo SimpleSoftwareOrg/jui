@@ -5,9 +5,14 @@ components in `core/components/basic/`; this page lists only where JUI goes past
 
 ## Text
 
-A `Text` wraps at its bounded width. When its width is bounded and its height is limited, it draws only the lines that fit
-and ends the last visible line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn
-unchanged, and the accessible name keeps the full text. `scenarios/basic/text_truncation.jsonl`.
+A `Text` wraps at its bounded width. In a place that is lower than its lines it draws only the lines that fit and ends the last visible
+line with "…" (U+2026); a line that is too wide is cut the same way. Text that fits is drawn unchanged, and the accessible name keeps the
+full text.
+
+A `Text` that holds the page is not such a place (#1611): as the whole surface, as the page of a `NavHost` or in a tab it keeps all its lines
+and scrolls when they are higher than the window (`scenarios/basic/text_page.jsonl`, and `text_truncation.jsonl` in a window of 180 x 52).
+Whoever wants "…" gives it a place of its own that is too small, as a component of a package does with `sdk_place`. The catalog has no
+property for a number of lines.
 
 **Headings (#1364).** A2UI lets a Text carry simple Markdown. A text of one line that begins with one to six `#` and a space is a heading:
 `# ` is the title of a page, `## ` and deeper the heading of a part. The signs are left out where it is drawn, measured, named and copied,
