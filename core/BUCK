@@ -5,6 +5,7 @@ c_library(
     small_wasm = True,
     srcs = [
         "src/address.c",
+        "src/blank.c",
         "src/core.c",
         "src/edit.c",
         "src/fonts.c",

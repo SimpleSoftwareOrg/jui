@@ -16,7 +16,6 @@ const wait = 20000;
 const readGap = 150;
 const equalReads = 4;
 const awayFor = 1500;
-const firstGap = 1000;
 let failures = 0;
 
 function check(name, ok, detail = '') {
@@ -79,8 +78,12 @@ async function open(session, server, render) {
 
 const type = (session, text) => session.send('Input.insertText', { text });
 
-async function use(session) {
+async function intoField(session) {
   for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x: 100, y: 40, button: 'left', clickCount: 1 });
+}
+
+async function use(session) {
+  await intoField(session);
   await type(session, 'Kept words');
   await session.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 100, y: 250, deltaX: 0, deltaY: 240 });
   await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 390, y: 4 });
@@ -110,10 +113,20 @@ const places = {
 const said = (session, type) => evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === '${type}'))`).then(JSON.parse);
 const value = (session) => evaluate(session, 'document.querySelector("[data-jui-a11y] [role=textbox]").textContent');
 
+const middle = (session, name) => evaluate(session, `(() => { const box = [...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => each.textContent === '${name}' || each.ariaLabel === '${name}').getBoundingClientRect(); return [box.x + 9, box.y + 9]; })()`);
+
 async function tap(session, name) {
-  const [x, y] = await evaluate(session, `(() => { const box = [...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => each.textContent === '${name}' || each.ariaLabel === '${name}').getBoundingClientRect(); return [box.x + 9, box.y + 9]; })()`);
+  const [x, y] = await middle(session, name);
   for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x, y, button: 'left', clickCount: 1 });
 }
+
+// The device goes in the same moment as the press: a finger that was already on its way.
+const pressAndLose = async (session, name) => {
+  const [x, y] = await middle(session, name);
+  await session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+  await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+};
 
 async function run(session, server, render, place) {
   const name = `${render}, ${place}`;
@@ -135,21 +148,33 @@ async function run(session, server, render, place) {
   check(`${name}: the host hears of no error`, errors.length === 0, JSON.stringify(errors));
 }
 
+async function comesBack(session, seen) {
+  for (const end = Date.now() + wait; Date.now() < end && await drawn(session) === seen;) await sleep(readGap);
+  return steady(session);
+}
+
 // What the person does while there is no picture reaches the core and the agent once.
 async function busyGap(session, server) {
   await open(session, server, 'worker');
   await use(session);
   await steady(session);
+  // Both at once: from 200 ms after the loss a press counts for nothing any more.
+  let seen = await drawn(session);
+  await pressAndLose(session, 'Press');
+  await comesBack(session, seen);
+  const actions = await said(session, 'action');
+  check('a press in the moment of the loss counts once', actions.length === 1, `${actions.length} actions`);
+  await intoField(session);
+  await steady(session);
+  seen = await drawn(session);
   await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
   await type(session, '!');
-  await tap(session, 'Press');
-  await sleep(2 * firstGap);
-  await steady(session);
-  const actions = await said(session, 'action');
-  check('a letter and a press in the gap count once', await value(session) === 'Kept words!' && actions.length === 1, `${await value(session)}, ${actions.length} actions`);
+  await comesBack(session, seen);
+  const words = await value(session);
+  check('a letter in the gap counts once', words.length === 'Kept words!'.length && words.replace('!', '') === 'Kept words', words);
 }
 
-// A device that dies again and again: five tries, then the host hears of it and nothing goes on until the person comes back.
+// A device that dies again and again: five tries, then the host hears of it and nothing goes on until the person comes back or taps.
 async function again(session) {
   const shown = await steady(session);
   const errors = () => said(session, 'error');
@@ -162,11 +187,27 @@ async function again(session) {
     await steady(session);
   }
   check('a device that keeps dying: a few tries, then the host hears of it once', back >= 3 && back < 6 && (await errors()).length === 1, `back ${back} times, ${JSON.stringify(await errors())}`);
+  // WebGL2 gave the context back in between, so there the page has its picture again: this time the context stays away.
+  if (webgl) await evaluate(session, 'jui.debug({ command: "lose", keep: true }).then(() => true)');
   const still = await drawn(session);
   await sleep(awayFor);
   check('then nothing goes on by itself', await drawn(session) === still);
-  await evaluate(session, 'dispatchEvent(new Event("visibilitychange"))');
-  check('the page comes back with the person', await comesTo(session, shown, seen));
+  const sent = (await said(session, 'action')).length;
+  await tap(session, 'Press');
+  if (webgl) {
+    await sleep(readGap);
+    await evaluate(session, 'jui.debug({ command: "restore" }).then(() => true)');
+  }
+  check(webgl ? 'the page comes back with its context' : 'the page comes back when the person taps it', await comesTo(session, shown, still));
+  check('a tap on the blank page presses nothing', (await said(session, 'action')).length === sent);
+  await tap(session, 'Press');
+  await steady(session);
+  check('a tap on the page that is back does', (await said(session, 'action')).length === sent + 1);
+  // A dead device may leave its last picture on the screen: only a letter that appears says that the page draws again.
+  await intoField(session);
+  const before = await steady(session);
+  await type(session, '.');
+  check('and the page draws what is typed on it', await steady(session) !== before);
   check('one canvas is left over the page\'s own', await evaluate(session, 'document.querySelectorAll("canvas").length') <= 2);
 }
 
