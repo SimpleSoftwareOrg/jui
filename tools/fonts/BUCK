@@ -202,3 +202,12 @@ c_test(
         "//tools/fonts/chunks:icons_material",
     ],
 )
+
+c_test(
+    name = "open_test",
+    srcs = ["tests/open_test.c"],
+    deps = [
+        "//text/font:font",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
