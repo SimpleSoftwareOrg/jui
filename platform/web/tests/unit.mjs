@@ -6,6 +6,7 @@ import { a11yKind, kind, RecordBatch, recordLength, textPhase, wholePrefix } fro
 import { actionForKey, again, decodeUpdate, flag, setAway } from '../js/main.js';
 import { glNotices, withoutWorkerPreloads } from './browser.mjs';
 import { fontGapFailures } from './font_gap.mjs';
+import { coreFault, coreOf } from './live/core_file.mjs';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
@@ -172,7 +173,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
-const { sourcesOf, splitOpenUrls, wake } = await import('../js/render_host.js');
+const { sourcesOf, splitOpenUrls, uploadReplay, wake } = await import('../js/render_host.js');
 const silent = () => sourcesOf({ records: { drain: () => 0 }, input: { drain: () => 0 }, capacity: 64 });
 let written = 0;
 const sent = [];
@@ -248,6 +249,19 @@ for (const [page, script, place] of [['../../../site/index.html', 'site.js', fro
   assert.doesNotMatch(readFileSync(new URL(page, import.meta.url), 'utf8'), /rel="preload"[^>]*as="fetch"/, `${page.replaceAll('../', '')} preloads no file for a fetch`);
 }
 console.log('ok   every page names the modules it loads in modulepreload lines');
+
+// A live pass that gets the other core must fail (live/core_file.mjs): the answers are those of render_host.js, uploadReplay().
+const [noRing, ringSent, noUrl] = [{ uploaded: false, reason: 'off' }, { uploaded: true, reason: 'ok' }, { uploaded: false, reason: 'url' }];
+assert.equal(coreFault('plain', noRing), '');
+assert.equal(coreFault('recording', ringSent), '');
+assert.match(coreFault('plain', noUrl), /plays jui\.wasm, but the page's core has a replay ring/);
+assert.match(coreFault('recording', noRing), /plays jui\.recording\.wasm, but the page's core records nothing/);
+assert.equal(coreOf(undefined), 'plain');
+assert.throws(() => coreOf('both'), /LIVE_CORE=both/);
+const ringless = { exports: {} };
+assert.deepEqual(await uploadReplay(ringless, 'http://127.0.0.1:1/ring'), { type: 'replay', uploaded: false, reason: 'off', bytes: 0, ring: null });
+assert.equal((await uploadReplay({ exports: { jui_web_replay_size: () => 0 } }, null)).reason, 'url');
+console.log('ok   a live pass with the other core fails, and a page that records nothing says so');
 // The order in which the records of a frame reach the core. A reader gives at most 4096 bytes at once, like a small shared ring.
 const inboxBytes = 1024;
 function stageHost() {

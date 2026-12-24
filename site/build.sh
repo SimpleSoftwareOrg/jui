@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # site/build.sh OUT: the static demo site (GitHub Pages, .github/workflows/pages.yml) in OUT. Builds the web release for
-# toolchains//:wasm32_release (the core //catalogs/core:wasm, the protocol wasm, the package release with its manifest), then lays out
+# toolchains//:wasm32_release (the core //catalogs/core:wasm, the one with the replay ring for "Save session", //catalogs/core:recording, the protocol wasm, the package release with its manifest), then lays out
 # beside site/'s page: the minified driver (tools/web/minify.sh), the font chunks (tools/fonts/web_fonts.sh), the shaders (quad.wgsl, and quad.glsl for the WebGL2 fallback), the demo agent
 # (demo/agent as .js, run in the page: no server), every scenario of scenarios/ with an index, and version.json with the commit. With
 # RUNNER (the linux scenario runner) it also bundles scenarios/found/ for findings.html (tools/scenario/explore/bundle.mjs, #281).
@@ -13,13 +13,14 @@ out="${1:?give the output directory}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 buck2="${BUCK2:-gate/tools/buck2}"
-targets=(//catalogs/core:wasm //platform/web/protocol:protocol //catalogs:release)
+targets=(//catalogs/core:wasm //catalogs/core:recording //platform/web/protocol:protocol //catalogs:release)
 listing="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" -j "${BUCK2_JOBS:-4}" --console simple --show-full-output \
   --target-platforms toolchains//:wasm32_release "${targets[@]}")"
 output() { awk -v label="jui$1" '$1 == label { print $2 }' <<< "$listing"; }
 rm -rf "$out"
 mkdir -p "$out/js" "$out/catalogs" "$out/agent" "$out/scenarios"
 cp "$(output //catalogs/core:wasm)" "$out/jui.wasm"
+cp "$(output //catalogs/core:recording)" "$out/jui.recording.wasm"
 cp "$(output //platform/web/protocol:protocol)" "$out/protocol.wasm"
 cp "$(output //catalogs:release)"/* "$out/catalogs/"
 cp render/shaders/quad.wgsl platform/web/gl/quad.glsl "$out/"

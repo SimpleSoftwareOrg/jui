@@ -312,11 +312,11 @@ async function streamScenario(jui, base, server) {
   const batch = new RecordBatch(16384);
   for (let index = 0; index < 200; index++) batch.text(index, textPhase.commit, 1, 1, 'q');
   await writeFile(join(stage, 'records.bin'), batch.take());
-  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&stream=records.bin&replay=replay-sink`, 'record stream');
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&stream=records.bin&replay=replay-sink&recording=stub.wasm`, 'record stream');
   const counted = await waitStat(jui, stat.committed, (value) => value >= 200, 'records from the protocol worker');
   check('record stream: 200 records cross the protocol worker and the channel whole', counted[stat.committed] === 200 && counted[stat.text] === 200, JSON.stringify(counted));
   const replay = JSON.parse(await page(jui, 'jui.uploadReplay().then(r=>JSON.stringify(r))'));
-  check('record stream: a replay upload of a core without a ring export answers reason core', replay.type === 'replay' && replay.reason === 'core',
+  check('record stream: a replay upload of a core without a ring answers reason off', replay.type === 'replay' && replay.reason === 'off' && !replay.ring,
     JSON.stringify(replay));
   const manifest = JSON.parse(await readFile(join(stage, 'catalogs', 'manifest.json'), 'utf8'));
   const request = server.requests.find((url) => url.startsWith('/coi/records.bin?'));

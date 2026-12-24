@@ -38,7 +38,7 @@ async function open(scenario, base) {
   const jui = await startJui(document.getElementById('screen'), {
     core: resolve(scenario.core || 'jui.wasm'), protocol: resolve(scenario.protocol), stream: resolve(scenario.stream),
     actions: resolve(scenario.actions), fonts: resolve(scenario.fonts), shader: resolve(scenario.shader),
-    layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: resolve(scenario.replay) || 'none', debug: true,
+    layout: resolve(scenario.layout), packages: resolve(scenario.packages), replay: resolve(scenario.replay), recordingCore: resolve(scenario.recordingCore || 'jui.recording.wasm'), debug: true,
     theme: scenario.theme, density: scenario.density,
     readback: true, expectAdapter: scenario.expectAdapter ?? 'swiftshader', renderIn: scenario.renderIn ?? 'worker', onMessage: (source, data) => messages.push({ source, ...data }),
   });

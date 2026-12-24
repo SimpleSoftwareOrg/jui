@@ -11,12 +11,12 @@ static uint32_t used;
 static uint32_t reserved_file = jui_font_file_count;
 static uint32_t reserved_start;
 static uint32_t reserved_length;
-static uint32_t handed;
 
 void core_fonts_clear(void) {
     used = 0;
     reserved_file = jui_font_file_count;
-    handed = 0;
+    bool noted = core_tell(core_fonts_gone, (JuiBytes){0, 0});
+    (void)noted;
 }
 
 uint32_t jui_web_font_window(void) {
@@ -52,10 +52,8 @@ uint32_t jui_web_font_commit(uint32_t file) {
     }
     uint32_t room = sizeof window - reserved_start;
     used = reserved_start + (aligned(reserved_length) < room ? aligned(reserved_length) : room);
-    if (core_replay()->header.entries == 0) {
-        jui_replay_set_font(core_replay(), handed, render_digest(0, bytes, reserved_length));
-        handed++;
-    }
+    bool noted = core_tell(core_font_added, (JuiBytes){bytes, reserved_length});
+    (void)noted;
     core_redraw();
     return jui_core_font_ok;
 }

@@ -77,7 +77,7 @@ async function openCore(device, [width, height]) {
   canvas.height = height;
   const gpu = driver.configure(canvas, device, { readback: true });
   driver.createPipeline(gpu, await (await fetch(`../${driver.shader || 'quad.wgsl'}`)).text());
-  const module = await WebAssembly.compileStreaming(fetch('../jui.wasm'));
+  const module = await WebAssembly.compileStreaming(fetch(`../${params.get('core') ?? 'jui.wasm'}`));
   const windows = createWindows((await (await fetch('../catalogs/manifest.json')).json()).layout);
   const instance = await WebAssembly.instantiate(module, windows.imports);
   const messages = [];
@@ -155,7 +155,7 @@ async function run() {
   const pixels = await readCanvas(state.gpu, width, height);
   const image = compare(pixels, await goldenPixels(ops.golden, width, height));
   const errors = messages.filter((message) => message.type === 'error' || message.type === 'rejected');
-  return { adapter: info, fonts, frames, refused, rounds, late: tiles.late, image, errors, pixels: encodeBase64(pixels) };
+  return { adapter: info, rings: 'jui_web_replay_size' in state.exports, fonts, frames, refused, rounds, late: tiles.late, image, errors, pixels: encodeBase64(pixels) };
 }
 
 window.coreResult = run().catch((error) => ({ error: String(error.stack || error) }));

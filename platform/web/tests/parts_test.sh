@@ -31,6 +31,20 @@ list touch > "$work/touch"
 grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
 grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
 grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 ' > "$work/pass-webgl" || fail "no WebGL2 pass"
+# The core of each pass (live/core_file.mjs): the ring is judged on WebGPU, WebGL2 has the core that most pages load.
+for want in mouse:recording touch:recording webgl:plain; do
+  file="$work/pass-${want%:*}"
+  ! grep -v " LIVE_CORE=${want#*:} " "$file" > /dev/null || fail "the ${want%:*} pass does not play the ${want#*:} core"
+done
+LIVE_ALL=1 LIVE_CORE=plain list mouse > "$work/plain"
+! grep -v "^node LIVE_TOUCH= JUI_WEBGL= LIVE_CORE=plain " "$work/plain" > /dev/null || fail "the nightly's WebGPU pass is not on the plain core"
+while IFS= read -r path; do
+  tr ' ' '\n' < "$work/plain" | grep -qxF "$path" || fail "${path#"$root"/} is not in the nightly's WebGPU pass on the plain core"
+done < <(find "$root/scenarios" -name '*.jsonl')
+for gallery in "LIVE_CORE=plain" "LIVE_CORE=recording" "JUI_WEBGL=1 LIVE_CORE=plain" "JUI_WEBGL=1 LIVE_CORE=recording"; do
+  grep -F "$gallery " "$work/full" | grep -F core_test.mjs | grep -q "demo/gallery" || fail "the gallery is not played with $gallery"
+done
+grep -q 'LIVE_CORE: plain' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGPU pass on the plain core"
 for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
 done

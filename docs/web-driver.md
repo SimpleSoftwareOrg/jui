@@ -77,7 +77,7 @@ keeps a partial record until the rest arrives and hands the core whole records o
 to `catalogs/manifest.json`) and the font manifest with the theme family's chunks, all in parallel with the adapter request; the shader
 as soon as the backend is known (#668: these used to wait for each other, one round trip after another) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
 manifest's `memoryPages` and one function `Table` of its `tableSlots`) -> instantiate the core against them -> packages into their windows
-of the same memory on demand. The core the page loads is `//catalogs/core:wasm`, linked into the `core` window of that memory
+of the same memory on demand. The core the page loads is `//catalogs/core:wasm` (or `//catalogs/core:recording`, [below](#replay-ring-upload-26)), linked into the `core` window of that memory
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
 memory (the test stub) is instantiated without imports and gets no packages.
 
@@ -634,14 +634,33 @@ a worker round trip.
 
 ## Replay ring upload (#26)
 
-The core keeps its replay ring (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)). `jui.uploadReplay()` (and, with `keepalive`,
-the page's `pagehide`) asks the render side to read it and POST it, as `jui_replay_export` writes it, to the URL the host names in the
-option `replay`. The ring can hold what the user typed, so without that option (or with `none`) it is sent nowhere; no URL is derived from
-`actions`. The demo agent keeps what `POST /<screen>/replay` brings with the session's messages. The answer is `{type: 'replay', uploaded, reason, bytes}`. The driver reads the ring through two core exports,
-`jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
-until the core exports them the answer is `reason: 'core'`. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at
-`pagehide` may not leave; `uploadReplay()` while the page lives always can.
+A page records its session only when the host gives the option `replay`: the URL that takes the ring, or `'none'` to record and send
+nothing. The ring can hold what the user typed. No URL is derived from `actions`.
 
-CI: after each live scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test server, and the ring must be whole, carry
-the same build and font digests as the native runner's log of the same scenario (so the native replay can take it), end on the frame the
-page shows, and, when nothing was dropped, hold every frame digest the native checks reached.
+**There are two core files**, built from the same sources (`core/BUCK`, `catalogs/core/BUCK`):
+
+| | without `replay` | with `replay` |
+|---|---|---|
+| file | `jui.wasm` (`//catalogs/core:wasm`) | `jui.recording.wasm` (`//catalogs/core:recording`), about 3 KB larger with gzip |
+| records | nothing | the replay ring and its snapshots (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)), from the first record on |
+| `uploadReplay()` | `{uploaded: false, reason: 'off'}` | sends the ring, or gives it |
+
+- A host that never sets `replay` ships `jui.wasm` alone, as before.
+- A host that sets it, also to `'none'`, ships `jui.recording.wasm` too. The option `recordingCore` names another place or name for it, as
+  `core` does for `jui.wasm`; both are taken from the page's address. When the file is not there, the page does not start, and the host is
+  told its name. It never goes on without a ring.
+
+`jui.uploadReplay()` (and, with `keepalive`, the page's `pagehide`) asks the render side to read the ring and POST it, as
+`jui_replay_export` writes it, to that URL. `jui.uploadReplay(false, '')` sends nothing and gives the bytes as `ring` (the demo site's
+"Save session"). The demo agent keeps what `POST /<screen>/replay` brings with the session's messages. The answer is
+`{type: 'replay', uploaded, reason, bytes}`. `reason` is `ok`, `http <status>` or `fetch` after a request, `kept` with the bytes in `ring`,
+`url` when there is no URL to send to, `off` when the page records nothing. The driver reads the ring through two core exports,
+`jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
+only the recording core has them. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at `pagehide` may not leave;
+`uploadReplay()` while the page lives always can.
+
+CI: the live passes on WebGPU play the recording core. After each scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test
+server, and the ring must be whole, carry the same build and font digests as the native runner's log of the same scenario (so the native
+replay can take it), end on the frame the page shows, and, when nothing was dropped, hold every frame digest the native checks reached. The
+passes on WebGL2 and in WebKit, the page tests and the work count play `jui.wasm`; the nightly plays every scenario with it on WebGPU too.
+A pass fails when the page turns out to have the other core, and names its file in its last lines. The gallery is played on both.
