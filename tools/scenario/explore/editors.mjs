@@ -7,6 +7,8 @@
 // the whole model as it was before the first letter eight seconds later. The next letter goes behind the three, and value and caret are
 // those of a run in which nothing came back.
 //
+// readings (#1799): amounts as people write them, readings.mjs.
+//
 // RUNNER=... node editors.mjs [--out DIR] [Component ...]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +17,7 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { dataValue } from '../js/check.mjs';
 import { loadTable } from '../js/records.mjs';
 import { matrixIds } from './play.mjs';
+import { readingFaults } from './readings.mjs';
 import { componentsOf, pageOf } from './settings.mjs';
 import { bases } from './settings_base.mjs';
 import { Stepper } from './stepper.mjs';
@@ -134,6 +137,8 @@ async function main() {
   const asked = all.filter((each) => words.length === 0 || words.includes(each.name));
   let bad = 0;
   let judged = 0;
+  let plays = 0;
+  let excused = 0;
   const found = [];
   const fail = (name, what) => { bad += 1; console.log(`FAIL ${name}: editors: ${what}`); };
   for (const component of asked) {
@@ -145,13 +150,17 @@ async function main() {
     const other = editors[component.name] ? await play(context, all, component, 'touch').catch((error) => ({ faults: [`touch not judged: ${error.message.slice(0, 200)}`] })) : { faults: [] };
     const late = await lateFaults(context, all, component).catch((error) => [`late: not judged: ${error.message.slice(0, 200)}`]);
     if (editors[component.name]?.path) judged += 1;
-    const faults = [...first.faults, ...(other.faults ?? ['touch: asks for no keyboard']), ...late];
+    const read = editors[component.name]?.path ? await readingFaults(context, all, component, editors[component.name]).catch((error) => ({ faults: [`readings: not judged: ${error.message.slice(0, 200)}`], plays: 0, known: [] })) : { faults: [], plays: 0, known: [] };
+    plays += read.plays;
+    excused += read.known.length;
+    for (const line of read.known) console.log(`known ${line}`);
+    const faults = [...first.faults, ...(other.faults ?? ['touch: asks for no keyboard']), ...late, ...read.faults];
     const known = editors[component.name]?.known;
     if (known && faults.length > 0) console.log(`known ${component.name}: editors: ${known}: ${faults[0]}`);
     else if (known) fail(component.name, `an editor as the others now: take ${known} out of its line`);
     else for (const fault of faults) fail(component.name, fault);
   }
-  console.log(`editors: ${found.length} of ${asked.length} components take text (${found.join(', ')}), an older answer comes back to ${judged} of them, ${bad} fail`);
+  console.log(`editors: ${found.length} of ${asked.length} components take text (${found.join(', ')}), an older answer comes back to ${judged} of them, ${plays} amounts written (${excused} known), ${bad} fail`);
   process.exit(bad > 0 || found.length === 0 ? 1 : 0);
 }
 

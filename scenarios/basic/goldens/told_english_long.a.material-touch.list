@@ -1,0 +1,7 @@
+2 0 0 80 16 1 0 "New password"
+1 0 24 360 48 4102 0 ""
+2 0 72 361 16 12 0 "The password needs at least 8 characters, with one digit, one capita"
+2 15 38 15 20 0 0 "•••"
+2 0 96 35 16 1 0 "Phone"
+1 0 120 360 48 1030 0 ""
+1 15 134 1 20 10 0 ""
