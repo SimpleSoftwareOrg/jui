@@ -132,7 +132,7 @@ The core module exports (all integers):
 |---|---|
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
-| `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_accept(length)` | applies the records; the count, with bit 31 set when one was refused, and with bit 30 when the core stopped after a record that sent an action while others wait: the driver takes the outbox and calls again with the same length, before it writes to the inbox, so every action has the whole outbox (16 KiB) for itself (#1450) |
 | `jui_web_device_lost(time_ms)` | the graphics device is gone since `time_ms` on the clock of the input records ("A lost device"): what is pressed from 200 ms later on is not taken |
 | `jui_web_device_returned()` | the driver has a new one: the core forgets which letters and pictures were on the old one, the next `jui_web_frame` sends them and draws, and from then on presses count again |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
