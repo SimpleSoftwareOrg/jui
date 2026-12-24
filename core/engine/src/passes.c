@@ -33,7 +33,9 @@ static bool given_height(const JuiEngine *engine, uint32_t node) {
     while (node != 0 && basic_kind(engine, frame->parent[node]) == jui_basic_tabs) {
         node = frame->parent[node];
     }
-    return node == 0 || (basic_kind(engine, frame->parent[node]) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0);
+    uint32_t parent = frame->parent[node];
+    bool weighted = node != 0 && basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
+    return node == 0 || weighted || parts_is_dialog(engine, parent);
 }
 
 static bool scrolls_itself(const JuiFrame *frame, uint32_t child) {

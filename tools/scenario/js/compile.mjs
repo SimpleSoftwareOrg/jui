@@ -158,10 +158,13 @@ function cadenceOptions({ cadence, seed = 0, reach = false }) {
   return cadence === 'extra' ? (checks | option.extraFrames | ((seed & 0xffff) << option.seedShift)) >>> 0 : checks;
 }
 
+// option_painted in src/runner.h: a check also says what is painted, item by item, and when the core wants the next frame.
+const tracePaint = 8192;
+
 function checkOptions(header) {
   const phone = header.device === 'phone';
   const late = header.packages === 'late' ? option.packagesLate : 0;
-  const trace = header.trace === 'scroll' ? option.traceScroll : 0;
+  const trace = { scroll: option.traceScroll, paint: tracePaint }[header.trace] ?? 0;
   return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace;
 }
 

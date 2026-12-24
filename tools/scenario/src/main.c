@@ -128,6 +128,7 @@ static bool run_check(const Check *check) {
     int written = snprintf(path, sizeof path, "%s/check-%u.txt", check->directory, check->index);
     FILE *file = stepping ? stdout : written > 0 && (size_t)written < sizeof path ? fopen(path, "w") : 0;
     bool done = file != 0 && runner_dump(file, engine, &applied, check->paths);
+    done = done && ((run_options & option_painted) == 0 || runner_painted(file, engine));
     if (stepping) {
         done = fprintf(stdout, "checked %u\n", check->index) > 0 && fflush(stdout) == 0 && done;
     } else {

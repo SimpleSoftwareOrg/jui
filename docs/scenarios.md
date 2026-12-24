@@ -82,7 +82,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `digest` | the display-list digest, 16 hex digits (`jui_web_digest` in the browser) |
 | `caret` | `[x, y, width, height]`: the caret rectangle the host gives the IME (`jui_frame_edit_state`), where the caret is drawn, a scroll's sub-row rest taken off; `null` when no field is being edited |
 | `edit` | `{"selection": [anchor, caret], "compose": [start, end]}` (UTF-8 byte offsets, either key optional): the edit state an IME reads (`jui_frame_edit_state`); `compose` is `[0, 0]` when nothing is composing; `null` when no field is being edited |
-| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it), and `box` (`[left, top, width, height]`, after scrolling, as the platforms get it: what is seen of the component, cut by the scroll containers around it); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`), and with a `name` and a `box` a mirror element of that name must cover that box (#838) |
+| `a11y` | `{"componentId": {"role": "textbox", "flags": {"multiline": true}, "name": "Filled", "value": "Filled text", "description": "..."}}`: the component's first a11y node (`"nth": 2`: its second; an open Modal has its trigger and its dialog) has that role, each named flag (`sdk_a11y_*` in camel case) set or clear, and that own name, value and description, each an exact string (`""`: none; the name is the node's own, not one taken from its content), and `order`, its index among its a11y siblings in reading order (tree order, or drawn order, top then left, under a node with `sdk_a11y_drawn_order`, as `core/a11y` sends it), and `box` (`[left, top, width, height]`, after scrolling, as the platforms get it: what is seen of the component, cut by the scroll containers around it); live, a `multiline` flag is also checked on the mirror (`aria-multiline`), and each non-empty name, value and description must be on some mirror element (name: `aria-label`, or the text of an element that is not a textbox; value: `aria-valuetext`, or a textbox's text; description: `aria-description`), and with a `name` and a `box` a mirror element of that name must cover that box (#838) |
 | `a11yRows` | `{"componentId": {"count": 9, "entries": [{"row": 0, "role": "row", "position": [1, 100000, 0, 3], "active": true}, {"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}`: the row entries the component gave this frame through `sdk_a11y_row` (#368): their number and, per `row`/`column` (column 0 = the row; `"row": "header"` for a DataGrid's header box), the role, name, `position` (row index, row count, column index, column count), `level`, whether it is the active descendant, and `flags` as for `a11y` |
 | `focus` | `"componentId"`, `["componentId", item]` or `null`: the engine's focus (the check dump's `focus` line) is that component, that template item of it, or nothing. Native only |
 | `keyboard` | `"none"`, `"text"` or `"number"`: the platform keyboard the core asks for: something edits and has no keys of its own (`sdk_editor_own_keys`, [sdk.md](sdk.md)). Native, and in the live web test a focused textarea and its `inputmode` |
@@ -395,6 +395,56 @@ A stroke or a filled shape that only moves its points looks unchanged to the che
 Change the row and its `reason` in a pull request. Ask, in this order: does a press here do something (`feedback`)? Does the user want to
 know something that the picture does not say (`hint`)? If neither, it is `none`. "It looks livelier" is no reason, and "nothing happens today"
 is a `gap`, not a verdict. A verdict that breaks these rules on purpose says so in its reason, as the row of a DataGrid does.
+
+## Motion
+
+[`catalogs/motion.tsv`](../catalogs/motion.tsv) says for every component and every change of its state whether it moves or jumps, in the Ant
+and in the Material theme, and for how long; `tools/scenario/explore/motion.mjs` (`motion_expected`, #1501) plays the changes and holds the
+components to it. A component of the Basic catalog or of a `catalogs/*/catalog.json` without a row fails, and so does a row without its component.
+
+```sh
+RUNNER=... node tools/scenario/explore/motion.mjs                     # the table, as in CI
+RUNNER=... node tools/scenario/explore/motion.mjs --only Button       # the rows of one component, or of one change: Button.hovered
+```
+
+Every row has a page of its own (`explore/motion_pages.mjs`): the component alone in a small window, its state bound to the data. The check
+lets the page come to rest, makes the change and then draws a picture every 16 ms until nothing changes any more. It compares what is painted,
+item by item as the graphics chip gets it (`paint` lines of the check dump, `"trace": "paint"` in the header), so it sees an animation wherever it
+is made, in the core or in the painter. `explore/motion_judge.mjs` judges the pictures:
+
+| Finding | What is wrong |
+|---|---|
+| `jumps` | it should move, and no picture shows it between its two ends |
+| `moves` | it is seen between its ends, and the table says that it jumps, or names other things that move |
+| `long` | it ends more than two frames after the time in the table |
+| `flickers`, `runs backwards` | an item goes and comes back, or a value turns round on its way. An effect may come and go once |
+| `asks` | it wants frames after its end: the page does not rest |
+| `still` | it moves without asking for the next frame: a browser would show it standing still |
+| `waits` | at the first picture, what can be pressed, the focus or what a screen reader is told is not yet as at the end, or an action is sent later |
+| `reduced` | with reduced motion a picture shows it between its ends |
+| `turned round half way, it jumps` | the row's next step comes in the middle of this one, and it does not go back from where it is |
+| `nothing changes` | the steps change nothing, so the row judges nothing |
+
+The columns, tab-separated:
+
+- `ant`, `material`: `WORDS MS (WORDS)`: the first words must move and be done after so many milliseconds, those in brackets may move with them.
+  The words are `place`, `size`, `shape` (radius, width of the edge), `colour`, `opacity`, `text` and `effect` (something that is there only on
+  the way, as a ripple). `jumps` is a jump on purpose. `none`: the component has no state of its own; its row has no probe and no steps.
+- `mui`, `antd`: what Material UI and Ant Design do for this change, and the file or page where it is written; `-` for nothing.
+- `gap`: `-`, or `#N`, the open issue because of which it does not do this yet; `ant:#N` and `material:#N` for one theme. It excuses `jumps`
+  and `moves`, nothing else, and once the row does what it says, the check fails with `fixed: remove gap #N`. The job summary lists the gaps a
+  pull request adds.
+- `probe`: `PAGE#component@x,y`, the point in percent of the component's box where the pointer goes.
+- `play`: the steps, separated by a space: `hover`, `leave`, `down`, `up`, `drag:DX,DY`, `wheel:DY`, `tab`, `shift_tab`, `key:NAME`,
+  `type:TEXT`, `log:LINE`, `data:/PATH=JSON`. A step with `*` is judged; the others lead to it. Where a second step takes the first one back,
+  the check also turns the change round half way.
+- `reason`: one line, why. A jump on purpose needs it most.
+
+A new component needs its rows, in three steps:
+
+1. Give it a small page in `explore/motion_pages.mjs`, with the state that changes bound to the data: `open: bound('/open')`.
+2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
+3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
 ## Looks lint
 

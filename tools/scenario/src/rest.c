@@ -15,7 +15,7 @@ typedef struct {
     uint64_t shown;
 } RestClock;
 
-static const char *cause_of(const JuiEngine *engine) {
+const char *rest_cause(const JuiEngine *engine) {
     if (engine->drag.gliding) {
         return "glide";
     }
@@ -25,7 +25,7 @@ static const char *cause_of(const JuiEngine *engine) {
     if (engine->wake_at != 0 && engine->wake_at <= jui_engine_wake_at(engine)) {
         return "component";
     }
-    return "scrollbar";
+    return jui_scroll_bar_wake(engine) <= jui_engine_wake_at(engine) ? "scrollbar" : "motion";
 }
 
 static bool turn(RestClock *clock, uint64_t time) {
@@ -58,7 +58,7 @@ static void watch(RestClock *clock, Rest *rest, uint32_t index) {
     uint32_t inside = 0;
     while (jui_engine_wake_at(clock->engine) < end && next_turn(clock->engine) < end) {
         uint64_t time = next_turn(clock->engine);
-        rest->cause = cause_of(clock->engine);
+        rest->cause = rest_cause(clock->engine);
         inside = time / micros_per_second == second ? inside : 0;
         second = time / micros_per_second;
         window->turns++;

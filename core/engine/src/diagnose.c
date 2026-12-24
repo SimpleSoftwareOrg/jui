@@ -68,7 +68,7 @@ bool diagnose_node(JuiEngine *engine, uint32_t node) {
         jui_frame_leave_out(&engine->frame, node);
         report(engine, row, &unknown_type);
     }
-    if (!cyclic(&engine->frame, node)) {
+    if (parts_is_dialog(engine, node) || !cyclic(&engine->frame, node)) {
         return false;
     }
     jui_frame_hide(&engine->frame, node);

@@ -25,6 +25,7 @@ enum {
     option_packages_late = 1024,
     option_trace_scroll = 2048,
     option_finger = 4096,
+    option_painted = 8192,
     option_seed_shift = 16,
     check_raster = 1,
     step_header_bytes = 8,
@@ -56,6 +57,8 @@ uint32_t runner_contrast(Invariants *checks, JuiEngine *engine);
 bool runner_contrast_open(void);
 uint32_t runner_still(Invariants *checks, JuiEngine *engine);
 bool runner_still_open(void);
+const JuiDrawing *runner_still_drawing(void);
+bool runner_painted(FILE *file, JuiEngine *engine);
 uint32_t runner_bars_start(const JuiEngine *engine, const JuiDrawing *drawing);
 void runner_bars(Invariants *checks, JuiEngine *engine, const struct render_list *list, uint32_t start);
 struct raster_rows;

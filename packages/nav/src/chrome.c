@@ -262,6 +262,9 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     SdkSize panel = drawer_modal(node) ? sdk_size((sdk_width(size) < nav_drawer_width ? sdk_width(size) : nav_drawer_width), sdk_height(size)) : size;
     side_paint(node, point, panel, nav_item_row);
+    if (drawer_modal(node)) {
+        sdk_overlay_box(node, point, panel, sdk_box_surface);
+    }
 }
 
 uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument) {

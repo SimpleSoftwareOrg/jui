@@ -157,7 +157,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static bool opens_modal(SdkNode node) {
     SdkNode parent = sdk_parent(node);
-    return parent != sdk_node_none && sdk_kind(parent) == jui_basic_modal && sdk_child(parent, 0) == node;
+    return parent != sdk_node_none && sdk_kind(parent) == jui_basic_modal && !basic_is_dialog(parent) && sdk_child(parent, 0) == node;
 }
 
 static uint32_t activated(SdkNode node) {
