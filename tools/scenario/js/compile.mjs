@@ -212,6 +212,9 @@ function inputRecord(input, entry) {
   } else if (entry.ime) {
     const { phase, text = '', start = 0, end = 0 } = entry.ime;
     record('text', { time, phase: named(table, 'text', phase), cursor_start: start, cursor_end: end, text });
+  } else if (entry.refused !== undefined) {
+    // what the protocol tells the page when it refuses a message for room: the code, or 0 when the content came after all
+    record('error', { code: entry.refused, surface: 0, component: NONE });
   } else {
     throw new Error(`unknown step: ${JSON.stringify(entry)}`);
   }

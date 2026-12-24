@@ -4,7 +4,7 @@
 #include "protocol/src/internal.h"
 
 static uint32_t node_error(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_data_error, "Data model node cap reached");
+    return protocol_fail(protocol, records_code_data_error, limit_data);
 }
 
 static uint32_t kind_for(uint32_t event) {
@@ -19,7 +19,7 @@ static uint32_t fill_node(Protocol *protocol, uint32_t node, const JsonEvent *ev
     if (kind == node_string || kind == node_number) {
         ProtocolText text = {event->text, event->length};
         if (!node_set_text(protocol, node, &text, true)) {
-            return protocol_fail(protocol, records_code_data_error, "Data model arena cap reached");
+            return protocol_fail(protocol, records_code_data_error, limit_data);
         }
     }
     if (kind == node_object || kind == node_array) {
@@ -63,7 +63,7 @@ uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *
     }
     node_append_child(protocol, frame->node, node);
     if (!node_set_text(protocol, node, key, false)) {
-        return protocol_fail(protocol, records_code_data_error, "Data model arena cap reached");
+        return protocol_fail(protocol, records_code_data_error, limit_data);
     }
     frame->pending = node;
     return 0;

@@ -190,7 +190,7 @@ bool notice_turns(JuiEngine *engine) {
     if (engine->drag.held) {
         return false;
     }
-    bool missing = notice->incomplete || notice->said != jui_said_nothing || (engine->frame.losses & shown_limits) != 0;
+    bool missing = notice->incomplete || notice->refused || notice->said != jui_said_nothing || (engine->frame.losses & shown_limits) != 0;
     bool turns = missing ? lost(engine, notice) : fits(engine, notice);
     if (turns) {
         place(engine, !notice->trying);
@@ -209,6 +209,13 @@ void notice_incomplete(JuiEngine *engine, const RecordsHeader *header, JuiApplyS
     if (surface < jui_surface_cap) {
         engine->notices[surface].incomplete = true;
     }
+}
+
+JuiApplyStatus notice_refused(JuiEngine *engine, const RecordsError *record) {
+    if (record->surface < jui_surface_cap) {
+        engine->notices[record->surface].refused = record->code != 0;
+    }
+    return jui_apply_ok;
 }
 
 void notice_window(JuiEngine *engine, SdkSize viewport) {

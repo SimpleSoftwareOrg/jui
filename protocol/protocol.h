@@ -160,6 +160,7 @@ typedef struct {
     uint32_t fresh;
     uint8_t arena_bytes[protocol_id_arena_bytes];
     ProtocolArena arena;
+    uint32_t renderer_rows;
 } ProtocolSlots;
 
 typedef struct {
@@ -190,6 +191,7 @@ typedef struct {
     uint32_t free_head;
     uint32_t high_water;
     uint32_t live;
+    uint32_t room_bytes;
     uint8_t arena_bytes[protocol_value_arena_bytes];
     ProtocolArena arena;
 } ProtocolData;
@@ -333,6 +335,13 @@ typedef struct {
 } ProtocolBatch;
 
 typedef struct {
+    uint32_t surface;
+    uint32_t kind;
+    uint32_t length;
+    uint8_t path[protocol_data_path_cap];
+} ProtocolShortage;
+
+typedef struct {
     bool strict;
     bool start_pending;
     uint32_t allowed;
@@ -358,6 +367,7 @@ typedef struct {
     ProtocolOutbox outbox;
     ProtocolJsonOut json;
     ProtocolActionMetadata action_metadata;
+    ProtocolShortage shortage;
 } Protocol;
 
 ProtocolConfig protocol_config_default(void);

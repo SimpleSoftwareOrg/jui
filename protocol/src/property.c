@@ -6,7 +6,7 @@
 enum { template_pairs_max = 2, ops_per_pair = 2, wrapped_event_min_ops = 3, event_wrapper_ops = 2 };
 
 static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, "Message exceeds the record outbox");
+    return protocol_fail(protocol, records_code_validation_failed, limit_message);
 }
 
 RecordsProperty *property_start(Protocol *protocol, uint32_t value) {

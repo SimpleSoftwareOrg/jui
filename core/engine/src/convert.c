@@ -253,8 +253,11 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
 }
 
 static JuiApplyStatus told(JuiEngine *engine, const RecordsError *record, uint32_t kind) {
-    if (kind != records_kind_error || record->code != records_code_act_lost) {
+    if (kind != records_kind_error) {
         return jui_apply_unknown_kind;
+    }
+    if (record->code != records_code_act_lost) {
+        return notice_refused(engine, record);
     }
     engine->say_next = jui_said_lost;
     return jui_apply_ok;

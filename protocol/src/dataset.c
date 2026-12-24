@@ -13,6 +13,7 @@ typedef struct {
     uint32_t kind;
     uint32_t nodes;
     uint32_t bytes;
+    ProtocolRoom core;
 } Plan;
 
 static uint32_t plan_step(Protocol *protocol, Plan *plan, uint32_t segment) {
@@ -27,21 +28,27 @@ static uint32_t plan_step(Protocol *protocol, Plan *plan, uint32_t segment) {
     }
     bool present = plan->parent != 0 && lookup_child(protocol, plan->parent, segment) != 0;
     plan->bytes += present ? 0 : arena_block_bytes(protocol->path.length[segment]);
+    plan->core.bytes += present ? 0 : room_text(protocol->path.length[segment]);
     return 0;
 }
 
-static uint32_t plan_room(Protocol *protocol, const Plan *plan) {
+static uint32_t plan_room(Protocol *protocol, Plan *plan, uint32_t replaced) {
+    plan->core.nodes = plan->nodes;
+    if (!room_enough(protocol, replaced, &plan->core)) {
+        return data_error(protocol, limit_data);
+    }
     if (plan->nodes > node_free_count(protocol)) {
-        return data_error(protocol, "Data model node cap reached");
+        return data_error(protocol, limit_data);
     }
     if (plan->bytes > arena_room(&protocol->data.arena)) {
         arena_compact(protocol, arena_values);
     }
-    return plan->bytes > arena_room(&protocol->data.arena) ? data_error(protocol, "Data model arena cap reached") : 0;
+    return plan->bytes > arena_room(&protocol->data.arena) ? data_error(protocol, limit_data) : 0;
 }
 
 uint32_t data_plan(Protocol *protocol, uint32_t cursor, uint32_t first) {
-    Plan plan = {cursor, protocol->data.kind[cursor], 0, 0};
+    Plan plan = {cursor, protocol->data.kind[cursor], 0, 0, {0, 0}};
+    uint32_t replaced = first < protocol->path.count ? lookup_child(protocol, cursor, first) : cursor;
     for (uint32_t segment = first; segment < protocol->path.count; segment++) {
         uint32_t code = plan_step(protocol, &plan, segment);
         if (code != 0) {
@@ -53,7 +60,7 @@ uint32_t data_plan(Protocol *protocol, uint32_t cursor, uint32_t first) {
             plan.parent = 0;
         }
     }
-    return plan_room(protocol, &plan);
+    return plan_room(protocol, &plan, replaced);
 }
 
 static void attach_member(Protocol *protocol, uint32_t object, uint32_t segment, uint32_t node) {
@@ -135,8 +142,9 @@ void data_apply(Protocol *protocol, uint32_t *root, uint32_t value) {
 }
 
 static uint32_t data_fail(Protocol *protocol, uint32_t code) {
-    static const uint8_t path_text[] = "/path";
-    ProtocolText path = {path_text, sizeof path_text - 1};
+    bool large = protocol->path.detail == limit_data || protocol->path.detail == limit_message;
+    const char *place = large ? "/value" : "/path";
+    ProtocolText path = {(const uint8_t *)place, text_size(place)};
     return protocol_fail_at(protocol, code, protocol->path.detail, &path);
 }
 
@@ -148,7 +156,7 @@ static uint32_t value_fail(Protocol *protocol) {
 
 static uint32_t flat_fail(Protocol *protocol) {
     bool flat = protocol->message.flat_failed;
-    protocol->path.detail = flat ? "Data path exceeds the flat path cap" : "Message exceeds the record outbox";
+    protocol->path.detail = flat ? "Data path exceeds the flat path cap" : limit_message;
     return data_fail(protocol, flat ? records_code_data_error : records_code_validation_failed);
 }
 
