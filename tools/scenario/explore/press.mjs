@@ -116,7 +116,7 @@ export class Press extends Sweep {
 
   note(control, problem, how) {
     const entry = known.find(({ covers }) => covers(control, `${how} ${problem}`));
-    if (entry) this.known.add(entry.issue);
+    if (entry) this.known.add(known.indexOf(entry));
     else this.findings.set(control.id, (this.findings.get(control.id) ?? new Set()).add(`${how} ${problem}`));
   }
 
@@ -167,9 +167,9 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
   const used = new Set(results.flatMap((each) => each.known));
-  const stale = options.files.length ? [] : known.filter(({ issue }) => !used.has(issue));
+  const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
   for (const { issue } of stale) console.log(`press: fixed: remove the entry of #${issue} from known in tools/scenario/explore/press.mjs`);
-  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...used].map((issue) => `#${issue}`).join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`press: ${pressed} controls tapped and held by finger and by mouse, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || stale.length > 0 || pressed === 0 ? 1 : 0);
 }
 
