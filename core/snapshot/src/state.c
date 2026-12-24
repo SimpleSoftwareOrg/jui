@@ -287,6 +287,15 @@ static void put_history(Sink *sink, const JuiHistory *line) {
     jui_replay_put(sink->replay, line->bytes, line->used);
 }
 
+static void put_kept(Sink *sink, const JuiEngine *engine) {
+    put_locals(sink, engine);
+    put_item_states(sink, engine);
+}
+
+static void put_told(Sink *sink, const JuiEngine *engine, uint32_t length) {
+    jui_replay_put(sink->replay, &engine->told, length);
+}
+
 static void fill_parts(const JuiEngine *engine, JuiSnapshotState *state) {
     state->packages = jui_snapshot_bound(engine);
     state->local_bytes = locals_size(&engine->local_texts);
@@ -309,11 +318,10 @@ void snapshot_state(Sink *sink, const JuiEngine *engine) {
     }
     jui_replay_put(sink->replay, &state, sizeof state);
     put_scopes(sink, engine);
-    put_locals(sink, engine);
-    put_item_states(sink, engine);
+    put_kept(sink, engine);
     put_rows(sink, engine);
     put_history(sink, &engine->history);
-    jui_replay_put(sink->replay, &engine->told, state.told_bytes);
+    put_told(sink, engine, state.told_bytes);
     snapshot_routing(sink, &engine->routing.book);
 }
 
