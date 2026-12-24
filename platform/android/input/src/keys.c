@@ -1,11 +1,7 @@
 #include "platform/android/input/input.h"
+#include "platform/android/input/src/pairs.h"
 
 #include "platform/native/keys/keys.h"
-
-struct key_pair {
-    uint16_t keycode;
-    uint16_t code;
-};
 
 enum key_ranges {
     keycode_digit_zero = 7,
@@ -33,15 +29,6 @@ static const struct key_pair printable_keys[] = {
     {73, '\\'}, {74, ';'}, {75, '\''}, {76, '/'}, {77, '@'}, {81, '+'}, {17, '*'}, {18, '#'},
 };
 
-static uint32_t search(const struct key_pair *pairs, uint32_t count, uint32_t keycode) {
-    for (uint32_t index = 0; index < count; index++) {
-        if (pairs[index].keycode == keycode) {
-            return pairs[index].code;
-        }
-    }
-    return UINT32_MAX;
-}
-
 static uint32_t letter(uint32_t keycode, uint32_t meta) {
     bool shifted = (meta & input_meta_shift) != 0;
     bool locked = (meta & input_meta_caps_lock) != 0;
@@ -53,7 +40,7 @@ static uint32_t named(uint32_t keycode) {
     if (keycode >= keycode_function_one && keycode <= keycode_function_twelve) {
         return records_key_named_base + platform_key_f1 + (keycode - keycode_function_one);
     }
-    uint32_t found = search(named_keys, sizeof named_keys / sizeof named_keys[0], keycode);
+    uint32_t found = input_pair_code(named_keys, sizeof named_keys / sizeof named_keys[0], keycode);
     return found == UINT32_MAX ? input_unidentified : records_key_named_base + found;
 }
 
@@ -67,7 +54,7 @@ static uint32_t printable(uint32_t keycode, uint32_t meta) {
     if (keycode >= keycode_digit_zero && keycode <= keycode_digit_nine) {
         return '0' + (keycode - keycode_digit_zero);
     }
-    uint32_t found = search(printable_keys, sizeof printable_keys / sizeof printable_keys[0], keycode);
+    uint32_t found = input_pair_code(printable_keys, sizeof printable_keys / sizeof printable_keys[0], keycode);
     return found == UINT32_MAX ? input_unidentified : found;
 }
 
