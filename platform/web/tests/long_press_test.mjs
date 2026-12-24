@@ -1,0 +1,158 @@
+// A finger that rests on the field being edited belongs to the browser (#290): it selects a word and opens its edit menu, and nothing may write to
+// the textarea meanwhile, since that closes the menu. The core must not call the press a long one of its own, and learns the browser's word
+// from `selectionchange`. Headless Chrome on Linux has no edit menu and selects nothing at a long press, so the test makes the
+// selection, late enough for the core to have written its own first, and counts what is written into the textarea from the touch to a second after the lift. Then a copy takes the
+// word, and a letter replaces it. A finger on a field that is not edited yet still gets the core's word, and one that rests on the page's
+// scrollbar, where it lies over the field that is edited, still holds the bar.
+// Usage: node long_press_test.mjs STAGE PROFILE ICD
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+
+const [stage, profile, icd] = process.argv.slice(2);
+const wait = 20000;
+const phoneMs = 1200;
+const heldMs = 1800;
+const restMs = 1000;
+const barShownMs = 450;
+const barTimes = 10;
+// Longer than the page waits at most before it says that a finger still rests: 251 ms and three times 300.
+const barRestMs = 1300;
+const below = Array.from({ length: 40 }, (_, index) => `line${index}`);
+const values = ['two cups of tea', 'one coffee'];
+const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const messages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['first', 'second', ...below] },
+    ...below.map((id) => ({ id, component: 'Text', text: id })),
+    { id: 'first', component: 'TextField', label: 'First', value: { '@path': '/first' } },
+    { id: 'second', component: 'TextField', label: 'Second', value: { '@path': '/second' } }] } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { first: values[0], second: values[1] } } },
+];
+let failures = 0;
+
+function check(what, ok, detail = '') {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} long press: ${what}${ok ? '' : `: ${detail}`}`);
+  failures += ok ? 0 : 1;
+}
+
+const state = (session) => evaluate(session, `(() => { const { value, selectionStart, selectionEnd } = document.querySelector('textarea'); return { value, word: value.slice(selectionStart, selectionEnd) }; })()`);
+const box = (session, index) => evaluate(session, `(() => { const { x, y, width, height } = document.querySelectorAll('[role=textbox]')[${index}].getBoundingClientRect(); return [x, y, width, height]; })()`);
+const said = (session, index) => evaluate(session, `document.querySelectorAll('[role=textbox]')[${index}].textContent`);
+
+const down = (session, x, y) => session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+const up = (session) => session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+// Every write into the textarea from now on, with its time.
+const watch = `(() => {
+  const textarea = document.querySelector('textarea');
+  const { get, set } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  window.writes = [];
+  const note = (what) => writes.push(Math.round(performance.now()) + ' ' + what);
+  Object.defineProperty(textarea, 'value', { configurable: true, get() { return get.call(this); }, set(value) { note('value'); set.call(this, value); } });
+  textarea.setSelectionRange = function (...range) { note('selection ' + range); HTMLTextAreaElement.prototype.setSelectionRange.apply(this, range); };
+})()`;
+const byBrowser = (from, to) => `HTMLTextAreaElement.prototype.setSelectionRange.call(document.querySelector('textarea'), ${from}, ${to})`;
+
+async function edited(session, first) {
+  const [x, y, , height] = first;
+  await down(session, x + 60, y + height * 0.65);
+  await up(session);
+  await until(session, `document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value === ${JSON.stringify(values[0])} && getComputedStyle(document.activeElement).pointerEvents === 'auto' || null`, wait, 'the field that is edited');
+  // On a busy machine the tap itself may have become a long press: the caret goes to the end, so that every word selected later is a new one.
+  for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+  await until(session, `(({ selectionStart, value }) => selectionStart === value.length || null)(document.querySelector('textarea'))`, wait, 'the caret at the end');
+  await sleep(restMs);
+}
+
+async function browserLeads(session, first) {
+  await edited(session, first);
+  await evaluate(session, watch);
+  const line = await evaluate(session, `(({ top, height }) => top + height / 2)(document.querySelector('textarea').getBoundingClientRect())`);
+  await down(session, first[0] + 60, line);
+  await sleep(phoneMs);
+  // Not the word under the finger, which would be the core's: an answer of the core that comes only with the lift would not show then.
+  await evaluate(session, byBrowser(9, 11));
+  await sleep(heldMs - phoneMs);
+  // A finger that then moves draws the browser's selection further: the core must not select along.
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: first[0] + 120, y: line, id: 1 }] });
+  await sleep(restMs);
+  await up(session);
+  await sleep(restMs);
+  const writes = await evaluate(session, 'writes.splice(0)');
+  check('nothing is written into the textarea', writes.length === 0, writes.join(', '));
+  check('the browser\'s word stays', (await state(session)).word === 'of', (await state(session)).word);
+  await session.send('Input.insertText', { text: 'and' });
+  const wanted = 'two cups and tea';
+  await until(session, `document.querySelectorAll('[role=textbox]')[0].textContent === '${wanted}' || null`, wait, 'the new word').catch(() => {});
+  check('a word typed then takes its place in the field too', (await state(session)).value === wanted && await said(session, 0) === wanted, `${(await state(session)).value}, ${await said(session, 0)}`);
+}
+
+async function coreLeads(session, second) {
+  const [x, y, , height] = second;
+  await down(session, x + 30, y + height * 0.65);
+  await sleep(heldMs);
+  await up(session);
+  const word = await until(session, `(() => { const { value, selectionStart, selectionEnd } = document.querySelector('textarea'); return value === ${JSON.stringify(values[1])} && selectionEnd > selectionStart ? value.slice(selectionStart, selectionEnd) : null; })()`, wait, 'a word').catch(() => '');
+  check('a finger that rests on a field not edited yet selects a word', word === 'one', word);
+}
+
+// The bar shows for half a second after the page has moved, then it fades. The core asks
+// its own clock, so a page that takes the press late has missed the bar (#1505): such a try says nothing, and the finger tries again.
+async function barLeads(session, second) {
+  const edge = second[0] + second[2] - 5;
+  const top = () => evaluate(session, `document.querySelectorAll('[role=textbox]')[1].getBoundingClientRect().top`);
+  const drag = async (x, from, to, held) => {
+    await down(session, x, from);
+    await sleep(held);
+    for (let step = 1; step <= 6; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: from + (to - from) * step / 6, id: 1 }] });
+    await sleep(100); // no glide
+    await up(session);
+  };
+  await evaluate(session, `['pointermove', 'pointerdown'].forEach((type) => addEventListener(type, (event) => {
+    if (type === 'pointerdown') window.shownFor = performance.now() - window.movedAt;
+    window.movedAt = event.timeStamp;
+  }, true))`);
+  await drag(100, 500, 460, 0);
+  await sleep(restMs);
+  const at = await evaluate(session, `(({ top, height }) => top + height / 2)(document.querySelector('textarea').getBoundingClientRect())`);
+  let gap = barShownMs;
+  for (let time = 0; time < barTimes && gap >= barShownMs; time++) {
+    if (time > 0) await up(session);
+    await drag(100, 500, 480, 0);
+    await drag(100, 480, 500, 0);
+    await down(session, edge, at);
+    gap = await evaluate(session, 'window.shownFor');
+  }
+  check('the scrollbar is pressed while it shows', gap < barShownMs, `${gap} ms after the last move, ${barTimes} times`);
+  const before = await top();
+  await sleep(barRestMs);
+  for (let step = 1; step <= 6; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: edge, y: at + step * 7, id: 1 }] });
+  await sleep(restMs);
+  const after = await top();
+  await up(session);
+  check('a finger that rests on the scrollbar over the field moves the page with it', after < before - 40, `from ${before} to ${after}, pressed ${gap} ms after the last move`);
+}
+
+async function main() {
+  writeFileSync(join(stage, 'long_press.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  const server = await serve(stage);
+  const { chrome, session } = await launch(profile, icd);
+  try {
+    await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 600, deviceScaleFactor: 2, mobile: true });
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=long_press.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
+    await until(session, `document.querySelectorAll('[role=textbox]').length === 2 || null`, wait, 'both fields');
+    const fields = [await box(session, 0), await box(session, 1)];
+    await browserLeads(session, fields[0]);
+    await coreLeads(session, fields[1]);
+    await barLeads(session, fields[1]);
+  } finally {
+    chrome.kill('SIGTERM');
+    server.close();
+  }
+  process.exit(failures ? 1 : 0);
+}
+
+main().catch((error) => { console.error(error); process.exit(1); });
