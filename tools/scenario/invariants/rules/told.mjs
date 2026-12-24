@@ -3,4 +3,25 @@
 export default (detail) => `drawn and not told: a text that begins "${Buffer.from([0, 8, 16, 24].map((at) => (detail >>> at) & 255).filter((byte) => byte)).toString()}"`;
 
 // What is not told yet, by the type of the component that draws it, each line with the issue that says what a blind person misses there.
-export const untold = {};
+export const untold = {
+  TextField: 1638,
+  AutoComplete: 1638,
+  Form: 1638,
+  LineChart: 1639,
+  BarChart: 1639,
+  PieChart: 1639,
+  ScatterChart: 1639,
+  HeatMap: 1639,
+  Kpi: 1639,
+  MoneyInput: 1639,
+  TimelineItem: 1639,
+  DateRangePicker: 1640,
+  Select: 1640,
+  Calendar: 982,
+  ChoicePicker: 982,
+  DataPager: 982,
+  Keypad: 982,
+  Tabs: 982,
+  DataGrid: 1405,
+  Steps: 1641,
+};

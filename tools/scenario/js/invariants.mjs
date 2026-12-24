@@ -73,11 +73,18 @@ function instance(compiled, finding) {
   return { id, text: finding.item === none ? id : `${id} item ${finding.item}` };
 }
 
-function typeOf(compiled, slot) {
+// every version of the component: a later message may give its id another type
+function writtenAs(compiled, slot) {
   const own = compiled.names.components[slot];
-  if (!own) return undefined;
+  if (!own) return [];
   const written = compiled.messages.flatMap(({ message }) => message.updateComponents?.surfaceId === own.surfaceId ? message.updateComponents.components : []);
-  return written.findLast((each) => each.id === own.componentId)?.component;
+  return written.filter((each) => each.id === own.componentId);
+}
+
+// An author's own accessibility label replaces the drawn words; the other types are the known gaps of the table.
+function toldElsewhere(written) {
+  const own = written.accessibility ?? written['@accessibility'];
+  return own?.label !== undefined || Object.hasOwn(untold, written.component);
 }
 
 export function invariantFailures({ compiled, known, out, label, findings }) {
@@ -85,7 +92,7 @@ export function invariantFailures({ compiled, known, out, label, findings }) {
   for (const finding of findings) {
     const { id, text } = instance(compiled, finding);
     if (known.excuse(finding, id)) continue;
-    if (finding.rule === 'told' && Object.hasOwn(untold, typeOf(compiled, finding.slot) ?? '')) continue;
+    if (finding.rule === 'told' && writtenAs(compiled, finding.slot).some(toldElsewhere)) continue;
     const line = lineOf(compiled, finding.cause);
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
     failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${invariantDetail(finding)}${picture}`);
