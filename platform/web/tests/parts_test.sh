@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
-# plays, each line once; every scenario is in the touch pass and in the nightly's WebGL2 pass, and in the mouse pass unless it is a touch
-# page, which the touch pass alone plays; ci.yml starts every part;
+# plays, each line once; every scenario is in the nightly's WebGL2 pass, in the touch pass unless it is a page about the mouse, and in the
+# mouse pass unless it is a touch page; ci.yml starts every part and every sweep once;
 # and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -15,14 +15,18 @@ list() { env -u SCENARIOS -u JUI_WEB_TIMING -u JUI_WEB_STAGE_ONLY LIVE_PART="$1"
 read -r -a parts <<< "$(sed -n 's/^parts="\(.*\)"$/\1/p' "$here/run.sh")"
 [ "${#parts[@]}" -gt 1 ] || fail "run.sh names no parts"
 list "" > "$work/full"
+# one line for each scenario a player is given, in place of the lines that give them: the parts may deal them out otherwise
+played() { awk '/scenario_live\.mjs/ { for (i = 1; i <= NF; i++) if ($i ~ /\.jsonl$/) print $2, $3, $i; next } { print }'; }
 : > "$work/union"
 for part in "${parts[@]}"; do
   list "$part" > "$work/$part"
   [ -s "$work/$part" ] || fail "part $part runs nothing"
   cat "$work/$part" >> "$work/union"
 done
-diff <(sort "$work/full") <(sort "$work/union") > "$work/diff" \
+diff <(played < "$work/full" | sed 's/chrome-profile-[a-z-]*[^ ]*//' | sort) <(played < "$work/union" | sed 's/chrome-profile-[a-z-]*[^ ]*//' | sort) > "$work/diff" \
   || { cat "$work/diff" >&2; fail "the parts do not add up to the full run (<: in no part, >: in more than one)"; }
+list mouse > "$work/mouse"
+list touch > "$work/touch"
 
 grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
 grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
@@ -37,11 +41,14 @@ find "$root/scenarios" -name '*.jsonl' | node --input-type=module -e '
     const lines = readFileSync(path, "utf8").split("\n").filter((line) => line.startsWith("{"));
     const header = lines.map((line) => JSON.parse(line)).find((value) => value.scenario)?.scenario ?? {};
     const finger = header.pointer === "touch" || header.device === "phone";
-    console.log(`${finger && header.pointer === "mouse" ? "neither" : finger ? "finger" : "both"} ${path}`);
+    const mouse = header.pointer === "mouse";
+    console.log(`${finger && mouse ? "neither" : finger ? "finger" : mouse ? "mouse" : "both"} ${path}`);
   }' > "$work/runs"
 while read -r how path; do
   [ "$how" != neither ] || fail "${path#"$root"/} is a phone's page of the mouse: no pass plays it"
-  grep -qxF "$path" "$work/tokens-touch" || fail "${path#"$root"/} is not in the touch pass"
+  if [ "$how" = mouse ]; then
+    ! grep -qxF "$path" "$work/tokens-touch" || fail "${path#"$root"/} is a page of the mouse and in the touch pass"
+  else grep -qxF "$path" "$work/tokens-touch" || fail "${path#"$root"/} is not in the touch pass"; fi
   if [ "$how" = finger ]; then
     ! grep -qxF "$path" "$work/tokens-mouse" || fail "${path#"$root"/} is a touch page and in the mouse pass too: it would play twice"
   else grep -qxF "$path" "$work/tokens-mouse" || fail "${path#"$root"/} is not in the mouse pass"; fi
@@ -63,8 +70,8 @@ read -r webgl_count count <<< "$(sed -n "s/^ *LIVE_SHARD: \${{ matrix.shard }}\/
 # every shard the matrix has beyond WebGL2's count is left out for it, and no other
 [ "$(sed -n 's/^ *- { part: \([a-z]*\), shard: \([0-9]\) }$/\1 \2/p' "$ci")" = "$(for ((k = webgl_count + 1; k <= count; k++)); do echo "webgl $k"; done)" ] \
   || fail "ci.yml does not exclude exactly the shards of webgl above $webgl_count"
-scenarios() { grep -F 'scenario_live.mjs' | tr ' ' '\n' | grep '\.jsonl$' | sort; }
-for pass in mouse touch webgl; do
+scenarios() { played | grep '\.jsonl$' | sed 's/chrome-profile-[a-z-]*[^ ]*//' | sort; }
+for pass in live mouse touch webgl; do
   of="$count"
   [ "$pass" != webgl ] || of="$webgl_count"
   for shard in $(seq "$of"); do LIVE_SHARD="$shard/$of" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
@@ -72,7 +79,12 @@ for pass in mouse touch webgl; do
     || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }
 done
 
-started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *LIVE_PART: \([a-z]*\)$/\1/p' "$ci"; } | grep . | sort)"
+# The sweeps of job scenarios, each once: two jobs run them.
+for sweep in tools/scenario/run.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits}.mjs; do
+  [ "$(grep -v '^ *#' "$ci" | grep -cE "(^| )(node )?$sweep( |$)")" = 1 ] || fail "ci.yml does not run $sweep exactly once"
+done
+
+started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *tests: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; } | grep . | sort)"
 [ "$started" = "$(printf '%s\n' "${parts[@]}" | sort)" ] || fail "ci.yml starts the parts '$(echo $started)', run.sh has '${parts[*]}'"
 
 needs=" $(sed -n '/^  ci-green:$/,$ s/^    needs: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',') "
