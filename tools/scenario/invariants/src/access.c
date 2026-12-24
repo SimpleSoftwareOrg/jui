@@ -93,7 +93,7 @@ static uint32_t outside(Area told, Area seen) {
 static uint32_t wrong(const Pass *pass, uint32_t offset, Entry entry) {
     const JuiFrame *frame = pass->frame;
     JuiRect view = pass_viewport(pass->engine);
-    Area seen = device_of(pass->engine, pass_seen(frame, entry.node, pass_shown(frame, entry.node, entry.rect)), view);
+    Area seen = device_of(pass->engine, pass_seen(frame, entry.node, pass_outer(frame, entry.node, entry.rect)), view);
     Area told = told_at(offset, device_of(pass->engine, view, view));
     uint32_t over = outside(told, seen);
     return over == 0 && some(seen) && !some(told) ? no_size : over;

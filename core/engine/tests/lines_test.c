@@ -9,6 +9,9 @@ enum {
     slot_note,
     slot_first,
     slot_text,
+    slot_small,
+    small_catalog = 1,
+    small_hash = 0x4a11,
     key_tab = records_key_named_base + records_named_tab,
     key_up = records_key_named_base + records_named_arrow_up,
     key_down = records_key_named_base + records_named_arrow_down,
@@ -167,11 +170,33 @@ static void a_tab_into_a_long_one_line_field_keeps_its_caret_inside(ctest_t *tes
     CHECK(test, caret == 0 || sdk_left(caret->point) + sdk_width(caret->size) <= right);
 }
 
+static SdkSize place;
+
+static SdkSize small_measure(SdkNode node, SdkSize max) {
+    return sdk_child_count(node) > 0 && max > 0 ? place : 0;
+}
+
+static void small_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_place(sdk_child(node, 0), point, size > 0 ? place : 0);
+}
+
+static const SdkComponent small_components[] = {{0, small_measure, small_paint, 0, 0}};
+static const SdkPackage small = {.abi_hash = sdk_abi_hash, .catalog_hash = small_hash, .component_count = 1, .components = small_components};
+
 static void text_screen(uint32_t width, uint32_t height, const char *content) {
+    static const uint32_t root[] = {slot_small};
+    static const uint32_t words[] = {slot_text};
+    place = sdk_size(width, height);
     jui_engine_init(&engine);
     kit_create(&engine);
-    kit_viewport(&engine, width, height);
-    kit_component(&engine, slot_text, "root", "Text");
+    kit_viewport(&engine, 200, 300);
+    kit_catalog(&engine, small_catalog, "https://example.org/small.json", small_hash);
+    (void)jui_engine_register(&engine, &small);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_small, small_catalog, 0);
+    kit_children(&engine, slot_small, words, 1);
+    kit_component(&engine, slot_text, "text", "Text");
     kit_text(&engine, slot_text, "text", content);
     jui_engine_frame(&engine);
 }
