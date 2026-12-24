@@ -41,11 +41,12 @@
 {"frame": 1766000002170, "time": 3170000}
 {"frame": 1766000002200, "time": 3200000}
 {"expect": {"golden": "rested"}}
+{"jump": true, "frame": 1766000001000, "time": 3000000}
 {"pointer": ["down", 100, 140], "time": 3000000}
 {"pointer": ["move", 100, 120], "time": 3008000}
 {"pointer": ["move", 100, 100], "time": 3016000}
 {"pointer": ["up", 100, 100], "time": 3016000}
-{"jump": true, "frame": 1766000001032, "time": 3032000}
+{"frame": 1766000001032, "time": 3032000}
 {"frame": 1766000001048, "time": 3048000}
 {"frame": 1766000001064, "time": 3064000}
 {"expect": {"golden": "fling-early", "actions": []}}
