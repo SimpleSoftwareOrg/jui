@@ -1,6 +1,7 @@
 {"about": "What a person does with a mouse, a hardware keyboard and the clipboard, faster than the core answers (#1199).",
   "lists": [
     {"name": "letters typed with AltGr on Windows (#1396)", "text": "ab", "caret": 2, "groups": [[["person", "altgr", "@"], ["person", "altgr", "€"]]], "end": "ab@€"},
+    {"name": "Alt and Backspace where Alt also reads as AltGraph (#1396)", "text": "one two", "caret": 7, "groups": [[["person", "option", "Backspace"]]], "end": "one "},
     {"name": "paste over a selection, then Backspace", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "paste", "XY"], ["person", "back"]]], "end": "abXef"},
     {"name": "paste over a selection, then a letter", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 4]]], [["person", "paste", "XY"], ["person", "type", "z"]]], "end": "abXYzef"},
     {"name": "paste at the caret twice, then Backspace", "text": "abcdef", "caret": 6, "groups": [[["person", "select", [2, 2]]], [["person", "paste", "XY"], ["person", "paste", "Z"], ["person", "back"]]], "end": "abXYcdef"},

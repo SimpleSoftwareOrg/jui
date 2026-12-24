@@ -270,7 +270,7 @@ export const committed = (batch, time, text) => {
 };
 
 function modifiersOf(event) {
-  const graph = event.getModifierState?.('AltGraph'); // Windows says Ctrl+Alt for AltGr, the key of @ and € (#1396)
+  const graph = event.key?.length === 1 && event.getModifierState('AltGraph'); // Windows: AltGr (@, €) is Ctrl+Alt (#1396)
   return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey && !graph ? modifier.control : 0)
     | (event.altKey && !graph ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
 }

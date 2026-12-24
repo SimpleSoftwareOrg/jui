@@ -44,6 +44,10 @@ const player = `(() => {
     type: (textarea, text) => document.execCommand('insertText', false, text),
     back: () => document.execCommand('delete'),
     // AltGr as Windows gives it: Ctrl and Alt with AltGraph; the browser types the letter unless the page takes the key.
+    // Option on a Mac says AltGraph too: before a named key it stays Alt (Alt+Backspace takes a word).
+    option: (textarea, key) => {
+      for (const each of ['keydown', 'keyup']) textarea.dispatchEvent(new KeyboardEvent(each, { key, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true }));
+    },
     altgr: (textarea, key) => {
       const given = { key, ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true };
       if (textarea.dispatchEvent(new KeyboardEvent('keydown', given))) document.execCommand('insertText', false, key);
