@@ -17,7 +17,7 @@ const troubles = (process.env.TROUBLES || 'quiet,refused,noframe,lost,late,cut')
 const gap = 2000;
 const lateMs = 300;
 const frameCount = 'window.juiMessages.filter((message) => message.type === "frame").length';
-const known = [{ issue: 1448, page: 'factory_overview', trouble: 'noframe' }];
+const known = []; // { issue, page, trouble }
 
 // Holds the animation frames of the page or of a worker while it is told to.
 const frames = `if (!self.heldFrames) {

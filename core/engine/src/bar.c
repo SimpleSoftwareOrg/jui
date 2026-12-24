@@ -53,8 +53,8 @@ static SdkPoint inner_of(const JuiFrame *frame, const JuiScroll *scroll, SdkPoin
 
 static uint32_t bar_at(const JuiEngine *engine, SdkPoint point, JuiThumb *thumb) {
     const JuiFrame *frame = &engine->frame;
-    for (uint32_t i = frame->scroll_count; i > 0; i--) {
-        const JuiScroll *scroll = &frame->scrolls[i - 1];
+    for (uint32_t i = jui_frame_bars(frame); i > 0; i--) {
+        const JuiScroll *scroll = jui_frame_bar(frame, i - 1);
         SdkPoint inner = point;
         bool inside = jui_scroll_point(frame, scroll, point, &inner) && parts_reachable(frame, scroll->node);
         if (inside && jui_scroll_thumb(scroll, thumb) && on_strip(scroll, thumb, inner, reach_of(engine, scroll))) {
@@ -86,6 +86,7 @@ static void start_thumb(JuiEngine *engine, const JuiScroll *scroll, uint32_t gra
 static void page(JuiEngine *engine, const JuiScroll *scroll, bool back) {
     uint32_t view = sdk_axis_horizontal == scroll->axis ? sdk_width(scroll->rect.size) : sdk_height(scroll->rect.size);
     uint32_t step = view > jui_scroll_line ? view - jui_scroll_line : view;
+    engine->drag.rest = 0;
     uint32_t left = scroll_by(engine, scroll, step, back);
     (void)left;
     scroll_mark(engine, scroll->node);
@@ -126,7 +127,7 @@ bool bar_press(JuiEngine *engine, const PointerInput *pointer) {
     drag->thumb = false;
     JuiThumb thumb;
     uint32_t index = bar_at(engine, pointer->point, &thumb);
-    return index != jui_row_none && press_on(engine, &engine->frame.scrolls[index], &thumb, pointer);
+    return index != jui_row_none && press_on(engine, jui_frame_bar(&engine->frame, index), &thumb, pointer);
 }
 
 static uint32_t offset_for(const JuiScroll *scroll, const JuiThumb *thumb, int64_t start) {
@@ -135,6 +136,17 @@ static uint32_t offset_for(const JuiScroll *scroll, const JuiThumb *thumb, int64
     int64_t bounded = moved < 0 ? 0 : (moved > travel ? travel : moved);
     uint64_t limit = jui_scroll_limit(scroll);
     return travel == 0 ? 0 : jui_unsigned_of(((uint64_t)jui_unsigned_part(bounded) * limit + travel / halves) / travel);
+}
+
+static void slide_to(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset) {
+    if (scroll->row > 0) {
+        rows_show(engine, scroll, offset);
+    } else if (offset > 0) {
+        anchor_slide(engine, scroll->node, offset);
+    } else {
+        anchor_top(engine, scroll->node);
+    }
+    scroll_mark(engine, scroll->node);
 }
 
 static void drag_thumb(JuiEngine *engine, SdkPoint point) {
@@ -149,13 +161,7 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
         return;
     }
     drag->last = place;
-    uint32_t offset = offset_for(scroll, &thumb, (int64_t)place - drag->grab);
-    if (offset > 0) {
-        anchor_slide(engine, scroll->node, offset);
-    } else {
-        anchor_top(engine, scroll->node);
-    }
-    scroll_mark(engine, scroll->node);
+    slide_to(engine, scroll, offset_for(scroll, &thumb, (int64_t)place - drag->grab));
 }
 
 static bool fire_hold(JuiEngine *engine) {
@@ -199,7 +205,7 @@ bool bar_release(JuiEngine *engine) {
 bool bar_hover(JuiEngine *engine, SdkPoint point) {
     JuiThumb thumb;
     uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, point, &thumb);
-    engine->drag.bar = index == jui_row_none ? parts_nowhere : jui_frame_place(&engine->frame, engine->frame.scrolls[index].node);
+    engine->drag.bar = index == jui_row_none ? parts_nowhere : jui_frame_place(&engine->frame, jui_frame_bar(&engine->frame, index)->node);
     return index != jui_row_none;
 }
 

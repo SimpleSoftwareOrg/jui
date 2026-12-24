@@ -56,7 +56,7 @@ function grid(rows, columns, { script = 'latin', word = ' window', sort = false 
   const list = [{ id: 'root', component: 'Column', children: ['grid'] }, ...head,
     { id: 'grid', '@catalogId': table, component: 'DataGrid', weight: 1, rows: { '@path': '/rows' }, sort: { '@path': '/sort' }, children: head.map(({ id }) => id) }];
   const texts = range(rows).map((row) => ({ mark: markOf('r', row), text: cell(row, 0) }));
-  const page = { messages: [surface, components(list), data('/rows', values)], texts, cells: script === 'latin' ? 'c' : 'к' };
+  const page = { messages: [surface, components(list), data('/rows', values)], texts, cells: script === 'latin' ? 'c' : 'к', spoken: true };
   return sort ? { ...page, press: 'head0', presses: 2, first: cell(rows - 1, 0) } : page;
 }
 

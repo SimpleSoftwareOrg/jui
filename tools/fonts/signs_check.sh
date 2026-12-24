@@ -18,7 +18,7 @@ table="$(awk -F'\t' 'NR > 1 && $1 != "noto-sans-mono"' "$here/chunks/advances.ts
 # the core's table, first << 8 | count, against the list in the file
 core="$(sed -n 's/^static const uint32_t widthless\[\] = {\(.*\)};$/\1/p' "$here/../../text/layout/src/walk.c" | tr -d ' ' | tr ',' '\n' |
   while read -r value; do echo "$((value >> 8)) $(((value >> 8) + (value & 255) - 1))"; done)"
-listed="$(jq -r '.drawnAsNothing[] | select(. != [0,31] and . != [133,133] and . != [8232,8233]) | "\(.[0]) \(.[1])"' "$signs")"
+listed="$(jq -r '.drawnAsNothing[] | select(. != [0,8] and . != [10,31] and . != [133,133] and . != [8232,8233]) | "\(.[0]) \(.[1])"' "$signs")"
 [ -n "$core" ] && [ "$(sort <<< "$listed")" = "$(sort <<< "$core")" ] || { echo "signs_check: drawnAsNothing and widthless of walk.c disagree" >&2; exit 1; }
 overlap="$(jq -r '.drawnAsNothing as $none | .faces[].ranges[] | .first as $first | ($first + (.advances | length) - 1) as $last
   | $none[] | select(.[0] <= $last and .[1] >= $first) | "\(.)"' "$signs")"

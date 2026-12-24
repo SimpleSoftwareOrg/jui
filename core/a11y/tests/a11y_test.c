@@ -274,6 +274,79 @@ static void boxes_follow_the_rubber_band(ctest_t *test) {
     CHECK(test, signed_at(1 + jui_a11y_node_words + 6) == 64);
 }
 
+static void clip_on(uint32_t node, SdkPoint point, SdkSize size) {
+    JuiFrame *frame = &engine.frame;
+    frame->clips[frame->clip_count++] = (JuiRect){point, size};
+    frame->inner[node] = frame->clip_count;
+}
+
+static void clipped_screen(void) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    clip_on(0, sdk_point(0, 0), sdk_size(60, 60));
+    engine.frame.clip[1] = 1;
+    engine.frame.inner[1] = 1;
+    engine.frame.clip[2] = 1;
+    engine.frame.inner[2] = 1;
+}
+
+static bool box_is(uint32_t entry, const int32_t *box) {
+    uint32_t first = 1 + jui_a11y_node_words * entry + 5 + entry / 2;
+    return signed_at(first) == box[0] && signed_at(first + 1) == box[1] && signed_at(first + 2) == box[2] && signed_at(first + 3) == box[3];
+}
+
+static void a_box_ends_where_its_container_does(ctest_t *test) {
+    clipped_screen();
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, box_is(0, (const int32_t[]){0, 0, 200, 40}));
+    CHECK(test, box_is(1, (const int32_t[]){20, 40, 100, 40}));
+    CHECK(test, box_is(2, (const int32_t[]){20, 100, 100, 20}));
+}
+
+static void an_entry_out_of_view_stays_without_a_size(ctest_t *test) {
+    clipped_screen();
+    scroll_root(45, 0);
+    engine.frame.point[2] = sdk_point(10, 500);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(0), 3);
+    CHECK(test, box_is(1, (const int32_t[]){20, 0, 100, 0}));
+    CHECK(test, box_is(2, (const int32_t[]){20, 120, 100, 0}));
+}
+
+static void a_container_in_a_container_cuts_twice(ctest_t *test) {
+    clipped_screen();
+    clip_on(1, sdk_point(10, 20), sdk_size(100, 100));
+    engine.frame.parent[2] = 1;
+    engine.frame.clip[2] = 2;
+    engine.frame.inner[2] = 2;
+    add_row(5, 0, sdk_role_row, "");
+    engine.frame.size[2] = sdk_size(20, 200);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, box_is(2, (const int32_t[]){20, 100, 40, 20}));
+    uint32_t row = 1 + jui_a11y_node_words * 3 + 1 + 2 + 5;
+    CHECK(test, signed_at(row + 1) == 100 && signed_at(row + 2) == 100 && signed_at(row + 3) == 20);
+}
+
+static void a_box_that_scrolls_is_its_window(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    scroll_root(30, 0);
+    engine.frame.size[0] = sdk_size(200, 700);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, box_is(0, (const int32_t[]){0, 0, 400, 200}));
+    engine.frame.scrolls[0].rect.point = sdk_point(5, 5);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, box_is(0, (const int32_t[]){0, 0, 400, 1400}));
+}
+
+static void what_is_painted_above_the_page_is_not_cut(ctest_t *test) {
+    clipped_screen();
+    engine.frame.clip[2] = jui_clip_layer;
+    engine.frame.inner[2] = jui_clip_layer;
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK(test, box_is(2, (const int32_t[]){20, 100, 200, 40}));
+}
+
 static const char *repeated(const char *letter, uint32_t length) {
     uint32_t size = (uint32_t)strlen(letter);
     for (uint32_t i = 0; i < length; i++) {
@@ -375,6 +448,11 @@ CTEST_SUITE("a11y",
             { "children_read_in_drawn_order_when_asked", children_read_in_drawn_order_when_asked },
             { "boxes_follow_the_scrolls_sub_row_shift", boxes_follow_the_scrolls_sub_row_shift },
             { "boxes_follow_the_rubber_band", boxes_follow_the_rubber_band },
+            { "a_box_ends_where_its_container_does", a_box_ends_where_its_container_does },
+            { "an_entry_out_of_view_stays_without_a_size", an_entry_out_of_view_stays_without_a_size },
+            { "a_container_in_a_container_cuts_twice", a_container_in_a_container_cuts_twice },
+            { "a_box_that_scrolls_is_its_window", a_box_that_scrolls_is_its_window },
+            { "what_is_painted_above_the_page_is_not_cut", what_is_painted_above_the_page_is_not_cut },
             { "package_rows_and_cells_are_sent", package_rows_and_cells_are_sent },
             { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },

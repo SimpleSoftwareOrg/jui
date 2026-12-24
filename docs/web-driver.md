@@ -11,7 +11,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 |---|---|---|
 | main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
-| protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
+| protocol worker | `render_host.js` again, started with a `protocol` message, and `transport.js`; on a page without a protocol `record_stream.js` instead | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
@@ -63,7 +63,8 @@ screen reader activates still counts: its nodes are there and say what they are.
 Three one-way links carry binary records and nothing else: input (main to render), records (protocol to render), actions (render to
 protocol). Each is a SharedArrayBuffer ring when the page is cross-origin isolated (`canShare()`), else a MessagePort with pooled,
 transferred ArrayBuffers. Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
-Nothing blocks: readers use `Atomics.waitAsync`, a full writer retries on the next tick. Records are drained once per frame; a reader
+Nothing blocks: readers use `Atomics.waitAsync`, and what does not fit into a full channel waits in its writer's line (`inLine`), in its order,
+until the reader has made room: input, records and actions alike, none is dropped (`tests/full_channel_test.mjs`). Records are drained once per frame; a reader
 keeps a partial record until the rest arrives and hands the core whole records only.
 
 ## Instantiation order (J18)
@@ -95,7 +96,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
+`gl.js` is not named: a page on WebGPU does not load it. A page without a protocol names `js/record_stream.js` in
+place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
@@ -103,7 +105,7 @@ holds their number.
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js`, `gl.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -209,7 +211,7 @@ before it sends it (#1215).
 {"version": 1,
  "faces": [{"family": "noto", "weight": "regular", "unitsPerEm": 1000,
             "ranges": [{"first": 32, "advances": [260, 269]}], "maxKerning": [[65, 30]]}],
- "drawnAsSpace": [[5760, 5760]], "drawnAsNothing": [[0, 31]], "drawnOnlyAtBreaks": []}
+ "drawnAsSpace": [[9, 9]], "drawnAsNothing": [[0, 8]], "drawnOnlyAtBreaks": [[173, 173]]}
 ```
 
 - `version` is the shape of the file. A reader that does not know it must refuse the file.
@@ -218,11 +220,11 @@ before it sends it (#1215).
   A line of `n` signs is at most `(sum of advances + maxKerning) * font size / unitsPerEm + n / 64` pixels wide (font size and width in the
   page's CSS pixels). The `n / 64` is rounding: the core counts in 64ths of a pixel and rounds each advance and each kerning step to the
   nearest one.
-- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
+- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space. The tab is one of them.
 - `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls). Do not refuse a text for them:
-  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line. A tab breaks nothing
-  and takes no room: `a<tab>b` reads as `ab`, though a long line may wrap after the tab.
-- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
+  U+000A, U+000B, U+000C, U+000D (with a following U+000A one break), U+0085, U+2028 and U+2029 break the line.
+- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks after them: the soft hyphen, U+00AD. Elsewhere it takes no room.
+  At the end of a line it is a hyphen, and the line is as wide as with one.
 - A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
   icon font and the monospaced face, which the page does not load (#883), are not listed.
 
@@ -353,7 +355,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
   in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
-  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`). Its
+  finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`,
+  `tests/out_of_view_test.mjs`). Its
   `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
   does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
   for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
@@ -531,6 +534,9 @@ has the focus, take the focused node's name as their label; the canvas is not `a
 (a row entry, `sdk_a11y_row`), `row_index`, `row_count`, `column_index`, `column_count` and `level` (1-based, 0 = not given; `level` is a tree item's depth), then name,
 value and description bytes padded to a word (the description is the component's `@accessibility` description; the mirror sets it as
 `aria-description`). A node is created or changed by an update that carries it and removed by one with the `removed` flag; unchanged nodes are not sent (#45).
+The box is what is seen of the component, cut by the scroll containers around it (#1448), so nothing scrolled away lies over what stands beside
+its container. An entry wholly out of view stays in the tree with no size, at the edge behind which it lies. The web mirror and Android give such
+a box 1 px, or a screen reader passes over it.
 Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
 moves, its direct children are placed again. A node whose name comes from its content (button, link, heading, ...) gets that name as
 text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`

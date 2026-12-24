@@ -123,7 +123,45 @@ static void no_frame_is_laid_out_five_times(ctest_t *test) {
     CHECK(test, strcmp(checks.found[0].rule, "layouts_per_frame") == 0);
 }
 
+static void entry_in_a_scroll(uint32_t top, uint32_t scale) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    engine.scale = scale;
+    frame->row[first_node] = first_node;
+    frame->row[second_node] = second_node;
+    frame->parent[second_node] = first_node;
+    frame->point[second_node] = sdk_point(0, top);
+    frame->scrolls[0] = (JuiScroll){.node = first_node, .axis = sdk_axis_vertical, .rect = {frame->point[first_node], sdk_size(side, side)}};
+    frame->scroll_count = 1;
+    frame->clips[0] = frame->scrolls[0].rect;
+    frame->clip_count = 1;
+    frame->inner[first_node] = 1;
+    frame->clip[second_node] = 1;
+    frame->inner[second_node] = 1;
+    frame->a11y[0] = (JuiA11y){.node = second_node, .role = sdk_role_group};
+    frame->a11y_count = 1;
+}
+
+static void a_box_ends_with_what_is_seen(ctest_t *test) {
+    static const uint32_t tops[] = {side, side + side / 2, far_down};
+    for (uint32_t i = 0; i < sizeof tops / sizeof tops[0]; i++) {
+        entry_in_a_scroll(tops[i], 0);
+        CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+        entry_in_a_scroll(tops[i], jui_scale_unit * 2);
+        CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    }
+    entry_in_a_scroll(side + side / 2, jui_scale_unit * 2);
+    engine.frame.clip[second_node] = 0;
+    CHECK(test, broke("box_in_view"));
+    CHECK_EQ_U64(test, checks.found[0].detail, side);
+    entry_in_a_scroll(side, 0);
+    engine.frame.clips[0].size = 0;
+    CHECK(test, broke("box_in_view"));
+    CHECK_EQ_U64(test, checks.found[0].detail, 0);
+}
+
 CTEST_SUITE("scrolls",
+            { "a_box_ends_with_what_is_seen", a_box_ends_with_what_is_seen },
             { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
             { "a_key_that_moves_the_focus_may_jump_again", a_key_that_moves_the_focus_may_jump_again },
             { "no_frame_is_laid_out_five_times", no_frame_is_laid_out_five_times },

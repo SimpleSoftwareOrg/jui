@@ -133,6 +133,7 @@ bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
 uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
+uint32_t parts_item_key(const JuiEngine *engine, uint32_t child);
 void parts_cancel_press(JuiEngine *engine);
 void parts_focus_reset(JuiFocus *focus);
 void parts_drag_reset(JuiDrag *drag);
@@ -145,6 +146,7 @@ static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
 const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);
 bool rows_open(const JuiScroll *scroll, bool back);
+void rows_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset);
 void rows_follow(JuiEngine *engine, const JuiScroll *scroll, int64_t way);
 uint32_t rows_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
 const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);

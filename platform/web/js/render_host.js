@@ -1,4 +1,4 @@
-import { again, firstPause, headerBytes, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
+import { again, firstPause, headerBytes, inLine, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
 
 // A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
 // that bytes come. A second try goes past the cache, which can hold a refusal.
@@ -403,9 +403,11 @@ async function instantiateCore(state) {
   state.memory = state.windows ? state.windows.memory : instance.exports.memory;
 }
 
+const sourceOf = (reader, capacity) => ({ reader, buffer: new Uint8Array(capacity), used: 0 });
+
 // What reaches the core in a frame, in this order: the person's pointer up to their first other record, which meant the picture they saw
 // (#1283); the agent's records; the rest of the person's, so a key lands in the newest text and their own order never changes.
-export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => ({ reader, buffer: new Uint8Array(capacity), used: 0 }));
+export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => sourceOf(reader, capacity));
 
 const wholeOf = ({ buffer, used }) => wholePrefix(buffer, used);
 
@@ -433,6 +435,11 @@ function put(state, bytes) {
   state.inboxUsed += bytes.length;
 }
 
+function drop(source, length) {
+  source.buffer.copyWithin(0, length, source.used);
+  source.used -= length;
+}
+
 function hand(state, source, length = wholeOf(source)) {
   for (let from = 0; from < length;) {
     const part = wholePrefix(source.buffer.subarray(from), Math.min(length - from, state.capacity - state.inboxUsed));
@@ -440,8 +447,7 @@ function hand(state, source, length = wholeOf(source)) {
     if (!part && !state.inboxUsed) break;
     if (from < length) deliver(state);
   }
-  source.buffer.copyWithin(0, length, source.used);
-  source.used -= length;
+  drop(source, length);
 }
 
 // The core gets a message of the agent only with its commit: it would draw the first half of a long one (#1263). A part that nothing
@@ -486,7 +492,7 @@ function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
   if (!length) return;
   const { urls, rest } = splitOpenUrls(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
-  if (rest.length) state.actions.send(rest);
+  if (rest.length) state.actions(rest);
   urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
@@ -685,7 +691,7 @@ export async function startRender(message, post, raf) {
   state.records = openReader(message.records);
   state.input = openReader(message.input);
   state.sources = sourcesOf(state);
-  state.actions = openWriter(message.actions);
+  state.actions = inLine(openWriter(message.actions));
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
@@ -706,52 +712,11 @@ export async function startRender(message, post, raf) {
 
 // The protocol worker (docs/web-driver.md): the only party that touches JSON; streams a source into binary records, turns action
 // records back out.
-const wire = { pending: [], carry: new Uint8Array(0) };
+const wire = {};
 const chunkBytes = 32768;
 
 function view(pointer, length) {
   return new Uint8Array(wire.exports.memory.buffer, pointer, length);
-}
-
-function publish(bytes) {
-  wire.pending.push(bytes);
-  flush();
-}
-
-function flush() {
-  while (wire.pending.length && wire.records.send(wire.pending[0])) wire.pending.shift();
-  if (wire.pending.length) setTimeout(flush, 1);
-}
-
-function wholeRecords(bytes) {
-  const joined = new Uint8Array(wire.carry.length + bytes.length);
-  joined.set(wire.carry);
-  joined.set(bytes, wire.carry.length);
-  let end = 0;
-  while (end + 4 <= joined.length && end + recordLength(joined, end) <= joined.length) end += recordLength(joined, end);
-  wire.carry = joined.slice(end);
-  return joined.subarray(0, end);
-}
-
-function forward(bytes) {
-  const whole = wholeRecords(bytes);
-  for (let offset = 0; offset < whole.length;) {
-    let end = offset;
-    while (end < whole.length && end - offset + recordLength(whole, end) <= chunkBytes) end += recordLength(whole, end);
-    publish(whole.slice(offset, end));
-    offset = end;
-  }
-}
-
-async function feedStream(reader) {
-  let firstByte = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!firstByte) firstByte = now();
-    forward(value);
-  }
-  return firstByte;
 }
 
 function advertise(url) {
@@ -761,62 +726,61 @@ function advertise(url) {
   return target;
 }
 
-async function streamRecords(url, tag) {
-  const firstByte = await feedStream((await fetch(advertise(url))).body.getReader());
-  postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: 0 });
-}
-
 function stream(url, tag) {
-  if (!wire.exports) return streamRecords(url, tag);
   if (wire.transport) wire.transport.close();
   let firstByte = 0;
   wire.transport = wire.openTransport({
     stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, exports: wire.exports,
     send: (bytes) => { firstByte = firstByte || now(); return wire.records.send(bytes); },
     onStatus: (status) => {
-      if (status.type === 'actions') postMessage({ type: 'action', json: status.json, at: now() });
+      if (status.type === 'actions') postMessage({ ...status, type: 'action', at: now() });
       else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
-      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.exports.proto_failures() });
+      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.exports?.proto_failures() ?? 0 });
     },
   });
   return wire.transport;
 }
 
+// The ring is read up to the buffer's end, which can lie in the middle of a record: the rest of that one waits for the next turn.
 function answerActions() {
-  const length = wire.actions.drain(wire.actionInbox);
+  const { actions } = wire;
+  actions.used += actions.reader.drain(actions.buffer.subarray(actions.used));
+  const length = wholeOf(actions);
+  const bytes = actions.buffer.subarray(0, length);
   if (length && wire.transport) {
-    wire.transport.sendActions(wire.actionInbox.subarray(0, length));
+    wire.transport.sendActions(bytes);
   } else if (length && wire.exports) {
-    view(wire.exports.proto_record_inbox_address(), length).set(wire.actionInbox.subarray(0, length));
+    view(wire.exports.proto_record_inbox_address(), length).set(bytes);
     const json = decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length)));
     postMessage({ type: 'action', json, at: now() });
   } else if (length) {
-    postMessage({ type: 'action', records: wire.actionInbox.slice(0, length), at: now() });
+    postMessage({ type: 'action', records: bytes.slice(), at: now() });
   }
-  wire.actions.arm(answerActions);
+  drop(actions, length);
+  actions.reader.arm(answerActions);
 }
 
 async function startProtocol(message) {
   wire.records = openWriter(message.records);
-  wire.actions = openReader(message.actions);
-  wire.actionInbox = new Uint8Array(chunkBytes);
+  wire.actions = sourceOf(openReader(message.actions), chunkBytes);
   wire.actionUrl = message.config.actions;
   const { packages, protocol } = message.config;
+  const carrier = protocol ? 'transport.js' : 'record_stream.js';
   // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
   const [catalogs, transport, compiled] = await Promise.all([
     packages ? load(packages, json).then((manifest) => manifest.supportedCatalogIds).catch(() => null) : undefined,
-    protocol ? again('transport.js', (tried) => import(`./transport.js${query(tried)}`)) : undefined,
+    again(carrier, (tried) => import(`./${carrier}${query(tried)}`)),
     protocol ? load(protocol, WebAssembly.instantiateStreaming) : undefined,
   ]);
   wire.catalogs = catalogs;
+  wire.openTransport = transport.openTransport;
   if (protocol) {
-    wire.openTransport = transport.openTransport;
     wire.exports = compiled.instance.exports;
     wire.exports.proto_start();
   }
   const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
   wire.capabilities = wire.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.catalogs } });
-  wire.actions.arm(answerActions);
+  wire.actions.reader.arm(answerActions);
   postMessage({ type: 'ready', at: now(), json: wire.exports !== undefined });
   if (message.config.stream) stream(message.config.stream, 'initial');
 }

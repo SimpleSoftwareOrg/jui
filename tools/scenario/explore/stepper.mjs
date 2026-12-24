@@ -25,6 +25,19 @@ export const wallClock = 1766000000000;
 // The clock the page stands at: a jump from there would show another month in a Calendar (#1418).
 export const wallOf = (lines) => lines.findLast((line) => typeof line.frame === 'number')?.frame ?? wallClock;
 
+const day = 86400000;
+
+// A frame line away from the page's clock would let a sweep judge another day than the page shows (#1418): going back, or more than a
+// day on, has to say `"jump": true`.
+export function checkClock(lines) {
+  let clock = null;
+  for (const { frame, jump } of lines) {
+    if (typeof frame !== 'number') continue;
+    if (clock !== null && !jump && (frame < clock || frame - clock > day)) throw new Error(`frame ${frame}: the page's clock stands at ${clock}; "jump": true if that is meant`);
+    clock = frame;
+  }
+}
+
 export class Stepper {
   constructor(context) {
     rmSync(context.out, { recursive: true, force: true });
@@ -93,6 +106,7 @@ export class Stepper {
 
   advance(lines) {
     if (lines.at(-1)?.expect === undefined) throw new Error('advance() needs the scenario to end in an expect line');
+    checkClock(lines);
     const compiled = this.compile(lines);
     const steps = Buffer.from(compiled.steps);
     if (this.sent && !steps.subarray(0, this.sent.length).equals(this.sent)) throw new Error('the steps before the last check changed');

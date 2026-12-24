@@ -24,7 +24,7 @@ uint32_t table_side_width(SdkNode grid, uint32_t pin) {
 }
 
 static uint32_t middle_room(SdkNode grid) {
-    uint32_t width = sdk_width(sdk_child_size(grid));
+    uint32_t width = table_rows_width(grid, sdk_child_size(grid));
     uint32_t start = table_side_width(grid, table_data_column_pinned_start);
     uint32_t fixed = table_lead_width(grid) + start + table_side_width(grid, table_data_column_pinned_end);
     return width > fixed ? width - fixed : 0;

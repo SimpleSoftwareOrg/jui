@@ -150,6 +150,9 @@ uint32_t jui_host_token(uint32_t token) {
     uint32_t metric = metric_of(mode, source.slot);
     uint32_t line = source.kind == source_inset ? metric_of(mode, JUI_THEME_METRIC_LINE_WIDTH) : 0;
     uint32_t value = metric > line ? metric - line : 0;
+    if (phone && token == sdk_token_card_padding) {
+        return metric_of(mode, JUI_THEME_METRIC_PADDING_CONTENT_HORIZONTAL);
+    }
     bool floored = phone && token == sdk_token_control_height && value < phone_hit_floor;
     return floored ? phone_hit_floor : value;
 }

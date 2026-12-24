@@ -232,6 +232,17 @@ class PortReader {
 }
 
 export const openWriter = (end) => (isRing(end) ? new RingWriter(end) : new PortWriter(end));
+// One waiting line for a writer: what does not fit into a full channel stays, in its order, until the reader has made room.
+// A line that is not empty has its timer already.
+export function inLine(writer) {
+  const queue = [];
+  const pump = () => {
+    while (queue.length && writer.send(queue[0])) queue.shift();
+    if (queue.length) setTimeout(pump, 1);
+  };
+  return (bytes) => { if (queue.push(bytes) === 1) pump(); };
+}
+
 export const openReader = (end) => (isRing(end) ? new RingReader(end) : new PortReader(end));
 
 // Input and the hidden textarea, the accessibility mirror.
@@ -822,13 +833,7 @@ function connect(canvas, config, listener) {
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
-  const sendInput = openWriter(inputOut);
-  const queue = [];
-  const pump = () => {
-    while (queue.length && sendInput.send(queue[0])) queue.shift();
-    if (queue.length) setTimeout(pump, 1);
-  };
-  const input = createInput(canvas, (bytes) => { queue.push(bytes); pump(); });
+  const input = createInput(canvas, inLine(openWriter(inputOut)));
   return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 

@@ -27,6 +27,13 @@ static uint32_t hidden_lines(SdkNode node, uint32_t kept) {
     return most > 0 && kept > (uint32_t)most ? kept - (uint32_t)most : 0;
 }
 
+bool log_overflows(SdkNode node) {
+    uint32_t kept = sdk_log_count(node);
+    uint32_t low = hidden_lines(node, kept);
+    uint32_t notice = low > 0 || sdk_log_dropped(node) > 0 ? 1 : 0;
+    return kept - low + notice > sdk_height(sdk_child_size(node)) / log_line_height();
+}
+
 static uint32_t clamped(uint32_t value, uint32_t low, uint32_t high) {
     if (value < low) {
         return low;
