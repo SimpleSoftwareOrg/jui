@@ -83,7 +83,7 @@ bool pan_move(JuiEngine *engine, SdkPoint point) {
 
 static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, uint32_t amount) {
     while (node != jui_row_none && node != stop && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
-        node = parts_reachable(&engine->frame, engine->frame.parent[node]) ? engine->frame.parent[node] : jui_row_none;
+        node = jui_frame_overlay_of(&engine->frame, node) == jui_overlay_cap ? engine->frame.parent[node] : jui_row_none;
     }
     return node;
 }

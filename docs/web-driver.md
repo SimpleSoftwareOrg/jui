@@ -102,8 +102,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js`, `signs.js`, `start_line.js`, `pictures.js` and `tile.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
-second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth. A page without a
+`gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js` and `replay.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
+second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -141,7 +141,8 @@ In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808). A frame 
 scrolls, and at its end the browser hands the turn on to the outer page.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
-Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it.
+Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it, and
+`inside_test.mjs` the same rule over four different pages: one turn, swipe or key changes what JUI shows or moves the page, never both.
 
 ## A file that does not come
 
@@ -537,7 +538,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   A page about the mouse (`"pointer": "mouse"` in its header) is left out by touch.
   A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,
-  `touch`, `webgl`, `webkit`. Such a scenario is played too and must still fail; once it passes, it is red. A pass
+  `touch`, `webgl`, `webkit` (`touch` holds for WebGL2 by touch too). Such a scenario is played too and must still fail; once it passes, it is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
   such a scenario. A page that is hidden at a check or at the scenario's end counts as a hang
   (`the page went hidden at line N`). A scenario that has not
@@ -704,6 +705,11 @@ person wait too. No later picture waits, nor does a page without packages; regul
 share one mark, `waits`: packages are asked for only in a frame, no frame runs while the fonts come, and fonts are asked for once, at the start. So
 a package cannot end the wait for the fonts.
 
+An agent that first says something ("One moment") and names a package later gets no wait: the picture moves when the package comes (#1847). A host that
+knows which packages its agent names makes that shorter: as its page opens it fetches their files itself, by the addresses in the manifest's `packages`,
+and the loader finds them in the browser's cache. The picture then still moves, but some 10 to 30 ms later instead of after the whole way over the
+network. The loader's own `prefetch` is not for hosts: no option of `startJui()` reaches it.
+
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
@@ -732,7 +738,16 @@ a worker round trip.
 ## Replay ring upload (#26)
 
 A page records its session only when the host gives the option `replay`: the URL that takes the ring, or `'none'` to record and send
-nothing. The ring can hold what the user typed. No URL is derived from `actions`.
+nothing. No URL is derived from `actions`.
+
+**What a recording holds of the person.** Everything typed into an ordinary field, letter by letter, and everything the page showed. So treat a
+recording as you treat the data of the page. Of a password (a TextField with `"variant": "obscured"`):
+
+- What is typed, pasted or composed there is not recorded, only how many letters it had. This holds also when the page crashes meanwhile.
+- **Still held (#1072):** the value itself, when the recording stores the state of the page, which it does when a page is made or removed, after an
+  action, and when it is full and the field is gone. A value the agent sent or got back is part of that state. So a recording can hold a password that was typed.
+- **Also held:** what is typed while the field shows its letters (another `variant` for a moment, a button "show password"), or before it has the
+  focus.
 
 **There are two core files**, built from the same sources (`core/BUCK`, `catalogs/core/BUCK`):
 
@@ -756,7 +771,9 @@ nothing. The ring can hold what the user typed. No URL is derived from `actions`
 `url` when there is no URL to send to, `off` when the page records nothing. The driver reads the ring through two core exports,
 `jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
 only the recording core has them. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at `pagehide` may not leave;
-`uploadReplay()` while the page lives always can.
+`uploadReplay()` while the page lives always can. The code that sends stands in `js/replay.js`. Only a page with `replay` loads it, at its start,
+as a page that is left can load nothing. When the file does not come, the page works, the host gets one `error` message, and
+`uploadReplay()` asks for it anew: `reason` is `fetch` when it fails again.
 
 CI: the live passes on WebGPU play the recording core. After each scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test
 server, and the ring must be whole, carry the same build and font digests as the native runner's log of the same scenario (so the native

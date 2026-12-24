@@ -316,16 +316,21 @@ function forget(state, number) {
 }
 
 const pictureAgain = 2;
-let pictures = null;
 let asks = 0;
 
-// The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment. A file that does not come is told
-// once for all that wait for it; after the person has come back it is asked for by a name that has not failed yet.
-const loadPictures = (state) => pictures ??= again('pictures.js', () => import(`./pictures.js${query(asks++)}`)).catch((error) => {
-  pictures = null;
-  state.post({ type: 'error', error: error.message });
-  throw error;
-});
+// A file that only some pages need. One that does not come is told once for all that wait for it; the next time it is asked for by a name that
+// has not failed yet.
+const late = (name, bring) => {
+  let file = null;
+  return (state) => file ??= again(name, () => bring(query(asks++))).catch((error) => {
+    file = null;
+    state.post({ type: 'error', error: error.message });
+    throw error;
+  });
+};
+
+// The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment.
+const loadPictures = late('pictures.js', (asked) => import(`./pictures.js${asked}`));
 
 async function loadPicture(state, url, number, size, placement) {
   state.wanted.add(number);
@@ -595,29 +600,10 @@ function tellFonts(state, results) {
   wake(state);
 }
 
-// Replay ring (#26): the core's ring as jui_replay_export writes it, read through the inbox a slice at a time, POSTed to the agent; with
-// the URL '' it comes back as `ring` instead (the site's Save session button, #277), and with no URL it is not read at all.
-function exportReplay(state) {
-  const { jui_web_replay_size: size, jui_web_replay_export: take } = state.exports;
-  const bytes = new Uint8Array(size());
-  for (let offset = 0, count = 1; offset < bytes.length && count > 0; offset += count) {
-    count = take(offset);
-    bytes.set(bytesOf(state, state.exports.jui_web_inbox(), count), offset);
-  }
-  return bytes;
-}
+// Replay ring (#26): only the recording core has one. The file that sends it comes at the start (startRender): a page that is left loads nothing.
+const loadReplay = late('replay.js', (asked) => import(`./replay.js${asked}`));
 
-export async function uploadReplay(state, url, keepalive = false) {
-  const records = state.exports.jui_web_replay_size;
-  const bytes = records && url != null ? exportReplay(state) : null;
-  if (!bytes || !url) return { type: 'replay', uploaded: false, reason: bytes ? 'kept' : records ? 'url' : 'off', bytes: bytes ? bytes.length : 0, ring: bytes };
-  try {
-    const response = await fetch(url, { method: 'POST', body: bytes, keepalive });
-    return { type: 'replay', uploaded: response.ok, reason: response.ok ? 'ok' : `http ${response.status}`, bytes: bytes.length };
-  } catch {
-    return { type: 'replay', uploaded: false, reason: 'fetch', bytes: bytes.length };
-  }
-}
+export const uploadReplay = (state, ...rest) => loadReplay(state).then(({ send }) => send(state, ...rest), () => ({ type: 'replay', uploaded: false, reason: 'fetch', bytes: 0 }));
 
 async function openDriver(config) {
   try {
@@ -686,6 +672,7 @@ export async function startRender(message, post, raf) {
   state.shader = await shader;
   state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
   await instantiateCore(state);
+  if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
   startPackages(state, manifest, layout);
   state.capacity = state.exports.jui_web_inbox_capacity();
   state.records = openReader(message.records);

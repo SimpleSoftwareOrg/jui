@@ -225,7 +225,7 @@ letters, a grid that holds 48 of 100,000 rows, the till, a table, a table wider 
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
 package; the shipped files stay as they are. The same modules give the same number every time.
 
-- **Two limits.** A pull request's own run holds each number to main's plus 5 % (main: the commit the run was merged with, from the ledger;
+- **Two limits.** A pull request's own run holds each number to main's plus 2 %, at least 0.05 M (main: the commit the run was merged with, from the ledger;
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
   min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
   the exception, those of the first picture (below).
@@ -233,7 +233,8 @@ package; the shipped files stay as they are. The same modules give the same numb
   is its number plus 5 %, 23.4.
 - **Texts are measured once** (#1616): `jui_host_text_size` keeps the sizes of the last texts it measured (256 places, 3 KB, `core/host/src/text.c`), found by a hash
   of the text, its font, size, width and length. A frame that measures the same texts as the one before pays for the hash only.
-- **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`. It counts up to the
+- **Knowingly dearer:** the pull request adds `tools/budget/raises/<issue>` with a line `work_till_move 1.80 why`, the why saying what it buys.
+  Up to 5 % over main the author writes it without asking; more than that needs a maintainer's agreement first. It counts up to the
   ceiling. A line that main has caught up with is printed as spent; whoever changes a budget next deletes it.
 
 - **The number** `work_<page>_<action>` is the dearest frame of the action, in millions of instructions, with the records that led to it.

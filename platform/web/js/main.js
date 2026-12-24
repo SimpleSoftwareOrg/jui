@@ -791,10 +791,6 @@ function watchPreferences(report) {
   return { destroy: () => { observer.disconnect(); Object.values(lists).forEach((list) => list.removeEventListener('change', check)); probe.remove(); } };
 }
 
-function replayUrl(config) {
-  return config.replay || null;
-}
-
 // The files of the start (docs/web-driver.md): what does not come is asked for again after a pause, and not while the page is hidden or
 // offline. A try ends when nothing new arrives for `quiet` ms; `alive` says that something did. A slow one that comes all the same is taken. An
 // error with a `reason` is not tried again.
@@ -1048,12 +1044,11 @@ export async function startJui(canvas, options = {}) {
     if (inWorker) return ask({ type: 'debug', ...message });
     return (await import('./debug.js')).run(await mainState, message);
   };
-  const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
+  const uploadReplay = async (keepalive = false, url = config.replay) => {
     if (inWorker) return ask({ type: 'replay', url, keepalive });
     return mainState.then((state) => state.upload(state, url, keepalive));
   };
-  const leave = () => { uploadReplay(true); };
-  addEventListener('pagehide', leave, life);
+  if (config.replay) addEventListener('pagehide', () => { uploadReplay(true); }, life);
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
   return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),

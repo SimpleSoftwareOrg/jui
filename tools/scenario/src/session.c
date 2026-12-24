@@ -18,7 +18,6 @@ static JuiEngine twin;
 static JuiReplay replay;
 static uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint32_t twin_refused;
-static uint32_t unrecorded;
 static bool unsettled;
 static bool late;
 
@@ -43,7 +42,6 @@ void session_start(const Theme *theme) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     scenario_fonts_note(&replay, theme->theme);
     invariants_start(&checks, 0);
-    unrecorded = 0;
     late = false;
 }
 
@@ -75,9 +73,8 @@ void session_packages(uint32_t bound, bool wanted) {
 
 JuiApplyStatus session_apply(JuiBytes record) {
     invariants_note(&checks, record);
-    unrecorded += jui_replay_note_record(&replay, record) ? 0 : 1;
     unsettled = true;
-    return jui_engine_apply(&engine, record);
+    return jui_snapshot_record(&engine, &replay, record);
 }
 
 void session_frame(void) {
@@ -252,7 +249,7 @@ static bool verify_snapshot(JuiBytes steps, JuiBytes log, bool needed) {
 bool session_verify(JuiBytes steps, const char *directory) {
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
     JuiReplayHeader header;
-    if (unrecorded > 0 || replay.lost || !jui_replay_header(log, &header)) {
+    if (replay.lost || !jui_replay_header(log, &header)) {
         return fprintf(stderr, "replay: the recording is incomplete\n") < 0;
     }
     bool whole = header.dropped == 0;

@@ -161,18 +161,28 @@ void edit_cut(void) {
     if (!closed && (limit == 0 || jui_bytes_points(text) < limit)) {
         focus->cut_row = focus->row;
         focus->cut_item = focus->item;
-        focus->cut_text = jui_bytes_hash(text);
+        focus->cut_text = (edit_flags() & sdk_editor_decimal) != 0 ? edit_unread : jui_bytes_hash(text);
     }
 }
 
+void edit_read(void) {
+    JuiFocus *focus = &context_engine()->focus;
+    focus->cut_text = focus->cut_text == edit_unread ? 0 : focus->cut_text;
+}
+
 uint32_t edit_loss(uint32_t node, uint32_t slot) {
-    const JuiEngine *engine = context_engine();
-    const JuiFocus *focus = &engine->focus;
+    JuiEngine *engine = context_engine();
+    JuiFocus *focus = &engine->focus;
     JuiBytes text = context_text(node, slot);
     if (text.length > jui_edit_bytes) {
         return sdk_loss_closed;
     }
     bool here = engine->frame.row[node] == focus->cut_row && engine->frame.item[node] == focus->cut_item;
+    if (here && focus->cut_text == edit_unread) {
+        bool left = sdk_focused(node) == 0;
+        focus->cut_text = left ? 0 : edit_unread;
+        return left ? sdk_loss_none : sdk_loss_unread;
+    }
     return here && jui_bytes_hash(text) == focus->cut_text ? sdk_loss_cut : sdk_loss_none;
 }
 
@@ -247,11 +257,15 @@ static bool store_changed(const Edit *edit, uint32_t node) {
 bool edit_store(const Edit *edit) {
     JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
+    bool deletes = engine->history.hint != jui_change_composing && edit->points <= edit->opened;
     JuiBytes before = context_text(node, engine->focus.slot);
     bool same = before.length == edit->length && (edit->length == 0 || memcmp(before.bytes, edit->bytes, edit->length) == 0);
     if (!same && !store_changed(edit, node)) {
         history_hint(jui_change_other, history_none);
         return false;
+    }
+    if (deletes) {
+        edit_read();
     }
     history_hint(jui_change_other, history_none);
     engine->focus.caret = edit->caret;

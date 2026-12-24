@@ -4,7 +4,8 @@
 #include "context.h"
 
 enum {
-    edit_key_editor = 32768
+    edit_key_editor = 32768,
+    edit_unread = 1
 };
 
 typedef struct {
@@ -36,6 +37,7 @@ void edit_follow(const Edit *old);
 uint32_t edit_flags(void);
 bool edit_masked(uint32_t node);
 void edit_cut(void);
+void edit_read(void);
 uint32_t edit_loss(uint32_t node, uint32_t slot);
 void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style);
 

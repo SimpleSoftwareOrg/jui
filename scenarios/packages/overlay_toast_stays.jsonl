@@ -1,0 +1,22 @@
+{"scenario": {"title": "A Toast that is shown keeps its place when a bar of buttons comes or goes, stays above the keyboard of a phone, and finds its place anew when it opens again (#1561)", "matrix": ["ant-light-touch"]}}
+{"viewport": [375, 812]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"said": true, "rows": [{"id": "r0", "name": "Run 0"}, {"id": "r1", "name": "Run 1"}, {"id": "r2", "name": "Run 2"}, {"id": "r3", "name": "Run 3"}, {"id": "r4", "name": "Run 4"}, {"id": "r5", "name": "Run 5"}, {"id": "r6", "name": "Run 6"}, {"id": "r7", "name": "Run 7"}, {"id": "r8", "name": "Run 8"}, {"id": "r9", "name": "Run 9"}, {"id": "r10", "name": "Run 10"}, {"id": "r11", "name": "Run 11"}, {"id": "r12", "name": "Run 12"}, {"id": "r13", "name": "Run 13"}, {"id": "r14", "name": "Run 14"}, {"id": "r15", "name": "Run 15"}, {"id": "r16", "name": "Run 16"}, {"id": "r17", "name": "Run 17"}, {"id": "r18", "name": "Run 18"}, {"id": "r19", "name": "Run 19"}, {"id": "r20", "name": "Run 20"}, {"id": "r21", "name": "Run 21"}, {"id": "r22", "name": "Run 22"}, {"id": "r23", "name": "Run 23"}, {"id": "r24", "name": "Run 24"}, {"id": "r25", "name": "Run 25"}, {"id": "r26", "name": "Run 26"}, {"id": "r27", "name": "Run 27"}, {"id": "r28", "name": "Run 28"}, {"id": "r29", "name": "Run 29"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "said"]}, {"id": "list", "component": "List", "weight": 1, "children": {"componentId": "row", "path": "/rows"}}, {"id": "row", "component": "Button", "child": "row_l", "action": {"event": {"name": "row"}}}, {"id": "row_l", "component": "Text", "text": {"@path": "name"}}, {"id": "bar", "component": "Row", "children": ["clear", "pay"]}, {"id": "clear", "component": "Button", "child": "clear_l", "weight": 1, "action": {"event": {"name": "clear"}}}, {"id": "clear_l", "component": "Text", "text": "Clear"}, {"id": "pay", "component": "Button", "child": "pay_l", "weight": 1, "action": {"event": {"name": "pay"}}}, {"id": "pay_l", "component": "Text", "text": "Pay"}, {"id": "said", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Published", "variant": "success", "open": {"@path": "/said"}, "duration": 0}]}}
+{"expect": {"a11y": {"said": {"box": [15, 728, 344, 72]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "bar", "said"]}]}}
+{"expect": {"a11y": {"said": {"box": [15, 728, 344, 72]}}}}
+{"viewport": [375, 480]}
+{"expect": {"a11y": {"said": {"box": [15, 396, 344, 72]}}}}
+{"viewport": [375, 812]}
+{"expect": {"a11y": {"said": {"box": [15, 728, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 680, 344, 72]}}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "said"]}]}}
+{"expect": {"a11y": {"said": {"box": [15, 680, 344, 72]}}}}
+{"viewport": [375, 480]}
+{"expect": {"a11y": {"said": {"box": [15, 348, 344, 72]}}}}

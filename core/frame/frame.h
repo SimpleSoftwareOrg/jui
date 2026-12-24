@@ -170,8 +170,6 @@ typedef struct {
     uint32_t caller;
     uint32_t layer;
     uint32_t placed;
-    uint32_t children;
-    uint32_t from;
     uint32_t boxed;
     uint32_t box_style;
     JuiRect box;
@@ -275,6 +273,7 @@ typedef struct {
     uint32_t editor_node;
     uint32_t editor_flags;
     uint32_t escape_node;
+    uint32_t shows;
     bool overlay_wanted;
     uint32_t editor_style;
     uint32_t shift_node;
@@ -307,7 +306,8 @@ typedef struct {
 enum {
     jui_focus_pointed = 0,
     jui_focus_shown = 1,
-    jui_focus_opened = 2
+    jui_focus_opened = 2,
+    jui_focus_unseen = 3
 };
 
 typedef struct {

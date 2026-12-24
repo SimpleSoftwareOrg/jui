@@ -181,6 +181,31 @@ static void pressed_and_hover_are_exclusive(ctest_t *test) {
     CHECK(test, broke("hover_exclusive"));
 }
 
+static bool hover_found_after(uint32_t first_phase, uint32_t first_buttons, uint32_t phase, uint32_t buttons) {
+    fresh(invariant_touch);
+    const uint32_t records[2][2] = {{first_phase, first_buttons}, {phase, buttons}};
+    for (uint32_t i = 0; i < 2; i++) {
+        RecordsPointer pointer;
+        memset(&pointer, 0, sizeof pointer);
+        pointer.header.length = sizeof pointer;
+        pointer.header.kind = records_kind_pointer;
+        pointer.phase = records[i][0];
+        pointer.buttons = records[i][1];
+        invariants_note(&checks, (JuiBytes){(const uint8_t *)&pointer, sizeof pointer});
+    }
+    rect(first_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
+    return broke("hover_exclusive");
+}
+
+static void a_mouse_in_a_touch_run_may_hover(ctest_t *test) {
+    CHECK(test, !hover_found_after(records_pointer_down, records_button_touch, records_pointer_move, 0));
+    CHECK(test, !hover_found_after(records_pointer_up, records_button_touch, records_pointer_down, 0));
+    CHECK(test, !hover_found_after(records_pointer_up, records_button_touch, records_pointer_move, 0));
+    CHECK(test, hover_found_after(records_pointer_move, 0, records_pointer_down, records_button_touch));
+    CHECK(test, hover_found_after(records_pointer_move, 0, records_pointer_up, records_button_touch));
+    CHECK(test, hover_found_after(records_pointer_move, 0, records_pointer_cancel, 0));
+}
+
 static void tab_key(void) {
     RecordsKey key;
     memset(&key, 0, sizeof key);
@@ -540,6 +565,7 @@ static void a_full_frame_is_reported(ctest_t *test) {
 
 CTEST_SUITE("invariants",
             { "under_a_resting_bar", under_a_resting_bar },
+            { "a_mouse_in_a_touch_run_may_hover", a_mouse_in_a_touch_run_may_hover },
             { "two_radios_checked_in_one_group", two_radios_checked_in_one_group },
             { "two_tabs_selected_in_one_tablist", two_tabs_selected_in_one_tablist },
             { "selected_item_without_its_box", selected_item_without_its_box },

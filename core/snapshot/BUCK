@@ -6,6 +6,7 @@ c_library(
         "src/data.c",
         "src/kept.c",
         "src/layout.c",
+        "src/record.c",
         "src/routing.c",
         "src/sink.c",
         "src/snapshot.c",

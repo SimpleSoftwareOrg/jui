@@ -1,5 +1,7 @@
 #include "pass.h"
 
+#include "core/frame/panels.h"
+
 static uint32_t past(uint32_t start, uint32_t length, uint32_t room) {
     return start + length > room ? start + length - room : 0;
 }
@@ -10,8 +12,9 @@ static uint32_t overflow(const JuiEngine *engine, JuiRect rect) {
     return across > down ? across : down;
 }
 
-static bool anchored(const JuiFrame *frame, uint32_t overlay) {
-    return overlay < frame->overlay_count && frame->overlays[overlay].layer == sdk_overlay_anchored;
+static bool uncut(const JuiFrame *frame, uint32_t overlay) {
+    bool anchored = overlay < frame->overlay_count && frame->overlays[overlay].layer == sdk_overlay_anchored;
+    return anchored && !jui_frame_is_pane(frame, frame->overlays[overlay].node);
 }
 
 static void judge(const Pass *pass, uint32_t node, JuiRect rect) {
@@ -26,7 +29,7 @@ static void judge_rings(const Pass *pass) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         bool ring = draw->kind == jui_draw_rect && pass_box(draw) == sdk_box_focus_ring;
-        if (ring && pass_node(frame, draw->node) && anchored(frame, jui_frame_owner(frame, draw->node))) {
+        if (ring && pass_node(frame, draw->node) && uncut(frame, jui_frame_owner(frame, draw->node))) {
             judge(pass, draw->node, (JuiRect){draw->point, draw->size});
         }
     }
@@ -48,7 +51,7 @@ void rule_overlay(const Pass *pass) {
         judge_modal(pass, lifted);
         if (lifted->layer == sdk_overlay_anchored && lifted->boxed != 0) {
             judge(pass, lifted->caller, lifted->box);
-        } else if (lifted->layer == sdk_overlay_anchored && lifted->placed != 0 && lifted->children == 0) {
+        } else if (lifted->layer == sdk_overlay_anchored && lifted->placed != 0) {
             judge(pass, lifted->node, pass_node_rect(frame, lifted->node));
         }
     }

@@ -192,6 +192,7 @@ static void next_frame(void) {
     }
     app.again = client_next_at(true) <= app.now;
     app_cursor(&app);
+    app_secret(&app);
 }
 
 static bool frame_wanted(void) {

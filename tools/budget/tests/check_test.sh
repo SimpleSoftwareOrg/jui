@@ -40,18 +40,28 @@ echo '{"commit": "f", "targets": {"work": {"work_chat_stream": 7.3}}}' > "$work/
 expect "work is shown as a share of a frame" 0 grep -qxF '| work | work_chat_stream | 7.3 | 48.6 | -38.91 | ok, 37 % of a frame |' "$work/table"
 expect "the over number is named" 0 sh -c "'$tools/check.sh' '$work/over.json' '$work/budgets.json' 2>&1 >/dev/null | grep -qF 'web owned_ram_bytes: 101 is over the budget 100'"
 
-# work of a pull request alone: main plus 5 %, a raise above it, never above the ceiling; in the merge queue the ceiling alone
+# work of a pull request alone: main plus 2 %, at least 0.05 M, a raise above it, never above the ceiling; in the merge queue the ceiling alone
 mkdir "$work/none" "$work/raise" "$work/bad"
 echo 'work_chat_stream 8 a dearer layout (#1)' > "$work/raise/1"
 echo 'work_chat_stream 8' > "$work/bad/1"
 echo '{"commit": "g", "targets": {"work": {"work_chat_stream": 7}}}' > "$work/base.json"
 echo '{"commit": "h", "targets": {"work": {"work_chat_stream": 7.9}}}' > "$work/dearer.json"
 alone() { RAISES="$work/$1" JUDGE_ALONE=1 "$tools/check.sh" "$work/dearer.json" "$work/work.json" "$work/$2"; }
-expect "work over main plus 5 % fails a pull request" 1 alone none base.json
+expect "work over main plus 2 % fails a pull request" 1 alone none base.json
 expect "a raise with its reason lets it pass" 0 alone raise base.json
 expect "a raise without a reason is an error" 1 alone bad base.json
 expect "without a number of main the ceiling alone counts" 0 alone none none.json
 expect "the merge queue holds to the ceiling alone" 0 env RAISES="$work/none" "$tools/check.sh" "$work/dearer.json" "$work/work.json" "$work/base.json"
+# edge NAME STATUS MAIN VALUE: a pull request alone with no raise
+edge() {
+  echo "{\"commit\": \"i\", \"targets\": {\"work\": {\"work_chat_stream\": $3}}}" > "$work/main.json"
+  echo "{\"commit\": \"j\", \"targets\": {\"work\": {\"work_chat_stream\": $4}}}" > "$work/pull.json"
+  expect "$1" "$2" env RAISES="$work/none" JUDGE_ALONE=1 "$tools/check.sh" "$work/pull.json" "$work/work.json" "$work/main.json"
+}
+edge "2 % over main passes" 0 10 10.2
+edge "more than 2 % over main fails" 1 10 10.21
+edge "a small number may grow by 0.05 M" 0 0.38 0.43
+edge "a small number may not grow by more" 1 0.38 0.431
 expect "a raise that main has caught up with is spent" 0 sh -c "RAISES='$work/raise' JUDGE_ALONE=1 '$tools/check.sh' '$work/dearer.json' '$work/work.json' '$work/dearer.json' 2>&1 >/dev/null | grep -qF 'spent, delete me'"
 
 memory() { printf '%s\n' "$1" | awk -f "$tools/wasm_memory.awk"; }

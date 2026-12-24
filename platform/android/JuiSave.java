@@ -45,7 +45,7 @@ final class JuiSave implements Runnable {
             } else {
                 toAppDownloads();
             }
-            Log.i("jui", "saved to Downloads: " + source.getName());
+            Log.i("jui", "saved to Downloads");
         } catch (IOException | RuntimeException failure) {
             Log.w("jui", "save not copied to Downloads: " + failure);
         } finally {

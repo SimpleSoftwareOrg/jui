@@ -8,10 +8,11 @@
 #include "core/frame/scroll.h"
 #include "text/atlas/atlas.h"
 
-enum core_moment { core_started, core_record_taken, core_package_added, core_font_added, core_fonts_gone };
+enum core_moment { core_started, core_package_added, core_font_added, core_fonts_gone };
 
 typedef struct {
     bool (*hear)(const JuiEngine *engine, uint32_t moment, JuiBytes bytes);
+    JuiApplyStatus (*apply)(JuiEngine *engine, JuiBytes record);
     void (*frame)(JuiEngine *engine);
 } CoreListener;
 

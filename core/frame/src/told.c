@@ -22,6 +22,11 @@ static void add(JuiTold *told, JuiBytes text) {
     while (length > 0 && length < text.length && (text.bytes[length] & continuation_mask) == continuation) {
         length--;
     }
+    uint32_t word = length;
+    while (word > 0 && word < text.length && text.bytes[word] != ' ') {
+        word--;
+    }
+    length = word > 0 ? word : length;
     memcpy(told->text + told->length, text.bytes, length);
     told->length += length;
 }

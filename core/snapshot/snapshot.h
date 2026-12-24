@@ -109,6 +109,7 @@ typedef struct {
 
 bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
 bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay);
+JuiApplyStatus jui_snapshot_record(JuiEngine *engine, JuiReplay *replay, JuiBytes record);
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
 JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
 void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry);

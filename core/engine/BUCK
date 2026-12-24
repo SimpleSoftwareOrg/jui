@@ -27,6 +27,7 @@ c_library(
         "src/packages.c",
         "src/pan.c",
         "src/page.c",
+        "src/pane.c",
         "src/passes.c",
         "src/press.c",
         "src/attribute.c",
@@ -612,6 +613,21 @@ c_fuzz(
         ":engine",
         "//core/host:text",
         "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
+    name = "secret_ring_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/secret_ring_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
     ],
 )
 

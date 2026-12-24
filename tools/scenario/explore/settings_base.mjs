@@ -74,7 +74,7 @@ export const bases = {
   Menu: { x: { open: true, children: ['t', 'm'] }, also: [text('t', 'Actions'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }] },
   MenuItem: { x: { label: 'Delete', action: act }, also: words.slice(0, 1), under: { component: 'Menu', open: true, children: ['c', 'x'] } },
   ContextMenu: { x: { children: ['c', 'm'] }, also: [text('c', 'Hold me'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }] },
-  Keypad: { x: { value: bound('/number'), keys: ['1', '2', '3', 'C'] }, data: { number: 4 } },
+  Keypad: { x: { value: bound('/number'), keys: ['1', '2', '3', 'C'], currency: 'EUR' }, data: { number: 4 }, values: { locale: ['en-GB'] } },
   ProductGrid: { x: { children: ['p', 'q'] }, also: [{ id: 'p', component: 'ProductTile', label: 'Cola', price: '2.00', action: act }, { id: 'q', component: 'ProductTile', label: 'Water', price: '1.00', action: act }] },
   ProductTile: { x: { label: 'Cola', price: '2.00', action: act } },
   CartLine: { x: { label: 'Cola', quantity: bound('/number'), price: '2.00', action: act }, data: { number: 2 } },

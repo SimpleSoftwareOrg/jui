@@ -138,7 +138,7 @@ static JuiLeft left_scope(const JuiFrame *frame, const JuiScope *scope, uint32_t
     if (owner >= jui_overlay_cap) {
         return (JuiLeft){mark, jui_row_none, opener, true};
     }
-    return (JuiLeft){mark, frame->overlays[owner].caller, opener, frame->overlays[owner].children != 0};
+    return (JuiLeft){mark, frame->overlays[owner].caller, opener, frame->overlays[owner].node != mark};
 }
 
 JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {

@@ -33,6 +33,7 @@ loads it. Android and Linux have it built in.
 | `catalogs/<name>/catalog.json` | the catalog: an A2UI v1.0 catalog document with a JUI catalog id (`io.github.simplesoftwareorg.jui.<name>.v1`) |
 | `catalogs/<name>/BUCK` | `:wasm`, the package's web module (`window_module`) |
 | `catalogs/windows.tsv` | the one window table |
+| `catalogs/unexported.txt` | the SDK functions the web core does not export, because no package calls them |
 | `catalogs/hover.tsv` | what every part of every component does under the mouse; a new component needs its rows ([scenarios.md](scenarios.md#hover)) |
 | `catalogs/motion.tsv` | what moves when a component changes its state, and for how long; a new component needs its rows ([scenarios.md](scenarios.md#motion)) |
 | `tools/scenario/gestures.tsv` | what a slide, a swipe, a hold, a double tap and Enter do with a component; a new component needs a place in a row for each ([gestures.md](gestures.md)) |
@@ -160,7 +161,8 @@ archives of its `deps` only (the library, and `//packages/shared:shared` where i
 - `--compress-relocations`: the linker writes calls, addresses and global numbers short instead of padded to five bytes. The instructions
   stay the same, the core is 3 KB gz smaller;
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
-  becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`);
+  becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`) that the web core exports:
+  one of `catalogs/unexported.txt` fails the link, which says which two lines to change;
 - `tools/packages/window.awk` then reads the module: imported memory of the right size, data and stack inside the window, functions
   inside the table window. Anything outside fails the build, naming the overflow in bytes. The stack check above follows.
   `tools/packages/tests/link_test.sh` links a package whose pool is larger than its window and one whose stack frame is deeper than its
@@ -211,7 +213,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 ## Not done yet
 
 - `//catalogs/core:wasm` links the core into its window (`window_module(window = "core", closure = True)`), importing the shared memory and
-  table, and exports the `jui_web_*` functions and every SDK function (`tools/sdk/check.sh` fails when one is missing). The page
+  table, and exports the `jui_web_*` functions and every SDK function that is not in `catalogs/unexported.txt` (`tools/sdk/check.sh` fails when one is in neither or in both). The page
   loads it (budget target `wasm32`) against the memory and table of the manifest's layout.
 - The protocol's generated tables for the package catalogs (#39) send each catalog's SHA-256 hash in its `catalog` record, the
   same hash `catalog.sh` derives, so the core binds each package catalog to its package over the real path.

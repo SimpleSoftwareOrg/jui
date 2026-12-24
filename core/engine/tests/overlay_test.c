@@ -166,7 +166,7 @@ static void menu_constrain(SdkNode node, SdkSize max) {
         hide_children(node, 1);
         return;
     }
-    sdk_overlay_children(node, 1, sdk_overlay_anchored);
+    sdk_overlay_children(node, sdk_overlay_anchored);
 }
 
 static void menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -189,7 +189,7 @@ static const SdkComponent components[] = {
     [kind_popover] = {popover_constrain, popover_measure, popover_paint, popover_event, 0},
     [kind_spot] = {0, spot_measure, spot_paint, spot_event, 0},
     [kind_toast] = {0, toast_measure, toast_paint, 0, 0},
-    [kind_menu] = {menu_constrain, popover_measure, menu_paint, menu_event, 0},
+    [kind_menu] = {menu_constrain, popover_measure, menu_paint, menu_event, sdk_value_scrolls_rest},
 };
 
 static const SdkPackage overlays = {.abi_hash = sdk_abi_hash, .catalog_hash = overlay_hash, .component_count = 5, .components = components,
@@ -336,7 +336,7 @@ static void an_anchored_overlay_closes_on_a_press_outside(ctest_t *test) {
 }
 
 static uint32_t panel_draw(void) {
-    uint32_t entry = kit_node_of(&engine, slot_first);
+    uint32_t entry = engine.frame.parent[kit_node_of(&engine, slot_first)];
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
         const JuiDraw *draw = &engine.frame.draws[i];
         if (draw->node == entry && draw->style == sdk_box_card && draw->clip == 0) {
@@ -454,7 +454,7 @@ static void a_menu_of_a_row_scrolled_in_part_stands_beside_it(ctest_t *test) {
     jui_engine_frame(&engine);
     JuiFrame *frame = &engine.frame;
     JuiOverlay *menu = &frame->overlays[0];
-    uint32_t item = frame->first[menu->node] + menu->from;
+    uint32_t item = frame->first[menu->node];
     uint32_t top = sdk_top(menu->box.point);
     uint32_t item_top = sdk_top(frame->point[item]);
     frame->scrolls[0] = (JuiScroll){.node = frame->parent[menu->caller], .axis = sdk_axis_vertical, .over = 30};
@@ -462,7 +462,7 @@ static void a_menu_of_a_row_scrolled_in_part_stands_beside_it(ctest_t *test) {
     jui_frame_overlay_panel(&engine, 0);
     CHECK_EQ_U64(test, sdk_top(menu->box.point), top - 30);
     CHECK_EQ_U64(test, sdk_top(frame->point[item]), item_top - 30);
-    CHECK_EQ_U64(test, frame->draws[frame->draw_count - 1].node, item);
+    CHECK_EQ_U64(test, frame->draws[frame->draw_count - 1].node, menu->node);
 }
 
 CTEST_SUITE("overlay",

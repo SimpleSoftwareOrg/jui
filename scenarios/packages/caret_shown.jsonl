@@ -21,7 +21,7 @@
 {"expect": {}}
 {"tap": "field_autocomplete"}
 {"expect": {"focus": "field_autocomplete", "caret": [33, 136, 1, 22]}}
-{"scroll": [160, 79, -400]}
+{"scroll": [160, 20, -400]}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "two", "field_choicepicker", "last"]}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "two", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}, {"id": "field_choicepicker", "component": "ChoicePicker", "label": "Table", "filterable": true, "options": [{"label": "Bar", "value": "bar"}, {"label": "Hall", "value": "hall"}], "value": {"@path": "/table"}}, {"id": "last", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Tea", "price": "2,00", "quantity": {"@path": "/count"}}]}}
 {"expect": {}}
 {"pointer": ["down", 100, 150], "time": 9000000}

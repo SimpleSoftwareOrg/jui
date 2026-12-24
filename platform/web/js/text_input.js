@@ -151,8 +151,9 @@ export function createTextInput(textarea, batch, add, life) {
     const { value } = textarea;
     if (busy()) {
       if (part.base === null) settle(value);
-      text(textPhase.preedit, 0, 0);
-      commit(value.slice(part.base, value.length - part.tail));
+      const composed = value.slice(part.base, value.length - part.tail);
+      if (composed) commit(composed);
+      else text(textPhase.preedit, 0, 0);
       keep(value.length - part.tail);
     }
     part = null;

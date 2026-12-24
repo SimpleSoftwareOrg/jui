@@ -8,6 +8,7 @@ bool jui_frame_unchosen(const JuiEngine *engine);
 bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
 uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
 void jui_frame_editor_cut(JuiEngine *engine);
+void jui_frame_editor_unread(JuiEngine *engine);
 bool jui_frame_undo(JuiEngine *engine, uint32_t surface);
 bool jui_frame_redo(JuiEngine *engine, uint32_t surface);
 void jui_frame_history_forget(JuiEngine *engine, uint32_t surface);

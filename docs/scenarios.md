@@ -144,6 +144,11 @@ without its box, a 20 px icon Button beside another, a 32 px Button in a phone r
 24 px bound). `"pointer": "mouse"` marks a page about the mouse (a cursor, a drag from the press on): it is played natively and live by mouse,
 and the live web test leaves it out by touch. `scenarios/basic/targets_phone.jsonl` plays the demo gallery at 390×844 in touch, comfortable and compact density.
 
+A mouse arrives somewhere before it presses, so a scenario has a `hover` at the place before a press with a modifier or `right`: without one it
+plays what no person can do, and WebKit, whose driver always moves the mouse there first, draws something else (#1618). A touch run may have a
+mouse, as a tablet with a trackpad does: hover may be drawn after a hover or a mouse's press, and not after the next finger's press.
+An `expect` with a `cursor` after a finger's press is judged as `"default"`.
+
 ## Variants
 
 `tools/scenario/variants.sh [SCENARIO.jsonl ...]` (`RELATIONS=cadence,density` picks some) runs each scenario in several variants on the
@@ -267,6 +272,10 @@ Known findings stand in its `known` table, per component and rule with an issue;
 page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
 from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
 
+`tools/scenario/explore/over.mjs` (`under_a_toast`, #1561) opens a Toast over every opening in a window of 320 x 480. No control may have its
+middle under it, unless a finger can drag the control away. A page where fixed controls leave no free place in the lower half is counted and
+is no finding, since the Toast then stays at the bottom.
+
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
 it at. The texts that stay cut until #873 shows a hint stand by name in the script: a new one fails, and so does one that is cured and still
@@ -293,7 +302,7 @@ desktop scroll profile, as in `swipe.mjs`), for
   may be brought into view, and only as far as it needs.
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
-  nothing and change no data. The same for a page that opens with something open.
+  nothing and change no data, and neither does the first Left, Right, Up, Home, End, PageUp or PageDown (#1521). The same for a page that opens with something open.
 - `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
   which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 
@@ -610,9 +619,13 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - a header: format, build hash (records layout hash xor SDK ABI hash), the hash of each catalog slot, the face hashes of the fonts
   in use (set by the text host through `jui_replay_set_font`; the scenario runner records the seven faces of the theme's family and
   the icon font), entry and dropped counts;
-- every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full;
+- every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full, but for what is
+  typed into an obscured TextField (#1072): there each letter is a stand-in of the same number of bytes (`x`, or a private character), in
+  text, compositions and keys. Named keys and commands (Backspace, Tab, Ctrl+V) stay. The stand-ins are written before the core takes the record
+  and the letters put back after it when no obscured field has the focus, so also a recording that ends in a crash holds no secret;
 - per protocol message, its message number and the sequence range of its records, not the records: the agent's session keeps those;
-- per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
+- per frame, the display-list digest, whether a surface was created or deleted or an action left since the last frame, and whether a
+  stand-in was typed before it (`jui_replay_after_secret`);
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
   replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
@@ -623,8 +636,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   surface (#1627), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
   one, the kept state of List items, the kept words of components, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
-  the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
-  typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
+  the agent's session keeps. Of an obscured TextField a snapshot still holds the current text, as part of the data model (#1072), though the
+  ring does not hold what was typed; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
   A snapshot is whole when all its entries before the state are still in the ring (the state entry counts them).
   The entry of a data model (`core/snapshot/src/data.c` writes it, `values.c` reads it) is a record header and then the values in tree order. A value is
@@ -682,7 +695,8 @@ and the scenario runs at `cadence: checks`, so the runner draws exactly the fram
 fills in each `expect`'s actions and each `respond`'s, and prints the scenario. The header keeps the session's JSON under `session`, with the
 ring's build hash.
 
-It exits 0 when every frame has the session's digest, 3 on a replay gap (stderr names the first differing frame and its line), and 2
+It says from which frame on stand-ins were typed: such a frame differs when the page shows or judges what was typed, and not when it only draws the
+dots. It exits 0 when every frame has the session's digest, 3 on a replay gap (stderr names the first differing frame and its line), and 2
 when it cannot convert: a ring that dropped its oldest entries (the session must be saved before 64 KiB of entries) or one the runner stops on.
 
 The flow for a bug report with a session attached:
@@ -904,7 +918,8 @@ RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
 `tools/scenario/explore/editors.mjs` (`editors`, #1471, #1507) goes through every component of every catalog with Tab; whoever asks for the platform keyboard is an
 editor. In each, "select all, type X" must leave X and nothing else, and a tap at the start and at the end of the text, by mouse and by finger, must put the caret
 there. Then three letters are typed and an older value comes back from the agent, the one after the first letter or the whole model of before it: the next letter
-goes behind the three (`late`, #1610). An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
+goes behind the three (`late`, #1610). Then six amounts as people write them, such as `12,50 €` and `1/2`, are typed and pasted into each `variant`
+(`readings`, #1799): a field of text holds what was written, a number field holds the number that was meant or says that it did not read it. An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
 once it does not. Not judged: a Keypad, which draws its own keys, and the first tap into a field at rest (`form_money`, `touch_first_long_press`).
 
 ```

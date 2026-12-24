@@ -86,6 +86,7 @@ void jui_replay_init(JuiReplay *replay, uint64_t build) {
     replay->since_snapshot = 0;
     replay->snapshot_bytes = 0;
     replay->lost = false;
+    replay->secret = false;
 }
 
 void jui_replay_restart(JuiReplay *replay) {
@@ -114,6 +115,10 @@ void jui_replay_set_font(JuiReplay *replay, uint32_t slot, uint64_t hash) {
 
 bool jui_replay_note_input(JuiReplay *replay, JuiBytes record) {
     return append(replay, jui_replay_input, record.bytes, record.length);
+}
+
+void jui_replay_unveil(JuiReplay *replay, JuiBytes record) {
+    put(replay, replay->cursor - record.length, record.bytes, record.length);
 }
 
 bool jui_replay_note_message(JuiReplay *replay, const JuiReplayMessage *message) {

@@ -177,11 +177,19 @@ static bool catches(JuiEngine *engine, const PointerInput *pointer) {
     return moving && drag->pressed && scroll_of_place(&engine->frame, drag->place) == moving;
 }
 
+static void finger_takes_hover(JuiEngine *engine) {
+    if (engine->focus.finger) {
+        hover_clear(engine);
+        engine->drag.mouse_known = false;
+    }
+}
+
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
     engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
     engine->drag.mouse = pointer->point;
+    finger_takes_hover(engine);
     if (bar_press(engine, pointer)) {
         engine->focus.keyboard = jui_focus_pointed;
         return;
@@ -277,12 +285,21 @@ static uint32_t paging_key(const JuiEngine *engine, uint32_t key, uint32_t from)
     return (engine->input_modifiers & records_modifier_shift) != 0 ? sdk_key_page_up : sdk_key_page_down;
 }
 
+static void reveal_moved(JuiEngine *engine, uint32_t from) {
+    uint32_t target = parts_focused_target(engine);
+    if (target != jui_row_none && engine->frame.targets[target].node != from) {
+        scroll_reveal(engine, target);
+    }
+}
+
 static void key_to(JuiEngine *engine, uint32_t key) {
     uint32_t from = parts_focused_node(engine);
     from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
     if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
         engine->focus.caret_reveal = jui_reveal_field;
-    } else if (parts_bubble(engine, from, sdk_event_key, key) == 0 && !history_key(engine, key, from)) {
+    } else if (parts_bubble(engine, from, sdk_event_key, key) != 0) {
+        reveal_moved(engine, from);
+    } else if (!history_key(engine, key, from)) {
         bool scrolled = scroll_key(engine, paging_key(engine, key, from));
         (void)scrolled;
     }
@@ -303,18 +320,29 @@ static bool chooses_first(JuiEngine *engine, uint32_t key) {
     return key == sdk_key_tab || key == sdk_key_down;
 }
 
+static void key_first(JuiEngine *engine, uint32_t key) {
+    uint8_t after = engine->focus.keyboard;
+    engine->focus.keyboard = jui_focus_unseen;
+    key_to(engine, key);
+    if (engine->focus.keyboard == jui_focus_unseen) {
+        engine->focus.keyboard = after;
+    }
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
-    bool unchosen = jui_frame_unchosen(engine);
+    bool unchosen = jui_frame_unchosen(engine) && key != sdk_key_escape;
     if (unchosen && chooses_first(engine, key)) {
         return;
     }
-    bool alone = unchosen && engine->focus.keyboard == jui_focus_opened && key != sdk_key_escape;
+    bool alone = unchosen && engine->focus.keyboard == jui_focus_opened;
     engine->focus.keyboard = alone ? jui_focus_opened : jui_focus_shown;
     engine->focus.hover_at = sdk_hover_none;
     engine->drag.told = 0;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         tab_move(engine, key == sdk_key_back_tab);
+    } else if (unchosen) {
+        key_first(engine, key);
     } else if (!parts_activates_nothing(engine, key)) {
         key_to(engine, key);
     }

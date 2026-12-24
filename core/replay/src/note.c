@@ -44,7 +44,8 @@ bool jui_replay_note_record(JuiReplay *replay, JuiBytes record) {
 
 bool jui_replay_note_digest(JuiReplay *replay, uint64_t digest, bool acted) {
     replay->boundaries |= acted ? jui_replay_boundary_action : 0;
-    JuiReplayFrame frame = {digest, replay->boundaries, 0};
+    uint32_t secret = replay->secret ? jui_replay_after_secret : 0;
+    JuiReplayFrame frame = {digest, replay->boundaries | secret, 0};
     bool noted = jui_replay_note_frame(replay, &frame);
     replay->lost = replay->lost || !noted;
     replay->boundaries = 0;
