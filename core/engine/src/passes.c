@@ -470,6 +470,7 @@ static void paint_overlays(JuiEngine *engine) {
         overlays_enter(engine, order + i, count - i);
         jui_frame_overlay_panel(engine, order[i]);
         paint_layer(engine, order[i]);
+        engine->frame.draw_count -= engine->frame.draws[engine->frame.draw_count - 1].kind == jui_draw_way ? 1 : 0;
     }
 }
 
