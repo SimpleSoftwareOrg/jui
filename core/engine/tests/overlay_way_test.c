@@ -115,6 +115,11 @@ static uint32_t share_of(uint32_t kind, uint32_t slot) {
     return UINT32_MAX;
 }
 
+static uint32_t scrim_missing(uint32_t slot) {
+    uint32_t missing = share_of(jui_draw_scrim, slot);
+    return missing == UINT32_MAX ? (uint32_t)jui_motion_full : missing;
+}
+
 static bool reached(uint32_t slot) {
     const JuiFrame *frame = &engine.frame;
     for (uint32_t i = frame->modal_first; i < frame->target_count; i++) {
@@ -135,7 +140,7 @@ static void a_dialog_comes_step_by_step_and_then_rests(ctest_t *test) {
     while (engine.frame.ways.moving && steps < most_steps) {
         step(1);
         CHECK(test, share_of(jui_draw_way, slot_low) >= share);
-        CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low) + share_of(jui_draw_way, slot_low), jui_motion_full);
+        CHECK_EQ_U64(test, scrim_missing(slot_low) + share_of(jui_draw_way, slot_low), jui_motion_full);
         share = share_of(jui_draw_way, slot_low);
         steps++;
     }
@@ -167,11 +172,11 @@ static void one_scrim_takes_over_from_the_other(ctest_t *test) {
     step(most_steps);
     open_dialog("/high");
     for (uint32_t i = 0; i < most_steps; i++) {
-        CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low) + share_of(jui_draw_scrim, slot_high), jui_motion_full);
+        CHECK_EQ_U64(test, scrim_missing(slot_low) + scrim_missing(slot_high), jui_motion_full);
         CHECK_EQ_U64(test, share_of(jui_draw_way, slot_low), jui_motion_full);
         step(1);
     }
-    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), jui_motion_full);
+    CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_low), UINT32_MAX);
     CHECK_EQ_U64(test, share_of(jui_draw_scrim, slot_high), 0);
     CHECK(test, reached(slot_high_button) && !reached(slot_low_button));
 }
