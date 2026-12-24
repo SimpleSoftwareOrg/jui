@@ -224,6 +224,12 @@ the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its d
 In every sweep, a known entry whose fault is cured ("fixed: remove ...") is a warning in a pull request and in the queue and red in the nightly
 run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line can come with two pull requests.
 
+## A list with many entries
+
+`tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
+where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
+finding. A long `Select` that reaches past the window is one.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
