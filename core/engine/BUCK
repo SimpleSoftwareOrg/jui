@@ -45,6 +45,7 @@ c_library(
         "src/tab.c",
         "src/toast.c",
         "src/turn.c",
+        "src/tries.c",
         "src/wake.c",
         "src/ways.c",
         "src/window.c",

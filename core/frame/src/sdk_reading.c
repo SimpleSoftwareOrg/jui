@@ -192,8 +192,19 @@ bool context_row_path(uint32_t reference, JuiBytes *path) {
     return used <= row_path_bytes;
 }
 
+static JuiValue required_text(void) {
+    JuiValue value;
+    memset(&value, 0, sizeof value);
+    value.type = jui_type_string;
+    value.text = jui_bytes_of("This field is required");
+    return value;
+}
+
 JuiValue context_package_text(uint32_t reference) {
     uint32_t base = reference & sdk_option_slot_mask;
+    if (base == sdk_ref_required) {
+        return required_text();
+    }
     if (base == sdk_ref_row) {
         return row_value(reference);
     }

@@ -61,12 +61,12 @@ static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
     return found == 1;
 }
 
-static bool barred(const JuiFrame *frame, uint32_t node) {
-    bool found = jui_frame_hidden(frame, node) || jui_frame_disabled(frame, node);
-    for (uint32_t i = 0; i < frame->a11y_count && !found; i++) {
-        found = frame->a11y[i].node == node && (frame->a11y[i].flags & (sdk_a11y_disabled | sdk_a11y_hidden)) != 0;
+static uint32_t flags_on(const JuiFrame *frame, uint32_t node) {
+    uint32_t flags = jui_frame_disabled(frame, node) ? sdk_a11y_disabled : 0;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        flags |= frame->a11y[i].node == node ? frame->a11y[i].flags : 0;
     }
-    return found;
+    return jui_frame_hidden(frame, node) ? sdk_a11y_hidden : flags;
 }
 
 static uint32_t target_on(const JuiFrame *frame, uint32_t node) {
@@ -80,14 +80,16 @@ static uint32_t target_on(const JuiFrame *frame, uint32_t node) {
 }
 
 static uint32_t target_around(const JuiFrame *frame, const Place *place) {
-    uint32_t node = (place->flags & (sdk_a11y_disabled | sdk_a11y_hidden)) == 0 ? place->node : jui_row_none;
-    while (node < frame->nodes && !barred(frame, node)) {
+    uint32_t closed = place->line != jui_row_none ? sdk_a11y_disabled | sdk_a11y_hidden : sdk_a11y_hidden;
+    uint32_t node = (place->flags & closed) == 0 ? place->node : jui_row_none;
+    while (node < frame->nodes && (flags_on(frame, node) & sdk_a11y_hidden) == 0) {
         uint32_t index = target_on(frame, node);
         if (index != jui_row_none) {
             uint32_t first = parts_target_of(frame, frame->targets[index].row, frame->targets[index].item);
             return frame->targets[first].node == node ? index : jui_row_none;
         }
-        node = jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_row_none;
+        bool goes_on = (flags_on(frame, node) & sdk_a11y_disabled) == 0 && jui_frame_overlay_of(frame, node) == jui_overlay_cap;
+        node = goes_on ? frame->parent[node] : jui_row_none;
     }
     return jui_row_none;
 }

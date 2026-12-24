@@ -20,6 +20,7 @@ enum	sdk_value	number	2048
 enum	sdk_value	wide	4096
 enum	sdk_value	passes	8192
 enum	sdk_value	scrolls	16384
+enum	sdk_value	open	32768
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -373,6 +374,11 @@ fn	uint32_t	sdk_held	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_quiet	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_changed	SdkNode node
+fn	uint32_t	sdk_missing	SdkNode node
+enum	sdk_try	plain	0
+enum	sdk_try	sends	1
+enum	sdk_try	held	2
+fn	uint32_t	sdk_try	SdkNode node, uint32_t how
 fn	uint32_t	sdk_check_notes	SdkNode node
 fn	uint32_t	sdk_check_note	SdkNode node, uint32_t index
 fn	uint32_t	sdk_argument	uint32_t text
@@ -537,6 +543,7 @@ fn	uint32_t	sdk_heading_space	SdkNode node
 fn	uint32_t	sdk_heading	SdkNode node, uint32_t slot
 fn	void	sdk_edge	SdkNode node
 enum	sdk_ref	figure	247
+enum	sdk_ref	required	246
 enum	sdk_format	unsigned	64
 fn	void	sdk_unshown	SdkNode node
 fn	uint32_t	sdk_figure	SdkNode node, uint32_t slot, uint32_t item, uint32_t format

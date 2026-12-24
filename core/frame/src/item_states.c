@@ -5,6 +5,7 @@ static const uint32_t anchor_bit = 2147483648u;
 static const uint32_t local_flag_bit = 1073741824u;
 static const uint32_t scroll_bit = 536870912u;
 static const uint32_t mark_bit = 268435456u;
+static const uint32_t changed_flags = 1u << context_flag_changed | 1u << context_flag_late;
 static const JuiAnchor flags_mark = {0, 0, UINT32_MAX, 0};
 
 static bool on_page(const JuiFrame *frame, const JuiItemState *state) {
@@ -146,11 +147,11 @@ void jui_frame_row_states_forget(JuiEngine *engine, uint32_t row) {
 }
 
 static bool changed(const JuiItemStates *states, uint32_t index) {
-    return states->anchors[index].place == flags_mark.place && (states->items[index].value >> context_flag_changed & 1) != 0;
+    return states->anchors[index].place == flags_mark.place && (states->items[index].value & changed_flags) != 0;
 }
 
 static uint32_t dropped_change(JuiItemStates *states, uint32_t index) {
-    states->items[index].value &= ~(1u << context_flag_changed);
+    states->items[index].value &= ~changed_flags;
     if (states->items[index].value == 0) {
         context_state_drop(states, index);
         return index;

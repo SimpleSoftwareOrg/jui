@@ -73,6 +73,8 @@ uint32_t sdk_held(SdkNode node);
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot);
 uint32_t sdk_quiet(SdkNode node, uint32_t slot);
 uint32_t sdk_changed(SdkNode node);
+uint32_t sdk_missing(SdkNode node);
+uint32_t sdk_try(SdkNode node, uint32_t how);
 uint32_t sdk_check_notes(SdkNode node);
 uint32_t sdk_check_note(SdkNode node, uint32_t index);
 uint32_t sdk_argument(uint32_t text);

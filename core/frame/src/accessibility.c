@@ -134,6 +134,7 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
         mark->format_length = context_engine()->frame.text_used - mark->format_offset;
         return;
     }
+    context_asks(context_engine()->frame.parent[source], source != node ? jui_asks_form : 0);
     mark->flags = flags;
     mark->hint_source = source;
     mark->hint_slot = slot;
@@ -167,6 +168,11 @@ static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
     return 0;
 }
 
+uint32_t jui_frame_hinted_by(const JuiFrame *frame, uint32_t node) {
+    const JuiNameFrom *mark = hint_of(&frame->marks, node);
+    return mark != 0 ? mark->hint_source : node;
+}
+
 bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node) {
     const JuiNameFrom *mark = hint_of(&frame->marks, node);
     return mark != 0 && (mark->flags & sdk_a11y_invalid) != 0;
@@ -178,6 +184,7 @@ void jui_frame_hint(JuiEngine *engine, uint32_t node) {
     JuiA11y *entry = mark != 0 ? context_a11y_entry(frame, node, false) : 0;
     if (entry != 0) {
         entry->flags |= mark->flags;
+        context_asks(node, (mark->flags & sdk_a11y_invalid) != 0 ? jui_asks_mending : 0);
         describe_hint(frame, node, mark);
     }
 }

@@ -31,6 +31,8 @@ enum {
     jui_pointed_text = 3
 };
 
+enum { jui_asks_quiet = 1, jui_asks_missing = 2, jui_asks_form = 4, jui_asks_mending = 8, jui_asks_filled = 16 };
+
 typedef struct {
     uint32_t node;
     uint32_t source;
@@ -60,6 +62,8 @@ typedef struct {
     uint32_t anchors[jui_mark_words];
     uint32_t menus[jui_mark_words];
     uint32_t opening[jui_mark_words];
+    uint8_t asks[jui_mark_words * jui_mark_bits];
+    uint8_t values[jui_mark_words * jui_mark_bits];
     JuiNameFrom names[jui_name_cap];
     uint32_t name_count;
     JuiChildState child_states[jui_child_state_cap];

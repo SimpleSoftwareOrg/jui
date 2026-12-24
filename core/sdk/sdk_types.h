@@ -31,6 +31,7 @@ enum {
     sdk_value_wide = 4096,
     sdk_value_passes = 8192,
     sdk_value_scrolls = 16384,
+    sdk_value_open = 32768,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -328,6 +329,12 @@ typedef struct {
 
 typedef struct { uint32_t first; uint32_t shown; uint32_t count; } SdkRows;
 enum {
+    sdk_try_plain = 0,
+    sdk_try_sends = 1,
+    sdk_try_held = 2,
+};
+
+enum {
     sdk_path_unit = 4,
     sdk_path_none = 65535,
     sdk_pen_width_mask = 255,
@@ -430,6 +437,7 @@ enum {
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
 enum {
     sdk_ref_figure = 247,
+    sdk_ref_required = 246,
     sdk_format_unsigned = 64,
 };
 

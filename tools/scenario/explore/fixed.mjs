@@ -6,7 +6,8 @@
 // writes nothing is red. A number in `needsPath` is then given what no input can hold (`unheld`, #1543): read-only and unchanged again; one in `chooses`
 // may write, but only one of its own options.
 // `turns` are the read-only ones that still send an action for what they show. `keeps` are the ones that keep their state themselves: the hands must still change what is drawn.
-// Each input also plays as the field of a FormItem with an error of the agent, which must go with the first change of the value and not before (#1559).
+// Each input also plays as the field of a FormItem with an error of the agent, which must go with the first change of the value and not before (#1559),
+// and as a required field without a value: the press on the form's button sends nothing and a message stands (#1583).
 //
 // RUNNER=... node fixed.mjs [--jobs N] [--out DIR] [Component ...]
 import { mkdirSync } from 'node:fs';
@@ -34,6 +35,7 @@ const unheld = { 'a text': 'abc', 'a list': [1, 2], 'a number beyond 2^53': 2 **
 const chooses = { DataPager: { pageSize: [10, 20, 50, 100] } };
 const act = { event: { name: 'go' } };
 const agentError = 'The agent says no';
+const needed = 'This field is required';
 const second = 1000000;
 const tapMicroseconds = 50000;
 const across = 30;
@@ -146,7 +148,8 @@ function inItem(lines, all) {
   });
 }
 
-const drawsError = ({ draws }) => draws.some((draw) => Buffer.from(draw.split(' ')[7] ?? '', 'hex').toString().includes(agentError));
+const drawsText = ({ draws }, words) => draws.some((draw) => Buffer.from(draw.split(' ')[7] ?? '', 'hex').toString().includes(words));
+const drawsError = (result) => drawsText(result, agentError);
 
 async function answers(context, all, component, names) {
   const played = await play(context, inItem(page(all, component, names, {}), all), names).catch(() => null);
@@ -160,6 +163,31 @@ async function answers(context, all, component, names) {
   if (played.results.slice(first).some(drawsError)) faults.push('the error of its FormItem about the old value stands beside the new one');
   if (played.results.slice(0, first).some((result) => !drawsError(result) && !other.some((name) => differs(result, name)))) faults.push('the error of its FormItem goes though nobody changed the value');
   return faults;
+}
+
+// The input as a required field with no value (#1583): a press on the form's button sends nothing, and the field says why.
+async function asks(context, all, component, names) {
+  const button = [{ id: 'send', component: 'Button', variant: 'primary', child: 'send_t', action: { event: { name: 'send' } } }, { id: 'send_t', component: 'Text', text: 'Send' }];
+  const lines = inItem(page(all, component, names, {}), all).map((line) => {
+    if (line.updateDataModel) return { ...line, updateDataModel: { ...line.updateDataModel, value: { w: {} } } };
+    const parts = line.updateComponents?.components;
+    if (!parts?.some(({ id }) => id === 'item')) return line;
+    const changedParts = parts.map((part) => (part.id === 'form' ? { ...part, children: ['send', 'item'] } : part.id === 'item' ? { id: 'item', '@catalogId': part['@catalogId'], component: 'FormItem', label: 'Item', required: true, child: 'x' } : part));
+    return { ...line, updateComponents: { ...line.updateComponents, components: [...changedParts, ...button] } };
+  });
+  const stepper = new Stepper(context);
+  try {
+    const expect = { expect: {} };
+    const { results } = await stepper.advance([{ scenario: {} }, ...lines, expect, { a11y: ['activate', 'send'] }, expect]);
+    const [before, after] = results;
+    if (before.applied.refused + before.frameRefused > 0) return ['not judged as a required field: the core refuses the page'];
+    const faults = drawsText(before, needed) ? ['says that it is required before anybody has tried to send'] : [];
+    if (after.actions.length > 0) faults.push('a required field without a value lets the form be sent');
+    if (!drawsText(after, needed)) faults.push('a required field without a value says nothing when the form is sent');
+    return faults;
+  } finally {
+    await stepper.close();
+  }
 }
 
 async function judge(context, all, component) {
@@ -176,6 +204,7 @@ async function judge(context, all, component) {
   if (names.length === 0 || stay) return { names, faults: told ? [...faults, 'says read-only and is no input'] : faults };
   faults.push(...await listed(context, all, component, fixed), ...await cut(context, all, component, names, after));
   faults.push(...await answers(context, all, component, names));
+  faults.push(...await asks(context, all, component, names));
   if (!told) faults.push(`writes ${names.join(', ')}; with fixed values the tree does not say read-only`);
   if (played.results.some((result) => said(result) !== said(played.results[0]))) faults.push('changes data with fixed values');
   const acts = played.results.some(({ actions }) => actions.length > 0);

@@ -40,6 +40,12 @@ static bool record_aligned(const uint8_t *bytes) {
     return address % records_align == 0;
 }
 
+static JuiApplyStatus applied(JuiEngine *engine, const void *view, uint32_t kind) {
+    JuiApplyStatus status = record_applied(engine, view, kind);
+    tries_settle(engine);
+    return status;
+}
+
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     if (!record_aligned(record.bytes)) {
         return jui_apply_malformed;
@@ -55,7 +61,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     }
     note_input(engine, header);
     jui_expr_forget(&engine->expr);
-    JuiApplyStatus status = record_applied(engine, view, header->kind);
+    JuiApplyStatus status = applied(engine, view, header->kind);
     shown_applied(engine, header);
     notice_incomplete(engine, header, status);
     return status;

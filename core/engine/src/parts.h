@@ -143,6 +143,7 @@ uint32_t parts_focused_target(const JuiEngine *engine);
 bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
 void tab_move(JuiEngine *engine, bool backward);
+void tries_settle(JuiEngine *engine);
 bool tab_resume(JuiEngine *engine);
 bool tab_fixup(JuiEngine *engine);
 uint32_t parts_focused_node(const JuiEngine *engine);
@@ -240,7 +241,7 @@ typedef struct {
 
 bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
 JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
-uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
+uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
 bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);

@@ -60,7 +60,7 @@ static bool passes(JuiValue result) {
     return jui_eval_boolean(&context_engine()->expr, &context_engine()->data, result);
 }
 
-static bool nothing(JuiValue value) {
+bool context_nothing(JuiValue value) {
     const JuiEngine *engine = context_engine();
     if (value.type == jui_type_string) {
         return value.text.length == 0;
@@ -72,20 +72,38 @@ bool context_in_hand(uint32_t node) {
     return sdk_focused(node) != 0 || context_engine()->press.active;
 }
 
-uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
-    if (!context_node(node)) {
-        return 0;
-    }
+bool context_quiet(uint32_t node, bool empty) {
     uint32_t flags = context_local_flags(node);
-    if (context_in_hand(node) && (flags >> context_flag_wrong & 1) == 0) {
-        context_set_local_flag(node, context_flag_hushed, sdk_focused(node) != 0 || (flags >> context_flag_hushed & 1) != 0);
-        return 1;
+    bool early = context_in_hand(node) && (flags >> context_flag_wrong & 1) == 0;
+    bool untouched = empty && (flags >> context_flag_emptied & 1) == 0;
+    if (!empty) {
+        context_set_local_flag(node, context_flag_emptied, false);
     }
-    return (flags >> context_flag_emptied & 1) == 0 && nothing(context_eval(node, slot)) ? 1 : 0;
+    if (early) {
+        context_set_local_flag(node, context_flag_hushed, sdk_focused(node) != 0 || (flags >> context_flag_hushed & 1) != 0);
+    }
+    if (early || untouched) {
+        context_asks(node, jui_asks_quiet);
+    }
+    return early || untouched;
+}
+
+bool context_read_by(uint32_t node, uint32_t reader) {
+    const JuiEngine *engine = context_engine();
+    uint32_t noted = engine->frame.marks.values[node];
+    JuiBytes path = {0, 0};
+    if (reader == jui_row_none) {
+        return true;
+    }
+    return noted != 0 && context_slot_path(node, noted - sdk_value_slot, &path) && jui_component_reads(&engine->tables, reader, path);
+}
+
+uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
+    return context_node(node) && context_quiet(node, context_nothing(context_eval(node, slot))) ? 1 : 0;
 }
 
 uint32_t sdk_changed(SdkNode node) {
-    return context_node(node) ? context_local_flags(node) >> context_flag_changed & 1 : 0;
+    return context_node(node) ? (context_local_flags(node) >> context_flag_changed | context_local_flags(node) >> context_flag_late) & 1 : 0;
 }
 
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {

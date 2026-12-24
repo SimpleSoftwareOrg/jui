@@ -10,7 +10,9 @@ enum {
     context_flag_emptied = 16,
     context_flag_wrong = 17,
     context_flag_changed = 18,
-    context_flag_hushed = 19
+    context_flag_hushed = 19,
+    context_flag_late = 21,
+    context_flag_sent = 22
 };
 
 typedef struct {
@@ -68,6 +70,10 @@ bool context_shortened(uint32_t node);
 void context_box(JuiEngine *engine, JuiRect rect, uint32_t box);
 bool context_in_hand(uint32_t node);
 const JuiA11y *context_a11y(uint32_t node);
+bool context_nothing(JuiValue value);
+bool context_read_by(uint32_t node, uint32_t reader);
+bool context_quiet(uint32_t node, bool empty);
+void context_asks(uint32_t node, uint32_t what);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_whole_path(uint32_t node, JuiBytes relative, JuiBytes *path);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);

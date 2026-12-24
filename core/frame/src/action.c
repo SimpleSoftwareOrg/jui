@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include "context.h"
 #include "core/frame/acts.h"
+#include "core/frame/names.h"
 #include "core/frame/refuse.h"
 
 static bool named_action(JuiEngine *engine, JuiValue value) {
@@ -48,6 +49,17 @@ static void keep_digest(JuiEngine *engine) {
     engine->action_count++;
 }
 
+static void judge_anew(JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    for (uint32_t node = 0; node < frame->nodes && engine->item_states.count > 0; node++) {
+        if ((context_local_flags(node) >> context_flag_late & 1) != 0) {
+            context_set_local_flag(node, context_flag_late, false);
+            context_set_local_flag(jui_frame_hinted_by(frame, node), context_flag_changed, true);
+        }
+    }
+    context_set_local_flag(0, context_flag_sent, true);
+}
+
 bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
     RecordsAction *record = length > 0 ? records_writer_start(&engine->writer, records_kind_action, engine->input_cause) : 0;
     if (record == 0) {
@@ -59,6 +71,14 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
     }
     keep_digest(engine);
     return true;
+}
+
+static bool sent_by_hand(JuiEngine *engine, uint32_t row, uint32_t length) {
+    bool sent = jui_frame_send(engine, row, length);
+    if (sent) {
+        judge_anew(engine);
+    }
+    return sent;
 }
 
 void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
@@ -88,7 +108,7 @@ void sdk_action(SdkNode node, uint32_t slot) {
         return;
     }
     uint32_t row = engine->frame.row[node];
-    bool sent = jui_frame_send(engine, row, length);
+    bool sent = sent_by_hand(engine, row, length);
     jui_frame_typed_end(engine, node);
     engine->frame.refused += sent ? 0 : 1;
     if (dispatched) {
