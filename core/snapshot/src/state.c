@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x919f2de8f446f473ULL;
+const uint64_t jui_snapshot_layout_hash = 0x56592c5ae99b5306ULL;
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
@@ -213,7 +213,8 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_windows(engine, state);
     state->scope_count = engine->scope_count;
     state->item_state_dropped = engine->item_states.dropped;
-    state->unsent = engine->surface < jui_surface_cap && engine->notices[engine->surface].unsent ? 1 : 0;
+    state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
+    state->say_next = engine->say_next;
     state->rows = kept_rows(engine);
     fill_pointer(engine, state);
     state->clock = engine->clock;
@@ -315,10 +316,11 @@ static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *stat
 }
 
 static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
+    engine->say_next = state->say_next;
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];
-        notice->unsent = state->unsent != 0;
-        notice->told = state->unsent << jui_limit_action;
+        notice->said = state->said & UINT8_MAX;
+        notice->told = state->said == jui_said_too_long ? 1u << jui_limit_action : 0;
     }
 }
 

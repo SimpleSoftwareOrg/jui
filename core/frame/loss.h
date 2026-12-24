@@ -30,6 +30,14 @@ typedef struct {
     uint32_t cap;
 } JuiLoss;
 
+typedef enum {
+    jui_said_nothing,
+    jui_said_too_long,
+    jui_said_lost,
+    jui_said_changed,
+    jui_said_count
+} JuiSaid;
+
 typedef struct {
     uint32_t told;
     uint32_t revision;
@@ -37,7 +45,7 @@ typedef struct {
     bool shown;
     bool trying;
     bool incomplete;
-    bool unsent;
+    uint8_t said;
 } JuiNotice;
 
 #endif

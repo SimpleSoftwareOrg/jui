@@ -252,6 +252,14 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
     return jui_apply_ok;
 }
 
+static JuiApplyStatus told(JuiEngine *engine, const RecordsError *record, uint32_t kind) {
+    if (kind != records_kind_error || record->code != records_code_act_lost) {
+        return jui_apply_unknown_kind;
+    }
+    engine->say_next = jui_said_lost;
+    return jui_apply_ok;
+}
+
 static JuiApplyStatus converted(JuiEngine *engine, const void *view, uint32_t kind) {
     switch (kind) {
     case records_kind_pointer: return noticed(engine, pointer(engine, view));
@@ -262,7 +270,7 @@ static JuiApplyStatus converted(JuiEngine *engine, const void *view, uint32_t ki
     case records_kind_a11y_action: return noticed(engine, access_action(engine, view));
     case records_kind_route: return route_arrived(engine, view);
     case records_kind_frame: return frame_arrived(engine, view);
-    default: return jui_apply_unknown_kind;
+    default: return told(engine, view, kind);
     }
 }
 

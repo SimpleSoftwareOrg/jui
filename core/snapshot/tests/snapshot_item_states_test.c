@@ -29,7 +29,7 @@ typedef struct {
     uint32_t alignment;
 } StateMember;
 
-enum { state_member_count = 39 };
+enum { state_member_count = 40 };
 
 static StateMember state_members[state_member_count];
 
@@ -45,7 +45,7 @@ static void list_state_members(void) {
         STATE_MEMBER(pressed_slot), STATE_MEMBER(keyboard), STATE_MEMBER(caret_reveal), STATE_MEMBER(hover_slot),
         STATE_MEMBER(hover_item), STATE_MEMBER(hover_at), STATE_MEMBER(input_cause), STATE_MEMBER(outbox_sequence),
         STATE_MEMBER(windows_asked), STATE_MEMBER(rows), STATE_MEMBER(local_bytes), STATE_MEMBER(item_state_count),
-        STATE_MEMBER(item_state_dropped), STATE_MEMBER(unsent), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
+        STATE_MEMBER(item_state_dropped), STATE_MEMBER(said), STATE_MEMBER(say_next), STATE_MEMBER(windows), STATE_MEMBER(scope_count), STATE_MEMBER(drag),
         STATE_MEMBER(clock), STATE_MEMBER(packages), STATE_MEMBER(tab_pending), STATE_MEMBER(focus_order),
         STATE_MEMBER(press), STATE_MEMBER(capture), STATE_MEMBER(long_press), STATE_MEMBER(history),
         STATE_MEMBER(theme)};
@@ -337,14 +337,16 @@ static void what_was_not_sent_is_said_after_a_restore(ctest_t *test) {
     CHECK(test, add_surface(&engine));
     next_sequence = 1;
     CHECK(test, add_surface(&twin));
-    jui_frame_sent(&engine, 0, false);
+    jui_frame_say(&engine, 0, jui_said_too_long);
+    engine.say_next = jui_said_lost;
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
     const JuiNotice *notice = &twin.notices[twin.surface];
-    CHECK(test, notice->unsent);
+    CHECK_EQ_U64(test, notice->said, jui_said_too_long);
+    CHECK_EQ_U64(test, twin.say_next, jui_said_lost);
     CHECK_EQ_U64(test, notice->told, 1u << jui_limit_action);
-    jui_frame_sent(&engine, 0, true);
+    jui_frame_say(&engine, 0, jui_said_changed);
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
-    CHECK(test, !notice->unsent && notice->told == 0);
+    CHECK(test, notice->said == jui_said_changed && notice->told == 0);
 }
 
 CTEST_SUITE("snapshot_item_states",

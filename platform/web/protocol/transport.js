@@ -22,7 +22,7 @@ export function openTransport(options) {
   const config = { ...defaults, ...options };
   const { stream, actions, exports, send, onStatus = () => {} } = config;
   const websocket = /^wss?:/i.test(stream);
-  const status = { state: 'connecting', error: null, failures: 0, sessions: 0, retryIn: 0, actionsSent: 0, actionsFailed: 0, linesDropped: 0 };
+  const status = { state: 'connecting', error: null, failures: 0, sessions: 0, retryIn: 0, actionsSent: 0, actionsFailed: 0, actionsLost: 0, linesDropped: 0 };
   const outgoing = [];
   const undelivered = [];
   const waiters = [];
@@ -31,6 +31,8 @@ export function openTransport(options) {
   let owner = null;
   let socket = null;
   let posting = false;
+  let flying = null;
+  let untold = false;
   let closed = false;
   let wake = null;
 
@@ -70,9 +72,18 @@ export function openTransport(options) {
     }
   }
 
-  function dropLines() {
+  // What the person did and the agent may never have got: counted, and told to the core as soon as the protocol is between two messages.
+  function lose(lines) {
+    const lost = lines.filter((line) => line?.includes('"action":{"name"')).length;
+    status.actionsLost += lost;
+    untold ||= lost > 0;
+  }
+
+  function dropLines(wanted) {
     status.linesDropped += outgoing.length;
-    outgoing.length = 0;
+    const lines = outgoing.splice(0);
+    if (wanted) lose([flying, ...lines]);
+    flying = null;
   }
 
   function flushLines() {
@@ -81,7 +92,8 @@ export function openTransport(options) {
       status.actionsSent += outgoing.length;
       for (const line of outgoing.splice(0)) socket.send(line);
     } else if (websocket ? status.state === 'ended' : !actions) {
-      dropLines();
+      dropLines(websocket);
+      tellLost(generation);
     } else if (!websocket && !posting && outgoing.length) {
       post(outgoing.shift());
     }
@@ -111,6 +123,14 @@ export function openTransport(options) {
     if (owner !== source) return;
     exports.proto_discard();
     setOwner(null);
+  }
+
+  async function tellLost(session) {
+    if (!untold || !(await acquire('lost', session)) || !untold) return;
+    untold = false;
+    const length = exports.proto_act_lost();
+    await deliver(memory(exports.proto_outbox_address(), length).slice());
+    release('lost');
   }
 
   async function settle(length, session) {
@@ -171,16 +191,20 @@ export function openTransport(options) {
 
   async function post(line) {
     posting = true;
+    flying = line;
     const session = generation;
     try {
       await request(actions, { method: 'POST', headers: { 'content-type': 'application/json' }, body: `${line}\n` },
-        (body) => readBody('action', body, session));
+        (body) => { flying = null; return readBody('action', body, session); });
       status.actionsSent++;
     } catch (error) {
       release('action');
       if (live(session)) {
         status.actionsFailed++;
+        lose([flying]);
+        flying = null;
         setState(status.state, error.message);
+        await tellLost(session);
       }
     }
     posting = false;
@@ -259,7 +283,7 @@ export function openTransport(options) {
     for (;;) {
       const length = exports.proto_restart();
       if (length) await deliver(memory(exports.proto_outbox_address(), length).slice());
-      if (closed || exports.proto_idle()) return;
+      if (closed || exports.proto_idle()) return tellLost(generation);
       await pause(config.sendRetry);
     }
   }
@@ -274,7 +298,7 @@ export function openTransport(options) {
   async function disconnected(error) {
     generation++;
     stopLinks();
-    dropLines();
+    dropLines(true);
     status.failures++;
     status.retryIn = Math.min(config.retryCap, config.retryFirst * 2 ** (status.failures - 1));
     setState('waiting', error.message);

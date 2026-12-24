@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0xbff419d0053d5720ULL;
+const uint64_t records_layout_hash = 0x369bedb8b7cbbe13ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");
@@ -311,4 +311,5 @@ const char *const records_code_names[records_code_count] = {
     [records_code_invalid_reserved_key] = "INVALID_RESERVED_KEY",
     [records_code_unknown_component_type] = "UNKNOWN_COMPONENT_TYPE",
     [records_code_cyclic_reference] = "CYCLIC_REFERENCE",
+    [records_code_act_lost] = "ACT_LOST",
 };

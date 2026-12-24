@@ -155,6 +155,12 @@ uint32_t proto_restart(void) {
     return glue.records_returned;
 }
 
+uint32_t proto_act_lost(void) {
+    drain_returned();
+    glue.records_returned = protocol_act_lost(&glue.protocol) ? records_waiting() : 0;
+    return glue.records_returned;
+}
+
 uint32_t proto_capabilities(void) {
     ProtocolConfig config = glue_config();
     return protocol_capabilities(&config, glue.json_inbox, glue_json_inbox_bytes);

@@ -70,7 +70,8 @@ typedef struct {
     uint32_t local_bytes;
     uint32_t item_state_count;
     uint32_t item_state_dropped;
-    uint32_t unsent;
+    uint32_t said;
+    uint32_t say_next;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     JuiDrag drag;
