@@ -17,6 +17,8 @@ uint32_t sdk_anchor(SdkNode node);
 void sdk_set_anchor(SdkNode node, uint32_t value);
 uint32_t sdk_mark(SdkNode node);
 void sdk_set_mark(SdkNode node, uint32_t value);
+uint32_t sdk_word(SdkNode node, uint32_t index);
+uint32_t sdk_set_word(SdkNode node, uint32_t index, uint32_t value);
 uint64_t sdk_identity(SdkNode node);
 uint32_t sdk_content_revision(void);
 void sdk_write_number(SdkNode node, uint32_t slot, int32_t value);

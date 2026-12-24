@@ -609,7 +609,7 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live
   surface as `data_write` records in tree order (sparse arrays with their declared length), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
-  one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
+  one, the kept state of List items, the kept words of components, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
   the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.

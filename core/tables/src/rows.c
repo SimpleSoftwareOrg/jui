@@ -87,9 +87,18 @@ void jui_tables_init(JuiTables *tables) {
     tables->free_head = 0;
     tables->used = 0;
     memset(&tables->bind, 0, sizeof tables->bind);
+    memset(tables->kept, UINT8_MAX, sizeof tables->kept);
 }
 
-static uint32_t take_row(JuiTables *tables, uint32_t slot) {
+static void forget_kept(JuiTables *tables, uint32_t row) {
+    for (uint32_t i = 0; i < jui_kept_cap; i++) {
+        if (tables->kept[i].owner == row) {
+            tables->kept[i].owner = jui_row_none;
+        }
+    }
+}
+
+static uint32_t take_row(JuiTables *tables, uint32_t slot, uint32_t state) {
     uint32_t row = tables->free_head;
     if (row == jui_row_none) {
         return row;
@@ -97,7 +106,7 @@ static uint32_t take_row(JuiTables *tables, uint32_t slot) {
     tables->free_head = tables->next_free[row];
     tables->slot_of[row] = slot;
     keep_row_of(tables, slot, row);
-    tables->state[row] = 0;
+    tables->state[row] = state;
     tables->used++;
     return row;
 }
@@ -111,6 +120,7 @@ void tables_give_row(JuiTables *tables, uint32_t row) {
         tables->surface_root[surface] = jui_row_none;
     }
     bind_remove_row(tables, row);
+    forget_kept(tables, row);
     keep_row_of(tables, tables->slot_of[row], jui_row_none);
     tables->slot_of[row] = jui_row_none;
     jui_arena_drop(&tables->arena, row);
@@ -133,16 +143,22 @@ static void keep_definition(JuiTables *tables, uint32_t row, const JuiDefinition
     tables->flags[row] = flag_dirty;
 }
 
+static bool another(const JuiTables *tables, uint32_t row, const JuiDefinition *definition) {
+    uint32_t type = (tables->catalog[row] ^ definition->catalog) | (tables->kind[row] ^ definition->kind);
+    return ((tables->surface[row] ^ definition->surface) | type) != 0;
+}
+
 JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *definition, uint32_t *row) {
     if (!definition_valid(tables, definition)) {
         return jui_tables_missing;
     }
     *row = jui_component_row(tables, definition->slot);
-    if (*row != jui_row_none && tables->surface[*row] != definition->surface) {
+    uint32_t state = *row != jui_row_none && tables->surface[*row] == definition->surface ? tables->state[*row] : 0;
+    if (*row != jui_row_none && another(tables, *row, definition)) {
         tables_give_row(tables, *row);
         *row = jui_row_none;
     }
-    *row = *row != jui_row_none ? *row : take_row(tables, definition->slot);
+    *row = *row != jui_row_none ? *row : take_row(tables, definition->slot, state);
     if (*row == jui_row_none || !block_clear(tables, *row)) {
         return jui_tables_full;
     }

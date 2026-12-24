@@ -4,6 +4,7 @@ c_library(
     name = "snapshot",
     srcs = [
         "src/data.c",
+        "src/kept.c",
         "src/layout.c",
         "src/routing.c",
         "src/sink.c",

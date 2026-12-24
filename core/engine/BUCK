@@ -467,6 +467,31 @@ c_test(
 )
 
 c_test(
+    name = "kept_words_test",
+    srcs = [
+        "tests/kept_words_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "snapshot_kept_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_kept_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "sdk_test",
     srcs = [
         "tests/kit.c",
