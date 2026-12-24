@@ -397,6 +397,7 @@ static void paint_missing(JuiFrame *frame, uint32_t node) {
     if (frame->index[node] == jui_row_none || frame->context[node] != jui_data_none) {
         return;
     }
+    sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     uint32_t inner = frame->count[node] > 0 ? frame->first[node] : node;
     jui_frame_missing(frame, sdk_point(sdk_left(frame->point[inner]), sdk_top(frame->point[node])), frame->size[node]);
     for (uint32_t i = 0; i < frame->count[node]; i++) {

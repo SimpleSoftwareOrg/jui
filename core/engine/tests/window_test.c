@@ -227,6 +227,14 @@ static uint32_t grey_lines(void) {
     return found;
 }
 
+static uint32_t busy_rows(void) {
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        found += (engine.frame.a11y[i].flags & sdk_a11y_busy) != 0 ? 1 : 0;
+    }
+    return found;
+}
+
 static void a_missing_row_is_a_grey_line_without_its_button(ctest_t *test) {
     rows_screen();
     kit_component(&engine, slot_item, "item", "Button");
@@ -236,6 +244,7 @@ static void a_missing_row_is_a_grey_line_without_its_button(ctest_t *test) {
     send_window(0, 2);
     pass(step_us);
     CHECK_EQ_U64(test, grey_lines(), rows_in_view().count - 2);
+    CHECK_EQ_U64(test, busy_rows(), engine.frame.count[kit_node_of(&engine, slot_root)] - 2);
     CHECK(test, find_text("Open"));
     scroll_to(far_row);
     pass(step_us);
@@ -244,6 +253,7 @@ static void a_missing_row_is_a_grey_line_without_its_button(ctest_t *test) {
     send_window(far_row, window_rows);
     pass(step_us);
     CHECK_EQ_U64(test, grey_lines(), 0);
+    CHECK_EQ_U64(test, busy_rows(), engine.frame.count[kit_node_of(&engine, slot_root)] - window_rows);
     CHECK(test, find_text("Open"));
 }
 
