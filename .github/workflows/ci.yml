@@ -301,7 +301,7 @@ jobs:
             "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: settings, editors, swipe_scrolls, hold_acts, both_at_once and nothing_lost
+      - name: settings, editors, swipe_scrolls, gesture_kept, hold_acts, both_at_once and nothing_lost
         if: matrix.checks == 'gestures'
         run: |
           . .github/ci/took.sh
@@ -313,6 +313,8 @@ jobs:
           took 'editors'
           OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
           took 'swipe'
+          OUT="$RUNNER_TEMP/out/gestures" node tools/scenario/explore/gestures.mjs 2>&1 | tee "$reports/gestures.txt" || code=1
+          took 'gestures'
           OUT="$RUNNER_TEMP/out/cut" node tools/scenario/explore/cut.mjs 2>&1 | tee "$reports/cut.txt" || code=1
           took 'cut'
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
@@ -326,6 +328,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
+            "a gesture does what its row promises (gestures.mjs)=$reports/gestures.txt" \
             "a cut text can be read whole (cut.mjs)=$reports/cut.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \

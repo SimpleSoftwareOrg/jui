@@ -353,6 +353,8 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
   || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
+  || broken "gesture_kept passes a wrong row of tools/scenario/gestures.tsv, or fails it without its message"
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \
