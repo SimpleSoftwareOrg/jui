@@ -51,3 +51,24 @@ uint32_t items_find(JuiValue list, JuiBytes wanted) {
     }
     return jui_row_none;
 }
+
+bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
+    JuiBytes text = context_text(node, option);
+    if (text.length > sizeof chosen->bytes) {
+        return false;
+    }
+    chosen->length = text.length;
+    if (text.length > 0) {
+        memcpy(chosen->bytes, text.bytes, text.length);
+    }
+    return true;
+}
+
+uint32_t items_place(SdkNode node, uint32_t slot, const ItemText *chosen) {
+    return items_find(context_eval(node, slot), (JuiBytes){chosen->bytes, chosen->length});
+}
+
+void items_clear(LocalBatch *batch, const ItemPath *path) {
+    LocalValue value = {records_value_array, 0, {0, 0}};
+    context_batch_put(batch, items_array(path), &value);
+}

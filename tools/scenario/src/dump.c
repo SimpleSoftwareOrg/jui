@@ -251,6 +251,9 @@ static bool dump_focus(FILE *file, JuiEngine *engine) {
     uint32_t first = engine->frame.modal_first <= engine->frame.target_count ? engine->frame.modal_first : RECORDS_NONE;
     done = done && fprintf(file, "cursor %u\n", jui_engine_cursor(engine)) > 0;
     done = done && fprintf(file, "keyboard %u\n", asked_keyboard(engine)) > 0;
+    const JuiPress *press = &engine->press;
+    uint32_t pressed = press->place.row != jui_row_none ? jui_component_slot_id(&engine->tables, press->place.row) : RECORDS_NONE;
+    done = done && fprintf(file, "pressed %u %u %u\n", pressed, press->place.item, press->part) > 0;
     return done && fprintf(file, "modal %u\n", first) > 0;
 }
 

@@ -43,7 +43,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | One action: its row and its payload, written straight into the free end of the outbox | `jui_outbox_bytes` | 16 KiB: three full text fields. A longer action is not sent: the page says "Not sent: too much text", the agent gets one error, and the texts stay (#1319) | | |
 | One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB of text and its head | 8,224 | |
 | One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB. These are bytes, not letters: a field holds 4,096 letters of an English text and about 2,300 of a Bulgarian one, whose letters take two bytes each and its spaces one (`textfield_too_long`); `maxLength` counts characters. A longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
-| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
+| Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 11 (Basic and the ten packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 260 | 1 |
 | Display digest per action in the outbox (#16, until the action record carries it) | `jui_action_digest_cap` | 64 actions | 512 | 1 |
 | Scroll containers per frame (#129, extent and offset for wheel, drag, keys and `paint_scrollbar`) | `jui_scroll_cap` | 32 containers | 772 | 3 |
@@ -58,8 +58,8 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
 | What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
-| Pictures a finger is judged by (#1284, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
-| Long press (one pointer) and the wake time (`sdk_wake_after`) | `JuiLongPress` | 1 | 40 | |
+| Pictures a press is judged by (#1284, #1440, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
+| The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 120 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
@@ -84,7 +84,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 29,696 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 970,752 bytes (its window, `catalogs/windows.tsv`, less its stack): 14,336 bytes are left on 2026-12-24, and 27,648 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### What is lost is said
 
@@ -255,7 +255,7 @@ package; the shipped files stay as they are. The same modules give the same numb
 - Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
   [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
   needs the ring from the start.
-- Replay ring build id (`platform/native/driver/src/driver.c`): mixes in the log profile caps, adding `0` for the default caps so
+- Replay ring build id (`platform/native/driver/src/record.c`): mixes in the log profile caps, adding `0` for the default caps so
   default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
   profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
 
@@ -293,7 +293,7 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
 | `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the 512 `components` with ids of up to 136 bytes |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
-| `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the eight JUI packages take 9 |
+| `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the ten JUI packages take 11 |
 | `components` | 512 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 512 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |

@@ -36,12 +36,6 @@ typedef struct {
 } JuiPan;
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
-    bool active;
-} JuiCapture;
-
-typedef struct {
     JuiPlace place;
     uint32_t axis;
     uint32_t start;

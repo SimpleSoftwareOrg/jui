@@ -12,6 +12,8 @@ c_library(
         "src/modal.c",
         "src/names.c",
         "src/package.c",
+        "src/place.c",
+        "src/range.c",
         "src/slider.c",
         "src/tabs.c",
     ],

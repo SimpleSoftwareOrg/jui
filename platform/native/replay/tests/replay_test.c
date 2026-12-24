@@ -62,12 +62,13 @@ static void frame(void) {
     driver_frame();
 }
 
-static bool open_session(void) {
-    if (!packages_protocol(&app_list, &linked) || !driver_start(&app_list, material)) {
-        return false;
-    }
+static bool bring_font(void) {
     bool font = jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
     driver_font_noted(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len);
+    return font || jui_fonts_present(jui_font_roboto_regular);
+}
+
+static bool open_page(void) {
     protocol_open(&protocol, &linked.config);
     JuiBytes text = session();
     uint32_t fed = protocol_feed(&protocol, text.bytes, text.length);
@@ -76,7 +77,11 @@ static bool open_session(void) {
     const uint8_t *records = protocol_records(&protocol, &size);
     protocol_records_drained(&protocol, driver_records(records, size));
     send_input(records_kind_viewport, 0, 0);
-    return (font || jui_fonts_present(jui_font_roboto_regular)) && fed == text.length && size > 0;
+    return fed == text.length && size > 0;
+}
+
+static bool open_session(void) {
+    return packages_protocol(&app_list, &linked) && driver_start(&app_list, material) && bring_font() && open_page();
 }
 
 static JuiBytes record_session(uint32_t idle) {
@@ -187,6 +192,24 @@ static void a_system_font_is_not_replayable(ctest_t *test) {
     CHECK_EQ_U64(test, replay_check(log, session()).status, replay_system_font);
 }
 
+static void letters_that_come_late_start_the_recording_anew(ctest_t *test) {
+    clock_micros = 0;
+    jui_fonts_reset(driver_text_atlas());
+    CHECK(test, packages_protocol(&app_list, &linked) && driver_start(&app_list, material) && open_page());
+    frame();
+    uint64_t without = driver_digest();
+    CHECK(test, bring_font());
+    frame();
+    CHECK(test, driver_digest() != without);
+    frame();
+    JuiBytes log = {recorded, jui_replay_export(driver_replay(), recorded, sizeof recorded)};
+    CHECK(test, replay_start(&app_list, material));
+    ReplayVerdict verdict = replay_check(log, session());
+    CHECK_EQ_U64(test, verdict.status, replay_same);
+    CHECK_EQ_U64(test, verdict.from_snapshot, 1);
+    CHECK_EQ_U64(test, verdict.frames, 2);
+}
+
 static void a_full_ring_replays_from_the_newest_snapshot(ctest_t *test) {
     JuiBytes log = record_session(idle_frames);
     JuiReplayHeader header;
@@ -203,4 +226,5 @@ CTEST_SUITE("native_replay", {"actions_over_the_outbox_replay_to_the_same_digest
             {"a_recorded_session_replays_to_the_same_digests", a_recorded_session_replays_to_the_same_digests},
             {"a_changed_digest_is_a_divergence_at_its_frame", a_changed_digest_is_a_divergence_at_its_frame},
             {"another_build_is_refused", another_build_is_refused}, {"a_system_font_is_not_replayable", a_system_font_is_not_replayable},
+            {"letters_that_come_late_start_the_recording_anew", letters_that_come_late_start_the_recording_anew},
             {"a_full_ring_replays_from_the_newest_snapshot", a_full_ring_replays_from_the_newest_snapshot})

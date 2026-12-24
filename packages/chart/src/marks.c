@@ -70,13 +70,14 @@ uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartP
 
 static uint32_t pressed_place(SdkNode node, uint32_t slot, uint32_t place) {
     uint32_t part = sdk_pressed_part();
-    return part == 0 || place == 0 ? place : place_named(node, slot, part, place);
+    return part == 0 || place_name(node, slot, place) == 0 ? place : place_named(node, slot, part, place);
 }
 
 uint32_t chart_label_event(SdkNode node, uint32_t kind, uint32_t argument, ChartPick pick) {
     uint32_t slot = chart_frame_of(node, 0, 0).labels;
     if (kind == sdk_event_part) {
-        return place_name(node, slot, pick.wanted);
+        uint32_t name = place_name(node, slot, pick.wanted);
+        return name != 0 ? name : pick.wanted;
     }
     if (kind == sdk_event_press) {
         pick.wanted = pressed_place(node, slot, pick.wanted);

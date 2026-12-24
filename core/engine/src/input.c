@@ -108,7 +108,8 @@ static void free_hover(JuiEngine *engine, SdkPoint point) {
         mouse_at(engine, point);
     }
     hover(engine, point);
-    if (engine->drag.held && (!engine->drag.hovering || engine->focus.hover_row != engine->focus.pressed_row)) {
+    const JuiPress *press = &engine->press;
+    if (engine->drag.held && (!engine->drag.hovering || !press->active || engine->focus.hover_row != press->place.row)) {
         hover_clear(engine);
     }
 }
@@ -137,21 +138,15 @@ void input_tick(JuiEngine *engine) {
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
     press_drag(engine, pointer);
-    if (capture_move(engine, pointer->point)) {
-        engine->long_press.armed = false;
-    } else if (bar_move(engine, pointer)) {
-        engine->long_press.armed = false;
-    } else if (select_drag(engine, pointer->point)) {
-        engine->long_press.armed = false;
-    } else if (pan_move(engine, pointer->point)) {
-        engine->long_press.armed = false;
-    } else if (!scroll_move(engine, pointer->point, pointer->time)) {
+    bool taken = capture_move(engine, pointer->point) || bar_move(engine, pointer) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
+    bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time);
+    if (scrolled) {
+        hover_clear(engine);
+    } else if (!taken) {
         free_hover(engine, pointer->point);
         press_hold(engine, pointer->point, pointer->time);
-    } else {
-        engine->long_press.armed = false;
-        hover_clear(engine);
     }
+    engine->press.armed = engine->press.armed && !taken && !scrolled;
 }
 
 static bool catches(JuiEngine *engine, const PointerInput *pointer) {
@@ -172,9 +167,9 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     }
     bool caught = catches(engine, pointer);
     pan_press(engine, pointer->point);
-    SdkPoint pressed = press_begin(engine, pointer);
-    engine->long_press.armed = engine->long_press.armed && !(caught && engine->long_press.finger);
-    if (capture_press(engine, pressed)) {
+    press_begin(engine, pointer);
+    engine->press.armed = engine->press.armed && !(caught && engine->press.finger);
+    if (capture_press(engine, pointer->point)) {
         engine->drag.pressed = false;
     }
 }
@@ -189,7 +184,7 @@ static void hover_after(JuiEngine *engine, SdkPoint point, bool hovered) {
 static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = false;
     engine->drag.mouse = pointer->point;
-    engine->drag.hover_again = engine->drag.hover_again || engine->capture.active || engine->drag.pan.active;
+    engine->drag.hover_again = engine->drag.hover_again || engine->press.captured || engine->drag.pan.active;
     capture_release(engine);
     pan_release(engine);
     if (bar_release(engine)) {
@@ -198,7 +193,7 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
         return;
     }
     bool dragged = scroll_release(engine, pointer->time);
-    engine->focus.pressed_row = dragged ? jui_row_none : engine->focus.pressed_row;
+    engine->press.active = engine->press.active && !dragged;
     if (dragged) {
         hover_after(engine, pointer->point, engine->drag.hovering);
     }
@@ -213,7 +208,7 @@ static void time_press(JuiEngine *engine, const PointerInput *pointer) {
     if (lifts) {
         press_held(engine, pointer->time);
     }
-    engine->long_press.armed = engine->long_press.armed && pointer->phase == jui_pointer_move;
+    engine->press.armed = engine->press.armed && pointer->phase == jui_pointer_move;
     engine->drag.undecided = engine->drag.undecided && pointer->phase == jui_pointer_move;
 }
 
