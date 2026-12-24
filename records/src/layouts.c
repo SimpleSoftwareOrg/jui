@@ -2,7 +2,7 @@
 
 #include "records/records.h"
 
-const uint64_t records_layout_hash = 0xac23b30b3ea84415ULL;
+const uint64_t records_layout_hash = 0xde468a84f46cbdc9ULL;
 
 _Static_assert(sizeof(RecordsHello) == 32, "records.tsv: hello");
 _Static_assert(sizeof(RecordsCommit) == 24, "records.tsv: commit");

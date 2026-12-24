@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "protocol/src/held.h"
 #include "protocol/src/internal.h"
 
 static const uint8_t surface_path[] = "/surfaceId";
@@ -55,6 +56,13 @@ static uint32_t check_component_room(Protocol *protocol) {
     return enough ? 0 : fail_path(protocol, records_code_validation_failed, limit_components, path);
 }
 
+static uint32_t check_components(Protocol *protocol, uint32_t catalog) {
+    slot_resolve_pending(protocol, protocol->message.surface);
+    uint32_t code = check_component_room(protocol);
+    code = code != 0 ? code : validate_components(protocol, catalog);
+    return code != 0 ? code : held_check(protocol);
+}
+
 static const uint8_t catalog_path[] = "/catalogId";
 
 static uint32_t check_create_catalog(Protocol *protocol) {
@@ -90,9 +98,7 @@ static uint32_t commit_create(Protocol *protocol) {
     if (code != 0) {
         return code;
     }
-    slot_resolve_pending(protocol, protocol->message.surface);
-    code = check_component_room(protocol);
-    code = code != 0 ? code : validate_components(protocol, protocol->message.catalog_slot);
+    code = check_components(protocol, protocol->message.catalog_slot);
     if (code != 0 || protocol->message.data_root == 0) {
         return code;
     }
@@ -104,12 +110,7 @@ static uint32_t commit_create(Protocol *protocol) {
 
 static uint32_t commit_components(Protocol *protocol) {
     uint32_t code = require_active(protocol);
-    if (code != 0) {
-        return code;
-    }
-    slot_resolve_pending(protocol, protocol->message.surface);
-    code = check_component_room(protocol);
-    return code != 0 ? code : validate_components(protocol, protocol->surfaces.catalog[protocol->message.surface]);
+    return code != 0 ? code : check_components(protocol, protocol->surfaces.catalog[protocol->message.surface]);
 }
 
 static uint32_t commit_delete(Protocol *protocol) {
@@ -233,6 +234,7 @@ static void apply_kind(Protocol *protocol) {
     if (message->kind == message_create_surface || message->kind == message_update_components || message->kind == message_append_log) {
         slot_apply_pending(protocol, surface);
         apply_components(protocol);
+        held_apply(protocol);
     }
     if (message->kind == message_update_data_model) {
         data_apply(protocol, &protocol->surfaces.data_root[surface], message->data_root);

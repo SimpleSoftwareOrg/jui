@@ -18,7 +18,13 @@ enum {
     letters = 26,
     row_step = 40,
     row_rounds = 400,
-    column_items = 100
+    column_items = 100,
+    word = 4,
+    word_mask = 3,
+    block_head = 8,
+    mixed_kinds = 3,
+    mixed_least = 200,
+    close_part = 20
 };
 
 static JuiEngine engine;
@@ -247,7 +253,109 @@ static void a_new_page_does_not_say_it_for_the_old_one(ctest_t *test) {
     CHECK_EQ_U64(test, core_refused, 0);
 }
 
+static uint32_t store_bytes(void) {
+    uint32_t bytes = 0;
+    for (uint32_t handle = 0; handle < jui_arena_handles; handle++) {
+        bool there = engine.tables.offsets[handle] != jui_arena_none;
+        bytes += there ? block_head + (jui_arena_length(&engine.tables.arena, handle) + word_mask) / word * word : 0;
+    }
+    return bytes;
+}
+
+static uint32_t counted_bytes(void) {
+    return protocol.held.bytes + protocol.slots.live * (block_head + word);
+}
+
+static void put_mixed(uint32_t index) {
+    put(",{\"id\":\"m");
+    put_number(index);
+    switch (index % mixed_kinds) {
+    case 0: put("\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"Row "); break;
+    case 1: put("\",\"component\":\"Text\",\"@accessibility\":{\"label\":\"Row\",\"live\":\"assertive\"},\"text\":\"Row "); break;
+    default: put("\",\"component\":\"TextField\",\"value\":{\"@path\":\"/rows/3\"},\"label\":\"Row "); break;
+    }
+    put_number(index);
+    put("\"}");
+}
+
+static bool mixed(uint32_t count) {
+    put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[");
+    for (uint32_t i = 0; i < count; i++) {
+        put(i == 0 ? "\"m" : ",\"m");
+        put_number(i);
+        put("\"");
+    }
+    put("]}");
+    for (uint32_t i = 0; i < count; i++) {
+        put_mixed(i);
+    }
+    put("]}}\n");
+    return taken();
+}
+
+static uint32_t most_mixed(ctest_t *test) {
+    uint32_t most = 0;
+    while (most < records_cap_component_row && mixed(most + 1)) {
+        most++;
+    }
+    CHECK(test, most > mixed_least && most < records_cap_component_row);
+    CHECK_EQ_U64(test, core_refused, 0);
+    return most;
+}
+
+static void a_page_that_overflows_the_properties_is_refused_whole(ctest_t *test) {
+    start();
+    uint32_t most = most_mixed(test);
+    uint32_t held = store_bytes();
+    uint32_t errors = protocol.errors;
+    CHECK(test, records_cap_property_bytes - held < held / close_part);
+    CHECK(test, counted_bytes() >= held);
+    CHECK(test, !mixed(records_cap_component_row - 1));
+    CHECK_EQ_U64(test, protocol.errors, errors + 1);
+    CHECK_EQ_U64(test, engine.tables.used, most + page_components);
+    CHECK_EQ_U64(test, store_bytes(), held);
+    CHECK_EQ_U64(test, core_refused, 0);
+    CHECK(test, line_shown());
+}
+
+static void a_page_updated_for_hours_is_never_refused(ctest_t *test) {
+    start();
+    uint32_t most = most_mixed(test);
+    for (uint32_t round = 0; round < half; round++) {
+        CHECK(test, mixed(most - round % column_items));
+    }
+    CHECK_EQ_U64(test, core_refused, 0);
+    put("{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n");
+    CHECK(test, taken());
+    CHECK_EQ_U64(test, store_bytes(), 0);
+    CHECK_EQ_U64(test, counted_bytes(), 0);
+}
+
+static bool long_text(uint32_t length, uint32_t label) {
+    put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"TextField\",\"value\":\"");
+    put_letters(length);
+    put("\",\"label\":\"");
+    put_letters(label);
+    put("\"}]}}\n");
+    return taken();
+}
+
+static void one_component_holds_what_the_agent_is_told(ctest_t *test) {
+    enum { heads = 3 * word + 2 * 28 };
+    start();
+    CHECK(test, long_text(json_string_cap, 1));
+    CHECK_EQ_U64(test, core_refused, 0);
+    CHECK(test, long_text(json_string_cap, records_cap_component_bytes - json_string_cap - heads));
+    CHECK_EQ_U64(test, core_refused, 0);
+    CHECK_EQ_U64(test, jui_arena_length(&engine.tables.arena, 0), records_cap_component_bytes);
+    CHECK(test, !long_text(json_string_cap, records_cap_component_bytes - json_string_cap - heads + 1));
+    CHECK_EQ_U64(test, core_refused, 0);
+}
+
 CTEST_SUITE("told_limits",
+            {"a_page_that_overflows_the_properties_is_refused_whole", a_page_that_overflows_the_properties_is_refused_whole},
+            {"a_page_updated_for_hours_is_never_refused", a_page_updated_for_hours_is_never_refused},
+            {"one_component_holds_what_the_agent_is_told", one_component_holds_what_the_agent_is_told},
             {"every_value_told_fits", every_value_told_fits},
             {"bytes_of_every_length_agree", bytes_of_every_length_agree},
             {"every_component_told_fits", every_component_told_fits},

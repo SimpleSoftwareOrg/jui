@@ -31,7 +31,6 @@ typedef struct {
     uint32_t op_count;
     uint32_t pool_bytes;
 } RecordsProgram;
-
 enum {
     records_format = 0,
     records_header_bytes = 16,
@@ -50,6 +49,8 @@ enum {
     records_cap_component_row = 512,
     records_cap_data_node = 2047,
     records_cap_data_bytes = 32768,
+    records_cap_property_bytes = 32768,
+    records_cap_component_bytes = 16384,
     records_role_protocol = 1,
     records_role_render = 2,
     records_role_platform = 3,
@@ -442,7 +443,6 @@ typedef struct {
     RecordsHeader header;
     RecordsSpan url;
 } RecordsOpenUrl;
-
 enum {
     records_pops_fixed = 0,
     records_pops_count = 1,

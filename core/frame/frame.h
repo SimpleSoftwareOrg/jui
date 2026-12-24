@@ -42,7 +42,7 @@ enum {
     jui_outbox_bytes = 16384,
     jui_edit_bytes = 4096,
     jui_local_bytes = 4736,
-    jui_payload_bytes = 8192,
+    jui_payload_bytes = 8224,
     jui_placeholder_width = 160,
     jui_pointer_unit = 64,
     jui_scale_unit = 1024,
