@@ -3,7 +3,7 @@
 #include "core/frame/scroll.h"
 
 void jui_frame_refuse(JuiFrame *frame, JuiLimit limit, uint32_t cap, uint32_t node) {
-    frame->refused++;
+    frame->refused += limit != jui_limit_rows ? 1 : 0;
     bool known = node < frame->nodes;
     if (known && jui_frame_unseen(frame, node, (JuiRect){frame->point[node], frame->size[node]})) {
         return;

@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include "context.h"
 #include "core/frame/acts.h"
+#include "core/frame/refuse.h"
 
 static bool named_action(JuiEngine *engine, JuiValue value) {
     static const uint8_t name[] = "name";
@@ -88,6 +89,17 @@ void sdk_action(SdkNode node, uint32_t slot) {
         engine->lost_acts += sent ? 0 : 1;
         jui_frame_say(engine, row, sent ? jui_said_nothing : jui_said_too_long);
     }
+}
+
+uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    bool acts = context_eval(node, slot).type == jui_type_object;
+    if (!acts && rows > 0) {
+        jui_frame_refuse(&context_engine()->frame, jui_limit_rows, rows, node);
+    }
+    return acts ? 1 : 0;
 }
 
 uint64_t jui_engine_action_digest(const JuiEngine *engine, uint32_t index) {

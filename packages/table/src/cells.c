@@ -5,7 +5,6 @@ enum {
 };
 
 static uint8_t field_text[table_field_cap];
-static uint8_t sort_text[table_text_cap];
 static uint8_t edit_text[table_text_cap];
 
 static uint32_t align_of(SdkNode column, uint32_t type) {
@@ -116,16 +115,25 @@ uint32_t table_cell_width(SdkNode grid, SdkNode column) {
 
 uint32_t table_sort_mark(SdkNode column) {
     SdkNode grid = sdk_parent(column);
+    if (grid != sdk_node_none && table_stuck(grid)) {
+        return table_sort_none;
+    }
     if (grid == sdk_node_none || sdk_text_length(grid, table_data_grid_sort) == 0) {
         return table_column_sort(column) % table_sort_states;
     }
-    TableBytes sort = table_read(grid, table_data_grid_sort, sort_text, table_text_cap);
+    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
     return table_sort_state(sort, table_read(column, table_data_column_field, field_text, table_field_cap));
+}
+
+static void drop_own_sort(SdkNode grid, SdkNode column) {
+    if (sdk_text_length(grid, table_data_grid_sort) > 0 || sdk_acts(grid, table_data_grid_action, 0) == 0) {
+        table_set_column_sort(column, table_sort_none);
+    }
 }
 
 void table_write_sort(SdkNode column, uint32_t state) {
     SdkNode grid = sdk_parent(column);
-    TableBytes sort = table_read(grid, table_data_grid_sort, sort_text, table_text_cap);
+    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
     TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
     edit.adds = table_shift_held();
     TableText out = {edit_text, 0, table_text_cap};
@@ -140,5 +148,6 @@ void table_write_sort(SdkNode column, uint32_t state) {
     }
     table_put_scratch(out.bytes, out.length);
     sdk_write_to(column, grid, table_data_grid_sort, sdk_ref_scratch);
+    drop_own_sort(grid, column);
     sdk_action(grid, table_data_grid_action);
 }
