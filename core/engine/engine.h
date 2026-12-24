@@ -20,10 +20,19 @@ typedef enum {
     jui_cursor_count
 } JuiCursor;
 
+enum {
+    jui_way_up = 1,
+    jui_way_down = 2,
+    jui_way_left = 4,
+    jui_way_right = 8,
+    jui_ways_all = 15
+};
+
 void jui_engine_signs_unknown(JuiEngine *engine, uint32_t node, const uint32_t *signs, uint32_t count);
 void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown);
 uint32_t jui_engine_cursor(const JuiEngine *engine);
 bool jui_engine_gliding(const JuiEngine *engine);
+uint32_t jui_engine_ways(const JuiEngine *engine);
 uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point);
 
 typedef enum {
