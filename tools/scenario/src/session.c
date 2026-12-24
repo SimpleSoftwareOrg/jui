@@ -58,8 +58,8 @@ static void load_packages(void) {
     }
 }
 
-void session_packages(uint32_t bound) {
-    if (bound == 0) {
+void session_packages(uint32_t bound, bool wanted) {
+    if (wanted) {
         late = false;
         load_packages();
         return;

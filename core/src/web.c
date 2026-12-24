@@ -421,7 +421,7 @@ static bool register_regex(const JuiWindow *window, uint32_t descriptor) {
     const JuiRegexPart *part = 0;
     uintptr_t value = descriptor;
     memcpy(&part, &value, sizeof part);
-    if (!inside(window, descriptor, sizeof *part) || part->mark != jui_regex_mark) {
+    if (!inside(window, descriptor, sizeof *part) || part->mark != jui_regex_mark || part->test == 0) {
         return false;
     }
     jui_eval_regex_set(part);

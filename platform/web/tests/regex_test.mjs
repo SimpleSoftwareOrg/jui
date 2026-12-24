@@ -8,7 +8,7 @@
 // With JUI_TIMING it also tells how long after the fields the line shows when every answer of the server takes 150 ms more.
 // Usage: node regex_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
@@ -28,6 +28,7 @@ const messages = (pattern) => [
     { id: 'open', component: 'Button', child: 'words', action: { event: { name: 'open', context: { table: { '@path': '/table' } } } }, ...checks(pattern) },
     { id: 'words', component: 'Text', text: 'Open' }] } },
 ];
+const [ok, abi, bounds] = [0, 2, 4];
 const isFile = (name) => /^regex\..*\.wasm$/.test(name);
 let failures = 0;
 let opened = 0;
@@ -128,7 +129,7 @@ async function spoiled(inner, fate, reason) {
   check(`${fate}: the value passes`, await it.becomes(fine), await it.now());
   await it.press();
   check(`${fate}: the button acts`, await it.sends(1), `${it.state.sent.length} sent`);
-  const lines = consoleLines(it.session).filter((line) => line.includes('regex is not loaded'));
+  const lines = consoleLines(it.session).filter((line) => line.includes('regex not loaded'));
   check(`${fate}: the console has one line`, lines.length === 1, JSON.stringify(consoleLines(it.session)));
   it.close();
 }
@@ -145,6 +146,25 @@ async function withoutPattern(inner) {
   await it.press();
   check('does not ask for the file', await it.sends(1) && it.state.asked === 0, `${it.state.asked} times`);
   it.close();
+}
+
+// The core itself, without a page: what the file says of itself (a mark, then the function) is taken only whole and in the file's own window.
+function parts() {
+  const { layout } = JSON.parse(readFileSync(join(stage, 'catalogs', 'manifest.json')));
+  const { slot, memoryFirst } = layout.windows.find(({ name }) => name === 'regex');
+  const module = new WebAssembly.Module(readFileSync(join(stage, 'jui.wasm')));
+  const memory = new WebAssembly.Memory({ initial: layout.memoryPages, maximum: layout.memoryPages });
+  const table = new WebAssembly.Table({ initial: layout.tableSlots, maximum: layout.tableSlots, element: 'anyfunc' });
+  const env = { memory, __indirect_function_table: table };
+  const imports = Object.fromEntries(WebAssembly.Module.imports(module).map(({ name, kind }) => [name, kind === 'function' ? () => 0 : env[name]]));
+  const { jui_web_package_register: register } = new WebAssembly.Instance(module, { env: imports }).exports;
+  const words = new Uint32Array(memory.buffer);
+  const says = (first, second) => { words.set([first, second], memoryFirst / 4); return register(slot, memoryFirst); };
+  const mark = 0x52454758;
+  check('the core refuses a part without its function', says(mark, 0) === abi, says(mark, 0));
+  check('the core refuses a part with another mark', says(1, 1) === abi, says(1, 1));
+  check('the core refuses a part outside its window', register(slot, memoryFirst - 8) === bounds);
+  check('the core takes a whole one', says(mark, 1) === ok, says(mark, 1));
 }
 
 async function timing(inner) {
@@ -164,6 +184,7 @@ mkdirSync(join(stage, 'regex'), { recursive: true });
 for (const [name, pattern] of [['pattern', true], ['plain', false]]) writeFileSync(join(stage, 'regex', `${name}.jsonl`), messages(pattern).map((message) => `${JSON.stringify(message)}\n`).join(''));
 const inner = await serve(stage);
 try {
+  parts();
   await late(inner);
   await spoiled(inner, 'absent', 'fetch');
   await spoiled(inner, 'altered', 'integrity');

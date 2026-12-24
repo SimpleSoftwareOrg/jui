@@ -77,7 +77,7 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
       reason = error.reason || 'instantiate';
       message = error.message || String(error);
     }
-    if (reason !== 'ok') console.warn(`jui: ${catalog} is not loaded: ${reason} ${message}`);
+    if (reason !== 'ok') console.warn(`jui: ${catalog} not loaded: ${reason} ${message}`);
     const result = { catalog, loaded: reason === 'ok', reason, milliseconds: performance.now() - startedAt };
     if (message) result.message = message;
     report(result);
@@ -401,10 +401,10 @@ async function openWindows(state, config, manifest) {
   return manifest;
 }
 
-function startPackages(state, manifest) {
+function startPackages(state, manifest, base) {
   if (!manifest) return;
   const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
-  state.packages = createPackageLoader({ manifest, base: state.packagesBase, windows: state.windows, core: state, register });
+  state.packages = createPackageLoader({ manifest, base, windows: state.windows, core: state, register });
 }
 
 async function instantiateCore(state) {
@@ -698,12 +698,11 @@ export async function startRender(message, post, raf) {
   const file = config.shader && new URL(driver.shader || config.shader, config.shader);
   const shader = file && load(file, (response) => response.text());
   const manifest = await openWindows(state, config, windows);
-  state.packagesBase = layout;
   state.partsOnly = !config.packages;
   state.shader = await shader;
   state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
   await instantiateCore(state);
-  startPackages(state, manifest);
+  startPackages(state, manifest, layout);
   state.capacity = state.exports.jui_web_inbox_capacity();
   state.records = openReader(message.records);
   state.input = openReader(message.input);
