@@ -222,20 +222,28 @@ static void focus_without_its_node(ctest_t *test) {
     CHECK(test, broke("focus_in_tree"));
 }
 
+static void focused_scope(uint32_t role, uint32_t flags) {
+    fresh(0);
+    engine.focus.row = focus_row;
+    engine.focus.keyboard = jui_focus_opened;
+    engine.frame.row[second_node] = focus_row;
+    entry(second_node, role, flags);
+    engine.frame.scope_marks[0].node = second_node;
+    engine.frame.scope_mark_count = 1;
+}
+
 static void a_dialog_has_the_focus_itself(ctest_t *test) {
-    fresh(0);
-    engine.frame.row[second_node] = focus_row;
-    entry(second_node, sdk_role_dialog, 0);
-    engine.focus.row = focus_row;
-    CHECK(test, broke("focus_in_tree"));
-    engine.focus.keyboard = jui_focus_opened;
+    focused_scope(sdk_role_dialog, 0);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
-    fresh(0);
-    engine.focus.row = focus_row;
-    engine.focus.keyboard = jui_focus_opened;
-    engine.frame.row[second_node] = focus_row;
-    entry(second_node, sdk_role_dialog, sdk_a11y_hidden);
+    focused_scope(sdk_role_dialog, sdk_a11y_hidden);
     CHECK(test, broke("focus_in_tree"));
+    focused_scope(sdk_role_dialog, 0);
+    engine.focus.keyboard = jui_focus_pointed;
+    CHECK(test, broke("focus_in_tree"));
+    focused_scope(sdk_role_text, 0);
+    engine.frame.scope_marks[0].node = first_node;
+    CHECK(test, broke("focus_in_tree"));
+    engine.frame.scope_mark_count = 0;
     engine.focus.keyboard = jui_focus_pointed;
 }
 

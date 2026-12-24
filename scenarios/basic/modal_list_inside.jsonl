@@ -1,0 +1,20 @@
+{"scenario": {"title": "A Modal in a List row whose content is a List: the keys scroll the List in the Modal, and at its end the List behind stays where it is (#1508)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "t1", "name": "Table 1"}, {"id": "t2", "name": "Table 2"}, {"id": "t3", "name": "Table 3"}, {"id": "t4", "name": "Table 4"}, {"id": "t5", "name": "Table 5"}, {"id": "t6", "name": "Table 6"}, {"id": "t7", "name": "Table 7"}, {"id": "t8", "name": "Table 8"}, {"id": "t9", "name": "Table 9"}, {"id": "t10", "name": "Table 10"}, {"id": "t11", "name": "Table 11"}, {"id": "t12", "name": "Table 12"}, {"id": "t13", "name": "Table 13"}, {"id": "t14", "name": "Table 14"}], "guests": [{"id": "g1", "name": "Guest 1"}, {"id": "g2", "name": "Guest 2"}, {"id": "g3", "name": "Guest 3"}, {"id": "g4", "name": "Guest 4"}, {"id": "g5", "name": "Guest 5"}, {"id": "g6", "name": "Guest 6"}, {"id": "g7", "name": "Guest 7"}, {"id": "g8", "name": "Guest 8"}, {"id": "g9", "name": "Guest 9"}, {"id": "g10", "name": "Guest 10"}, {"id": "g11", "name": "Guest 11"}, {"id": "g12", "name": "Guest 12"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/rows", "componentId": "ask"}}, {"id": "ask", "component": "Modal", "trigger": "row", "content": "inside"}, {"id": "row", "component": "Text", "text": {"@path": "name"}}, {"id": "inside", "component": "List", "children": {"path": "/guests", "componentId": "guest"}}, {"id": "guest", "component": "Button", "child": "guest_t", "action": {"event": {"name": "guest"}}}, {"id": "guest_t", "component": "Text", "text": {"@path": "name"}}]}}
+{"expect": {"golden": "closed"}}
+{"pointer": ["down", 40, 80]}
+{"pointer": ["up", 40, 80]}
+{"expect": {}}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"key": "PageDown"}
+{"expect": {"golden": "end"}}
+{"key": "Escape"}
+{"expect": {"golden": "closed"}}
