@@ -805,6 +805,7 @@ async function startProtocol(message) {
 // The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
 // (renderIn 'main') the module is imported for startRender only.
 let worker = null;
+let starting = null;
 let canvas = null;
 const asked = {};
 
@@ -823,7 +824,7 @@ async function probe() {
 const broken = (error) => postMessage({ type: 'error', start: true, error: `${error}\n${error.stack}` });
 
 async function debugCommand(message) {
-  postMessage(await (await import('./debug.js')).run(worker, message));
+  postMessage(await (await import('./debug.js')).run(await starting, message));
 }
 
 if (!self.document) onmessage = ({ data }) => {
@@ -831,7 +832,8 @@ if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
+    starting = startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => (worker = started));
+    starting.catch(broken);
   }
   if (data.type === 'canvas') {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
