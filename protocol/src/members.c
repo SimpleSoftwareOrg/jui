@@ -30,7 +30,7 @@ static bool same_text(const ProtocolText *left, const ProtocolText *right) {
 static void check_value(const MemberWalk *walk, uint32_t row, uint32_t value, const ProtocolText *key) {
     AnswerValue given = {shape_of_op(walk->ops[value].code), pool_text(walk, value)};
     AnswerPlace place = member_place(walk, key);
-    answer_value(walk->protocol, &place, &given, &(AnswerRow){walk->catalog, row, NULL, 0});
+    answer_value(walk->protocol, &place, &given, &(AnswerRow){walk->catalog, row, NULL, 0, 0});
 }
 
 static void check_member(const MemberWalk *walk, const OpMember *member) {
@@ -40,7 +40,7 @@ static void check_member(const MemberWalk *walk, const OpMember *member) {
     if (index == RECORDS_NONE) {
         if ((owner->flags & catalog_property_closed) != 0) {
             AnswerPlace place = member_place(walk, &key);
-            answer_unknown(walk->protocol, &place, &(AnswerRows){walk->catalog, owner->first, owner->count, false});
+            answer_wrong(walk->protocol, &place, NULL, &(AnswerRow){walk->catalog, owner->first, answer_unknown, 0, owner->count});
         }
         return;
     }
@@ -125,6 +125,6 @@ void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalo
     }
     const RecordsProgramWriter *program = &protocol->program;
     const uint8_t *pool = blob + records_program_header_bytes + program->op_count * records_size_op;
-    MemberWalk walk = {protocol, catalog, owner, record_key_text(protocol, place), {catalog, row, NULL, 0}, pool, program->ops, RECORDS_NONE};
+    MemberWalk walk = {protocol, catalog, owner, record_key_text(protocol, place), {catalog, row, NULL, 0, 0}, pool, program->ops, RECORDS_NONE};
     check_root(&walk, program->op_count - 1);
 }

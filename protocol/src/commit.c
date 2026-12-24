@@ -20,12 +20,24 @@ static uint32_t require_surface(Protocol *protocol) {
     return 0;
 }
 
+static bool surface_lost(const Protocol *protocol) {
+    const ProtocolName *lost = &protocol->surfaces.lost;
+    const ProtocolName *name = &protocol->message.surface_id;
+    return lost->present && lost->length == name->length && memcmp(lost->text, name->text, name->length) == 0;
+}
+
 static uint32_t require_active(Protocol *protocol) {
     uint32_t code = require_surface(protocol);
-    if (code == 0 && protocol->message.surface == RECORDS_NONE) {
-        return fail_path(protocol, records_code_integrity_error, "Surface is not active", surface_path);
+    if (code != 0 || protocol->message.surface != RECORDS_NONE) {
+        return code;
     }
-    return code;
+    if (!surface_lost(protocol)) {
+        return fail_path(protocol, records_code_integrity_error, "Surface is not active; send createSurface first", surface_path);
+    }
+    bool told = protocol->surfaces.lost_told;
+    protocol->surfaces.lost_told = true;
+    const char *text = told ? NULL : "Surface is not active: its createSurface was refused; what follows for it is dropped";
+    return fail_path(protocol, records_code_integrity_error, text, surface_path);
 }
 
 static uint32_t outbox_full(Protocol *protocol) {
@@ -81,7 +93,7 @@ static uint32_t check_create(Protocol *protocol) {
         return code;
     }
     if (message->surface != RECORDS_NONE) {
-        return fail_path(protocol, records_code_integrity_error, "Surface is already active", surface_path);
+        return fail_path(protocol, records_code_integrity_error, "Surface is already active; send updateComponents, or deleteSurface first", surface_path);
     }
     message->surface = surface_vacant(protocol);
     if (message->surface == RECORDS_NONE) {
@@ -194,6 +206,7 @@ static bool write_header(Protocol *protocol) {
     uint32_t middle = protocol->outbox.used;
     bool written = catalog_announce(protocol);
     if (written && protocol->message.kind == message_create_surface) {
+        protocol->surfaces.lost.present = protocol->surfaces.lost.present && !surface_lost(protocol);
         written = write_surface_create(protocol);
     }
     if (written) {

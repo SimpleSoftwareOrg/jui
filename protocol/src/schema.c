@@ -165,7 +165,7 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
-        answer_unknown(protocol, place, &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
+        answer_wrong(protocol, place, NULL, &(AnswerRow){scope->catalog, scope->entry->first, answer_unknown, 0, scope->entry->count});
     }
 }
 
@@ -180,7 +180,7 @@ static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *
     }
     store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
     given.shape = record_shape(protocol, place, &given.literal);
-    AnswerRow row = {scope->catalog, scope->entry->first + index, NULL, 0};
+    AnswerRow row = {scope->catalog, scope->entry->first + index, NULL, 0, 0};
     if (answer_value(protocol, &whole, &given, &row)) {
         return;
     }

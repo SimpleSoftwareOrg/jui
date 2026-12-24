@@ -136,12 +136,20 @@ typedef struct {
 } ProtocolCatalogs;
 
 typedef struct {
+    uint32_t length;
+    bool present;
+    uint8_t text[protocol_id_room];
+} ProtocolName;
+
+typedef struct {
     bool active[records_cap_surface];
     bool send_data_model[records_cap_surface];
     uint32_t catalog[records_cap_surface];
     uint32_t data_root[records_cap_surface];
     uint32_t id_lengths[records_cap_surface];
     uint8_t ids[records_cap_surface][protocol_id_room];
+    ProtocolName lost;
+    bool lost_told;
 } ProtocolSurfaces;
 
 typedef struct {
@@ -221,12 +229,6 @@ typedef struct {
     uint32_t special_end[protocol_special_count];
     bool is_array;
 } ProtocolFrame;
-
-typedef struct {
-    uint32_t length;
-    bool present;
-    uint8_t text[protocol_id_room];
-} ProtocolName;
 
 typedef struct {
     ProtocolName ident;

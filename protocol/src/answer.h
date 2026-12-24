@@ -19,6 +19,7 @@ typedef struct {
     uint32_t row;
     const char *words;
     double limit;
+    uint32_t count;
 } AnswerRow;
 
 typedef struct {
@@ -29,11 +30,13 @@ typedef struct {
 } AnswerRows;
 
 void name_component(Protocol *protocol, uint32_t place);
+extern const char answer_unknown[];
+
 void answer_open(Protocol *protocol);
 uint32_t answer_close(Protocol *protocol);
-void answer_unknown(Protocol *protocol, const AnswerPlace *place, const AnswerRows *rows);
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);
 bool answer_value(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);
+void answer_catalog(Protocol *protocol, const ProtocolText *type);
 void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text);
 
 #endif

@@ -40,6 +40,8 @@ static const char *const kind_names[catalog_kind_count] = {
     [catalog_kind_binding] = "{\"@path\"}",
 };
 
+const char answer_unknown[] = "unknown; one of ";
+
 void answer_open(Protocol *protocol) {
     protocol->message.answer_used = 0;
     protocol->message.answer_count = 0;
@@ -70,8 +72,8 @@ static void put_inner(ProtocolWriter *writer, const AnswerPlace *place) {
 static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
     ProtocolMessage *message = &protocol->message;
     if (message->answer_count == 0) {
-        ProtocolPlace first = {message->components, {NULL, 0}, place->key, place->item};
-        place_member(protocol, &first, &place->member);
+        ProtocolPlace first = {message->components, {NULL, 0}, place->key, place->item, place->member};
+        place_path(protocol, &first);
     }
     ProtocolWriter writer = {message->said + message->answer_used, protocol_answer_cap - message->answer_used, 0, false};
     writer_text(&writer, message->answer_count > 0 ? "; \"" : "\"");
@@ -122,17 +124,25 @@ static void put_value(Protocol *protocol, ProtocolWriter *writer, const AnswerVa
     }
 }
 
-static void put_wanted(ProtocolWriter *writer, const AnswerPlace *place, const AnswerRow *row) {
+static AnswerRows put_kind(ProtocolWriter *writer, const AnswerPlace *place, const AnswerRow *row) {
     const CatalogProperty *property = &row->catalog->properties[row->row];
     uint32_t kind = property->kind < catalog_kind_count ? property->kind : catalog_kind_any;
     kind = place->item != RECORDS_NONE && place->member.length == 0 ? catalog_kind_object : kind;
     writer_text(writer, kind_names[kind]);
     bool members = !listed(row) && (property->flags & catalog_property_members) != 0;
     writer_text(writer, members ? " with " : "");
-    if (members || listed(row)) {
-        put_names(writer, &(AnswerRows){row->catalog, property->first, property->count, !members});
+    return (AnswerRows){row->catalog, property->first, members || listed(row) ? property->count : 0, !members};
+}
+
+static void put_wanted(ProtocolWriter *writer, const AnswerPlace *place, const AnswerRow *row) {
+    bool unknown = row->count > 0;
+    AnswerRows names = {row->catalog, row->row, row->count, false};
+    if (!unknown) {
+        names = put_kind(writer, place, row);
     }
-    writer_text(writer, kind != catalog_kind_binding && binds(row) ? " or {\"@path\"}" : "");
+    put_names(writer, &names);
+    bool bound = !unknown && row->catalog->properties[row->row].kind != catalog_kind_binding && binds(row);
+    writer_text(writer, bound ? " or {\"@path\"}" : "");
 }
 
 void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text) {
@@ -141,18 +151,28 @@ void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text
     keep(protocol, &writer);
 }
 
-void answer_unknown(Protocol *protocol, const AnswerPlace *place, const AnswerRows *rows) {
-    ProtocolWriter writer = sentence(protocol, place);
-    writer_text(&writer, "unknown; one of ");
-    put_names(&writer, rows);
-    keep(protocol, &writer);
+void answer_catalog(Protocol *protocol, const ProtocolText *type) {
+    const ProtocolCatalogs *catalogs = &protocol->catalogs;
+    uint32_t index = 0;
+    while (index < catalogs->configured_count && catalog_type(catalogs->configured[index], type) == RECORDS_NONE) {
+        index++;
+    }
+    if (index < catalogs->configured_count) {
+        ProtocolWriter writer = {protocol->message.said, protocol_answer_cap, 0, false};
+        writer_text(&writer, "send it with \"@catalogId\": \"");
+        writer_text(&writer, catalogs->configured[index]->catalog_id);
+        writer_text(&writer, "\"");
+        keep(protocol, &writer);
+    }
 }
 
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row) {
     ProtocolWriter writer = sentence(protocol, place);
-    put_value(protocol, &writer, value, row);
+    if (value != NULL) {
+        put_value(protocol, &writer, value, row);
+    }
     writer_text(&writer, row->words != NULL ? row->words : "; ");
-    if (row->words != NULL) {
+    if (row->words != NULL && value != NULL) {
         writer_number(&writer, row->limit, protocol->limbs);
     } else {
         put_wanted(&writer, place, row);
@@ -190,7 +210,7 @@ static bool tell_bound(Protocol *protocol, const AnswerPlace *place, const Answe
         return false;
     }
     bool exclusive = (bound->flags & (upper != 0 ? catalog_bound_exclusive_maximum : catalog_bound_exclusive_minimum)) != 0;
-    AnswerRow broken = {row->catalog, row->row, words[upper + (exclusive ? words_exclusive : 0)], upper != 0 ? bound->maximum : bound->minimum};
+    AnswerRow broken = {row->catalog, row->row, words[upper + (exclusive ? words_exclusive : 0)], upper != 0 ? bound->maximum : bound->minimum, 0};
     answer_wrong(protocol, place, value, &broken);
     return true;
 }
