@@ -224,6 +224,7 @@ typedef struct {
     SdkSize flow[jui_frame_node_cap];
     JuiMarks marks;
     uint32_t current;
+    uint32_t beside;
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
     uint32_t draw_count;

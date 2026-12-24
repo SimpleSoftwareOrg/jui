@@ -135,7 +135,11 @@ void sdk_hide(SdkNode child) {
 }
 
 uint32_t sdk_room(SdkNode node) {
-    return context_node(node) ? sdk_width(context_engine()->frame.max[node]) : 0;
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiFrame *frame = &context_engine()->frame;
+    return sdk_width(frame->max[node]) - (node == frame->current ? frame->beside : 0);
 }
 
 void sdk_edge(SdkNode node) {

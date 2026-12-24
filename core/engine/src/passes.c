@@ -250,9 +250,8 @@ static void measure_node(JuiEngine *engine, uint32_t node) {
         return;
     }
     uint32_t space = page_space(engine, node);
-    frame->max[node] = less_wide(max, space);
-    SdkSize own = parts_measure(engine, node, frame->max[node]);
-    frame->max[node] = max;
+    frame->beside = space;
+    SdkSize own = parts_measure(engine, node, less_wide(max, space));
     uint32_t width = sdk_width(own) + sure_gutter(engine, node) + (own != 0 ? space : 0);
     frame->size[node] = clamped(sdk_size(width, sdk_height(own) + bottom_gutter(engine, node, sdk_width(max))), max);
 }
@@ -440,11 +439,9 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     uint32_t space = page_space(engine, node);
     frame->point[node] += sdk_point(space / list_across, 0);
     frame->size[node] = less_wide(frame->size[node], space);
-    SdkSize max = frame->max[node];
-    frame->max[node] = less_wide(max, space);
+    frame->beside = space;
     jui_frame_selection_item(engine, node);
     paint_whole(engine, node);
-    frame->max[node] = max;
     after_paint(engine, node);
 }
 
