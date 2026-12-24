@@ -64,11 +64,15 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("meant", meant) +
     LAYOUT_MEMBER("history", history) +
     LAYOUT_MEMBER("theme", theme) +
+    LAYOUT_MEMBER("move_count", move_count) +
+    LAYOUT_MEMBER("reserved", reserved) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
+    LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("scope", JuiScope) +
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +
     LAYOUT_ITEM("change", JuiChange) +
+    LAYOUT_ITEM("typed", JuiTyped) +
     LAYOUT_ITEM("local text", SnapshotLocal) +
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +

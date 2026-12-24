@@ -135,11 +135,12 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {
-    bool found = false;
     for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
-        found |= frame->scope_marks[i].node == node;
+        if (frame->scope_marks[i].node == node) {
+            return true;
+        }
     }
-    return found;
+    return false;
 }
 
 void sdk_focus_scope(SdkNode node, uint32_t trap) {

@@ -24,8 +24,9 @@ window ([basic.md](basic.md#list)).
 **Assistive tech.** The DataGrid is a `grid` and each DataColumn header a `columnheader`. Every visible row is an a11y row entry
 (`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
 plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
-index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A grid gives at most 60 entries a
-frame: every visible row, then as many cells per row as fit. In `multiple` mode one more entry is the header's select-all box: a
+index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A row is
+told whole or not at all (#1405): 16 rows of 9 columns or 26 of 5 fit. When there are more, the grid tells whole rows around the one the
+cursor is on and hides the others; the row index says which are missing. In `multiple` mode one more entry is the header's select-all box: a
 `checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid's only built-in text is "No rows",
 so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
 

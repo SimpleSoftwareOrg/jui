@@ -8,8 +8,9 @@ void jui_data_init(JuiData *data) {
     jui_arena_init(&data->arena, storage);
     for (uint32_t node = 0; node < jui_data_node_cap; node++) {
         data->kind[node] = jui_kind_absent;
-        data->next[node] = node + 1 < jui_data_node_cap ? node + 1 : jui_data_none;
+        data->next[node] = node + 1;
     }
+    data->next[jui_data_node_cap - 1] = jui_data_none;
     for (uint32_t surface = 0; surface < jui_data_surface_cap; surface++) {
         data->roots[surface] = jui_data_none;
     }

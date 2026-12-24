@@ -9,7 +9,7 @@ import { Pace } from './pace.mjs';
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'page', 'browser', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
-  'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
+  'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys', 'motion'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -65,6 +65,35 @@ function checkKeys(expect) {
   }
 }
 
+const numbers = (least, most) => (value) => Array.isArray(value) && value.length >= least && value.length <= most && value.every(Number.isFinite);
+const strings = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string');
+const object = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// The form each step takes. Another one was taken apart all the same: {"hover": "delete"} became the point ("d", "e"), nothing was
+// hovered, and the picture was stored as the hovered one (#1762).
+const forms = {
+  hover: ['[x, y]', numbers(2, 2)],
+  scroll: ['[x, y, down] or [x, y, down, across]', numbers(3, 4)],
+  viewport: ['[width, height] or [width, height, scale]', numbers(2, 3)],
+  pointer: ['["down", x, y, modifier...]', (value) => Array.isArray(value) && typeof value[0] === 'string' && numbers(2, 2)(value.slice(1, 3)) && strings(value.slice(3))],
+  key: ['"name" or ["name", modifier...]', (value) => typeof value === 'string' || (strings(value) && value.length > 0)],
+  type: ['"text"', (value) => typeof value === 'string'],
+  leave: ['true', (value) => value === true],
+  frame: ['a wall clock or true', (value) => value === true || Number.isFinite(value)], // true: a frame whose wall clock does not matter, as sweeps write it
+  time: ['a number', Number.isFinite],
+  refused: ['a number', Number.isFinite],
+  ime: ['{"phase": ...}', object],
+  preferences: ['{...}', object],
+  burst: ['[step, ...]', (value) => Array.isArray(value) && value.every(object)],
+};
+
+export function checkForm(value) {
+  for (const [name, [form, holds]] of Object.entries(forms)) {
+    if (value[name] !== undefined && !holds(value[name])) throw new Error(`${name}: ${JSON.stringify(value[name])} is not ${form}`);
+  }
+  if (Array.isArray(value.burst)) value.burst.forEach(checkForm);
+}
+
 // A scenario checks something, and what its last input does is checked too.
 export function uncheckedEnd(entries) {
   const last = entries.findLastIndex(({ value }) => value.expect !== undefined);
@@ -118,12 +147,20 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     batch = [];
   };
   const compiler = new Compiler(table, interner, record);
-  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); return (time = value.time ?? time + pause); }, surface: null };
+  // Every host sends the time before it draws. In a page that plays full motion the runner gets it too, before each input that has no `frame`
+  // line of its own: a colour's way counts from there (#1501).
+  let wall = 0;
+  const hostTick = (value) => {
+    wall = value.frame ?? wall;
+    if (input.motion === 'full' && value.frame === undefined) record('frame', { time, wall, frame: 0 });
+  };
+  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); time = value.time ?? time + pause; hostTick(value); return time; }, surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   if (header.page) input.device |= table.enums.device_window;
   if (header.browser) input.device |= table.enums.device_browser;
   input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
+  input.motion = motionOf(header);
   input.pinned = entries.some(({ value }) => value.frame !== undefined && value.time !== undefined);
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
@@ -133,6 +170,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     current = input.line = line;
     watchWall(input, value);
     try {
+      checkForm(value);
       if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
         if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
@@ -154,8 +192,9 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         flush();
         steps.push({ tag: step.packages, payload: words([value.bound ?? 0, value.bound === undefined ? 1 : 0]) });
       } else if (value.tap !== undefined) {
+        const at = input.now(value);
         flush();
-        steps.push(tapStep(interner, value.tap, input.now(value)));
+        steps.push(tapStep(interner, value.tap, at));
         taps.push(line);
       } else if (value.a11y !== undefined) {
         flush();
@@ -207,12 +246,19 @@ function watchWall(input, value) {
 
 // option_painted in src/runner.h: a check also says what is painted, item by item, and when the core wants the next frame.
 const tracePaint = 8192;
+// option_full_motion: a run plays with reduced motion, so that a picture never depends on when it is taken, unless the header says "motion": "full".
+const fullMotion = 16384;
+
+export function motionOf({ motion = 'reduced' }) {
+  if (motion !== 'full' && motion !== 'reduced') throw new Error(`a scenario's motion is "full" or "reduced", not ${JSON.stringify(motion)}`);
+  return motion;
+}
 
 function checkOptions(header) {
   const phone = header.device === 'phone';
   const late = header.packages === 'late' ? option.packagesLate : 0;
   const trace = { scroll: option.traceScroll, paint: tracePaint }[header.trace] ?? 0;
-  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace;
+  return (phone || header.pointer === 'touch' ? option.touch : 0) | (phone ? option.phone : 0) | late | trace | (motionOf(header) === 'full' ? fullMotion : 0);
 }
 
 // A touch run presses with a finger. As in the browser (scenario_live.mjs), presses with a modifier and moves with nothing down are a mouse's.
@@ -256,7 +302,7 @@ function inputRecord(input, entry) {
     flags.forEach((repeated) => record('key', { time, phase: table.enums.key_down, code: keyCode(table, name), modifiers: bits, flags: repeated }));
   } else if (entry.preferences) {
     onlyKnown('preferences', entry.preferences, preferenceKeys);
-    const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100, scroll = 'android' } = entry.preferences;
+    const { scheme = 'light', contrast = 'normal', motion = input.motion, textScale = 100, scroll = 'android' } = entry.preferences;
     record('preferences', { time, scheme: named(table, 'scheme', scheme), contrast: named(table, 'contrast', contrast), motion: named(table, 'motion', motion),
       text_scale: textScale, scroll: named(table, 'scroll', scroll) });
   } else if (entry.type !== undefined) {

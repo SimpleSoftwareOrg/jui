@@ -25,14 +25,14 @@ const pathOf = (value) => value?.['@path'] ?? value?.path;
 const leaf = (path) => path.split('/').filter((part) => part && !/^\d+$/.test(part)).at(-1) ?? '';
 
 // The names of the data that a setting reads which is not words (an icon, a colour, a sort), and the names of the pages of a NavHost, which
-// its stack in the data holds too. A Modal's content is the id of a component.
+// its stack in the data holds too. A Modal's content is the id of a component. What an action sends is no setting: a field's words stay words.
 function settingsIn(value, key, out) {
   if (Array.isArray(value)) value.forEach((each) => settingsIn(each, key, out));
   else if (value && typeof value === 'object') {
     const path = pathOf(value);
     if (typeof path === 'string' && !wordKeys.has(key) && !['filter', 'children', 'options', 'rows', 'args', 'a', 'b'].includes(key)) out.add(leaf(path));
     (Array.isArray(value.routes) ? value.routes : []).forEach((route) => out.add(`route ${route}`));
-    Object.entries(value).forEach(([name, each]) => settingsIn(each, name === 'args' || name === '@path' ? key : name, out));
+    Object.entries(value).filter(([name]) => name !== 'action').forEach(([name, each]) => settingsIn(each, name === 'args' || name === '@path' ? key : name, out));
   }
 }
 

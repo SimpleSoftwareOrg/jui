@@ -120,10 +120,12 @@ static bool column_shown(SdkPoint point) {
 static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
     bool shown = column_shown(point);
     if (row == header_row) {
+        if (shown) {
+            table_a11y_column();
+        }
         sdk_place(column, point, shown ? sdk_size(table_column_width(column), table_row_height()) : 0);
     } else if (shown) {
         table_draw_cell(grid, row, column, point);
-        table_cell_a11y(grid, row, column, point);
     }
 }
 

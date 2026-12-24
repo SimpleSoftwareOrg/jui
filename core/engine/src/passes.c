@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/window.h"
+
 #include "core/components/basic/basic.h"
 
 #include <string.h>
@@ -398,6 +400,7 @@ static void paint_own(JuiEngine *engine, uint32_t node, SdkSize given) {
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
+    jui_frame_missing(&engine->frame, node);
 }
 
 static void paint_scrolled(JuiEngine *engine, uint32_t node, SdkSize full, SdkSize given) {

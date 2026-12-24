@@ -248,6 +248,9 @@ export RING_CHECK
 OUT="$ring/session" node "$root/tools/scenario/js/ring_check.mjs" "$session/till.bin" "$root/scenarios/demo/till.jsonl" 2> "$ring/session.report" \
   || broken "ring_check does not replay a saved session (the ring, then its JSON) with the session's digests and no finding"
 grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.report" || broken "ring_check does not stop at the ring's entry count"
+report="$ring/many.report"
+OUT="$ring/many" "$root/tools/scenario/run.sh" "$root/tools/scenario/tests/ring/motion_many.jsonl" > "$report" 2>&1 \
+  || broken "more boxes on their way than a snapshot carries: the replay from it, or past it, draws something else (#1501)"
 case="$root/tools/scenario/tests/ring/late_regex.jsonl"
 report="$ring/late_regex.report"
 OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"
