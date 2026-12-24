@@ -74,6 +74,7 @@ typedef struct {
     uint32_t said;
     uint32_t say_next;
     uint32_t refused;
+    JuiTold told;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
     uint32_t gutter_count;

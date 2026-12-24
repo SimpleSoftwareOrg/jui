@@ -67,7 +67,7 @@ JuiValue context_package_text(uint32_t reference);
 bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
 bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);
-void context_told(uint32_t node, const JuiA11y *entry, bool wrong);
+void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong);
 
 #ifdef JUI_FRAME_COST
 extern uint32_t jui_frame_coordinate_overflows;

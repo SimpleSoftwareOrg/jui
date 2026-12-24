@@ -40,7 +40,7 @@ static void start(JuiTold *told, uint32_t node, const JuiA11y *entry) {
     add(told, context_text(node, sdk_ref_scratch));
 }
 
-void context_told(uint32_t node, const JuiA11y *entry, bool wrong) {
+static void judge(uint32_t node, const JuiA11y *entry, bool wrong) {
     JuiEngine *engine = context_engine();
     JuiTold *told = &engine->told;
     if (!wrong) {
@@ -58,6 +58,11 @@ void context_told(uint32_t node, const JuiA11y *entry, bool wrong) {
     told->count++;
 }
 
+void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong) {
+    judge(node, entry, wrong);
+    context_set_local_flag(node, context_flag_wrong, wrong);
+}
+
 static void put(Line *line, const void *bytes, uint32_t length) {
     memcpy(line->bytes + line->length, bytes, length);
     line->length += length;
@@ -69,8 +74,7 @@ static void put_count(Line *line, uint32_t count) {
         unit *= number_base;
     }
     for (; unit > 0; unit /= number_base) {
-        uint8_t digit = (uint8_t)('0' + count / unit % number_base);
-        put(line, &digit, 1);
+        put(line, &"0123456789"[count / unit % number_base], 1);
     }
 }
 
@@ -89,6 +93,9 @@ void jui_told_line(JuiEngine *engine) {
     }
     put(&line, told->text, told->length);
     JuiA11yRow *row = &frame->a11y_rows.rows[frame->a11y_rows.count++];
-    *row = (JuiA11yRow){.row = told_row, .role = sdk_role_status, .flags = sdk_a11y_live_polite, .point = sdk_point(0, sdk_height(engine->viewport)), .size = sdk_size(1, 1)};
-    context_place_text((JuiBytes){line.bytes, line.length}, &row->text_offset, &row->text_length);
+    *row = (JuiA11yRow){.row = told_row, .role = sdk_role_status, .flags = sdk_a11y_live_polite};
+    row->point = sdk_point(0, sdk_height(engine->viewport));
+    row->size = sdk_size(1, 1);
+    row->text_offset = context_keep_text((JuiBytes){line.bytes, line.length});
+    row->text_length = frame->text_used - row->text_offset;
 }

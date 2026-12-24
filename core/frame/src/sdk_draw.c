@@ -193,8 +193,7 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     }
     entry->flags |= flags;
     if (!context_in_hand(node)) {
-        context_told(node, entry, (flags & sdk_a11y_invalid) != 0);
-        context_set_local_flag(node, context_flag_wrong, (flags & sdk_a11y_invalid) != 0);
+        context_wrong(node, entry, (flags & sdk_a11y_invalid) != 0);
     }
     if (value_slot != sdk_slot_count) {
         JuiBytes value = context_text(node, value_slot);
