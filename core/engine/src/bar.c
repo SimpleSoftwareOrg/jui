@@ -105,12 +105,12 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
     bool grabbed = on_thumb(thumb, place);
     engine->drag.last = place;
     if (profile(engine) == records_scroll_ios) {
-        if (grabbed && jui_scroll_bar_shown(engine, scroll) > 0) {
+        if (grabbed && jui_scroll_bar_shown(engine, scroll, pointer->time) > 0) {
             arm_hold(engine, scroll, place - thumb->start, pointer->time);
         }
         return false;
     }
-    if (grabbed && jui_scroll_bar_shown(engine, scroll) > 0) {
+    if (grabbed && jui_scroll_bar_shown(engine, scroll, pointer->time) > 0) {
         start_thumb(engine, scroll, place - thumb->start);
         return true;
     }

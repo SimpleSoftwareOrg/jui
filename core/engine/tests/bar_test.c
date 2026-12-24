@@ -10,7 +10,9 @@ enum {
     item_total = 200,
     bar_x = 395,
     start_time = 1000000,
-    step_time = 8000
+    step_time = 8000,
+    early_us = 200000,
+    late_us = 900000
 };
 
 static JuiEngine engine;
@@ -145,7 +147,7 @@ static void desktop_hover_marks_the_bar_not_the_row(ctest_t *test) {
 
 static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
     items_screen(records_scroll_android);
-    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), 0);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
     pointer(records_pointer_down, bar_x - 6, thumb_now().start + 3);
     CHECK(test, !engine.drag.thumb);
     pointer(records_pointer_cancel, bar_x - 6, 5);
@@ -156,7 +158,7 @@ static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
     pointer(records_pointer_move, 100, 100);
     pointer(records_pointer_up, 100, 100);
     tick(200000);
-    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), jui_scroll_bar_opaque);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     uint32_t offset = offset_now();
     JuiThumb before = thumb_now();
     pointer(records_pointer_down, bar_x - 6, 190);
@@ -170,29 +172,50 @@ static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
     pointer(records_pointer_up, bar_x - 6, before.start + 43);
 }
 
+static bool late_press_holds(uint32_t since_move) {
+    items_screen(records_scroll_android);
+    pointer(records_pointer_down, 100, 150);
+    pointer(records_pointer_move, 100, 120);
+    pointer(records_pointer_move, 100, 100);
+    tick(200000);
+    pointer(records_pointer_move, 100, 100);
+    pointer(records_pointer_up, 100, 100);
+    tick(step_time);
+    uint64_t moved = clock_now;
+    JuiThumb thumb = thumb_now();
+    tick(late_us);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){bar_x - 6, thumb.start + 3, moved + since_move});
+    return engine.drag.thumb;
+}
+
+static void a_press_taken_late_holds_the_bar_that_it_saw(ctest_t *test) {
+    CHECK(test, late_press_holds(early_us));
+    CHECK(test, !late_press_holds(late_us));
+}
+
 static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
     items_screen(records_scroll_ios);
     const JuiScroll *scroll = only_scroll();
-    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, scroll), 0);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, scroll, engine.clock), 0);
     pointer(records_pointer_down, 100, 150);
     pointer(records_pointer_move, 100, 120);
     pointer(records_pointer_move, 100, 100);
     tick(50000);
-    uint32_t appearing = jui_scroll_bar_shown(&engine, only_scroll());
+    uint32_t appearing = jui_scroll_bar_shown(&engine, only_scroll(), engine.clock);
     CHECK(test, appearing > 0 && appearing < jui_scroll_bar_opaque);
     tick(100000);
-    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), jui_scroll_bar_opaque);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     pointer(records_pointer_move, 100, 80);
     pointer(records_pointer_up, 100, 80);
     for (uint32_t i = 0; i < 400 && (engine.drag.gliding || engine.drag.springing); i++) {
         tick(step_time);
     }
     tick(650000);
-    uint32_t fading = jui_scroll_bar_shown(&engine, only_scroll());
+    uint32_t fading = jui_scroll_bar_shown(&engine, only_scroll(), engine.clock);
     CHECK(test, fading > 0 && fading < jui_scroll_bar_opaque);
     CHECK(test, jui_engine_animating(&engine));
     tick(200000);
-    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll()), 0);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
     CHECK(test, !jui_engine_animating(&engine));
 }
 
@@ -256,6 +279,7 @@ CTEST_SUITE("bar",
            { "desktop_track_press_pages_toward_it", desktop_track_press_pages_toward_it },
            { "desktop_hover_marks_the_bar_not_the_row", desktop_hover_marks_the_bar_not_the_row },
            { "android_drags_the_shown_thumb_but_not_the_track", android_drags_the_shown_thumb_but_not_the_track },
+           { "a_press_taken_late_holds_the_bar_that_it_saw", a_press_taken_late_holds_the_bar_that_it_saw },
            { "ios_indicator_shows_only_while_scrolling", ios_indicator_shows_only_while_scrolling },
            { "ios_long_press_on_the_indicator_drags_fast", ios_long_press_on_the_indicator_drags_fast },
            { "ios_drag_from_the_indicator_scrolls_the_content", ios_drag_from_the_indicator_scrolls_the_content })
