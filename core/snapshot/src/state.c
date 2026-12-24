@@ -220,7 +220,7 @@ static void fill_theme(JuiSnapshotTheme *target) {
     target->text_scale_percent = saved.text_scale_percent;
 }
 
-static void fill_state(JuiEngine *engine, JuiSnapshotState *state) {
+static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     memset(state, 0, sizeof *state);
     state->layout_hash = jui_snapshot_layout_hash;
     state->sequence = engine->protocol_sequence;
@@ -239,7 +239,6 @@ static void fill_state(JuiEngine *engine, JuiSnapshotState *state) {
     fill_pointer(engine, state);
     state->clock = engine->clock;
     fill_theme(&state->theme);
-    state->move_count = jui_motion_keep(engine, state->moves);
 }
 
 uint32_t jui_snapshot_bound(const JuiEngine *engine) {
@@ -297,6 +296,7 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     fill_state(engine, &state);
     state.records = sink->records;
     fill_parts(engine, &state);
+    state.move_count = jui_motion_keep(engine, state.moves);
     uint32_t item_bytes = state.item_state_count * saved_item_bytes;
     uint32_t history_bytes = history_size(&state.history) + snapshot_routing_size(&engine->routing.book);
     uint32_t tail_bytes = state.rows * sizeof(JuiSnapshotRow) + history_bytes;

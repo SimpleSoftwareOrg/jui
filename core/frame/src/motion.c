@@ -30,27 +30,39 @@ static bool stands_at_once(uint32_t before, uint32_t after) {
     return ((before ^ after) & (always | pressed)) != 0;
 }
 
-void context_move(JuiEngine *engine, const JuiDraw *old) {
+static void turn(JuiDraw *way, uint32_t style, uint32_t now, uint32_t whole) {
+    if (way->style == style) {
+        return;
+    }
+    bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
+    way->text_offset = back ? now + now - way->text_offset - whole : now - picture;
+    way->text_length = way->style << jui_motion_style_shift | jui_motion_full;
+}
+
+static void move(JuiEngine *engine, JuiDraw *way) {
     JuiFrame *frame = &engine->frame;
     JuiDraw *draw = &frame->draws[frame->draw_count - 1];
     uint32_t whole = jui_host_token(sdk_token_motion_duration);
     uint32_t now = (uint32_t)(engine->clock / tick);
-    uint32_t since = old->text_offset;
-    uint32_t from = old->text_length >> jui_motion_style_shift;
-    bool moving = old->text_length != 0;
-    if (frame->draw_count > frame->drawn || !same_box(frame, old, draw) || stands_at_once(old->style, draw->style)) {
+    if (frame->draw_count > frame->drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
-    if (old->style != draw->style) {
-        since = moving && from == draw->style ? now + now - since - whole : now - picture;
-        from = old->style;
-        moving = true;
-    }
-    uint32_t share = share_of(now - since, whole);
-    if (moving && share != jui_motion_full) {
-        draw->text_offset = since;
-        draw->text_length = from << jui_motion_style_shift | share;
+    turn(way, draw->style, now, whole);
+    uint32_t share = share_of(now - way->text_offset, whole);
+    if (way->text_length != 0 && share != jui_motion_full) {
+        draw->text_offset = way->text_offset;
+        draw->text_length = (way->text_length & ~(uint32_t)jui_motion_mask) | share;
         frame->moving = true;
+    }
+}
+
+void context_box(JuiEngine *engine, JuiRect rect, uint32_t box) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t count = frame->draw_count;
+    JuiDraw old = frame->draws[count < jui_draw_cap ? count : 0];
+    context_draw(jui_draw_rect, rect, box & ~(uint32_t)sdk_box_eases, (JuiBytes){0, 0});
+    if ((box & sdk_box_eases) != 0 && frame->draw_count > count) {
+        move(engine, &old);
     }
 }
 

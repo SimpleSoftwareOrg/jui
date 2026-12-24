@@ -47,7 +47,7 @@ void paint_clip_around(struct paint_target *target, const JuiFrame *frame, uint3
 }
 
 static uint8_t blended(uint8_t from, uint8_t to, uint32_t share) {
-    return (uint8_t)((from * (jui_motion_full - share) + to * share) / jui_motion_full);
+    return (from * (jui_motion_full - share) + to * share) / jui_motion_full & UINT8_MAX;
 }
 
 static struct render_colour mixed(struct render_colour from, struct render_colour to, uint32_t share) {
