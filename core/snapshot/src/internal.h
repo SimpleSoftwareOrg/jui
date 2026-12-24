@@ -59,6 +59,7 @@ bool snapshot_typed_restore(JuiTyped *typed, const uint8_t *bytes, uint32_t size
 void snapshot_state(Sink *sink, JuiEngine *engine);
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
 uint32_t snapshot_ways_size(const JuiSnapshotState *state);
+void snapshot_ways(Sink *sink, const JuiEngine *engine, const JuiSnapshotState *state, const JuiMotionKept *moves);
 void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, const uint8_t *bytes);
 uint32_t snapshot_kept_size(uint32_t lengths);
 bool snapshot_kept_fits(uint32_t lengths);

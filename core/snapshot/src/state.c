@@ -324,8 +324,7 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     put_scopes(sink, engine);
     put_kept(sink, engine);
     put_rows(sink, engine);
-    jui_replay_put(sink->replay, moves, state.move_count * sizeof *moves);
-    jui_replay_put(sink->replay, engine->open, state.open_count * sizeof *engine->open);
+    snapshot_ways(sink, engine, &state, moves);
     snapshot_told(sink, engine, state.told_bytes);
     put_history(sink, engine, snapshot_typed_size(&state.history));
     snapshot_routing(sink, &engine->routing.book);
