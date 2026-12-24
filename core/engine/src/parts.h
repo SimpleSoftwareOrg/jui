@@ -64,6 +64,7 @@ typedef struct {
 
 PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis);
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset);
+void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
@@ -159,6 +160,7 @@ bool bar_move(JuiEngine *engine, const PointerInput *pointer);
 bool bar_release(JuiEngine *engine);
 bool bar_hover(JuiEngine *engine, SdkPoint point);
 void bar_leave(JuiEngine *engine);
+uint32_t scroll_shifted(JuiDrag *drag, uint32_t offset);
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger);
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_release(JuiEngine *engine, uint64_t time);

@@ -15,6 +15,7 @@
 //   then     two actions, the first keys and the second ones of `turns`; `rows` comes between them and is drawn. What is chosen, where the
 //            keyboard stands and what a tab or a card shows are those of a quiet page, and the second action leaves the same.
 //   read     a wheel scrolls the page, then `rows` comes: what stands in the window, and the first row of a grid away from its top, stay.
+//   held     a finger comes down on the page at its very top, then `rows` comes: what stands in the window stays under the finger.
 //
 // RUNNER=... node both.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [--since REV] [SCENARIO.jsonl ...]   (default: every scenario, one
 // per distinct opening, as at night; --since REV: the openings in `watched` and the scenarios that changed since REV, as on a pull request)
@@ -349,6 +350,16 @@ export class Both extends Press {
     if (paged && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
     const [was, now] = [before, after].map((result) => this.firstRow(result));
     if (turned && was !== now) this.note({ id, type }, `${now} is the first row instead of ${was}`, how);
+    if (paged) await this.held(page, { id, type }, messages);
+  }
+
+  // At the very top too nothing moves under a finger that is down. A page that has no room to scroll cannot do that.
+  async held(page, list, messages) {
+    await this.fresh('touch', page);
+    const [before] = await this.play([this.at({ pointer: ['down', ...middle] }, restMicroseconds), this.check]);
+    const [after] = await this.play([...messages, this.check]);
+    const [step] = this.travels([before, after]);
+    if (step) this.note(list, `what stands there moves by ${-step} px`, 'held: a finger is down at the top of the page, rows:');
   }
 
   // A grid in an item of a List: a new item in front brings a grid of its own, and the first row is one of that.

@@ -111,7 +111,7 @@ export function a11yMismatch(names, result, componentId, wanted) {
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
   const order = wanted.order === undefined ? null : readingOrder(result, index);
   const orderMismatch = order !== null && order !== wanted.order ? `reading order ${order}, expected ${wanted.order}` : null;
-  return flagsMismatch(flags, wanted.flags) ?? orderMismatch ?? boxMismatch(result.nodes[index]?.numbers.slice(2, 6) ?? [], wanted.box)
+  return flagsMismatch(flags, wanted.flags) ?? orderMismatch ?? boxMismatch(result.seen[index] ?? [], wanted.box)
     ?? textMismatch(result.nodes[index]?.texts ?? [], wanted);
 }
 

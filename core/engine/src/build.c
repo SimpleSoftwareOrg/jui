@@ -140,12 +140,13 @@ static uint32_t listed_key(JuiBytes children, uint32_t index) {
 }
 
 static uint32_t listed_found(const JuiEngine *engine, uint32_t node, JuiBytes children, uint32_t count) {
-    JuiAnchor anchor = jui_frame_anchor(engine, node);
-    if (anchor.key == 0 || listed_key(children, anchor.index) == anchor.key) {
-        return anchor.index;
+    uint32_t index = jui_frame_anchor(engine, node).index;
+    uint32_t key = anchor_key(engine, node);
+    if (key == 0 || listed_key(children, index) == key) {
+        return index;
     }
     for (uint32_t i = 0; i < count; i++) {
-        if (listed_key(children, i) == anchor.key) {
+        if (listed_key(children, i) == key) {
             return i;
         }
     }
@@ -236,8 +237,9 @@ static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source
 }
 
 static uint32_t template_found(const JuiEngine *engine, uint32_t node, const ItemSource *source) {
-    JuiAnchor anchor = jui_frame_anchor(engine, node);
-    return anchor.key != 0 ? item_found(engine, source, anchor.index, anchor.key) : anchor.index;
+    uint32_t index = jui_frame_anchor(engine, node).index;
+    uint32_t key = anchor_key(engine, node);
+    return key != 0 ? item_found(engine, source, index, key) : index;
 }
 
 static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slot, JuiBytes path) {
