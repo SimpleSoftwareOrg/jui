@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/answer.h"
+#include "protocol/src/look.h"
 
 enum {
     told_bits = 8,
@@ -164,9 +165,8 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
-static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
-    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
-    uint32_t bit = hash_text(hash_text(0, &type), key) % (protocol_told_bytes * told_bits);
+bool told_before(Protocol *protocol, uint32_t hash) {
+    uint32_t bit = hash % (protocol_told_bytes * told_bits);
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];
     bool before = (*told & mask) != 0;
@@ -176,7 +176,8 @@ static bool told_before(Protocol *protocol, const SchemaScope *scope, const Prot
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     bool refused = protocol->strict || (scope->entry->flags & catalog_type_closed) != 0;
-    if (!refused && told_before(protocol, scope, &place->key)) {
+    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
+    if (!refused && told_before(protocol, hash_text(hash_text(0, &type), &place->key))) {
         return;
     }
     protocol->message.answer_spare += refused ? 0 : 1;

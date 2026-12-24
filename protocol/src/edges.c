@@ -10,8 +10,7 @@ void edges_open(Protocol *protocol) {
 static uint32_t live_run(const Protocol *protocol, uint32_t edge) {
     uint32_t owner = protocol->edges.owner[edge];
     const ProtocolSlots *slots = &protocol->slots;
-    bool live = slots->surface[owner] < records_cap_surface && slots->defined[owner] != 0;
-    return live && slots->first_edge[owner] == edge ? slots->edge_count[owner] : 0;
+    return slots->defined[owner] != 0 && slots->first_edge[owner] == edge ? slots->edge_count[owner] : 0;
 }
 
 static void compact(Protocol *protocol) {

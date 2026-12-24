@@ -19,6 +19,7 @@ void slots_open(ProtocolSlots *slots) {
     slots->renderer_rows = records_cap_component_row;
     memset(slots->index, 0, sizeof slots->index);
     memset(slots->surface, surface_free, sizeof slots->surface);
+    memset(slots->defined, 0, sizeof slots->defined);
     slots->free_head = RECORDS_NONE;
     slots->high_water = 0;
     slots->live = 0;
@@ -122,6 +123,7 @@ static uint32_t take_slot(Protocol *protocol) {
 static void give_slot(Protocol *protocol, uint32_t slot) {
     held_keep(protocol, slot, 0);
     protocol->slots.surface[slot] = surface_free;
+    protocol->slots.defined[slot] = 0;
     protocol->slots.block[slot] = protocol->slots.free_head;
     protocol->slots.free_head = slot;
     protocol->slots.live--;
@@ -131,7 +133,6 @@ static void fill_slot(Protocol *protocol, uint32_t slot, uint32_t surface, uint3
     ProtocolSlots *slots = &protocol->slots;
     slots->surface[slot] = surface & UINT8_MAX;
     slots->block[slot] = block;
-    slots->defined[slot] = 0;
     slots->catalog[slot] = 0;
     slots->type[slot] = UINT16_MAX;
     slots->forward[slot] = slot & UINT16_MAX;
