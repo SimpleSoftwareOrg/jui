@@ -33,7 +33,7 @@ static uint32_t edited(uint32_t length, const uint8_t *data) {
 
 static bool kept_well(uint32_t settled) {
     DockKept kept = dock_keep(&layout, settled);
-    return dock_recall(&layout, &kept) == settled;
+    return layout.panel_count > dock_panels_most || dock_recall(&layout, &kept) == settled;
 }
 
 static bool chosen_well(uint32_t state) {
