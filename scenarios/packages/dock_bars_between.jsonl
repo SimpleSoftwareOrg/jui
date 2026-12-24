@@ -1,0 +1,14 @@
+{"scenario": {"title": "A bar of a Dock that is dragged while a new text puts another panel between its two parts goes back: letting go sends nothing", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"other": "x", "dock": {"change": "", "plan": {"layout": "row(500:tabs(runs),500:tabs(cost))", "revision": 7}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}, "revision": {"@path": "/dock/plan/revision"}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "List", "children": ["runsC0"]}, {"id": "runsC0", "component": "Text", "text": "runs line 0"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "cost line 0"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "queue line 0"}]}}
+{"expect": {}}
+{"pointer": ["move", 500, 200]}
+{"pointer": ["down", 500, 200]}
+{"pointer": ["move", 400, 200]}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(300:tabs(runs),300:tabs(queue),400:tabs(cost))", "revision": 8}}}
+{"expect": {}}
+{"pointer": ["up", 400, 200]}
+{"expect": {"actions": [], "data": {"/dock/change": ""}}}

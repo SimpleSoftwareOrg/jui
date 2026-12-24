@@ -3,9 +3,9 @@
   "$id": "io.github.simplesoftwareorg.jui.dock.v1",
   "protocolVersion": "1.0",
   "title": "JUI Dock Catalog",
-  "description": "Several panels side by side, from one short text that says which panel stands where: splits, groups of tabs and their shares. A user opens the tabs himself; the renderer never changes the text.",
+  "description": "Several panels side by side, from one short text that says which panel stands where: splits, groups of tabs and their shares. A user opens the tabs and drags the bars between the groups; the renderer never changes the text.",
   "catalogId": "io.github.simplesoftwareorg.jui.dock.v1",
-  "instructions": "Give a Dock a fixed height, for example `weight` 1 in the Column of the page. Its first child is a DockMark; after it stands one child per entry of `tabs`, in the same order: `children` holds exactly one id more than `tabs` has entries, and each id must exist as a component. An id left out puts the later contents under the wrong tabs. Every one of these contents must scroll and clip itself: use a List, a DataGrid or a LogView, or put the content into a List. When the user opens a tab, the Dock shows its panel at once, writes `open NAME` to the path of `change` and sends `action`: fill the panel then, no other answer is needed. Bind `layout` to the data model and send a new text to move, open or close a panel: a panel that the text does not name is hidden and keeps its state, so keep its entry in `tabs` and its child. A text that breaks a rule of `layout` shows all panels as one group. The tab a user opened stays open when a new text arrives: `*` counts in a group where the user has opened none, and for a panel that is new in the text. The open tab is remembered by its `value`, so the entries of `tabs` may change their order; the values must be different from each other. Without its entry in `tabs` a tab is forgotten. A Dock narrower than 600 px shows all tabs as one stack. Name it for screen readers with `\"@accessibility\": {\"label\": \"Panels\"}`. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.dock.v1\"`: without it a Dock is an unknown component type.",
+  "instructions": "Give a Dock a fixed height, for example `weight` 1 in the Column of the page. Its first child is a DockMark; after it stands one child per entry of `tabs`, in the same order: `children` holds exactly one id more than `tabs` has entries, and each id must exist as a component. An id left out puts the later contents under the wrong tabs. Every one of these contents must scroll and clip itself: use a List, a DataGrid or a LogView, or put the content into a List. When the user opens a tab, the Dock shows its panel at once, writes `open NAME` to the path of `change` and sends `action`: fill the panel then, no other answer is needed. When the user has moved the bar between two groups, the Dock writes `share BAR SHARE at REVISION` and sends `action`: answer within 2 seconds with a new `layout` and a new `revision`, else the bar goes back and the user is told. Send both in one message, and never write `change` yourself: a press right after that is refused. BAR counts from 1, in the order in which the commas between the parts of splits stand in the text; SHARE is what the part before the bar gets of the two parts beside it together, in thousandths. Bind `layout` to the data model and send a new text to move, open or close a panel: a panel that the text does not name is hidden and keeps its state, so keep its entry in `tabs` and its child. A text that breaks a rule of `layout` shows all panels as one group. The tab a user opened stays open when a new text arrives: `*` counts in a group where the user has opened none, and for a panel that is new in the text. The open tab is remembered by its `value`, so the entries of `tabs` may change their order; the values must be different from each other. Without its entry in `tabs` a tab is forgotten. A Dock narrower than 600 px shows all tabs as one stack. Name it for screen readers with `\"@accessibility\": {\"label\": \"Panels\"}`. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.dock.v1\"`: without it a Dock is an unknown component type.",
   "components": {
     "Dock": {
       "type": "object",
@@ -19,7 +19,7 @@
         },
         "change": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "What the user has just done, one line, written by the Dock: `open cost` when the user opened the tab of the panel cost. Bind it to a path of its own. A tab that is open already and a tab that a new text opens write nothing."
+          "description": "What the user has just done, one line, written by the Dock: `open cost` when the user opened the tab of the panel cost, `share 2 437 at 17` when the user moved the second bar. Bind it to a path of its own. A tab that is open already and a tab that a new text opens write nothing."
         },
         "tabs": {
           "type": "array",
@@ -51,7 +51,11 @@
         },
         "action": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "Sent after `change` was written. Give the path of `change` in its `context`."
+          "description": "Sent after `change` was written. Give the path of `change` in its `context`, and nothing that changes together with the layout."
+        },
+        "revision": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The number of the layout text, counted up by the program with every new text. The Dock puts it at the end of the lines that depend on what the user saw: `share 2 437 at 17`. Refuse such a line when the number is an old one."
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -70,7 +74,7 @@
     },
     "DockMark": {
       "type": "object",
-      "description": "The first child of a Dock, without content of its own: where a dragged tab would land. Hidden until tabs can be dragged.",
+      "description": "The first child of a Dock, without content of its own: where a dragged tab would land. Until tabs can be dragged it only shows the line that a bar went back.",
       "properties": {
         "component": {
           "const": "DockMark"
