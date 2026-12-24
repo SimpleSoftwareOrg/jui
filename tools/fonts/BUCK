@@ -146,6 +146,21 @@ c_test(
 )
 
 c_test(
+    name = "emoji_test",
+    srcs = ["tests/emoji_test.c"],
+    deps = [
+        "//core/host:host",
+        "//core/host:text",
+        "//render/paint:paint",
+        "//text/atlas:atlas",
+        "//text/font:font",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
+c_test(
     name = "icon_test",
     srcs = ["tests/icon_test.c"],
     deps = [":probe", "//icons:icons", "//text/glyph:glyph", "//tools/fonts/chunks:icons_material"],

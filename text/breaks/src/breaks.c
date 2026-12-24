@@ -1,6 +1,19 @@
 #include "internal.h"
 
-enum { halves = 2, ascii_limit = 0x80, latin_symbols_last = 0xBF, multiplication = 0xD7, division = 0xF7 };
+enum {
+    halves = 2,
+    ascii_limit = 0x80,
+    latin_symbols_last = 0xBF,
+    multiplication = 0xD7,
+    division = 0xF7,
+    joiner = 0x200D,
+    symbols_first = 0x2190,
+    symbols_count = 0xA70,
+    pictures_first = 0x1F000,
+    pictures_count = 0xB00,
+    flag_first = 0x1F1E6,
+    flag_count = 26
+};
 
 static const struct breaks_range outside = {0, breaks_line_al, breaks_cluster_other};
 
@@ -82,6 +95,19 @@ bool breaks_cluster_boundary(uint32_t before, uint32_t after) {
         return before != '\r' || after != '\n';
     }
     return range_of(after)->cluster != breaks_cluster_extend || is_control(range_of(before)->cluster);
+}
+
+bool breaks_pictured(uint32_t codepoint) {
+    return codepoint - symbols_first < symbols_count || codepoint - pictures_first < pictures_count;
+}
+
+bool breaks_cluster_next(struct breaks_cluster *state, uint32_t codepoint) {
+    bool half = codepoint - flag_first < flag_count;
+    bool flag = state->flag && half;
+    bool joined = state->last == joiner && breaks_pictured(codepoint);
+    bool begins = !state->started || (!flag && !joined && breaks_cluster_boundary(state->last, codepoint));
+    *state = (struct breaks_cluster){codepoint, true, half && !flag};
+    return begins;
 }
 
 static bool ascii_word(uint32_t codepoint) {

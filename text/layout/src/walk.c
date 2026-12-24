@@ -17,10 +17,8 @@ enum {
     next_line = 0x85,
     line_separator = 0x2028,
     paragraph_separator = 0x2029,
-    joiner = 0x200D,
-    flag_first = 0x1F1E6,
-    flag_count = 26,
     twice = 2,
+    sign_parts = 4,
     range_shift = 8,
     range_mask = 0xFF
 };
@@ -72,6 +70,10 @@ int32_t walk_size(const struct text_style *style) {
     return style->size < 0 ? 0 : (style->size > text_size_limit ? text_size_limit : style->size);
 }
 
+int32_t walk_sign_side(int32_t size) {
+    return size + size / sign_parts;
+}
+
 void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span) {
     *walk = (struct text_walk){.style = style, .span = span};
 }
@@ -109,25 +111,31 @@ static bool find_glyph(struct text_walk *walk, uint32_t codepoint) {
     return false;
 }
 
-static bool is_flag(uint32_t codepoint) {
-    return codepoint - flag_first < flag_count;
-}
-
-static bool shown_already(struct text_walk *walk) {
-    bool pair = is_flag(walk->previous) && is_flag(walk->codepoint);
-    bool done = walk->replaced && (pair || walk->previous == joiner);
-    walk->replaced = done && !pair;
-    return done;
-}
-
 static uint32_t instead(struct text_walk *walk) {
     if (is_space(walk->codepoint)) {
         return ' ';
     }
     bool mark = walk->started && !breaks_cluster_boundary(walk->previous, walk->codepoint);
     bool part = is_widthless(walk->codepoint) || (mark && walk->replaced);
-    walk->unknown = !part && (mark || !shown_already(walk));
-    return walk->unknown && !mark ? text_replacement : 0;
+    walk->unknown = !part;
+    return part || mark ? 0 : text_replacement;
+}
+
+static void take_cluster(struct text_walk *walk) {
+    struct breaks_cluster cluster = {.started = false};
+    uint32_t next = walk->next;
+    bool begun = breaks_cluster_next(&cluster, walk->codepoint);
+    while (begun && next < walk->span.length && !breaks_cluster_next(&cluster, text_decode(walk->span, &next))) {
+        walk->next = next;
+    }
+}
+
+static void take_sign(struct text_walk *walk) {
+    take_cluster(walk);
+    walk->advance = walk_sign_side(walk_size(walk->style));
+    walk->face = text_face_capacity;
+    walk->glyph = walk_sign;
+    walk->replaced = false;
 }
 
 static bool find_sign(struct text_walk *walk) {
@@ -136,6 +144,10 @@ static bool find_sign(struct text_walk *walk) {
         if (find_glyph(walk, wanted)) {
             walk->replaced = wanted == text_replacement;
             return true;
+        }
+        if (breaks_pictured(wanted)) {
+            take_sign(walk);
+            return false;
         }
         wanted = instead(walk);
     }

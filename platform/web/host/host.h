@@ -26,11 +26,13 @@ enum {
     host_op_clipboard,
     host_op_save_begin,
     host_op_save,
-    host_op_route
+    host_op_route,
+    host_op_sign
 };
 
 bool host_pipeline(const uint8_t *source, uint32_t length);
 bool host_atlas(const uint8_t *texels, uint32_t width, uint32_t height);
+bool host_sign(const uint8_t *signs, uint32_t length);
 bool host_atlas_tile(const uint8_t *texels, uint32_t position, uint32_t size);
 bool host_picture(const char *url, uint32_t placed, uint32_t number, uint32_t size);
 bool host_viewport(const float *size_and_inverse);

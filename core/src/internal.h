@@ -17,6 +17,7 @@ struct text_atlas *core_atlas(void);
 bool core_atlas_reset(void);
 void core_atlas_forget(void);
 bool core_atlas_announce(void);
+bool core_signs_send(void);
 bool core_glyphs_fill(uint32_t missing);
 bool core_glyphs_step(uint32_t missing);
 void core_fonts_clear(void);

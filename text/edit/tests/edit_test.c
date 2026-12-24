@@ -61,7 +61,34 @@ static void word_parts_follow_the_letter_classes(ctest_t *test) {
     CHECK(test, !breaks_word_part(' '));
 }
 
+static void a_sequence_stops_only_at_its_end(ctest_t *test) {
+    static const char *const sequences[] = {
+        "e\xCC\x81",
+        "\xF0\x9F\x87\xA7\xF0\x9F\x87\xAC",
+        "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7",
+        "\xF0\x9F\x91\x8D\xF0\x9F\x8F\xBD",
+        "\xE2\x9D\xA4\xEF\xB8\x8F",
+        "1\xEF\xB8\x8F\xE2\x83\xA3",
+    };
+    for (uint32_t index = 0; index < sizeof sequences / sizeof sequences[0]; index++) {
+        struct text_span span = span_of(sequences[index]);
+        CHECK_EQ_U64(test, text_edit_next_cluster(span, 0), span.length);
+        CHECK_EQ_U64(test, text_edit_previous_cluster(span, span.length), 0);
+    }
+}
+
+static void an_emoji_is_passed_in_one_step(ctest_t *test) {
+    struct text_span family = span_of("a\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7");
+    CHECK_EQ_U64(test, text_edit_next_cluster(family, 1), family.length);
+    CHECK_EQ_U64(test, text_edit_previous_cluster(family, family.length), 1);
+    struct text_span flags = span_of("\xF0\x9F\x87\xA7\xF0\x9F\x87\xAC\xF0\x9F\x87\xA9\xF0\x9F\x87\xAA");
+    CHECK_EQ_U64(test, text_edit_next_cluster(flags, 0), 8);
+    CHECK_EQ_U64(test, text_edit_previous_cluster(flags, 16), 8);
+}
+
 CTEST_SUITE("edit",
+            {"a_sequence_stops_only_at_its_end", a_sequence_stops_only_at_its_end},
+            {"an_emoji_is_passed_in_one_step", an_emoji_is_passed_in_one_step},
             {"clusters_keep_marks_and_crlf_whole", clusters_keep_marks_and_crlf_whole},
             {"words_skip_punctuation_and_spaces", words_skip_punctuation_and_spaces},
             {"word_at_selects_the_word_or_one_cluster", word_at_selects_the_word_or_one_cluster},
