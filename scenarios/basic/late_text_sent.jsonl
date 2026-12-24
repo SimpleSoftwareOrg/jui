@@ -1,0 +1,19 @@
+{"scenario": {"title": "What answers an action has seen the text: a field cleared after a send is empty, and a new text shows, also when it is an older one of the same field (#1610)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f": {"name": "", "mail": ""}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "mail", "go"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/f/name"}}, {"id": "mail", "component": "TextField", "label": "Mail", "value": {"@path": "/f/mail"}}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go", "context": {"name": {"@path": "/f/name"}}}}}, {"id": "go_t", "component": "Text", "text": "Go"}]}}
+{"tap": "name", "time": 1000000}
+{"type": "ab", "time": 1100000}
+{"key": "Backspace", "time": 1200000}
+{"key": "Backspace", "time": 1300000}
+{"type": "hi", "time": 1400000}
+{"tap": "go", "time": 1600000}
+{"expect": {"actions": [{"name": "go", "context": {"name": "hi"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f/name", "value": ""}}
+{"expect": {"data": {"/f/name": "", "/f/mail": ""}}}
+{"tap": "name", "time": 2100000}
+{"type": "yo", "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f/name", "value": "Yo!"}}
+{"expect": {"data": {"/f/name": "Yo!", "/f/mail": ""}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}

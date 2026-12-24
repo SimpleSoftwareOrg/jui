@@ -51,6 +51,7 @@ uint32_t sdk_holds(SdkNode node) {
 void context_batch_open(LocalBatch *batch, uint32_t node) {
     JuiEngine *engine = context_engine();
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
+    engine->typed.stale = true;
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
     batch->quiet = false;
     batch->masked = edit_masked(node);
@@ -104,6 +105,7 @@ void context_batch_apply(const LocalBatch *batch) {
     uint32_t offset = 0;
     while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
         const RecordsDataWrite *record = (const void *)(engine->local + offset);
+        (void)jui_frame_typed(engine, record, true);
         JuiApplyStatus status = jui_frame_data_write(engine, record);
         (void)status;
         offset += record->header.length;
