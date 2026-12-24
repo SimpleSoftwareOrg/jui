@@ -287,6 +287,17 @@ static void a_part_that_is_not_drawn_yet_is_told_once_for_its_type(ctest_t *test
     CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
+#define LIST_OF(ident) "{\"id\":\"root\",\"component\":\"List\",\"@catalogId\":\"" BASIC "\",\"children\":[\"" ident "\",\"map\"]}"
+#define HEAVY(ident) "{\"id\":\"" ident "\",\"component\":\"Text\",\"@catalogId\":\"" BASIC "\",\"text\":\"Go\",\"weight\":1}"
+
+static void a_component_named_as_the_undrawn_type_is_told_for_its_weight(ctest_t *test) {
+    run_known(false, SURFACE(TRACK) LIST_OF("StepMap") "," HEAVY("StepMap") "," STEP_MAP("map") END);
+    CHECK(test, capture_has(&capture, "map (StepMap): " UNDRAWN));
+    CHECK(test, capture_has(&capture, "StepMap: \\\"weight\\\" counts only directly in a Row or Column"));
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
 static void table_surface_passes(ctest_t *test) {
     run_known(true, table_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
@@ -347,4 +358,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"overlay_surface_passes", overlay_surface_passes}, {"overlay_refusals", overlay_refusals},
             {"a_former_property_is_left_out_and_told", a_former_property_is_left_out_and_told},
             {"a_part_that_is_not_drawn_yet_is_told_once_for_its_type", a_part_that_is_not_drawn_yet_is_told_once_for_its_type},
+            {"a_component_named_as_the_undrawn_type_is_told_for_its_weight", a_component_named_as_the_undrawn_type_is_told_for_its_weight},
             {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})

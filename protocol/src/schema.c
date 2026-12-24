@@ -173,10 +173,14 @@ bool already_told(Protocol *protocol, uint32_t hash) {
     return before;
 }
 
+static bool told_before(Protocol *protocol, const SchemaScope *scope, const ProtocolText *key) {
+    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
+    return already_told(protocol, hash_text(hash_text(0, &type), key));
+}
+
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
     bool refused = protocol->strict || (scope->entry->flags & catalog_type_closed) != 0;
-    ProtocolText type = catalog_text(scope->catalog, scope->entry->name);
-    if (!refused && already_told(protocol, hash_text(hash_text(0, &type), &place->key))) {
+    if (!refused && told_before(protocol, scope, &place->key)) {
         return;
     }
     protocol->message.answer_spare += refused ? 0 : 1;
