@@ -88,6 +88,16 @@ static void a_misspelt_property_is_told_once(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
+static void a_new_surface_is_told_again(ctest_t *test) {
+    run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n"
+                       "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+                       "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
+    CHECK_EQ_U64(test, protocol.errors, 2);
+    CHECK_EQ_U64(test, protocol.refused, 0);
+}
+
 static void a_misspelt_required_property_is_refused(ctest_t *test) {
     run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"txet\":\"Hi\"}]}}\n");
     CHECK(test, capture_has(&capture, "root (Text): \\\"txet\\\" is unknown; one of text, "));
@@ -332,6 +342,7 @@ CTEST_SUITE("catalog",
             {"strict_mode_closes_schemas", strict_mode_closes_schemas},
             {"a_misspelt_property_is_told_and_left_out", a_misspelt_property_is_told_and_left_out},
             {"a_misspelt_property_is_told_once", a_misspelt_property_is_told_once},
+            {"a_new_surface_is_told_again", a_new_surface_is_told_again},
             {"a_misspelt_required_property_is_refused", a_misspelt_required_property_is_refused},
             {"calls_resolve_functions", calls_resolve_functions},
             {"calls_are_checked", calls_are_checked},
