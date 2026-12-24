@@ -65,6 +65,9 @@ static uint32_t pad_event(SdkNode node, uint32_t kind, uint32_t argument) {
         asked++;
         return argument;
     }
+    if (kind == sdk_event_parts) {
+        return 0;
+    }
     if (told_count < log_cap) {
         told[told_count++] = (Told){kind, sdk_pressed_part()};
     }

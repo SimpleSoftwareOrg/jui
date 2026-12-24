@@ -80,7 +80,8 @@ static void hold_as_shown(JuiEngine *engine, const JuiShownTarget *seen) {
     press->place = (JuiPlace){seen->row, seen->item};
     SdkPoint point = press->point;
     const JuiTarget *target = held_target(&engine->frame, press, &point);
-    press->part = seen->part != 0 ? seen->part : part_at(engine, target, point);
+    bool one = seen->part != 0 && (target == 0 || parts_word(engine, target->node, false) == 0);
+    press->part = one ? seen->part : part_at(engine, target, point);
 }
 
 static const JuiTarget *target_at(const JuiEngine *engine, SdkPoint point) {
@@ -101,7 +102,7 @@ static JuiShownTarget seen_of(JuiEngine *engine, const JuiTarget *target, SdkPoi
 
 static void refuse_unseen(JuiEngine *engine) {
     const JuiTarget *target = target_at(engine, engine->press.point);
-    if (target != 0) {
+    if (target != 0 && engine->meant.parts != jui_act_never) {
         engine->meant.told = (JuiPlace){target->row, target->item};
         engine->meant.told_at = engine->press.down;
     }
@@ -122,7 +123,9 @@ static void press_mouse(JuiEngine *engine, const JuiShownTarget *seen, const Poi
         engine->input_unsettled = true;
     }
     hold_as_shown(engine, seen);
+    shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
     const JuiTarget *target = target_at(engine, pointer->point);
+    engine->meant.unseen |= target != 0 && parts_moved(engine, target->node, false);
     if (!engine->meant.unseen && as_seen(engine, &engine->press, target)) {
         press_on(engine, target, target != 0 ? jui_row_none : input_panel_at(&engine->frame, pointer->point, jui_row_none), pointer);
     } else {
@@ -134,6 +137,12 @@ static bool strikes_another(JuiEngine *engine, const JuiTarget *target, const Po
     const JuiPress *last = &engine->acted;
     bool again = last->active && pointer->time < last->down + jui_meant_again_us && select_same_place(pointer->point, last->point);
     return again && !as_seen(engine, last, target) && !as_seen(engine, last, target_at(engine, last->point));
+}
+
+static bool turned_since(JuiEngine *engine) {
+    SdkPoint point = engine->press.point;
+    const JuiTarget *target = held_target(&engine->frame, &engine->press, &point);
+    return target != 0 && parts_moved(engine, target->node, false);
 }
 
 void press_begin(JuiEngine *engine, const PointerInput *pointer) {
@@ -154,6 +163,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
         press_mouse(engine, &seen, pointer);
     }
     shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
+    engine->meant.unseen |= engine->press.finger && turned_since(engine);
 }
 
 static void press_held(JuiEngine *engine, uint64_t time) {

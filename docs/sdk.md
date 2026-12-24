@@ -284,6 +284,17 @@ nothing is pressed, never what took its place, and the person reads "Not sent: t
   then the person moved on. Where the second press lands on nothing, such as beside a Dialog that the first one opened, it does nothing and
   says nothing. Presses on one control count at any pace. Rows without an `id` or `key` are told apart by their place, so the core cannot
   see there that the next row moved up.
+- **A component that turns its parts is held to a word for all of them (#1654).** The days of a Calendar and a DateRangePicker, the numbers
+  of a DataPager and the titles of Tabs keep their places while another month, page or set of tabs comes under them. Such a component
+  answers `sdk_event_parts` with one number for all it shows: the first day in view and where it stands, the page and the number of pages,
+  the tabs in order. The core keeps the number with the picture and asks again when the pointer comes down, at the lift and at Enter. When it
+  differs, nothing is chosen and the person reads the line; at the lift and at Enter the agent is told too. 0 means that nothing is to be
+  compared: every other component answers that. While a pointer is down the argument is 1, else 0. Tabs answer 0 then, because they choose the
+  tab that was pressed wherever it lies now, and so does a Calendar that holds a day: it takes that day whatever month comes meanwhile.
+  What the person turned is no change here.
+  The word is for all parts together, so some presses are refused that would have meant the same: on a tab when another tab comes at the
+  end, on "next" of a DataPager when the agent changes the page or the number of pages, on "next" of a Calendar when it changes the month.
+  A line that says so is better than another day. The Keypad has no word: its places always mean the same digits.
 - The line goes away with the next click or key that does something.
 - A component with several parts that does not answer `sdk_event_part` is pressed where the mouse stands, on whatever part came there.
   `press.mjs` finds such a component (`named_parts`).

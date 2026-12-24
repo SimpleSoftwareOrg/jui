@@ -161,6 +161,33 @@ static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
     }
 }
 
+uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held) {
+    const SdkComponent *part = part_of(engine, node);
+    if (part == 0 || part->event == 0) {
+        return 0;
+    }
+    JuiEngine *outer = call_part(engine, node, part);
+    uint32_t word = part->event(node, sdk_event_parts, held ? 1 : 0);
+    jui_frame_call_close(outer);
+    return word;
+}
+
+bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
+    const JuiMeant *meant = &engine->meant;
+    uint32_t word = jui_frame_stands(&engine->frame, node, meant->place) ? parts_word(engine, node, held) : 0;
+    return word != 0 && word != meant->parts;
+}
+
+static uint32_t judged_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    bool acts = activates(kind, argument);
+    bool moved = (acts || kind == sdk_event_press) && parts_moved(engine, node, kind != sdk_event_key);
+    engine->meant.changed = acts && (begins_late(engine, node, kind) || moved);
+    bool refused = acts && moved && jui_act_refused(engine, node, true);
+    uint32_t used = moved && kind != sdk_event_release ? 1 : part_of(engine, node)->event(node, kind, refused ? 0 : argument);
+    acted(engine, node, kind, acts);
+    return used;
+}
+
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     const SdkComponent *part = part_of(engine, node);
     if (part == 0 || part->event == 0) {
@@ -172,11 +199,8 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
         return refuse_input(engine, node, kind, argument);
     }
     bool before = engine->activating;
-    bool acts = activates(kind, argument);
-    engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && begins_late(engine, node, kind);
-    uint32_t used = part->event(node, kind, argument);
-    acted(engine, node, kind, acts);
+    engine->activating = activates(kind, argument) && !engine->key_repeated;
+    uint32_t used = judged_event(engine, node, kind, argument);
     engine->activating = before;
     jui_frame_call_close(outer);
     return used;

@@ -309,6 +309,8 @@ RUNNER=... node tools/scenario/explore/press.mjs [SCENARIO.jsonl ...]
 `tools/scenario/explore/both.mjs` (`both_at_once`, #1280, #1317) plays each action twice, on a quiet page and on one the agent writes into,
 and compares what the two leave behind. The messages put a text in front, let one grow, put an entry in front of rows, options, tabs, chart
 values and named children, give every row other contents under the same id, or delete the page and build it anew.
+A Calendar and a DateRangePicker also get another month and a DataPager another page (`turn`, #1654): what a press writes is what it writes on
+a quiet page, or it writes nothing and the page says so.
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);

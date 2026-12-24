@@ -1,0 +1,97 @@
+{"scenario": {"title": "Days, pages and tabs that the agent changed just before a press by the mouse: nothing is chosen, and the page says so; 200 ms later the press counts (#1654)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 600]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000008000, "time": 8000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal"]}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}}]}}
+{"expect": {}}
+{"frame": 1766000010000, "time": 10000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-03-10"}}
+{"expect": {}}
+{"pointer": ["down", 200, 170], "time": 10060000}
+{"pointer": ["up", 200, 170], "time": 10140000}
+{"expect": {"data": {"/day": "2027-03-10"}, "pageChanged": true}}
+{"frame": 1766000018000, "time": 18000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal"]}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}}]}}
+{"expect": {"pageChanged": true}}
+{"frame": 1766000020000, "time": 20000000}
+{"expect": {"pageChanged": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-03-10"}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 200, 170], "time": 20400000}
+{"pointer": ["up", 200, 170], "time": 20480000}
+{"expect": {}}
+{"frame": 1766000028000, "time": 28000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["stay"]}, {"id": "stay", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": true}]}}
+{"expect": {}}
+{"frame": 1766000030000, "time": 30000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/from", "value": "2027-03-10"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/to", "value": "2027-03-12"}}
+{"expect": {}}
+{"pointer": ["down", 200, 250], "time": 30060000}
+{"pointer": ["up", 200, 250], "time": 30140000}
+{"expect": {"data": {"/from": "2027-03-10", "/to": "2027-03-12"}, "pageChanged": true}}
+{"frame": 1766000038000, "time": 38000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["stay"]}, {"id": "stay", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": true}]}}
+{"expect": {"pageChanged": true}}
+{"frame": 1766000040000, "time": 40000000}
+{"expect": {"pageChanged": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/from", "value": "2027-03-10"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/to", "value": "2027-03-12"}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 200, 250], "time": 40400000}
+{"pointer": ["up", 200, 250], "time": 40480000}
+{"expect": {}}
+{"frame": 1766000048000, "time": 48000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pages"]}, {"id": "pages", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 10, "total": 500}]}}
+{"expect": {}}
+{"frame": 1766000050000, "time": 50000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 20}}
+{"expect": {}}
+{"pointer": ["down", 170, 20], "time": 50060000}
+{"pointer": ["up", 170, 20], "time": 50140000}
+{"expect": {"data": {"/page": 20}, "pageChanged": true}}
+{"frame": 1766000058000, "time": 58000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pages"]}, {"id": "pages", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 10, "total": 500}]}}
+{"expect": {"pageChanged": true}}
+{"frame": 1766000060000, "time": 60000000}
+{"expect": {"pageChanged": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 20}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 170, 20], "time": 60400000}
+{"pointer": ["up", 170, 20], "time": 60480000}
+{"expect": {}}
+{"frame": 1766000068000, "time": 68000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "@accessibility": {"label": "Parts"}, "tabs": [{"title": "One", "child": "one"}, {"title": "Two", "child": "two"}, {"title": "Three", "child": "three"}]}, {"id": "one", "component": "Button", "child": "one_text", "action": {"event": {"name": "one"}}}, {"id": "two", "component": "Button", "child": "two_text", "action": {"event": {"name": "two"}}}, {"id": "three", "component": "Button", "child": "three_text", "action": {"event": {"name": "three"}}}, {"id": "one_text", "component": "Text", "text": "Panel one"}, {"id": "two_text", "component": "Text", "text": "Panel two"}, {"id": "three_text", "component": "Text", "text": "Panel three"}]}}
+{"expect": {}}
+{"frame": 1766000070000, "time": 70000000}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tabs", "component": "Tabs", "@accessibility": {"label": "Parts"}, "tabs": [{"title": "New", "child": "new"}, {"title": "One", "child": "one"}, {"title": "Two", "child": "two"}, {"title": "Three", "child": "three"}]}, {"id": "new", "component": "Button", "child": "new_text", "action": {"event": {"name": "new"}}}, {"id": "one", "component": "Button", "child": "one_text", "action": {"event": {"name": "one"}}}, {"id": "two", "component": "Button", "child": "two_text", "action": {"event": {"name": "two"}}}, {"id": "three", "component": "Button", "child": "three_text", "action": {"event": {"name": "three"}}}, {"id": "new_text", "component": "Text", "text": "Panel new"}, {"id": "one_text", "component": "Text", "text": "Panel one"}, {"id": "two_text", "component": "Text", "text": "Panel two"}, {"id": "three_text", "component": "Text", "text": "Panel three"}]}}
+{"expect": {}}
+{"pointer": ["down", 280, 20], "time": 70060000}
+{"pointer": ["up", 280, 20], "time": 70140000}
+{"expect": {"pageChanged": true}}
+{"tap": "one"}
+{"expect": {"actions": [{"name": "one"}]}}
+{"frame": 1766000078000, "time": 78000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "@accessibility": {"label": "Parts"}, "tabs": [{"title": "One", "child": "one"}, {"title": "Two", "child": "two"}, {"title": "Three", "child": "three"}]}, {"id": "one", "component": "Button", "child": "one_text", "action": {"event": {"name": "one"}}}, {"id": "two", "component": "Button", "child": "two_text", "action": {"event": {"name": "two"}}}, {"id": "three", "component": "Button", "child": "three_text", "action": {"event": {"name": "three"}}}, {"id": "one_text", "component": "Text", "text": "Panel one"}, {"id": "two_text", "component": "Text", "text": "Panel two"}, {"id": "three_text", "component": "Text", "text": "Panel three"}]}}
+{"expect": {}}
+{"frame": 1766000080000, "time": 80000000}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tabs", "component": "Tabs", "@accessibility": {"label": "Parts"}, "tabs": [{"title": "New", "child": "new"}, {"title": "One", "child": "one"}, {"title": "Two", "child": "two"}, {"title": "Three", "child": "three"}]}, {"id": "new", "component": "Button", "child": "new_text", "action": {"event": {"name": "new"}}}, {"id": "one", "component": "Button", "child": "one_text", "action": {"event": {"name": "one"}}}, {"id": "two", "component": "Button", "child": "two_text", "action": {"event": {"name": "two"}}}, {"id": "three", "component": "Button", "child": "three_text", "action": {"event": {"name": "three"}}}, {"id": "new_text", "component": "Text", "text": "Panel new"}, {"id": "one_text", "component": "Text", "text": "Panel one"}, {"id": "two_text", "component": "Text", "text": "Panel two"}, {"id": "three_text", "component": "Text", "text": "Panel three"}]}}
+{"expect": {}}
+{"pointer": ["down", 280, 20], "time": 80400000}
+{"pointer": ["up", 280, 20], "time": 80480000}
+{"expect": {}}
+{"tap": "two"}
+{"expect": {"actions": [{"name": "two"}]}}

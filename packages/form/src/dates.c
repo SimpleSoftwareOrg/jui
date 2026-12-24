@@ -289,6 +289,12 @@ static uint32_t heading_hit(uint32_t column) {
     return column == form_week_days - 1 ? form_hit_next : form_hit_none;
 }
 
+uint32_t form_month_word(const FormDayMarks *marks) {
+    uint32_t first = leading(marks, form_date_of(marks->shown));
+    uint32_t week = marks->week ? cursor_row(marks, first) : 0;
+    return (marks->shown + week * form_week_days) * form_week_days + first;
+}
+
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where) {
     uint32_t row = sdk_top(where) / row_height();
     uint32_t column = form_less(sdk_left(where) / marks->column, form_week_days - 1);

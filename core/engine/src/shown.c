@@ -59,7 +59,7 @@ static void add_target(JuiEngine *engine, const JuiTarget *target) {
         JuiRect rect = box.rect;
         box.act = jui_act_hash(engine, target->node);
         add_rows(engine, target, &box);
-        box.part = 0;
+        box.part = parts_word(engine, target->node, false);
         box.rect = rect;
         add(&engine->shown, &box);
     }
@@ -153,15 +153,19 @@ static uint32_t picture_at(const JuiShown *shown, uint64_t time) {
     return picture;
 }
 
-static uint32_t act_shown(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
+static void expect_shown(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
     const JuiShown *shown = &engine->shown;
+    JuiMeant *meant = &engine->meant;
     for (uint32_t i = start_of(shown, picture_at(shown, time)); i < shown->used; i++) {
         if (shown->targets[i].row == row && shown->targets[i].item == item) {
-            return shown->targets[i].act;
+            meant->act = shown->targets[i].act;
+            meant->parts = shown->targets[i].part;
+            return;
         }
     }
     uint32_t index = parts_target_of(&engine->frame, row, item);
-    return index != jui_row_none ? jui_act_hash(engine, engine->frame.targets[index].node) : 0;
+    meant->act = index != jui_row_none ? jui_act_hash(engine, engine->frame.targets[index].node) : 0;
+    meant->parts = index != jui_row_none ? parts_word(engine, engine->frame.targets[index].node, false) : 0;
 }
 
 void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
@@ -169,7 +173,9 @@ void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time)
     uint64_t since = time - meant->told_at;
     bool told = meant->told.row == row && meant->told.item == item;
     bool again = told && (engine->key_repeated || since < jui_meant_again_us);
-    meant->act = again ? jui_act_never : act_shown(engine, row, item, time);
+    expect_shown(engine, row, item, time);
+    meant->act = again ? jui_act_never : meant->act;
+    meant->parts = again ? jui_act_never : meant->parts;
     meant->place = (JuiPlace){told && !again && since < jui_meant_told_us ? jui_row_none : row, item};
     meant->time = time;
 }

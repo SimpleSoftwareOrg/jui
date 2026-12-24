@@ -21,6 +21,8 @@ enum {
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max);
 SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max);
 bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
+uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held);
+bool parts_moved(JuiEngine *engine, uint32_t node, bool held);
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 uint32_t parts_min(uint32_t first, uint32_t second);
 bool parts_unbound(const JuiEngine *engine, uint32_t node);
