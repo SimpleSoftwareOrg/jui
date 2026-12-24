@@ -427,6 +427,7 @@ enum	sdk_history	can_redo	2
 fn	uint32_t	sdk_undo	SdkNode node
 fn	uint32_t	sdk_redo	SdkNode node
 fn	uint32_t	sdk_history	SdkNode node
+fn	void	sdk_history_step	SdkNode node
 enum	sdk_selection	multiple	1
 enum	sdk_select	only	1
 enum	sdk_select	toggle	2

@@ -103,6 +103,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags);
 uint32_t sdk_undo(SdkNode node);
 uint32_t sdk_redo(SdkNode node);
 uint32_t sdk_history(SdkNode node);
+void sdk_history_step(SdkNode node);
 void sdk_selection(SdkNode node, uint32_t slot, uint32_t flags);
 uint32_t sdk_selected(SdkNode node, uint32_t item);
 uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how);

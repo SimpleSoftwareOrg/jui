@@ -121,6 +121,7 @@ window_module(
         "sdk_undo",
         "sdk_redo",
         "sdk_history",
+        "sdk_history_step",
         "sdk_selection",
         "sdk_selected",
         "sdk_select",

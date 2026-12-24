@@ -222,6 +222,7 @@ void basic_date_from_dotted(SdkNode node) {
     for (uint32_t i = 0; i < taken.length; i++) {
         sdk_scratch_put(taken.bytes[i]);
     }
+    sdk_history_step(node);
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
 
