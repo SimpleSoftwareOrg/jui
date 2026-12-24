@@ -124,9 +124,17 @@ static uint32_t key_at(const JuiEngine *engine, const JuiDraw *draw, int32_t sca
     return size > 0 ? key_of(url, size, draw->style) : 0;
 }
 
+static void leave(JuiImages *images, uint32_t draw) {
+    images->left = images->left < draw ? images->left : draw;
+}
+
 static void note(JuiDrawing *drawing, const JuiEngine *engine, uint32_t index, int32_t scale) {
     uint32_t key = key_at(engine, &engine->frame.draws[index], scale);
     if (key == 0) {
+        return;
+    }
+    if (drawing->picture_count == jui_draw_picture_cap) {
+        leave(&drawing->images, index);
         return;
     }
     JuiPicture *picture = known(&drawing->images, key);
@@ -145,14 +153,20 @@ static void settle(JuiDrawing *drawing, const JuiEngine *engine, struct paint_im
         picture = admit(images, image->picture, size_of(&engine->frame.draws[image->draw], scale), &surface);
     }
     image->picture = 0;
-    if (picture != NULL) {
-        picture->seen = images->frame;
-        picture->draw = image->draw;
-        image->picture = picture->state == state_ready ? picture->number : 0;
+    if (picture == NULL) {
+        leave(images, image->draw);
+        return;
     }
+    images->shown++;
+    picture->seen = images->frame;
+    picture->draw = image->draw;
+    image->picture = picture->state == state_ready ? picture->number : 0;
 }
 
-static void drop_unasked(JuiImages *images) {
+static void begin(JuiImages *images) {
+    images->frame++;
+    images->shown = 0;
+    images->left = jui_row_none;
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
         images->pictures[i].state = images->pictures[i].state == state_wanted ? state_free : images->pictures[i].state;
     }
@@ -176,10 +190,9 @@ void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t s
     const JuiFrame *frame = &engine->frame;
     struct render_surface surface = jui_draw_surface(engine, 1);
     uint32_t count = frame->draw_count < jui_draw_cap ? frame->draw_count : jui_draw_cap;
-    drawing->images.frame++;
     drawing->picture_count = 0;
-    drop_unasked(&drawing->images);
-    for (uint32_t i = 0; i < count && drawing->picture_count < jui_draw_picture_cap; i++) {
+    begin(&drawing->images);
+    for (uint32_t i = 0; i < count; i++) {
         if (frame->draws[i].kind == jui_draw_image && paint_in_view(frame, &frame->draws[i], &surface, scale)) {
             note(drawing, engine, i, scale);
         }

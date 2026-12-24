@@ -20,6 +20,7 @@ typedef enum {
     jui_cursor_count
 } JuiCursor;
 
+void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown);
 uint32_t jui_engine_cursor(const JuiEngine *engine);
 bool jui_engine_gliding(const JuiEngine *engine);
 uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point);

@@ -21,6 +21,7 @@ typedef enum {
     jui_limit_shown,
     jui_limit_shortcuts = jui_limit_shown,
     jui_limit_marks,
+    jui_limit_pictures,
     jui_limit_count
 } JuiLimit;
 
