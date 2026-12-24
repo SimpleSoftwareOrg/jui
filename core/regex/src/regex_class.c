@@ -36,15 +36,6 @@ enum {
     backspace_point = 0x08
 };
 
-static uint32_t find_letter(const uint8_t *letters, uint32_t point) {
-    for (uint32_t i = 0; letters[i] != 0; i++) {
-        if (letters[i] == point) {
-            return i;
-        }
-    }
-    return regex_none;
-}
-
 static bool table_member(uint32_t table, uint32_t point) {
     const RegexTableView *view = &tables[table];
     for (uint32_t i = 0; i < view->count; i++) {
@@ -139,16 +130,16 @@ static bool read_boundary(uint32_t point, bool in_class, RegexItem *item) {
 }
 
 static bool literal_escape(uint32_t point, bool in_class) {
-    return find_letter(syntax_letters, point) != regex_none || (in_class && point == '-');
+    return regex_letter(syntax_letters, point) != regex_none || (in_class && point == '-');
 }
 
 static bool read_letter(uint32_t point, RegexItem *item) {
-    uint32_t index = find_letter(class_letters, point);
+    uint32_t index = regex_letter(class_letters, point);
     if (index != regex_none) {
         set_table(item, index);
         return true;
     }
-    index = find_letter(control_letters, point);
+    index = regex_letter(control_letters, point);
     if (index != regex_none) {
         set_single(item, control_points[index]);
         return true;

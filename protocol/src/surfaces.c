@@ -22,13 +22,18 @@ uint32_t surface_find(const Protocol *protocol, const ProtocolName *name) {
     return RECORDS_NONE;
 }
 
+static uint32_t surface_that(const Protocol *protocol, uint32_t first, bool active) {
+    const bool *slots = protocol->surfaces.active;
+    const bool *found = memchr(slots + first, active, records_cap_surface - first);
+    return found != NULL ? (size_t)(found - slots) & UINT32_MAX : RECORDS_NONE;
+}
+
 uint32_t surface_vacant(const Protocol *protocol) {
-    for (uint32_t slot = 0; slot < records_cap_surface; slot++) {
-        if (!protocol->surfaces.active[slot]) {
-            return slot;
-        }
-    }
-    return RECORDS_NONE;
+    return surface_that(protocol, 0, false);
+}
+
+uint32_t surface_from(const Protocol *protocol, uint32_t first) {
+    return first < records_cap_surface ? surface_that(protocol, first, true) : RECORDS_NONE;
 }
 
 ProtocolText surface_id(const Protocol *protocol, uint32_t slot) {

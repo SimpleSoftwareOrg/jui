@@ -58,7 +58,20 @@ static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+static void surfaces_close_over_a_gap(ctest_t *test) {
+    run_default(false, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"a\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"b\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"c\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"b\"}}\n");
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    harness_reset(&capture);
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_drain(&protocol, &capture);
+    CHECK_EQ_STR(test, harness_describe(&capture), "delete 0\ndelete 2\ncommit 4\n");
+}
+
 CTEST_SUITE("envelope",
             {"versions_dispatch_by_major", versions_dispatch_by_major},
             {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored},
-            {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode})
+            {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode},
+            {"surfaces_close_over_a_gap", surfaces_close_over_a_gap})
