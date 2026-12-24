@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
-enum { literal_shown = 48, names_room = 24, left_room = 24, words_exclusive = 2 };
+enum { literal_shown = 48, names_room = 24, left_room = 48, words_exclusive = 2 };
 
 static const char *const shape_names[] = {
     [shape_null] = "null",
@@ -44,24 +44,31 @@ void answer_open(Protocol *protocol) {
     protocol->message.answer_used = 0;
     protocol->message.answer_count = 0;
     protocol->message.answer_left = 0;
+    protocol->message.answer_spare = 0;
+}
+
+static void put_end(ProtocolMessage *message, bool taken) {
+    ProtocolWriter writer = {message->said + message->answer_used, left_room, 0, false};
+    if (message->answer_left > 0) {
+        writer_text(&writer, "; and ");
+        writer_unsigned(&writer, message->answer_left, 1);
+        writer_text(&writer, " more");
+    }
+    writer_text(&writer, taken ? "; the rest is shown" : "");
+    message->answer_used += writer.used;
 }
 
 uint32_t answer_close(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
+    bool taken = message->answer_count == message->answer_spare;
     if (message->answer_count == 0) {
         return 0;
     }
-    if (message->answer_left > 0) {
-        ProtocolWriter writer = {message->said + message->answer_used, left_room, 0, false};
-        writer_text(&writer, "; and ");
-        writer_unsigned(&writer, message->answer_left, 1);
-        writer_text(&writer, " more");
-        message->answer_used += writer.used;
-    }
+    put_end(message, taken);
     if (message->answer_count > 1) {
-        return protocol_fail_component(protocol, records_code_validation_failed, "", "");
+        place_path(protocol, &(ProtocolPlace){message->components, {NULL, 0}, {NULL, 0}, RECORDS_NONE});
     }
-    return protocol_fail_here(protocol);
+    return taken ? protocol_tell(protocol) : protocol_fail_here(protocol);
 }
 
 static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {

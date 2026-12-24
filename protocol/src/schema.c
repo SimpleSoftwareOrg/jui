@@ -164,9 +164,9 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
 }
 
 static void check_unknown(Protocol *protocol, const AnswerPlace *place, const SchemaScope *scope) {
-    if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
-        answer_plain(protocol, place, "unknown; one of ", &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
-    }
+    bool refused = protocol->strict || (scope->entry->flags & catalog_type_closed) != 0;
+    protocol->message.answer_spare += refused ? 0 : 1;
+    answer_plain(protocol, place, "unknown; one of ", &(AnswerRows){scope->catalog, scope->entry->first, scope->entry->count, false});
 }
 
 static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *scope) {
