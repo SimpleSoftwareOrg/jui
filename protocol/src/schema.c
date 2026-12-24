@@ -238,6 +238,14 @@ static void check_required(Protocol *protocol, uint32_t place, const SchemaScope
     }
 }
 
+static uint32_t tell_undrawn(Protocol *protocol, const SchemaScope *scope) {
+    static const ProtocolText whole = {NULL, 0};
+    if (type_is_undrawn(scope->catalog->catalog_id, scope->catalog->strings + scope->entry->name) && !told_before(protocol, scope, &whole)) {
+        answer_undrawn(protocol);
+    }
+    return 0;
+}
+
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
@@ -250,5 +258,6 @@ uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog 
         check_entry(protocol, cursor, &scope);
     }
     check_required(protocol, place, &scope);
-    return answer_close(protocol);
+    uint32_t code = answer_close(protocol);
+    return code != 0 ? code : tell_undrawn(protocol, &scope);
 }

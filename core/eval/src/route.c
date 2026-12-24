@@ -22,44 +22,11 @@ static const uint8_t id_prefix = 'r';
 static const uint8_t digit_text[] = "0123456789";
 static const uint8_t oversize_text[] = "Agent function answer is too large";
 
-static const uint32_t route_any = UINT32_MAX;
-
 typedef struct {
     const JuiRoute *route;
     bool noted;
     bool unread;
 } RouteCall;
-
-typedef struct {
-    uint32_t states;
-    uint32_t surface;
-    uint32_t scope;
-    uint32_t serial;
-    uint64_t key;
-} RouteMatch;
-
-static bool matches(const JuiRouteEntry *entry, const RouteMatch *match) {
-    bool state = (match->states >> entry->state & 1u) != 0;
-    bool place = (match->surface == route_any || entry->surface == match->surface) &&
-                 (match->scope == route_any || entry->scope == match->scope);
-    bool named = (match->serial == 0 || entry->serial == match->serial) && (match->key == 0 || entry->key == match->key);
-    return state && place && named;
-}
-
-static JuiRouteEntry *pick(JuiRouteBook *book, const RouteMatch *match) {
-    for (uint32_t i = 0; i < jui_route_call_cap; i++) {
-        if (matches(&book->entries[i], match)) {
-            return &book->entries[i];
-        }
-    }
-    return NULL;
-}
-
-static void sweep(JuiRouteBook *book, const RouteMatch *match, uint32_t next) {
-    for (uint32_t i = 0; i < jui_route_call_cap; i++) {
-        book->entries[i].state = matches(&book->entries[i], match) ? next : book->entries[i].state;
-    }
-}
 
 static uint64_t entry_key(const JuiRoute *route, uint32_t slot, JuiBytes name, uint64_t arguments) {
     uint64_t key = route_mix_word(route_mix_word(arguments, route->surface), slot);
@@ -68,19 +35,19 @@ static uint64_t entry_key(const JuiRoute *route, uint32_t slot, JuiBytes name, u
 
 static JuiRouteEntry *find(const JuiRoute *route, uint64_t key) {
     RouteMatch match = {taken_states, route->surface, route->scope, 0, key};
-    return pick(&route->routing->book, &match);
+    return route_pick(&route->routing->book, &match);
 }
 
 static JuiRouteEntry *claim(JuiRouteBook *book) {
     RouteMatch free_match = {1u << entry_free, route_any, route_any, 0, 0};
     RouteMatch done_match = {done_states, route_any, 0, 0, 0};
-    JuiRouteEntry *found = pick(book, &free_match);
+    JuiRouteEntry *found = route_pick(book, &free_match);
     if (found != NULL) {
         return found;
     }
     for (uint32_t i = 0; i < jui_route_call_cap; i++) {
         bool older = found == NULL || book->entries[i].age < found->age;
-        found = matches(&book->entries[i], &done_match) && older ? &book->entries[i] : found;
+        found = route_matches(&book->entries[i], &done_match) && older ? &book->entries[i] : found;
     }
     return found;
 }
@@ -263,12 +230,12 @@ uint32_t jui_eval_route_scope(JuiRouting *routing) {
 
 void jui_eval_route_release(JuiRouting *routing, uint32_t scope) {
     RouteMatch match = {scope != 0 ? taken_states : 0, route_any, scope, 0, 0};
-    sweep(&routing->book, &match, entry_free);
+    route_sweep(&routing->book, &match, entry_free);
 }
 
 bool jui_eval_route_open(JuiRouting *routing, uint32_t scope) {
     RouteMatch match = {waiting_states, route_any, scope, 0, 0};
-    return pick(&routing->book, &match) != NULL;
+    return route_pick(&routing->book, &match) != NULL;
 }
 
 static uint32_t id_text(uint32_t serial, uint8_t *out) {
@@ -340,7 +307,7 @@ static uint32_t serial_of(JuiBytes ident) {
 static JuiRouteEntry *waiting_entry(JuiRouteBook *book, JuiBytes ident) {
     uint32_t serial = serial_of(ident);
     RouteMatch match = {serial != 0 ? waiting_states : 0, route_any, route_any, serial, 0};
-    return pick(book, &match);
+    return route_pick(book, &match);
 }
 
 static JuiBytes span_bytes(const RecordsFunctionResult *result, RecordsSpan span) {
@@ -348,27 +315,11 @@ static JuiBytes span_bytes(const RecordsFunctionResult *result, RecordsSpan span
     return bytes;
 }
 
-static JuiRouteError *keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message) {
-    if (book->error_used >= jui_route_error_cap) {
-        return NULL;
-    }
-    JuiRouteError *error = &book->errors[book->error_used];
-    error->code = records_code_expression_error;
-    error->surface = surface;
-    error->ident_length = 0;
-    error->message_length = message.length < jui_route_message_bytes ? message.length : jui_route_message_bytes;
-    if (error->message_length > 0) {
-        memcpy(error->message, message.bytes, error->message_length);
-    }
-    book->error_used++;
-    return error;
-}
-
 static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const RecordsFunctionResult *result) {
     JuiBytes oversize = {oversize_text, sizeof oversize_text - 1};
     JuiBytes ident = span_bytes(result, result->call_id);
     JuiBytes message = result->code != 0 ? span_bytes(result, result->message) : oversize;
-    JuiRouteError *error = keep_error(book, entry->surface, message);
+    JuiRouteError *error = route_keep_error(book, entry->surface, message);
     if (error == NULL) {
         return;
     }
@@ -382,7 +333,7 @@ void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message)
         routing->open.state = jui_open_refused;
         uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;
         if (!routing->mute_refusal) {
-            (void)keep_error(&routing->book, known, message);
+            (void)route_keep_error(&routing->book, known, message);
         }
     }
 }
@@ -407,17 +358,17 @@ bool jui_eval_route_settle(JuiRouting *routing, const RecordsFunctionResult *res
 
 void jui_eval_route_cancel(JuiRouting *routing, uint32_t surface) {
     RouteMatch match = {waiting_states, surface, route_any, 0, 0};
-    sweep(&routing->book, &match, entry_cancelled);
+    route_sweep(&routing->book, &match, entry_cancelled);
 }
 
 void jui_eval_route_touch(JuiRouting *routing, uint32_t surface) {
     RouteMatch match = {1u << entry_cancelled, surface, 0, 0, 0};
-    sweep(&routing->book, &match, entry_free);
+    route_sweep(&routing->book, &match, entry_free);
 }
 
 void jui_eval_route_forget(JuiRouting *routing, uint32_t surface) {
     RouteMatch match = {taken_states, surface, route_any, 0, 0};
-    sweep(&routing->book, &match, entry_free);
+    route_sweep(&routing->book, &match, entry_free);
 }
 
 bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error) {

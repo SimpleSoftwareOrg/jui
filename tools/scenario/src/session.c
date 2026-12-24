@@ -28,8 +28,10 @@ JuiEngine *session_engine(void) {
 
 static Theme chosen;
 
+static uint32_t motion = records_motion_reduced;
+
 bool session_theme(const Theme *theme) {
-    bool plain = jui_host_preferences(theme->mode, 0, 0, plain_scale);
+    bool plain = jui_host_preferences(theme->mode, 0, motion, plain_scale);
     return plain && jui_host_theme(theme->theme, theme->mode, theme->density);
 }
 
@@ -49,6 +51,8 @@ void session_options(uint32_t options) {
     bool sparse = (options & option_checks_only) != 0;
     checks.options = (options & option_check_mask) | (sparse ? invariant_sparse : 0);
     late = (options & option_packages_late) != 0;
+    motion = (options & option_full_motion) != 0 ? records_motion_full : records_motion_reduced;
+    (void)session_theme(&chosen);
 }
 
 static void load_packages(void) {
@@ -177,6 +181,7 @@ static bool replay_aside(JuiBytes steps, const JuiReplayEntry *entry) {
     } else if (entry->kind == jui_replay_package && entry->bytes.length >= sizeof(JuiReplayPackages)) {
         bind_noted(entry);
     }
+    jui_snapshot_passed(&twin, entry);
     return entry->kind != jui_replay_frame;
 }
 

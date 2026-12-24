@@ -9,13 +9,20 @@ static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
 
+static bool figures(uint32_t type) {
+    return type == table_data_column_type_number || type == table_data_column_type_money;
+}
+
+bool table_holds_figures(SdkNode column) {
+    return figures(table_type(column));
+}
+
 static uint32_t align_of(SdkNode column, uint32_t type) {
     int32_t align = sdk_number(column, table_data_column_align);
     if (align > 0) {
         return (uint32_t)align;
     }
-    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
-    return figure ? table_data_column_align_end : table_data_column_align_start;
+    return figures(type) ? table_data_column_align_end : table_data_column_align_start;
 }
 
 uint32_t table_column_align(SdkNode column) {
@@ -28,6 +35,14 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     }
 }
 
+uint32_t table_figure_text(int64_t number, uint32_t type) {
+    uint8_t digits[table_fixed_bytes];
+    uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
+    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
+    table_put_scratch(digits, length);
+    return sdk_ref_scratch;
+}
+
 static bool unsure(int64_t number) {
     return number == 0 || number >= figure_most || number <= -figure_most;
 }
@@ -38,11 +53,7 @@ static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
     if (figure != 0 && sdk_text_byte(grid, figure, 0) == dash_lead) {
         return figure;
     }
-    uint8_t digits[table_fixed_bytes];
-    uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
-    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
-    table_put_scratch(digits, length);
-    return sdk_ref_scratch;
+    return table_figure_text(number, type);
 }
 
 static uint32_t cell_room(uint32_t width) {
@@ -77,29 +88,25 @@ static uint32_t cell_text(SdkNode grid, uint32_t field, uint32_t type) {
     return figure ? figure_text(grid, field, type) : field;
 }
 
-void table_cell_name(SdkNode grid, uint32_t row, SdkNode column, uint32_t entry) {
-    uint32_t type = table_type(column);
-    uint32_t field = table_row_ref(grid, row, column);
-    if (type == table_data_column_type_boolean) {
-        sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
-        return;
-    }
-    if (sdk_text_length(grid, field) > 0) {
-        sdk_a11y_row_text(entry, cell_text(grid, field, type));
-    }
+static uint32_t told_text(SdkNode grid, uint32_t field, uint32_t type, uint32_t entry) {
+    uint32_t text = cell_text(grid, field, type);
+    sdk_a11y_row_text(entry, text);
+    return text;
 }
 
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
+    uint32_t entry = table_cell_a11y(grid, row, column, point);
     if (sdk_text_length(grid, field) == 0) {
         return;
     }
     if (type == table_data_column_type_boolean) {
         draw_check(grid, field, column, point);
+        sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
         return;
     }
-    uint32_t text = cell_text(grid, field, type);
+    uint32_t text = told_text(grid, field, type, entry);
     uint32_t width = sdk_width(sdk_child_size(column));
     uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
     uint32_t left = sdk_left(point) + table_aligned(align_of(column, type), width, inner);

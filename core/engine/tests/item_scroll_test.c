@@ -116,7 +116,10 @@ static void many_listed(uint32_t items) {
         kit_text(&engine, slot_first + i, "text", "Line");
     }
     kit_children(&engine, slot_row, children, many_children);
-    kit_data_length(&engine, "/groups", items);
+    for (uint32_t i = 0; i < items; i++) {
+        snprintf(path, sizeof path, "/groups/%u/name", i);
+        kit_data_text(&engine, path, "Group");
+    }
     jui_engine_frame(&engine);
 }
 

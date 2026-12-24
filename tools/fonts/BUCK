@@ -116,6 +116,7 @@ c_test(
         "//core/host:host",
         "//core/host:text",
         "//text/atlas:atlas",
+        "//theme:theme",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
     ],
@@ -200,5 +201,14 @@ c_test(
         "//tools/fonts/chunks:roboto_medium_cyrillic",
         "//tools/fonts/chunks:roboto_medium_greek",
         "//tools/fonts/chunks:icons_material",
+    ],
+)
+
+c_test(
+    name = "open_test",
+    srcs = ["tests/open_test.c"],
+    deps = [
+        "//text/font:font",
+        "//tools/fonts/chunks:roboto_regular_latin",
     ],
 )

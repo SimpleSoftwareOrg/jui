@@ -1,0 +1,251 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "core/snapshot/snapshot.h"
+#include "ctest/ctest.h"
+#include "kit.h"
+
+enum {
+    slot_root,
+    slot_name,
+    slot_mail,
+    slot_note,
+    slot_guests,
+    view_width = 400,
+    view_height = 200,
+    start_us = 1000000,
+    pace_us = 100000,
+    between_us = 3000000,
+    told_us = 30000000
+};
+
+static JuiEngine engine;
+static JuiEngine twin;
+static JuiReplay replay;
+static _Alignas(8) uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
+
+static JuiBytes held_at(const JuiEngine *target, const char *path) {
+    const JuiData *data = &target->data;
+    return jui_data_text(data, jui_data_find(data, jui_data_root(data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)}));
+}
+
+static JuiBytes held(const JuiEngine *target) {
+    return held_at(target, "/name");
+}
+
+static void turn(JuiEngine *target, uint64_t time) {
+    kit_tick(target, time);
+    jui_engine_frame(target);
+}
+
+static void page(JuiEngine *target, const char *variant) {
+    jui_engine_init(target);
+    kit_create(target);
+    kit_viewport(target, view_width, view_height);
+    kit_component(target, slot_root, "root", "TextField");
+    kit_text(target, slot_root, "label", "Name");
+    kit_text(target, slot_root, "variant", variant);
+    kit_bound(target, slot_root, "value", "/name");
+    kit_data_text(target, "/name", "");
+    turn(target, 1);
+}
+
+static uint64_t typed(JuiEngine *target, const char *variant, const char *text) {
+    page(target, variant);
+    kit_key(target, records_key_named_base + records_named_tab, 0);
+    uint64_t time = start_us;
+    for (uint32_t i = 0; text[i] != 0; i++) {
+        const char letter[] = {text[i], 0};
+        turn(target, time);
+        kit_type(target, letter);
+        jui_engine_frame(target);
+        time += pace_us;
+    }
+    return time - pace_us;
+}
+
+static bool restore(JuiBytes log) {
+    uint32_t offset = 0;
+    static JuiSnapshotState state;
+    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
+        return false;
+    }
+    page(&twin, "shortText");
+    JuiReplayEntry entry;
+    bool applied = true;
+    bool more = jui_replay_next(log, &offset, &entry);
+    while (more && applied) {
+        applied = jui_snapshot_apply(&twin, &entry) == jui_snapshot_ok;
+        more = entry.kind != jui_replay_state && jui_replay_next(log, &offset, &entry);
+    }
+    return applied;
+}
+
+static void answer(JuiEngine *target, const char *text, uint64_t time) {
+    turn(target, time);
+    kit_data_text(target, "/name", text);
+    jui_engine_frame(target);
+}
+
+static void a_letter_between_holds_three_seconds_the_start_thirty(ctest_t *test) {
+    uint64_t last = typed(&engine, "shortText", "hel");
+    answer(&engine, "h", last + between_us - 1);
+    CHECK(test, kit_text_is(held(&engine), "hel"));
+    answer(&engine, "", last + told_us - 1);
+    CHECK(test, kit_text_is(held(&engine), "hel"));
+    answer(&engine, "", last + told_us);
+    CHECK(test, kit_text_is(held(&engine), ""));
+    last = typed(&engine, "shortText", "hel");
+    answer(&engine, "h", last + between_us);
+    CHECK(test, kit_text_is(held(&engine), "h"));
+}
+
+static void the_newest_text_ends_the_wait(ctest_t *test) {
+    uint64_t last = typed(&engine, "shortText", "hel");
+    answer(&engine, "hel", last + pace_us);
+    answer(&engine, "h", last + 2 * pace_us);
+    CHECK(test, kit_text_is(held(&engine), "h"));
+}
+
+static void a_snapshot_keeps_what_was_typed_over(ctest_t *test) {
+    uint64_t last = typed(&engine, "shortText", "hel");
+    jui_replay_init(&replay, 1);
+    jui_snapshot_write(&engine, &replay);
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    CHECK(test, restore(log));
+    answer(&twin, "h", last + pace_us);
+    answer(&engine, "h", last + pace_us);
+    CHECK(test, kit_text_is(held(&twin), "hel"));
+    CHECK_EQ_U64(test, twin.frame.digest, engine.frame.digest);
+}
+
+static void a_secret_is_kept_by_its_length(ctest_t *test) {
+    uint64_t last = typed(&engine, "obscured", "abc");
+    typed(&twin, "obscured", "xyz");
+    CHECK(test, engine.typed.next == 3 && memcmp(&engine.typed, &twin.typed, sizeof engine.typed) == 0);
+    answer(&engine, "a", last + pace_us);
+    CHECK(test, kit_text_is(held(&engine), "abc"));
+}
+
+static void field(uint32_t slot, const char *name, const char *path) {
+    kit_component(&engine, slot, name, slot == slot_guests ? "Slider" : "TextField");
+    kit_text(&engine, slot, "label", name);
+    kit_bound(&engine, slot, "value", path);
+    kit_data_text(&engine, path, "");
+}
+
+static void type_and_leave(const char *text, uint64_t time) {
+    turn(&engine, time);
+    kit_type(&engine, text);
+    kit_key(&engine, records_key_named_base + records_named_tab, 0);
+    jui_engine_frame(&engine);
+}
+
+static const char last_path[] = "/the_guests_of_the_evening_at_the_long_table_by_the_window";
+
+static double number_at(const JuiEngine *target, const char *path) {
+    const JuiData *data = &target->data;
+    JuiBytes bytes = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    return jui_number_to_double(jui_data_number(data, jui_data_find(data, jui_data_root(data, 0), bytes)));
+}
+
+static void three_fields(uint32_t last) {
+    const uint32_t all[] = {slot_name, slot_mail, last};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, view_width, 2 * view_height);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, all, 3);
+    kit_data_text(&engine, "/other", "0");
+    field(slot_name, "name", "/name");
+    field(slot_mail, "mail", "/mail");
+    field(last, "note", last_path);
+    turn(&engine, 1);
+    kit_key(&engine, records_key_named_base + records_named_tab, 0);
+    type_and_leave("hel", start_us);
+    type_and_leave("x", start_us + pace_us);
+}
+
+static void a_letter_between_two_answers_leaves_every_text(ctest_t *test) {
+    static const char words[] = "words that are longer than the record of a name and of a mail";
+    three_fields(slot_note);
+    kit_data_text(&engine, "/other", "1");
+    CHECK(test, engine.data_unsettled);
+    kit_type(&engine, words);
+    CHECK(test, !engine.data_unsettled);
+    kit_data_text(&engine, last_path, "");
+    kit_data_text(&engine, "/mail", "");
+    kit_data_text(&engine, "/name", "");
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held_at(&engine, last_path), words));
+    CHECK(test, kit_text_is(held_at(&engine, "/mail"), "x"));
+    CHECK(test, kit_text_is(held_at(&engine, "/name"), "hel"));
+}
+
+static KitPlace on_slider(uint32_t left, uint64_t time) {
+    uint32_t node = kit_node_of(&engine, slot_guests);
+    uint32_t top = 0;
+    for (uint32_t i = 0; i < engine.frame.target_count; i++) {
+        const JuiTarget *target = &engine.frame.targets[i];
+        top = target->node == node ? (uint32_t)sdk_top(target->rect.point) + sdk_height(target->rect.size) / 2 : top;
+    }
+    return (KitPlace){left, top, time};
+}
+
+static void a_drag_between_two_answers_leaves_every_text(ctest_t *test) {
+    three_fields(slot_guests);
+    kit_number(&engine, slot_guests, "max", 100);
+    kit_data_number(&engine, last_path, 0);
+    jui_engine_frame(&engine);
+    kit_pointer_at(&engine, records_pointer_down, on_slider(20, start_us + 3 * pace_us));
+    jui_engine_frame(&engine);
+    kit_data_text(&engine, "/other", "1");
+    kit_pointer_at(&engine, records_pointer_move, on_slider(200, start_us + 4 * pace_us));
+    CHECK(test, engine.data_unsettled);
+    double dragged = number_at(&engine, last_path);
+    CHECK(test, dragged > 0);
+    CHECK_EQ_U64(test, kit_data_text(&engine, "/mail", ""), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_data_text(&engine, "/name", ""), jui_apply_ok);
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held_at(&engine, "/mail"), "x"));
+    CHECK(test, kit_text_is(held_at(&engine, "/name"), "hel"));
+    CHECK(test, number_at(&engine, last_path) >= dragged && number_at(&engine, last_path) <= dragged);
+}
+
+static uint32_t typed_place(JuiBytes log) {
+    uint32_t found = log.length;
+    for (uint32_t i = 0; i + sizeof engine.typed.over <= log.length; i++) {
+        found = memcmp(log.bytes + i, engine.typed.over, sizeof engine.typed.over) == 0 ? i : found;
+    }
+    return found;
+}
+
+static uint32_t with_damage(uint32_t member, uint32_t value) {
+    typed(&engine, "shortText", "hel");
+    jui_replay_init(&replay, 1);
+    jui_snapshot_write(&engine, &replay);
+    JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
+    uint32_t place = typed_place(log);
+    if (place == log.length) {
+        return 2;
+    }
+    memcpy(log_bytes + place + offsetof(JuiTyped, fields) + member, &value, sizeof value);
+    return restore(log) ? 1 : 0;
+}
+
+static void a_damaged_length_is_refused_and_a_damaged_place_harmless(ctest_t *test) {
+    CHECK_EQ_U64(test, with_damage(offsetof(JuiTypedField, length), jui_typed_path + 1), 0);
+    CHECK_EQ_U64(test, with_damage(offsetof(JuiTypedField, length), UINT32_MAX), 0);
+    CHECK_EQ_U64(test, with_damage(offsetof(JuiTypedField, saved), 1), 1);
+    answer(&twin, "h", start_us + 3 * pace_us);
+    CHECK(test, kit_text_is(held(&twin), "hel"));
+}
+
+CTEST_SUITE("typed",
+            {"a_letter_between_holds_three_seconds_the_start_thirty", a_letter_between_holds_three_seconds_the_start_thirty},
+            {"the_newest_text_ends_the_wait", the_newest_text_ends_the_wait},
+            {"a_snapshot_keeps_what_was_typed_over", a_snapshot_keeps_what_was_typed_over},
+            {"a_secret_is_kept_by_its_length", a_secret_is_kept_by_its_length},
+            {"a_letter_between_two_answers_leaves_every_text", a_letter_between_two_answers_leaves_every_text},
+            {"a_drag_between_two_answers_leaves_every_text", a_drag_between_two_answers_leaves_every_text},
+            {"a_damaged_length_is_refused_and_a_damaged_place_harmless", a_damaged_length_is_refused_and_a_damaged_place_harmless})

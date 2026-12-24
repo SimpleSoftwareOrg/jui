@@ -164,7 +164,7 @@ export class LiveInput {
   }
 
   async preferences(value) {
-    const { scheme = 'light', contrast = 'normal', motion = 'full', textScale = 100, scroll = 'android' } = value;
+    const { scheme = 'light', contrast = 'normal', motion = this.motion, textScale = 100, scroll = 'android' } = value;
     const fields = [table.enums[`scheme_${scheme}`], table.enums[`contrast_${contrast}`], table.enums[`motion_${motion}`], textScale, table.enums[`scroll_${scroll}`]];
     return this.page(`inject(${JSON.stringify({ preferences: fields })})`);
   }

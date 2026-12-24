@@ -117,7 +117,7 @@ ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
         return row;
     }
     row.name = chart_named(node, chart_pie_chart_labels, mark) ? chart_label(chart_pie_chart_labels, mark) : sdk_slot_count;
-    row.colour = chart_colour(mark);
+    row.colour = chart_slice_colour(mark, chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap));
     row.slot = chart_pie_chart_values;
     row.item = mark + 1;
     row.format = chart_format(node, chart_pie_chart_decimals);

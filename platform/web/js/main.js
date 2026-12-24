@@ -1029,7 +1029,8 @@ export async function startJui(canvas, options = {}) {
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
-    startOnMainThread(session, canvas).then((state) => { mainState = state; }).catch(failed);
+    mainState = startOnMainThread(session, canvas);
+    mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
   session.input.hello();
@@ -1041,11 +1042,11 @@ export async function startJui(canvas, options = {}) {
   const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
-    return (await import('./debug.js')).run(mainState, message);
+    return (await import('./debug.js')).run(await mainState, message);
   };
   const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
     if (inWorker) return ask({ type: 'replay', url, keepalive });
-    return mainState?.upload(mainState, url, keepalive);
+    return mainState.then((state) => state.upload(state, url, keepalive));
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave, life);

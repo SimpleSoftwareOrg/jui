@@ -7,6 +7,7 @@
 //   end      the End key in a grid that holds 48 of 100,000 rows; `arrives` the rows it asked for; `leaves` the first rows again (#1317)
 //   move     the mouse goes on to the next control
 //   open     the messages that open the page, with the letters of its first picture
+//   turn     a phone is turned, over a page scrolled to its middle; an edge of a window that is dragged costs this in every frame (#1616)
 //   letters  a text of 50 letters that nobody has drawn yet arrives
 //   type     one letter; `before` puts the caret into the field and is not counted
 // `opening` counts the opening of the page, `first` also the first step of an action.
@@ -126,7 +127,30 @@ const lines = [
   }),
 ];
 
+// 256 boxes that all ease at once when the agent turns them (#1501): a frame of it must cost about what any other frame of the page does.
+const boxRows = 16;
+const inRow = 16;
+const listOf = (count, name) => Array.from({ length: count }, (_, index) => `${name}${index}`);
+const boxes = [
+  message('createSurface', { catalogId: catalog }),
+  message('updateDataModel', { value: { on: false } }),
+  message('updateComponents', { components: [
+    { id: 'root', component: 'Column', children: listOf(boxRows, 'row') },
+    ...listOf(boxRows, 'row').map((id) => ({ id, component: 'Row', children: listOf(inRow, `${id}_`) })),
+    ...listOf(boxRows, 'row').flatMap((id) => listOf(inRow, `${id}_`)).map((id) => ({ id, component: 'CheckBox', label: '', value: { '@path': '/on' } })),
+  ] }),
+];
+
 export const viewport = [390, 844];
+
+// 60 texts, long as answers or short as labels, on a page whose width changes: each text gets other lines, and the part in sight stays (#1616).
+const said = Array.from({ length: 60 }, (_, index) => `s${index}`);
+const texts = (length) => [
+  message('createSurface', { catalogId: catalog }),
+  message('updateComponents', { components: [{ id: 'root', component: 'Column', children: said },
+    ...said.map((id, index) => ({ id, component: 'Text', text: answer(length(index)) }))] }),
+];
+const turned = { before: [{ scroll: [195, 400, 500] }], first: true, steps: [[844, 390], [390, 844], [844, 390]].map((size) => ({ viewport: size })) };
 
 export const pages = {
   chat: {
@@ -215,6 +239,17 @@ export const pages = {
       move: { steps: hovers([100, 300], [100, 400], [100, 500], [100, 600]) },
     },
   },
+  ease: {
+    motion: 'full',
+    messages: boxes,
+    expect: { data: { '/on': false } },
+    actions: {
+      stream: { steps: [true, false, true, false].map((on) => message('updateDataModel', { path: '/on', value: on })) },
+      move: { steps: hovers([30, 60], [100, 60], [30, 120], [100, 120]) },
+    },
+  },
+  answers: { messages: texts((index) => 20 + (index * 311) % 731), expect: {}, actions: { turn: turned } },
+  labels: { messages: texts(() => 40), expect: {}, actions: { turn: turned } },
   new: {
     messages: fresh,
     expect: { data: { '/word': newLetters } },

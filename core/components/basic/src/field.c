@@ -202,6 +202,10 @@ static void describe(SdkNode node, uint32_t shown) {
     }
 }
 
+static uint32_t shown_value_slot(SdkNode node) {
+    return is_date(node) && sdk_focused(node) == 0 && basic_date_worded(node) ? sdk_ref_scratch : value_slot(node);
+}
+
 static void field_semantics(SdkNode node, uint32_t fault) {
     sdk_a11y(node, is_date(node) ? sdk_role_date_time : sdk_role_textbox, label_slot(node));
     int32_t kind = kind_of_text(node);
@@ -209,14 +213,14 @@ static void field_semantics(SdkNode node, uint32_t fault) {
     lines |= field_error(node, fault) != 0 ? sdk_a11y_invalid : 0;
     lines |= locked_text(node, fault) ? sdk_a11y_read_only : 0;
     lines |= kind == jui_basic_field_obscured ? sdk_a11y_protected : 0;
-    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : value_slot(node));
+    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : shown_value_slot(node));
     describe(node, fault);
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
     bool empty = sdk_text_length(node, value_slot(node)) == 0;
     if (!empty || sdk_focused(node) != 0) {
-        sdk_text_draw(node, value_slot(node), origin, value_style(node));
+        sdk_text_draw(node, shown_value_slot(node), origin, value_style(node));
     }
     if (!empty) {
         return;
@@ -248,7 +252,7 @@ static void paint_message(SdkNode node, SdkPoint field, SdkSize box, uint32_t fa
 
 static uint32_t paint_box(SdkNode node, SdkPoint field, SdkSize box, bool focused) {
     uint32_t fault = shown_fault(node);
-    sdk_rect(field, box, box_variant(node, focused, fault));
+    sdk_rect(field, box, box_variant(node, focused, fault) | sdk_rect_eases);
     paint_message(node, field, box, fault);
     return fault;
 }
@@ -311,7 +315,7 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
         return 0;
     }
     if (is_date(node)) {
-        basic_date_from_dotted(node);
+        basic_date_from_typed(node);
     }
     return 1;
 }
@@ -319,7 +323,12 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t slot = value_slot(node);
     if (kind == sdk_event_press) {
-        return basic_editor_press(node, slot, value_style(node), argument);
+        bool words = is_date(node) && sdk_text_edit(node, slot, sdk_edit_caret, 0) == 0 && basic_date_worded(node);
+        uint32_t used = basic_editor_press(node, slot, value_style(node), argument);
+        if (words) {
+            sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_byte_end);
+        }
+        return used;
     }
     if (kind == sdk_event_text) {
         return typed(node, slot, argument);

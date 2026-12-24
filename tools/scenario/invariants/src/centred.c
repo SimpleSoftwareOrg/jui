@@ -20,15 +20,6 @@ static bool is_button(const Pass *pass, uint32_t node) {
     return jui_component_catalog(tables, row) == jui_catalog_basic && jui_component_kind(tables, row) == jui_basic_button;
 }
 
-static bool busy(const JuiFrame *frame, uint32_t node) {
-    for (uint32_t i = 0; i < frame->a11y_count; i++) {
-        if (frame->a11y[i].node == node && (frame->a11y[i].flags & sdk_a11y_busy) != 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static uint32_t apart(uint32_t one, uint32_t other) {
     return one > other ? one - other : other - one;
 }
@@ -51,7 +42,8 @@ static void widen(Span *drawn, const JuiDraw *draw) {
 static bool content_of(const JuiFrame *frame, uint32_t node, Span *drawn) {
     *drawn = (Span){UINT32_MAX, UINT32_MAX, 0, 0};
     for (uint32_t i = 0; i < frame->draw_count; i++) {
-        if (frame->draws[i].node != node && pass_encloses(frame, node, frame->draws[i].node)) {
+        bool own = frame->draws[i].node == node;
+        if (own ? frame->draws[i].kind == jui_draw_icon : pass_encloses(frame, node, frame->draws[i].node)) {
             widen(drawn, &frame->draws[i]);
         }
     }
@@ -68,7 +60,7 @@ void rule_centred(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
         Span drawn;
-        if (jui_frame_hidden(frame, node) || !is_button(pass, node) || busy(frame, node) || !content_of(frame, node, &drawn)) {
+        if (jui_frame_hidden(frame, node) || !is_button(pass, node) || !content_of(frame, node, &drawn)) {
             continue;
         }
         uint32_t off = off_centre(pass_node_rect(frame, node), &drawn);

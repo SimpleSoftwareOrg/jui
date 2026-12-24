@@ -16,10 +16,15 @@ static void skip_font(uint32_t file, JuiBytes font) {
     (void)font;
 }
 
+static void passed(JuiEngine *engine, const JuiReplayEntry *entry) {
+    (void)engine;
+    (void)entry;
+}
+
 static bool restore(JuiEngine *engine, const JuiReplayEntry *entry) {
     (void)engine;
     (void)entry;
     return false;
 }
 
-const DriverRecorder driver_recorder = {0, start, skip_record, skip_packages, skip_font, jui_engine_frame, restore};
+const DriverRecorder driver_recorder = {0, start, skip_record, skip_packages, skip_font, jui_engine_frame, passed, restore};

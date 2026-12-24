@@ -51,3 +51,75 @@ TextField	longText	enter	a new line	native	native	?	?	-	enter#notes@30,70	tap ty
 AutoComplete	list	enter	takes the marked suggestion; with none as a TextField	?	?	?	?	-	suggest#guest@30,70	tap type:T key:ArrowDown key:Enter*	data:/guest="tea"	J5	-
 Select	open list	enter	takes the marked option	?	?	?	?	-	select#drink@50,70	tap key:ArrowDown key:Enter*	data:/open=false	J5	a searchable one: #1476
 Text Image Icon Video AudioPlayer Row Column List Card Tabs Modal Divider Button CheckBox ChoicePicker Slider Series LineChart BarChart PieChart ScatterChart HeatMap Kpi Tree TreeItem Timeline TimelineItem QRCode Picture HistoryButton SelectOption DateRangePicker Calendar Form FormItem LogView NavHost NavItem NavBar NavigationRail Drawer Breadcrumb Steps Dialog Sheet Popover Tooltip Toast Menu MenuItem ContextMenu Keypad ProductGrid ProductTile CartLine DataGrid DataColumn DataPager Descriptions DescriptionItem Statistic Dock DockMark	-	enter	the same as a press, when it has the focus	native	native	?	?	-	-	by:reach.mjs	-	J6	what cannot be pressed does nothing
+
+StateRow	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+StateRow	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+
+Badge	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+Badge	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1712)
+
+PaceBar	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+PaceBar	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+
+Sparkline	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+Sparkline	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1713)
+
+TreeList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+TreeList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
+
+Palette	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+
+MoveList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+MoveList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
+
+DiffView	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+DiffView	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
+
+Spans	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+Spans	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1717)
+
+StepMap	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+StepMap	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1727)
+
+MarkLayer	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+MarkLayer	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1718)
+
+Compare	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+Compare	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)

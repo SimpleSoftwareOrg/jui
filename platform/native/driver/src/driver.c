@@ -223,8 +223,10 @@ void driver_frame(void) {
     if (!driver.replaying) {
         still_down();
         settle();
+        driver_recorder.frame(&driver.engine);
+    } else {
+        jui_engine_frame(&driver.engine);
     }
-    driver_recorder.frame(&driver.engine);
     driver.frames++;
     driver.more = false;
     driver.painted = false;
@@ -244,6 +246,10 @@ void driver_bind(uint32_t mask) {
     if (packages_bind(&driver.engine, driver.packages, mask) > 0) {
         driver_recorder.packages(&driver.engine);
     }
+}
+
+void driver_snapshot_passed(const JuiReplayEntry *entry) {
+    driver_recorder.passed(&driver.engine, entry);
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {
