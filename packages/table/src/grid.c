@@ -369,10 +369,10 @@ static bool sorts(SdkNode node) {
 
 static uint32_t header_states(SdkNode node) {
     if (sorts(node)) {
-        return table_states(node);
+        return table_states(node) & ~(uint32_t)sdk_variant_focused;
     }
     sdk_hover_takes(node, 0);
-    return table_states(node) & sdk_variant_focused;
+    return 0;
 }
 
 static void paint_header(SdkNode node, SdkPoint point, SdkSize size) {
@@ -383,6 +383,9 @@ static void paint_header(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw_width(node, table_data_column_title, text, style);
     if (table_sort_mark(node) != table_sort_none) {
         paint_sort(node, point, size);
+    }
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
     }
     table_resize_area(node, point, size);
     sdk_focus(node, point, size);
