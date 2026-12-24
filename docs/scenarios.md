@@ -18,7 +18,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
-| `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, full, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
+| `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, the header's `motion`, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
 | `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
 | `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
@@ -447,9 +447,10 @@ The columns, tab-separated:
 - `reason`: one line, why. A jump on purpose needs it most.
 
 **Scenarios play with reduced motion**, so that a picture does not depend on when it is taken. `"motion": "full"` in the header plays with it:
-`motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2) and the pages about gliding and springing back, which reduced motion
-switches off. The finding `end` above is what makes that safe. In a page that plays full, a way begins with the first picture after the change, and
-a `frame` line alone draws none: put an `expect` after it.
+`motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2) and the pages about gliding, springing back and a scroll bar
+that fades in, which reduced motion switches off. The finding `end` above is what makes that safe. In a page that plays full, a way begins with the first picture after the change, and
+a `frame` line alone draws none: put an `expect` after it. The core's clock moves with `frame` lines only, as every host sends one before it draws: after a rest, put one before the press too,
+or the way counts from the last one and is over at once.
 
 A new component needs its rows, in three steps:
 
