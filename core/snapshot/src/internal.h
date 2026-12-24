@@ -3,9 +3,22 @@
 
 #include "core/snapshot/snapshot.h"
 
+enum {
+    snapshot_values_kind = 0xFFFF,
+    snapshot_value_kind = 7,
+    snapshot_value_indexed = 8,
+    snapshot_value_true = 16,
+    snapshot_number_bits = 7,
+    snapshot_number_mask = 0x7F,
+    snapshot_number_more = 0x80,
+    snapshot_number_bytes = 10
+};
+
 typedef struct {
     JuiReplay *replay;
     uint32_t records;
+    uint32_t counted;
+    bool counting;
     bool whole;
 } Sink;
 
@@ -37,11 +50,10 @@ typedef struct {
     uint32_t clock_now;
 } SnapshotRoutes;
 
-uint32_t sink_padded(uint32_t length);
 bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length);
-void sink_close(Sink *sink, uint32_t written, uint32_t length);
 void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size);
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
+bool snapshot_data_restore(JuiEngine *engine, uint32_t surface, JuiBytes bytes);
 void snapshot_state(Sink *sink, const JuiEngine *engine);
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
 uint32_t snapshot_routing_size(const JuiRouteBook *book);

@@ -288,7 +288,7 @@ static uint64_t items_hash(void) {
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},
                                  {"route error", 0, sizeof(JuiRouteError), 0}};
-    uint64_t hash = name_hash("item keys hold lists");
+    uint64_t hash = name_hash("values in one entry");
     for (uint32_t i = 0; i < sizeof items / sizeof items[0]; i++) {
         hash += member_hash(&items[i]);
     }

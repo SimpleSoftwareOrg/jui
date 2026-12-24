@@ -23,7 +23,7 @@ static void write_inputs(Sink *sink, const JuiEngine *engine) {
 }
 
 bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay) {
-    Sink sink = {replay, 0, true};
+    Sink sink = {.replay = replay, .whole = true};
     replay->since_snapshot = 0;
     write_inputs(&sink, engine);
     for (uint32_t surface = 0; surface < jui_surface_cap && sink.whole; surface++) {
@@ -123,10 +123,23 @@ JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotS
     return found ? jui_snapshot_ok : why_none(log);
 }
 
+static bool apply_part(JuiEngine *engine, JuiBytes bytes) {
+    RecordsHeader header;
+    if (bytes.length < sizeof header) {
+        return false;
+    }
+    memcpy(&header, bytes.bytes, sizeof header);
+    if (header.kind != snapshot_values_kind) {
+        return jui_engine_apply(engine, bytes) == jui_apply_ok;
+    }
+    JuiBytes values = {bytes.bytes + sizeof header, bytes.length - sizeof header};
+    return header.length == bytes.length && snapshot_data_restore(engine, header.sequence, values);
+}
+
 JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {
     if (entry->kind == jui_replay_state) {
         return snapshot_restore(engine, entry->bytes);
     }
-    bool applied = entry->kind == jui_replay_snapshot && jui_engine_apply(engine, entry->bytes) == jui_apply_ok;
+    bool applied = entry->kind == jui_replay_snapshot && apply_part(engine, entry->bytes);
     return applied ? jui_snapshot_ok : jui_snapshot_malformed;
 }
