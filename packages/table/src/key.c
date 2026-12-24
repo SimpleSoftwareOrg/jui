@@ -166,6 +166,7 @@ void table_build_view(SdkNode grid) {
     uint32_t key = table_view_key(grid);
     view_touch(slot, revision);
     slot->followed = false;
+    slot->sized = false;
     if (!same || slot->key != key) {
         table_rebuild_view(slot, grid, key);
         view_builds++;
@@ -190,6 +191,14 @@ bool table_noted(SdkNode grid) {
         noted |= table_column_sort(sdk_child(grid, i)) == table_sort_asked;
     }
     return noted;
+}
+
+bool table_figures_known(SdkNode grid) {
+    viewed(grid);
+    TableView *slot = &views[view_active];
+    bool known = slot->sized;
+    slot->sized = slot->ordered;
+    return known;
 }
 
 uint32_t table_view_builds(void) {

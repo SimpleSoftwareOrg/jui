@@ -76,10 +76,18 @@ static void spread_spare(SdkNode grid, uint32_t room) {
     }
 }
 
+static uint32_t content_of(SdkNode grid, SdkNode column) {
+    if (!free_column(column)) {
+        return 0;
+    }
+    return table_holds_figures(column) ? table_figure_width(grid, column) : table_cell_width(grid, column);
+}
+
 static void measure_columns(SdkNode grid, uint32_t room) {
+    table_size_figures(grid);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
-        table_set_content(column, free_column(column) ? table_cell_width(grid, column) : 0);
+        table_set_content(column, content_of(grid, column));
     }
     for (uint32_t i = 0; i < sdk_child_count(grid) && table_columns_width(grid) > room; i++) {
         SdkNode column = sdk_child(grid, i);

@@ -35,6 +35,14 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     }
 }
 
+uint32_t table_figure_text(int64_t number, uint32_t type) {
+    uint8_t digits[table_fixed_bytes];
+    uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
+    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
+    table_put_scratch(digits, length);
+    return sdk_ref_scratch;
+}
+
 static bool unsure(int64_t number) {
     return number == 0 || number >= figure_most || number <= -figure_most;
 }
@@ -45,11 +53,7 @@ static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
     if (figure != 0 && sdk_text_byte(grid, figure, 0) == dash_lead) {
         return figure;
     }
-    uint8_t digits[table_fixed_bytes];
-    uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
-    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
-    table_put_scratch(digits, length);
-    return sdk_ref_scratch;
+    return table_figure_text(number, type);
 }
 
 static uint32_t cell_room(uint32_t width) {
