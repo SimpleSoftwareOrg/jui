@@ -221,6 +221,9 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+In every sweep, a known entry whose fault is cured ("fixed: remove ...") is a warning in a pull request and in the queue and red in the nightly
+run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line can come with two pull requests.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
@@ -829,7 +832,7 @@ RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
 component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
 tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
 (a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
-change by a press (Tabs, Modal). On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again. On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
 
 ```
 RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]

@@ -2,6 +2,7 @@
 // ant-light-comfortable (the web core's default theme) and saves its replay log; this script turns the log into ops (record batches and
 // frames), the page replays them into the wasm core with the Ant fonts handed in, and every frame digest must equal the native one.
 // The scenario is played up to its last golden, and that frame drawn on WebGPU must match the CPU-raster golden.
+// LIVE_CORE=recording plays it on jui.recording.wasm, the core with the replay ring (//catalogs/core:recording), otherwise jui.wasm.
 // Each replayed frame is timed (jui_web_frame with its commands, performance.now); JUI_WEB_TIMING=OUT.json writes their median and max
 // as a budget record fragment, target web_frame.
 // Usage: node core_test.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl [PPM_DIR]
@@ -12,9 +13,11 @@ import { createAgent } from '../../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario, step } from '../../../../tools/scenario/js/compile.mjs';
 import { loadTable } from '../../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../../tools/scenario/js/catalogs.mjs';
+import { coreFiles, coreOf } from '../live/core_file.mjs';
 import { consoleLines, evaluate, launch, serve, until, webgl } from '../browser.mjs';
 
 const [root, stage, profile, icd, runner, scenarioPath, pictures] = process.argv.slice(2);
+const core = coreOf(process.env.LIVE_CORE || undefined);
 const headerBytes = 224;
 const entryBytes = 8;
 const kind = { input: 1, message: 2, frame: 3 };
@@ -119,7 +122,7 @@ async function main() {
     failures += ok ? 0 : 1;
   };
   try {
-    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/core/core.html?ops=ops.json${webgl ? '&gl' : ''}` });
+    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/core/core.html?ops=ops.json&core=${coreFiles[core]}${webgl ? '&gl' : ''}` });
     await until(session, 'window.coreResult ? "x" : null', 20000, 'core page');
     const result = JSON.parse(await evaluate(session, 'window.coreResult.then((r) => JSON.stringify(r))'));
     if (result.error) throw new Error(result.error);
@@ -127,6 +130,7 @@ async function main() {
     const backend = webgl ? 'WebGL2' : 'WebGPU';
     if (pictures) picture(join(pictures, `core-${backend.toLowerCase()}.ppm`), width, height, Buffer.from(result.pixels, 'base64'));
     const wrong = result.frames.filter((frame) => frame.expected !== frame.actual);
+    check(`the core is ${coreFiles[core]} (${core})`, result.rings === (core === 'recording'), `it has ${result.rings ? 'a' : 'no'} replay ring`);
     check(`the ${backend} adapter is SwiftShader`, /swiftshader/i.test(result.adapter.architecture), JSON.stringify(result.adapter));
     check('the Ant fonts are handed into the font window', result.fonts.length === 7 && result.fonts.every((font) => font.status === 0), JSON.stringify(result.fonts));
     check('the core takes every record', result.refused === 0 && result.errors.length === 0, `${result.refused} refused ${JSON.stringify(result.errors)}`);

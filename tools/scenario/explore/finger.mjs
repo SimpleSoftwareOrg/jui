@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, phoneOpening, Sweep } from './swipe.mjs';
 import { contextOf } from './twins.mjs';
+import { tellStale } from './stale.mjs';
 
 const none = 4294967295;
 const heights = [480, 240];
@@ -293,14 +294,14 @@ async function main() {
   const ran = new Set(results.map((each) => placeOf(each.name, '').trim()));
   const stale = known.flatMap(({ issue, rule, covers }) => covers.filter((place) => (!options.files.length || ran.has(place.split(' ')[0]))
     && !used.has(`${rule} ${place}`)).map((place) => ({ issue, rule, place })));
-  for (const { issue, rule, place } of stale) console.log(`finger_reaches: fixed: remove '${place}' (${rule}, #${issue}) from known in tools/scenario/explore/finger.mjs`);
+  const red = tellStale(stale.map(({ issue, rule, place }) => `finger_reaches: fixed: remove '${place}' (${rule}, #${issue}) from known in tools/scenario/explore/finger.mjs`));
   const regions = results.reduce((sum, each) => sum + each.regions, 0);
   const bad = results.filter((each) => each.findings.length > 0).length;
   const issues = known.filter(({ rule, covers }) => covers.some((place) => used.has(`${rule} ${place}`))).map(({ issue }) => `#${issue}`);
   console.log(`finger_reaches: ${regions} places that a wheel moves, in ${files.length} openings; ${bad} fail, known ${used.size} (${issues.join(' ') || 'none'}), ${Math.round((Date.now() - started) / 100) / 10} s`);
   const unjudged = Object.keys(results[0]?.skipped ?? {}).map((rule) => `${rule} ${results.reduce((sum, each) => sum + each.skipped[rule], 0)}`);
   console.log(`finger_reaches: not judged: ${unjudged.join(', ')}`);
-  process.exit(bad > 0 || stale.length > 0 || regions === 0 ? 1 : 0);
+  process.exit(bad > 0 || red > 0 || regions === 0 ? 1 : 0);
 }
 
 main().catch((error) => {

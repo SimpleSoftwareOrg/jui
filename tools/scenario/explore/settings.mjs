@@ -13,11 +13,13 @@ import { loadTable } from '../js/records.mjs';
 import { Stepper } from './stepper.mjs';
 import { matrixIds } from './play.mjs';
 import { bases } from './settings_base.mjs';
+import { tellStale } from './stale.mjs';
 
 const step = 16000;
 const rest = 1000000;
 const viewport = [390, 844];
 const tapsMost = 10;
+const causeAt = 12;
 const watched = { data: Object.fromEntries(['/chosen', '/route', '/text', '/number', '/date', '/picked', '/flag', '/open', '/from', '/to', '/nav/route', '/nav/stack'].map((path) => [path, null])) };
 const common = [true, false, 0, 1, 2, 3, 100, 1000, -5, 'Zed', 'two', '/home', '2026-12-23', '2027-06-01', '2026-01-05', ['two'], ['one', 'two'], [9, 1, 4], { '@path': '/text' }, { event: { name: 'other' } }];
 const hands = ['Enter', 'Space', 'ArrowRight', 'ArrowDown', 'Escape'];
@@ -59,9 +61,12 @@ export function pageOf(all, component, given, state) {
     { frame: true, time: step }];
 }
 
+// A record without its `cause`, the number of the input's record: a page with one property more has one record more before it, which nobody sees or hears.
+const uncaused = (bytes) => Buffer.concat([bytes.subarray(0, causeAt), bytes.subarray(causeAt + 4)]).toString('hex');
+
 function seen(result) {
-  return JSON.stringify([result.digest, result.a11y, result.a11yRows.map((row) => [row.numbers, row.name]), result.actions.map((bytes) => bytes.toString('hex')),
-    result.records.map((bytes) => bytes.toString('hex')), result.cursor, result.keyboard, result.focus, result.data, result.nodes.map((node) => node.texts)]);
+  return JSON.stringify([result.digest, result.a11y, result.a11yRows.map((row) => [row.numbers, row.name]), result.actions.map(uncaused),
+    result.records.map(uncaused), result.cursor, result.keyboard, result.focus, result.data, result.nodes.map((node) => node.texts)]);
 }
 
 async function play(context, lines) {
@@ -160,14 +165,16 @@ async function main() {
   writeFileSync(join(out, 'settings.json'), `${JSON.stringify(results, null, 1)}\n`);
   let bad = bare.length;
   for (const name of bare) console.log(`FAIL ${name}: settings: no page in settings_base.mjs`);
+  const cured = [];
   for (const { pack, name, changes, taken, error } of results.sort((a, b) => `${a.pack} ${a.name}`.localeCompare(`${b.pack} ${b.name}`))) {
     let line = null;
     if (error) line = `not judged: ${error}`;
     else if (!changes && !known.has(name)) line = taken ? 'changes nothing' : 'judged nothing: the core refused every value';
-    else if (changes && known.has(name)) line = 'fixed: remove it from settings.tsv';
+    else if (changes && known.has(name)) cured.push(`${pack} ${name}: settings: fixed: remove it from settings.tsv`);
     if (line) console.log(`FAIL ${pack} ${name}: settings: ${line}`);
     bad += line ? 1 : 0;
   }
+  bad += tellStale(cured);
   console.log(`settings: ${results.length} properties of ${all.length} components, ${known.size} known, ${bad} fail, ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(bad > 0 || results.length === 0 ? 1 : 0);
 }

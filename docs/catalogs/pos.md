@@ -38,4 +38,6 @@ key it reads with `sdk_hover_point`, as the CartLine reads its stepper); a dimme
 
 - ProductTiles take Tab and Enter or Space, and a disabled tile is skipped.
 - A CartLine steps with ArrowUp and ArrowDown.
+- `quantity` and the Keypad's `value` hold up to 2^31 - 1. With anything else at the path, a text, a list or a larger number, both are read-only and the agent is told
+  (#1543); they still draw the number cut.
 - The Keypad takes digits, Backspace and Enter.
