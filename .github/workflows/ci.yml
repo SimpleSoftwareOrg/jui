@@ -66,7 +66,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32
+            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -246,7 +246,7 @@ jobs:
           took 'relations'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: Every relation on the scenarios a branch adds or changes (tools/scenario/changed_variants.sh), then finger_reaches on every page
+      - name: Every relation on the scenarios a branch adds or changes (tools/scenario/changed_variants.sh), then finger_reaches and many_entries on every page
         if: matrix.checks == 'changed'
         run: |
           . .github/ci/took.sh
@@ -258,10 +258,13 @@ jobs:
           # every page, and here only because this is the shortest of the four jobs
           OUT="$RUNNER_TEMP/out/finger" node tools/scenario/explore/finger.mjs 2>&1 | tee "$reports/finger.txt" || code=1
           took 'finger'
+          OUT="$RUNNER_TEMP/out/many" node tools/scenario/explore/many.mjs 2>&1 | tee "$reports/many.txt" || code=1
+          took 'many'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
-            "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
+            "every list with many entries (many.mjs)=$reports/many.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'

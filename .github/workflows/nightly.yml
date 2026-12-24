@@ -21,7 +21,7 @@ on:
       only:
         description: One job, or all of them
         type: choice
-        options: [all, variants, webkit, webgl, android, fuzz, flaky]
+        options: [all, variants, webkit, webgl, plain, android, fuzz, flaky]
         default: all
       names:
         description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all
@@ -43,6 +43,9 @@ jobs:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'variants' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # a known line whose fault is cured is red here and a warning everywhere else (tools/scenario/explore/stale.mjs)
+    env:
+      JUI_STALE: red
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,6 +119,17 @@ jobs:
           cat "$RUNNER_TEMP/limits.txt"
           { echo "### nothing_lost (tools/scenario/explore/limits.mjs)"; echo; sed 's/^/    /' "$RUNNER_TEMP/limits.txt"; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly nothing_lost::$((SECONDS - start))s exit=$code"
+          exit "$code"
+      - name: The known lines of the other sweeps, none cured and left standing (press, swipe, finger, cut, twins, settings, many)
+        if: ${{ !inputs.names && (success() || failure()) }}
+        run: |
+          runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
+          code=0
+          for sweep in press swipe finger cut twins settings many; do
+            RUNNER="$runner" OUT="$RUNNER_TEMP/$sweep" node "tools/scenario/explore/$sweep.mjs" > "$RUNNER_TEMP/$sweep.txt" || code=1
+            cat "$RUNNER_TEMP/$sweep.txt"
+            { echo "### tools/scenario/explore/$sweep.mjs"; echo; tail -n 1 "$RUNNER_TEMP/$sweep.txt"; grep 'fixed: remove' "$RUNNER_TEMP/$sweep.txt" | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
+          done
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -338,6 +352,45 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # WebGPU with the core most pages load, jui.wasm: a pull request plays its WebGPU passes on the one with the replay ring, to judge the ring.
+  plain:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'plain' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: plain ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
+      - name: Every scenario on WebGPU in headless Chrome with the core that records nothing (platform/web/tests/run.sh)
+        env:
+          LIVE_PART: mouse
+          LIVE_CORE: plain
+          LIVE_ALL: "1"
+          LIVE_SHARD: ${{ matrix.shard }}/2
+          LIVE_BROWSERS: "2"
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+        run: platform/web/tests/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: failed-web-plain-${{ matrix.shard }}
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+
   flaky:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'flaky' }}
     runs-on: ubuntu-24.04
@@ -420,7 +473,7 @@ jobs:
 
   issues:
     name: nightly issues
-    needs: [variants, webkit, webgl, android, fuzz, flaky, llvm-tree]
+    needs: [variants, webkit, webgl, plain, android, fuzz, flaky, llvm-tree]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' && !inputs.names && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

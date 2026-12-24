@@ -5,7 +5,7 @@
   "title": "JUI Log Catalog",
   "description": "A view of the lines an agent streams with the juiAppendLog message (build output, a job's log): one row per line in a monospaced face, following the newest line until the user scrolls up.",
   "catalogId": "io.github.simplesoftwareorg.jui.log.v1",
-  "instructions": "Put a LogView where the output goes and send its lines with the juiAppendLog message (surfaceId, componentId: the LogView's id, lines) to a renderer that advertises org_simplesoftware_jui_log. Send whole lines without line breaks; set clear to true to start a new run in the same view. The renderer keeps only the newest lines it has room for and shows how many it dropped.",
+  "instructions": "Put a LogView where the output goes and send its lines with the juiAppendLog message (surfaceId, componentId: the LogView's id, lines) to a renderer that advertises org_simplesoftware_jui_log. Send whole lines without line breaks; set clear to true to start a new run in the same view. The renderer keeps only the newest lines it has room for and shows how many it dropped. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.log.v1\"`: without it a LogView is an unknown component type.",
   "components": {
     "LogView": {
       "type": "object",

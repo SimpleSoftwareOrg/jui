@@ -35,7 +35,9 @@
 // LIVE_TRACE=1 prints each step with the digest after it and the DOM pointer events; LIVE_SHOT=LINE saves a screenshot after that line.
 // A console warning or error fails the scenario, except one about an off-site URL: a placeholder image on example.org never loads,
 // blocked by CORS online and unreachable offline, and the native runner draws it as missing either way.
-// Each live scenario's ring, saved as a session, also replays natively through ring_check (RING_CHECK, //tools/scenario:ring_check, #276):
+// LIVE_CORE says which core the pass plays (live/core_file.mjs): `recording`, or `plain` (when unset), which has no ring. A page that turns out
+// to have the other one fails its scenario, and the last lines name the file.
+// On the recording core each live scenario's ring, saved as a session, also replays natively through ring_check (RING_CHECK, //tools/scenario:ring_check, #276):
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
@@ -53,7 +55,8 @@ import { readScenario } from '../../../tools/scenario/js/compile.mjs';
 import { consoleEvents, launch, serve, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
-import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, passName, scenarioLimit } from './live/config.mjs';
+import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, passName, scenarioLimit, core } from './live/config.mjs';
+import { coreFiles } from './live/core_file.mjs';
 import { modeLabel, summaryOf, failureLine } from './live/report.mjs';
 import { Live } from './live/player.mjs';
 import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.mjs';
@@ -104,6 +107,7 @@ async function main() {
   let ran = 0;
   let taken = 0;
   let rested = 0;
+  let cores = 0;
   let mice = 0;
   let empty = 0;
   // players side by side share the list: whoever makes the folder of an entry plays it
@@ -187,6 +191,7 @@ async function main() {
       }
       ran += 1;
       rested += outcome.rested ? 1 : 0;
+      cores += outcome.coreSeen ? 1 : 0;
       const { hung = false, thrown = false } = outcome;
       // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
       const broke = hung || (sometimes && thrown);
@@ -219,6 +224,7 @@ async function main() {
     chrome.kill('SIGTERM');
     server.close();
   }
+  console.log(`core file: ${coreFiles[core]} (${core}), which ${cores} of the ${ran} that ran were seen to have`);
   console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
   console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed; ${mice} pages of the mouse left out`);
   // a player that came when the others had taken everything ran nothing, and that is no failure

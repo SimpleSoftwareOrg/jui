@@ -77,7 +77,7 @@ keeps a partial record until the rest arrives and hands the core whole records o
 to `catalogs/manifest.json`) and the font manifest with the theme family's chunks, all in parallel with the adapter request; the shader
 as soon as the backend is known (#668: these used to wait for each other, one round trip after another) -> `createWindows` (`render_host.js`: one `WebAssembly.Memory` of the
 manifest's `memoryPages` and one function `Table` of its `tableSlots`) -> instantiate the core against them -> packages into their windows
-of the same memory on demand. The core the page loads is `//catalogs/core:wasm`, linked into the `core` window of that memory
+of the same memory on demand. The core the page loads is `//catalogs/core:wasm` (or `//catalogs/core:recording`, [below](#replay-ring-upload-26)), linked into the `core` window of that memory
 ([packages.md](packages.md)); `//platform/web:jui` (the gate's `c_wasm` with its own memory) is no longer served. A core with its own
 memory (the test stub) is instantiated without imports and gets no packages.
 
@@ -98,7 +98,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js` and `signs.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second. A page without a
+`gl.js`, `signs.js` and `start_line.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second, a page
+that starts not the third. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -117,6 +118,27 @@ page is hidden or offline no further try begins (`setAway`), and after the last 
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+An error that ends the start has `start: true`. One that costs only a part does not have it: without `fonts.json` the page is drawn, with
+replacement signs. A shader that does not compile ends the start on both drivers; WebGPU reports it only to those who ask, so the driver asks.
+`{ type: 'drawn' }` comes from the render side once, after the first picture.
+
+## A page that does not start
+
+While there is no picture, the person sees a line of text where the canvas is (#1545), with a button that loads the page again:
+
+- "This page could not start. Reload it." at once when the start fails (`start: true`), and small the name of the file that is missing, without
+  its address;
+- "This page is still loading." after 10 s without a picture, however slow or silent the network is. What has come so far is kept. The line goes by
+  itself when the page starts, and changes to the first one when the start fails after all;
+- never after the first picture, and never because the agent is slow: a page that is ready and has nothing to show yet has started.
+
+The line is an alert for a screen reader, can be selected, and has the colours of the page's `color-scheme`, or the person's own in forced
+colours. The words are in `main.js`. The look, the button and the file's name are in `js/start_line.js`, which is loaded only then; when it does
+not come either, the words stand there alone.
+
+**A host with words of its own** sets `startLine: false` and listens for `start: true` and `drawn` in `onMessage`. When `main.js` itself does not
+come, nothing of this runs: that case is the host's.
 
 **Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
 signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has
@@ -639,14 +661,35 @@ a worker round trip.
 
 ## Replay ring upload (#26)
 
-The core keeps its replay ring (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)). `jui.uploadReplay()` (and, with `keepalive`,
-the page's `pagehide`) asks the render side to read it and POST it, as `jui_replay_export` writes it, to the URL the host names in the
-option `replay`. The ring can hold what the user typed, so without that option (or with `none`) it is sent nowhere; no URL is derived from
-`actions`. The demo agent keeps what `POST /<screen>/replay` brings with the session's messages. The answer is `{type: 'replay', uploaded, reason, bytes}`. The driver reads the ring through two core exports,
-`jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
-until the core exports them the answer is `reason: 'core'`. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at
-`pagehide` may not leave; `uploadReplay()` while the page lives always can.
+A page records its session only when the host gives the option `replay`: the URL that takes the ring, or `'none'` to record and send
+nothing. The ring can hold what the user typed. No URL is derived from `actions`.
 
-CI: after each live scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test server, and the ring must be whole, carry
-the same build and font digests as the native runner's log of the same scenario (so the native replay can take it), end on the frame the
-page shows, and, when nothing was dropped, hold every frame digest the native checks reached.
+**There are two core files**, built from the same sources (`core/BUCK`, `catalogs/core/BUCK`):
+
+| | without `replay` | with `replay` |
+|---|---|---|
+| file | `jui.wasm` (`//catalogs/core:wasm`) | `jui.recording.wasm` (`//catalogs/core:recording`), about 3 KB larger with gzip |
+| records | nothing | the replay ring and its snapshots (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)), from the first record on |
+| `uploadReplay()` | `{uploaded: false, reason: 'off'}` | sends the ring, or gives it |
+
+- **What `replay` costs:** about 3 KB more to download and 64 KiB more memory on every page that sets it, so set it only where somebody
+  reads the recordings.
+- A host that never sets `replay` ships `jui.wasm` alone, as before.
+- A host that sets it, also to `'none'`, ships `jui.recording.wasm` too. The option `recordingCore` names another place or name for it, as
+  `core` does for `jui.wasm`; both are taken from the page's address. When the file is not there, the page does not start, and the host is
+  told its name. It never goes on without a ring.
+
+`jui.uploadReplay()` (and, with `keepalive`, the page's `pagehide`) asks the render side to read the ring and POST it, as
+`jui_replay_export` writes it, to that URL. `jui.uploadReplay(false, '')` sends nothing and gives the bytes as `ring` (the demo site's
+"Save session"). The demo agent keeps what `POST /<screen>/replay` brings with the session's messages. The answer is
+`{type: 'replay', uploaded, reason, bytes}`. `reason` is `ok`, `http <status>` or `fetch` after a request, `kept` with the bytes in `ring`,
+`url` when there is no URL to send to, `off` when the page records nothing. The driver reads the ring through two core exports,
+`jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
+only the recording core has them. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at `pagehide` may not leave;
+`uploadReplay()` while the page lives always can.
+
+CI: the live passes on WebGPU play the recording core. After each scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test
+server, and the ring must be whole, carry the same build and font digests as the native runner's log of the same scenario (so the native
+replay can take it), end on the frame the page shows, and, when nothing was dropped, hold every frame digest the native checks reached. The
+passes on WebGL2 and in WebKit, the page tests and the work count play `jui.wasm`; the nightly plays every scenario with it on WebGPU too.
+A pass fails when the page turns out to have the other core, and names its file in its last lines. The gallery is played on both.

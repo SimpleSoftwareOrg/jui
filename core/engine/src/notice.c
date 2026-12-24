@@ -170,7 +170,9 @@ static void place(JuiEngine *engine, bool shown) {
     uint32_t whole = sdk_height(jui_frame_window(engine));
     uint32_t wanted = shown ? sdk_height(words_size(engine)) + sdk_token(sdk_token_gap) : 0;
     uint32_t height = parts_min(wanted, whole);
-    engine->focus.caret_reveal = engine->focus.caret_reveal || height != engine->notice_height;
+    if (height != engine->notice_height) {
+        engine->focus.caret_reveal = jui_reveal_field;
+    }
     engine->notice_height = height;
     engine->viewport = sdk_size(sdk_width(engine->viewport), whole - height);
 }
@@ -252,7 +254,7 @@ void notice_window(JuiEngine *engine, SdkSize viewport) {
     if (viewport == jui_frame_window(engine)) {
         return;
     }
-    engine->focus.caret_reveal = true;
+    engine->focus.caret_reveal = jui_reveal_field;
     engine->viewport = viewport;
     engine->notice_height = 0;
     if (engine->surface < jui_surface_cap) {

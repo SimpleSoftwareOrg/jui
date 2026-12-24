@@ -170,13 +170,15 @@ typedef struct {
 `value` of a component says which of its properties it writes: `sdk_value_slot` plus the slot, 0 for a component that writes none. The compiler
 asks for it in every row (`-Wmissing-field-initializers`). When that property has no path (a value written in the page, a computed one, none), what a person does
 would be kept nowhere, so the core keeps it away (#1500): the node gets no press, release, key, text, context or change event, only a text
-editor still gets the press, for its caret. `sdk_drag_area` marks nothing, the tree says read-only and no platform keyboard comes; the focus and copying stay. The component
+editor still gets the press, for its caret. The first press, letter, Enter or Space that is kept away tells the agent, once for each component;
+a press into a text editor does not, it only sets the caret. `sdk_drag_area` marks nothing, the tree says read-only and no platform keyboard comes; the focus and copying stay. The component
 draws the rest: no caret, no list that opens (`sdk_writes`). A component that writes two properties names the one it cannot do without (DateRangePicker: `end`).
 0 is for components whose work goes on without a path: a Tree with a fixed selection still opens its branches. `tools/scenario/explore/fixed.mjs` goes through all of them
 ([scenarios.md](scenarios.md#an-input-without-a-path)).
 
-Only the low 8 bits of `value` name the property. The bits above are kept for other facts about a component, one bit each; today all are 0, and the core reads the
-field whole, so the first one who adds a bit takes the low 8 bits in `call_part`.
+Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each. `sdk_value_lifted`: the component
+lifts itself out of its place and stands over the page (`sdk_overlay`: Dialog, Sheet, Drawer, Toast). A List builds only the rows from the first one in view on; such a
+row it builds always, so that it opens however far the List is scrolled (#1539).
 
 A component without `measure` or `paint` makes the whole package refused (`jui_package_shape`), at the start and when it is loaded later.
 

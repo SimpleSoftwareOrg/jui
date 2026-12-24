@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import { loadTable } from '../../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../../tools/scenario/js/catalogs.mjs';
 import { webgl } from '../browser.mjs';
+import { coreOf } from './core_file.mjs';
 
 export { stepMicroseconds } from '../../../../tools/scenario/js/pace.mjs';
 
 export const ownKeysEdit = 16;
 export const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 export const ringCheck = process.env.RING_CHECK;
+export const core = coreOf(process.env.LIVE_CORE || undefined);
 export const dayMilliseconds = 86400000;
 // A real tab would come in front of the page, which then draws no frames for every later scenario of this browser.
 export const stubOpen = 'window.liveOpened = []; window.open = (url, target, features) => { window.liveOpened.push([url, target, features]); return null; };';

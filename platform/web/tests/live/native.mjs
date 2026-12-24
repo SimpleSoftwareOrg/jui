@@ -6,7 +6,7 @@ import { createAgent } from '../../../../demo/agent/agent.mjs';
 import { compileScenario, readScenario } from '../../../../tools/scenario/js/compile.mjs';
 import { parseResult } from '../../../../tools/scenario/js/check.mjs';
 import { parseRest } from '../../../../tools/scenario/js/rest.mjs';
-import { root, stage, runner, headerBytes, entryBytes, inputEntry, recordHeader, tapSequence, table, webkit, touch } from './config.mjs';
+import { root, stage, runner, headerBytes, entryBytes, inputEntry, recordHeader, tapSequence, table, webkit, touch, core } from './config.mjs';
 
 export function liveTheme(path) {
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
@@ -88,7 +88,7 @@ export function planOf(name, path) {
   const { theme, density } = liveTheme(path);
   const late = header.packages === 'late';
   const timed = timedSteps(steps);
-  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, page: header.page === true, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : process.env.LIVE_RENDER_MAIN ? 'main' : 'worker', replay: 'replay-sink', protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
+  writeFileSync(join(stage, 'live', name, 'plan.json'), JSON.stringify({ theme, density, page: header.page === true, late, timed, expectAdapter: webkit ? '' : 'swiftshader', renderIn: webkit ? 'auto' : process.env.LIVE_RENDER_MAIN ? 'main' : 'worker', ...(core === 'recording' && { replay: 'replay-sink', recordingCore: '../../jui.recording.wasm' }), protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl', core: '../../jui.wasm',
     layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
   return steps;
 }

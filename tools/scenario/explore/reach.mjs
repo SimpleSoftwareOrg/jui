@@ -19,6 +19,7 @@ import { loadTable } from '../js/records.mjs';
 import { isOpening } from '../js/transforms.mjs';
 import { matrixIds } from './play.mjs';
 import { Stepper } from './stepper.mjs';
+import { tellStale } from './stale.mjs';
 
 const none = 4294967295;
 const stepMicroseconds = 16000;
@@ -296,8 +297,8 @@ function report(file, swept, whole) {
     }
     failures.push(`${file}: control_reachable: ${id}: ${kinds[kind]} (${labels.length === swept.entries ? 'every entry' : labels.join(', ')})`);
   }
-  if (whole) failures.push(...swept.known.filter((entry) => !entry.used).map((entry) => `${file}: fixed: remove ${entry.entry} from knownReach`));
-  return { failures, excused };
+  const cured = whole ? swept.known.filter((entry) => !entry.used).map((entry) => `${file}: fixed: remove ${entry.entry} from knownReach`) : [];
+  return { failures, excused, cured };
 }
 
 export function defaultScenarios(root) {
@@ -354,16 +355,19 @@ async function main() {
   const swept = await pool(files, options.jobs, (file) => sweepScenario(context, enums, file, entries));
   const summary = { rule: 'control_reachable', entries: entries.length, seconds: Math.round((Date.now() - started) / 100) / 10, scenarios: [] };
   const failures = [];
+  const cured = [];
   files.forEach((file, index) => {
     const result = report(file.replace(`${root}/`, ''), { ...swept[index], entries: entries.length }, whole);
     failures.push(...result.failures);
+    cured.push(...result.cured);
     const { controls, stops } = swept[index];
     summary.scenarios.push({ file: file.replace(`${root}/`, ''), controls, stops, failures: result.failures.length, known: result.excused });
   });
   writeFileSync(join(out, 'reach.json'), `${JSON.stringify(summary, null, 1)}\n`);
   for (const failure of failures) console.log(failure);
+  const red = tellStale(cured);
   console.log(`control_reachable: ${files.length} scenarios x ${entries.length} entries, ${failures.length} failures, ${summary.seconds} s`);
-  process.exit(failures.length ? 1 : 0);
+  process.exit(failures.length + red > 0 ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

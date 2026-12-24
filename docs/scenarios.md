@@ -221,6 +221,15 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+In every sweep, a known entry whose fault is cured ("fixed: remove ...") is a warning in a pull request and in the queue and red in the nightly
+run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line can come with two pull requests.
+
+## A list with many entries
+
+`tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
+where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
+finding. A long `Select` that reaches past the window is one.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
@@ -255,7 +264,10 @@ desktop scroll profile, as in `swipe.mjs`), for
 
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
   itself before the lift: it changed data or a state, opened something or selected text.
-- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed. Each control is
+  tapped once more where the lower and the upper edge of the window cut it in half (#1551). There only a caret that the edge would cover
+  may be brought into view, and only as far as it needs.
+- `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
 
@@ -306,6 +318,11 @@ the kinds of loss (`unread`: a text no screen reader gets, a grid's row names co
 size before, where it must lose nothing; a page without a line is played at its largest size. So a fix must take its line out or move it to the next size that loses,
 and a page that loses earlier, or more, fails. CI runs it on every PR. The nightly plays every size, also at 200 % text, and prints the
 exact number from which each page loses.
+
+The same run plays what a refusal advises (`advice_works`, #1568, `limits_advice.mjs`): every property of every catalog whose value is a list gets 300 entries, more
+than one value holds. The refusal must say how many of them fit; that many must be accepted and one more refused. A list it says to bind with `@path` must be accepted
+bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
+advice of the other limits (templates, `juiWindow`) is not played.
 
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]

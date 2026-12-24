@@ -18,8 +18,8 @@ function placeLabel(check, firstFailed) {
   return `check ${check}, first failing ${firstFailed ? `check ${firstFailed}` : 'before the first check'}`;
 }
 
-export const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested }) =>
-  ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested });
+export const summaryOf = ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested, coreSeen }) =>
+  ({ name, touch: isTouch, checks, edited, firstFailed, failures, rested, coreSeen });
 
 export function failureLine(name, isTouch, check, firstFailed, message) {
   return `scenario ${name}, mode ${modeLabel(isTouch)}, ${placeLabel(check, firstFailed)}: ${message}`;
