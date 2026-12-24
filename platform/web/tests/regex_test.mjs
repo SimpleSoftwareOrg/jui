@@ -129,7 +129,7 @@ async function spoiled(inner, fate, reason) {
   check(`${fate}: the value passes`, await it.becomes(fine), await it.now());
   await it.press();
   check(`${fate}: the button acts`, await it.sends(1), `${it.state.sent.length} sent`);
-  const lines = consoleLines(it.session).filter((line) => line.includes('regex is not loaded'));
+  const lines = consoleLines(it.session).filter((line) => line.includes('regex not loaded'));
   check(`${fate}: the console has one line`, lines.length === 1, JSON.stringify(consoleLines(it.session)));
   it.close();
 }
