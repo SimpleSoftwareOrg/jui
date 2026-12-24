@@ -239,8 +239,8 @@ metric typeHeadlineLargeSize 1 spare
 metric typeHeadlineLargeHeight 1 spare
 metric typeHeadlineMediumSize 1 spare
 metric typeHeadlineMediumHeight 1 spare
-metric typeHeadlineSmallSize 1 spare
-metric typeHeadlineSmallHeight 1 spare
+metric typeHeadlineSmallSize 1
+metric typeHeadlineSmallHeight 1
 metric typeTitleLargeSize 1
 metric typeTitleLargeHeight 1
 metric typeTitleMediumSize 1 spare

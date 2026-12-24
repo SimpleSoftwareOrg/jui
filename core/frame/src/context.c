@@ -11,6 +11,7 @@ enum {
     utf8_tail = 0x80,
     cut_mark_bytes = 3,
     whole_text_bytes = jui_frame_text_bytes - cut_mark_bytes,
+    heading_levels = 6,
     in_place_limit = 1 << 18,
     half = 2
 };
@@ -54,6 +55,7 @@ static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
     JuiRoute route = {jui_component_surface(&engine->tables, engine->frame.row[node]), RECORDS_NONE, 0, activated, true, false, 0,
                       jui_route_all_remote, &engine->routing.names, &engine->routing};
     memset(&value, 0, sizeof value);
+    engine->frame.heading.kept = false;
     JuiRouted routed = jui_eval_route(&engine->expr, input, &route, &value);
     if (routed.status == jui_expr_full) {
         jui_frame_refuse(&engine->frame, jui_limit_values, jui_expr_member_cap, node);
@@ -135,17 +137,56 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);
 }
 
-JuiBytes context_text(uint32_t node, uint32_t slot) {
+static uint32_t heading_marks(JuiBytes text) {
+    uint32_t marks = 0;
+    while (marks < text.length && text.bytes[marks] == '#') {
+        marks++;
+    }
+    if (marks == 0 || marks > heading_levels || marks + 1 >= text.length || text.bytes[marks] != ' ') {
+        return 0;
+    }
+    for (uint32_t i = marks; i < text.length; i++) {
+        if (text.bytes[i] == '\n') {
+            return 0;
+        }
+    }
+    return marks;
+}
+
+static JuiBytes whole_text(uint32_t node, uint32_t slot) {
     JuiBytes text = {0, 0};
-    if (!context_node(node)) {
-        return text;
-    }
     context_engine()->frame.text_evals++;
+    context_engine()->frame.heading.kept = false;
     JuiValue value = context_eval(node, slot);
-    if (jui_expr_text(&context_engine()->expr, value, &text) != jui_expr_ok) {
-        text.length = 0;
+    bool known = jui_expr_text(&context_engine()->expr, value, &text) == jui_expr_ok;
+    return (JuiBytes){text.bytes, known ? text.length : 0};
+}
+
+static JuiBytes heading_text(uint32_t node, uint32_t slot) {
+    JuiHeading *heading = &context_engine()->frame.heading;
+    if (!heading->kept || heading->node != node || heading->slot != slot) {
+        JuiBytes text = whole_text(node, slot);
+        *heading = (JuiHeading){text, node, slot, heading_marks(text), true};
     }
-    return text;
+    uint32_t skipped = heading->marks > 0 ? heading->marks + 1 : 0;
+    return (JuiBytes){heading->text.bytes + skipped, heading->text.length - skipped};
+}
+
+JuiBytes context_text(uint32_t node, uint32_t slot) {
+    if (!context_node(node)) {
+        return (JuiBytes){0, 0};
+    }
+    bool heading = (slot & ~(uint32_t)sdk_option_slot_mask) == (sdk_option_heading + 1) << sdk_option_field_shift;
+    return heading ? heading_text(node, slot & sdk_option_slot_mask) : whole_text(node, slot);
+}
+
+uint32_t sdk_heading(SdkNode node, uint32_t slot) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    context_engine()->frame.heading.kept = false;
+    (void)heading_text(node, slot);
+    return context_engine()->frame.heading.marks;
 }
 
 uint32_t context_keep_text(JuiBytes text) {
