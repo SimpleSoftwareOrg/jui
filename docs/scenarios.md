@@ -269,7 +269,7 @@ values and named children, give every row other contents under the same id, or d
 - `read`: a page was scrolled, then the message comes. What stands in the window stays there.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
-issue in `known` in the script, so a new kind is red.
+issue in `known` in the script, so a new kind is red; each entry must excuse something in an opening of `watched`, or the run fails.
 
 ```sh
 RUNNER=... node tools/scenario/explore/both.mjs [--since REV] [--jobs N] [SCENARIO.jsonl ...]
@@ -441,7 +441,7 @@ tools/scenario/tests/self_test.sh               # a wrong scenario fails with th
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
 (default `buck-out/scenarios`). A runner built before a catalog of the tree changed is refused (rebuild it), and a scenario whose
-`matrix` names no entry of `theme/matrix.json` fails. CI runs `run.sh` in the job `scenarios sweeps` and `variants.sh` in `scenarios relations`.
+`matrix` names no entry of `theme/matrix.json` fails. CI runs `run.sh` in the job `scenarios sweeps`, `variants.sh` in `scenarios relations` and `changed_variants.sh` in `scenarios changed`.
 
 In CI the scenario step saves each check's output and `tools/scenario/summary.mjs` writes one table to the job summary: every check, pass
 or fail, its count line and opt-out count, the first failures, and the known entries and opt-outs that scenario headers gain against the

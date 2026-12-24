@@ -27,7 +27,8 @@ enum	sdk_style	removed	10
 enum	sdk_style	heading	11
 enum	sdk_style	note	12
 enum	sdk_style	title	13
-enum	sdk_style	count	14
+enum	sdk_style	heading_error	14
+enum	sdk_style	count	15
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
@@ -221,7 +222,8 @@ enum	sdk_event	change	9
 enum	sdk_event	drag	10
 enum	sdk_event	route	11
 enum	sdk_event	part	12
-enum	sdk_event	count	13
+enum	sdk_event	rows	13
+enum	sdk_event	count	14
 enum	sdk_key	enter	1
 enum	sdk_key	space	2
 enum	sdk_key	backspace	3
@@ -306,6 +308,7 @@ fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
 fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value
 fn	void	sdk_constrain	SdkNode child, SdkSize max
 fn	SdkSize	sdk_child_size	SdkNode child
+fn	uint32_t	sdk_room	SdkNode node
 fn	void	sdk_place	SdkNode child, SdkPoint point, SdkSize size
 fn	SdkSize	sdk_stack_measure	SdkNode node, SdkSize max, uint32_t layout
 fn	void	sdk_stack_place	SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
@@ -330,6 +333,8 @@ fn	void	sdk_a11y_state	SdkNode node, uint32_t flags, uint32_t value_slot
 fn	void	sdk_action	SdkNode node, uint32_t slot
 fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis
+type	SdkRows	struct { uint32_t first; uint32_t shown; uint32_t count; }
+fn	void	sdk_scroll_rows	SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows
 fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size
 fn	void	sdk_hide	SdkNode child
 fn	uint32_t	sdk_text_hash	SdkNode node, uint32_t slot

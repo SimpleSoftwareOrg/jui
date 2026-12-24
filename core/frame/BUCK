@@ -18,6 +18,7 @@ c_library(
         "src/names.c",
         "src/overlay_fit.c",
         "src/refuse.c",
+        "src/row_bars.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",
         "src/sdk_layout.c",

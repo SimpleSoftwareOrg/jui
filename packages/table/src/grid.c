@@ -245,6 +245,8 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
         sdk_focus(grid, point, sdk_size(sdk_width(size), line * (view + 1)));
     }
     paint_empty(grid, body, sdk_width(size));
+    SdkRows rows = {first, view, count};
+    sdk_scroll_rows(grid, body, sdk_size(sdk_width(size), line * view), &rows);
     table_report_view(grid, first, shown);
 }
 

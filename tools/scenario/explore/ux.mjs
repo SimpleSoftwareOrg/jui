@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { encodePng, readPpm } from '../js/png.mjs';
 import { NONE } from '../js/records.mjs';
 import { opening, signature } from './explore.mjs';
+import { wallOf } from './stepper.mjs';
 import { hoverLines, hoverReport } from './ux_hover.mjs';
 import { checkKinds, checkRefusal, classIds, findingFiles, recordOf, saveFinding, verifyFinding } from './ux_finding.mjs';
 import { Replay, Session, digestList, findingLines, lastTime, root, timed } from './ux_session.mjs';
@@ -31,7 +32,6 @@ const valueOptions = ['start', 'charter', 'viewport', 'scale', 'text-scale', 'po
   'class', 'rationale', 'check', 'kind', 'node'];
 const flagOptions = ['all'];
 const holdMicroseconds = 16000;
-const wallStart = 1766000000000;
 
 function parse(list) {
   const options = { positional: [] };
@@ -127,7 +127,7 @@ function placeOf(result, node) {
   return place ? place.slice(2, 6) : node.rect;
 }
 
-function expandTaps(lines, tree, scale) {
+function expandTaps(lines, tree, scale, clock) {
   return lines.flatMap((line) => {
     if (typeof line.tap !== 'string') return [line];
     const node = tree.byHandle.get(line.tap.replace(/^#/, ''));
@@ -140,7 +140,7 @@ function expandTaps(lines, tree, scale) {
     const down = { pointer: ['down', ...point], ...(line.time ? { time: line.time } : {}) };
     const up = { pointer: ['up', ...point] };
     if (!line.hold) return [down, { ...up, hold: holdMicroseconds }];
-    return [down, { frame: wallStart + line.hold, hold: Math.round(line.hold * 1000) }, up];
+    return [down, { frame: clock + line.hold, hold: Math.round(line.hold * 1000) }, up];
   });
 }
 
@@ -154,7 +154,7 @@ function stepLines(given, before, session) {
   });
   if (!parsed.length) throw new Error(`step: no lines\n${usage}`);
   const scale = deviceScaleOf(session.lines);
-  const tapped = expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, scale);
+  const tapped = expandTaps(parsed.filter((line) => line.expect === undefined), before.tree, scale, wallOf(session.lines));
   const place = { placeOf, viewport: viewportOf(session.lines, session.meta.viewport) };
   return timed(tapped.flatMap((line) => hoverLines(line, before.tree, scale, place)), lastTime(session.lines));
 }

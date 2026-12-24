@@ -20,13 +20,12 @@ import { keyboardAfterTap, keyboardFault } from './hover_keyboard.mjs';
 import { componentsOf, nameOf, quiet, readTable, saysHint, tableFindings } from './hover_table.mjs';
 import { dead, deadPresses } from './hover_press.mjs';
 import { matrixIds } from './play.mjs';
-import { Stepper } from './stepper.mjs';
+import { Stepper, wallOf } from './stepper.mjs';
 
 const none = 4294967295;
 const stepMicroseconds = 16000;
 const restMicroseconds = 200000;
 const holdMicroseconds = 1000000;
-const wallClock = 1766000000000;
 const screenSize = [1000, 4000];
 const sweepBatch = 32;
 const keyCap = 40;
@@ -102,7 +101,7 @@ export class Opening {
   }
 
   async rest() {
-    return (await this.play([{ frame: wallClock, wait: restMicroseconds }, { leave: true }, { expect: {} }]))[0];
+    return (await this.play([{ frame: wallOf(this.lines), wait: restMicroseconds }, { leave: true }, { expect: {} }]))[0];
   }
 
   async alone(id) {

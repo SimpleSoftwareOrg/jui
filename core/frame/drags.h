@@ -53,6 +53,7 @@ typedef struct {
     uint32_t extent;
     int64_t start_pull;
     int32_t over;
+    int32_t rest;
     uint32_t speed;
     uint32_t travel;
     uint32_t carried;

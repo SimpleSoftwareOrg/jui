@@ -80,7 +80,7 @@ for pass in live mouse touch webgl; do
 done
 
 # The sweeps of job scenarios, each once: two jobs run them.
-for sweep in tools/scenario/run.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits}.mjs; do
+for sweep in tools/scenario/{run,variants,changed_variants}.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits}.mjs; do
   [ "$(grep -v '^ *#' "$ci" | grep -cE "(^| )(node )?$sweep( |$)")" = 1 ] || fail "ci.yml does not run $sweep exactly once"
 done
 
@@ -94,6 +94,26 @@ for job in $jobs; do
   case "$job" in ci-green | ledger) continue ;; esac
   [[ "$needs" == *" $job "* ]] || fail "job $job is not in the needs of ci green"
 done
+# `ci green` is the required check: its last step runs whatever happened before and is red for a job that failed, was cancelled or did
+# not run, and for one that ran beside a reused run.
+last="$(sed -n '/^  ci-green:$/,$ p' "$ci")"
+grep -qx '    name: ci green' <<< "$last" || fail "the job ci-green is not named 'ci green'"
+grep -A1 'name: Every required job succeeded' <<< "$last" | grep -qx '        if: always()' || fail "the verdict step of ci green does not always run"
+verdict="$(sed -n '/name: Every required job succeeded/,$ { /^        run: |$/,$ s/^          //p }' <<< "$last")"
+[ -n "$verdict" ] || fail "parts_test does not find the verdict of ci green"
+# green REUSED BUDGETS NEEDS: the step itself, as the job runs it.
+green() { REUSED="$1" BUDGETS="$2" NEEDS="$3" bash -euo pipefail -c "$verdict" > /dev/null 2>&1; }
+one() { echo "{\"reuse\":{\"result\":\"skipped\"},\"build\":{\"result\":\"success\"},\"web\":{\"result\":\"$1\"}}"; }
+green "" success "$(one success)" || fail "ci green is red when every job succeeded and the budgets held"
+for result in failure cancelled skipped; do
+  ! green "" success "$(one $result)" || fail "ci green is green beside a job with result $result"
+done
+for outcome in failure skipped ""; do
+  ! green "" "$outcome" "$(one success)" || fail "ci green is green with the budgets '$outcome'"
+done
+reused='{"reuse":{"result":"success"},"build":{"result":"skipped"}}'
+green 7 skipped "$reused" || fail "ci green is red on a reused run"
+! green 7 skipped '{"reuse":{"result":"success"},"build":{"result":"failure"}}' || fail "ci green is green beside a failed job on a reused run"
 # live_seconds.tsv: what the shards are dealt out by.
 while IFS=$'\t' read -r scenario seconds more; do
   [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_seconds.tsv: no scenarios/$scenario.jsonl"

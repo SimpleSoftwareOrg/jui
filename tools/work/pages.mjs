@@ -102,6 +102,19 @@ const table = [
   ] }),
 ];
 
+// A Row whose parts all stand on a line of their own: the cost must follow the parts, not the parts times the lines (#1128).
+const lineCount = 300;
+const lines = [
+  message('createSurface', { catalogId: catalog }),
+  message('updateComponents', {
+    components: [
+      { id: 'root', component: 'Column', children: ['row'] },
+      { id: 'row', component: 'Row', children: Array.from({ length: lineCount }, () => 'part') },
+      { id: 'part', component: 'Text', text: 'The order for the table of twelve is ready at the bar' },
+    ],
+  }),
+];
+
 export const viewport = [390, 844];
 
 export const pages = {
@@ -146,6 +159,13 @@ export const pages = {
       end: { before: [{ pointer: ['down', 200, 72] }, { pointer: ['up', 200, 72] }], steps: [{ key: 'ArrowDown' }, { key: 'End', then: asks(rowsInAll - 25, 25) }] },
       arrives: { steps: [{ key: 'ArrowUp' }, rowsOf(rowsInAll - rowsHeld)] },
       leaves: { steps: [{ key: 'ArrowUp' }, rowsOf(0)] },
+    },
+  },
+  lines: {
+    messages: lines,
+    expect: {},
+    actions: {
+      scroll: { steps: wheel(160) },
     },
   },
   till: {

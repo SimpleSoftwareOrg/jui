@@ -1,18 +1,21 @@
 // A file of the start that fails once or comes late costs a person nothing, and one that never comes is told to the host (#1253). One page that
-// shows letters, an icon and a component of a package with a semibold figure, opened behind a server that spoils files:
+// shows letters, an icon, a picture and a component of a package with a semibold figure, opened behind a server that spoils files:
 // - every file refused the first time, every file 5 s late, every file in drops (longer than a try may be silent, never silent that long):
 //   the last picture is the good one;
 // - a font answered at the third try only: the page is drawn before, the last picture is the good one, and the replay ring tells it;
 // - one file never answered, each in its turn: the host gets a message that names it, the page then asks no more, and without a font it is
 //   drawn all the same;
-// - a file that is not there (404) is asked for once.
+// - a file that is not there (404) is asked for once;
+// - a picture refused as often as it is asked for stays grey and comes when the person comes back to the page (#1397).
 // The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
-// Timers on the page and in the workers run ten times as fast, and so do the 5 s.
+// Timers on the page and in the workers run ten times as fast, and so do the 5 s. Not where the number of tries is counted: there a thread that got no
+// turn for 1 s would find the time for the answer over before it sees the answer that has come.
 // Usage: node start_files_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { crc32, deflateSync } from 'node:zlib';
 import { evaluate, launch, serve, until } from './browser.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
@@ -29,10 +32,11 @@ const chart = 'io.github.simplesoftwareorg.jui.chart.v1';
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } },
   { version: '1.0', updateComponents: { surfaceId: 'main', components: [
-    { id: 'root', component: 'Column', children: ['words', 'sign', 'figure'] },
+    { id: 'root', component: 'Column', children: ['words', 'sign', 'figure', 'photo'] },
     { id: 'words', component: 'Text', text: 'Letters' },
     { id: 'sign', component: 'Icon', name: 'favorite' },
-    { id: 'figure', '@catalogId': chart, component: 'Kpi', label: 'Guests', value: 312 }] } },
+    { id: 'figure', '@catalogId': chart, component: 'Kpi', label: 'Guests', value: 312 },
+    { id: 'photo', component: 'Image', url: 'ORIGIN/start/photo.png', description: 'Photo', variant: 'smallFeature' }] } },
 ];
 
 const manifest = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8'));
@@ -51,6 +55,8 @@ const files = [
   { file: 'fonts.json', told: named('fonts.json'), drawn: true },
   font('regular-latin'), font('semibold-latin'), font('icons'),
   { file: manifest.packages.chart, told: (all) => all.some(({ type, catalog, loaded, reason }) => type === 'package' && catalog === chart && !loaded && reason === 'fetch'), drawn: true },
+  // The host is not told about a picture: its box stays grey (#1397).
+  { file: 'photo.png', drawn: true },
 ];
 
 // The timers of the page and of its workers, `faster` times as fast. The module worker of the driver is started through this one.
@@ -64,10 +70,25 @@ if (self.document) {
   };
 }`;
 
+// A picture of 40 by 40 in one colour.
+function photo() {
+  const chunk = (name, data) => {
+    const body = Buffer.concat([Buffer.from(name), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const head = Buffer.from([0, 0, 0, 40, 0, 0, 0, 40, 8, 2, 0, 0, 0]);
+  const rows = Buffer.concat(Array.from({ length: 40 }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(120, Buffer.from([200, 40, 60]))])));
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
 function writePage() {
   const base = join(stage, 'start');
   mkdirSync(base, { recursive: true });
   writeFileSync(join(base, 'page.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  writeFileSync(join(base, 'photo.png'), photo());
   writeFileSync(join(stage, 'quick.js'), quick);
   const page = readFileSync(join(stage, 'index.html'), 'utf8');
   const tag = /<script type="module" src="([^"]+)"><\/script>/;
@@ -75,9 +96,10 @@ function writePage() {
   writeFileSync(join(stage, 'quick_index.html'), page.replace(tag, (whole, source) => `<script type="module">import './quick.js'; await import('./${source}'); window.juiReady.catch((error) => { window.refusedToStart = String(error); });</script>`));
 }
 
-// The server in front of the stage. `spoil(name, times)` says what becomes of the request: nothing, 'refuse', 'absent', 'late', 'drops' or 'never'.
+// The server in front of the stage. `spoil(name, times)` says what becomes of the request: nothing, 'refuse', 'absent', 'late', 'drops', 'never' or
+// 'held': a byte at a time until the test lets go.
 async function spoiler(inner, spoil) {
-  const state = { spoil, asked: new Map() };
+  const state = { spoil, asked: new Map(), held: true };
   const outer = createServer(async (request, response) => {
     const name = basename(request.url.split('?')[0]);
     const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && request.headers.referer?.includes('quick_index');
@@ -90,7 +112,12 @@ async function spoiler(inner, spoil) {
     if (fate === 'absent') { response.writeHead(404); response.end(); return; }
     const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
     response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
-    const bytes = Buffer.from(await reply.arrayBuffer());
+    let bytes = Buffer.from(await reply.arrayBuffer());
+    if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
+    for (; fate === 'held' && state.held && bytes.length > 1; bytes = bytes.subarray(1)) {
+      response.write(bytes.subarray(0, 1));
+      await sleep(dropMs);
+    }
     for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
       response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
       await sleep(dropMs);
@@ -111,17 +138,22 @@ const fontsInRing = async (session) => evaluate(session, `window.jui.uploadRepla
 })`);
 
 let opened = 0;
-async function open(inner, spoil) {
+async function open(inner, spoil, page = 'quick_index.html') {
   const { state, outer, port } = await spoiler(inner, spoil);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/quick_index.html?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader` });
-  return { session, asked: state.asked, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader` });
+  return { session, asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
+
+// The photo's red anywhere on the page: a picture that is still to come would make a wrong page the good one.
+const points = Array.from({ length: 18 * 21 }, (_, index) => [index % 18 * 20 + 10, Math.floor(index / 18) * 20 + 10]);
+const photoShown = `jui.debug({ command: "pixels", points: ${JSON.stringify(points)} }).then(({ pixels }) => pixels.some(([red, green, blue]) => red > 180 && green < 60 && blue < 80) || null)`;
 
 async function good(inner) {
   const { session, close } = await open(inner, () => '');
   await until(session, 'window.juiMessages?.some(({ type, loaded }) => type === "package" && loaded) && window.juiMessages.some(({ type }) => type === "fonts") || null', wait, 'the good page');
+  await until(session, photoShown, wait, 'the photo');
   let [last, same] = ['', 0];
   while (same < 5) {
     const now = await picture(session);
@@ -153,7 +185,7 @@ function check(what, ok, detail) {
 
 // A file that is not there. Without the core nothing is drawn, so this page is also what an empty one looks like.
 async function absent(inner) {
-  const { session, asked, close } = await open(inner, (name) => (name === 'jui.wasm' ? 'absent' : ''));
+  const { session, asked, close } = await open(inner, (name) => (name === 'jui.wasm' ? 'absent' : ''), 'index.html');
   const heard = await becomes(session, async () => named('jui.wasm')(await told(session)));
   check('a file that is not there: the host is told', heard, JSON.stringify(await told(session)));
   check('a file that is not there: asked for once', asked.get('jui.wasm') === 1, `asked ${asked.get('jui.wasm')} times`);
@@ -174,17 +206,37 @@ async function heals(inner, wanted, what, spoil) {
 
 async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
   const { session, asked, close } = await open(inner, (name) => (name === file ? 'never' : ''));
-  const heard = await becomes(session, async () => hears(await told(session), await evaluate(session, 'window.refusedToStart ?? ""')));
-  check(`${file} never answered: the host is told`, heard, JSON.stringify(await told(session)).slice(0, 300));
+  if (hears) {
+    const heard = await becomes(session, async () => hears(await told(session), await evaluate(session, 'window.refusedToStart ?? ""')));
+    check(`${file} never answered: the host is told`, heard, JSON.stringify(await told(session)).slice(0, 300));
+  }
   if (drawn) check(`${file} never answered: the rest of the page is drawn`, await becomes(session, async () => ![empty, ''].includes(await picture(session))), 'the page stays empty');
-  check(`${file} never answered: asked for ${tries} times`, asked.get(file) <= tries * askers && asked.get(file) >= tries, `${asked.get(file)} times`);
+  const enough = await becomes(session, async () => asked.get(file) >= tries);
+  check(`${file} never answered: asked for ${tries} times`, enough && asked.get(file) <= tries * askers, `${asked.get(file)} times`);
+  close();
+}
+
+// A picture that is not there is asked for once. One refused as often as it is asked for stays grey, and comes when the person comes back.
+async function photoLater(inner, wanted) {
+  const gone = await open(inner, (name) => (name === 'photo.png' ? 'absent' : ''), 'index.html');
+  await becomes(gone.session, async () => gone.asked.get('photo.png') > 0);
+  await sleep(2000);
+  check('a picture that is not there: asked for once', gone.asked.get('photo.png') === 1, `${gone.asked.get('photo.png')} times`);
+  gone.close();
+  const { session, asked, close } = await open(inner, (name, times) => (name === 'photo.png' && times <= tries ? 'refuse' : ''), 'index.html');
+  await becomes(session, async () => asked.get('photo.png') === tries);
+  await sleep(2000);
+  check('a picture refused five times: grey, and not asked for again', asked.get('photo.png') === tries && await picture(session) !== wanted, `${asked.get('photo.png')} times`);
+  await evaluate(session, 'dispatchEvent(new Event("visibilitychange"))');
+  check('a picture refused five times: it comes when the person comes back', await becomes(session, async () => await picture(session) === wanted), `${asked.get('photo.png')} times`);
   close();
 }
 
 async function thirdTry(inner, wanted, empty) {
   const [text] = fontFiles;
-  const { session, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'drops'));
+  const { session, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'));
   check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session))), 'empty');
+  release();
   check('a font at the third try: the good picture in the end', await becomes(session, async () => await picture(session) === wanted), JSON.stringify(await told(session)));
   const kept = await fontsInRing(session);
   check('a font at the third try: the ring tells it', kept === 6, `${kept} of 7`);
@@ -202,6 +254,7 @@ async function main() {
     () => heals(inner, wanted, 'every file late', () => 'late'),
     () => heals(inner, wanted, 'every file in drops', () => 'drops'),
     () => thirdTry(inner, wanted, empty),
+    () => photoLater(inner, wanted),
     ...files.map((file) => () => never(inner, empty, file)),
   ];
   // Most of the time is waiting: some pages stand side by side, each with a server of its own.

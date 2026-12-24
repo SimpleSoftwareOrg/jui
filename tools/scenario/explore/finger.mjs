@@ -34,15 +34,7 @@ const wheelSteps = 30;
 const swipeSteps = 120;
 const ways = [{ name: 'down', rule: 'rows', wheel: [1, 0], finger: [0, -1] }, { name: 'across', rule: 'columns', wheel: [0, 1], finger: [-1, 0] }];
 const pageKey = process.env.JUI_PAGE_KEY ?? 'PageDown';
-const at = (folder, id, names) => names.split(' ').map((name) => `${folder}/${name} ${id}`);
-const known = [
-  { issue: 1395, rule: 'rows', covers: [
-    'demo/issue_picker grid', 'demo/result grid', 'basic/page_fill_grid rows',
-    ...at('packages', 'grid', 'a11y_cell given_row_views table_in_list table_pick table_pick_window table_pressed_moves table_range_kept table_row_kept table_select_single table_window'),
-    ...at('packages', 'root', 'table_range table_text_sort'),
-    ...at('packages', 'out', 'log_more log_sizes'), 'hosts/factory_full_log run_log',
-  ] },
-];
+const known = [];
 // "packages/table grid" for the component grid of scenarios/packages/table.jsonl
 const placeOf = (name, id) => `${name.replace(/^scenarios\/|\.jsonl$/g, '')} ${id}`;
 

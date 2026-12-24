@@ -102,7 +102,7 @@ The package builds for the web and natively, registers with the core and runs in
   so a grid over 100,000 windowed rows knows its extent with one window in the data model. The grid draws only the rows in view
   (at most 48), with no component per row, from its own scroll position: the first row in view and the row cursor live in the grid's
   state word, so replay restores them. The body is one focus target: a press puts the cursor on the row under it; Up, Down, PageUp,
-  PageDown, Home and End move it and scroll the view to keep it in sight; the wheel scrolls the rows (`sdk_event_scroll`). The cursor row
+  PageDown, Home and End move it and scroll the view to keep it in sight; the wheel scrolls the rows (`sdk_event_scroll`), and so does a finger (`sdk_scroll_rows`, #1395). The cursor row
   draws the focus ring when the focus is from the keyboard.
 - **Rows that shrink (#610).** When the rows bound to the grid get fewer than the first row in view (a server filter answering
   a grid scrolled far down), the grid shows them from the top and reports that range; the cursor reads as the last row while it

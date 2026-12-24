@@ -240,6 +240,7 @@ void table_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
+static const int32_t usual_figure = 9999999;
 static const char trend_up[] = "up";
 static const char trend_down[] = "down";
 
@@ -248,8 +249,8 @@ static uint32_t figure_format(SdkNode node) {
     return precision > 0 ? table_less((uint32_t)precision, sdk_format_decimals_mask) : 0;
 }
 
-static uint32_t figure_style(SdkNode node) {
-    return sdk_number(node, table_statistic_status) == table_statistic_status_failed ? sdk_style_error : sdk_style_strong;
+static bool failed(SdkNode node) {
+    return sdk_number(node, table_statistic_status) == table_statistic_status_failed;
 }
 
 static uint32_t caption_room(SdkNode node, uint32_t width) {
@@ -259,6 +260,10 @@ static uint32_t caption_room(SdkNode node, uint32_t width) {
 static bool trended(SdkNode node) {
     int32_t trend = sdk_number(node, table_statistic_trend);
     return trend == table_statistic_trend_up || trend == table_statistic_trend_down;
+}
+
+static uint32_t trend_mark(void) {
+    return sdk_token(sdk_token_line_height_body);
 }
 
 static uint32_t trend_gap(SdkNode node) {
@@ -276,28 +281,41 @@ static uint32_t elapsed_text(uint32_t elapsed) {
     return sdk_ref_scratch;
 }
 
-static uint32_t figure_width(SdkNode node) {
+static uint32_t figure_width(SdkNode node, uint32_t style) {
     if (counting(node)) {
         uint32_t text = elapsed_text(sdk_elapsed_ms(node, table_statistic_since));
-        return sdk_width(sdk_text_size(node, text, figure_style(node), 0));
+        return sdk_width(sdk_text_size(node, text, style, 0));
     }
-    return sdk_width(sdk_value_size(sdk_number(node, table_statistic_value), figure_format(node), figure_style(node)));
+    return sdk_width(sdk_value_size(sdk_number(node, table_statistic_value), figure_format(node), style));
+}
+
+static uint32_t sides_width(SdkNode node, uint32_t style) {
+    return sdk_width(sdk_text_size(node, table_statistic_prefix, style, 0)) + sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0)) +
+           trend_gap(node) + (trended(node) ? trend_mark() : 0);
+}
+
+static uint32_t figure_style(SdkNode node) {
+    uint32_t usual = sdk_width(sdk_value_size(usual_figure, figure_format(node), sdk_style_heading));
+    uint32_t wanted = table_more(figure_width(node, sdk_style_heading), usual) + sides_width(node, sdk_style_heading);
+    bool large = wanted <= sdk_room(node) && sdk_kind(sdk_parent(node)) != table_description_item;
+    if (failed(node)) {
+        return large ? sdk_style_heading_error : sdk_style_error;
+    }
+    return large ? sdk_style_heading : sdk_style_strong;
 }
 
 SdkSize table_figure_measure(SdkNode node, SdkSize max) {
     uint32_t style = figure_style(node);
-    uint32_t sides = sdk_width(sdk_text_size(node, table_statistic_prefix, style, 0)) +
-                     sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0));
-    uint32_t mark = sdk_token(sdk_token_line_height_body);
     uint32_t title = sdk_width(sdk_text_size(node, table_statistic_title, sdk_style_caption, sdk_width(max)));
-    uint32_t height = caption_room(node, sdk_width(max)) + sdk_token(sdk_token_line_height_body);
-    return sdk_size(table_more(title, figure_width(node) + sides + trend_gap(node) + mark), height);
+    uint32_t height = caption_room(node, sdk_width(max)) + sdk_height(sdk_value_size(0, 0, style));
+    return sdk_size(table_more(title, figure_width(node, style) + sides_width(node, style) + (trended(node) ? 0 : trend_mark())), height);
 }
 
 static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     int32_t trend = sdk_number(node, table_statistic_trend);
     if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
-        table_triangle(sdk_point(sdk_left(point) + trend_gap(node) + line / table_halves, sdk_top(point) + line / table_halves), line / table_halves,
+        table_triangle(sdk_point(sdk_left(point) + trend_gap(node) + trend_mark() / table_halves, sdk_top(point) + line / table_halves),
+                       trend_mark() / table_halves,
                        trend == table_statistic_trend_up, sdk_token(sdk_token_color_primary));
     }
 }
@@ -323,7 +341,7 @@ static void speak_figure(SdkNode node) {
 static void expose_figure(SdkNode node) {
     sdk_a11y(node, sdk_role_text, table_statistic_title);
     speak_figure(node);
-    sdk_a11y_state(node, figure_style(node) == sdk_style_error ? sdk_a11y_invalid : 0, sdk_ref_scratch);
+    sdk_a11y_state(node, failed(node) ? sdk_a11y_invalid : 0, sdk_ref_scratch);
     int32_t trend = sdk_number(node, table_statistic_trend);
     if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
         sdk_scratch_clear();
@@ -336,27 +354,26 @@ static void expose_figure(SdkNode node) {
     }
 }
 
-static void draw_figure(SdkNode node, SdkPoint point) {
+static void draw_figure(SdkNode node, SdkPoint point, uint32_t style) {
     if (!counting(node)) {
-        sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), point, figure_style(node));
+        sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), point, style);
         return;
     }
     uint32_t elapsed = sdk_elapsed_ms(node, table_statistic_since);
-    sdk_text_draw_width(node, elapsed_text(elapsed), point, figure_style(node) | sdk_text_one_line | sdk_text_uncut);
+    sdk_text_draw_width(node, elapsed_text(elapsed), point, style | sdk_text_one_line | sdk_text_uncut);
     sdk_wake_after(node, table_ms_per_second - elapsed % table_ms_per_second);
 }
 
 void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t top = sdk_top(point) + caption_room(node, sdk_width(size));
     uint32_t style = figure_style(node);
     uint32_t prefix = sdk_width(sdk_text_size(node, table_statistic_prefix, style, 0));
-    uint32_t digits = figure_width(node);
+    uint32_t digits = figure_width(node, style);
     sdk_text_draw_width(node, table_statistic_title, point, sdk_style_caption | sdk_width(size) << sdk_text_width_shift);
     sdk_text_draw_width(node, table_statistic_prefix, sdk_point(sdk_left(point), top), style | sdk_text_one_line | sdk_text_uncut);
-    draw_figure(node, sdk_point(sdk_left(point) + prefix, top));
+    draw_figure(node, sdk_point(sdk_left(point) + prefix, top), style);
     uint32_t suffix = sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0));
     sdk_text_draw_width(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), style | sdk_text_one_line | sdk_text_uncut);
-    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), line);
+    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), sdk_height(sdk_value_size(0, 0, style)));
     expose_figure(node);
 }

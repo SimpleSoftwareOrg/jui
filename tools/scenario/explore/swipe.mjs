@@ -35,6 +35,9 @@ const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 
+// The top of a control. Not by its place in the list: a chart that scrolled out of the window stays in it only while it has the focus.
+const topOf = (result, { slot, item }) => result.places.find((place) => place[0] === slot && place[1] === item)?.[3];
+
 export const placesOf = (result) => result.places.map((place) => place.slice(0, 4).join(' ')).join('\n');
 
 export function phoneOpening(file, matrix, pointer = 'touch') {
@@ -96,7 +99,7 @@ export class Sweep {
       if (!live || reach < least || this.seen.has(slot) || (counts.get(slot) ?? 0) >= itemsPerComponent) return [];
       counts.set(slot, (counts.get(slot) ?? 0) + 1);
       const type = types.get(this.idOf(slot));
-      return [{ slot, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach }];
+      return [{ slot, item, id: this.idOf(slot), type, index, text: editors.includes(type), point, reach }];
     });
   }
 
@@ -133,7 +136,7 @@ export class Sweep {
     const results = await this.play(controls.flatMap((control) => [...this.wheel(control, control.reach), ...this.wheel(control, -control.reach)]));
     return controls.flatMap((control, index) => {
       const [away, back] = [results[2 * index], results[2 * index + 1]];
-      const moved = rest.places[control.index][3] - (away.places[control.index]?.[3] ?? NaN);
+      const moved = topOf(rest, control) - (topOf(away, control) ?? NaN);
       if (!(moved > 0 && placesOf(back) === placesOf(rest))) return [];
       this.seen.add(control.slot);
       return [{ ...control, moved }];
@@ -147,7 +150,7 @@ export class Sweep {
     for (const word of new Set([...this.changes(before, up), ...this.changes(up, down)])) this.note(control, `changes ${word}`);
     for (const word of control.text ? this.changes(down, side) : []) this.note(control, `changes ${word}`, sideways);
     const acted = this.changes(down, side).some((word) => ['an action', 'data'].includes(word));
-    if (!acted && placesOf(down) === at && side.places[control.index]?.[3] !== down.places[control.index]?.[3]) this.note(control, 'scrolls the page', sideways);
+    if (!acted && placesOf(down) === at && topOf(side, control) !== topOf(down, control)) this.note(control, 'scrolls the page', sideways);
     this.swiped += 1;
     return placesOf(side) === at && !this.changes(before, side).some((word) => ['an action', 'data', 'selection'].includes(word));
   }

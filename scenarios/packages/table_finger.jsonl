@@ -1,0 +1,696 @@
+{"scenario": {"title": "A finger scrolls the rows of a DataGrid by whole rows (#1395): the row under it stays under it, also when the way turns; a flick glides on; at the first and the last row the next swipe moves the page; a tap still selects", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pick": [], "rows": [{"id": "r0", "name": "Row 0"}, {"id": "r1", "name": "Row 1"}, {"id": "r2", "name": "Row 2"}, {"id": "r3", "name": "Row 3"}, {"id": "r4", "name": "Row 4"}, {"id": "r5", "name": "Row 5"}, {"id": "r6", "name": "Row 6"}, {"id": "r7", "name": "Row 7"}, {"id": "r8", "name": "Row 8"}, {"id": "r9", "name": "Row 9"}, {"id": "r10", "name": "Row 10"}, {"id": "r11", "name": "Row 11"}, {"id": "r12", "name": "Row 12"}, {"id": "r13", "name": "Row 13"}, {"id": "r14", "name": "Row 14"}, {"id": "r15", "name": "Row 15"}, {"id": "r16", "name": "Row 16"}, {"id": "r17", "name": "Row 17"}, {"id": "r18", "name": "Row 18"}, {"id": "r19", "name": "Row 19"}, {"id": "r20", "name": "Row 20"}, {"id": "r21", "name": "Row 21"}, {"id": "r22", "name": "Row 22"}, {"id": "r23", "name": "Row 23"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["intro", "grid", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19"]}, {"id": "intro", "component": "Text", "text": "Orders"}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/pick"}, "selectionMode": "single", "children": ["name"], "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Name", "width": 200}, {"id": "t0", "component": "Text", "text": "line 0"}, {"id": "t1", "component": "Text", "text": "line 1"}, {"id": "t2", "component": "Text", "text": "line 2"}, {"id": "t3", "component": "Text", "text": "line 3"}, {"id": "t4", "component": "Text", "text": "line 4"}, {"id": "t5", "component": "Text", "text": "line 5"}, {"id": "t6", "component": "Text", "text": "line 6"}, {"id": "t7", "component": "Text", "text": "line 7"}, {"id": "t8", "component": "Text", "text": "line 8"}, {"id": "t9", "component": "Text", "text": "line 9"}, {"id": "t10", "component": "Text", "text": "line 10"}, {"id": "t11", "component": "Text", "text": "line 11"}, {"id": "t12", "component": "Text", "text": "line 12"}, {"id": "t13", "component": "Text", "text": "line 13"}, {"id": "t14", "component": "Text", "text": "line 14"}, {"id": "t15", "component": "Text", "text": "line 15"}, {"id": "t16", "component": "Text", "text": "line 16"}, {"id": "t17", "component": "Text", "text": "line 17"}, {"id": "t18", "component": "Text", "text": "line 18"}, {"id": "t19", "component": "Text", "text": "line 19"}]}}
+{"pointer": ["down", 100, 344], "time": 6000000}
+{"pointer": ["up", 100, 344], "time": 6060000}
+{"frame": 1766000006160, "time": 6160000}
+{"frame": 1766000006260, "time": 6260000}
+{"expect": {"data": {"/pick/0": "r5"}}}
+{"pointer": ["down", 100, 344], "time": 8260000}
+{"pointer": ["move", 100, 338], "time": 8276000}
+{"pointer": ["move", 100, 332], "time": 8292000}
+{"pointer": ["move", 100, 326], "time": 8308000}
+{"pointer": ["move", 100, 320], "time": 8324000}
+{"pointer": ["move", 100, 314], "time": 8340000}
+{"pointer": ["move", 100, 308], "time": 8356000}
+{"pointer": ["move", 100, 302], "time": 8372000}
+{"pointer": ["move", 100, 296], "time": 8388000}
+{"pointer": ["move", 100, 290], "time": 8404000}
+{"pointer": ["move", 100, 284], "time": 8420000}
+{"pointer": ["move", 100, 278], "time": 8436000}
+{"pointer": ["move", 100, 272], "time": 8452000}
+{"pointer": ["move", 100, 266], "time": 8468000}
+{"pointer": ["move", 100, 260], "time": 8484000}
+{"pointer": ["move", 100, 254], "time": 8500000}
+{"pointer": ["move", 100, 248], "time": 8516000}
+{"pointer": ["move", 100, 242], "time": 8532000}
+{"pointer": ["move", 100, 236], "time": 8548000}
+{"pointer": ["move", 100, 230], "time": 8564000}
+{"pointer": ["move", 100, 224], "time": 8580000}
+{"pointer": ["move", 100, 218], "time": 8596000}
+{"pointer": ["move", 100, 212], "time": 8612000}
+{"pointer": ["move", 100, 206], "time": 8628000}
+{"pointer": ["move", 100, 200], "time": 8644000}
+{"pointer": ["up", 100, 200], "time": 8944000}
+{"frame": 1766000009044, "time": 9044000}
+{"frame": 1766000009144, "time": 9144000}
+{"pointer": ["down", 100, 200], "time": 11144000}
+{"pointer": ["up", 100, 200], "time": 11204000}
+{"frame": 1766000011304, "time": 11304000}
+{"frame": 1766000011404, "time": 11404000}
+{"expect": {"data": {"/pick/0": "r5"}}}
+{"pointer": ["down", 100, 344], "time": 13404000}
+{"pointer": ["up", 100, 344], "time": 13464000}
+{"frame": 1766000013564, "time": 13564000}
+{"frame": 1766000013664, "time": 13664000}
+{"expect": {"data": {"/pick/0": "r8"}}}
+{"pointer": ["down", 100, 344], "time": 15664000}
+{"pointer": ["move", 100, 338], "time": 15680000}
+{"pointer": ["move", 100, 332], "time": 15696000}
+{"pointer": ["move", 100, 326], "time": 15712000}
+{"pointer": ["move", 100, 320], "time": 15728000}
+{"pointer": ["move", 100, 314], "time": 15744000}
+{"pointer": ["move", 100, 308], "time": 15760000}
+{"pointer": ["move", 100, 302], "time": 15776000}
+{"pointer": ["move", 100, 296], "time": 15792000}
+{"pointer": ["move", 100, 290], "time": 15808000}
+{"pointer": ["move", 100, 296], "time": 15824000}
+{"pointer": ["move", 100, 302], "time": 15840000}
+{"pointer": ["move", 100, 308], "time": 15856000}
+{"pointer": ["move", 100, 314], "time": 15872000}
+{"pointer": ["move", 100, 320], "time": 15888000}
+{"pointer": ["move", 100, 326], "time": 15904000}
+{"pointer": ["move", 100, 332], "time": 15920000}
+{"pointer": ["move", 100, 338], "time": 15936000}
+{"pointer": ["move", 100, 344], "time": 15952000}
+{"pointer": ["move", 100, 350], "time": 15968000}
+{"pointer": ["move", 100, 356], "time": 15984000}
+{"pointer": ["move", 100, 362], "time": 16000000}
+{"pointer": ["move", 100, 368], "time": 16016000}
+{"pointer": ["move", 100, 374], "time": 16032000}
+{"pointer": ["move", 100, 380], "time": 16048000}
+{"pointer": ["move", 100, 386], "time": 16064000}
+{"pointer": ["move", 100, 392], "time": 16080000}
+{"pointer": ["move", 100, 398], "time": 16096000}
+{"pointer": ["move", 100, 404], "time": 16112000}
+{"pointer": ["move", 100, 410], "time": 16128000}
+{"pointer": ["move", 100, 416], "time": 16144000}
+{"pointer": ["move", 100, 422], "time": 16160000}
+{"pointer": ["move", 100, 428], "time": 16176000}
+{"pointer": ["move", 100, 434], "time": 16192000}
+{"pointer": ["move", 100, 440], "time": 16208000}
+{"pointer": ["up", 100, 440], "time": 16508000}
+{"frame": 1766000016608, "time": 16608000}
+{"frame": 1766000016708, "time": 16708000}
+{"pointer": ["down", 100, 440], "time": 18708000}
+{"pointer": ["up", 100, 440], "time": 18768000}
+{"frame": 1766000018868, "time": 18868000}
+{"frame": 1766000018968, "time": 18968000}
+{"expect": {"data": {"/pick/0": "r8"}}}
+{"pointer": ["down", 100, 200], "time": 20968000}
+{"pointer": ["move", 100, 206], "time": 20984000}
+{"pointer": ["move", 100, 212], "time": 21000000}
+{"pointer": ["move", 100, 219], "time": 21016000}
+{"pointer": ["move", 100, 225], "time": 21032000}
+{"pointer": ["move", 100, 231], "time": 21048000}
+{"pointer": ["move", 100, 238], "time": 21064000}
+{"pointer": ["move", 100, 244], "time": 21080000}
+{"pointer": ["move", 100, 250], "time": 21096000}
+{"pointer": ["move", 100, 256], "time": 21112000}
+{"pointer": ["move", 100, 262], "time": 21128000}
+{"pointer": ["move", 100, 269], "time": 21144000}
+{"pointer": ["move", 100, 275], "time": 21160000}
+{"pointer": ["move", 100, 281], "time": 21176000}
+{"pointer": ["move", 100, 288], "time": 21192000}
+{"pointer": ["move", 100, 294], "time": 21208000}
+{"pointer": ["move", 100, 300], "time": 21224000}
+{"pointer": ["up", 100, 300], "time": 21524000}
+{"frame": 1766000021624, "time": 21624000}
+{"frame": 1766000021724, "time": 21724000}
+{"pointer": ["down", 100, 200], "time": 23724000}
+{"pointer": ["up", 100, 200], "time": 23784000}
+{"frame": 1766000023884, "time": 23884000}
+{"frame": 1766000023984, "time": 23984000}
+{"expect": {"data": {"/pick/0": "r2"}}}
+{"pointer": ["down", 100, 600], "time": 25984000}
+{"pointer": ["move", 100, 594], "time": 26000000}
+{"pointer": ["move", 100, 588], "time": 26016000}
+{"pointer": ["move", 100, 582], "time": 26032000}
+{"pointer": ["move", 100, 576], "time": 26048000}
+{"pointer": ["move", 100, 570], "time": 26064000}
+{"pointer": ["move", 100, 564], "time": 26080000}
+{"pointer": ["move", 100, 558], "time": 26096000}
+{"pointer": ["move", 100, 552], "time": 26112000}
+{"pointer": ["move", 100, 545], "time": 26128000}
+{"pointer": ["move", 100, 539], "time": 26144000}
+{"pointer": ["move", 100, 533], "time": 26160000}
+{"pointer": ["move", 100, 527], "time": 26176000}
+{"pointer": ["move", 100, 521], "time": 26192000}
+{"pointer": ["move", 100, 515], "time": 26208000}
+{"pointer": ["move", 100, 509], "time": 26224000}
+{"pointer": ["move", 100, 503], "time": 26240000}
+{"pointer": ["move", 100, 497], "time": 26256000}
+{"pointer": ["move", 100, 491], "time": 26272000}
+{"pointer": ["move", 100, 485], "time": 26288000}
+{"pointer": ["move", 100, 479], "time": 26304000}
+{"pointer": ["move", 100, 473], "time": 26320000}
+{"pointer": ["move", 100, 467], "time": 26336000}
+{"pointer": ["move", 100, 461], "time": 26352000}
+{"pointer": ["move", 100, 455], "time": 26368000}
+{"pointer": ["move", 100, 448], "time": 26384000}
+{"pointer": ["move", 100, 442], "time": 26400000}
+{"pointer": ["move", 100, 436], "time": 26416000}
+{"pointer": ["move", 100, 430], "time": 26432000}
+{"pointer": ["move", 100, 424], "time": 26448000}
+{"pointer": ["move", 100, 418], "time": 26464000}
+{"pointer": ["move", 100, 412], "time": 26480000}
+{"pointer": ["move", 100, 406], "time": 26496000}
+{"pointer": ["move", 100, 400], "time": 26512000}
+{"pointer": ["up", 100, 400], "time": 26812000}
+{"frame": 1766000026912, "time": 26912000}
+{"frame": 1766000027012, "time": 27012000}
+{"pointer": ["down", 100, 200], "time": 29012000}
+{"pointer": ["up", 100, 200], "time": 29072000}
+{"frame": 1766000029172, "time": 29172000}
+{"frame": 1766000029272, "time": 29272000}
+{"expect": {"data": {"/pick/0": "r6"}}}
+{"pointer": ["down", 100, 200], "time": 31272000}
+{"pointer": ["move", 100, 206], "time": 31288000}
+{"pointer": ["move", 100, 212], "time": 31304000}
+{"pointer": ["move", 100, 219], "time": 31320000}
+{"pointer": ["move", 100, 225], "time": 31336000}
+{"pointer": ["move", 100, 231], "time": 31352000}
+{"pointer": ["move", 100, 238], "time": 31368000}
+{"pointer": ["move", 100, 244], "time": 31384000}
+{"pointer": ["move", 100, 250], "time": 31400000}
+{"pointer": ["move", 100, 256], "time": 31416000}
+{"pointer": ["move", 100, 262], "time": 31432000}
+{"pointer": ["move", 100, 269], "time": 31448000}
+{"pointer": ["move", 100, 275], "time": 31464000}
+{"pointer": ["move", 100, 281], "time": 31480000}
+{"pointer": ["move", 100, 288], "time": 31496000}
+{"pointer": ["move", 100, 294], "time": 31512000}
+{"pointer": ["move", 100, 300], "time": 31528000}
+{"pointer": ["up", 100, 300], "time": 31828000}
+{"frame": 1766000031928, "time": 31928000}
+{"frame": 1766000032028, "time": 32028000}
+{"pointer": ["down", 100, 200], "time": 34028000}
+{"pointer": ["up", 100, 200], "time": 34088000}
+{"frame": 1766000034188, "time": 34188000}
+{"frame": 1766000034288, "time": 34288000}
+{"expect": {"data": {"/pick/0": "r4"}}}
+{"pointer": ["down", 100, 200], "time": 36288000}
+{"pointer": ["move", 100, 206], "time": 36304000}
+{"pointer": ["move", 100, 212], "time": 36320000}
+{"pointer": ["move", 100, 218], "time": 36336000}
+{"pointer": ["move", 100, 224], "time": 36352000}
+{"pointer": ["move", 100, 230], "time": 36368000}
+{"pointer": ["move", 100, 236], "time": 36384000}
+{"pointer": ["move", 100, 242], "time": 36400000}
+{"pointer": ["move", 100, 248], "time": 36416000}
+{"pointer": ["move", 100, 254], "time": 36432000}
+{"pointer": ["move", 100, 260], "time": 36448000}
+{"pointer": ["move", 100, 266], "time": 36464000}
+{"pointer": ["move", 100, 272], "time": 36480000}
+{"pointer": ["move", 100, 278], "time": 36496000}
+{"pointer": ["move", 100, 284], "time": 36512000}
+{"pointer": ["move", 100, 290], "time": 36528000}
+{"pointer": ["move", 100, 296], "time": 36544000}
+{"pointer": ["move", 100, 302], "time": 36560000}
+{"pointer": ["move", 100, 308], "time": 36576000}
+{"pointer": ["move", 100, 314], "time": 36592000}
+{"pointer": ["move", 100, 320], "time": 36608000}
+{"pointer": ["up", 100, 320], "time": 36908000}
+{"frame": 1766000037008, "time": 37008000}
+{"frame": 1766000037108, "time": 37108000}
+{"pointer": ["down", 100, 200], "time": 39108000}
+{"pointer": ["up", 100, 200], "time": 39168000}
+{"frame": 1766000039268, "time": 39268000}
+{"frame": 1766000039368, "time": 39368000}
+{"expect": {"data": {"/pick/0": "r2"}}}
+{"pointer": ["down", 100, 500], "time": 41368000}
+{"pointer": ["move", 100, 494], "time": 41384000}
+{"pointer": ["move", 100, 488], "time": 41400000}
+{"pointer": ["move", 100, 482], "time": 41416000}
+{"pointer": ["move", 100, 476], "time": 41432000}
+{"pointer": ["move", 100, 470], "time": 41448000}
+{"pointer": ["move", 100, 464], "time": 41464000}
+{"pointer": ["move", 100, 458], "time": 41480000}
+{"pointer": ["move", 100, 452], "time": 41496000}
+{"pointer": ["move", 100, 445], "time": 41512000}
+{"pointer": ["move", 100, 439], "time": 41528000}
+{"pointer": ["move", 100, 433], "time": 41544000}
+{"pointer": ["move", 100, 427], "time": 41560000}
+{"pointer": ["move", 100, 421], "time": 41576000}
+{"pointer": ["move", 100, 415], "time": 41592000}
+{"pointer": ["move", 100, 409], "time": 41608000}
+{"pointer": ["move", 100, 403], "time": 41624000}
+{"pointer": ["move", 100, 397], "time": 41640000}
+{"pointer": ["move", 100, 391], "time": 41656000}
+{"pointer": ["move", 100, 385], "time": 41672000}
+{"pointer": ["move", 100, 379], "time": 41688000}
+{"pointer": ["move", 100, 373], "time": 41704000}
+{"pointer": ["move", 100, 367], "time": 41720000}
+{"pointer": ["move", 100, 361], "time": 41736000}
+{"pointer": ["move", 100, 355], "time": 41752000}
+{"pointer": ["move", 100, 348], "time": 41768000}
+{"pointer": ["move", 100, 342], "time": 41784000}
+{"pointer": ["move", 100, 336], "time": 41800000}
+{"pointer": ["move", 100, 330], "time": 41816000}
+{"pointer": ["move", 100, 324], "time": 41832000}
+{"pointer": ["move", 100, 318], "time": 41848000}
+{"pointer": ["move", 100, 312], "time": 41864000}
+{"pointer": ["move", 100, 306], "time": 41880000}
+{"pointer": ["move", 100, 300], "time": 41896000}
+{"pointer": ["move", 100, 294], "time": 41912000}
+{"pointer": ["move", 100, 288], "time": 41928000}
+{"pointer": ["move", 100, 282], "time": 41944000}
+{"pointer": ["move", 100, 276], "time": 41960000}
+{"pointer": ["move", 100, 270], "time": 41976000}
+{"pointer": ["move", 100, 264], "time": 41992000}
+{"pointer": ["move", 100, 258], "time": 42008000}
+{"pointer": ["move", 100, 252], "time": 42024000}
+{"pointer": ["move", 100, 245], "time": 42040000}
+{"pointer": ["move", 100, 239], "time": 42056000}
+{"pointer": ["move", 100, 233], "time": 42072000}
+{"pointer": ["move", 100, 227], "time": 42088000}
+{"pointer": ["move", 100, 221], "time": 42104000}
+{"pointer": ["move", 100, 215], "time": 42120000}
+{"pointer": ["move", 100, 209], "time": 42136000}
+{"pointer": ["move", 100, 203], "time": 42152000}
+{"pointer": ["move", 100, 197], "time": 42168000}
+{"pointer": ["move", 100, 191], "time": 42184000}
+{"pointer": ["move", 100, 185], "time": 42200000}
+{"pointer": ["move", 100, 179], "time": 42216000}
+{"pointer": ["move", 100, 173], "time": 42232000}
+{"pointer": ["move", 100, 167], "time": 42248000}
+{"pointer": ["move", 100, 161], "time": 42264000}
+{"pointer": ["move", 100, 155], "time": 42280000}
+{"pointer": ["move", 100, 148], "time": 42296000}
+{"pointer": ["move", 100, 142], "time": 42312000}
+{"pointer": ["move", 100, 136], "time": 42328000}
+{"pointer": ["move", 100, 130], "time": 42344000}
+{"pointer": ["move", 100, 124], "time": 42360000}
+{"pointer": ["move", 100, 118], "time": 42376000}
+{"pointer": ["move", 100, 112], "time": 42392000}
+{"pointer": ["move", 100, 106], "time": 42408000}
+{"pointer": ["move", 100, 100], "time": 42424000}
+{"pointer": ["up", 100, 100], "time": 42724000}
+{"frame": 1766000042824, "time": 42824000}
+{"frame": 1766000042924, "time": 42924000}
+{"pointer": ["down", 100, 104], "time": 44924000}
+{"pointer": ["up", 100, 104], "time": 44984000}
+{"frame": 1766000045084, "time": 45084000}
+{"frame": 1766000045184, "time": 45184000}
+{"expect": {"data": {"/pick/0": "r8"}}}
+{"pointer": ["down", 100, 500], "time": 47184000}
+{"pointer": ["move", 100, 494], "time": 47200000}
+{"pointer": ["move", 100, 488], "time": 47216000}
+{"pointer": ["move", 100, 482], "time": 47232000}
+{"pointer": ["move", 100, 476], "time": 47248000}
+{"pointer": ["move", 100, 470], "time": 47264000}
+{"pointer": ["move", 100, 464], "time": 47280000}
+{"pointer": ["move", 100, 458], "time": 47296000}
+{"pointer": ["move", 100, 452], "time": 47312000}
+{"pointer": ["move", 100, 445], "time": 47328000}
+{"pointer": ["move", 100, 439], "time": 47344000}
+{"pointer": ["move", 100, 433], "time": 47360000}
+{"pointer": ["move", 100, 427], "time": 47376000}
+{"pointer": ["move", 100, 421], "time": 47392000}
+{"pointer": ["move", 100, 415], "time": 47408000}
+{"pointer": ["move", 100, 409], "time": 47424000}
+{"pointer": ["move", 100, 403], "time": 47440000}
+{"pointer": ["move", 100, 397], "time": 47456000}
+{"pointer": ["move", 100, 391], "time": 47472000}
+{"pointer": ["move", 100, 385], "time": 47488000}
+{"pointer": ["move", 100, 379], "time": 47504000}
+{"pointer": ["move", 100, 373], "time": 47520000}
+{"pointer": ["move", 100, 367], "time": 47536000}
+{"pointer": ["move", 100, 361], "time": 47552000}
+{"pointer": ["move", 100, 355], "time": 47568000}
+{"pointer": ["move", 100, 348], "time": 47584000}
+{"pointer": ["move", 100, 342], "time": 47600000}
+{"pointer": ["move", 100, 336], "time": 47616000}
+{"pointer": ["move", 100, 330], "time": 47632000}
+{"pointer": ["move", 100, 324], "time": 47648000}
+{"pointer": ["move", 100, 318], "time": 47664000}
+{"pointer": ["move", 100, 312], "time": 47680000}
+{"pointer": ["move", 100, 306], "time": 47696000}
+{"pointer": ["move", 100, 300], "time": 47712000}
+{"pointer": ["move", 100, 294], "time": 47728000}
+{"pointer": ["move", 100, 288], "time": 47744000}
+{"pointer": ["move", 100, 282], "time": 47760000}
+{"pointer": ["move", 100, 276], "time": 47776000}
+{"pointer": ["move", 100, 270], "time": 47792000}
+{"pointer": ["move", 100, 264], "time": 47808000}
+{"pointer": ["move", 100, 258], "time": 47824000}
+{"pointer": ["move", 100, 252], "time": 47840000}
+{"pointer": ["move", 100, 245], "time": 47856000}
+{"pointer": ["move", 100, 239], "time": 47872000}
+{"pointer": ["move", 100, 233], "time": 47888000}
+{"pointer": ["move", 100, 227], "time": 47904000}
+{"pointer": ["move", 100, 221], "time": 47920000}
+{"pointer": ["move", 100, 215], "time": 47936000}
+{"pointer": ["move", 100, 209], "time": 47952000}
+{"pointer": ["move", 100, 203], "time": 47968000}
+{"pointer": ["move", 100, 197], "time": 47984000}
+{"pointer": ["move", 100, 191], "time": 48000000}
+{"pointer": ["move", 100, 185], "time": 48016000}
+{"pointer": ["move", 100, 179], "time": 48032000}
+{"pointer": ["move", 100, 173], "time": 48048000}
+{"pointer": ["move", 100, 167], "time": 48064000}
+{"pointer": ["move", 100, 161], "time": 48080000}
+{"pointer": ["move", 100, 155], "time": 48096000}
+{"pointer": ["move", 100, 148], "time": 48112000}
+{"pointer": ["move", 100, 142], "time": 48128000}
+{"pointer": ["move", 100, 136], "time": 48144000}
+{"pointer": ["move", 100, 130], "time": 48160000}
+{"pointer": ["move", 100, 124], "time": 48176000}
+{"pointer": ["move", 100, 118], "time": 48192000}
+{"pointer": ["move", 100, 112], "time": 48208000}
+{"pointer": ["move", 100, 106], "time": 48224000}
+{"pointer": ["move", 100, 100], "time": 48240000}
+{"pointer": ["up", 100, 100], "time": 48540000}
+{"frame": 1766000048640, "time": 48640000}
+{"frame": 1766000048740, "time": 48740000}
+{"pointer": ["down", 100, 104], "time": 50740000}
+{"pointer": ["up", 100, 104], "time": 50800000}
+{"frame": 1766000050900, "time": 50900000}
+{"frame": 1766000051000, "time": 51000000}
+{"expect": {"data": {"/pick/0": "r12"}}}
+{"pointer": ["down", 100, 300], "time": 53000000}
+{"pointer": ["move", 100, 294], "time": 53016000}
+{"pointer": ["move", 100, 288], "time": 53032000}
+{"pointer": ["move", 100, 281], "time": 53048000}
+{"pointer": ["move", 100, 275], "time": 53064000}
+{"pointer": ["move", 100, 269], "time": 53080000}
+{"pointer": ["move", 100, 262], "time": 53096000}
+{"pointer": ["move", 100, 256], "time": 53112000}
+{"pointer": ["move", 100, 250], "time": 53128000}
+{"pointer": ["move", 100, 244], "time": 53144000}
+{"pointer": ["move", 100, 238], "time": 53160000}
+{"pointer": ["move", 100, 231], "time": 53176000}
+{"pointer": ["move", 100, 225], "time": 53192000}
+{"pointer": ["move", 100, 219], "time": 53208000}
+{"pointer": ["move", 100, 212], "time": 53224000}
+{"pointer": ["move", 100, 206], "time": 53240000}
+{"pointer": ["move", 100, 200], "time": 53256000}
+{"pointer": ["up", 100, 200], "time": 53556000}
+{"frame": 1766000053656, "time": 53656000}
+{"frame": 1766000053756, "time": 53756000}
+{"pointer": ["down", 100, 200], "time": 55756000}
+{"pointer": ["up", 100, 200], "time": 55816000}
+{"frame": 1766000055916, "time": 55916000}
+{"frame": 1766000056016, "time": 56016000}
+{"expect": {"data": {"/pick/0": "r16"}}}
+{"pointer": ["down", 100, 200], "time": 58016000}
+{"pointer": ["move", 100, 220], "time": 58032000}
+{"pointer": ["move", 100, 240], "time": 58048000}
+{"pointer": ["move", 100, 260], "time": 58064000}
+{"pointer": ["move", 100, 280], "time": 58080000}
+{"pointer": ["move", 100, 300], "time": 58096000}
+{"pointer": ["up", 100, 300], "time": 58104000}
+{"expect": {}}
+{"frame": 1766000058204, "time": 58204000}
+{"frame": 1766000058304, "time": 58304000}
+{"frame": 1766000058404, "time": 58404000}
+{"frame": 1766000058504, "time": 58504000}
+{"frame": 1766000058604, "time": 58604000}
+{"frame": 1766000058704, "time": 58704000}
+{"frame": 1766000058804, "time": 58804000}
+{"frame": 1766000058904, "time": 58904000}
+{"frame": 1766000059004, "time": 59004000}
+{"frame": 1766000059104, "time": 59104000}
+{"frame": 1766000059204, "time": 59204000}
+{"frame": 1766000059304, "time": 59304000}
+{"frame": 1766000059404, "time": 59404000}
+{"frame": 1766000059504, "time": 59504000}
+{"frame": 1766000059604, "time": 59604000}
+{"frame": 1766000059704, "time": 59704000}
+{"frame": 1766000059804, "time": 59804000}
+{"frame": 1766000059904, "time": 59904000}
+{"frame": 1766000060004, "time": 60004000}
+{"frame": 1766000060104, "time": 60104000}
+{"expect": {}}
+{"pointer": ["down", 100, 200], "time": 62104000}
+{"pointer": ["up", 100, 200], "time": 62164000}
+{"frame": 1766000062264, "time": 62264000}
+{"frame": 1766000062364, "time": 62364000}
+{"expect": {"data": {"/pick/0": "r8"}}}
+{"preferences": {"scroll": "ios"}}
+{"pointer": ["down", 100, 200], "time": 64364000}
+{"pointer": ["move", 100, 206], "time": 64380000}
+{"pointer": ["move", 100, 212], "time": 64396000}
+{"pointer": ["move", 100, 218], "time": 64412000}
+{"pointer": ["move", 100, 224], "time": 64428000}
+{"pointer": ["move", 100, 230], "time": 64444000}
+{"pointer": ["move", 100, 236], "time": 64460000}
+{"pointer": ["move", 100, 242], "time": 64476000}
+{"pointer": ["move", 100, 248], "time": 64492000}
+{"pointer": ["move", 100, 254], "time": 64508000}
+{"pointer": ["move", 100, 260], "time": 64524000}
+{"pointer": ["move", 100, 266], "time": 64540000}
+{"pointer": ["move", 100, 272], "time": 64556000}
+{"pointer": ["move", 100, 278], "time": 64572000}
+{"pointer": ["move", 100, 284], "time": 64588000}
+{"pointer": ["move", 100, 290], "time": 64604000}
+{"pointer": ["move", 100, 296], "time": 64620000}
+{"pointer": ["move", 100, 302], "time": 64636000}
+{"pointer": ["move", 100, 308], "time": 64652000}
+{"pointer": ["move", 100, 314], "time": 64668000}
+{"pointer": ["move", 100, 320], "time": 64684000}
+{"pointer": ["move", 100, 326], "time": 64700000}
+{"pointer": ["move", 100, 332], "time": 64716000}
+{"pointer": ["move", 100, 338], "time": 64732000}
+{"pointer": ["move", 100, 344], "time": 64748000}
+{"pointer": ["move", 100, 350], "time": 64764000}
+{"pointer": ["move", 100, 356], "time": 64780000}
+{"pointer": ["move", 100, 362], "time": 64796000}
+{"pointer": ["move", 100, 368], "time": 64812000}
+{"pointer": ["move", 100, 374], "time": 64828000}
+{"pointer": ["move", 100, 380], "time": 64844000}
+{"pointer": ["move", 100, 386], "time": 64860000}
+{"pointer": ["move", 100, 392], "time": 64876000}
+{"pointer": ["move", 100, 398], "time": 64892000}
+{"pointer": ["move", 100, 404], "time": 64908000}
+{"pointer": ["move", 100, 410], "time": 64924000}
+{"pointer": ["move", 100, 416], "time": 64940000}
+{"pointer": ["move", 100, 422], "time": 64956000}
+{"pointer": ["move", 100, 428], "time": 64972000}
+{"pointer": ["move", 100, 434], "time": 64988000}
+{"pointer": ["move", 100, 440], "time": 65004000}
+{"pointer": ["up", 100, 440], "time": 65304000}
+{"frame": 1766000065404, "time": 65404000}
+{"frame": 1766000065504, "time": 65504000}
+{"pointer": ["down", 100, 200], "time": 67504000}
+{"pointer": ["up", 100, 200], "time": 67564000}
+{"frame": 1766000067664, "time": 67664000}
+{"frame": 1766000067764, "time": 67764000}
+{"expect": {"data": {"/pick/0": "r4"}}}
+{"pointer": ["down", 100, 400], "time": 69764000}
+{"pointer": ["move", 100, 380], "time": 69780000}
+{"pointer": ["move", 100, 360], "time": 69796000}
+{"pointer": ["move", 100, 340], "time": 69812000}
+{"pointer": ["move", 100, 320], "time": 69828000}
+{"pointer": ["move", 100, 300], "time": 69844000}
+{"pointer": ["up", 100, 300], "time": 69852000}
+{"frame": 1766000069952, "time": 69952000}
+{"frame": 1766000070052, "time": 70052000}
+{"frame": 1766000070152, "time": 70152000}
+{"frame": 1766000070252, "time": 70252000}
+{"frame": 1766000070352, "time": 70352000}
+{"frame": 1766000070452, "time": 70452000}
+{"frame": 1766000070552, "time": 70552000}
+{"frame": 1766000070652, "time": 70652000}
+{"frame": 1766000070752, "time": 70752000}
+{"frame": 1766000070852, "time": 70852000}
+{"frame": 1766000070952, "time": 70952000}
+{"frame": 1766000071052, "time": 71052000}
+{"frame": 1766000071152, "time": 71152000}
+{"frame": 1766000071252, "time": 71252000}
+{"frame": 1766000071352, "time": 71352000}
+{"frame": 1766000071452, "time": 71452000}
+{"frame": 1766000071552, "time": 71552000}
+{"frame": 1766000071652, "time": 71652000}
+{"frame": 1766000071752, "time": 71752000}
+{"frame": 1766000071852, "time": 71852000}
+{"frame": 1766000071952, "time": 71952000}
+{"frame": 1766000072052, "time": 72052000}
+{"frame": 1766000072152, "time": 72152000}
+{"frame": 1766000072252, "time": 72252000}
+{"frame": 1766000072352, "time": 72352000}
+{"frame": 1766000072452, "time": 72452000}
+{"frame": 1766000072552, "time": 72552000}
+{"frame": 1766000072652, "time": 72652000}
+{"frame": 1766000072752, "time": 72752000}
+{"frame": 1766000072852, "time": 72852000}
+{"pointer": ["down", 100, 200], "time": 74852000}
+{"pointer": ["up", 100, 200], "time": 74912000}
+{"frame": 1766000075012, "time": 75012000}
+{"frame": 1766000075112, "time": 75112000}
+{"expect": {"data": {"/pick/0": "r16"}}}
+{"pointer": ["down", 100, 200], "time": 77112000}
+{"pointer": ["move", 100, 240], "time": 77128000}
+{"pointer": ["move", 100, 280], "time": 77144000}
+{"pointer": ["move", 100, 320], "time": 77160000}
+{"pointer": ["move", 100, 360], "time": 77176000}
+{"pointer": ["move", 100, 400], "time": 77192000}
+{"pointer": ["up", 100, 400], "time": 77200000}
+{"frame": 1766000077300, "time": 77300000}
+{"frame": 1766000077400, "time": 77400000}
+{"frame": 1766000077500, "time": 77500000}
+{"frame": 1766000077600, "time": 77600000}
+{"frame": 1766000077700, "time": 77700000}
+{"frame": 1766000077800, "time": 77800000}
+{"frame": 1766000077900, "time": 77900000}
+{"frame": 1766000078000, "time": 78000000}
+{"frame": 1766000078100, "time": 78100000}
+{"frame": 1766000078200, "time": 78200000}
+{"frame": 1766000078300, "time": 78300000}
+{"frame": 1766000078400, "time": 78400000}
+{"frame": 1766000078500, "time": 78500000}
+{"frame": 1766000078600, "time": 78600000}
+{"frame": 1766000078700, "time": 78700000}
+{"frame": 1766000078800, "time": 78800000}
+{"frame": 1766000078900, "time": 78900000}
+{"frame": 1766000079000, "time": 79000000}
+{"frame": 1766000079100, "time": 79100000}
+{"frame": 1766000079200, "time": 79200000}
+{"frame": 1766000079300, "time": 79300000}
+{"frame": 1766000079400, "time": 79400000}
+{"frame": 1766000079500, "time": 79500000}
+{"frame": 1766000079600, "time": 79600000}
+{"frame": 1766000079700, "time": 79700000}
+{"frame": 1766000079800, "time": 79800000}
+{"frame": 1766000079900, "time": 79900000}
+{"frame": 1766000080000, "time": 80000000}
+{"frame": 1766000080100, "time": 80100000}
+{"frame": 1766000080200, "time": 80200000}
+{"pointer": ["down", 100, 200], "time": 82200000}
+{"pointer": ["up", 100, 200], "time": 82260000}
+{"frame": 1766000082360, "time": 82360000}
+{"frame": 1766000082460, "time": 82460000}
+{"expect": {"data": {"/pick/0": "r4"}}}
+{"preferences": {"scroll": "ios", "motion": "reduced"}}
+{"pointer": ["down", 100, 400], "time": 84460000}
+{"pointer": ["move", 100, 381], "time": 84476000}
+{"pointer": ["move", 100, 362], "time": 84492000}
+{"pointer": ["move", 100, 342], "time": 84508000}
+{"pointer": ["move", 100, 323], "time": 84524000}
+{"pointer": ["move", 100, 304], "time": 84540000}
+{"pointer": ["up", 100, 304], "time": 84548000}
+{"frame": 1766000084648, "time": 84648000}
+{"frame": 1766000084748, "time": 84748000}
+{"frame": 1766000084848, "time": 84848000}
+{"pointer": ["down", 100, 200], "time": 86848000}
+{"pointer": ["up", 100, 200], "time": 86908000}
+{"frame": 1766000087008, "time": 87008000}
+{"frame": 1766000087108, "time": 87108000}
+{"expect": {"data": {"/pick/0": "r6"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["intro", "grid"]}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/pick"}, "selectionMode": "single", "children": ["name"], "weight": 1, "@accessibility": {"label": "Orders"}}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 200], "time": 89108000}
+{"pointer": ["up", 100, 200], "time": 89168000}
+{"frame": 1766000089268, "time": 89268000}
+{"frame": 1766000089368, "time": 89368000}
+{"expect": {"data": {"/pick/0": "r4"}}}
+{"pointer": ["down", 100, 400], "time": 91368000}
+{"pointer": ["move", 100, 394], "time": 91384000}
+{"pointer": ["move", 100, 388], "time": 91400000}
+{"pointer": ["move", 100, 382], "time": 91416000}
+{"pointer": ["move", 100, 376], "time": 91432000}
+{"pointer": ["move", 100, 370], "time": 91448000}
+{"pointer": ["move", 100, 364], "time": 91464000}
+{"pointer": ["move", 100, 358], "time": 91480000}
+{"pointer": ["move", 100, 352], "time": 91496000}
+{"pointer": ["move", 100, 346], "time": 91512000}
+{"pointer": ["move", 100, 340], "time": 91528000}
+{"pointer": ["move", 100, 334], "time": 91544000}
+{"pointer": ["move", 100, 328], "time": 91560000}
+{"pointer": ["move", 100, 322], "time": 91576000}
+{"pointer": ["move", 100, 316], "time": 91592000}
+{"pointer": ["move", 100, 310], "time": 91608000}
+{"pointer": ["move", 100, 304], "time": 91624000}
+{"pointer": ["up", 100, 304], "time": 91924000}
+{"frame": 1766000092024, "time": 92024000}
+{"frame": 1766000092124, "time": 92124000}
+{"pointer": ["down", 100, 104], "time": 94124000}
+{"pointer": ["up", 100, 104], "time": 94184000}
+{"frame": 1766000094284, "time": 94284000}
+{"frame": 1766000094384, "time": 94384000}
+{"expect": {"data": {"/pick/0": "r4"}}}
+{"pointer": ["down", 100, 100], "time": 96384000}
+{"pointer": ["move", 100, 106], "time": 96400000}
+{"pointer": ["move", 100, 112], "time": 96416000}
+{"pointer": ["move", 100, 118], "time": 96432000}
+{"pointer": ["move", 100, 124], "time": 96448000}
+{"pointer": ["move", 100, 130], "time": 96464000}
+{"pointer": ["move", 100, 136], "time": 96480000}
+{"pointer": ["move", 100, 142], "time": 96496000}
+{"pointer": ["move", 100, 148], "time": 96512000}
+{"pointer": ["move", 100, 154], "time": 96528000}
+{"pointer": ["move", 100, 160], "time": 96544000}
+{"pointer": ["move", 100, 166], "time": 96560000}
+{"pointer": ["move", 100, 172], "time": 96576000}
+{"pointer": ["move", 100, 178], "time": 96592000}
+{"pointer": ["move", 100, 184], "time": 96608000}
+{"pointer": ["move", 100, 190], "time": 96624000}
+{"pointer": ["move", 100, 196], "time": 96640000}
+{"pointer": ["move", 100, 202], "time": 96656000}
+{"pointer": ["move", 100, 208], "time": 96672000}
+{"pointer": ["move", 100, 214], "time": 96688000}
+{"pointer": ["move", 100, 220], "time": 96704000}
+{"pointer": ["move", 100, 227], "time": 96720000}
+{"pointer": ["move", 100, 233], "time": 96736000}
+{"pointer": ["move", 100, 239], "time": 96752000}
+{"pointer": ["move", 100, 245], "time": 96768000}
+{"pointer": ["move", 100, 251], "time": 96784000}
+{"pointer": ["move", 100, 257], "time": 96800000}
+{"pointer": ["move", 100, 263], "time": 96816000}
+{"pointer": ["move", 100, 269], "time": 96832000}
+{"pointer": ["move", 100, 275], "time": 96848000}
+{"pointer": ["move", 100, 281], "time": 96864000}
+{"pointer": ["move", 100, 287], "time": 96880000}
+{"pointer": ["move", 100, 293], "time": 96896000}
+{"pointer": ["move", 100, 299], "time": 96912000}
+{"pointer": ["move", 100, 305], "time": 96928000}
+{"pointer": ["move", 100, 311], "time": 96944000}
+{"pointer": ["move", 100, 317], "time": 96960000}
+{"pointer": ["move", 100, 323], "time": 96976000}
+{"pointer": ["move", 100, 329], "time": 96992000}
+{"pointer": ["move", 100, 335], "time": 97008000}
+{"pointer": ["move", 100, 341], "time": 97024000}
+{"pointer": ["move", 100, 347], "time": 97040000}
+{"pointer": ["move", 100, 353], "time": 97056000}
+{"pointer": ["move", 100, 359], "time": 97072000}
+{"pointer": ["move", 100, 365], "time": 97088000}
+{"pointer": ["move", 100, 371], "time": 97104000}
+{"pointer": ["move", 100, 377], "time": 97120000}
+{"pointer": ["move", 100, 383], "time": 97136000}
+{"pointer": ["move", 100, 389], "time": 97152000}
+{"pointer": ["move", 100, 395], "time": 97168000}
+{"pointer": ["move", 100, 401], "time": 97184000}
+{"pointer": ["move", 100, 407], "time": 97200000}
+{"pointer": ["move", 100, 413], "time": 97216000}
+{"pointer": ["move", 100, 419], "time": 97232000}
+{"pointer": ["move", 100, 425], "time": 97248000}
+{"pointer": ["move", 100, 431], "time": 97264000}
+{"pointer": ["move", 100, 437], "time": 97280000}
+{"pointer": ["move", 100, 443], "time": 97296000}
+{"pointer": ["move", 100, 449], "time": 97312000}
+{"pointer": ["move", 100, 455], "time": 97328000}
+{"pointer": ["move", 100, 461], "time": 97344000}
+{"pointer": ["move", 100, 467], "time": 97360000}
+{"pointer": ["move", 100, 473], "time": 97376000}
+{"pointer": ["move", 100, 480], "time": 97392000}
+{"pointer": ["move", 100, 486], "time": 97408000}
+{"pointer": ["move", 100, 492], "time": 97424000}
+{"pointer": ["move", 100, 498], "time": 97440000}
+{"pointer": ["move", 100, 504], "time": 97456000}
+{"pointer": ["move", 100, 510], "time": 97472000}
+{"pointer": ["move", 100, 516], "time": 97488000}
+{"pointer": ["move", 100, 522], "time": 97504000}
+{"pointer": ["move", 100, 528], "time": 97520000}
+{"pointer": ["move", 100, 534], "time": 97536000}
+{"pointer": ["move", 100, 540], "time": 97552000}
+{"pointer": ["move", 100, 546], "time": 97568000}
+{"pointer": ["move", 100, 552], "time": 97584000}
+{"pointer": ["move", 100, 558], "time": 97600000}
+{"pointer": ["move", 100, 564], "time": 97616000}
+{"pointer": ["move", 100, 570], "time": 97632000}
+{"pointer": ["move", 100, 576], "time": 97648000}
+{"pointer": ["move", 100, 582], "time": 97664000}
+{"pointer": ["move", 100, 588], "time": 97680000}
+{"pointer": ["move", 100, 594], "time": 97696000}
+{"pointer": ["move", 100, 600], "time": 97712000}
+{"pointer": ["up", 100, 600], "time": 98012000}
+{"frame": 1766000098112, "time": 98112000}
+{"frame": 1766000098212, "time": 98212000}
+{"pointer": ["down", 100, 104], "time": 100212000}
+{"pointer": ["up", 100, 104], "time": 100272000}
+{"frame": 1766000100372, "time": 100372000}
+{"frame": 1766000100472, "time": 100472000}
+{"expect": {"data": {"/pick/0": "r0"}}}
