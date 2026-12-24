@@ -56,8 +56,8 @@ static void judge(const Pass *pass, const JuiScroll *scroll) {
 
 void rule_under_bar(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
-    for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        const JuiScroll *scroll = &frame->scrolls[i];
+    for (uint32_t i = 0; i < jui_frame_bars(frame); i++) {
+        const JuiScroll *scroll = jui_frame_bar(frame, i);
         if (jui_scroll_bar_room(pass->engine) != 0 && jui_scroll_limit(scroll) > 0 && !touched(pass->engine, scroll)) {
             judge(pass, scroll);
         }

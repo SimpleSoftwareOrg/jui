@@ -37,6 +37,10 @@ static void rows_to(JuiEngine *engine, const JuiScroll *scroll, int64_t place) {
     }
 }
 
+void rows_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset) {
+    rows_to(engine, scroll, offset);
+}
+
 void rows_follow(JuiEngine *engine, const JuiScroll *scroll, int64_t way) {
     rows_to(engine, scroll, (int64_t)scroll->offset + engine->drag.rest + way);
 }

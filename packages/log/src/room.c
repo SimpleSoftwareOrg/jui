@@ -22,7 +22,7 @@ static uint32_t glyphs_across(SdkNode node) {
     sdk_scratch_clear();
     (void)sdk_scratch_put('0');
     uint32_t glyph = sdk_width(sdk_text_size(node, sdk_ref_scratch, log_font_style(node) | sdk_text_one_line, 0));
-    return glyph > 0 ? log_text_width(sdk_child_size(node)) / glyph : 0;
+    return glyph > 0 ? log_text_width(node) / glyph : 0;
 }
 
 static uint32_t text_cost(SdkNode node, uint32_t index, uint32_t across) {
