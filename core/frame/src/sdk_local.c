@@ -34,17 +34,29 @@ static void local_drop(JuiLocalText *text) {
     }
 }
 
+void context_local_yields(uint32_t node, bool yields) {
+    JuiLocalText *kept = local_for(node);
+    if (kept != 0) {
+        kept->yields = yields;
+    }
+}
+
 static JuiLocalText *local_add(uint32_t node) {
     JuiEngine *engine = context_engine();
     JuiLocalTexts *texts = &engine->local_texts;
-    if (texts->count == jui_local_text_cap) {
+    uint32_t place = 0;
+    while (place < texts->count && (texts->count < jui_local_text_cap || !texts->texts[place].yields)) {
+        place++;
+    }
+    if (place == jui_local_text_cap) {
         return 0;
     }
-    JuiLocalText *text = &texts->texts[texts->count];
+    JuiLocalText *text = &texts->texts[place];
+    texts->count += place == texts->count ? 1 : 0;
     text->row = engine->frame.row[node];
     text->item = engine->frame.item[node];
     text->length = 0;
-    texts->count++;
+    text->yields = false;
     return text;
 }
 

@@ -157,6 +157,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead, but for what an input writes (`js/inputs.mjs`): without a path it is read-only by design (#1500) | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
+| `script` (every scenario that types letters or filters with `contains`) | `written`; `cyrillic`: every Latin letter a person reads or types becomes the Cyrillic one of the same place and case; ids, paths, enums, formats and addresses stay | with the letters told back, the same actions, data model, focus, tree of components, accessible rows and drawn words (a field's value only as data) at every `expect`. Pictures are not compared: the letters are wider, so lines break elsewhere. The last line says how many scenarios it judged |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
@@ -270,6 +271,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
+- `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
+  which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.
@@ -286,6 +289,12 @@ values and named children, give every row other contents under the same id, or d
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);
+- a click whose control, row or part is no longer there may do nothing only when the page says "Not sent: the page has just changed" (#1440);
+- `quick`: five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers every click with the values
+  the page already has. What the person changed is no news to them. When a click puts something else at that place, as a Dialog that opens, the
+  quick ones after it do nothing (#1557);
+- `double`: the first press on a row's control takes the row away, and a second press at the same place 180, 300 and 450 ms later acts on
+  nothing (#1557);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows

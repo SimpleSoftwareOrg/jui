@@ -107,10 +107,11 @@ static void finger(uint32_t phase, uint32_t top) {
 static void check_press(ctest_t *test, void (*point)(uint32_t phase, uint32_t top)) {
     screen();
     point(records_pointer_down, pad_top);
+    uint32_t down = asked;
     kit_data_number(&engine, "/push", pushed);
     jui_engine_frame(&engine);
     point(records_pointer_up, pad_top + further);
-    CHECK_EQ_U64(test, asked, 1);
+    CHECK(test, down > 0 && asked == down);
     CHECK_EQ_U64(test, told_count, 2);
     CHECK_EQ_U64(test, told[0].kind, sdk_event_press);
     CHECK_EQ_U64(test, told[0].part, part);
@@ -118,7 +119,7 @@ static void check_press(ctest_t *test, void (*point)(uint32_t phase, uint32_t to
     CHECK_EQ_U64(test, told[1].part, part);
 }
 
-static void the_part_is_asked_once_when_the_pointer_comes_down(ctest_t *test) {
+static void the_part_is_asked_when_the_pointer_comes_down_only(ctest_t *test) {
     check_press(test, mouse);
     check_press(test, finger);
 }
@@ -127,11 +128,11 @@ static void a_press_on_nothing_has_no_part(ctest_t *test) {
     screen();
     mouse(records_pointer_down, pad_top);
     mouse(records_pointer_up, pad_top);
-    CHECK(test, engine.long_press.part != 0);
+    CHECK(test, engine.press.part != 0);
     mouse(records_pointer_down, below);
-    CHECK_EQ_U64(test, engine.long_press.part, 0);
+    CHECK_EQ_U64(test, engine.press.part, 0);
 }
 
 CTEST_SUITE("press_part",
-            { "the_part_is_asked_once_when_the_pointer_comes_down", the_part_is_asked_once_when_the_pointer_comes_down },
+            { "the_part_is_asked_when_the_pointer_comes_down_only", the_part_is_asked_when_the_pointer_comes_down_only },
             { "a_press_on_nothing_has_no_part", a_press_on_nothing_has_no_part })

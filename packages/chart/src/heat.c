@@ -218,8 +218,11 @@ static uint32_t moved_cell(const Heat *heat, uint32_t chosen, uint32_t key) {
 
 uint32_t chart_heat_event(SdkNode node, uint32_t kind, uint32_t argument) {
     Heat heat = heat_of(node, 0, sdk_child_size(node));
-    if (heat.count == 0 || kind > sdk_event_key) {
+    if (heat.count == 0 || !chart_takes(kind)) {
         return 0;
+    }
+    if (kind == sdk_event_part) {
+        return cell_at(&heat, argument);
     }
     uint32_t chosen = chart_selected(node, chart_less(heat.count, chart_mark_cap));
     uint32_t wanted = kind == sdk_event_press ? cell_at(&heat, argument) : moved_cell(&heat, chosen, argument);

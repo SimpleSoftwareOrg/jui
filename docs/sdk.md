@@ -53,6 +53,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_number_scaled(node, slot, scale)`, `sdk_write_scaled(node, slot, value, scale)` | fixed point: the value times `scale`, rounded half away from zero, and the write of `value / scale` (a Slider over 0..1 with `scale` 1000) |
 | | `sdk_text_hash(node, slot)` | FNV-1a hash of the slot's text, to compare texts without copying them (NavHost route, NavItem selected) |
 | | `sdk_text_byte(node, slot, index)` | byte `index` of the slot's UTF-8 text, `sdk_byte_end` past its end: a package reads one byte (a date, a currency code, a QR payload) |
+| | `sdk_text_fold(node, span)` | turns the capital letters in `span` (`buffer`, `capacity` bytes, in the package's own memory, as for `sdk_text_copy`) into small ones, in place, so that two texts compare byte by byte whatever their case: ASCII, Latin-1, Latin Extended-A, modern Greek and Cyrillic. The length stays (`ß` is not `ss`) and accents count. The filter of a ChoicePicker and the filter and sort of a DataGrid |
 | | `sdk_text_copy(node, slot, span)` | copy up to `span.capacity` bytes starting at `span.offset` of the slot's UTF-8 text into `span.buffer` (`SdkTextSpan`) in one evaluation and return the full length (even when it does not fit); on the web a refusal returns 0 and `SdkTextSpan` is a second pointer the core reads |
 | | `sdk_scratch_clear()`, `sdk_scratch_put(byte)` | package-made text (a formatted amount, day numbers, a date range, `price:desc`): the core keeps `jui_scratch_bytes` (256) of it; `put` returns the new length, 0 when full (refused). The slot `sdk_ref_scratch`, on any node, reads it in every call that takes a text slot, and `sdk_write_text(node, target, sdk_ref_scratch)` writes it into a binding |
 | | `sdk_row_key(key_node, key_slot)`, `sdk_row_field(node, slot, row)` | a reference to field *key* (the text of `key_slot` of `key_node`, a DataColumn's `field`) of item `row` of the array in `slot` of `node` (a DataGrid's `rows`), for any call that takes a text slot and for `sdk_number`. The core keeps the last `jui_row_field_cap` (4) references, enough to draw a cell or compare two rows |
@@ -66,7 +67,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | package texts | `sdk_model(text)`, `sdk_argument(text)` | references, taken by every call that takes a slot: the data-model value at the absolute path `texts[text]` of the package (in the node's surface), and the argument named `texts[text]` of the package function that is running |
 | | `sdk_argument_path(text)` | a reference, read and written like `sdk_model`, to the data-model value at the absolute path that the argument named `texts[text]` of the running package function holds as text (`incrementCounter`'s `path: "/counter"`); outside a call, or when the argument is not a text starting with `/`, it reads nothing and writes nothing |
 | | `sdk_write_text(node, target, source)` | write the text of `source` (a slot, option or reference) to `target`: a slot bound to a path, or `sdk_model` |
-| | `sdk_ref_local` | a slot, on any node, for text the node keeps for itself and binds to nothing: a filter query, a cell being edited. `sdk_write_text(node, sdk_ref_local, source)` sets it (empty text frees it), every text call reads it, and `sdk_text_editor(node, sdk_ref_local, flags)` makes the core edit it like a bound field (caret, selection, IME, clipboard, `sdk_event_change`) without writing the data model or the undo history. The core keeps `jui_local_text_cap` (2) of them, `jui_local_text_bytes` (256) each; a write past either is refused and counted in `frame.refused` (an editor just stops taking text). Deleting the surface clears them |
+| | `sdk_ref_local` | a slot, on any node, for text the node keeps for itself and binds to nothing: a filter query, a cell being edited. `sdk_write_text(node, sdk_ref_local, source)` sets it (empty text frees it), every text call reads it, and `sdk_text_editor(node, sdk_ref_local, flags)` makes the core edit it like a bound field (caret, selection, IME, clipboard, `sdk_event_change`) without writing the data model or the undo history. The core keeps `jui_local_text_cap` (2) of them, `jui_local_text_bytes` (256) each; a write past either is refused and counted in `frame.refused` (an editor just stops taking text). A text that may go when another node wants the room says so: call `sdk_text_editor` with `sdk_editor_yields` in each `paint` without the focus. Deleting the surface clears them |
 | | `sdk_heading(node, slot)` | the number of `#` signs, 1 to 6, when the text of `slot` is one line that begins with them and a space, else 0. `sdk_option(slot, 0, sdk_option_heading)` is the same text without them (#1364) |
 | | `sdk_heading_space(node)` | in `measure` and `paint`: the space a heading leaves above itself, two gaps, so that it stands nearer to what follows. 0 when nothing stands above it: it is the first part of the page, or of anything that gives it less than its own width, as a Card does (#1364) |
 | | `sdk_log_count(node)`, `sdk_log_dropped(node)`, `sdk_log_line(node, index)` | the log of the node's component ([log-view.md](log-view.md), `core/log`): the lines kept, the lines evicted so far (saturating), and a reference (`sdk_ref_log`, the index in the upper bits as in `sdk_option`) to kept line `index`, 0 the oldest, for every call that takes a text slot; past the kept lines it reads as empty text. A node with no log reads 0, 0 and empty text. Role `sdk_role_log` announces the view |
@@ -254,17 +255,31 @@ first one. The hover follows the new frame. A press on a scroll bar takes
 the bar where it was. A component
 that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) is asked which part is under the point when the
 pointer comes down: `sdk_event_part`, the point as argument. It answers with a number that stays with the part, a hash of its key, or 0
-for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift. One case is open: data
-that came in but are not drawn yet when the pointer comes down count for the part (#1283).
+for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift.
+Data that came in but are not drawn yet when a mouse comes down are laid out first, so the part is the one that lies there then (#1283).
 
 **A finger means what stood there 200 ms before it came down (#1284).** A person needs about that long to see a change and to stop a
 finger that is on its way. So when the agent changes the page, the core first keeps where each control and each row of a DataGrid
 stands in the picture that goes (`core/engine/src/shown.c`), and a finger is looked up in the oldest picture that was still on the
 screen in the last 200 ms. The press goes to that control or row where it is now. When it is gone, or the surface was built anew,
-nothing is pressed, never what took its place.
+nothing is pressed, never what took its place, and the person reads "Not sent: the page has just changed".
 - What the person did counts as seen at once: after a tap, a key, a scroll or a new window size only the new picture counts. A menu
   the person opened takes a tap right away.
-- Only a finger is judged like this. A mouse shows what it points at, so it presses what is under it.
+- **A mouse shows what it points at, so it never acts on something elsewhere (#1440).** When another control, row or part stood under it
+  200 ms before, because the page moved, nothing is pressed and the person reads "Not sent: the page has just changed". The next click goes
+  through. A control that moved a little and still lies under the mouse with the same part takes the click. Moving the mouse is no act of
+  the person here: it does not make the new picture count.
+- When the page takes the control away from under a mouse that is held, the lift does nothing and the same line is shown. A person who
+  moves the mouse away before the lift changed their mind, and nothing is said.
+- **A double click never acts on two things (#1557).** Within 500 ms after a press that did something, a second press at the same place (up
+  to 24 px away) is refused, by mouse and by finger, when the control, row or part of the first one no longer lies there and another one
+  does. The line is shown. So the row that moved into the place of a removed one is safe. A wheel, a key or typing in between ends this:
+  then the person moved on. Where the second press lands on nothing, such as beside a Dialog that the first one opened, it does nothing and
+  says nothing. Presses on one control count at any pace. Rows without an `id` or `key` are told apart by their place, so the core cannot
+  see there that the next row moved up.
+- The line goes away with the next click or key that does something.
+- A component with several parts that does not answer `sdk_event_part` is pressed where the mouse stands, on whatever part came there.
+  `press.mjs` finds such a component (`named_parts`).
 - A picture is kept at most every 40 ms. In the worst case the agent changes the page 39 ms after the last kept picture: that picture
   is not kept, and the finger is judged by its neighbour, up to 40 ms off.
 - The core keeps six pictures and 200 controls in all ([limits.md](limits.md)). A page with more than 33 controls in view has fewer
