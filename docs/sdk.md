@@ -325,7 +325,7 @@ End 10, Page Up 11, Page Down 12, Context Menu 19, F1–F12 20–31: the generat
 **By finger (#1098).** A finger's press (`records_button_touch`) reaches nothing at the first contact. The control shows its pressed
 look, and at the lift, when it is still a tap, the core does all of it at once: focus, `sdk_event_press` at the point of the first
 contact, `sdk_event_release`, and closing what lies open beside it. It is a tap while nothing scrolled and the finger stayed on the
-control; on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
+control, and lifts on the part of it that it pressed (see below); on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
 A long press takes the focus after `jui_long_press_us`. What is pressed is the
 control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone or
 is covered by a dialog or a panel, nothing is, and never what slid under the finger. A control that a text pushed out of the window,
@@ -400,6 +400,11 @@ not-playable caption after the label and a comma (#649; the engine's `parts_keep
 with that name), `description` adds an accessible description, `hidden: true` sets `sdk_a11y_hidden` and `live` (`"polite"`,
 `"assertive"`) the live-region flag. Each member may be bound (`{"@path": ...}`). The object is kept in its own component field, not in a
 part's slots, so no package has to read it.
+
+**A press counts where it lifts (#1622).** By finger and by mouse: when the pointer moved further than `jui_scroll_slop`, the part under the
+lift must be the part under the press. From 7 to 9 on a Keypad, or from one day of a Calendar to another, does nothing; inside the same
+part, and back on it, it presses. The part is what the component answers to `sdk_event_part`; one that names no parts is one part. A
+pointer that stayed where it was presses what it began on, also when that has moved away under it (`item_id`).
 
 **Shortcuts (#131).** A frame keeps the shortcuts its nodes declared (`sdk_shortcut`, at most `jui_shortcut_cap`, 32); the text is
 modifiers and one key joined by `+`, case-insensitive: `Ctrl`/`Control`, `Shift`, `Alt`/`Option`, `Meta`/`Cmd`/`Command`/`Super`, and

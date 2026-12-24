@@ -38,9 +38,8 @@ const sideMargin = 0.12;
 const leastSlide = 48;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
-const parted = ['Calendar', 'CartLine', 'ChoicePicker', 'DataGrid', 'DataPager', 'DateRangePicker', 'Keypad'];
 const pressesFirst = 'presses the part where it began';
-const known = parted.map((type) => ({ issue: 1622, type, covers: (control, problem) => control.type === type && problem === pressesFirst }));
+const known = [{ issue: 1656, type: 'DataGrid', covers: (control, problem) => control.type === 'DataGrid' && problem === pressesFirst }];
 export const pageStep = 400;
 export const emptyPages = 3;
 

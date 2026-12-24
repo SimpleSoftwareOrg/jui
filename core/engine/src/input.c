@@ -228,7 +228,7 @@ static void time_press(JuiEngine *engine, const PointerInput *pointer) {
         press_hold(engine, pointer->point, pointer->time);
     }
     if (lifts) {
-        press_held(engine, pointer->time);
+        press_lifted(engine, pointer);
     }
     engine->press.armed = engine->press.armed && pointer->phase == jui_pointer_move;
     engine->drag.undecided = engine->drag.undecided && pointer->phase == jui_pointer_move;
