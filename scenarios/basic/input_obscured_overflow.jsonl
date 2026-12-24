@@ -1,4 +1,4 @@
-{"scenario":{"knownInVariants": ["under_scroll_bar#1093"], "title":"input_reflected: typing into an obscured field that already overflows scrolls it by the dots added, so the picture is the same; the edit state (caret, length) is the reflection (#711). A field that takes no edit still fails (timeline_test)","matrix":["ant-light-comfortable"],"pointer":"touch","agent":"gallery"}}
+{"scenario":{"title":"input_reflected: typing into an obscured field that already overflows scrolls it by the dots added, so the picture is the same; the edit state (caret, length) is the reflection (#711). A field that takes no edit still fails (timeline_test)","matrix":["ant-light-comfortable"],"pointer":"touch","agent":"gallery"}}
 {"viewport":[390,844],"time":16000}
 {"frame":1766000000000,"time":32000}
 {"agent":"start"}

@@ -30,8 +30,8 @@ static JuiRect box_of(const JuiFrame *frame, uint32_t node) {
     return pass_shown(frame, node, scroll != 0 ? scroll->rect : pass_node_rect(frame, node));
 }
 
-static JuiRect in_view(const JuiFrame *frame, uint32_t node) {
-    JuiRect seen = box_of(frame, node);
+JuiRect pass_seen(const JuiFrame *frame, uint32_t node, JuiRect shown) {
+    JuiRect seen = shown;
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         uint32_t outer = frame->scrolls[i].node;
         if (pass_encloses(frame, outer, node) && jui_frame_owner(frame, outer) == jui_frame_owner(frame, node)) {
@@ -39,6 +39,10 @@ static JuiRect in_view(const JuiFrame *frame, uint32_t node) {
         }
     }
     return seen;
+}
+
+static JuiRect in_view(const JuiFrame *frame, uint32_t node) {
+    return pass_seen(frame, node, box_of(frame, node));
 }
 
 static bool overlap(JuiRect one, JuiRect two) {

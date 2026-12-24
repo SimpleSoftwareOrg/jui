@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "Assistive technology and a Modal (#959): the Button in the closed Modal is hidden and refuses; when it is open everything below it refuses every action (nothing is pressed, scrolled or closed), the Modal's own Button is pressed, and dismiss closes the Modal", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Assistive technology and a Modal (#959): the Button in the closed Modal is hidden and refuses; when it is open everything below it refuses every action (nothing is pressed, scrolled or closed), the Modal's own Button is pressed, and dismiss closes the Modal", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
