@@ -1,14 +1,14 @@
 // tools/scenario/summary.mjs [--base REV] LABEL=REPORT ...: a short markdown summary of the scenario checks of a CI job, for
 // $GITHUB_STEP_SUMMARY. Each REPORT is the saved output of one check (run.sh, variants.sh, explore/reach.mjs, explore/hover.mjs, explore/twins.mjs, explore/swipe.mjs, explore/press.mjs, explore/both.mjs, explore/limits.mjs, tests/self_test.sh, or any
 // tool that prints `FAIL ...` lines and ends in a summary line); a missing report shows as not run. With --base, the known entries that
-// scenario headers gain against that revision (`known`, `knownInVariants`, `knownLive`, `knownReach`, `knownTwins`, `noTwins`, `notLive` and `variants` opt-outs) and the gaps
+// scenario headers gain against that revision (`known`, `knownInVariants`, `knownAtOpening`, `cutAtOpening`, `knownLive`, `knownReach`, `knownTwins`, `noTwins`, `notLive` and `variants` opt-outs) and the gaps
 // that catalogs/hover.tsv gains are listed, so a reviewer sees every finding a PR excuses.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const listed = ['known', 'knownInVariants', 'knownLive', 'knownReach', 'knownTwins'];
+const listed = ['known', 'knownInVariants', 'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins'];
 const hoverTable = 'catalogs/hover.tsv';
 const failureCap = 20;
 
@@ -47,6 +47,7 @@ function entriesOf(text) {
   const entries = listed.flatMap((field) => (header[field] ?? []).map((entry) => `${field}: ${entry}`));
   if (header.noTwins) entries.push(`noTwins: ${header.noTwins}`);
   entries.push(...Object.entries(header.notLive ?? {}).map(([passes, why]) => `notLive: ${passes}: ${why}`));
+  entries.push(...Object.entries(header.cutAtOpening ?? {}).map(([component, why]) => `cutAtOpening: ${component}: ${why}`));
   return [...entries, ...Object.entries(header.variants ?? {}).map(([variant, reason]) => `variants: ${variant}: ${reason}`)];
 }
 

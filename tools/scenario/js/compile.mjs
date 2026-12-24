@@ -9,7 +9,7 @@ import { Pace } from './pace.mjs';
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
-  'knownAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
+  'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
 const scaleUnit = 1024;
@@ -46,6 +46,13 @@ function checkNotLive(given = {}) {
   for (const [passes, why] of Object.entries(given)) {
     if (!new RegExp(`^(all|${livePass}(,${livePass})*)$`).test(passes)) throw new Error(`notLive: ${passes} is not all or some of mouse,touch,webgl,webkit, each maybe sometimes:`);
     if (!/^#\d+ .{10}/.test(why)) throw new Error(`notLive ${passes}: "#N reason", the issue and why the web does not play it`);
+  }
+}
+
+// "cutAtOpening": {"COMPONENT": "why this target may be cut at the side when the page opens at 320 px and 200 % text"}
+function checkCut(given = {}) {
+  for (const [component, why] of Object.entries(given)) {
+    if (!(why?.length >= 10)) throw new Error(`cutAtOpening ${component}: say why it may open cut`);
   }
 }
 
@@ -133,6 +140,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         onlyKnown('scenario', value.scenario, headerKeys);
         checkNotLive(value.scenario.notLive);
         checkPointer(value.scenario);
+        checkCut(value.scenario.cutAtOpening);
       }
       else inputRecord(input, value);
     } catch (error) {
