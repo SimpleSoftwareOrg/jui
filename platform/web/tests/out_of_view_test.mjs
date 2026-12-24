@@ -47,8 +47,13 @@ async function main() {
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=out_of_view/page.jsonl&render=main&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
     await until(session, `${field} && document.querySelector('[role=log] [role=listitem]') ? 'x' : null`, wait, 'the field and the lines of the Log');
     await until(session, `jui.debug({ command: 'frame' }).then(() => 'x')`, wait, 'a frame');
-    const lines = await evaluate(session, `[...document.querySelectorAll('[role=log] [role=listitem]')].map((each) => each.getBoundingClientRect().height)`);
-    check('the lines out of view are still there, without a size', lines.length === logged && lines.every((height) => height <= 1), `${lines}`);
+    const { log, lines } = await evaluate(session, `(() => {
+      const box = (each) => (({ top, bottom, height }) => ({ top, bottom, height }))(each.getBoundingClientRect());
+      return { log: box(document.querySelector('[role=log]')), lines: [...document.querySelectorAll('[role=log] [role=listitem]')].map(box) };
+    })()`);
+    const away = lines.filter(({ height }) => height <= 1);
+    check('every line is in the tree, and at least one is out of view', lines.length === logged && away.length > 0, JSON.stringify(lines));
+    check('a line that has a size lies inside its Log', lines.every((line) => away.includes(line) || (line.top >= log.top - 1 && line.bottom <= log.bottom + 1)), JSON.stringify({ log, lines }));
     const found = await evaluate(session, over);
     check('no entry lies over a field', found.length === 0, found.join(' | '));
     await evaluate(session, 'window.held = true');
