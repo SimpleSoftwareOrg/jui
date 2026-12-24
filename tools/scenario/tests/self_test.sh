@@ -161,6 +161,8 @@ printf '%s\n' '{"preferences": {"textscale": 150}}' '{"expect": {}}' > "$work/ke
 printf '%s\n' '{"viewport": [100, 100]}' > "$work/keys/none.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {}}' '{"key": "Tab"}' > "$work/keys/after.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {"golden": "empty"}}' > "$work/keys/blank.jsonl"
+word() { echo '{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "'"$1"'"}]}}'; }
+printf '%s\n' "$(word one)" '{"frame": 1766000000000}' "$(word two)" '{"pointer": ["down", 9, 9]}' '{"expect": {}}' > "$work/keys/unseen.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"counts": 9}}}}' > "$work/keys/rows.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"entries": [{"row": 0, "selected": true}]}}}}' > "$work/keys/row.jsonl"
 code=0
@@ -171,7 +173,8 @@ for unknown in 'header.jsonl: line 1: scenario: unknown key knownTwin,' 'expect.
   'a11y.jsonl: line [0-9]*: expect a11y field_filled: unknown key label,' 'rows.jsonl: line 1: expect a11yRows notes: unknown key counts,' \
   'row.jsonl: line 1: expect a11yRows notes entry: unknown key selected,' 'phase.jsonl: line 1: unknown pointer dwon' \
   'modifier.jsonl: line 1: unknown modifier shfit' 'scheme.jsonl: line 1: unknown scheme drak' 'preference.jsonl: line 1: preferences: unknown key textscale,' \
-  'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank'; do
+  'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank' \
+  'unseen: line 4: the page that line 3 replaces was never handed over'; do
   grep -q "^  $unknown" "$report" || broken "a scenario that checks less than it says passes, or its report lacks the reason: $unknown"
 done
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
