@@ -251,6 +251,7 @@ void catalog_commit(Protocol *protocol);
 void surfaces_open(Protocol *protocol);
 uint32_t surface_find(const Protocol *protocol, const ProtocolName *name);
 uint32_t surface_vacant(const Protocol *protocol);
+uint32_t surface_from(const Protocol *protocol, uint32_t first);
 ProtocolText surface_id(const Protocol *protocol, uint32_t slot);
 void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root);
 void surface_destroy(Protocol *protocol, uint32_t slot);

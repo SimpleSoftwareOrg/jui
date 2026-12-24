@@ -37,3 +37,12 @@ bool regex_eat(RegexScanner *scanner, uint32_t point) {
     scanner->offset += found ? width : 0;
     return found;
 }
+
+uint32_t regex_letter(const uint8_t *letters, uint32_t point) {
+    for (uint32_t i = 0; letters[i] != 0; i++) {
+        if (letters[i] == point) {
+            return i;
+        }
+    }
+    return regex_none;
+}

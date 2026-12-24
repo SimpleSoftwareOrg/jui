@@ -32,6 +32,7 @@ void context_batch_open(LocalBatch *batch, uint32_t node);
 void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value);
 void context_batch_apply(const LocalBatch *batch);
 bool context_node(uint32_t node);
+uint32_t context_package_slot(const SdkPackage *const *packages, uint32_t count, const SdkPackage *package);
 JuiBytes context_name_from(uint32_t node);
 uint32_t context_child_flags(uint32_t node);
 JuiExprInput context_slot_input(uint32_t node, uint32_t slot);

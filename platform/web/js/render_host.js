@@ -805,7 +805,7 @@ async function startProtocol(message) {
 
 // The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
 // (renderIn 'main') the module is imported for startRender only.
-let worker = null;
+let start = null;
 let canvas = null;
 const asked = {};
 
@@ -823,16 +823,17 @@ async function probe() {
 // Only Chrome's stack begins with the message, and the message names the file.
 const broken = (error) => postMessage({ type: 'error', start: true, error: `${error}\n${error.stack}` });
 
-async function debugCommand(message) {
-  postMessage(await (await import('./debug.js')).run(worker, message));
-}
+// The page's commands may come while the start still waits for the device, drawing by then: each waits for the start, in the order they came.
+// One with an id is answered also by an error, or the page's promise would stay open for good (#1705).
+const reply = (data, command) => start.then(command).catch((error) => ({ type: data.type, error })).then((result) => postMessage({ ...result, id: data.id }));
 
 if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'probe') probe();
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback)).then((started) => { worker = started; }).catch(broken);
+    start = startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback));
+    start.catch(broken);
   }
   if (data.type === 'canvas') {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
@@ -842,13 +843,13 @@ if (!self.document) onmessage = ({ data }) => {
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;
-    if (worker) {
-      worker.exports.jui_web_redraw?.();
-      wake(worker);
-    }
+    start.then((state) => {
+      state.exports.jui_web_redraw?.();
+      wake(state);
+    });
   }
-  if (data.type === 'debug') debugCommand(data);
-  if (data.type === 'replay' && worker) uploadReplay(worker, data.url, data.keepalive).then((result) => postMessage({ ...result, id: data.id }));
+  if (data.type === 'debug') reply(data, async (state) => (await import('./debug.js')).run(state, data));
+  if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
   if (data.type === 'away') setAway(data.away);
   if (data.type === 'protocol') {
     wire.started = startProtocol(data);
