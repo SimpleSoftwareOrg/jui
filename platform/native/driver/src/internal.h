@@ -14,6 +14,7 @@ typedef struct {
     void (*packages)(const JuiEngine *engine);
     void (*font)(uint32_t file, JuiBytes font);
     void (*frame)(JuiEngine *engine);
+    void (*passed)(JuiEngine *engine, const JuiReplayEntry *entry);
     bool (*restore)(JuiEngine *engine, const JuiReplayEntry *entry);
 } DriverRecorder;
 

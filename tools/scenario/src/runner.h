@@ -26,6 +26,7 @@ enum {
     option_trace_scroll = 2048,
     option_finger = 4096,
     option_painted = 8192,
+    option_full_motion = 16384,
     option_seed_shift = 16,
     check_raster = 1,
     step_header_bytes = 8,

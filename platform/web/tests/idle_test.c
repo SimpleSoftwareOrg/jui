@@ -1,4 +1,5 @@
 #include "ctest/ctest.h"
+#include <string.h>
 #include "core/core.h"
 
 #include "core/engine/engine.h"
@@ -24,6 +25,9 @@ enum {
     second_y = 50,
     note_y = 110,
     empty_y = 290,
+    most_eased = 20,
+    ease_frames = 14,
+    ease_begins = 17,
     full_queue = host_command_capacity
 };
 
@@ -102,17 +106,30 @@ static uint32_t move_to(uint32_t left, uint32_t top) {
     return run();
 }
 
-static void screen(void) {
+static void put_motion(uint32_t motion) {
+    RecordsPreferences *wish = kit_start(records_kind_preferences);
+    wish->time = kit_time();
+    wish->motion = motion;
+    wish->text_scale = 100;
+    kit_close();
+}
+
+static void themed_screen(uint32_t theme, uint32_t motion) {
     kit_set_time(0);
     jui_web_start();
-    (void)jui_web_theme(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_web_theme(theme, JUI_THEME_DENSITY_COMFORTABLE);
     (void)jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len);
     kit_open();
+    put_motion(motion);
     kit_viewport(200, screen_height, one_scale);
     kit_surface();
     put_controls();
     (void)kit_send();
     (void)run();
+}
+
+static void screen(void) {
+    themed_screen(JUI_THEME_ID_ANT, records_motion_reduced);
 }
 
 static void rest_on_first(ctest_t *test) {
@@ -242,6 +259,86 @@ static void a_press_a_held_move_and_a_release_draw_what_changed(ctest_t *test) {
     CHECK_EQ_U64(test, pointer_to(records_pointer_up, 50, note_y), 0);
 }
 
+static void tap_eases_then_rests(ctest_t *test, uint32_t theme) {
+    themed_screen(theme, records_motion_full);
+    uint32_t pressed = pointer_to(records_pointer_down, 50, first_y);
+    uint32_t released = pointer_to(records_pointer_up, 50, first_y);
+    CHECK(test, drew(pressed) && pressed <= most_eased);
+    CHECK(test, released > 1 && released <= most_eased);
+    CHECK_EQ_U64(test, run(), 0);
+    CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
+}
+
+static uint32_t release_drawn_every(uint64_t step) {
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    (void)pointer_to(records_pointer_down, 50, first_y);
+    kit_open();
+    kit_pointer(records_pointer_up, 50, first_y, 0);
+    (void)kit_send();
+    uint32_t draws = frame_drawn_once() ? 1 : 0;
+    for (uint32_t i = 0; i < call_limit; i++) {
+        kit_tick_at(kit_time() + step);
+        draws += frame_drawn_once() ? 1 : 0;
+    }
+    return draws;
+}
+
+static void colours_of_release(uint64_t begun, uint64_t digests[ease_frames]) {
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    kit_tick_at(begun);
+    (void)pointer_to(records_pointer_down, 50, first_y);
+    kit_open();
+    kit_pointer(records_pointer_up, 50, first_y, 0);
+    (void)kit_send();
+    for (uint32_t i = 0; i < ease_frames; i++) {
+        (void)frame_drawn_once();
+        digests[i] = (uint64_t)jui_web_digest(1) << 32 | jui_web_digest(0);
+        kit_tick_at(kit_time() + 16667);
+    }
+}
+
+static void an_ease_is_the_same_at_any_time(ctest_t *test) {
+    uint64_t first[ease_frames];
+    uint64_t other[ease_frames];
+    colours_of_release(1000000, first);
+    CHECK(test, first[0] != first[1] && first[1] != first[2]);
+    for (uint32_t i = 1; i <= ease_begins; i++) {
+        colours_of_release(i == ease_begins ? UINT32_MAX - 60000ULL : 1000000ULL + i * 1027ULL, other);
+        CHECK(test, memcmp(first, other, sizeof first) == 0);
+    }
+}
+
+static void a_fast_screen_draws_an_ease_no_more_often(ctest_t *test) {
+    uint32_t usual = release_drawn_every(16667);
+    uint32_t fast = release_drawn_every(8333);
+    CHECK(test, usual > 1 && usual <= most_eased);
+    CHECK(test, fast <= usual + 1);
+}
+
+static void a_tap_eases_then_rests(ctest_t *test) {
+    tap_eases_then_rests(test, JUI_THEME_ID_ANT);
+    tap_eases_then_rests(test, JUI_THEME_ID_MATERIAL);
+}
+
+static void a_button_on_a_crowded_page_eases(ctest_t *test) {
+    uint32_t list[rows];
+    uint32_t parts[rows];
+    for (uint32_t i = 0; i < rows; i++) {
+        list[i] = slot_note;
+        parts[i] = i == 0 ? slot_first : slot_label;
+    }
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    kit_open();
+    kit_component(slot_root, "root", "List");
+    kit_children(slot_root, list, rows);
+    kit_component(slot_note, "note", "Row");
+    kit_children(slot_note, parts, rows);
+    (void)kit_send();
+    (void)run();
+    uint32_t eased = move_to(10, first_y);
+    CHECK(test, eased > 2 && eased <= most_eased);
+}
+
 static void a_press_between_moves_is_never_skipped(ctest_t *test) {
     rest_on_first(test);
     kit_open();
@@ -360,6 +457,10 @@ CTEST_SUITE("web_idle",
             { "a_late_image_draws", a_late_image_draws },
             { "a_late_font_draws", a_late_font_draws },
             { "a_resize_or_a_cleared_canvas_draws", a_resize_or_a_cleared_canvas_draws },
+            { "a_button_on_a_crowded_page_eases", a_button_on_a_crowded_page_eases },
+            { "a_tap_eases_then_rests", a_tap_eases_then_rests },
+            { "an_ease_is_the_same_at_any_time", an_ease_is_the_same_at_any_time },
+            { "a_fast_screen_draws_an_ease_no_more_often", a_fast_screen_draws_an_ease_no_more_often },
             { "a_press_a_held_move_and_a_release_draw_what_changed", a_press_a_held_move_and_a_release_draw_what_changed },
             { "a_press_between_moves_is_never_skipped", a_press_between_moves_is_never_skipped },
             { "focus_and_typing_beside_moves_draw", focus_and_typing_beside_moves_draw },

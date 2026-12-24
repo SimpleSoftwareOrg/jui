@@ -237,7 +237,7 @@ export class Press extends Sweep {
 }
 
 export async function sweep(context, enums, name, file, { matrix }, Kind = Press) {
-  const openings = { touch: phoneOpening(file, matrix), mouse: phoneOpening(file, matrix, 'mouse') };
+  const openings = { touch: phoneOpening(file, matrix, 'touch', 'reduced'), mouse: phoneOpening(file, matrix, 'mouse', 'reduced') };
   const runner = new Kind({ ...context, out: join(context.out, name.replaceAll('/', '_')) }, enums, openings);
   let error = null;
   try {
