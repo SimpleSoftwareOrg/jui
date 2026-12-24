@@ -47,8 +47,11 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
 }
 
 static void settle(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
-    if ((variants & sdk_variant_error) != 0 && *border != paint_none) {
-        *border = sdk_token_color_error;
+    if ((variants & sdk_variant_error) != 0) {
+        uint8_t red = (variants & sdk_variant_hover) != 0 ? sdk_token_color_error_hover : sdk_token_color_error;
+        red = (variants & sdk_variant_pressed) != 0 ? sdk_token_color_error_active : red;
+        *fill = look->border == paint_none && look->fill == sdk_token_color_primary ? red : *fill;
+        *border = *border != paint_none ? red : paint_none;
     }
     if ((variants & sdk_variant_disabled) != 0) {
         *fill = look->fill == paint_none ? paint_none : sdk_token_color_fill_hover;

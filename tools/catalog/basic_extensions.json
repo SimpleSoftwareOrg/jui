@@ -1,6 +1,8 @@
 {
   "Text": {
-    "juiVerbatim": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text stands as it is: # signs make no heading."}
+    "juiVerbatim": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text stands as it is: # signs make no heading."},
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the text: quiet for what matters less, accent for what is going on or stands out, success, warning, error. A person who does not see the colour must read the same in the words."},
+    "juiStrong": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text is drawn heavier, in its own size. A title is a heading (# signs), not a strong text."}
   },
   "TextField": {
     "readOnly": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text can be selected and copied, never changed."},
@@ -9,7 +11,11 @@
   },
   "Button": {
     "juiShortcut": {"$ref": "common_types.json#/$defs/DynamicString", "description": "JUI extension: a keyboard shortcut that runs the Button's action, such as \"Mod+S\", \"Ctrl+Shift+P\", \"Delete\" or \"F2\"."},
-    "juiBusy": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: while true the Button waits for the agent: it shows a progress mark, takes no press, focus or shortcut, and is announced as busy and disabled."}
+    "juiBusy": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: while true the Button waits for the agent: it shows a progress mark, takes no press, focus or shortcut, and is announced as busy and disabled."},
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: error makes the Button red: its action throws something away and cannot be undone (delete, void, discard). Not for no, cancel or close. The label says what is thrown away."}
+  },
+  "Icon": {
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the sign: quiet, accent, success, warning, error. The words beside it say the same."}
   },
   "List": {
     "juiSelection": {"$ref": "common_types.json#/$defs/DataBinding", "description": "JUI extension: the data model path of the selection, a string list of the selected items' keys; the List writes it."},

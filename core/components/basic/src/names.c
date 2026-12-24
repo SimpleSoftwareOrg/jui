@@ -1,4 +1,7 @@
 #include "core/components/basic/basic.h"
+#include <stdbool.h>
+
+enum { word_bytes = 16 };
 
 #define COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))
 
@@ -20,10 +23,17 @@ const char *const jui_basic_icon_names[jui_basic_icon_name_count] = {
     "stop", "upload", "visibility", "visibilityOff", "volumeDown", "volumeMute", "volumeOff", "volumeUp", "warning",
 };
 
+const char *const jui_basic_tone_names[jui_basic_tone_count] = {"quiet", "accent", "success", "warning", "error"};
+
+const JuiBasicWords jui_basic_icon_words = {jui_basic_icon_names, jui_basic_icon_name_count};
+const JuiBasicWords jui_basic_tones = {jui_basic_tone_names, jui_basic_tone_count};
+
 static const JuiBasicProperty text_properties[] = {
     {"text", jui_basic_text_text, 0, 0},
     {"variant", jui_basic_text_variant, text_variants, COUNT_OF(text_variants)},
     {"juiVerbatim", jui_basic_text_verbatim, 0, 0},
+    {"juiTone", jui_basic_text_tone, jui_basic_tone_names, jui_basic_tone_count},
+    {"juiStrong", jui_basic_text_strong, 0, 0},
 };
 
 static const JuiBasicProperty stack_properties[] = {
@@ -45,6 +55,7 @@ static const JuiBasicProperty button_properties[] = {
     {"action", jui_basic_button_action, 0, 0},
     {"@checks", jui_basic_button_checks, 0, 0},
     {"juiBusy", jui_basic_button_busy, 0, 0},
+    {"juiTone", jui_basic_button_tone, jui_basic_tone_names, jui_basic_tone_count},
 };
 
 static const JuiBasicProperty field_properties[] = {
@@ -67,6 +78,7 @@ static const JuiBasicProperty check_properties[] = {
 
 static const JuiBasicProperty icon_properties[] = {
     {"name", jui_basic_icon_name, jui_basic_icon_names, jui_basic_icon_name_count},
+    {"juiTone", jui_basic_icon_tone, jui_basic_tone_names, jui_basic_tone_count},
 };
 
 static const char *const fit_values[] = {"contain", "cover", "fill", "none", "scaleDown"};
@@ -148,3 +160,28 @@ const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_video] = {"Video", video_properties, COUNT_OF(video_properties)},
     [jui_basic_audio] = {"AudioPlayer", audio_properties, COUNT_OF(audio_properties)},
 };
+
+static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (word[i] == '\0' || (uint8_t)word[i] != bytes[i]) {
+            return false;
+        }
+    }
+    return word[length] == '\0';
+}
+
+uint32_t jui_basic_listed(SdkNode node, uint32_t slot, const JuiBasicWords *words) {
+    int32_t number = sdk_number(node, slot);
+    if (number != 0) {
+        return number > 0 && (uint32_t)number <= words->count ? (uint32_t)number : 0;
+    }
+    uint8_t word[word_bytes];
+    SdkTextSpan span = {word, sizeof word, 0};
+    uint32_t length = sdk_text_copy(node, slot, &span);
+    for (uint32_t i = 0; length > 0 && length <= sizeof word && i < words->count; i++) {
+        if (word_matches(words->names[i], word, length)) {
+            return i + 1;
+        }
+    }
+    return 0;
+}

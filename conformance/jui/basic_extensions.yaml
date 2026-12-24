@@ -26,7 +26,8 @@
             action: {event: {name: "save"}}
             juiShortcut: "Mod+S"
             juiBusy: {"@path": "/busy"}
-          - {id: "label", component: "Text", text: "Save"}
+            juiTone: "error"
+          - {id: "label", component: "Text", text: "Save", juiTone: {"@path": "/tone"}, juiStrong: true}
           - id: "field"
             component: "TextField"
             label: "Name"
@@ -39,8 +40,8 @@
         components:
           root: {component: "Column"}
           list: {component: "List", juiSelection: {"@path": "/selected"}, juiSelectionMode: "multiple"}
-          save: {component: "Button", juiShortcut: "Mod+S", juiBusy: {"@path": "/busy"}}
-          label: {component: "Text", text: "Save"}
+          save: {component: "Button", juiShortcut: "Mod+S", juiBusy: {"@path": "/busy"}, juiTone: "error"}
+          label: {component: "Text", text: "Save", juiTone: {"@path": "/tone"}, juiStrong: true}
           field: {component: "TextField", readOnly: true, maxLength: {"@path": "/max"}}
 
 - name: test_jui_shortcut_takes_a_bound_string
@@ -267,8 +268,9 @@
     org_simplesoftware_jui_log: {}
     org_simplesoftware_jui_basic:
       TextField: ["readOnly", "maxLength", "disabled"]
-      Text: ["juiVerbatim"]
-      Button: ["juiShortcut", "juiBusy"]
+      Text: ["juiVerbatim", "juiTone", "juiStrong"]
+      Button: ["juiShortcut", "juiBusy", "juiTone"]
+      Icon: ["juiTone"]
       List: ["juiSelection", "juiSelectionMode"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]
@@ -339,3 +341,25 @@
     rendererError:
       version: "1.0"
       error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/disabled"}
+
+- name: test_jui_tone_refuses_a_word_that_is_no_tone
+  description: juiTone takes one of five words or a path; another word is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Icon", name: "warning", juiTone: "danger"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiTone"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiTone"}

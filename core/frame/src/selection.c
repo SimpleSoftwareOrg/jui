@@ -253,15 +253,19 @@ uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node) {
     return item_list(engine, parent) != jui_data_none ? parent : jui_row_none;
 }
 
+bool jui_frame_selection_chosen(const JuiEngine *engine, uint32_t node) {
+    uint32_t container = jui_frame_selection_container(engine, node);
+    return container != jui_row_none && sdk_selected(container, engine->frame.index[node]) != 0;
+}
+
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    uint32_t container = jui_frame_selection_container(engine, node);
-    if (container == jui_row_none) {
+    if (jui_frame_selection_container(engine, node) == jui_row_none) {
         return;
     }
     sdk_focus(node, frame->point[node], frame->size[node]);
     sdk_hover_takes(node, 1);
-    if (sdk_selected(container, frame->index[node]) != 0) {
+    if (jui_frame_selection_chosen(engine, node)) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_selection);
     } else if (sdk_hovered(node) != 0) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
@@ -294,4 +298,29 @@ void jui_frame_selection_announce(JuiEngine *engine, uint32_t node) {
         entry->role = sdk_role_listitem;
         entry->flags |= sdk_a11y_has_selected | (sdk_selected(container, frame->index[node]) != 0 ? sdk_a11y_selected : 0);
     }
+}
+
+static uint32_t ink_of(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->ink_count; i++) {
+        if (frame->ink_node[i] == node) {
+            return frame->ink_style[i];
+        }
+    }
+    return sdk_style_body;
+}
+
+uint32_t jui_frame_inked(const JuiEngine *engine, uint32_t node, uint32_t style) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t strong = style & sdk_text_strong;
+    uint32_t kind = style & (sdk_text_masked - 1);
+    bool toned = (style & sdk_text_tones) != 0;
+    uint32_t current = toned || kind == sdk_style_body ? node : frame->nodes;
+    for (uint32_t depth = 0; depth < jui_frame_level_cap && current < frame->nodes; depth++) {
+        uint32_t ink = ink_of(frame, current);
+        if (ink != sdk_style_body || (toned && jui_frame_selection_chosen(engine, current))) {
+            return (kind == sdk_style_body ? ink : kind) | strong;
+        }
+        current = frame->parent[current] != current ? frame->parent[current] : frame->nodes;
+    }
+    return style;
 }

@@ -63,9 +63,10 @@ static SdkSize badge_size(SdkNode node) {
 
 static void draw_badge(SdkNode node, SdkPoint corner, SdkSize pill) {
     SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_inverse, 0);
-    sdk_rect(corner, pill, sdk_box_button_primary);
+    sdk_rect(corner, pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
     SdkPoint start = sdk_point(sdk_left(corner) + nav_centered(sdk_width(pill), sdk_width(text)), sdk_top(corner));
-    sdk_text_draw_width(node, nav_nav_item_badge, start, sdk_style_inverse | sdk_text_one_line | sdk_text_uncut);
+    uint32_t style = sdk_style_inverse | sdk_tone_on_error << sdk_text_tone_shift;
+    sdk_text_draw_width(node, nav_nav_item_badge, start, style | sdk_text_one_line | sdk_text_uncut);
 }
 
 static void paint_badge(SdkNode node, SdkPoint icon_corner, uint32_t icon) {
