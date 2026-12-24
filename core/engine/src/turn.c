@@ -1,0 +1,58 @@
+#include "parts.h"
+
+enum {
+    halves = 2
+};
+
+static uint32_t below(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node) {
+    return sdk_top(frame->point[node]) - sdk_top(scroll->rect.point) - scroll->remainder;
+}
+
+static uint32_t part_in_sight(const JuiEngine *engine, const JuiScroll *scroll) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t focused = parts_focused_node(engine);
+    uint32_t height = sdk_height(scroll->rect.size);
+    uint32_t nearest = height + 1;
+    uint32_t part = scroll->node;
+    for (uint32_t node = scroll->node + 1; node < frame->nodes; node++) {
+        uint32_t own = below(frame, scroll, node);
+        uint32_t rank = node == focused ? 0 : own + 1;
+        if (own < height && rank < nearest && !jui_frame_hidden(frame, node) && scroll_around(frame, node) == scroll) {
+            part = node;
+            nearest = rank;
+        }
+    }
+    return part;
+}
+
+void turn_keep(JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    for (const JuiScroll *scroll = frame->scrolls; scroll < frame->scrolls + frame->scroll_count; scroll++) {
+        bool page = scroll->axis == sdk_axis_vertical && !parts_is_list(engine, frame->row[scroll->node]);
+        if (page && scroll->offset > 0 && jui_frame_anchor(engine, scroll->node).key == 0) {
+            uint32_t part = part_in_sight(engine, scroll);
+            uint32_t name = jui_component_slot_id(&engine->tables, frame->row[part]) + 1;
+            JuiAnchor anchor = {sdk_width(scroll->rect.size), name, frame->item[part], below(frame, scroll, part)};
+            jui_frame_keep_scroll(engine, scroll->node, scroll->offset, &anchor);
+        }
+    }
+}
+
+bool turn_settle(JuiEngine *engine, const JuiScroll *scroll) {
+    const JuiFrame *frame = &engine->frame;
+    JuiAnchor anchor = jui_frame_anchor(engine, scroll->node);
+    if (anchor.key == 0 || anchor.index == sdk_width(scroll->rect.size)) {
+        return false;
+    }
+    anchor.index = sdk_width(scroll->rect.size);
+    int64_t height = sdk_height(scroll->rect.size);
+    int64_t down = (int32_t)anchor.mean < height ? (int32_t)anchor.mean : height / halves;
+    uint32_t offset = scroll->offset;
+    JuiPlace kept = {jui_component_row(&engine->tables, anchor.key - 1), anchor.place};
+    for (uint32_t node = scroll->node; node < frame->nodes; node++) {
+        int64_t place = (int64_t)sdk_top(frame->point[node]) - sdk_top(scroll->rect.point);
+        offset = jui_frame_stands(frame, node, kept) ? parts_min(jui_unsigned_part(place - down), jui_scroll_limit(scroll)) : offset;
+    }
+    jui_frame_keep_scroll(engine, scroll->node, offset, &anchor);
+    return offset != scroll->offset;
+}
