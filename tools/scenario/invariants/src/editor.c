@@ -116,7 +116,7 @@ static JuiShift plane_shift(const JuiFrame *frame, uint32_t node, JuiRect clip) 
         const JuiScroll *scroll = &frame->scrolls[i];
         if (same_rect(scroll->rect, clip) && pass_encloses(frame, scroll->node, node)) {
             JuiShift inner = jui_frame_content_shift(frame, node);
-            JuiShift outer = jui_frame_content_shift(frame, scroll->node);
+            JuiShift outer = jui_frame_outer_shift(frame, scroll->node);
             moved.across = inner.across - outer.across;
             moved.down = inner.down - outer.down;
         }

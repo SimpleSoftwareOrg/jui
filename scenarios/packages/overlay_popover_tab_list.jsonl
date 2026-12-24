@@ -1,0 +1,75 @@
+{"scenario": {"title": "A Popover the agent opens, with a List longer than the window inside (#1704): Tab walks to the List's true last item and only then leaves, to the control behind the anchor although the focus was elsewhere when it opened", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"many": false, "one": false, "none": false, "menu": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["before", "many", "after"]}, {"id": "before", "component": "Button", "child": "before_t", "action": {"event": {"name": "before"}}}, {"id": "before_t", "component": "Text", "text": "Before"}, {"id": "many", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/many"}, "children": ["many_b", "many_in"]}, {"id": "many_b", "component": "Text", "text": "Open"}, {"id": "many_in", "component": "List", "children": ["i0", "i1", "i2", "i3", "i4", "i5", "i6", "i7", "i8", "i9", "i10", "i11", "i12", "i13", "i14", "i15", "i16", "i17", "i18", "i19", "i20", "i21", "i22", "i23", "i24", "i25", "i26", "i27", "i28", "i29", "i30", "i31", "i32", "i33", "i34", "i35", "i36", "i37", "i38", "i39", "i40", "i41", "i42", "i43", "i44", "i45", "i46", "i47", "i48", "i49", "i50", "i51", "i52", "i53", "i54", "i55", "i56", "i57", "i58", "i59"]}, {"id": "i0", "component": "Button", "child": "i0_t", "action": {"event": {"name": "i0"}}}, {"id": "i0_t", "component": "Text", "text": "Item 0"}, {"id": "i1", "component": "Button", "child": "i1_t", "action": {"event": {"name": "i1"}}}, {"id": "i1_t", "component": "Text", "text": "Item 1"}, {"id": "i2", "component": "Button", "child": "i2_t", "action": {"event": {"name": "i2"}}}, {"id": "i2_t", "component": "Text", "text": "Item 2"}, {"id": "i3", "component": "Button", "child": "i3_t", "action": {"event": {"name": "i3"}}}, {"id": "i3_t", "component": "Text", "text": "Item 3"}, {"id": "i4", "component": "Button", "child": "i4_t", "action": {"event": {"name": "i4"}}}, {"id": "i4_t", "component": "Text", "text": "Item 4"}, {"id": "i5", "component": "Button", "child": "i5_t", "action": {"event": {"name": "i5"}}}, {"id": "i5_t", "component": "Text", "text": "Item 5"}, {"id": "i6", "component": "Button", "child": "i6_t", "action": {"event": {"name": "i6"}}}, {"id": "i6_t", "component": "Text", "text": "Item 6"}, {"id": "i7", "component": "Button", "child": "i7_t", "action": {"event": {"name": "i7"}}}, {"id": "i7_t", "component": "Text", "text": "Item 7"}, {"id": "i8", "component": "Button", "child": "i8_t", "action": {"event": {"name": "i8"}}}, {"id": "i8_t", "component": "Text", "text": "Item 8"}, {"id": "i9", "component": "Button", "child": "i9_t", "action": {"event": {"name": "i9"}}}, {"id": "i9_t", "component": "Text", "text": "Item 9"}, {"id": "i10", "component": "Button", "child": "i10_t", "action": {"event": {"name": "i10"}}}, {"id": "i10_t", "component": "Text", "text": "Item 10"}, {"id": "i11", "component": "Button", "child": "i11_t", "action": {"event": {"name": "i11"}}}, {"id": "i11_t", "component": "Text", "text": "Item 11"}, {"id": "i12", "component": "Button", "child": "i12_t", "action": {"event": {"name": "i12"}}}, {"id": "i12_t", "component": "Text", "text": "Item 12"}, {"id": "i13", "component": "Button", "child": "i13_t", "action": {"event": {"name": "i13"}}}, {"id": "i13_t", "component": "Text", "text": "Item 13"}, {"id": "i14", "component": "Button", "child": "i14_t", "action": {"event": {"name": "i14"}}}, {"id": "i14_t", "component": "Text", "text": "Item 14"}, {"id": "i15", "component": "Button", "child": "i15_t", "action": {"event": {"name": "i15"}}}, {"id": "i15_t", "component": "Text", "text": "Item 15"}, {"id": "i16", "component": "Button", "child": "i16_t", "action": {"event": {"name": "i16"}}}, {"id": "i16_t", "component": "Text", "text": "Item 16"}, {"id": "i17", "component": "Button", "child": "i17_t", "action": {"event": {"name": "i17"}}}, {"id": "i17_t", "component": "Text", "text": "Item 17"}, {"id": "i18", "component": "Button", "child": "i18_t", "action": {"event": {"name": "i18"}}}, {"id": "i18_t", "component": "Text", "text": "Item 18"}, {"id": "i19", "component": "Button", "child": "i19_t", "action": {"event": {"name": "i19"}}}, {"id": "i19_t", "component": "Text", "text": "Item 19"}, {"id": "i20", "component": "Button", "child": "i20_t", "action": {"event": {"name": "i20"}}}, {"id": "i20_t", "component": "Text", "text": "Item 20"}, {"id": "i21", "component": "Button", "child": "i21_t", "action": {"event": {"name": "i21"}}}, {"id": "i21_t", "component": "Text", "text": "Item 21"}, {"id": "i22", "component": "Button", "child": "i22_t", "action": {"event": {"name": "i22"}}}, {"id": "i22_t", "component": "Text", "text": "Item 22"}, {"id": "i23", "component": "Button", "child": "i23_t", "action": {"event": {"name": "i23"}}}, {"id": "i23_t", "component": "Text", "text": "Item 23"}, {"id": "i24", "component": "Button", "child": "i24_t", "action": {"event": {"name": "i24"}}}, {"id": "i24_t", "component": "Text", "text": "Item 24"}, {"id": "i25", "component": "Button", "child": "i25_t", "action": {"event": {"name": "i25"}}}, {"id": "i25_t", "component": "Text", "text": "Item 25"}, {"id": "i26", "component": "Button", "child": "i26_t", "action": {"event": {"name": "i26"}}}, {"id": "i26_t", "component": "Text", "text": "Item 26"}, {"id": "i27", "component": "Button", "child": "i27_t", "action": {"event": {"name": "i27"}}}, {"id": "i27_t", "component": "Text", "text": "Item 27"}, {"id": "i28", "component": "Button", "child": "i28_t", "action": {"event": {"name": "i28"}}}, {"id": "i28_t", "component": "Text", "text": "Item 28"}, {"id": "i29", "component": "Button", "child": "i29_t", "action": {"event": {"name": "i29"}}}, {"id": "i29_t", "component": "Text", "text": "Item 29"}, {"id": "i30", "component": "Button", "child": "i30_t", "action": {"event": {"name": "i30"}}}, {"id": "i30_t", "component": "Text", "text": "Item 30"}, {"id": "i31", "component": "Button", "child": "i31_t", "action": {"event": {"name": "i31"}}}, {"id": "i31_t", "component": "Text", "text": "Item 31"}, {"id": "i32", "component": "Button", "child": "i32_t", "action": {"event": {"name": "i32"}}}, {"id": "i32_t", "component": "Text", "text": "Item 32"}, {"id": "i33", "component": "Button", "child": "i33_t", "action": {"event": {"name": "i33"}}}, {"id": "i33_t", "component": "Text", "text": "Item 33"}, {"id": "i34", "component": "Button", "child": "i34_t", "action": {"event": {"name": "i34"}}}, {"id": "i34_t", "component": "Text", "text": "Item 34"}, {"id": "i35", "component": "Button", "child": "i35_t", "action": {"event": {"name": "i35"}}}, {"id": "i35_t", "component": "Text", "text": "Item 35"}, {"id": "i36", "component": "Button", "child": "i36_t", "action": {"event": {"name": "i36"}}}, {"id": "i36_t", "component": "Text", "text": "Item 36"}, {"id": "i37", "component": "Button", "child": "i37_t", "action": {"event": {"name": "i37"}}}, {"id": "i37_t", "component": "Text", "text": "Item 37"}, {"id": "i38", "component": "Button", "child": "i38_t", "action": {"event": {"name": "i38"}}}, {"id": "i38_t", "component": "Text", "text": "Item 38"}, {"id": "i39", "component": "Button", "child": "i39_t", "action": {"event": {"name": "i39"}}}, {"id": "i39_t", "component": "Text", "text": "Item 39"}, {"id": "i40", "component": "Button", "child": "i40_t", "action": {"event": {"name": "i40"}}}, {"id": "i40_t", "component": "Text", "text": "Item 40"}, {"id": "i41", "component": "Button", "child": "i41_t", "action": {"event": {"name": "i41"}}}, {"id": "i41_t", "component": "Text", "text": "Item 41"}, {"id": "i42", "component": "Button", "child": "i42_t", "action": {"event": {"name": "i42"}}}, {"id": "i42_t", "component": "Text", "text": "Item 42"}, {"id": "i43", "component": "Button", "child": "i43_t", "action": {"event": {"name": "i43"}}}, {"id": "i43_t", "component": "Text", "text": "Item 43"}, {"id": "i44", "component": "Button", "child": "i44_t", "action": {"event": {"name": "i44"}}}, {"id": "i44_t", "component": "Text", "text": "Item 44"}, {"id": "i45", "component": "Button", "child": "i45_t", "action": {"event": {"name": "i45"}}}, {"id": "i45_t", "component": "Text", "text": "Item 45"}, {"id": "i46", "component": "Button", "child": "i46_t", "action": {"event": {"name": "i46"}}}, {"id": "i46_t", "component": "Text", "text": "Item 46"}, {"id": "i47", "component": "Button", "child": "i47_t", "action": {"event": {"name": "i47"}}}, {"id": "i47_t", "component": "Text", "text": "Item 47"}, {"id": "i48", "component": "Button", "child": "i48_t", "action": {"event": {"name": "i48"}}}, {"id": "i48_t", "component": "Text", "text": "Item 48"}, {"id": "i49", "component": "Button", "child": "i49_t", "action": {"event": {"name": "i49"}}}, {"id": "i49_t", "component": "Text", "text": "Item 49"}, {"id": "i50", "component": "Button", "child": "i50_t", "action": {"event": {"name": "i50"}}}, {"id": "i50_t", "component": "Text", "text": "Item 50"}, {"id": "i51", "component": "Button", "child": "i51_t", "action": {"event": {"name": "i51"}}}, {"id": "i51_t", "component": "Text", "text": "Item 51"}, {"id": "i52", "component": "Button", "child": "i52_t", "action": {"event": {"name": "i52"}}}, {"id": "i52_t", "component": "Text", "text": "Item 52"}, {"id": "i53", "component": "Button", "child": "i53_t", "action": {"event": {"name": "i53"}}}, {"id": "i53_t", "component": "Text", "text": "Item 53"}, {"id": "i54", "component": "Button", "child": "i54_t", "action": {"event": {"name": "i54"}}}, {"id": "i54_t", "component": "Text", "text": "Item 54"}, {"id": "i55", "component": "Button", "child": "i55_t", "action": {"event": {"name": "i55"}}}, {"id": "i55_t", "component": "Text", "text": "Item 55"}, {"id": "i56", "component": "Button", "child": "i56_t", "action": {"event": {"name": "i56"}}}, {"id": "i56_t", "component": "Text", "text": "Item 56"}, {"id": "i57", "component": "Button", "child": "i57_t", "action": {"event": {"name": "i57"}}}, {"id": "i57_t", "component": "Text", "text": "Item 57"}, {"id": "i58", "component": "Button", "child": "i58_t", "action": {"event": {"name": "i58"}}}, {"id": "i58_t", "component": "Text", "text": "Item 58"}, {"id": "i59", "component": "Button", "child": "i59_t", "action": {"event": {"name": "i59"}}}, {"id": "i59_t", "component": "Text", "text": "Item 59"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"focus": "before"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/many", "value": true}}
+{"expect": {"focus": "i0", "data": {"/many": true}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "i59", "data": {"/many": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "i58", "data": {"/many": true}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "after", "data": {"/many": false}}}

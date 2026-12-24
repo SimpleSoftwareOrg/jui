@@ -66,12 +66,18 @@ static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component) {
     return vacant;
 }
 
+static uint32_t line_length(JuiBytes span, uint32_t start) {
+    const uint8_t *line = span.bytes + start;
+    const uint8_t *end = memchr(line, 0, span.length - start);
+    return end != 0 ? (size_t)(end - line) & UINT32_MAX : span.length - start;
+}
+
 static bool record_valid(const RecordsLogAppend *record, JuiBytes span) {
-    uint32_t ends = 0;
-    for (uint32_t i = 0; i < span.length; i++) {
-        ends += span.bytes[i] == 0 ? 1 : 0;
-    }
     bool closed = span.length == 0 || span.bytes[span.length - 1] == 0;
+    uint32_t ends = 0;
+    for (uint32_t start = 0; closed && start < span.length; start += line_length(span, start) + 1) {
+        ends++;
+    }
     return record->surface != RECORDS_NONE && closed && ends == record->count;
 }
 
@@ -136,12 +142,10 @@ static void store(JuiLog *ring, const uint8_t *bytes, uint32_t length) {
 }
 
 static void store_all(JuiLog *ring, JuiBytes span) {
-    uint32_t start = 0;
-    for (uint32_t i = 0; i < span.length; i++) {
-        if (span.bytes[i] == 0) {
-            store(ring, span.bytes + start, i - start);
-            start = i + 1;
-        }
+    uint32_t length = 0;
+    for (uint32_t start = 0; start < span.length; start += length + 1) {
+        length = line_length(span, start);
+        store(ring, span.bytes + start, length);
     }
 }
 
