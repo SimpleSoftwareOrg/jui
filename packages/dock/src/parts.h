@@ -18,6 +18,7 @@ typedef struct {
 
 const DockLayout *dock_settled(SdkNode node);
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size);
+void dock_open(SdkNode node, uint32_t tab);
 uint32_t dock_title(uint32_t tab);
 uint32_t dock_part_of(SdkNode node, uint32_t tab);
 uint32_t dock_tab_of(SdkNode node, uint32_t part);

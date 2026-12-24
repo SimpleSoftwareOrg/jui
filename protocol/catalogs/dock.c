@@ -22,5 +22,5 @@ static const char protocol_catalog_dock_strings[] =
     "DockMark" "\000"
     "";
 const ProtocolCatalog protocol_catalog_dock = {"io.github.simplesoftwareorg.jui.dock.v1", "1.0", protocol_catalog_dock_strings, NULL,
-    protocol_catalog_dock_types, protocol_catalog_dock_properties, NULL, 2, 0, 6, protocol_catalog_dock_locations, 0x2e8e87d79ea44436u, NULL, NULL,
+    protocol_catalog_dock_types, protocol_catalog_dock_properties, NULL, 2, 0, 6, protocol_catalog_dock_locations, 0xe80ff7fe350d6c18u, NULL, NULL,
     NULL, NULL, NULL, 0};

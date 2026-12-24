@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_DOCK_SRC_CATALOG_H
 #define JUI_PACKAGES_DOCK_SRC_CATALOG_H
 
-#define dock_catalog_hash 0x9ea44436u
+#define dock_catalog_hash 0x350d6c18u
 
 enum {
     dock_dock = 0,

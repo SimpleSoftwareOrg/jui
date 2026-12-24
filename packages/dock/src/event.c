@@ -33,11 +33,10 @@ static void tell_opened(SdkNode node, uint32_t tab) {
 
 static uint32_t open_tab(SdkNode node, uint32_t tab) {
     bool open = dock_group_of(drawn(node), tab) != dock_nothing;
-    const DockLayout *layout = dock_settled(node);
-    if (dock_group_with(layout, tab) == dock_nothing) {
+    if (dock_group_with(dock_settled(node), tab) == dock_nothing) {
         return 1;
     }
-    dock_set_state(node, layout, dock_pick(layout, dock_state(node, layout), tab));
+    dock_open(node, tab);
     sdk_set_anchor(node, dock_part_of(node, tab));
     sdk_set_mark(node, 0);
     if (!open) {

@@ -52,12 +52,14 @@ What the package does with a text:
   all tabs in reading order, from group to group: passing five tabs loads no panel. Enter or Space opens the marked tab. The mark stands on
   the open tab until an arrow moves it, stays on its tab when a new text moves that tab, and goes back to the open one when the text
   leaves the tab out or a tab is opened. A key that a panel does not use is not taken by the Dock.
-- **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group where
-  nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves out is
-  forgotten. What a person opened belongs to the `value` of the tab: tabs that come, go or change places in `tabs` move it nowhere, and when the
-  `value` itself is gone, its group shows the star or its first tab again. In the stack the tab opened last is in front. The core keeps this with the `Dock` and its `DockMark`,
-  12 names as short prints of their values, so replay and snapshots hold it. Moving the mark
-  changes none of it.
+- **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group
+  where nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves
+  out is forgotten. What a person opened belongs to the `value` of the tab: tabs that come, go or change places in `tabs` move it nowhere,
+  and when the `value` itself is gone, its group shows the star or its first tab again. In the stack the tab opened last is in front. The
+  core keeps this with the `Dock` and its `DockMark`, so replay and snapshots hold it: 120 bits, of which the tabs a person opened take what
+  they need to be told apart (31 each for up to three groups, 15 each for eight). The names that the last text held share the rest, so with
+  many panels a new one with a star is now and then taken for an old one: its tab is there, but it does not come to the front by itself.
+  Moving the mark changes none of it.
 - **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
   at most half of its height. A screen reader gets the whole title. Showing a cut one in full under the pointer is #873.
@@ -78,9 +80,10 @@ tabs come after the contents in the accessibility tree.
   below.
 - **Give it a name**: `"@accessibility": {"label": "Panels"}`, as every control without a text of its own.
 - **Values must be different**: nothing reports two tabs with the same `value`, and a press on the second opens the first.
-- **Change `tabs` and `children` together**, in any order of the tabs: the Dock takes the content of a tab by its place, one child per tab after the
-  mark. A child that is left out of the list moves the contents after it to the wrong tabs; an id whose component has not come yet shows an empty
-  panel. To close a panel for a while, leave its name out of the text: a tab that leaves `tabs` is forgotten, one that keeps its entry is not.
+- **Change `tabs` and `children` together**, in any order of the tabs: the Dock takes the content of a tab by its place, one child per tab
+  after the mark. `children` holds exactly one id more than `tabs` has entries, and each id must exist as a component. An id left out moves
+  the contents after it to the wrong tabs, and nothing reports it (#1770); an id whose component has not come yet shows an empty panel. To
+  close a panel for a while, leave its name out of the text: a tab that leaves `tabs` is forgotten, one that keeps its entry is not.
 - Keep the titles short: titles that do not fit are cut to the same width.
 
 ## Scenarios

@@ -17,20 +17,28 @@ static void read_keys(SdkNode node) {
     }
 }
 
+static void choose(SdkNode node, uint32_t state) {
+    dock_choose(&arranged, state);
+    dock_set_state(node, &arranged, state);
+}
+
 const DockLayout *dock_settled(SdkNode node) {
     SdkTextSpan text = {arranged.text, dock_text_most, 0};
     read_keys(node);
     dock_forget_gone(node);
-    uint32_t state = dock_state(node, &arranged);
-    if (dock_read(&arranged, sdk_text_copy(node, dock_dock_layout, &text))) {
+    bool good = dock_read(&arranged, sdk_text_copy(node, dock_dock_layout, &text));
+    if (good) {
         know_tabs(node);
-        state = dock_settle(&arranged, state);
     } else {
         dock_one_group(&arranged, arranged.known);
     }
-    dock_set_state(node, &arranged, state);
-    dock_choose(&arranged, state);
+    uint32_t state = dock_state(node, &arranged);
+    choose(node, good ? dock_settle(&arranged, state) : state);
     return &arranged;
+}
+
+void dock_open(SdkNode node, uint32_t tab) {
+    choose(node, dock_pick(&arranged, dock_state(node, &arranged), tab));
 }
 
 static void flow_tabs(SdkNode node) {

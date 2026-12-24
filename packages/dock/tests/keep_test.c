@@ -1,98 +1,203 @@
 #include "ctest/ctest.h"
 
+#include <stdio.h>
+
 #include "kit.h"
 
 enum {
-    held_most = 12,
-    seeds = 4000,
-    three_tabs = 3,
-    held_shift = dock_known_most
+    held_shift = dock_known_most,
+    letters = 16,
+    few_groups = 3,
+    named_most = dock_panels_most,
+    few_sets = 20000,
+    many_sets = 200000,
+    name_room = 16
 };
 
+static const uint32_t basis = 2166136261u;
+static const uint32_t prime = 16777619u;
 static DockLayout layout;
+
+static uint32_t key_of(const char *name) {
+    uint32_t key = basis;
+    for (uint32_t i = 0; name[i] != 0; i++) {
+        key = (key ^ (uint8_t)name[i]) * prime;
+    }
+    return key;
+}
 
 static uint32_t held(uint32_t tabs, uint32_t chosen) {
     return tabs << held_shift | chosen;
 }
 
-static void know(uint32_t first, uint32_t second, uint32_t third) {
-    layout.known = three_tabs;
-    layout.keys[0] = first;
-    layout.keys[1] = second;
-    layout.keys[2] = third;
+static void stand(uint32_t groups, uint32_t named) {
+    dock_one_group(&layout, layout.known);
+    layout.panel_count = named & dock_byte_mask;
+    layout.node_count = groups & dock_byte_mask;
+    for (uint32_t i = 0; i < named; i++) {
+        layout.panels[i].group = i % groups & dock_byte_mask;
+        layout.nodes[i % groups].open = i % groups & dock_byte_mask;
+    }
+}
+
+static void know(const char *const *names, uint32_t count) {
+    layout.known = count & dock_byte_mask;
+    for (uint32_t i = 0; i < count; i++) {
+        layout.keys[i] = key_of(names[i]);
+    }
+    stand(1, count);
+}
+
+static uint32_t opened_by(const DockKept *kept) {
+    return dock_recall(&layout, kept) & dock_half_mask;
 }
 
 static void a_choice_follows_its_value(ctest_t *test) {
-    know(10, 20, 30);
+    static const char *const before[] = {"runs", "alarms", "cost"};
+    static const char *const turned[] = {"cost", "alarms", "runs"};
+    static const char *const front[] = {"queue", "runs", "alarms"};
+    know(before, 3);
     DockKept kept = dock_keep(&layout, held(7, 2));
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(7, 2));
-    know(30, 20, 10);
+    know(turned, 3);
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(7, 2));
-    know(20, 30, 10);
-    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(7, 1));
-    know(40, 10, 20);
+    know(front, 3);
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(6, 4));
 }
 
 static void a_value_that_is_gone_is_forgotten(ctest_t *test) {
-    know(10, 20, 30);
+    static const char *const before[] = {"runs", "alarms", "cost"};
+    static const char *const after[] = {"runs", "cost", "queue"};
+    know(before, 3);
     DockKept kept = dock_keep(&layout, held(7, 2));
-    know(10, 30, 40);
-    uint32_t state = dock_recall(&layout, &kept);
-    CHECK_EQ_U64(test, state, held(3, 0));
-    kept = dock_keep(&layout, state);
-    know(10, 20, 30);
+    know(after, 3);
+    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(3, 0));
+    kept = dock_keep(&layout, held(3, 0));
+    know(before, 3);
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(5, 0));
 }
 
-static void nothing_chosen_keeps_nothing(ctest_t *test) {
-    know(10, 20, 30);
+static void nothing_held_keeps_nothing(ctest_t *test) {
+    static const char *const names[] = {"runs", "alarms", "cost"};
+    know(names, 3);
     DockKept kept = dock_keep(&layout, 0);
     CHECK_EQ_U64(test, kept.words[0] | kept.words[1] | kept.words[2] | kept.words[3], 0);
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), 0);
 }
 
+static void newcomer(ctest_t *test, const char *name) {
+    static const char *const before[] = {"runs", "alarms", "cost"};
+    const char *const front[] = {name, "runs", "alarms", "cost"};
+    const char *const instead[] = {name, "runs", "cost"};
+    know(before, 3);
+    DockKept kept = dock_keep(&layout, held(7, 2));
+    know(front, 4);
+    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(14, 4));
+    know(instead, 3);
+    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(6, 0));
+}
+
+static void multiple_is_not_taken_for_alarms(ctest_t *test) {
+    newcomer(test, "multiple");
+}
+
+static void isolated_is_not_taken_for_alarms(ctest_t *test) {
+    newcomer(test, "isolated");
+}
+
 static void turn_round(void) {
-    for (uint32_t i = 0; i < dock_known_most / 2; i++) {
+    for (uint32_t i = 0; i < letters / 2; i++) {
         uint32_t key = layout.keys[i];
-        layout.keys[i] = layout.keys[dock_known_most - 1 - i];
-        layout.keys[dock_known_most - 1 - i] = key;
+        layout.keys[i] = layout.keys[letters - 1 - i];
+        layout.keys[letters - 1 - i] = key;
     }
 }
 
-static uint32_t turned(uint32_t bits) {
-    uint32_t all = 0;
-    for (uint32_t i = 0; i < dock_known_most; i++) {
-        all |= (bits >> i & 1) << (dock_known_most - 1 - i);
+static void sixteen_values_that_differ_in_the_last_letter(ctest_t *test) {
+    char name[] = "panel_a";
+    layout.known = letters;
+    for (uint32_t i = 0; i < letters; i++) {
+        name[sizeof name - 2] = (char)('a' + i);
+        layout.keys[i] = key_of(name);
     }
-    return all;
-}
-
-static void no_two_of_sixteen_tabs_are_taken_for_each_other(ctest_t *test) {
-    uint32_t wrong = 0;
-    for (uint32_t seed = 0; seed < seeds; seed++) {
-        uint32_t tabs = ((1u << held_most) - 1) << seed % 5;
-        uint32_t chosen = tabs & seed * 40503u;
-        kit_keys(&layout, dock_known_most, seed * 77u);
-        DockKept kept = dock_keep(&layout, held(tabs, chosen));
-        wrong += dock_recall(&layout, &kept) == held(tabs, chosen) ? 0 : 1;
+    for (uint32_t first = 0; first <= letters - dock_groups_most; first++) {
+        uint32_t chosen = 255u << first;
+        stand(dock_groups_most, letters);
+        DockKept kept = dock_keep(&layout, held(dock_half_mask, chosen));
+        CHECK_EQ_U64(test, opened_by(&kept), chosen);
         turn_round();
-        wrong += dock_recall(&layout, &kept) == held(turned(tabs), turned(chosen)) ? 0 : 1;
+        CHECK_EQ_U64(test, opened_by(&kept), 255u << (letters - dock_groups_most - first));
+        turn_round();
     }
-    CHECK_EQ_U64(test, wrong, 0);
 }
 
-static void the_chosen_ones_are_kept_before_the_others(ctest_t *test) {
-    kit_keys(&layout, dock_known_most, 1);
-    DockKept kept = dock_keep(&layout, held(dock_half_mask, 1u << 15));
-    uint32_t state = dock_recall(&layout, &kept);
-    CHECK_EQ_U64(test, state & dock_half_mask, 1u << 15);
-    CHECK_EQ_U64(test, state >> held_shift, 1u << 15 | 2047);
+static uint32_t name_key(uint32_t set, uint32_t index) {
+    char name[name_room];
+    (void)snprintf(name, sizeof name, "p%u_%u", set, index);
+    return key_of(name);
+}
+
+static uint32_t wrong_openings(uint32_t sets, uint32_t groups, uint32_t newcomers, uint32_t named) {
+    uint32_t wrong = 0;
+    for (uint32_t set = 0; set < sets; set++) {
+        uint32_t old = letters - newcomers;
+        layout.known = old & dock_byte_mask;
+        for (uint32_t i = 0; i < old; i++) {
+            layout.keys[i] = name_key(set, i);
+        }
+        stand(groups, named < old ? named : old);
+        uint32_t chosen = (1u << groups) - 1;
+        DockKept kept = dock_keep(&layout, held((1u << layout.panel_count) - 1, chosen));
+        layout.known = letters;
+        for (uint32_t i = 0; i < letters; i++) {
+            layout.keys[i] = i < newcomers ? name_key(set, letters + i) : name_key(set, i - newcomers);
+        }
+        stand(groups, letters);
+        for (uint32_t i = 0; named < letters && i < newcomers; i++) {
+            layout.panels[i].tab = dock_nothing;
+        }
+        wrong += opened_by(&kept) == chosen << newcomers ? 0 : 1;
+    }
+    return wrong;
+}
+
+static void newcomers_in_tabs_never_move_the_open_ones(ctest_t *test) {
+    CHECK_EQ_U64(test, wrong_openings(many_sets, dock_groups_most, letters - named_most, named_most), 0);
+}
+
+static void newcomers_in_the_text_never_move_three_open_ones(ctest_t *test) {
+    CHECK_EQ_U64(test, wrong_openings(many_sets, few_groups, letters - named_most, letters), 0);
+}
+
+static uint32_t taken_for_new(uint32_t sets, uint32_t names, uint32_t chosen) {
+    uint32_t missed = 0;
+    for (uint32_t set = 0; set < sets; set++) {
+        layout.known = names & dock_byte_mask;
+        for (uint32_t i = 0; i < names; i++) {
+            layout.keys[i] = name_key(set, i);
+        }
+        stand(1, names);
+        DockKept kept = dock_keep(&layout, held((1u << names) - 1, chosen));
+        layout.keys[names] = name_key(set, letters);
+        layout.known++;
+        stand(1, names + 1);
+        missed += dock_recall(&layout, &kept) >> held_shift >> names & 1;
+    }
+    return missed;
+}
+
+static void a_new_panel_is_seldom_taken_for_an_old_one(ctest_t *test) {
+    CHECK(test, taken_for_new(few_sets, few_groups + few_groups, 1) < few_sets / 100);
+    CHECK(test, taken_for_new(few_sets, named_most - 1, 1) < few_sets / 20);
 }
 
 CTEST_SUITE("keep",
             { "a_choice_follows_its_value", a_choice_follows_its_value },
             { "a_value_that_is_gone_is_forgotten", a_value_that_is_gone_is_forgotten },
-            { "nothing_chosen_keeps_nothing", nothing_chosen_keeps_nothing },
-            { "no_two_of_sixteen_tabs_are_taken_for_each_other", no_two_of_sixteen_tabs_are_taken_for_each_other },
-            { "the_chosen_ones_are_kept_before_the_others", the_chosen_ones_are_kept_before_the_others })
+            { "nothing_held_keeps_nothing", nothing_held_keeps_nothing },
+            { "multiple_is_not_taken_for_alarms", multiple_is_not_taken_for_alarms },
+            { "isolated_is_not_taken_for_alarms", isolated_is_not_taken_for_alarms },
+            { "sixteen_values_that_differ_in_the_last_letter", sixteen_values_that_differ_in_the_last_letter },
+            { "newcomers_in_tabs_never_move_the_open_ones", newcomers_in_tabs_never_move_the_open_ones },
+            { "newcomers_in_the_text_never_move_three_open_ones", newcomers_in_the_text_never_move_three_open_ones },
+            { "a_new_panel_is_seldom_taken_for_an_old_one", a_new_panel_is_seldom_taken_for_an_old_one })
