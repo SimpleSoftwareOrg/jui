@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.track.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Track Catalog",
+  "description": "Where the time went and where the work stands: named bars over time, and rows that go through steps.",
+  "catalogId": "io.github.simplesoftwareorg.jui.track.v1",
+  "instructions": "Use Spans for the parts of one run or for one night with a row for each task, and a StepMap for many things that go through the same steps. Both draw lists in the data model: bind them. `tone` says what a colour means; never let the tone alone carry a meaning, say it with a word or a sign too. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.track.v1\"`: without it a Spans is an unknown component type.",
+  "components": {
+    "Spans": {
+      "type": "object",
+      "description": "Named bars over time, on rows with names at the left.",
+      "properties": {
+        "component": {
+          "const": "Spans"
+        },
+        "rows": {
+          "description": "At most 200 rows, from top to bottom.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "The name at the left."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "How deep the row lies: 0 at the top, 15 at most.",
+                    "minimum": 0,
+                    "maximum": 15
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "bars": {
+          "description": "At most 400 bars.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "row": {
+                    "type": "integer",
+                    "description": "The place of its row in `rows`, from 0.",
+                    "minimum": 0
+                  },
+                  "start": {
+                    "type": "integer",
+                    "description": "Where it begins, in `unit`."
+                  },
+                  "length": {
+                    "type": "integer",
+                    "description": "How long it is, in `unit`.",
+                    "minimum": 0
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the bar."
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "The name of the bar, different in every bar."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The words in or beside the bar."
+                  }
+                },
+                "required": [
+                  "row",
+                  "start",
+                  "length",
+                  "key"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 400
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "from": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The time at the left edge, in `unit`."
+        },
+        "to": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The time at the right edge, in `unit`."
+        },
+        "unit": {
+          "type": "string",
+          "description": "What the whole numbers count. `timeOfDay`: minutes since midnight, read as a clock; from 1,440 on it is the next day.",
+          "enum": [
+            "microseconds",
+            "milliseconds",
+            "minutes",
+            "timeOfDay"
+          ],
+          "default": "milliseconds"
+        },
+        "now": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "A thin line at this time, in `unit`. Left out: no line."
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `key` of the chosen bar, written by the component."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is shown: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a bar was chosen; put the bound selection in its context."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "rows",
+        "bars",
+        "from",
+        "to",
+        "label"
+      ]
+    },
+    "StepMap": {
+      "type": "object",
+      "description": "One row for each request and one column for each step.",
+      "properties": {
+        "component": {
+          "const": "StepMap"
+        },
+        "steps": {
+          "description": "The columns, 2 to 8.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "The name of the step."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "How many are in it."
+                  },
+                  "wait": {
+                    "type": "string",
+                    "description": "How long they usually wait there, as it is to be read."
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 8
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "rows": {
+          "description": "At most 200 requests and their parts, in the order in which they stand.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "The name of the row, different in every row."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "The name of the request."
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "Its state in a few words."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "How deep the row lies: 0 at the top, 15 at most.",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the state."
+                  }
+                },
+                "required": [
+                  "key",
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "marks": {
+          "description": "At most 600 marks: which part of a row is at which step.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "row": {
+                    "type": "integer",
+                    "description": "The place of its row in `rows`, from 0.",
+                    "minimum": 0
+                  },
+                  "step": {
+                    "type": "integer",
+                    "description": "The place of its step in `steps`, from 0.",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "sign": {
+                    "$ref": "#/$defs/SignWord",
+                    "description": "The sign of the mark."
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the mark."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "How many parts it stands for."
+                  }
+                },
+                "required": [
+                  "row",
+                  "step"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 600
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "links": {
+          "description": "Which row waits for which, drawn for the chosen row.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "The `key` of the row that waits."
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "The `key` of the row it waits for."
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `key` of the chosen row, written by the component."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is shown: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a row was chosen; put the bound selection in its context."
+        },
+        "toggleAction": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a row is to be opened or closed, with its key. Answer with new `rows`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "steps",
+        "rows",
+        "marks",
+        "label"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "ToneWord": {
+      "type": "string",
+      "description": "The meaning of a colour, the same list of words everywhere. A state is no tone: what runs has the tone `accent` and says so with a word or a sign. Without a tone, or with a word that is not in the list, the part is plain.",
+      "enum": [
+        "quiet",
+        "accent",
+        "success",
+        "warning",
+        "error"
+      ]
+    },
+    "SignWord": {
+      "type": "string",
+      "description": "A small sign that says what a thing is or how it stands, the same list of words everywhere. Without it, or with a word that is not in the list, there is no sign.",
+      "enum": [
+        "none",
+        "question",
+        "review",
+        "waiting",
+        "stuck",
+        "failed",
+        "done",
+        "info",
+        "account",
+        "machine",
+        "folder",
+        "item"
+      ]
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Spans"
+        },
+        {
+          "$ref": "#/components/StepMap"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

@@ -5,7 +5,7 @@ const surfaceId = 'main';
 const small = [420, 360];
 const bound = (path) => ({ '@path': path });
 const from = (catalog) => (id, component, props = {}) => ({ id, '@catalogId': `io.github.simplesoftwareorg.jui.${catalog}.v1`, component, ...props });
-const [chart, display, dock, edit, form, log, nav, overlay, pos, table] = ['chart', 'display', 'dock', 'edit', 'form', 'log', 'nav', 'overlay', 'pos', 'table'].map(from);
+const [chart, code, display, dock, edit, form, log, mark, nav, overlay, pos, table, track, work] = ['chart', 'code', 'display', 'dock', 'edit', 'form', 'log', 'mark', 'nav', 'overlay', 'pos', 'table', 'track', 'work'].map(from);
 const own = (id, component, props = {}) => ({ id, component, ...props });
 const text = (id, words) => own(id, 'Text', { text: words });
 const event = (name) => ({ event: { name } });
@@ -87,6 +87,31 @@ export const pages = {
   pager: page(['pager'], [table('pager', 'DataPager', { page: bound('/page'), pageSize: bound('/size'), total: 60 })], { page: 1, size: 10 }),
   facts: page(['order', 'guests'], [table('order', 'Descriptions', { title: 'Order 7', children: ['who'] }), table('who', 'DescriptionItem', { label: 'Guest', child: 'who_name' }), text('who_name', bound('/who')), table('guests', 'Statistic', { title: 'Guests', value: bound('/guests') })], { who: 'Ann', guests: 12 }),
   log: page(['out'], [log('out', 'LogView', { label: 'Output', weight: 1 })]),
+
+  // The parts of work, code, track and mark: a blank line between two of them stays, so that two branches that fill two parts merge (#1700).
+  state_row: page(['part'], [work('part', 'StateRow', { sign: 'question', tone: 'warning', title: 'Which export format?', note: 'Factory, spec', label: 'Needs you', time: '12 min', count: 3, action: event('open') })], {}),
+
+  badge: page(['part'], [work('part', 'Badge', { text: 'Needs you', tone: bound('/tone') })], { tone: 'warning' }),
+
+  pace_bar: page(['part'], [work('part', 'PaceBar', { label: 'Tokens this week', value: bound('/used'), due: 680, text: '71 %, should be 68' })], { used: 710 }),
+
+  sparkline: page(['part'], [work('part', 'Sparkline', { label: 'Tokens in 7 days', values: bound('/values') })], { values: [3, 5, 4, 8, 7, 9, 12] }),
+
+  tree_list: page(['part'], [work('part', 'TreeList', { label: 'Projects', rows: bound('/rows'), selection: bound('/chosen') })], { rows: [{ key: 'jui', label: 'JUI', level: 0, open: 2, sign: 'folder' }, { key: 'r1', label: 'Release 1', level: 1, open: 0, tone: 'accent', count: 3 }], chosen: 'r1' }),
+
+  palette: page(['part'], [work('part', 'Palette', { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), action: event('take') })], { open: true, query: '', rows: [{ key: 'costs', label: 'Costs', group: 'Pages', keys: 'Ctrl+K' }] }),
+
+  move_list: page(['part'], [work('part', 'MoveList', { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: event('moved') })], { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' }),
+
+  diff_view: page(['part'], [code('part', 'DiffView', { label: 'Changes of 1700', rows: bound('/rows'), selection: bound('/line') })], { line: 1, rows: [{ k: 3, t: 'packages/work/work.h' }, { k: 2, a: 7, t: 'int old;' }, { k: 1, b: 7, t: 'int new;' }] }),
+
+  spans: page(['part'], [track('part', 'Spans', { label: 'Run 41', rows: bound('/rows'), bars: bound('/bars'), from: 0, to: 900, selection: bound('/bar') })], { rows: [{ label: 'Build' }, { label: 'Test', level: 1 }], bars: [{ row: 0, start: 0, length: 600, key: 'build', tone: 'accent' }, { row: 1, start: 600, length: 300, key: 'test', tone: 'error' }], bar: '' }),
+
+  step_map: page(['part'], [track('part', 'StepMap', { label: 'Requests by step', steps: [{ title: 'Spec', count: 1 }, { title: 'Build', count: 2, wait: '20 min' }], rows: bound('/rows'), marks: bound('/marks'), selection: bound('/row') })], { rows: [{ key: 'a', title: 'Export', tone: 'accent' }, { key: 'c', title: 'Costs' }], marks: [{ row: 0, step: 1, sign: 'machine' }, { row: 1, step: 0, sign: 'question', tone: 'warning' }], row: '' }),
+
+  mark_layer: page(['part'], [mark('part', 'MarkLayer', { label: 'The costs page', child: 'inside', on: bound('/on'), marks: bound('/marks'), place: bound('/place'), action: event('mark') }), text('inside', 'Costs')], { on: true, marks: [{ x: 200, y: 500, number: 1, tone: 'error' }], place: '' }),
+
+  compare: page(['part'], [mark('part', 'Compare', { label: 'The costs page before and now', children: ['old', 'new'], labels: ['Before', 'Now'], shown: bound('/shown') }), text('old', 'Before'), text('new', 'Now')], { shown: 1 }),
 };
 
 export function linesOf(name) {

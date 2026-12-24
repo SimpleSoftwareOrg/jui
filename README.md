@@ -13,7 +13,8 @@ to catalogs: navigation, data tables, charts, rich inputs and theming.
 - **Themes:** Ant Design and Material 3, compiled from W3C design tokens into constant tables.
 
 Status: under development: there is no release yet and no real-GPU measurement (Vulkan runs on lavapipe). A2UI Basic and the
-nav, overlay, table, form, display, pos, chart, edit, log and dock packages, Linux, Android and web drivers, and the public demo site
+nav, overlay, table, form, display, pos, chart, edit, log and dock packages, stubs of the work, code, track and mark packages, Linux,
+Android and web drivers, and the public demo site
 ([simplesoftwareorg.github.io/jui](https://simplesoftwareorg.github.io/jui/)) exist. The plan is
 [docs/plan.md](docs/plan.md), the research behind it is
 [docs/research-2026-12-18.md](docs/research-2026-12-18.md), and the work is tracked as

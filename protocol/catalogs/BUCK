@@ -26,11 +26,19 @@ c_library(name = "log", srcs = ["log.c"], deps = [":catalogs"], visibility = ["P
 
 c_library(name = "dock", srcs = ["dock.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
 
+c_library(name = "work", srcs = ["work.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(name = "code", srcs = ["code.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(name = "track", srcs = ["track.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
+c_library(name = "mark", srcs = ["mark.c"], deps = [":catalogs"], visibility = ["PUBLIC"])
+
 c_library(
     name = "known",
     srcs = ["known.c"],
     headers = ["known.h"],
-    deps = [":nav", ":overlay", ":table", ":form", ":display", ":pos", ":chart", ":edit", ":log", ":dock"],
+    deps = [":nav", ":overlay", ":table", ":form", ":display", ":pos", ":chart", ":edit", ":log", ":dock", ":work", ":code", ":track", ":mark"],
     exported_deps = [":catalogs"],
     visibility = ["PUBLIC"],
 )
