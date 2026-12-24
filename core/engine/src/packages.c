@@ -137,7 +137,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     JuiEngine *outer = call_part(engine, node, part);
     if (refused_input(engine, node, kind)) {
         jui_frame_call_close(outer);
-        return kind == sdk_event_press ? 1 : 0;
+        return 0;
     }
     bool before = engine->activating;
     bool acts = activates(kind, argument);
