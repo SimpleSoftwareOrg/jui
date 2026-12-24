@@ -165,12 +165,15 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     bool list = parts_is_list(engine, engine->frame.row[node]);
     uint32_t skipped = list ? anchor_start(engine, node, count, listed_found(engine, node, children, count)) : 0;
     uint32_t held = held_listed(engine, node, children, skipped);
-    if (held != jui_row_none) {
-        keep(&engine->frame, engine->frame.nodes);
-        add_listed_child(engine, node, held);
-    }
-    for (uint32_t i = skipped; i < count; i++) {
-        add_listed_child(engine, node, listed_row(engine, children, i));
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t row = listed_row(engine, children, i);
+        bool stays = i < skipped && row != jui_row_none && (row == held || parts_lifts(engine, row));
+        if (stays) {
+            keep(&engine->frame, engine->frame.nodes);
+        }
+        if (stays || i >= skipped) {
+            add_listed_child(engine, node, row);
+        }
     }
 }
 
@@ -317,23 +320,23 @@ uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {
     if (frame->count[node] < held_least) {
         return jui_row_none;
     }
-    if (is_kept(frame, first)) {
-        return first;
+    while (first < last && is_kept(frame, first)) {
+        if (!parts_lifts(engine, frame->row[first])) {
+            return first;
+        }
+        first++;
     }
     return is_kept(frame, last) ? last : jui_row_none;
 }
 
 PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t held = parts_list_held(engine, list);
     uint32_t first = frame->first[list];
     uint32_t last = first + frame->count[list] - 1;
-    first += held == first ? 1 : 0;
-    last -= held == last ? 1 : 0;
-    while (first < last && jui_frame_hidden(frame, first)) {
+    while (first < last && (is_kept(frame, first) || jui_frame_hidden(frame, first))) {
         first++;
     }
-    while (last > first && jui_frame_hidden(frame, last)) {
+    while (last > first && (is_kept(frame, last) || jui_frame_hidden(frame, last))) {
         last--;
     }
     uint32_t index = parts_list_position(engine, first);

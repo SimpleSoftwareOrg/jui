@@ -101,10 +101,59 @@ static void basic_options_keep_their_members(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 2);
 }
 
+typedef struct {
+    const char *before;
+    const char *entry;
+    const char *after;
+    uint32_t count;
+} LongList;
+
+static void put_list(const LongList *list) {
+    ProtocolConfig config = protocol_config_default();
+    harness_open(&protocol, false, config.catalogs, config.catalog_count);
+    harness_reset(&capture);
+    input_start();
+    input_put(SURFACE "{\"id\":\"root\",");
+    input_put(list->before);
+    input_put(":[");
+    input_put(list->entry);
+    for (uint32_t i = 1; i < list->count; i++) {
+        input_put(",");
+        input_put(list->entry);
+    }
+    input_put("]");
+    input_put(list->after);
+    input_put("}]}}\n");
+    harness_run(&protocol, input_text(), 0, &capture);
+}
+
+#define PICKER "\"component\":\"ChoicePicker\""
+#define OPTION "{\"label\":\"A\",\"value\":\"a\"}"
+#define TOO_LONG "16 KiB of text; the list has "
+
+static void a_refused_list_says_how_many_entries_fit(ctest_t *test) {
+    put_list(&(LongList){PICKER ",\"value\":[],\"options\"", OPTION, "", 51});
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    put_list(&(LongList){PICKER ",\"value\":[],\"options\"", OPTION, "", 52});
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/options\""));
+    CHECK(test, capture_has(&capture, TOO_LONG "52 entries, 51 fit\"}}"));
+    put_list(&(LongList){PICKER ",\"options\"", "[[1]]", "", 200});
+    CHECK(test, capture_has(&capture, TOO_LONG "200 entries, 85 fit\"}}"));
+}
+
+static void only_a_list_that_takes_a_path_is_told_to_bind(ctest_t *test) {
+    put_list(&(LongList){PICKER ",\"value\"", "\"a\"", "", 256});
+    CHECK(test, capture_has(&capture, TOO_LONG "256 entries, 255 fit; put a longer list in the data model and bind it with @path\"}}"));
+    put_list(&(LongList){"\"options\"", OPTION, "," PICKER, 52});
+    CHECK(test, capture_has(&capture, TOO_LONG "52 entries, 51 fit\"}}"));
+}
+
 CTEST_SUITE("constraint",
             {"constraints_accept_valid_values", constraints_accept_valid_values},
             {"numbers_keep_their_bounds", numbers_keep_their_bounds},
             {"objects_keep_their_members", objects_keep_their_members},
             {"array_items_keep_their_members", array_items_keep_their_members},
             {"several_findings_name_the_component", several_findings_name_the_component},
-            {"basic_options_keep_their_members", basic_options_keep_their_members})
+            {"basic_options_keep_their_members", basic_options_keep_their_members},
+            {"a_refused_list_says_how_many_entries_fit", a_refused_list_says_how_many_entries_fit},
+            {"only_a_list_that_takes_a_path_is_told_to_bind", only_a_list_that_takes_a_path_is_told_to_bind})

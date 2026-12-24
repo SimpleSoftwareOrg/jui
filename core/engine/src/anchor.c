@@ -233,7 +233,8 @@ static bool anchors_settle(JuiEngine *engine, bool final) {
     JuiFrame *frame = &engine->frame;
     bool again = false;
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        again = (lists_items(engine, frame->scrolls[i].node) && settle(engine, &frame->scrolls[i], final)) || again;
+        JuiScroll *scroll = &frame->scrolls[i];
+        again = (lists_items(engine, scroll->node) ? settle(engine, scroll, final) : turn_settle(engine, scroll)) || again;
     }
     return again;
 }
@@ -245,7 +246,9 @@ bool layout_unsettled(JuiEngine *engine, bool final) {
 }
 
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset) {
-    jui_frame_scroll_to(engine, node, offset);
+    JuiAnchor none = {0, 0, 0, 0};
+    JuiAnchor anchor = lists_items(engine, node) ? jui_frame_anchor(engine, node) : none;
+    jui_frame_keep_scroll(engine, node, offset, &anchor);
     (void)anchors_settle(engine, false);
 }
 

@@ -77,7 +77,7 @@ function describeInstances(gl, gpu) {
 
 export function createPipeline(gpu, source) {
   const stages = source.split(/(?=#version)/);
-  if (stages.length !== 2) return;
+  if (stages.length !== 2) return { message: 'not a WebGL2 shader' };
   const gl = gpu.gl;
   const program = link(gl, stages);
   gl.useProgram(program);

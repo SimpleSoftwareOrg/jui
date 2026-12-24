@@ -344,7 +344,7 @@ OUT="$reach/tabs" node "$root/tools/scenario/explore/reach.mjs" --themes ant --d
 [ "$code" = 1 ] && grep -q 'control_reachable: m_split: no Tab, Shift+Tab or arrow key reaches it (every entry)' "$reach/tabs.report" \
   || broken "control_reachable does not report a Menu's items that only the arrow keys reach when the arrows are left out (exit $code)"
 code=0
-OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
+JUI_STALE=red OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
 [ "$code" = 1 ] && grep -q 'fixed: remove control_reachable:go#472 from knownReach' "$reach/whole.report" \
   && ! grep -q 'm_split' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
 report="$work/hover.report"
@@ -398,6 +398,8 @@ if [ -z "$runner" ]; then
   runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
     --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
 fi
+node "$root/tools/scenario/tests/template_test.mjs" "$runner" > "$report" 2>&1 || broken "the runner's compiler writes other programs than the protocol (js/a2ui.mjs, js/template.mjs)"
+node "$root/tools/scenario/tests/catalog_examples_test.mjs" "$runner" > "$report" 2>&1 || broken "an example in a catalog's instructions is refused by the protocol"
 code=0
 node "$root/tools/scenario/js/run.mjs" "$stale" "$runner" "$work/stale.out" "$root/scenarios/packages/pos.jsonl" > "$report" || code=$?
 [ "$code" = 1 ] && grep -q 'built from another version of the catalog io.github.simplesoftwareorg.jui.pos.v1' "$report" \

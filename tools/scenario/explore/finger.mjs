@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, phoneOpening, Sweep } from './swipe.mjs';
 import { contextOf } from './twins.mjs';
+import { tellStale } from './stale.mjs';
 
 const none = 4294967295;
 const heights = [480, 240];
@@ -73,6 +74,16 @@ function followed(before, after, finger) {
   const [old, now] = [stands(before), stands(after)];
   const axis = finger[0] !== 0 ? 0 : 1;
   return [...old].some(([key, place]) => now.has(key) && (now.get(key)[axis] - place[axis]) * finger[axis] > 0);
+}
+
+// A grid with room for a single row (demo/result at 240 px): once it moves, nothing is left that could be seen to follow. Another row in the
+// place of the only one says it, while all that the wheel leaves in place stays.
+function exchanged(before, after, stays) {
+  const [old, now] = [stands(before), stands(after)];
+  const rows = (one, other) => [...one].filter(([key]) => key.startsWith('text') && !stays.has(key) && !other.has(key)).map(([, place]) => place[1]);
+  const [went, came] = [new Set(rows(old, now)), new Set(rows(now, old))];
+  const left = [...old.keys()].some((key) => key.startsWith('text') && !stays.has(key) && now.has(key));
+  return !left && went.size === 1 && came.size === 1 && came.has([...went][0]);
 }
 
 class Finger extends Sweep {
@@ -172,7 +183,7 @@ class Finger extends Sweep {
         const after = (await this.play(lines)).at(-1);
         const [now, at] = [new Set(words(after)), stands(after)];
         const around = [...region.kept].some(([key, place]) => at.has(key) && String(at.get(key)) !== String(place));
-        if (region.come.some((word) => now.has(word)) || (followed(before, after, way.finger) && !around)) {
+        if (region.come.some((word) => now.has(word)) || ((followed(before, after, way.finger) || exchanged(before, after, region.kept)) && !around)) {
           region.good.push(point);
           break;
         }
@@ -233,7 +244,7 @@ class Finger extends Sweep {
       return;
     }
     const starts = [...new Set([...region.good, ...region.all, [width / 2, this.height - 16], [width / 2, this.height >> 1]])].filter(([, y]) => y - edge >= leastDistance);
-    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, shortest)), swipeSteps, (before, after) => followed(before, after, way.finger));
+    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, shortest)), swipeSteps, (before, after) => followed(before, after, way.finger) || exchanged(before, after, region.kept));
     const missing = wheel.last.filter((word) => !finger.seen.has(word));
     if (!finger.ended) this.skipped.end += 1;
     else if (missing.length > 0) this.report(region.id, 'end', `swipes never show what the wheel shows at its end: ${JSON.stringify(missing.slice(0, 3))}`);
@@ -293,14 +304,14 @@ async function main() {
   const ran = new Set(results.map((each) => placeOf(each.name, '').trim()));
   const stale = known.flatMap(({ issue, rule, covers }) => covers.filter((place) => (!options.files.length || ran.has(place.split(' ')[0]))
     && !used.has(`${rule} ${place}`)).map((place) => ({ issue, rule, place })));
-  for (const { issue, rule, place } of stale) console.log(`finger_reaches: fixed: remove '${place}' (${rule}, #${issue}) from known in tools/scenario/explore/finger.mjs`);
+  const red = tellStale(stale.map(({ issue, rule, place }) => `finger_reaches: fixed: remove '${place}' (${rule}, #${issue}) from known in tools/scenario/explore/finger.mjs`));
   const regions = results.reduce((sum, each) => sum + each.regions, 0);
   const bad = results.filter((each) => each.findings.length > 0).length;
   const issues = known.filter(({ rule, covers }) => covers.some((place) => used.has(`${rule} ${place}`))).map(({ issue }) => `#${issue}`);
   console.log(`finger_reaches: ${regions} places that a wheel moves, in ${files.length} openings; ${bad} fail, known ${used.size} (${issues.join(' ') || 'none'}), ${Math.round((Date.now() - started) / 100) / 10} s`);
   const unjudged = Object.keys(results[0]?.skipped ?? {}).map((rule) => `${rule} ${results.reduce((sum, each) => sum + each.skipped[rule], 0)}`);
   console.log(`finger_reaches: not judged: ${unjudged.join(', ')}`);
-  process.exit(bad > 0 || stale.length > 0 || regions === 0 ? 1 : 0);
+  process.exit(bad > 0 || red > 0 || regions === 0 ? 1 : 0);
 }
 
 main().catch((error) => {
