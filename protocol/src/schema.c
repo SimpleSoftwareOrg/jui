@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/told.h"
 
 enum {
     accepts_null = 1,
@@ -109,6 +109,10 @@ static uint32_t record_shape(const Protocol *protocol, uint32_t place, ProtocolT
     if (property.value == records_value_program) {
         return program_shape(record, property.text);
     }
+    if (property.value == records_value_number) {
+        literal->bytes = record + offsetof(RecordsProperty, number);
+        literal->length = sizeof property.number;
+    }
     return property.value < sizeof value_shapes ? value_shapes[property.value] : shape_null;
 }
 
@@ -119,15 +123,17 @@ typedef struct {
 
 typedef struct {
     uint32_t count;
-    const char *message;
     ProtocolText key;
     uint32_t item;
     ProtocolText member;
 } SchemaFindings;
 
-static void note(SchemaFindings *findings, const char *message, const ProtocolText *key) {
+static ToldPlace whole_place(const ProtocolText *key) {
+    return (ToldPlace){*key, RECORDS_NONE, {NULL, 0}};
+}
+
+static void note(SchemaFindings *findings, const ProtocolText *key) {
     if (findings->count == 0) {
-        findings->message = message;
         findings->key = *key;
         findings->item = RECORDS_NONE;
         findings->member = (ProtocolText){NULL, 0};
@@ -140,7 +146,6 @@ static void note_members(SchemaFindings *findings, const ProtocolText *key, Memb
         return;
     }
     if (findings->count == 0) {
-        findings->message = members.message;
         findings->key = *key;
         findings->item = members.item;
         findings->member = members.member;
@@ -149,15 +154,16 @@ static void note_members(SchemaFindings *findings, const ProtocolText *key, Memb
 }
 
 static MemberFindings constraint_findings(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
-    MemberFindings found = {0, NULL, RECORDS_NONE, {NULL, 0}};
+    MemberFindings found = {0, RECORDS_NONE, {NULL, 0}};
     RecordsProperty record;
     if (outbox_record_kind(&protocol->outbox, place) != records_kind_property) {
         return found;
     }
     memcpy(&record, outbox_view(&protocol->outbox) + place, sizeof record);
     if (record.value == records_value_number) {
-        found.message = bound_refusal(catalog, row, record.number);
-        found.count = found.message != NULL ? 1 : 0;
+        ProtocolText key = record_key_text(protocol, place);
+        ToldPlace told = whole_place(&key);
+        found.count = told_bound(protocol, &told, record.number, &(ToldRow){catalog, row}) ? 1 : 0;
         return found;
     }
     return (catalog->properties[row].flags & catalog_property_members) != 0 ? constraint_members(protocol, place, catalog, row) : found;
@@ -194,27 +200,32 @@ static void number_enum(Protocol *protocol, uint32_t place, const SchemaScope *s
     memcpy(bytes, &record, sizeof record);
 }
 
-static void check_envelope(const ProtocolText *key, const CatalogType *entry, SchemaFindings *findings) {
+static void check_envelope(Protocol *protocol, const ProtocolText *key, const CatalogType *entry, SchemaFindings *findings) {
     if (text_is(key, "@checks") && (entry->flags & catalog_type_checkable) == 0) {
-        note(findings, "Component type is not checkable", key);
+        ToldPlace place = whole_place(key);
+        told_plain(protocol, &place, "not for this component; its type is not checkable");
+        note(findings, key);
     }
 }
 
 static void check_record(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
     ProtocolText key = record_key_text(protocol, place);
-    ProtocolText literal = {NULL, 0};
+    ToldPlace told = whole_place(&key);
+    ToldValue given = {shape_null, {NULL, 0}};
     uint32_t index = catalog_member(scope->catalog, scope->entry->first, scope->entry->count, &key);
     if (index == RECORDS_NONE) {
         if (protocol->strict || (scope->entry->flags & catalog_type_closed) != 0) {
-            note(findings, "Unknown property for the component type", &key);
+            told_unknown(protocol, &told, &(ToldRows){scope->catalog, scope->entry->first, scope->entry->count});
+            note(findings, &key);
         }
         return;
     }
     store_key(protocol, place, catalog_slot(scope->catalog, scope->entry->first, index));
-    uint32_t shape = record_shape(protocol, place, &literal);
+    given.shape = record_shape(protocol, place, &given.literal);
     const CatalogProperty *property = &scope->catalog->properties[scope->entry->first + index];
-    if (!kind_takes(scope->catalog, property, shape, &literal)) {
-        note(findings, "Property value does not match its schema", &key);
+    if (!kind_takes(scope->catalog, property, given.shape, &given.literal)) {
+        told_wrong(protocol, &told, &given, &(ToldRow){scope->catalog, scope->entry->first + index});
+        note(findings, &key);
         return;
     }
     note_members(findings, &key, constraint_findings(protocol, place, scope->catalog, scope->entry->first + index));
@@ -227,7 +238,7 @@ static void check_entry(Protocol *protocol, uint32_t place, const SchemaScope *s
         return;
     }
     if (key.length > 0 && key.bytes[0] == '@') {
-        check_envelope(&key, scope->entry, findings);
+        check_envelope(protocol, &key, scope->entry, findings);
         return;
     }
     check_record(protocol, place, scope, findings);
@@ -245,12 +256,14 @@ static bool component_has(const Protocol *protocol, uint32_t place, const Protoc
     return false;
 }
 
-static void check_required(const Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
+static void check_required(Protocol *protocol, uint32_t place, const SchemaScope *scope, SchemaFindings *findings) {
     for (uint32_t i = 0; i < scope->entry->count; i++) {
         const CatalogProperty *property = &scope->catalog->properties[scope->entry->first + i];
         ProtocolText name = catalog_text(scope->catalog, property->name);
         if ((property->flags & catalog_property_required) != 0 && !component_has(protocol, place, &name)) {
-            note(findings, "Component is missing a required property", &name);
+            ToldPlace told = whole_place(&name);
+            told_plain(protocol, &told, "missing");
+            note(findings, &name);
         }
     }
 }
@@ -260,16 +273,17 @@ static uint32_t report_findings(Protocol *protocol, const SchemaFindings *findin
         return 0;
     }
     if (findings->count > 1) {
-        return protocol_fail_component(protocol, records_code_validation_failed, "Component does not match its schema", "");
+        return protocol_fail_component(protocol, records_code_validation_failed, "", "");
     }
     ProtocolPlace place = {protocol->message.components, {NULL, 0}, findings->key, findings->item};
-    return protocol_fail_member(protocol, findings->message, &place, &findings->member);
+    return protocol_fail_member(protocol, "", &place, &findings->member);
 }
 
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
-    SchemaFindings findings = {0, NULL, {NULL, 0}, RECORDS_NONE, {NULL, 0}};
+    told_open(protocol);
+    SchemaFindings findings = {0, {NULL, 0}, RECORDS_NONE, {NULL, 0}};
     if ((scope.entry->flags & catalog_type_declared) == 0) {
         return 0;
     }

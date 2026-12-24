@@ -153,7 +153,6 @@ typedef struct {
 
 typedef struct {
     uint32_t count;
-    const char *message;
     uint32_t item;
     ProtocolText member;
 } MemberFindings;
@@ -441,7 +440,6 @@ uint32_t shape_of_op(uint32_t code);
 bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape, const ProtocolText *literal);
 ProtocolText record_key_text(const Protocol *protocol, uint32_t place);
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
-const char *bound_refusal(const ProtocolCatalog *catalog, uint32_t row, double value);
 MemberFindings constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row);
 uint32_t graph_check(Protocol *protocol);
 uint32_t composition_check(Protocol *protocol);

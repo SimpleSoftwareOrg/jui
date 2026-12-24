@@ -1,55 +1,27 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/told.h"
 
 typedef struct {
+    Protocol *protocol;
     const ProtocolCatalog *catalog;
     const CatalogProperty *owner;
+    ProtocolText key;
+    ToldRow wanted;
     const uint8_t *pool;
     const RecordsOp *ops;
     uint32_t item;
     MemberFindings *findings;
 } MemberWalk;
 
-static const CatalogBound *bound_at(const ProtocolCatalog *catalog, uint32_t row) {
-    for (uint32_t i = 0; i < catalog->bound_count; i++) {
-        if (catalog->bounds[i].row == row) {
-            return &catalog->bounds[i];
-        }
-    }
-    return NULL;
+static ToldPlace member_place(const MemberWalk *walk, const ProtocolText *member) {
+    return (ToldPlace){walk->key, walk->item, *member};
 }
 
-static bool below(const CatalogBound *bound, double value) {
-    if ((bound->flags & catalog_bound_minimum) == 0) {
-        return false;
-    }
-    return (bound->flags & catalog_bound_exclusive_minimum) != 0 ? value <= bound->minimum : value < bound->minimum;
-}
-
-static bool above(const CatalogBound *bound, double value) {
-    if ((bound->flags & catalog_bound_maximum) == 0) {
-        return false;
-    }
-    return (bound->flags & catalog_bound_exclusive_maximum) != 0 ? value >= bound->maximum : value > bound->maximum;
-}
-
-const char *bound_refusal(const ProtocolCatalog *catalog, uint32_t row, double value) {
-    const CatalogBound *bound = bound_at(catalog, row);
-    if (bound == NULL) {
-        return NULL;
-    }
-    if (below(bound, value)) {
-        return "Number is below the schema minimum";
-    }
-    return above(bound, value) ? "Number is above the schema maximum" : NULL;
-}
-
-static void member_note(const MemberWalk *walk, const char *message, const ProtocolText *member) {
+static void member_note(const MemberWalk *walk, const ProtocolText *member) {
     MemberFindings *findings = walk->findings;
     if (findings->count == 0) {
-        findings->message = message;
         findings->item = walk->item;
         findings->member = *member;
     }
@@ -66,18 +38,19 @@ static bool same_text(const ProtocolText *left, const ProtocolText *right) {
 }
 
 static void check_value(const MemberWalk *walk, uint32_t row, uint32_t value, const ProtocolText *key) {
-    const RecordsOp *instruction = &walk->ops[value];
-    ProtocolText literal = pool_text(walk, value);
-    if (!kind_takes(walk->catalog, &walk->catalog->properties[row], shape_of_op(instruction->code), &literal)) {
-        member_note(walk, "Property member does not match its schema", key);
+    ToldValue given = {shape_of_op(walk->ops[value].code), pool_text(walk, value)};
+    ToldPlace place = member_place(walk, key);
+    ToldRow wanted = {walk->catalog, row};
+    if (!kind_takes(walk->catalog, &walk->catalog->properties[row], given.shape, &given.literal)) {
+        told_wrong(walk->protocol, &place, &given, &wanted);
+        member_note(walk, key);
         return;
     }
     double number = 0.0;
-    if (instruction->code == records_op_number && instruction->length == sizeof number) {
-        memcpy(&number, literal.bytes, sizeof number);
-        const char *refusal = bound_refusal(walk->catalog, row, number);
-        if (refusal != NULL) {
-            member_note(walk, refusal, key);
+    if (given.shape == shape_number && given.literal.length == sizeof number) {
+        memcpy(&number, given.literal.bytes, sizeof number);
+        if (told_bound(walk->protocol, &place, number, &wanted)) {
+            member_note(walk, key);
         }
     }
 }
@@ -88,7 +61,9 @@ static void check_member(const MemberWalk *walk, const OpMember *member) {
     uint32_t index = catalog_member(walk->catalog, owner->first, owner->count, &key);
     if (index == RECORDS_NONE) {
         if ((owner->flags & catalog_property_closed) != 0) {
-            member_note(walk, "Unknown member for the property schema", &key);
+            ToldPlace place = member_place(walk, &key);
+            told_unknown(walk->protocol, &place, &(ToldRows){walk->catalog, owner->first, owner->count});
+            member_note(walk, &key);
         }
         return;
     }
@@ -113,7 +88,9 @@ static void check_present(const MemberWalk *walk, uint32_t object) {
         const CatalogProperty *member = &walk->catalog->properties[owner->first + i];
         ProtocolText name = catalog_text(walk->catalog, member->name);
         if ((member->flags & catalog_property_required) != 0 && !object_has(walk, object, &name)) {
-            member_note(walk, "Property is missing a required member", &name);
+            ToldPlace place = member_place(walk, &name);
+            told_plain(walk->protocol, &place, "missing");
+            member_note(walk, &name);
         }
     }
 }
@@ -125,7 +102,10 @@ static void check_object(const MemberWalk *walk, uint32_t object) {
         return;
     }
     if (shape != shape_object) {
-        member_note(walk, "Property value does not match its schema", &whole);
+        ToldValue given = {shape, pool_text(walk, object)};
+        ToldPlace place = member_place(walk, &whole);
+        told_wrong(walk->protocol, &place, &given, &walk->wanted);
+        member_note(walk, &whole);
         return;
     }
     OpMember member = op_member_last(walk->ops, object);
@@ -149,7 +129,7 @@ static void check_items(MemberWalk *walk, uint32_t list) {
 }
 
 MemberFindings constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
-    MemberFindings findings = {0, NULL, RECORDS_NONE, {NULL, 0}};
+    MemberFindings findings = {0, RECORDS_NONE, {NULL, 0}};
     const uint8_t *record = outbox_view(&protocol->outbox) + place;
     RecordsProperty value;
     memcpy(&value, record, sizeof value);
@@ -159,7 +139,7 @@ MemberFindings constraint_members(Protocol *protocol, uint32_t place, const Prot
     }
     const RecordsProgramWriter *program = &protocol->program;
     const uint8_t *pool = blob + records_program_header_bytes + program->op_count * records_size_op;
-    MemberWalk walk = {catalog, &catalog->properties[row], pool, program->ops, RECORDS_NONE, &findings};
+    MemberWalk walk = {protocol, catalog, &catalog->properties[row], record_key_text(protocol, place), {catalog, row}, pool, program->ops, RECORDS_NONE, &findings};
     if (walk.owner->kind == catalog_kind_array) {
         check_items(&walk, program->op_count - 1);
     } else {
