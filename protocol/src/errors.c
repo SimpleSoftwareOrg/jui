@@ -184,17 +184,30 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     return (ProtocolText){writer->bytes, writer->used};
 }
 
-static void refuse(Protocol *protocol, uint32_t code, const char *text) {
-    ProtocolMessage *message = &protocol->message;
+static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
+    const ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
     ProtocolWriter writer = {(uint8_t *)protocol->scratch, sizeof protocol->scratch, 0, false};
     ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, said_with(protocol, text, &writer)};
-    bool written = json_error_text(protocol, &error);
+    return json_error_text(protocol, &error);
+}
+
+static void surface_lose(Protocol *protocol) {
+    const ProtocolMessage *message = &protocol->message;
+    if (message->kind == message_create_surface && message->surface_id.present && surface_find(protocol, &message->surface_id) == RECORDS_NONE) {
+        protocol->surfaces.lost = message->surface_id;
+        protocol->surfaces.lost_told = false;
+    }
+}
+
+static void refuse(Protocol *protocol, uint32_t code, const char *text) {
+    bool written = text == NULL || write_refusal(protocol, code, text);
     protocol->errors += written ? 1 : 0;
     protocol->refused += written ? 0 : 1;
-    message->failed = true;
+    protocol->message.failed = true;
     answer_open(protocol);
+    surface_lose(protocol);
     shortage_begin(protocol, code, text);
 }
 

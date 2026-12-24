@@ -33,6 +33,7 @@ const mayMove = new Set(['TextField', 'MoneyInput', 'AutoComplete', 'Select', 'D
 
 const known = [
   { issue: 1547, rule: 'list_moves', type: 'DateRangePicker' }, // the calendar is a part of the row, which grows and moves the rows below
+  { issue: 1546, rule: 'overlay_astray', type: 'Select' }, // in a row higher than the window: the Select is out of sight, its list stays at the edge
 ];
 // What this sweep makes by itself: a List as a row of the List is longer than what is around it, and a control that a scroll step left half out
 // of sight is small for as long as it is.

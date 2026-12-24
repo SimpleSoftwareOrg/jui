@@ -36,11 +36,8 @@ static uint32_t column(SdkNode node, uint32_t width) {
     return width > label ? width - label : 0;
 }
 
-static uint32_t under(SdkNode node, SdkNode item, uint32_t width) {
-    if (sdk_text_length(item, hint_slot(item)) == 0) {
-        return 0;
-    }
-    return sdk_height(sdk_text_size(item, hint_slot(item), hint_style(item), column(node, width)));
+static uint32_t text_height(SdkNode item, uint32_t slot, uint32_t style, uint32_t width) {
+    return sdk_text_length(item, slot) > 0 ? sdk_height(sdk_text_size(item, slot, style, width)) : 0;
 }
 
 static SdkNode field_of(SdkNode item) {
@@ -119,9 +116,15 @@ static uint32_t above(SdkNode node, SdkNode item, uint32_t form) {
 
 static uint32_t item_height(SdkNode node, SdkNode item, uint32_t width) {
     uint32_t field = sdk_child_count(item) > 0 ? sdk_height(sdk_child_size(sdk_child(item, 0))) : 0;
-    uint32_t hint = under(node, item, width);
-    uint32_t apart = sdk_token(sdk_token_padding) + (label_width(node, width) == 0 ? sdk_token(sdk_token_gap) : 0);
-    return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + hint + apart;
+    uint32_t inner = column(node, width);
+    uint32_t gap = label_width(node, width) == 0 ? sdk_token(sdk_token_gap) : 0;
+    uint32_t line = sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_gap) / form_halves;
+    uint32_t apart = form_more(sdk_token(sdk_token_padding) + gap, line);
+    uint32_t spare = text_height(item, form_form_item_help, sdk_style_caption, inner) + apart;
+    uint32_t own = sdk_check_notes(field_of(item)) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
+    uint32_t message = text_height(item, hint_slot(item), hint_style(item), inner);
+    uint32_t below = own + message <= spare ? spare - own : message + sdk_token(sdk_token_gap);
+    return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + below;
 }
 
 static uint32_t child_height(SdkNode node, SdkNode child, uint32_t width) {

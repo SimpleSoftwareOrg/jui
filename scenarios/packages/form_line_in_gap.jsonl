@@ -1,0 +1,20 @@
+{"scenario": {"title": "A message under a field of a form moves nothing: it takes the free line between two items. The agent's error, the field's own check and both beside a help text come and go, and the next field and the button stay where they are. A message of two lines does move what is below it, and lies on nothing (#1559)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "mail": "", "note": "", "errors": {}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["form"]}, {"id": "form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "layout": "vertical", "children": ["i_name", "i_mail", "i_note", "send"]}, {"id": "i_name", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "child": "name", "error": {"@path": "/errors/name"}}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "i_mail", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Mail", "child": "mail", "error": {"@path": "/errors/mail"}, "help": "We write to it once"}, {"id": "mail", "component": "TextField", "label": "Mail", "value": {"@path": "/mail"}, "@checks": [{"condition": {"@call": "length", "args": {"value": {"@path": "/mail"}, "min": 3}}, "message": "Three letters at least"}]}, {"id": "i_note", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Note", "child": "note", "error": {"@path": "/errors/note"}}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}, "@checks": [{"condition": {"@call": "length", "args": {"value": {"@path": "/note"}, "min": 3}}, "message": "Three letters at least"}]}, {"id": "send", "component": "Button", "variant": "primary", "child": "send_t", "action": {"event": {"name": "send"}}}, {"id": "send_t", "component": "Text", "text": "Send"}]}}
+{"expect": {"a11y": {"send": {"box": [0, 362, 360, 32]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/errors", "value": {"name": "This name is taken"}}}
+{"expect": {"a11y": {"name": {"flags": {"invalid": true}, "description": "This name is taken"}, "send": {"box": [0, 362, 360, 32]}}}}
+{"tap": "mail"}
+{"type": "ab"}
+{"tap": "note"}
+{"type": "ab"}
+{"key": "Tab"}
+{"expect": {"golden": "lines", "a11y": {"mail": {"flags": {"invalid": true}, "description": "We write to it once. Three letters at least"}, "note": {"flags": {"invalid": true}, "description": "Three letters at least"}, "send": {"box": [0, 362, 360, 32]}}}}
+{"tap": "note"}
+{"type": "c"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/errors", "value": {}}}
+{"expect": {"a11y": {"name": {"flags": {"invalid": false}}, "note": {"flags": {"invalid": false}}, "send": {"box": [0, 362, 360, 32]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/errors", "value": {"name": "This name is taken, please choose another one that nobody has yet"}}}
+{"expect": {"golden": "two_lines"}}

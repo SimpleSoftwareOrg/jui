@@ -53,6 +53,7 @@ _Static_assert(driver_part_limit == jui_draw_batch_limit, "the driver draws as m
 
 bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
+    jui_eval_regex_set(regex_package());
     jui_a11y_reset(&driver.mirror);
     driver_recorder.start();
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);

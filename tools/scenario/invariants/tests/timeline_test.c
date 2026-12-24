@@ -190,7 +190,7 @@ static void focus_left_in_a_closed_overlay(ctest_t *test) {
     fresh();
     engine.frame.targets[engine.frame.target_count++].node = item_node;
     engine.frame.targets[engine.frame.target_count++].node = opener_node;
-    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0};
+    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0, jui_row_none, 0};
     engine.scopes[engine.scope_count++] = scope;
     item_flags(0);
     engine.focus.row = item_row;
@@ -216,7 +216,7 @@ static void open_scope_with_focus(void) {
     fresh();
     engine.frame.targets[engine.frame.target_count++].node = item_node;
     engine.frame.targets[engine.frame.target_count++].node = opener_node;
-    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0};
+    JuiScope scope = {item_row, jui_row_none, opener_row, jui_row_none, 0, jui_row_none, 0};
     engine.scopes[engine.scope_count++] = scope;
     item_flags(0);
     engine.focus.row = item_row;

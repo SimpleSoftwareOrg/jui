@@ -58,7 +58,8 @@ screen reader activates still counts: its nodes are there and say what they are.
   rounded corners) the second canvas does not have: put it on an element around the canvas. The worker's animation frames then come from the page.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
-  front again (or `online`), or the person taps the blank page: then the tries begin anew.
+  front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
+  has `lost: true` in that message and can say so; the demo site does (`site/site.js`).
 - Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card, and
   a browser that has WebGPU in workers but no CSS anchors (Firefox before 147): the second canvas would lie in the wrong place there.
 
@@ -138,7 +139,8 @@ colours. The words are in `main.js`. The look, the button and the file's name ar
 not come either, the words stand there alone.
 
 **A host with words of its own** sets `startLine: false` and listens for `start: true` and `drawn` in `onMessage`. When `main.js` itself does not
-come, nothing of this runs: that case is the host's.
+come, nothing of this runs: that case is the host's. The demo site shows one way: a few lines of script in the page itself, with the `error` event
+of its module and a timer (`site/index.html`).
 
 **Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
 signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has
@@ -655,10 +657,12 @@ compiling: `integrity`).
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
-and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a function index outside the window.
+and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a component or function without its code (whether an index lies in the package's part of the table is not checked).
 The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` for each outcome and wakes the frame loop. Any failure
 (`unknown-catalog`, `fetch`, `compile`, `integrity`, `instantiate`, or the register status) leaves the slot unregistered, so the core draws
-placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
+placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Each failure is also one line in the console.
+Loads are memoised per catalog. Without `packages` the loader still works for one file, `regex`, the regular expressions of the core
+([packages.md](packages.md#the-regular-expressions-as-a-late-file)): it takes it from the release whose manifest `layout` names.
 
 Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
 catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)), which the page's

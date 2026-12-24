@@ -2,6 +2,23 @@
 
 enum { tile_gutter = 1, red_byte = 0, green_byte = 1, blue_byte = 2, alpha_byte = 3, opaque = 255 };
 
+static struct glyph_job shared_job;
+static const struct text_atlas *holder;
+
+struct glyph_job *atlas_job(void) {
+    return &shared_job;
+}
+
+bool atlas_tile_waits(void) {
+    return holder != NULL;
+}
+
+bool atlas_release(const struct text_atlas *atlas) {
+    bool held = holder == atlas;
+    holder = held ? NULL : holder;
+    return held;
+}
+
 static void set_texel(uint8_t *texel, uint8_t red, uint8_t green, uint8_t blue) {
     texel[red_byte] = red;
     texel[green_byte] = green;
@@ -83,14 +100,14 @@ static void grow_dirty(struct text_atlas *atlas, const struct render_area *area)
     dirty->height = bottom - dirty->top;
 }
 
-static uint8_t *staging_in_shape(struct text_atlas *atlas) {
-    return (uint8_t *)&atlas->job.shape;
+static uint8_t *staging_in_shape(void) {
+    return (uint8_t *)&shared_job.shape;
 }
 
 static void hand_over(struct text_atlas *atlas, const struct render_area *area, int32_t stride) {
-    atlas->upload = (struct text_atlas_upload){*area, staging_in_shape(atlas), stride};
+    atlas->upload = (struct text_atlas_upload){*area, staging_in_shape(), stride};
     if (atlas->texels == NULL) {
-        atlas->pending = true;
+        holder = atlas;
         return;
     }
     copy_tile(atlas, &atlas->upload);
@@ -105,9 +122,9 @@ bool atlas_render_tile(struct text_atlas *atlas, const struct render_area *texel
     }
     int32_t pad_left = gutter_before(texels->left);
     int32_t pad_top = gutter_before(texels->top);
-    uint8_t *staging = staging_in_shape(atlas);
+    uint8_t *staging = staging_in_shape();
     uint8_t *origin = &staging[(size_t)pad_top * (size_t)stride + (size_t)pad_left * text_atlas_texel_bytes];
-    if (!glyph_render(&atlas->job, origin, stride)) {
+    if (!glyph_render(&shared_job, origin, stride)) {
         return false;
     }
     fill_borders(staging, stride, &area, texels);

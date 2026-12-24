@@ -61,6 +61,8 @@ void form_suggest_take(SdkNode option) {
     sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
     sdk_action(field, form_auto_complete_action);
     sdk_focus_move(field);
+    uint32_t caret = sdk_text_edit(field, form_auto_complete_value, sdk_edit_caret_to, sdk_text_length(option, form_select_option_value));
+    (void)caret;
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {

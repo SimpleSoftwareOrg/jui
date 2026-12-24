@@ -1,0 +1,40 @@
+{"scenario": {"title": "Back over two pages, and past them (#1562): each page gives the focus back to what left it. A list that was scrolled away from the row that opened the page finds it too", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "list"}, "orders": [{"id": "o1", "name": "Table 1"}, {"id": "o2", "name": "Table 2"}, {"id": "o3", "name": "Table 3"}, {"id": "o4", "name": "Table 4"}, {"id": "o5", "name": "Table 5"}, {"id": "o6", "name": "Table 6"}, {"id": "o7", "name": "Table 7"}, {"id": "o8", "name": "Table 8"}, {"id": "o9", "name": "Table 9"}, {"id": "o10", "name": "Table 10"}, {"id": "o11", "name": "Table 11"}, {"id": "o12", "name": "Table 12"}, {"id": "o13", "name": "Table 13"}, {"id": "o14", "name": "Table 14"}, {"id": "o15", "name": "Table 15"}, {"id": "o16", "name": "Table 16"}, {"id": "o17", "name": "Table 17"}, {"id": "o18", "name": "Table 18"}, {"id": "o19", "name": "Table 19"}, {"id": "o20", "name": "Table 20"}, {"id": "o21", "name": "Table 21"}, {"id": "o22", "name": "Table 22"}, {"id": "o23", "name": "Table 23"}, {"id": "o24", "name": "Table 24"}, {"id": "o25", "name": "Table 25"}, {"id": "o26", "name": "Table 26"}, {"id": "o27", "name": "Table 27"}, {"id": "o28", "name": "Table 28"}, {"id": "o29", "name": "Table 29"}, {"id": "o30", "name": "Table 30"}, {"id": "o31", "name": "Table 31"}, {"id": "o32", "name": "Table 32"}, {"id": "o33", "name": "Table 33"}, {"id": "o34", "name": "Table 34"}, {"id": "o35", "name": "Table 35"}, {"id": "o36", "name": "Table 36"}, {"id": "o37", "name": "Table 37"}, {"id": "o38", "name": "Table 38"}, {"id": "o39", "name": "Table 39"}, {"id": "o40", "name": "Table 40"}, {"id": "o41", "name": "Table 41"}, {"id": "o42", "name": "Table 42"}, {"id": "o43", "name": "Table 43"}, {"id": "o44", "name": "Table 44"}, {"id": "o45", "name": "Table 45"}, {"id": "o46", "name": "Table 46"}, {"id": "o47", "name": "Table 47"}, {"id": "o48", "name": "Table 48"}, {"id": "o49", "name": "Table 49"}, {"id": "o50", "name": "Table 50"}, {"id": "o51", "name": "Table 51"}, {"id": "o52", "name": "Table 52"}, {"id": "o53", "name": "Table 53"}, {"id": "o54", "name": "Table 54"}, {"id": "o55", "name": "Table 55"}, {"id": "o56", "name": "Table 56"}, {"id": "o57", "name": "Table 57"}, {"id": "o58", "name": "Table 58"}, {"id": "o59", "name": "Table 59"}, {"id": "o60", "name": "Table 60"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["host"]}, {"id": "host", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "route": {"@path": "/nav/route"}, "routes": ["list", "order", "guest"], "children": ["list", "detail", "guest"], "weight": 1}, {"id": "list", "component": "Column", "children": ["discard", "orders", "new"]}, {"id": "discard", "component": "Button", "child": "discard_t", "action": {"event": {"name": "discard"}}}, {"id": "discard_t", "component": "Text", "text": "Discard"}, {"id": "orders", "component": "List", "weight": 1, "children": {"path": "/orders", "componentId": "order"}}, {"id": "order", "component": "Button", "child": "order_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "order"}}}}, {"id": "order_t", "component": "Text", "text": {"@path": "name"}}, {"id": "new", "component": "Button", "child": "new_t", "action": {"event": {"name": "new"}}}, {"id": "new_t", "component": "Text", "text": "New order"}, {"id": "detail", "component": "Column", "children": ["close", "who"]}, {"id": "close", "component": "Button", "child": "close_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "close_t", "component": "Text", "text": "Close"}, {"id": "who", "component": "Button", "child": "who_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "guest"}}}}, {"id": "who_t", "component": "Text", "text": "Guest"}, {"id": "guest", "component": "Column", "children": ["home", "done"]}, {"id": "home", "component": "Button", "child": "home_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "list"}}}}, {"id": "home_t", "component": "Text", "text": "All orders"}, {"id": "done", "component": "Button", "child": "done_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "done_t", "component": "Text", "text": "Done"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "discard"}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 0]}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 1]}}
+{"scroll": [160, 150, 900]}
+{"expect": {"focus": ["order", 1]}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}
+{"key": "Tab"}
+{"expect": {"focus": "who"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "home"}}
+{"key": "Tab"}
+{"expect": {"focus": "done"}}
+{"key": "Enter"}
+{"expect": {"focus": "who"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "home"}}
+{"key": "Enter"}
+{"expect": {"focus": ["order", 1]}}
+{"key": "Tab"}
+{"expect": {"focus": ["order", 2]}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "close"}}

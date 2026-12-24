@@ -141,13 +141,13 @@ static void envelope_errors(ctest_t *test) {
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\",\"message\":\"A message must be a JSON object\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\",\"message\":\"Message has no message kind\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"q\",\"path\":\"\","
-                "\"message\":\"Missing required version field\"}}\n"
+                "\"message\":\"Missing required version field; it is \\\"1.0\\\"\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"q\",\"path\":\"\","
-                "\"message\":\"Unsupported protocol version\"}}\n"
+                "\"message\":\"Unsupported protocol version; send \\\"1.0\\\"\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\","
-                "\"message\":\"Malformed JSON or a string over the string cap\"}}\n"
+                "\"message\":\"Malformed JSON\"}}\n"
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"nope\",\"path\":\"/surfaceId\","
-                "\"message\":\"Surface is not active\"}}\n");
+                "\"message\":\"Surface is not active; send createSurface first\"}}\n");
 }
 
 static void strict_mode_refuses_unknown(ctest_t *test) {
@@ -232,7 +232,7 @@ static void backpressure_keeps_records(ctest_t *test) {
     CHECK(test, same_capture(&capture, &other));
     CHECK_EQ_U64(test, protocol.errors, 300);
     CHECK_EQ_U64(test, capture.json_used, 300 * strlen("{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":"
-                                                       "\"/version\",\"message\":\"Malformed JSON or a string over the string cap\"}}\n"));
+                                                       "\"/version\",\"message\":\"Malformed JSON\"}}\n"));
 }
 
 static uint64_t inbound[4096];
@@ -427,7 +427,7 @@ static void depth_is_bounded(ctest_t *test) {
     expect_json(test, false, chain(protocol_depth_cap), "");
     expect_json(test, false, chain(protocol_depth_cap + 1),
                 "{\"version\":\"1.0\",\"error\":{\"code\":\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\","
-                "\"message\":\"Global recursion limit exceeded\"}}\n");
+                "\"message\":\"Global recursion limit exceeded; it is 50 levels\"}}\n");
 }
 
 static const char composed_strings[] = "Column\000Header\000Text";

@@ -173,8 +173,11 @@ static uint32_t close_frame(Protocol *protocol) {
     return 0;
 }
 
-static uint32_t tokenizer_code(uint32_t error) {
-    return error == json_error_depth ? records_code_recursion_limit_exceeded : records_code_validation_failed;
+static void fail_tokenizer(Protocol *protocol, uint32_t error) {
+    const char *text = error == json_error_string ? limit_string : "Malformed JSON";
+    text = error == json_error_number ? limit_number : text;
+    bool deep = error == json_error_depth;
+    protocol_fail(protocol, deep ? records_code_recursion_limit_exceeded : records_code_validation_failed, deep ? limit_depth : text);
 }
 
 void finish_message(Protocol *protocol) {
@@ -191,9 +194,7 @@ void finish_message(Protocol *protocol) {
 static void finish_document(Protocol *protocol, const JsonEvent *event) {
     ProtocolMessage *message = &protocol->message;
     if (message->active && !message->failed && event->kind != json_event_end) {
-        uint32_t code = tokenizer_code(event->error);
-        bool depth = code == records_code_recursion_limit_exceeded;
-        protocol_fail(protocol, code, depth ? "JSON nesting exceeds the depth cap" : "Malformed JSON or a string over the string cap");
+        fail_tokenizer(protocol, event->error);
     } else if (protocol->batch.mode != batch_none) {
         message->active = message->active && message->deferred;
     }
@@ -208,7 +209,7 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
     } else if (protocol->message.depth > protocol_depth_cap) {
-        protocol_fail(protocol, records_code_recursion_limit_exceeded, "Global recursion limit exceeded");
+        protocol_fail(protocol, records_code_recursion_limit_exceeded, limit_depth);
     } else {
         accept_value(protocol, event);
     }
