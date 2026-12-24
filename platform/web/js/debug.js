@@ -96,6 +96,7 @@ async function restoreDevice(state) {
   const { gpu } = state;
   state.taken?.restoreContext();
   for (let tries = 0; tries < frameTries && state.gpu === gpu; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+  if (state.gpu === gpu) throw new Error('the graphics did not come back');
   await nextFrame(state);
 }
 
