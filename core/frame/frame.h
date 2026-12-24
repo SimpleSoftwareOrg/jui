@@ -16,7 +16,9 @@
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
 #include "core/frame/reads.h"
+#include "core/frame/rect.h"
 #include "core/frame/rows.h"
+#include "core/frame/shown.h"
 #include "core/frame/states.h"
 #include "core/log/log.h"
 #include "core/scroll/scroll.h"
@@ -116,11 +118,6 @@ typedef struct {
 } JuiDraw;
 
 typedef struct {
-    SdkPoint point;
-    SdkSize size;
-} JuiRect;
-
-typedef struct {
     uint32_t node;
     uint32_t row;
     uint32_t item;
@@ -147,11 +144,6 @@ typedef struct {
     int32_t over;
     uint32_t guessed;
 } JuiScroll;
-
-typedef struct {
-    int32_t across;
-    int32_t down;
-} JuiShift;
 
 typedef struct {
     uint32_t node;
@@ -428,6 +420,7 @@ typedef struct {
     JuiLocalTexts local_texts;
     JuiCapture capture;
     JuiLogs logs;
+    JuiShown shown;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

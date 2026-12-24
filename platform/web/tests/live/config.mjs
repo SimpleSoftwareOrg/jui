@@ -4,6 +4,8 @@ import { loadTable } from '../../../../tools/scenario/js/records.mjs';
 import { loadCatalogs } from '../../../../tools/scenario/js/catalogs.mjs';
 import { webgl } from '../browser.mjs';
 
+export { stepMicroseconds } from '../../../../tools/scenario/js/pace.mjs';
+
 export const ownKeysEdit = 16;
 export const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);
 export const ringCheck = process.env.RING_CHECK;
@@ -16,7 +18,6 @@ export const inputEntry = 1;
 export const recordHeader = 16;
 export const pointerUnit = 64;
 export const tapSequence = 0x7fffffff;
-export const stepMicroseconds = 16000;
 export const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
 export const sharedImageWarnings = /GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 export const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };

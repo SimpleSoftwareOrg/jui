@@ -9,6 +9,7 @@ bool table_shift_held(void) {
 }
 
 static const char default_key[] = "id";
+static const uint32_t hash_of_nothing = 2166136261U;
 
 static uint32_t key_slot(SdkNode grid) {
     if (sdk_text_length(grid, table_data_grid_row_key) > 0) {
@@ -29,7 +30,8 @@ bool table_row_known(SdkNode grid, uint32_t row) {
 }
 
 uint32_t table_row_part(SdkNode grid, uint32_t row) {
-    return table_row_known(grid, row) ? sdk_text_hash(grid, key_ref(grid, row)) | 1 : (row + 1) * table_halves;
+    uint32_t key = sdk_text_hash(grid, key_ref(grid, row));
+    return key != hash_of_nothing ? key | 1 : (row + 1) * table_halves;
 }
 
 bool table_part_is_key(uint32_t part) {

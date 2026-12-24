@@ -71,7 +71,7 @@ bool runner_fonts(void);
 bool runner_messages(FILE *source, FILE *out);
 bool runner_pictures(JuiDrawing *drawing, const JuiEngine *engine);
 uint32_t runner_node(const JuiEngine *engine, uint32_t slot, uint32_t item);
-bool runner_tap(uint32_t slot, uint32_t item);
+bool runner_tap(uint32_t slot, uint32_t item, uint64_t time);
 typedef struct {
     uint32_t slot;
     uint32_t item;

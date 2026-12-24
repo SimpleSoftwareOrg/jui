@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,6 +7,7 @@ import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
 import { compileScenario } from '../js/compile.mjs';
+import { Pace, readMicroseconds, stepMicroseconds } from '../js/pace.mjs';
 import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '../../../..');
@@ -71,4 +73,9 @@ assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0]
 const headed = (scenario) => () => compileScenario(table, [{ line: 1, value: { scenario } }]);
 for (const scenario of [{ pointer: 'mouse' }, { pointer: 'touch' }, { pointer: 'touch', device: 'phone' }, {}]) assert.doesNotThrow(headed(scenario));
 for (const scenario of [{ pointer: 'mous' }, { pointer: 'mouse', device: 'phone' }]) assert.throws(headed(scenario), /^Error: line 1: pointer: /);
+const seenMicroseconds = Number(/jui_shown_us = (\d+)/.exec(readFileSync(join(root, 'core/frame/shown.h'), 'utf8'))[1]);
+assert.ok(readMicroseconds > seenMicroseconds, 'a scenario presses before the core takes the new picture as read');
+const pace = new Pace();
+pace.message();
+assert.deepEqual([{ key: 'Tab' }, { tap: 'open' }, { tap: 'open' }].map((step) => pace.before(step)), [stepMicroseconds, readMicroseconds, stepMicroseconds]);
 console.log('compile_test: ok');
