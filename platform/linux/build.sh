@@ -56,6 +56,8 @@ sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/
   "$here/vulkan/src/variant_plain.c")
 sources+=("$here/wayland/open/xkb_open.c")
 for library in "${libraries[@]}"; do sources+=("$root/$library/src/"*.c); done
+# the window records (driver/src/record.c); silent.c is the same driver without a recorder, for //platform/native/driver:plain
+for index in "${!sources[@]}"; do case "${sources[$index]}" in */driver/src/silent.c) unset "sources[$index]" ;; esac; done
 window=()
 for file in "$here/app/src/"*.c; do case "$file" in */replay.c) ;; *) window+=("$file") ;; esac; done
 flags=(-std=c17 -O2 -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings

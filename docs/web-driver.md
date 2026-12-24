@@ -618,7 +618,11 @@ An element sits inside its parent's element, so the innermost one answers an eve
 click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
 or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a slider, `dismiss` for Escape on any node, `scroll_forward`/
-`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page).
+`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page). Every other key
+pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
+box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
+that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
+it stays there until the next key or click.
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value
