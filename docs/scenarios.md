@@ -486,9 +486,10 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
   A snapshot is whole when all its records are still in the ring (the state entry counts them).
-  The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The snapshot test computes it from the name, offset
-  and size of every member of `JuiSnapshotState` and the sizes of a saved scope, item state, row and history change, so a change to
-  any of these fails the test until the marker is updated. What the saved item keys mean is part of it too (#999).
+  The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The compiler makes it (`core/snapshot/src/layout.c`) from the
+  name, offset and size of every member of `JuiSnapshotState` and the sizes of the state and of what follows it (scopes, kept texts, item states, rows,
+  history, routing). Nobody writes the number: a new member gets a line there and in the snapshot test, which fails when a line is missing or
+  wrong. A change of meaning that no name, offset or size shows needs a new last name in the sum. What the saved item keys mean is part of it too (#999).
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).
