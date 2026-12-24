@@ -31,6 +31,8 @@ export const pages = {
   list: page(['all'], [own('all', 'List', { children: { componentId: 'entry', path: '/entries' }, weight: 1 }), own('entry', 'Card', { child: 'entry_name' }), text('entry_name', bound('name'))], { entries: rows(40) }),
   ticks: page(['all'], [own('all', 'List', { children: { componentId: 'entry', path: '/entries' }, weight: 1 }), own('entry', 'CheckBox', { label: 'Paid', value: bound('on') })],
     { entries: [{ id: 'a', on: true }, { id: 'b', on: false }, { id: 'c', on: true }] }),
+  // a List whose rows can be chosen, more than one at a time
+  picking: page(['all'], [own('all', 'List', { children: { componentId: 'one', path: '/entries' }, juiSelection: bound('/picked'), juiSelectionMode: 'multiple' }), text('one', bound('name'))], { entries: rows(3), picked: [] }),
   button: page(['pay', 'other'], [button('pay'), button('other')], {}),
   primary: page(['pay', 'other'], [button('pay', { variant: 'primary' }), button('other')], {}),
   borderless: page(['pay', 'other'], [button('pay', { variant: 'borderless' }), button('other')], {}),
@@ -58,7 +60,12 @@ export const pages = {
   range: page(['stay', 'other'], [form('stay', 'DateRangePicker', { label: 'Stay', open: bound('/open'), start: bound('/start'), end: bound('/end') }), button('other')], { start: '2026-12-24', end: '2026-12-26', open: false }, [420, 640]),
   calendar: page(['day'], [form('day', 'Calendar', { value: bound('/day'), month: bound('/month') })], { day: '2026-12-24', month: '2026-12' }, [420, 480]),
   form: page(['booking', 'other'], [form('booking', 'Form', { children: ['deposit_item'] }), form('deposit_item', 'FormItem', { label: 'Deposit', child: 'deposit', error: bound('/error') }), form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR' }), button('other')], { deposit: 100, error: '' }),
+  // two one-line fields and the main button of a Form, and a field for a long text
+  enter: page(['order', 'notes'], [form('order', 'Form', { layout: 'vertical', children: ['guest', 'table', 'send'] }), own('guest', 'TextField', { label: 'Guest', value: bound('/guest') }), own('table', 'TextField', { label: 'Table', value: bound('/table') }),
+    button('send', { variant: 'primary' }), own('notes', 'TextField', { label: 'Notes', variant: 'longText', value: bound('/notes') })], { guest: 'Ann', table: '7', notes: '' }, [420, 560]),
   dock: page(['screen'], [dock('screen', 'Dock', { layout: bound('/layout'), weight: 1, tabs: [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }], children: ['mark', 'one', 'two'] }), dock('mark', 'DockMark'), own('one', 'List', { children: ['one_text'] }), text('one_text', 'First'), own('two', 'List', { children: ['two_text'] }), text('two_text', 'Second')], { layout: 'row(500:tabs(one),500:tabs(two))' }),
+  // the same with what a drag writes and sends (#1391, #1392)
+  docking: page(['screen'], [dock('screen', 'Dock', { layout: bound('/layout'), change: bound('/change'), action: event('arrange'), weight: 1, tabs: [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }], children: ['mark', 'one', 'two'] }), dock('mark', 'DockMark'), own('one', 'List', { children: ['one_text'] }), text('one_text', 'First'), own('two', 'List', { children: ['two_text'] }), text('two_text', 'Second')], { change: '', layout: 'row(500:tabs(one),500:tabs(two))' }),
   nav_host: page(['host'], [nav('host', 'NavHost', { route: bound('/route'), routes: ['home', 'orders'], children: ['page_home', 'page_orders'] }), text('page_home', 'Home'), text('page_orders', 'Orders')], { route: 'home' }),
   nav_bar: page(['bar'], [nav('bar', 'NavBar', { route: bound('/route'), children: routes }), places], { route: 'home' }),
   nav_rail: page(['rail'], [nav('rail', 'NavigationRail', { route: bound('/route'), children: routes }), places], { route: 'home' }),

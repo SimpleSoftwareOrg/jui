@@ -354,13 +354,6 @@ typedef struct {
 typedef struct {
     uint32_t row;
     uint32_t item;
-    uint32_t first;
-    uint32_t count;
-} JuiWindowReport;
-
-typedef struct {
-    uint32_t row;
-    uint32_t item;
     uint32_t layer;
     uint32_t sequence;
 } JuiOpenOverlay;
