@@ -117,8 +117,7 @@ static JuiBytes cut_to_fit(JuiBytes text, uint32_t style, SdkSize space) {
 }
 
 JuiBytes edit_held(JuiBytes text, uint32_t style, uint32_t width) {
-    SdkSize space = sdk_size(width, sdk_pack_mask);
-    return text_fits(text, style | sdk_text_one_line, space) ? text : cut_to_fit(text, style | sdk_text_one_line, space);
+    return cut_to_fit(text, style | sdk_text_one_line, sdk_size(width, sdk_pack_mask));
 }
 
 static JuiBytes fitted(uint32_t node, SdkPoint point, uint32_t style, JuiBytes text) {
