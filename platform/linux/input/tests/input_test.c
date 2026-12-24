@@ -196,6 +196,22 @@ static void pointer_times_survive_the_wrap_and_a_clock_that_jumps(ctest_t *test)
     CHECK_EQ_U64(test, time_of(100, 22000000), 22000000);
 }
 
+static void a_press_a_tab_and_enter_may_move_the_focus(ctest_t *test) {
+    static const uint32_t movers[] = {0xff09, 0xfe20, 0xff0d, 0xff8d};
+    struct wayland_input event = {.kind = wayland_input_button, .button = linux_input_left_button, .pressed = true};
+    CHECK(test, linux_input_moves_focus(&event));
+    event.pressed = false;
+    CHECK(test, !linux_input_moves_focus(&event));
+    for (uint32_t i = 0; i < sizeof movers / sizeof movers[0]; i++) {
+        event = (struct wayland_input){.kind = wayland_input_key, .keysym = movers[i], .pressed = true};
+        CHECK(test, linux_input_moves_focus(&event));
+    }
+    event.keysym = 'a';
+    CHECK(test, !linux_input_moves_focus(&event));
+    event.kind = wayland_input_move;
+    CHECK(test, !linux_input_moves_focus(&event));
+}
+
 CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
             {"pointer_times_are_the_events_own_on_our_clock", pointer_times_are_the_events_own_on_our_clock},
             {"pointer_times_survive_the_wrap_and_a_clock_that_jumps", pointer_times_survive_the_wrap_and_a_clock_that_jumps},
@@ -207,4 +223,5 @@ CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_fol
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
             {"preedit_keeps_its_caret", preedit_keeps_its_caret}, {"viewport_leaves_out_the_title", viewport_leaves_out_the_title},
             {"preferences_ask_for_the_desktop_profile", preferences_ask_for_the_desktop_profile},
-            {"sequences_continue", sequences_continue}, {"pastes_split_between_characters", pastes_split_between_characters})
+            {"sequences_continue", sequences_continue},
+            {"a_press_a_tab_and_enter_may_move_the_focus", a_press_a_tab_and_enter_may_move_the_focus}, {"pastes_split_between_characters", pastes_split_between_characters})

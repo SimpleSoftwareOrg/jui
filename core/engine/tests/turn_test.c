@@ -52,22 +52,26 @@ static uint32_t offset(void) {
     return engine.frame.scrolls[0].offset;
 }
 
+static int64_t height_of(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    return (int64_t)sdk_top(engine.frame.point[node]) - jui_frame_content_shift(&engine.frame, node).down;
+}
+
 static uint32_t first_seen(void) {
-    const JuiFrame *frame = &engine.frame;
-    for (uint32_t node = 1; node < frame->nodes; node++) {
-        if (frame->count[node] == 0 && sdk_top(frame->point[node]) >= sdk_top(frame->scrolls[0].rect.point)) {
-            return jui_component_slot_id(&engine.tables, frame->row[node]);
-        }
+    uint32_t slot = 0;
+    while (slot < slot_root && height_of(slot) < 0) {
+        slot++;
     }
-    return slot_root;
+    return slot;
 }
 
 static void a_turned_page_keeps_its_first_part_in_sight(ctest_t *test) {
     start();
     scroll(wheel);
-    uint32_t before = first_seen();
+    uint32_t part = first_seen();
+    int64_t before = height_of(part);
     hold(long_side, short_side);
-    CHECK_EQ_U64(test, first_seen(), before);
+    CHECK_EQ_U64(test, (uint64_t)height_of(part), (uint64_t)before);
 }
 
 static void turned_there_and_back_the_page_stands_where_it_stood(ctest_t *test) {
@@ -131,11 +135,6 @@ static void a_part_that_is_gone_is_not_waited_for(ctest_t *test) {
     CHECK_EQ_U64(test, offset(), turned);
 }
 
-static int64_t height_of(uint32_t slot) {
-    uint32_t node = kit_node_of(&engine, slot);
-    return (int64_t)sdk_top(engine.frame.point[node]) - jui_frame_content_shift(&engine.frame, node).down;
-}
-
 static void the_focused_field_in_sight_stays_in_sight(ctest_t *test) {
     start();
     kit_component(&engine, field, "field", "CheckBox");
@@ -147,6 +146,94 @@ static void the_focused_field_in_sight_stays_in_sight(ctest_t *test) {
     uint32_t stood = offset();
     hold(long_side, short_side);
     CHECK(test, height_of(field) >= 0 && height_of(field) < short_side);
+    hold(short_side, long_side);
+    CHECK_EQ_U64(test, offset(), stood);
+}
+
+static void say(uint32_t slot, const char *text) {
+    kit_text(&engine, slot, "text", text);
+}
+
+static const char longer[] = "Words enough for more lines on the short side of a phone than on its long side, and then as many again";
+
+static void what_is_read_stays_when_a_text_above_gets_longer(ctest_t *test) {
+    start();
+    scroll(wheel);
+    uint32_t read = first_seen();
+    int64_t before = height_of(read);
+    uint32_t stood = offset();
+    say(0, longer);
+    jui_engine_frame(&engine);
+    CHECK(test, offset() > stood);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)before);
+    say(0, "Short");
+    jui_engine_frame(&engine);
+    CHECK(test, offset() < stood);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)before);
+    say(text_total - 1, longer);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)before);
+}
+
+static void a_page_at_its_top_shows_what_gets_longer(ctest_t *test) {
+    start();
+    say(0, longer);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, offset(), 0);
+}
+
+static void a_step_of_the_wheel_with_the_change_counts(ctest_t *test) {
+    start();
+    scroll(wheel);
+    uint32_t read = first_seen();
+    int64_t before = height_of(read);
+    say(0, longer);
+    scroll(short_side);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)(before - short_side));
+}
+
+static void what_a_finger_scrolls_after_the_change_stays(ctest_t *test) {
+    start();
+    scroll(wheel);
+    say(0, longer);
+    jui_engine_frame(&engine);
+    uint32_t kept = offset();
+    kit_pointer(&engine, records_pointer_down, 100, 400);
+    kit_pointer(&engine, records_pointer_move, 100, 300);
+    jui_engine_frame(&engine);
+    kit_pointer(&engine, records_pointer_move, 100, 250);
+    jui_engine_frame(&engine);
+    uint32_t stood = offset();
+    CHECK(test, stood > kept);
+    hold(long_side, short_side);
+    hold(short_side, long_side);
+    CHECK_EQ_U64(test, offset(), stood);
+}
+
+static void a_finger_goes_on_from_the_place_kept(ctest_t *test) {
+    start();
+    scroll(wheel);
+    uint32_t read = first_seen();
+    kit_pointer(&engine, records_pointer_down, 100, 400);
+    kit_pointer(&engine, records_pointer_move, 100, 300);
+    jui_engine_frame(&engine);
+    int64_t before = height_of(read);
+    say(0, longer);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)before);
+    kit_pointer(&engine, records_pointer_move, 100, 290);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, (uint64_t)height_of(read), (uint64_t)(before - 10));
+}
+
+static void what_a_person_scrolls_after_the_change_stays(ctest_t *test) {
+    start();
+    scroll(wheel);
+    say(0, longer);
+    jui_engine_frame(&engine);
+    scroll(wheel);
+    uint32_t stood = offset();
+    hold(long_side, short_side);
     hold(short_side, long_side);
     CHECK_EQ_U64(test, offset(), stood);
 }
@@ -178,6 +265,12 @@ static void a_restored_page_turns_back_too(ctest_t *test) {
 }
 
 CTEST_SUITE("turn",
+            {"what_is_read_stays_when_a_text_above_gets_longer", what_is_read_stays_when_a_text_above_gets_longer},
+            {"a_page_at_its_top_shows_what_gets_longer", a_page_at_its_top_shows_what_gets_longer},
+            {"a_step_of_the_wheel_with_the_change_counts", a_step_of_the_wheel_with_the_change_counts},
+            {"a_finger_goes_on_from_the_place_kept", a_finger_goes_on_from_the_place_kept},
+            {"what_a_finger_scrolls_after_the_change_stays", what_a_finger_scrolls_after_the_change_stays},
+            {"what_a_person_scrolls_after_the_change_stays", what_a_person_scrolls_after_the_change_stays},
             {"a_change_of_the_height_alone_keeps_nothing", a_change_of_the_height_alone_keeps_nothing},
             {"a_part_that_is_gone_is_not_waited_for", a_part_that_is_gone_is_not_waited_for},
             {"the_focused_field_in_sight_stays_in_sight", the_focused_field_in_sight_stays_in_sight},

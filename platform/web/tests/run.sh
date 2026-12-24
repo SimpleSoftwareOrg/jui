@@ -20,6 +20,7 @@
 # first_picture_test.mjs holds a package back: the first picture waits for it, 200 ms at most, and for one that is not there not at all (#1664).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # tile_test.mjs turns the wheel and swipes over a canvas inside a longer page: JUI takes what it can still move, the page has the rest (#1738).
+# inside_test.mjs uses four pages (a List, a form, a page that fits, an open dialog) inside a longer page: what JUI has no use for is the page's (#265).
 # mirror_keys_test.mjs presses keys while the browser's focus is on the accessibility mirror: they reach the core, and the focus follows (#1630).
 # packages_asked_test.mjs opens pages with three of the packages work, code, track and mark: the fourth is not asked for (#1700).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
@@ -170,6 +171,7 @@ node --experimental-websocket "$here/packages_asked_test.mjs" "$stage" "$cache/c
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
 node --experimental-websocket "$here/tile_test.mjs" "$stage" "$cache/chrome-profile-tile" "$icd"
+node --experimental-websocket "$here/inside_test.mjs" "$stage" "$cache/chrome-profile-inside" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"

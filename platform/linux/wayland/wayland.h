@@ -88,6 +88,8 @@ void wayland_toggle_maximized(struct wayland_window *window);
 void wayland_minimize(struct wayland_window *window);
 void wayland_cursor(struct wayland_window *window, uint32_t shape);
 void wayland_text_area(struct wayland_window *window, int32_t across, int32_t down, int32_t height);
+void wayland_text_secret(struct wayland_window *window, bool secret);
+void wayland_text_secret_early(struct wayland_window *window);
 bool wayland_copy(struct wayland_window *window, const uint8_t *text, uint32_t length);
 bool wayland_paste(struct wayland_window *window);
 bool wayland_pasteable(const struct wayland_window *window);
