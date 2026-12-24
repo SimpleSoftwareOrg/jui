@@ -233,13 +233,14 @@ class PortReader {
 
 export const openWriter = (end) => (isRing(end) ? new RingWriter(end) : new PortWriter(end));
 // One waiting line for a writer: what does not fit into a full channel stays, in its order, until the reader has made room.
+// A line that is not empty has its timer already.
 export function inLine(writer) {
   const queue = [];
   const pump = () => {
     while (queue.length && writer.send(queue[0])) queue.shift();
     if (queue.length) setTimeout(pump, 1);
   };
-  return (bytes) => { queue.push(bytes); pump(); };
+  return (bytes) => { if (queue.push(bytes) === 1) pump(); };
 }
 
 export const openReader = (end) => (isRing(end) ? new RingReader(end) : new PortReader(end));

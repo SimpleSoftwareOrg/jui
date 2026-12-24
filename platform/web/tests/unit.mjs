@@ -454,3 +454,22 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
   }
   console.log('ok   a stream of records goes on whole, however the network cuts it');
 }
+
+// One waiting line has one timer (#1449): while the channel is full it is asked once a turn, however many pushes wait.
+{
+  const { inLine } = await import('../js/main.js');
+  const [real, timers, sent] = [globalThis.setTimeout, [], []];
+  let [open, asked] = [false, 0];
+  globalThis.setTimeout = (callback) => timers.push(callback);
+  try {
+    const push = inLine({ send: (bytes) => { asked++; if (open) sent.push(bytes); return open; } });
+    for (let index = 0; index < 10; index++) push(index);
+    const turn = () => { asked = 0; timers.splice(0).forEach((callback) => callback()); return asked; };
+    assert.deepEqual([asked, turn(), turn()], [1, 1, 1]);
+    open = true;
+    turn();
+    push(10);
+    assert.deepEqual([sent, timers.length], [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0]);
+  } finally { globalThis.setTimeout = real; }
+  console.log('ok   a full channel is asked once a turn, however many pushes wait');
+}
