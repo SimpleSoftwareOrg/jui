@@ -46,15 +46,15 @@ void paint_clip_around(struct paint_target *target, const JuiFrame *frame, uint3
     clip_to(target, frame, &own);
 }
 
-static uint8_t blended(uint8_t from, uint8_t to, uint32_t share) {
-    return (from * (jui_motion_full - share) + to * share) / jui_motion_full & UINT8_MAX;
+static uint8_t blended(uint8_t before, uint8_t after, uint32_t share) {
+    return (before * (jui_motion_full - share) + after * share) / jui_motion_full & UINT8_MAX;
 }
 
-static struct render_colour mixed(struct render_colour from, struct render_colour to, uint32_t share) {
-    struct render_colour one = from.alpha == 0 ? to : from;
-    struct render_colour other = to.alpha == 0 ? from : to;
+static struct render_colour mixed(struct render_colour before, struct render_colour after, uint32_t share) {
+    struct render_colour one = before.alpha == 0 ? after : before;
+    struct render_colour other = after.alpha == 0 ? before : after;
     return (struct render_colour){blended(one.red, other.red, share), blended(one.green, other.green, share), blended(one.blue, other.blue, share),
-                                  blended(from.alpha, to.alpha, share)};
+                                  blended(before.alpha, after.alpha, share)};
 }
 
 static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
