@@ -249,6 +249,9 @@ static void build_settled(JuiEngine *engine) {
 
 void frame_now(JuiEngine *engine) {
     jui_frame_enter(engine);
+    if (engine->data_unsettled || engine->tree_unsettled) {
+        turn_keep(engine, true);
+    }
     engine->input_unsettled = false;
     engine->data_unsettled = false;
     engine->tree_unsettled = false;
