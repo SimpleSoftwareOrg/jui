@@ -164,7 +164,7 @@ void sdk_focus_move(SdkNode node) {
     engine->focus.item = engine->frame.item[node];
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
-    engine->focus.keyboard = true;
+    engine->focus.keyboard = jui_focus_shown;
 }
 
 SdkNode sdk_parent(SdkNode node) {

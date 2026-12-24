@@ -27,6 +27,8 @@ cap	named_key	256
 cap	component_row	512
 cap	data_node	2047
 cap	data_bytes	32768
+cap	property_bytes	32768
+cap	component_bytes	16384
 
 enum	role	protocol	1
 enum	role	render	2

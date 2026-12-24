@@ -71,7 +71,7 @@ static uint32_t painted_level(uint32_t shown) {
 }
 
 static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
-    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll);
+    uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll, engine->clock);
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
                                painted_level(shown), jui_frame_content_shift(&engine->frame, scroll->node)};
     return bar;
@@ -129,7 +129,7 @@ static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint3
     int32_t scale = paint_scale(engine);
     drawing->list.clear = paint_box_style(sdk_box_surface, scale).fill;
     struct paint_images pictures = {drawing->pictures, drawing->picture_count};
-    struct paint_target target = {{&drawing->list, drawing->atlas}, jui_fonts_current(), scale, pictures};
+    struct paint_target target = {{&drawing->list, drawing->atlas, &drawing->unknown, 0}, jui_fonts_current(), scale, pictures};
     uint32_t missing = paint_frame(&target, &engine->frame);
     if (!render_list_filled(&drawing->list)) {
         scrollbars(&target, engine);
@@ -146,6 +146,7 @@ static void start_over(JuiDrawing *drawing, const JuiEngine *engine) {
 bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
     drawing->storage = storage;
     drawing->capacity = capacity;
+    drawing->unknown.count = 0;
     start_over(drawing, engine);
     drawing->missing = paint_window(drawing, engine, 0);
     drawing->total = drawing->list.total;

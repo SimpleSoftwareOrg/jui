@@ -167,7 +167,7 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
     engine->drag.mouse = pointer->point;
     if (bar_press(engine, pointer)) {
-        engine->focus.keyboard = false;
+        engine->focus.keyboard = jui_focus_pointed;
         return;
     }
     bool caught = catches(engine, pointer);
@@ -269,9 +269,29 @@ static void key_to(JuiEngine *engine, uint32_t key) {
     }
 }
 
+static bool chooses_first(JuiEngine *engine, uint32_t key) {
+    bool acts = key == sdk_key_enter || key == sdk_key_space;
+    uint32_t first = parts_focused_target(engine);
+    if (acts || first == jui_row_none) {
+        return acts;
+    }
+    engine->focus.keyboard = jui_focus_shown;
+    scroll_reveal(engine, first);
+    if (key == sdk_key_back_tab) {
+        engine->focus.row = jui_row_none;
+        engine->focus.order = 0;
+    }
+    return key == sdk_key_tab || key == sdk_key_down;
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
-    engine->focus.keyboard = true;
+    bool unchosen = jui_frame_unchosen(engine);
+    if (unchosen && chooses_first(engine, key)) {
+        return;
+    }
+    bool alone = unchosen && engine->focus.keyboard == jui_focus_opened && key != sdk_key_escape;
+    engine->focus.keyboard = alone ? jui_focus_opened : jui_focus_shown;
     engine->focus.hover_at = sdk_hover_none;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         tab_move(engine, key == sdk_key_back_tab);

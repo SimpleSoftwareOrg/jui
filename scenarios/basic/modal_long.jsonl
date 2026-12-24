@@ -7,6 +7,8 @@
 {"scroll": [180, 160, 2000]}
 {"expect": {"golden": "end"}}
 {"key": "Tab"}
+{"expect": {"focus": "agree"}}
+{"key": "Tab"}
 {"expect": {"focus": "modal"}}
 {"key": "Enter"}
 {"expect": {"a11y": {"modal": {"flags": {"expanded": false}}}}}

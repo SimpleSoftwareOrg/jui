@@ -3,7 +3,7 @@
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
-enum { atlas_side = 256, pixel = 64, text_size = 16 * pixel };
+enum { atlas_side = 256, pixel = 64, text_size = 16 * pixel, owner_node = 7 };
 
 static uint8_t texels[atlas_side * atlas_side * text_atlas_texel_bytes];
 static struct text_atlas atlas;
@@ -20,6 +20,11 @@ typedef struct {
     const char *text;
     const char *seen;
 } Pair;
+
+typedef struct {
+    const char *text;
+    uint32_t signs;
+} Counted;
 
 static struct text_span span_of(const char *text) {
     struct text_span span = {(const uint8_t *)text, 0};
@@ -44,7 +49,7 @@ static bool open_fonts(void) {
 static Drawn drawn(ctest_t *test, const char *text) {
     CHECK(test, open_fonts());
     struct text_style style = {&font, text_size, {0, 0, 0, 255}};
-    struct text_canvas canvas = {&list, &atlas};
+    struct text_canvas canvas = {.list = &list, .atlas = &atlas};
     struct text_pen pen = {0, 0};
     uint32_t signs = text_draw(&canvas, &style, span_of(text), pen);
     return (Drawn){text_width(&style, span_of(text)), signs};
@@ -103,6 +108,40 @@ static void signs_without_width_take_no_room(ctest_t *test) {
     check_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
+static struct text_unknown unknown_in(const char *text) {
+    struct text_unknown unknown = {0};
+    struct text_style style = {&font, text_size, {0, 0, 0, 255}};
+    struct text_canvas canvas = {&list, &atlas, &unknown, owner_node};
+    (void)text_draw(&canvas, &style, span_of(text), (struct text_pen){0, 0});
+    return unknown;
+}
+
+static struct text_unknown unknown_of(ctest_t *test, const char *text) {
+    CHECK(test, open_fonts());
+    font.faces[font.count] = &faces[1];
+    font.atlas_faces[font.count] = font.atlas_faces[1];
+    CHECK_EQ_U64(test, unknown_in(text).count, 0);
+    font.count++;
+    return unknown_in(text);
+}
+
+static void unknown_signs_are_counted_as_a_person_sees_them(ctest_t *test) {
+    const Counted counted[] = {
+        {"FREE \U0001D5D9\U0001D5E5 \U0001F389 \u2501", 4},
+        {"\U0001F468\u200D\U0001F469\u200D\U0001F467!", 1},
+        {"\U0001F44D\U0001F3FD\u2764\uFE0F\U0001F1E7\U0001F1EC", 3},
+        {"Mu\u0323ller cafe\u0331", 2},
+        {"beer\u202F4\u200B \uFFFD\u00AD\t", 0},
+    };
+    for (uint32_t index = 0; index < sizeof counted / sizeof counted[0]; index++) {
+        CHECK_EQ_U64(test, unknown_of(test, counted[index].text).count, counted[index].signs);
+    }
+    struct text_unknown first = unknown_of(test, counted[0].text);
+    CHECK_EQ_U64(test, first.owner, owner_node);
+    CHECK_EQ_U64(test, first.signs[0], 0x1D5D9);
+    CHECK_EQ_U64(test, first.signs[text_unknown_kept - 1], 0x2501);
+}
+
 static void a_space_no_font_has_is_a_space(ctest_t *test) {
     const Pair pairs[] = {
         {"1\u202F000\u2009\u20AC", "1 000 \u20AC"},
@@ -117,4 +156,5 @@ CTEST_SUITE("missing",
             { "a_cluster_has_one_sign", a_cluster_has_one_sign },
             { "a_letter_stays_when_only_its_mark_is_missing", a_letter_stays_when_only_its_mark_is_missing },
             { "signs_without_width_take_no_room", signs_without_width_take_no_room },
+            { "unknown_signs_are_counted_as_a_person_sees_them", unknown_signs_are_counted_as_a_person_sees_them },
             { "a_space_no_font_has_is_a_space", a_space_no_font_has_is_a_space })

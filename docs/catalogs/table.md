@@ -65,11 +65,14 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
   counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.
   The keyboard's row, the start of a range and the rows in view stay with their keys too, between two actions as well: rows that arrive in
   front do not change which row Enter or Space takes, and a grid that is scrolled shows the same rows as before. At its first row it shows
-  the new ones. When the keyboard's row goes, the row now in its place takes over (#1317). In a grid without `rowKey` and without `id`s all of
+  the new ones, except while a finger or button is down on it, and while it glides: then it too shows the
+  same rows as before. The keyboard's row stays in view: when the new ones would push it out, the grid scrolls just as far as it needs. When more than 63 rows come at once in front of a grid that shows the new ones, it forgets the keyboard's
+  row and the next arrow key starts at the first row in view; what is selected stays selected. When the keyboard's row goes, the row now in its place takes over (#1317). In a grid without `rowKey` and without `id`s all of
   this counts by the place, so rows in front move other rows into it. The grid looks for the keyboard's row and for a pressed row up to 256
   rows away from their old place, and for the start of a range up to 4,096 rows away from the row that ends it. When the start is further
   away, is gone or is not in the window of a windowed array, Shift+Space or Shift+click only selects or deselects the row that was
-  to end the range, and a new range starts there. `scenarios/packages/table_row_kept.jsonl`, `table_range_kept.jsonl`.
+  to end the range, and a new range starts there. `scenarios/packages/table_row_kept.jsonl`, `table_range_kept.jsonl`,
+  `table_held_in_front.jsonl`, `table_keyboard_in_front.jsonl`, `table_many_in_front.jsonl`.
 - `selection`: the `rowKey` values of the selected rows.
 - Client or server: without `action` the grid sorts and filters the rows it holds (up to 256 rows, a stable sort of a row index); with
   `action` it only writes the state and sends the action, and the agent answers with new rows.

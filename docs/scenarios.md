@@ -88,6 +88,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `keyboard` | `"none"`, `"text"` or `"number"`: the platform keyboard the core asks for: something edits and has no keys of its own (`sdk_editor_own_keys`, [sdk.md](sdk.md)). Native, and in the live web test a focused textarea and its `inputmode` |
 | `cursor` | `"default"`, `"pointer"`, `"text"` or `"column_resize"`: the mouse cursor the core asks the host for (`jui_engine_cursor`, the check dump's `cursor` line: 0 to 3 in this order), derived from the hovered target's role; `"default"` in a touch run. Native, and the canvas's CSS cursor in the live web test |
 | `saved` | `{"name": "orders.csv", "text": "...", "ended": true}`, each key optional: the last file the surface saved (`sdk_save_begin`, `write`, `end`; a DataGrid's `exportCsv`), the runner draining the stage after every frame as a host does; `null` when nothing was saved. Native only |
+| `told` | the errors the agent is told about the page since the last check, in order, each matched as a subset of `{componentId, message}`. Missing means that nothing is asked, but for one thing: a text with signs no font has is a failure ("Signs no font has: ...", [limits.md](limits.md)). Native only |
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
@@ -248,6 +249,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
   itself before the lift: it changed data or a state, opened something or selected text.
 - `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+- `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
+  nothing and change no data. The same for a page that opens with something open.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.

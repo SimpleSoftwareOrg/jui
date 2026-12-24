@@ -57,6 +57,10 @@ bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
     return engine->focus.row == frame->row[node] && engine->focus.item == frame->item[node];
 }
 
+bool jui_frame_unchosen(const JuiEngine *engine) {
+    return engine->focus.keyboard == jui_focus_opened && !jui_frame_editor_at(engine, engine->frame.editor_node);
+}
+
 static void compose_check(JuiFocus *focus, JuiBytes text) {
     if (focus->compose_end > focus->compose_start && jui_bytes_hash(text) != focus->compose_over) {
         focus->compose_start = 0;

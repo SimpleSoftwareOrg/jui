@@ -3,7 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-enum { first_level = 2, decimal_base = 10, index_room = 12 };
+enum { first_level = 2, decimal_base = 10, index_room = 12, said_room = 256 };
 
 static const uint8_t digit_text[] = "0123456789";
 
@@ -135,11 +135,25 @@ bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
     return !writer.failed;
 }
 
+static ProtocolText said_with(const Protocol *protocol, const char *text, ProtocolWriter *writer) {
+    if (text != limit_properties) {
+        return (ProtocolText){(const uint8_t *)text, text_size(text)};
+    }
+    writer_text(writer, text);
+    writer_text(writer, "; this message needs ");
+    writer_unsigned(writer, protocol->held.needed, 1);
+    writer_text(writer, ", free are ");
+    writer_unsigned(writer, protocol->held.free, 1);
+    return (ProtocolText){writer->bytes, writer->used};
+}
+
 static void refuse(Protocol *protocol, uint32_t code, const char *text) {
     ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
-    ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, {(const uint8_t *)text, text_size(text)}};
+    uint8_t bytes[said_room];
+    ProtocolWriter writer = {bytes, sizeof bytes, 0, false};
+    ProtocolError error = {code, message->surface_id.present ? &surface : NULL, path, said_with(protocol, text, &writer)};
     bool written = json_error_text(protocol, &error);
     protocol->errors += written ? 1 : 0;
     protocol->refused += written ? 0 : 1;

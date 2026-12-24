@@ -53,7 +53,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
 }
 
 static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
-    engine->focus.keyboard = false;
+    engine->focus.keyboard = jui_focus_pointed;
     engine->focus.muted = false;
     overlays_dismiss_outside(engine, target != 0 ? target->node : panel);
     if (target != 0) {
@@ -242,11 +242,21 @@ static bool give_to_area(JuiEngine *engine, SdkPoint point) {
     return taken;
 }
 
+static void focus_held(JuiEngine *engine, uint64_t time) {
+    JuiFocus before = engine->focus;
+    press_held(engine, time);
+    uint32_t index = parts_focused_target(engine);
+    bool moved = engine->focus.row != before.row || engine->focus.item != before.item;
+    if (moved && index != jui_row_none && parts_edits_text(&engine->frame, engine->frame.targets[index].node)) {
+        frame_now(engine);
+    }
+}
+
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiLongPress *held = &engine->long_press;
     held->armed = held->armed && rests(engine, point);
     if (held->armed && time >= held->down + jui_long_press_us) {
-        press_held(engine, time);
+        focus_held(engine, time);
         SdkPoint pressed = held->point;
         const JuiTarget *target = held_target(&engine->frame, held, &pressed);
         held->armed = false;

@@ -267,6 +267,7 @@ static bool send_part(void) {
 
 static bool paint(void) {
     bool drawn = jui_draw_frame(&drawing, &engine, instances, jui_core_instance_cap);
+    jui_engine_signs_unknown(&engine, drawing.unknown.owner, drawing.unknown.signs, drawing.unknown.count);
     if (drawing.images.left != jui_row_none) {
         jui_engine_pictures_left(&engine, drawing.images.left, drawing.images.shown);
     }

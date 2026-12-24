@@ -4,6 +4,7 @@
 #include "core/frame/frame.h"
 
 bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node);
+bool jui_frame_unchosen(const JuiEngine *engine);
 bool jui_frame_editor_key(JuiEngine *engine, uint32_t key);
 uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input);
 void jui_frame_editor_cut(JuiEngine *engine);

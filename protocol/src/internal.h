@@ -317,6 +317,8 @@ bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
 extern const char limit_components[];
 extern const char limit_data[];
+extern const char limit_properties[];
+extern const char limit_component[];
 extern const char limit_message[];
 extern const char extension_window_key[];
 extern const char extension_log_key[];

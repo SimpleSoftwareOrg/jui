@@ -125,7 +125,9 @@ static uint32_t instead(struct text_walk *walk) {
         return ' ';
     }
     bool mark = walk->started && !breaks_cluster_boundary(walk->previous, walk->codepoint);
-    return mark || is_widthless(walk->codepoint) || shown_already(walk) ? 0 : text_replacement;
+    bool part = is_widthless(walk->codepoint) || (mark && walk->replaced);
+    walk->unknown = !part && (mark || !shown_already(walk));
+    return walk->unknown && !mark ? text_replacement : 0;
 }
 
 static bool find_sign(struct text_walk *walk) {
@@ -165,6 +167,7 @@ bool walk_next(struct text_walk *walk) {
     walk->codepoint = text_decode(walk->span, &walk->next);
     walk->advance = 0;
     walk->glyph = 0;
+    walk->unknown = false;
     if (!is_invisible(walk->codepoint) && find_sign(walk)) {
         place_glyph(walk, previous_face, previous_glyph);
     }

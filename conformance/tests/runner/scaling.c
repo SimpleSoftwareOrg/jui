@@ -98,6 +98,7 @@ static bool process(const ConformanceCase *test_case) {
         runner.protocol.allowed = (uint32_t)test_case->scaling->allowed;
     }
     runner.protocol.slots.renderer_rows = records_cap_component;
+    runner.protocol.held.renderer_bytes = RECORDS_NONE;
     bool clean = drain_all();
     uint32_t done = 0;
     uint32_t stalls = 0;

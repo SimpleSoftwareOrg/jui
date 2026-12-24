@@ -43,7 +43,7 @@ enum {
     jui_outbox_bytes = 16384,
     jui_edit_bytes = 4096,
     jui_local_bytes = 4736,
-    jui_payload_bytes = 8192,
+    jui_payload_bytes = 8224,
     jui_placeholder_width = 160,
     jui_pointer_unit = 64,
     jui_scale_unit = 1024,
@@ -292,6 +292,12 @@ typedef struct {
     uint32_t item;
 } JuiEditNoted;
 
+enum {
+    jui_focus_pointed = 0,
+    jui_focus_shown = 1,
+    jui_focus_opened = 2
+};
+
 typedef struct {
     uint32_t row;
     uint32_t item;
@@ -303,7 +309,7 @@ typedef struct {
     uint32_t hover_row;
     uint32_t hover_item;
     SdkPoint hover_at;
-    bool keyboard;
+    uint8_t keyboard;
     bool finger;
     bool muted;
     uint32_t slot;

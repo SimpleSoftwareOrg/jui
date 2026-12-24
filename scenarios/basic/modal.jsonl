@@ -9,6 +9,7 @@
 {"key": "Tab"}
 {"key": "Tab"}
 {"key": "Tab"}
+{"key": "Tab"}
 {"expect": {"golden": "trapped"}}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "drop"}]}}
