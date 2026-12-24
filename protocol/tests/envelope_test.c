@@ -28,7 +28,8 @@ static void versions_dispatch_by_major(ctest_t *test) {
         input_put(refused[i]);
         input_put("\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC "\"}}\n");
         run_default(false, input_text());
-        CHECK(test, capture_has(&capture, "{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"\",\"message\":\"Unsupported protocol version\"}"));
+        CHECK(test, capture_has(&capture, "{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"\","
+                                          "\"message\":\"Unsupported protocol version; send \\\"1.0\\\"\"}"));
         CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
     }
 }
@@ -58,7 +59,47 @@ static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
+#define CREATE(name, text) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" name "\",\"catalogId\":\"" BASIC \
+    "\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":" text "}]}}\n"
+#define DATA(name) "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"" name "\",\"path\":\"/a\",\"value\":1}}\n"
+#define INACTIVE(name, text) "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"" name \
+    "\",\"path\":\"/surfaceId\",\"message\":\"Surface is not active" text "\"}}\n"
+#define DROPPED(name) INACTIVE(name, ": its createSurface was refused; what follows for it is dropped")
+#define NEVER(name) INACTIVE(name, "; send createSurface first")
+#define WRONG_TEXT(name) "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"" name \
+    "\",\"path\":\"/components/0/text\",\"message\":\"root (Text): \\\"text\\\" is a number; a string or {\\\"@path\\\"}\"}}\n"
+
+static void answered(ctest_t *test, const char *wanted) {
+    CHECK_EQ_MEM(test, capture.json, capture.json_used, wanted, strlen(wanted));
+}
+
+static void a_refused_surface_is_told_once(ctest_t *test) {
+    run_default(false, CREATE("a", "5") DATA("a") DATA("a") DATA("a") CREATE("a", "5") DATA("a") DATA("a") DATA("b") DATA("b"));
+    answered(test, WRONG_TEXT("a") DROPPED("a") WRONG_TEXT("a") DROPPED("a") NEVER("b") NEVER("b"));
+    CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
+    CHECK_EQ_U64(test, protocol.errors, 9);
+}
+
+static void a_surface_that_comes_after_all_is_whole(ctest_t *test) {
+    run_default(false, CREATE("a", "5") DATA("a") CREATE("a", "\"x\"") DATA("a"));
+    answered(test, WRONG_TEXT("a") DROPPED("a"));
+    CHECK(test, strstr(harness_describe(&capture), "create 0 0 0 'a'") != NULL);
+    harness_run(&protocol, "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"a\"}}\n" DATA("a"), 0, &capture);
+    answered(test, WRONG_TEXT("a") DROPPED("a") NEVER("a"));
+}
+
+static void a_new_session_forgets_the_refused_surface(ctest_t *test) {
+    run_default(false, CREATE("a", "5"));
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_reset(&capture);
+    harness_run(&protocol, DATA("a"), 0, &capture);
+    answered(test, NEVER("a"));
+}
+
 CTEST_SUITE("envelope",
+            {"a_refused_surface_is_told_once", a_refused_surface_is_told_once},
+            {"a_surface_that_comes_after_all_is_whole", a_surface_that_comes_after_all_is_whole},
+            {"a_new_session_forgets_the_refused_surface", a_new_session_forgets_the_refused_surface},
             {"versions_dispatch_by_major", versions_dispatch_by_major},
             {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored},
             {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode})

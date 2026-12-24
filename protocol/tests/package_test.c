@@ -253,7 +253,7 @@ static void overlay_refusals(ctest_t *test) {
                      "{\"id\":\"root\",\"component\":\"Modal\",\"trigger\":\"a\",\"content\":\"b\"}" END);
     CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/duration", "root (Toast): \\\"duration\\\" is \\\"long\\\"; a number")));
     CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/open", "root (Dialog): " MISSING("open"))));
-    CHECK(test, capture_has(&capture, UNKNOWN("Modal")));
+    CHECK(test, capture_has(&capture, "root (Modal): Unknown component type for the catalog; send it with \\\"@catalogId\\\": \\\"" BASIC "\\\"\""));
     CHECK_EQ_U64(test, protocol.errors, 3);
 }
 

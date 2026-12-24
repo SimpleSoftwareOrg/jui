@@ -367,7 +367,7 @@ static void data_path_rules(ctest_t *test) {
     expect_refusal(test, "\"message\":\"Forbidden path segment\"");
     start_built();
     input_put("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/a~2\",\"value\":1}}\n");
-    expect_refusal(test, "\"message\":\"path must be a JSON Pointer\"");
+    expect_refusal(test, "\"message\":\"path must be a JSON Pointer; begin it with /\"");
     start_built();
     input_put("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/a\",\"value\":\"t\"}}\n");
     input_put("{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/a/b\",\"value\":1}}\n");
@@ -377,7 +377,7 @@ static void data_path_rules(ctest_t *test) {
 
 static void component_rules(ctest_t *test) {
     static const char *const cases[][2] = {
-        {"{\"id\":\"1p\",\"component\":\"T\"}", "/components/0/id\",\"message\":\"Component id must be a UAX #31 identifier"},
+        {"{\"id\":\"1p\",\"component\":\"T\"}", "1p: Component id must begin with a letter or _ and go on with letters, digits or _"},
         {"{\"id\":\"p\",\"component\":\"Surface\"}", "/components/0/component\",\"message\":\"p (Surface): Surface cannot be sent"},
         {"{\"component\":\"T\"}", "/components/0/id\",\"message\":\"Component is missing id"},
         {"{\"id\":\"p\"}", "/components/0/component\",\"message\":\"p: Component is missing component"},

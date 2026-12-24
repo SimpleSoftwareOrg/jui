@@ -259,10 +259,10 @@ static void apply_kind(Protocol *protocol) {
 static uint32_t commit_version(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (!message->has_version) {
-        return fail_path(protocol, records_code_validation_failed, "Missing required version field", (const uint8_t *)"");
+        return fail_path(protocol, records_code_validation_failed, "Missing required version field; it is \"1.0\"", (const uint8_t *)"");
     }
     if (message->version == RECORDS_NONE) {
-        return fail_path(protocol, records_code_validation_failed, "Unsupported protocol version", (const uint8_t *)"");
+        return fail_path(protocol, records_code_validation_failed, "Unsupported protocol version; send \"1.0\"", (const uint8_t *)"");
     }
     return version_dispatch(protocol);
 }

@@ -309,6 +309,10 @@ uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
 bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
 bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
+extern const char limit_depth[];
+extern const char limit_string[];
+extern const char limit_number[];
+extern const char limit_index[];
 extern const char limit_components[];
 extern const char limit_data[];
 extern const char limit_properties[];
