@@ -3,16 +3,43 @@
 # (budgets.json), and, with PREVIOUS (an earlier record), the change since it. Prints a Markdown table, one row per number of every target.
 # A number with a budget passes at or below it. A budget is raised only by changing BUDGETS in the same pull request, where the diff shows it.
 # A target of BUDGETS with `frame` counts work (tools/work): its table also says how much of one 60 Hz frame on a slow phone each number is.
+# Its budgets are ceilings. With JUDGE_ALONE=1 (a pull request's own run; not the merge queue's, where several changes come together and
+# PREVIOUS knows none of them) a number of work must also stay within PREVIOUS plus 5 %. A change that is knowingly dearer says so in a file
+# of its own, raises/<issue> beside this script (RAISES), one line "work_till_move 1.80 why": up to that, never over the ceiling. A line that
+# PREVIOUS plus 5 % covers by now is printed as spent and may be deleted by whoever changes a budget next.
 # Exit 0: every number within its budget; 1: some number over it (each one named on stderr), a target of BUDGETS missing from RECORD,
 # or a budgeted number missing.
 set -euo pipefail
 record="$1" budgets="$2" previous="${3:-}"
 [ -n "$previous" ] && [ -f "$previous" ] || previous=/dev/null
-jq -r -n --slurpfile record "$record" --slurpfile budgets "$budgets" --rawfile previous "$previous" '
+raises_dir="${RAISES:-$(dirname "$0")/raises}"
+raises='{}'
+for file in "$raises_dir"/[0-9]*; do
+  [ -f "$file" ] || continue
+  while read -r name value why || [ -n "$name" ]; do
+    [ -n "$name" ] || continue
+    [[ "$name" == work_* && "$value" =~ ^[0-9]+(\.[0-9]+)?$ && -n "$why" ]] ||
+      { echo "budget: $file: a line is \"work_<name> <number> <why>\", not \"$name $value $why\"" >&2; exit 1; }
+    raises="$(jq -c --arg name "$name" --argjson value "$value" '.[$name] = ([.[$name] // 0, $value] | max)' <<< "$raises")"
+  done < "$file"
+done
+# the budget each number is held to: the file's, or for work of a pull request alone the lower one that PREVIOUS and the raises give
+held="$(jq -c -n --slurpfile budgets "$budgets" --rawfile previous "$previous" --argjson raises "$raises" --arg alone "${JUDGE_ALONE:-}" '
+  (try ($previous | fromjson) catch {}) as $main
+  | $budgets[0] | .targets |= with_entries(.key as $target | .value |= (
+      if .frame == null or $alone == "" then . else
+        .budgets |= with_entries(.key as $name | .value as $ceiling | ($main.targets[$target][$name]) as $old
+          | if $old == null then . else .value = ([$ceiling, ([($old * 105 | floor) / 100, $raises[$name] // 0] | max)] | min) end) end))')"
+if [ -n "${JUDGE_ALONE:-}" ]; then
+  jq -r -n --rawfile previous "$previous" --argjson raises "$raises" '(try ($previous | fromjson) catch {}) as $main
+    | $raises | to_entries[] | ($main.targets.work[.key]) as $old | select($old != null and .value <= ($old * 105 | floor) / 100)
+    | "budget: spent, delete me: the raise of \(.key) to \(.value); main has \($old)"' >&2
+fi
+jq -r -n --slurpfile record "$record" --argjson held "$held" --slurpfile ceilings "$budgets" --rawfile previous "$previous" '
   ($record[0].targets) as $measured
   | (try ($previous | fromjson | .targets) catch {}) as $before
   | ["| target | number | value | budget | change | verdict |", "|---|---|---|---|---|---|"][],
-    ($budgets[0].targets | to_entries[] | .key as $target | .value.budgets as $limits | .value.frame as $frame
+    ($held.targets | to_entries[] | .key as $target | .value.budgets as $limits | .value.frame as $frame
       | ($measured[$target] // {}) as $numbers
       | ($numbers | to_entries | map(select(.value | type == "number")) | map(.key)) as $names
       | (($names + ($limits | keys)) | unique)[] as $name
@@ -21,14 +48,16 @@ jq -r -n --slurpfile record "$record" --slurpfile budgets "$budgets" --rawfile p
       | ($before[$target][$name]) as $old
       | (if $frame == null or $value == null then "" else ", \($value * 100 / $frame | round) % of a frame" end) as $share
       | (if $value == null then "MISSING" elif $limit == null then "-" elif $value <= $limit then "ok" else "OVER" end) as $verdict
-      | "| \($target) | \($name) | \($value // "-") | \($limit // "-") | \(if $old == null or $value == null then "-" else (($value - $old) * 1000 | round / 1000 | tostring) end) | \($verdict)\($share) |")'
-failures="$(jq -r -n --slurpfile record "$record" --slurpfile budgets "$budgets" '
+      | ($ceilings[0].targets[$target].budgets[$name]) as $ceiling
+      | (if $limit == $ceiling then ($limit // "-") else "\($limit) (ceiling \($ceiling))" end) as $bound
+      | "| \($target) | \($name) | \($value // "-") | \($bound) | \(if $old == null or $value == null then "-" else (($value - $old) * 1000 | round / 1000 | tostring) end) | \($verdict)\($share) |")'
+failures="$(jq -r -n --slurpfile record "$record" --argjson held "$held" '
   ($record[0].targets) as $measured
-  | $budgets[0].targets | to_entries[] | .key as $target
+  | $held.targets | to_entries[] | .key as $target
   | if ($measured[$target] == null) then "\($target): not measured"
     else .value.budgets | to_entries[] | .key as $name | .value as $limit | $measured[$target][$name] as $value
       | if $value == null then "\($target) \($name): not measured"
         elif $value > $limit then "\($target) \($name): \($value) is over the budget \($limit)"
         else empty end
     end')"
-[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request" >&2; exit 1; }
+[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request (work: a line in tools/budget/raises/<issue>, up to the ceiling)" >&2; exit 1; }

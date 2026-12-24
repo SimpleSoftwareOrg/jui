@@ -1,0 +1,5 @@
+A change whose work (tools/work) is knowingly dearer than main plus 5 % adds a file here, named after its issue, one line per number:
+
+    work_till_move 1.80 the reason
+
+(tools/budget/check.sh).
