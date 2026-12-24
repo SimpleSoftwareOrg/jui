@@ -22,8 +22,10 @@ static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_ki
 static const CatalogFunction protocol_catalog_nav_functions[] = {{740, catalog_kind_void, 5, 30, 2}, {749, catalog_kind_void, 5, 32, 0}};
 static const CatalogLocation protocol_catalog_nav_locations[] = {{19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1},
     {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}};
+static const uint16_t protocol_catalog_nav_size_hints[] = {0, 0, 0, 0, 0, 48, 80, 0, 256, 0, 0, 0, 0, 0};
 static const uint16_t protocol_catalog_nav_defaults[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     727};
+static const uint16_t protocol_catalog_nav_type_metadata[] = {0, 0, 755, 800, 844, 0, 0};
 static const char protocol_catalog_nav_strings[] =
     "route" "\000"
     "routes" "\000"
@@ -118,7 +120,11 @@ static const char protocol_catalog_nav_strings[] =
     "replace" "\000"
     "navigate" "\000"
     "back" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"height\":48}}}" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":80}}}" "\000"
+    "{\"extensions\":{\"juiSizeHint\":{\"width\":256}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_nav = {"io.github.simplesoftwareorg.jui.nav.v1", "1.0", protocol_catalog_nav_strings,
     protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 7, 2, 4,
-    protocol_catalog_nav_locations, 0x3f15911fff0a84b9u, NULL, NULL, protocol_catalog_nav_defaults, NULL, NULL, 0};
+    protocol_catalog_nav_locations, 0xfe6bd19281498684u, NULL, protocol_catalog_nav_size_hints, protocol_catalog_nav_defaults,
+    protocol_catalog_nav_type_metadata, NULL, 0};
