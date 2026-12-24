@@ -435,6 +435,12 @@ The columns, tab-separated:
   the check also turns the change round half way.
 - `reason`: one line, why. A jump on purpose needs it most.
 
+A new component needs its rows, in three steps:
+
+1. Give it a small page in `explore/motion_pages.mjs`, with the state that changes bound to the data: `open: bound('/open')`.
+2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
+3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
