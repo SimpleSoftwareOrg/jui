@@ -19,6 +19,7 @@ from the core instead of carrying its own tree, data, layout, text, drawing, the
   function after the others), not at the end of the table. Any change of any row changes the hash: a signature, an
   enumerator, a field of the package descriptor. A package carries the hash it was built against (`SdkPackage.abi_hash`) and the core
   refuses one whose hash differs, so a stale package never runs against a newer core. Packages and core ship from one release.
+- **Not exported on the web**, because no package calls them ([`catalogs/unexported.txt`](../catalogs/unexported.txt)); the link of a package that does names the two lines to change: `sdk_a11y_row_level`, `sdk_argument_path`, `sdk_check_failed`, `sdk_data_count`, `sdk_data_value`, `sdk_disable`, `sdk_disabled`, `sdk_heading`, `sdk_history_step`, `sdk_ink`, `sdk_list_toggle`, `sdk_opens`, `sdk_scroll`, `sdk_select`, `sdk_selected`, `sdk_selection`, `sdk_text_index`, `sdk_text_point`, `sdk_write_scaled`.
 
 ## Rules
 
