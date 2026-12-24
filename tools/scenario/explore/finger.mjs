@@ -87,6 +87,8 @@ class Finger extends Sweep {
     const lines = opening.lines.map((line) => (line.viewport ? { viewport: [width, height] } : line));
     super(context, enums, { ...opening, lines });
     this.height = height;
+    // what was given up without a verdict, by rule
+    this.skipped = { rows: 0, columns: 0, page_down: 0, end: 0 };
   }
 
   async play(lines) {
@@ -183,7 +185,8 @@ class Finger extends Sweep {
         }
       }
     }
-    if (tried > 0 && region.good.length === 0) this.report(region.id, way.rule, `the wheel moves it ${way.name}, a finger does not`);
+    if (tried === 0) this.skipped[way.rule] += 1;
+    else if (region.good.length === 0) this.report(region.id, way.rule, `the wheel moves it ${way.name}, a finger does not`);
   }
 
   // Page Down with the focus at the place: Tab until the focused box holds one of the region's points, or is part of what the wheel moved.
@@ -204,6 +207,8 @@ class Finger extends Sweep {
       if (same(after, written(result))) this.report(region.id, 'page_down', `the wheel moves it down, Page Down with the focus on ${this.idOf(slot)} does not`);
       return;
     }
+    // no focus came to the place
+    this.skipped.page_down += 1;
   }
 
   // Step after step until no line of `steps` scrolls any more (`goes`): all the text seen on the way, and what is there at the end.
@@ -230,11 +235,15 @@ class Finger extends Sweep {
     if (region.good.length === 0) return;
     const changed = (before, after) => !same(written(before), written(after));
     const wheel = await this.toEnd([() => this.wheelBy(region.points[0], [200, 0])], wheelSteps, changed);
-    if (!wheel.ended) return;
+    if (!wheel.ended) {
+      this.skipped.end += 1;
+      return;
+    }
     const starts = [...new Set([...region.good, ...region.all, [width / 2, this.height - 16], [width / 2, this.height >> 1]])].filter(([, y]) => y - edge >= leastDistance);
     const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, lengths.at(-1))), swipeSteps, (before, after) => followed(before, after, way.finger));
     const missing = wheel.last.filter((word) => !finger.seen.has(word));
-    if (finger.ended && missing.length > 0) this.report(region.id, 'end', `swipes never show what the wheel shows at its end: ${JSON.stringify(missing.slice(0, 3))}`);
+    if (!finger.ended) this.skipped.end += 1;
+    else if (missing.length > 0) this.report(region.id, 'end', `swipes never show what the wheel shows at its end: ${JSON.stringify(missing.slice(0, 3))}`);
   }
 
   async run() {
@@ -255,6 +264,7 @@ async function sweep(context, enums, name, file, matrix) {
   const findings = new Map();
   const used = new Set();
   let regions = 0;
+  const skipped = {};
   for (const height of heights) {
     const runner = new Finger({ ...context, out: join(context.out, `${name.replaceAll('/', '_')}-${height}`) }, enums, phoneOpening(file, matrix), height);
     runner.name = name;
@@ -265,10 +275,11 @@ async function sweep(context, enums, name, file, matrix) {
     }
     await runner.close();
     regions += runner.swiped;
+    for (const [rule, count] of Object.entries(runner.skipped)) skipped[rule] = (skipped[rule] ?? 0) + count;
     for (const [id, problems] of runner.findings) for (const problem of problems) findings.set(`${id}: ${problem}`, [...(findings.get(`${id}: ${problem}`) ?? []), height]);
     for (const place of runner.known) used.add(place);
   }
-  return { name, regions, findings: [...findings].map(([text, heightsOf]) => `${text} (window ${heightsOf.join(' and ')} high)`), known: [...used] };
+  return { name, regions, skipped, findings: [...findings].map(([text, heightsOf]) => `${text} (window ${heightsOf.join(' and ')} high)`), known: [...used] };
 }
 
 async function main() {
@@ -294,6 +305,8 @@ async function main() {
   const bad = results.filter((each) => each.findings.length > 0).length;
   const issues = known.filter(({ rule, covers }) => covers.some((place) => used.has(`${rule} ${place}`))).map(({ issue }) => `#${issue}`);
   console.log(`finger_reaches: ${regions} places that a wheel moves, in ${files.length} openings; ${bad} fail, known ${used.size} (${issues.join(' ') || 'none'}), ${Math.round((Date.now() - started) / 100) / 10} s`);
+  const unjudged = Object.keys(results[0]?.skipped ?? {}).map((rule) => `${rule} ${results.reduce((sum, each) => sum + each.skipped[rule], 0)}`);
+  console.log(`finger_reaches: not judged: ${unjudged.join(', ')}`);
   process.exit(bad > 0 || stale.length > 0 || regions === 0 ? 1 : 0);
 }
 
