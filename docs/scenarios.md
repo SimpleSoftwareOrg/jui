@@ -221,6 +221,9 @@ known one goes in the scenario header as `"knownReach": ["control_reachable:comp
 the default run. `tools/scenario/tests/reach/menu.jsonl` (a Menu opened by its data, whose items only the arrow keys reach) must fail with
 `--arrows off`.
 
+In every sweep, a known entry whose fault is cured ("fixed: remove ...") is a warning in a pull request and in the queue and red in the nightly
+run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line can come with two pull requests.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
