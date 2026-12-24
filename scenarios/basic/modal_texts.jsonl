@@ -5,7 +5,7 @@
 {"expect": {"a11y": {"modal": {"role": "button", "flags": {"expanded": false}}}}}
 {"key": "Tab"}
 {"key": "Enter"}
-{"expect": {"focus": "modal", "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}, "a11yRows": {"modal": {"count": 1, "entries": [{"row": 1, "role": "button", "name": "Close", "active": true}]}}}}
+{"expect": {"golden": "chosen", "focus": "modal", "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}, "a11yRows": {"modal": {"count": 1, "entries": [{"row": 1, "role": "button", "name": "Close", "active": true}]}}}}
 {"key": "Tab"}
 {"expect": {"focus": "modal", "a11yRows": {"modal": {"entries": [{"row": 1, "active": true}]}}}}
 {"key": "Enter"}
