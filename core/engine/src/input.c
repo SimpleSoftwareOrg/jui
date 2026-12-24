@@ -182,6 +182,10 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
     engine->drag.mouse = pointer->point;
+    if (engine->focus.finger) {
+        hover_clear(engine);
+        engine->drag.mouse_known = false;
+    }
     if (bar_press(engine, pointer)) {
         engine->focus.keyboard = jui_focus_pointed;
         return;

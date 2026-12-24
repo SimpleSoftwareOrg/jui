@@ -53,7 +53,7 @@ export class LiveChecks extends LiveInput {
     await this.textsFollow(value.a11y ?? {}, line);
     await this.boxesFollow(value.a11y ?? {}, line);
     if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
-    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(value.cursor)], line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(this.native.pointed[index])], line);
   }
 
   // WebKit (the nightly pass) has no stub and opens a real tab, which its context refuses the address of.

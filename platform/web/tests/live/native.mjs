@@ -54,7 +54,8 @@ export function nativeRun(name, path, entries = readScenario(path)) {
   if (found.taps.length < compiled.taps.length) {
     found.taps = compiled.taps.map((line) => nativeRun(`${name}.tap`, path, entries.filter((entry) => entry.line <= line)).taps.at(-1));
   }
-  return { digests, ...found, log, rest: parseRest(readFileSync(join(out, 'rest.txt'), 'utf8')) };
+  const pointed = compiled.checks.map((check) => check.expect.cursor); // as the run's pointer leaves it, not only as the line says
+  return { digests, pointed, ...found, log, rest: parseRest(readFileSync(join(out, 'rest.txt'), 'utf8')) };
 }
 
 // A timer the core starts on the first frame (a Toast's duration) then counts scenario time, not the time a loaded machine takes.
