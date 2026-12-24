@@ -18,7 +18,8 @@ enum {
     table_sort_none = 0,
     table_sort_up = 1,
     table_sort_down = 2,
-    table_sort_states = 3
+    table_sort_states = 3,
+    table_sort_asked = 3
 };
 
 enum {

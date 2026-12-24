@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { Press, sweep } from './press.mjs';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
-import { saysNote } from '../js/check.mjs';
+import { drawText, saysNote } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
@@ -58,6 +58,8 @@ const turns = [
 const said = (text) => text.replace(/^\d+: /, '').replace(/, [\d.]+%$/, '');
 const shows = /^Tabs$|Chart$|^HeatMap$/;
 const marks = ['checked', 'selected', 'current', 'active'].reduce((sum, name) => sum + 2 ** flagNames.indexOf(name), 0);
+const unsorted = JSON.stringify('More than 256 rows: not sorted or filtered');
+const saysUnsorted = ({ draws }) => draws.some((draw) => drawText(draw).endsWith(` ${unsorted}`));
 const rowFlags = 4;
 const noItem = 0xffffffff;
 const word = '77';
@@ -313,6 +315,8 @@ export class Both extends Press {
     // `other` writes the data itself: there a click may end in silence only when the control has moved away from under the mouse (#1440).
     const still = what === 'other' ? this.left(control, busy) : this.differing(quiet.rest, busy.lifted).length === 0;
     const nothing = unsent && still;
+    // The new row is one too many for the grid to sort itself, and the grid answers the press with that line (#1148).
+    if (what === 'rows' && nothing && saysUnsorted(busy.lifted)) return;
     const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
     if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';

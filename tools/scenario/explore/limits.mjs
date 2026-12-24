@@ -18,7 +18,7 @@ import { pool } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
 import { contextOf } from './twins.mjs';
 
-export const noteText = /\bnot shown\b|\bearlier lines? dropped\b/i;
+export const noteText = /\bnot shown\b|\bearlier lines? dropped\b|\bnot sorted or filtered\b/i;
 export const limitText = /\bat most [\d,]+/i;
 export const views = {
   phone: { viewport: [390, 844], scale: 100 },

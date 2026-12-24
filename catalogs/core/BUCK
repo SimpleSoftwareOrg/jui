@@ -68,6 +68,7 @@ _exports = [
     "sdk_a11y",
     "sdk_a11y_state",
     "sdk_action",
+    "sdk_acts",
     "sdk_scroll",
     "sdk_scroll_room",
     "sdk_scroll_rows",
