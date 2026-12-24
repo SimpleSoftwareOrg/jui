@@ -164,7 +164,7 @@ transport.close();
 
 `proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
 Basic and every JUI package under `catalogs/`, relaxed mode; each takes a catalog slot when a message first names it, so one connection
-may use all nine of them (`records_cap_catalog` is 16). The page advertises the release's `supportedCatalogIds`
+may use all fifteen of them (`records_cap_catalog` is 16). The page advertises the release's `supportedCatalogIds`
 ([web-driver.md](web-driver.md)), which are Basic and the packages of `catalogs/`, so the protocol type-checks every surface the page can
 render and refuses (`CATALOG_NOT_FOUND`) only catalogs it has no table for; a package surface without its package loaded is accepted and
 the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a catalog under `catalogs/` has no table.

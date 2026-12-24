@@ -49,6 +49,13 @@ check "the JSON gives every component weight at slot 7" \
 check "kinds follow the components" grep -qx '    test_mark = 1,' "$work/catalog.h"
 check "slots follow the properties" grep -qx '    test_pane_side = 1,' "$work/catalog.h"
 check "enumeration values count from 1" grep -qx '    test_pane_side_right = 2,' "$work/catalog.h"
+jq '."$defs" = {Word: {enum: ["low", "high"]}, Bound: {anyOf: [{"$ref": "#/$defs/Word"}, {"$ref": "common_types.json#/$defs/DataBinding"}]}}
+  | .components.Pane.properties.title = {"$ref": "#/$defs/Bound", description: "A word"}' "$work/catalog.json" > "$work/words.json"
+"$catalog" header "$work/words.json" test > "$work/words.h"
+check "a word that may be bound counts its values from 1 too" grep -qx '    test_pane_title_high = 2,' "$work/words.h"
+words() { jq -c --arg name "$1" '[.components[].properties[] | .. | objects | .["$ref"]? // empty] as $used | select(any($used[]; . == "#/$defs/" + $name)) | .["$defs"][$name].enum' "$here"/../../../catalogs/*/catalog.json | sort -u | wc -l; }
+check "a tone is one list of words in every catalog that has one" [ "$(words ToneWord)" = 1 ]
+check "a sign is one list of words in every catalog that has one" [ "$(words SignWord)" = 1 ]
 hash="$("$catalog" hash "$work/catalog.json")"
 check "the hash is the first 8 bytes of the file's SHA-256" test "$hash" = "0x$(sha256sum < "$work/catalog.json" | cut -c1-16)"
 check "the header carries its low word" grep -qx "#define test_catalog_hash 0x${hash:10:8}u" "$work/catalog.h"

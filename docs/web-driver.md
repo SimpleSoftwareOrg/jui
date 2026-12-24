@@ -149,6 +149,7 @@ header therefore names only the fonts that were there before the first record, a
 replay is not exact" (`jui_replay_fonts_late`).
 
 `tests/start_files_test.mjs` spoils each file: refused once, late, in drops, never answered, not there.
+`tests/packages_asked_test.mjs` opens pages without one of the packages `work`, `code`, `track` and `mark`: no byte of it is asked for (#1700).
 
 ## ABI between the driver and the core
 

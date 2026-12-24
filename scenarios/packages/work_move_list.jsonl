@@ -1,0 +1,6 @@
+{"scenario": {"title": "Work catalog: a MoveList with its properties shows its label as text and nothing else, until its own ticket fills it (#1725)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["part"]}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.work.v1", "component": "MoveList", "label": "Order of the work", "lists": [{"value": "now", "title": "Now"}, {"value": "next", "title": "Next"}], "rows": {"@path": "/rows"}, "change": {"@path": "/change"}, "action": {"event": {"name": "moved", "context": {"change": {"@path": "/change"}}}}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"key": "1700", "list": "now", "label": "Four packages"}, {"key": "1712", "list": "next", "label": "Rows and badges"}], "change": ""}}}
+{"expect": {"golden": "stub"}}

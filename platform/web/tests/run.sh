@@ -18,6 +18,7 @@
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # mirror_keys_test.mjs presses keys while the browser's focus is on the accessibility mirror: they reach the core, and the focus follows (#1630).
+# packages_asked_test.mjs opens pages with three of the packages work, code, track and mark: the fourth is not asked for (#1700).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
 # trouble_test.mjs does the same things on three hosts' pages with all well and in trouble (files refused, no frame, the device lost,
 # late answers, the line cut): what arrives at the agent, what the fields hold and the last picture must be equal.
@@ -161,6 +162,7 @@ fi
 if part page; then
 node --experimental-websocket "$here/start_files_test.mjs" "$stage" "$cache/chrome-profile-start-files" "$icd"
 node --experimental-websocket "$here/regex_test.mjs" "$stage" "$cache/chrome-profile-regex" "$icd"
+node --experimental-websocket "$here/packages_asked_test.mjs" "$stage" "$cache/chrome-profile-packages-asked" "$icd"
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
