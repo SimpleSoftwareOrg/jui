@@ -1,16 +1,16 @@
 {
-  "commit": "0a82ca4ed63b5286d2b5b15bb8749545ce9ee51f",
+  "commit": "1f68788b51e40697249df03532e0300dc876e8ac",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android:jui",
-      "owned_ram_bytes": 696021,
-      "file_bytes": 789176,
-      "stripped_bytes": 621152,
-      "gz_bytes": 325631,
-      "br_bytes": 271530,
-      "apk_bytes": 676201,
-      "cpu_fallback_owned_ram_bytes": 1019605
+      "owned_ram_bytes": 695581,
+      "file_bytes": 787096,
+      "stripped_bytes": 618264,
+      "gz_bytes": 324742,
+      "br_bytes": 271057,
+      "apk_bytes": 672105,
+      "cpu_fallback_owned_ram_bytes": 1019165
     },
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
@@ -166,9 +166,9 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 1042886,
-      "cpu_fallback_owned_ram_bytes": 2091462,
-      "file_bytes": 1204888
+      "owned_ram_bytes": 1042446,
+      "cpu_fallback_owned_ram_bytes": 2091022,
+      "file_bytes": 1200872
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -176,19 +176,19 @@
     },
     "jui_linux_desktop": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 2343462,
-      "cpu_fallback_owned_ram_bytes": 3392038,
-      "file_bytes": 1208984
+      "owned_ram_bytes": 2343022,
+      "cpu_fallback_owned_ram_bytes": 3391598,
+      "file_bytes": 1200872
     },
     "jui_linux_desktop_protocol": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, protocol side",
       "owned_ram_bytes": 946320
     },
     "native_frame": {
-      "frames": 203,
+      "frames": 202,
       "dropped": 0,
-      "frame_us_median": 3631,
-      "frame_us_max": 51894,
+      "frame_us_median": 2857,
+      "frame_us_max": 45449,
       "scenario": "rows"
     },
     "package_chart": {
@@ -371,74 +371,74 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 10051,
-      "form_states_material_input_ns": 112169,
-      "form_states_material_lavapipe_us": 1061,
-      "form_states_material_message_ns": 101276,
+      "form_states_material_cpu_us": 8652,
+      "form_states_material_input_ns": 98334,
+      "form_states_material_lavapipe_us": 754,
+      "form_states_material_message_ns": 81027,
       "gallery_batches": 2,
-      "gallery_cpu_us": 17511,
-      "gallery_input_ns": 447616,
-      "gallery_lavapipe_us": 1685,
-      "gallery_message_ns": 785103,
+      "gallery_cpu_us": 15151,
+      "gallery_input_ns": 362284,
+      "gallery_lavapipe_us": 1131,
+      "gallery_message_ns": 750865,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 8280,
-      "nav_states_input_ns": 89527,
-      "nav_states_lavapipe_us": 791,
-      "nav_states_message_ns": 142343,
+      "nav_states_cpu_us": 7149,
+      "nav_states_input_ns": 67590,
+      "nav_states_lavapipe_us": 579,
+      "nav_states_message_ns": 99426,
       "rows_batches": 1,
-      "rows_cpu_us": 888,
-      "rows_input_ns": 236923,
-      "rows_lavapipe_us": 379,
-      "rows_message_ns": 211075,
+      "rows_cpu_us": 717,
+      "rows_input_ns": 182539,
+      "rows_lavapipe_us": 282,
+      "rows_message_ns": 186695,
       "states_batches": 1,
-      "states_cpu_us": 3989,
-      "states_input_ns": 92162,
-      "states_lavapipe_us": 625,
+      "states_cpu_us": 3427,
+      "states_input_ns": 63113,
+      "states_lavapipe_us": 441,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4773,
-      "states_material_input_ns": 97863,
-      "states_material_lavapipe_us": 660,
-      "states_material_message_ns": 123200,
-      "states_message_ns": 91409,
+      "states_material_cpu_us": 4094,
+      "states_material_input_ns": 63554,
+      "states_material_lavapipe_us": 464,
+      "states_material_message_ns": 76252,
+      "states_message_ns": 80099,
       "table_states_batches": 1,
-      "table_states_cpu_us": 5259,
-      "table_states_input_ns": 112149,
-      "table_states_lavapipe_us": 604,
-      "table_states_message_ns": 97626,
+      "table_states_cpu_us": 4550,
+      "table_states_input_ns": 81300,
+      "table_states_lavapipe_us": 419,
+      "table_states_message_ns": 58106,
       "till_batches": 1,
-      "till_cpu_us": 8941,
-      "till_lavapipe_us": 1205,
-      "till_message_ns": 165240
+      "till_cpu_us": 7723,
+      "till_lavapipe_us": 777,
+      "till_message_ns": 183051
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:wasm",
-      "owned_ram_bytes": 882536,
-      "file_bytes": 335502,
-      "stripped_bytes": 311630,
-      "gz_bytes": 138977,
-      "br_bytes": 120931,
+      "owned_ram_bytes": 882310,
+      "file_bytes": 335259,
+      "stripped_bytes": 311387,
+      "gz_bytes": 138913,
+      "br_bytes": 120918,
       "linear_memory_bytes": 1048576,
       "js_bytes": 50402,
       "js_gz_bytes": 20931,
-      "total_gz_bytes": 159908
+      "total_gz_bytes": 159844
     },
     "wasm32_recording": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "owned_ram_bytes": 850570,
-      "file_bytes": 343719,
-      "stripped_bytes": 319128,
-      "gz_bytes": 142655,
-      "br_bytes": 124026,
+      "file_bytes": 343481,
+      "stripped_bytes": 318890,
+      "gz_bytes": 142608,
+      "br_bytes": 123920,
       "linear_memory_bytes": 1048576,
-      "over_gz_bytes": 3678
+      "over_gz_bytes": 3695
     },
     "web_frame": {
       "scenario": "rows",
       "frames": 8,
-      "frame_us_median": 1700,
-      "frame_us_max": 26100
+      "frame_us_median": 1100,
+      "frame_us_max": 20200
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -484,12 +484,12 @@
     "x86_64": {
       "platform": "toolchains//:linux_release",
       "artefact": "//core:core",
-      "owned_ram_bytes": 953315,
+      "owned_ram_bytes": 952875,
       "file_bytes": 39314,
       "stripped_bytes": 37626,
       "gz_bytes": 9843,
       "br_bytes": 8719,
-      "cpu_fallback_owned_ram_bytes": 1242843
+      "cpu_fallback_owned_ram_bytes": 1242403
     }
   }
 }
