@@ -27,7 +27,8 @@ typedef enum {
 
 typedef enum {
     jui_replay_boundary_surface = 1,
-    jui_replay_boundary_action = 2
+    jui_replay_boundary_action = 2,
+    jui_replay_after_secret = 4
 } JuiReplayBoundary;
 
 typedef struct {
@@ -75,6 +76,7 @@ typedef struct {
     uint32_t since_snapshot;
     uint32_t snapshot_bytes;
     bool lost;
+    bool secret;
 } JuiReplay;
 
 void jui_replay_init(JuiReplay *replay, uint64_t build);
@@ -86,6 +88,8 @@ bool jui_replay_note_message(JuiReplay *replay, const JuiReplayMessage *message)
 bool jui_replay_note_frame(JuiReplay *replay, const JuiReplayFrame *frame);
 bool jui_replay_note_packages(JuiReplay *replay, uint32_t bound);
 bool jui_replay_note_record(JuiReplay *replay, JuiBytes record);
+bool jui_replay_note_veiled(JuiReplay *replay, JuiBytes record);
+void jui_replay_unveil(JuiReplay *replay, JuiBytes record);
 bool jui_replay_note_digest(JuiReplay *replay, uint64_t digest, bool acted);
 bool jui_replay_open(JuiReplay *replay, uint32_t kind, uint32_t length);
 void jui_replay_put(JuiReplay *replay, const void *bytes, uint32_t length);

@@ -610,9 +610,13 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - a header: format, build hash (records layout hash xor SDK ABI hash), the hash of each catalog slot, the face hashes of the fonts
   in use (set by the text host through `jui_replay_set_font`; the scenario runner records the seven faces of the theme's family and
   the icon font), entry and dropped counts;
-- every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full;
+- every input record (pointer, key, text, viewport, frame: the only way time, locale and input reach the core) in full, but for what is
+  typed into an obscured TextField (#1072): there each letter is a stand-in of the same number of bytes (`x`, or a private character), in
+  text, compositions and keys. Named keys and commands (Backspace, Tab, Ctrl+V) stay. The stand-ins are written before the core takes the record
+  and the letters put back after it when no obscured field has the focus, so also a recording that ends in a crash holds no secret;
 - per protocol message, its message number and the sequence range of its records, not the records: the agent's session keeps those;
-- per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
+- per frame, the display-list digest, whether a surface was created or deleted or an action left since the last frame, and whether a
+  stand-in was typed before it (`jui_replay_after_secret`);
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
   replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
@@ -623,8 +627,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   surface (#1627), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
   one, the kept state of List items, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
-  the agent's session keeps. Of an obscured TextField a snapshot holds the current text, as part of the data model, and the ring holds what was
-  typed while those entries last; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
+  the agent's session keeps. Of an obscured TextField a snapshot still holds the current text, as part of the data model (#1072), though the
+  ring does not hold what was typed; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
   for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
   A snapshot is whole when all its entries before the state are still in the ring (the state entry counts them).
   The entry of a data model (`core/snapshot/src/data.c` writes it, `values.c` reads it) is a record header and then the values in tree order. A value is
@@ -682,7 +686,8 @@ and the scenario runs at `cadence: checks`, so the runner draws exactly the fram
 fills in each `expect`'s actions and each `respond`'s, and prints the scenario. The header keeps the session's JSON under `session`, with the
 ring's build hash.
 
-It exits 0 when every frame has the session's digest, 3 on a replay gap (stderr names the first differing frame and its line), and 2
+It says from which frame on stand-ins were typed: such a frame differs when the page shows or judges what was typed, and not when it only draws the
+dots. It exits 0 when every frame has the session's digest, 3 on a replay gap (stderr names the first differing frame and its line), and 2
 when it cannot convert: a ring that dropped its oldest entries (the session must be saved before 64 KiB of entries) or one the runner stops on.
 
 The flow for a bug report with a session attached:

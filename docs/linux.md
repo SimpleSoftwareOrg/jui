@@ -111,7 +111,9 @@ an HTTP POST at the end of the session and on request: `SIGUSR1`, or the test sc
 without a window: `platform/native/replay` runs
 the messages through the protocol (the same sequences the session had), applies the ring's input records and the protocol records of each
 message it names, lays out a frame for each frame entry and compares the digest. A ring that dropped its oldest entries replays from its
-newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1;
+newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1.
+After something was typed into an obscured field the ring has stand-ins ([scenarios.md](scenarios.md#replay-logs)): when a frame after that differs, it plays on, says
+`differs after a secret` and exits 3;
 a log of another build (records layout hash xor SDK ABI hash, and a log profile other than the default,
 [log-view.md](log-view.md)) is refused.
 

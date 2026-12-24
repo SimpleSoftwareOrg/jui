@@ -49,7 +49,10 @@ static bool same_frame(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
     verdict->frames++;
     verdict->expected = frame.digest;
     verdict->found = driver_digest();
-    return verdict->found == verdict->expected;
+    bool same = verdict->found == verdict->expected;
+    bool after = !same && (frame.boundaries & jui_replay_after_secret) != 0;
+    verdict->after_secret += after ? 1 : 0;
+    return same || after;
 }
 
 static bool step(const JuiReplayEntry *entry, ReplayVerdict *verdict) {
@@ -101,7 +104,7 @@ static uint32_t opening(JuiBytes log, const JuiReplayHeader *header, uint32_t *o
 }
 
 ReplayVerdict replay_check(JuiBytes log, JuiBytes session) {
-    ReplayVerdict verdict = {replay_unreadable, 0, 0, 0, 0};
+    ReplayVerdict verdict = {replay_unreadable, 0, 0, 0, 0, 0};
     JuiReplayHeader *header = &chosen.header;
     if (!jui_replay_header(log, header)) {
         return verdict;
@@ -118,6 +121,7 @@ ReplayVerdict replay_check(JuiBytes log, JuiBytes session) {
     while (same && jui_replay_next(log, &offset, &entry)) {
         same = step(&entry, &verdict);
     }
-    verdict.status = verdict.status == replay_same && !same ? (uint32_t)replay_diverged : verdict.status;
+    uint32_t reached = verdict.after_secret > 0 ? replay_after_secret : replay_same;
+    verdict.status = verdict.status == replay_same ? (same ? reached : (uint32_t)replay_diverged) : verdict.status;
     return verdict;
 }

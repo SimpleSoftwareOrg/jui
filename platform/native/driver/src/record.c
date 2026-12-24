@@ -30,8 +30,8 @@ static void start(void) {
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash ^ log_profile());
 }
 
-static void note_record(JuiBytes record) {
-    (void)jui_replay_note_record(&replay, record);
+static JuiApplyStatus apply(JuiEngine *engine, JuiBytes record) {
+    return jui_snapshot_record(engine, &replay, record);
 }
 
 static void note_packages(const JuiEngine *engine) {
@@ -59,4 +59,4 @@ static bool restore(JuiEngine *engine, const JuiReplayEntry *entry) {
     return jui_snapshot_apply(engine, entry) == jui_snapshot_ok;
 }
 
-const DriverRecorder driver_recorder = {&replay, start, note_record, note_packages, note_font, frame, passed, restore};
+const DriverRecorder driver_recorder = {&replay, start, apply, note_packages, note_font, frame, passed, restore};

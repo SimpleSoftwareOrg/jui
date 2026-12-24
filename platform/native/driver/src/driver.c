@@ -97,8 +97,7 @@ static void apply_record(const uint8_t *bytes, uint32_t length) {
         jui_engine_outbox_clear(&driver.engine);
     }
     JuiBytes record = {bytes, length};
-    driver_recorder.record(record);
-    JuiApplyStatus status = jui_engine_apply(&driver.engine, record);
+    JuiApplyStatus status = driver_recorder.apply(&driver.engine, record);
     if (status != jui_apply_ok) {
         RecordsHeader header;
         memcpy(&header, bytes, sizeof header);

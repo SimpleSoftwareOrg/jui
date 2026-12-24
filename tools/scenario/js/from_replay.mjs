@@ -15,6 +15,8 @@ const pointerUnit = 64;
 const scaleUnit = 1024;
 const rightButton = 2;
 const kinds = { input: 1, message: 2, frame: 3, snapshot: 4, state: 5, package: 6 };
+const frameFlagsAt = 8;
+const afterSecret = 4;
 
 function headerBytes(table) {
   return 4 + 4 + 8 + 8 + 8 * table.caps.catalog + 8 * fontCap + 4 + 4;
@@ -216,6 +218,12 @@ export function replayGaps(lines, played) {
   return gaps;
 }
 
+// The first frame after something was typed into an obscured field: the ring has stand-ins for it (#1072), so frames from there on may differ.
+export function firstAfterSecret(entries) {
+  const frames = entries.filter(({ kind }) => kind === kinds.frame);
+  return frames.findIndex(({ body }) => (new DataView(body.buffer, body.byteOffset).getUint32(frameFlagsAt, true) & afterSecret) !== 0) + 1;
+}
+
 function argumentsOf(list) {
   const options = { matrix: null, agent: null, messages: null, title: null, file: null };
   for (let index = 0; index < list.length; index += 1) {
@@ -246,7 +254,7 @@ export function convertSession(table, bytes, options) {
   const lines = [{ scenario: header }, ...sessionLines(table, parsed, { messages })];
   const played = fillActions({ table, runner: options.runner, ids: options.ids, out: options.out }, lines);
   if (played.status !== 0) throw new Error(`the scenario runner stopped (exit ${played.status}): ${played.stderr}`);
-  return { lines, gaps: replayGaps(lines, played), frames: played.results.length };
+  return { lines, gaps: replayGaps(lines, played), frames: played.results.length, secretFrom: firstAfterSecret(parsed.entries) };
 }
 
 function main() {
@@ -261,10 +269,11 @@ function main() {
   const runner = process.env.RUNNER;
   if (!runner) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
   const out = process.env.OUT ?? join(root, 'buck-out/from_replay');
-  const { lines, gaps, frames } = convertSession(table, bytes, { ...options, matrix, messages, runner, out, ids: matrixIds(root, matrix) });
+  const { lines, gaps, frames, secretFrom } = convertSession(table, bytes, { ...options, matrix, messages, runner, out, ids: matrixIds(root, matrix) });
   process.stdout.write(`${lines.map((line) => JSON.stringify(line)).join('\n')}\n`);
   if (gaps.length) console.error(`from_replay: replay gap at ${gaps[0]}\nfrom_replay: ${gaps.length} of ${frames} frames differ from the session`);
   else console.error(`from_replay: ${frames} frames replay with the session's digests`);
+  if (secretFrom) console.error(`from_replay: from frame ${secretFrom} on stand-ins are played for what was typed into an obscured field; frames may differ for that reason`);
   process.exit(gaps.length ? 3 : 0);
 }
 

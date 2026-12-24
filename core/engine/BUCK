@@ -579,6 +579,21 @@ c_fuzz(
 )
 
 c_test(
+    name = "secret_ring_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/secret_ring_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "snapshot_due_test",
     srcs = [
         "tests/kit.c",

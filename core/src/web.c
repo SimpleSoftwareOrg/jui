@@ -147,8 +147,7 @@ static bool request_catalogs(void) {
 }
 
 static uint32_t apply_one(JuiBytes record) {
-    (void)core_tell(core_record_taken, record);
-    if (jui_engine_apply(&engine, record) == jui_apply_ok) {
+    if (core_listener.apply(&engine, record) == jui_apply_ok) {
         return 0;
     }
     (void)records_refusal(&engine.writer, record.bytes, record.length, records_code_validation_failed);
