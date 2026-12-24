@@ -156,7 +156,10 @@ SdkNode sdk_opener(SdkNode node, uint32_t opens) {
     JuiMarks *marks = &context_engine()->frame.marks;
     uint32_t anchor = sdk_child(node, 0);
     while (anchor != sdk_node_none && !marked(marks->opening, anchor)) {
-        mark(opens == sdk_opens_menu ? marks->menus : marks->panels, anchor);
+        mark(marks->anchors, anchor);
+        if (opens == sdk_opens_menu) {
+            mark(marks->menus, anchor);
+        }
         anchor = sdk_child_count(anchor) == 1 ? sdk_child(anchor, 0) : sdk_node_none;
     }
     return anchor;
@@ -164,15 +167,11 @@ SdkNode sdk_opener(SdkNode node, uint32_t opens) {
 
 uint32_t sdk_opens(SdkNode node) {
     JuiMarks *marks = &context_engine()->frame.marks;
-    if (!context_node(node)) {
+    if (!context_node(node) || !marked(marks->anchors, node)) {
         return sdk_opens_nothing;
     }
-    uint32_t panel = marked(marks->panels, node) ? sdk_opens_panel : sdk_opens_nothing;
-    uint32_t opens = marked(marks->menus, node) ? sdk_opens_menu : panel;
-    if (opens != sdk_opens_nothing) {
-        mark(marks->opening, node);
-    }
-    return opens;
+    mark(marks->opening, node);
+    return marked(marks->menus, node) ? sdk_opens_menu : sdk_opens_panel;
 }
 
 void sdk_hide(SdkNode child) {
