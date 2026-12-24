@@ -1,0 +1,20 @@
+# The jumps that JUI has today (nothing_jumps, docs/smooth.md, #1595). One line for each component, change, cause and issue; no wildcards.
+# component and change	cause	issue	pages	reason
+AutoComplete box colour	wheel	#1501	demo/gallery_form_book	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
+BarChart shape appears	wheel	#1501	packages/chart_touch	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+BarChart text appears	wheel	#1501	packages/chart_touch	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+Keypad box colour	wheel	#1501	found/text_contrast-producttile-1,packages/keypad_caret,packages/keypad_cut,packages/keypad_tall	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
+LineChart box appears	wheel	#1501	packages/chart_touch	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+LineChart shape appears	wheel	#1501	packages/chart_touch	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+LineChart text appears	wheel	#1501	packages/chart_touch	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+LogView box appears	wheel	#1682	basic/page_fill_log,hosts/factory_bar_cut,hosts/factory_two_runs,packages/bar_across,packages/bar_across_touch,packages/log,packages/log_held_at_end	"Jump to end" appears in one step and takes a line
+LogView box colour	wheel	#1501	hosts/factory_bar_cut	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
+LogView scroll bar appears	wheel	#1697	hosts/factory_two_runs	the first line that is too wide brings the bar at the bottom
+LogView scroll bar size	finger	#1697	hosts/factory_full_log,hosts/factory_patch	the bar at the bottom is as long as the widest line in view asks for
+LogView scroll bar size	wheel	#1697	hosts/factory_full_log	the bar at the bottom is as long as the widest line in view asks for
+LogView text appears	finger	#1697	packages/log_more,packages/log_sizes	the count under the log loses a digit and its words move over
+LogView text appears	wheel	#1682	basic/page_fill_log,hosts/factory_bar_cut,hosts/factory_two_runs,packages/bar_across,packages/bar_across_touch,packages/log,packages/log_held_at_end	"Jump to end" appears in one step and takes a line
+LogView text appears	wheel	#1697	packages/log_more,packages/log_sizes	the count under the log loses a digit and its words move over
+Tooltip box appears	mouse	#1501	packages/overlay,packages/overlay_phone,packages/overlay_reach,packages/overlay_toast_menu,packages/overlay_tooltip_hold,packages/tooltip_long,packages/tooltip_modal	comes and goes in one step, as the mouse goes over the page
+Tooltip text appears	mouse	#1501	packages/overlay,packages/overlay_phone,packages/overlay_reach,packages/overlay_toast_menu,packages/overlay_tooltip_hold,packages/tooltip_long,packages/tooltip_modal	comes and goes in one step, as the mouse goes over the page
+Tooltip text goes	mouse	#1501	packages/overlay,packages/overlay_phone,packages/overlay_reach,packages/overlay_tooltip_hold,packages/tooltip_long,packages/tooltip_modal	comes and goes in one step, as the mouse goes over the page
