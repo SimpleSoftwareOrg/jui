@@ -237,7 +237,8 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 
 **Opened with the pointer, nothing is chosen (#1473).** When a focus scope appears and the last input was not a key (a mouse, a finger, or
 nothing yet), nobody sees where the focus stands. So Enter and Space do nothing, Tab or ArrowDown shows the ring on the first target,
-Shift+Tab on the last, every other key works from the first (ArrowUp goes to the last item of a Menu), and a screen reader is told the Menu, Dialog or Popover itself instead
+Shift+Tab on the last, every other key works from the first (ArrowUp goes to the last item of a Menu), but its first press only shows the ring:
+what the component writes to the data or sends meanwhile is dropped, so a Slider keeps its value (#1521). A screen reader is told the Menu, Dialog or Popover itself instead
 of a control in it. A trapping scope with no target in
 it, a Dialog with only a text, has the focus itself, however it was opened, so Enter does not act on the page behind it. A text field that comes first shows its caret and has the focus as always. Opened with a key, the first target has the
 focus and its ring. A component does nothing for this: it calls `sdk_focus_scope`.

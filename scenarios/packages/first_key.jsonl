@@ -1,0 +1,399 @@
+{"scenario": {"title": "A Dialog opened by a finger or with the page shows no ring yet (#1521): the first Left, Right, Up, Home, End, PageUp or PageDown shows the ring and changes nothing; the next one acts", "matrix": ["ant-light-touch"]}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"volume": 50, "day": "2026-12-24", "shown": "2026-12", "page": 3, "size": 20, "cup": ["s"], "date": "2026-12-24", "is_volume": true, "is_day": false, "is_pager": false, "is_size": false, "is_date": false, "is_tabs": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["go_volume", "go_day", "go_pager", "go_size", "go_date", "go_tabs", "ask_volume", "ask_day", "ask_pager", "ask_size", "ask_date", "ask_tabs"]}, {"id": "one", "component": "Text", "text": "Three open"}, {"id": "two", "component": "Text", "text": "Nine paid"}, {"id": "go_volume", "component": "Button", "child": "t_volume", "action": {"event": {"name": "go"}}}, {"id": "t_volume", "component": "Text", "text": "Volume"}, {"id": "ask_volume", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Volume", "open": {"@path": "/is_volume"}, "children": ["p_volume"]}, {"id": "p_volume", "component": "Slider", "label": "Volume", "min": 0, "max": 100, "value": {"@path": "/volume"}}, {"id": "go_day", "component": "Button", "child": "t_day", "action": {"event": {"name": "go"}}}, {"id": "t_day", "component": "Text", "text": "Day"}, {"id": "ask_day", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Day", "open": {"@path": "/is_day"}, "children": ["p_day"]}, {"id": "p_day", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}}, {"id": "go_pager", "component": "Button", "child": "t_pager", "action": {"event": {"name": "go"}}}, {"id": "t_pager", "component": "Text", "text": "Pager"}, {"id": "ask_pager", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Pager", "open": {"@path": "/is_pager"}, "children": ["p_pager"]}, {"id": "p_pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": 300, "action": {"event": {"name": "page"}}}, {"id": "go_size", "component": "Button", "child": "t_size", "action": {"event": {"name": "go"}}}, {"id": "t_size", "component": "Text", "text": "Size"}, {"id": "ask_size", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Size", "open": {"@path": "/is_size"}, "children": ["p_size"]}, {"id": "p_size", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "value": {"@path": "/cup"}, "options": [{"label": "Small", "value": "s"}, {"label": "Large", "value": "l"}]}, {"id": "go_date", "component": "Button", "child": "t_date", "action": {"event": {"name": "go"}}}, {"id": "t_date", "component": "Text", "text": "Date"}, {"id": "ask_date", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Date", "open": {"@path": "/is_date"}, "children": ["p_date"]}, {"id": "p_date", "component": "DateTimeInput", "label": "Date", "enableDate": true, "value": {"@path": "/date"}}, {"id": "go_tabs", "component": "Button", "child": "t_tabs", "action": {"event": {"name": "go"}}}, {"id": "t_tabs", "component": "Text", "text": "Tabs"}, {"id": "ask_tabs", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Tabs", "open": {"@path": "/is_tabs"}, "children": ["p_tabs"]}, {"id": "p_tabs", "component": "Tabs", "@accessibility": {"label": "Orders"}, "tabs": [{"title": "Open", "child": "one"}, {"title": "Paid", "child": "two"}]}]}}
+{"expect": {}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_day"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": true}}
+{"expect": {"data": {"/is_day": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_day", "value": false}}
+{"expect": {"data": {"/is_day": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": false}}
+{"expect": {"data": {"/is_pager": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_size"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": true}}
+{"expect": {"data": {"/is_size": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_size", "value": false}}
+{"expect": {"data": {"/is_size": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_date"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": true}}
+{"expect": {"data": {"/is_date": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_date", "value": false}}
+{"expect": {"data": {"/is_date": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "Home"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "End"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_tabs"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": true}}
+{"expect": {"data": {"/is_tabs": true}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_tabs", "value": false}}
+{"expect": {"data": {"/is_tabs": false}}}
+{"tap": "go_volume"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": true}}
+{"expect": {"data": {"/is_volume": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/volume": 50, "/day": "2026-12-24", "/shown": "2026-12", "/page": 3, "/size": 20, "/cup/0": "s", "/date": "2026-12-24"}, "actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"focus": "p_volume", "data": {"/volume": 51}}}
+{"key": "Escape"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_volume", "value": false}}
+{"expect": {"data": {"/is_volume": false}}}
+{"tap": "go_pager"}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/is_pager", "value": true}}
+{"expect": {"data": {"/is_pager": true}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/page": 3}, "actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/page": 4}, "actions": [{"name": "page"}]}}

@@ -76,7 +76,21 @@ static uint32_t unsent_for(const JuiEngine *engine) {
     return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
 }
 
+static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
+    uint32_t row = engine->frame.row[node];
+    bool sent = jui_frame_send(engine, row, length);
+    jui_frame_typed_end(engine, node);
+    engine->frame.refused += sent ? 0 : 1;
+    if (dispatched) {
+        engine->lost_acts += sent ? 0 : 1;
+        jui_frame_say(engine, row, sent ? jui_said_nothing : unsent_for(engine));
+    }
+}
+
 void sdk_action(SdkNode node, uint32_t slot) {
+    if (context_engine()->focus.keyboard == jui_focus_unseen) {
+        return;
+    }
     if (!context_node(node) || context_call(node, slot) || jui_act_refused(context_engine(), node, true)) {
         return;
     }
@@ -87,14 +101,7 @@ void sdk_action(SdkNode node, uint32_t slot) {
     if (opened != jui_open_none && !dispatched) {
         return;
     }
-    uint32_t row = engine->frame.row[node];
-    bool sent = jui_frame_send(engine, row, length);
-    jui_frame_typed_end(engine, node);
-    engine->frame.refused += sent ? 0 : 1;
-    if (dispatched) {
-        engine->lost_acts += sent ? 0 : 1;
-        jui_frame_say(engine, row, sent ? jui_said_nothing : unsent_for(engine));
-    }
+    send_counted(engine, node, length, dispatched);
 }
 
 uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {

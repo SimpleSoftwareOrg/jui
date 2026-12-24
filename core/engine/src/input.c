@@ -303,18 +303,29 @@ static bool chooses_first(JuiEngine *engine, uint32_t key) {
     return key == sdk_key_tab || key == sdk_key_down;
 }
 
+static void key_first(JuiEngine *engine, uint32_t key) {
+    uint8_t after = engine->focus.keyboard;
+    engine->focus.keyboard = jui_focus_unseen;
+    key_to(engine, key);
+    if (engine->focus.keyboard == jui_focus_unseen) {
+        engine->focus.keyboard = after;
+    }
+}
+
 void input_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
-    bool unchosen = jui_frame_unchosen(engine);
+    bool unchosen = jui_frame_unchosen(engine) && key != sdk_key_escape;
     if (unchosen && chooses_first(engine, key)) {
         return;
     }
-    bool alone = unchosen && engine->focus.keyboard == jui_focus_opened && key != sdk_key_escape;
+    bool alone = unchosen && engine->focus.keyboard == jui_focus_opened;
     engine->focus.keyboard = alone ? jui_focus_opened : jui_focus_shown;
     engine->focus.hover_at = sdk_hover_none;
     engine->drag.told = 0;
     if (key == sdk_key_tab || key == sdk_key_back_tab) {
         tab_move(engine, key == sdk_key_back_tab);
+    } else if (unchosen) {
+        key_first(engine, key);
     } else if (!parts_activates_nothing(engine, key)) {
         key_to(engine, key);
     }
