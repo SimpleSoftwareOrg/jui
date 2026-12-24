@@ -1,0 +1,3 @@
+// every text a component draws is told to a screen reader by that component or by one it lies in: its name, value or description, or one of
+// its rows (#1438). The detail is the first four bytes of the text
+export default (detail) => `drawn and not told: a text that begins "${Buffer.from([0, 8, 16, 24].map((at) => (detail >>> at) & 255).filter((byte) => byte)).toString()}"`;
