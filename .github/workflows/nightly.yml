@@ -120,12 +120,12 @@ jobs:
           { echo "### nothing_lost (tools/scenario/explore/limits.mjs)"; echo; sed 's/^/    /' "$RUNNER_TEMP/limits.txt"; } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=nightly nothing_lost::$((SECONDS - start))s exit=$code"
           exit "$code"
-      - name: The known lines of the other sweeps, none cured and left standing (press, swipe, finger, cut, twins, settings, many, gestures)
+      - name: The known lines of the other sweeps, none cured and left standing (press, swipe, finger, cut, twins, settings, many, rows, gestures)
         if: ${{ !inputs.names && (success() || failure()) }}
         run: |
           runner="$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' "$RUNNER_TEMP/runner.listing")"
           code=0
-          for sweep in press swipe finger cut twins settings many gestures; do
+          for sweep in press swipe finger cut twins settings many rows gestures; do
             RUNNER="$runner" OUT="$RUNNER_TEMP/$sweep" node "tools/scenario/explore/$sweep.mjs" > "$RUNNER_TEMP/$sweep.txt" || code=1
             cat "$RUNNER_TEMP/$sweep.txt"
             { echo "### tools/scenario/explore/$sweep.mjs"; echo; tail -n 1 "$RUNNER_TEMP/$sweep.txt"; grep 'fixed: remove' "$RUNNER_TEMP/$sweep.txt" | sed 's/^/    /' || true; } >> "$GITHUB_STEP_SUMMARY"
