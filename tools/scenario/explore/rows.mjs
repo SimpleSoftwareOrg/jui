@@ -33,7 +33,8 @@ const mayMove = new Set(['TextField', 'MoneyInput', 'AutoComplete', 'Select', 'D
 
 const known = [
   { issue: 1547, rule: 'list_moves', type: 'DateRangePicker' }, // the calendar is a part of the row, which grows and moves the rows below
-  { issue: 1546, rule: 'overlay_astray', type: 'Select' }, // in a row higher than the window: the Select is out of sight, its list stays at the edge
+  // the line of the error in the list above the form goes with the error: the ticked list keeps it in its place
+  { issue: 1559, rule: 'press_moves', type: 'CheckBox', id: 'agree' },
 ];
 // What this sweep makes by itself: a List as a row of the List is longer than what is around it, and a control that a scroll step left half out
 // of sight is small for as long as it is.
@@ -301,7 +302,7 @@ async function main() {
   let bad = 0;
   for (const { name, findings, error } of results) {
     const wrong = findings.filter((finding) => !own(finding)).filter((finding) => {
-      const entry = known.findIndex(({ rule, type }) => rule === finding.rule && type === finding.type);
+      const entry = known.findIndex(({ rule, type, id = finding.id }) => rule === finding.rule && type === finding.type && id === finding.id);
       if (entry >= 0) used.add(entry);
       return entry < 0;
     });

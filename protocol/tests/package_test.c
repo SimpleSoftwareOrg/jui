@@ -86,7 +86,7 @@ typedef struct {
 } KnownCatalog;
 
 static const KnownCatalog known_catalogs[] = {
-    {NAV, &protocol_catalog_nav, 7, 2, 0x3f15911fff0a84b9u},
+    {NAV, &protocol_catalog_nav, 7, 2, 0xfe6bd19281498684u},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x844f5fb5ef74298au},
     {TABLE, &protocol_catalog_table, 6, 2, 0x8db5ad7529c04594u},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xc2725528ab77b5f0u},
