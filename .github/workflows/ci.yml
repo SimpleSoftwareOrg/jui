@@ -1,7 +1,7 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
 # LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
-# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in build wasm32 and, one
+# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web tests` and, one
 # runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
 # builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in two jobs; `gate` runs
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
@@ -98,23 +98,6 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
-        if: matrix.target == 'wasm32'
-        env:
-          LIVE_PART: base
-          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
-          JUI_WEB_MINIFY: "1"
-          JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
-        run: platform/web/tests/run.sh
-      - name: The core's work for a message, a scroll, a mouse move and a typed letter, counted in instructions (tools/work, #1270)
-        if: matrix.target == 'wasm32'
-        run: tools/work/run.sh "$RUNNER_TEMP/jui-web/stage" "$RUNNER_TEMP/budget/work.json"
-      - name: Site Save session button by touch, and the saved file back to a scenario (site/test.sh, #277 #278)
-        if: matrix.target == 'wasm32'
-        run: |
-          start=$SECONDS
-          site/test.sh "$RUNNER_TEMP/site-test"
-          echo "::notice title=metrics::site test=$((SECONDS - start))s"
       - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
         if: matrix.target == 'wasm32'
         run: |
@@ -148,13 +131,6 @@ jobs:
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: failed-web-${{ matrix.target }}
-          path: ${{ runner.temp }}/jui-web/failed
-          retention-days: 7
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-${{ matrix.target }}
           overwrite: true
@@ -168,6 +144,52 @@ jobs:
           path: ${{ runner.temp }}/out
           retention-days: 14
           if-no-files-found: ignore
+
+  web_tests:
+    name: web tests
+    needs: reuse
+    if: ${{ !cancelled() && !needs.reuse.outputs.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
+      - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
+        env:
+          LIVE_PART: base
+          JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
+          JUI_WEB_MINIFY: "1"
+          JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
+        run: platform/web/tests/run.sh
+      - name: The core's work for a message, a scroll, a mouse move and a typed letter, counted in instructions (tools/work, #1270)
+        run: tools/work/run.sh "$RUNNER_TEMP/jui-web/stage" "$RUNNER_TEMP/budget/work.json"
+      - name: Site Save session button by touch, and the saved file back to a scenario (site/test.sh, #277 #278)
+        run: |
+          start=$SECONDS
+          site/test.sh "$RUNNER_TEMP/site-test"
+          echo "::notice title=metrics::site test=$((SECONDS - start))s"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-web-base
+          path: ${{ runner.temp }}/jui-web/failed
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: budget-web-tests
+          overwrite: true
+          path: ${{ runner.temp }}/budget/*.json
+          retention-days: 90
+          if-no-files-found: error
 
   scenarios:
     needs: reuse
@@ -587,9 +609,9 @@ jobs:
           exit "$code"
 
   budget:
-    needs: [reuse, build, gate, fonts, vulkan, desktop_log]
+    needs: [reuse, build, web_tests, gate, fonts, vulkan, desktop_log]
     if: >-
-      ${{ !cancelled() && !needs.reuse.outputs.run && needs.build.result == 'success' && needs.gate.result == 'success'
+      ${{ !cancelled() && !needs.reuse.outputs.run && needs.build.result == 'success' && needs.web_tests.result == 'success' && needs.gate.result == 'success'
       && needs.fonts.result == 'success' && needs.vulkan.result == 'success' && needs.desktop_log.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -689,7 +711,7 @@ jobs:
   ci-green:
     name: ci green
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [reuse, build, scenarios, web, fuzz, gate, fonts, budget, vulkan, desktop_log, conformance]
+    needs: [reuse, build, web_tests, scenarios, web, fuzz, gate, fonts, budget, vulkan, desktop_log, conformance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

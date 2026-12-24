@@ -10,7 +10,7 @@
 // `leave` (a pointer cancel) in the touch pass or with a button down, `preferences`, and clipboard chords (Ctrl/Meta + C, X, V: the
 // scenario's clipboard is the native one). Any other `leave` moves the mouse off the canvas, as a user does (#867).
 // LIVE_TOUCH=1 is the touch pass (#268): a mobile viewport with touch emulation, `tap` and `pointer` lines as CDP touch events (moves
-// with no button, wheels and presses with modifiers stay mouse events); a header with `"pointer": "touch"` or `"device": "phone"` is a touch run in both passes. `pointer` and `scroll` lines are device pixels (docs/scenarios.md): positions are divided by the viewport's scale, and a `scroll` at a scale other than 1 goes in as the driver's wheel record (Chrome divides a CDP wheel delta by the scale). In both passes the driver invariants hold after every input step
+// with no button, wheels and presses with modifiers stay mouse events); a header with `"pointer": "touch"` or `"device": "phone"` is a touch run in every pass, so run.sh gives such a page to the touch pass only. `pointer` and `scroll` lines are device pixels (docs/scenarios.md): positions are divided by the viewport's scale, and a `scroll` at a scale other than 1 goes in as the driver's wheel record (Chrome divides a CDP wheel delta by the scale). In both passes the driver invariants hold after every input step
 // and at every `expect`: the keyboard is up (a focused, typeable element) exactly while the core edits text, the textarea sits on the
 // caret inside the visual viewport, the page never scrolls, and the textarea's inputMode follows the field (docs/web-driver.md).
 // An `expect` with a `cursor` also reads the canvas's CSS cursor.
