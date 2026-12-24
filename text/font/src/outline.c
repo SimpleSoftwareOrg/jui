@@ -1,8 +1,7 @@
-#include "text/font/font.h"
+#include "internal.h"
 
 enum {
     word_bytes = 2,
-    long_bytes = 4,
     header_bytes = 10,
     axis_count = 2,
     axis_column = 0,
@@ -68,19 +67,12 @@ static int32_t signed16(struct cursor *cursor) {
     return value;
 }
 
-static uint32_t glyph_location(const struct font_face *face, uint32_t glyph) {
-    if (face->long_locations) {
-        return font_read32(face, face->glyph_locations + glyph * long_bytes);
-    }
-    return font_read16(face, face->glyph_locations + glyph * word_bytes) * word_bytes;
-}
-
 static uint32_t glyph_start(const struct font_face *face, uint32_t glyph) {
     if (glyph >= face->glyph_count) {
         return 0;
     }
-    uint32_t start = glyph_location(face, glyph);
-    uint32_t end = glyph_location(face, glyph + 1);
+    uint32_t start = font_glyph_location(face, glyph);
+    uint32_t end = font_glyph_location(face, glyph + 1);
     return end > start && start < face->size - face->glyph_data ? face->glyph_data + start : 0;
 }
 

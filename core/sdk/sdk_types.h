@@ -207,6 +207,8 @@ enum {
     sdk_a11y_protected = 4194304,
     sdk_a11y_drawn_order = 8388608,
     sdk_a11y_shortened = 16777216,
+    sdk_a11y_reads_on = 33554432,
+    sdk_a11y_reads_back = 67108864,
     sdk_a11y_row_cap = 192,
     sdk_option_label = 0,
     sdk_option_value = 1,
@@ -415,6 +417,12 @@ enum {
 enum {
     sdk_variant_error = 16,
     sdk_rect_eases = 65536,
+};
+
+enum {
+    sdk_opens_nothing = 0,
+    sdk_opens_panel = 1,
+    sdk_opens_menu = 2,
 };
 
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;

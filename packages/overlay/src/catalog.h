@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_OVERLAY_SRC_CATALOG_H
 #define JUI_PACKAGES_OVERLAY_SRC_CATALOG_H
 
-#define overlay_catalog_hash 0x12f3ac55u
+#define overlay_catalog_hash 0xef74298au
 
 enum {
     overlay_dialog = 0,

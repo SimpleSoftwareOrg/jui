@@ -7,10 +7,10 @@ static const uint64_t hash_prime = 1099511628211u;
 static const uint32_t fold_shift = 29;
 
 enum {
-    pair_width = 2,
     walk_cap = jui_route_walk_cap,
     depth_cap = jui_route_depth_cap,
-    word_bits = jui_route_word_bits
+    word_bits = jui_route_word_bits,
+    pair_width = 2
 };
 
 uint64_t route_mix_word(uint64_t hash, uint64_t word) {
@@ -40,19 +40,11 @@ static uint64_t combine(const uint64_t *hashes, uint32_t code, uint32_t pops, ui
     return route_mix_word(route_mix_word(hash, pops), pairs);
 }
 
-static uint32_t pops_of(const RecordsOp *instruction) {
-    const RecordsOpShape *shape = &records_op_shapes[instruction->code];
-    if (shape->pops_kind == records_pops_count) {
-        return instruction->count;
-    }
-    return shape->pops_kind == records_pops_pairs ? instruction->count * pair_width : shape->pops;
-}
-
 uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
     for (uint32_t i = 0; records_program_op(program.bytes, program.length, i, &instruction); i++) {
-        uint32_t pops = pops_of(&instruction);
+        uint32_t pops = records_op_pops(&instruction) & UINT32_MAX;
         if (pops > used || instruction.code >= records_op_count || used - pops >= depth_cap) {
             return jui_bytes_mix(hash_basis, program);
         }
@@ -78,7 +70,7 @@ void route_map_templates(JuiRouteScratch *scratch, JuiBytes program) {
     uint32_t used = 0;
     memset(scratch->template_map, 0, sizeof scratch->template_map);
     for (uint32_t i = 0; records_program_op(program.bytes, program.length, i, &instruction) && i < records_cap_program_ops; i++) {
-        uint32_t pops = instruction.code < records_op_count ? pops_of(&instruction) : used + 1;
+        uint32_t pops = instruction.code < records_op_count ? records_op_pops(&instruction) & UINT32_MAX : used + 1;
         if (pops > used || used - pops >= depth_cap) {
             return;
         }
@@ -160,7 +152,7 @@ static JuiValue scalar_value(JuiBytes program, const RecordsOp *instruction) {
 
 static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const RecordsOp *instruction) {
     uint32_t code = instruction->code;
-    uint32_t pops = pops_of(instruction);
+    uint32_t pops = records_op_pops(instruction) & UINT32_MAX;
     if (pops > *used || pops > jui_expr_room(expr)) {
         return false;
     }

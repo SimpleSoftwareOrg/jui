@@ -2,9 +2,11 @@
 #define JUI_PLATFORM_ANDROID_INTERNAL_H
 
 #include <android/input.h>
+#include <android/looper.h>
 #include <android/native_activity.h>
 #include <android/native_window.h>
 #include <jni.h>
+#include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -14,7 +16,7 @@
 #include "render/render.h"
 #include "text/layout/layout.h"
 
-enum android_limits { android_property_bytes = 92, android_text_bytes = 4352 };
+enum android_limits { android_property_bytes = 92, android_text_bytes = 4352, android_pipe_ends = 2 };
 
 enum android_font_limits {
     android_chunk_count = 6,
@@ -56,6 +58,15 @@ bool android_property_on(const char *name);
 uint64_t android_now_micros(void);
 uint64_t android_wall_millis(void);
 
+void android_lock(pthread_mutex_t *mutex);
+void android_unlock(pthread_mutex_t *mutex);
+bool android_listen(int *ends, ALooper_callbackFunc heard);
+void android_listen_end(int *ends);
+
+bool android_cleared(JNIEnv *env, const char *what);
+jobject android_call_object(JNIEnv *env, jobject target, const char *name, const char *signature);
+uint32_t android_call_number(JNIEnv *env, jobject target, const char *name);
+
 bool android_thread_start(void);
 void android_thread_post(uint32_t kind, uint32_t width, uint32_t height);
 void android_thread_post_window(ANativeWindow *window);
@@ -81,7 +92,7 @@ void android_ime_stop(void);
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view);
 bool android_access_ready(void);
-void android_access_push(const uint8_t *bytes, uint32_t length);
+void android_access_push(const uint8_t *bytes, uint32_t length, bool more);
 bool android_access_hover(const AInputEvent *event);
 void android_access_origin(uint32_t left, uint32_t top);
 void android_access_stop(void);
