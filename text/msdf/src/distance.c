@@ -116,42 +116,62 @@ static double outside_by(double low, double high, double value) {
     return distance > 0.0 ? distance : 0.0;
 }
 
-static bool cannot_be_closer(const struct msdf_segment *segment, struct msdf_point point, double best) {
-    double across = outside_by(segment->low.horizontal, segment->high.horizontal, point.horizontal);
-    double along = outside_by(segment->low.vertical, segment->high.vertical, point.vertical);
-    return across * across + along * along > best * bound_slack + bound_floor;
+static double bound_of(double squared) {
+    return squared * bound_slack + bound_floor;
 }
 
-static struct msdf_hit class_hit(const struct msdf_shape *shape, const struct msdf_tile *tile, int32_t colour_class, struct msdf_point point) {
-    struct msdf_hit best = no_hit();
+static bool cannot_be_closer(const struct msdf_segment *segment, struct msdf_point point, double bound) {
+    double along = outside_by(segment->low.vertical, segment->high.vertical, point.vertical);
+    if (along * along > bound) {
+        return true;
+    }
+    double across = outside_by(segment->low.horizontal, segment->high.horizontal, point.horizontal);
+    return across * across + along * along > bound;
+}
+
+static void class_hit(struct msdf_probe *probe, int32_t colour_class) {
+    const struct msdf_tile *tile = probe->tile;
+    struct msdf_hit *best = &probe->found[colour_class];
+    double reach = __builtin_elementwise_sqrt(__builtin_fabs(best->squared)) + 1.0;
+    double bound = bound_of(reach * reach);
+    *best = no_hit();
     int32_t first = colour_class == 0 ? 0 : tile->class_ends[colour_class - 1];
     for (int32_t index = first; index < tile->class_ends[colour_class]; index++) {
-        if (cannot_be_closer(&shape->segments[tile->order[index]], point, __builtin_fabs(best.squared))) {
+        if (cannot_be_closer(&probe->shape->segments[tile->order[index]], probe->point, bound)) {
             continue;
         }
-        struct msdf_hit candidate = segment_hit(shape, tile->order[index], point);
-        if (is_closer(&candidate, &best)) {
-            best = candidate;
+        struct msdf_hit candidate = segment_hit(probe->shape, tile->order[index], probe->point);
+        if (is_closer(&candidate, best)) {
+            *best = candidate;
+            double nearer = bound_of(__builtin_fabs(candidate.squared));
+            bound = nearer < bound ? nearer : bound;
         }
     }
-    return best;
 }
 
-static struct msdf_hit closer_of(struct msdf_hit first, struct msdf_hit second) {
-    return is_closer(&second, &first) ? second : first;
+static const struct msdf_hit *closer_of(const struct msdf_hit *first, const struct msdf_hit *second) {
+    return is_closer(second, first) ? second : first;
 }
 
-void msdf_channel_hits(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point, struct msdf_hit hits[hit_count]) {
-    hits[channel_blue] = class_hit(shape, tile, class_white, point);
-    struct msdf_hit other = class_hit(shape, tile, class_yellow, point);
-    struct msdf_hit warm = closer_of(hits[channel_blue], other);
-    hits[hit_nearest] = class_hit(shape, tile, class_cyan, point);
-    hits[channel_green] = closer_of(warm, hits[hit_nearest]);
-    hits[channel_blue] = closer_of(hits[channel_blue], hits[hit_nearest]);
-    other = class_hit(shape, tile, class_other, point);
-    hits[channel_red] = closer_of(warm, other);
-    hits[channel_blue] = closer_of(hits[channel_blue], other);
-    hits[hit_nearest] = closer_of(hits[channel_red], hits[hit_nearest]);
+void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile) {
+    probe->shape = shape;
+    probe->tile = tile;
+    for (int32_t index = 0; index < msdf_colour_classes; index++) {
+        probe->found[index] = no_hit();
+    }
+}
+
+void msdf_channel_hits(struct msdf_probe *probe, struct msdf_point point, const struct msdf_hit *hits[hit_count]) {
+    const struct msdf_hit *found = probe->found;
+    probe->point = point;
+    for (int32_t index = 0; index < msdf_colour_classes; index++) {
+        class_hit(probe, index);
+    }
+    const struct msdf_hit *warm = closer_of(&found[class_white], &found[class_yellow]);
+    hits[channel_red] = closer_of(warm, &found[class_other]);
+    hits[channel_green] = closer_of(warm, &found[class_cyan]);
+    hits[channel_blue] = closer_of(closer_of(&found[class_white], &found[class_cyan]), &found[class_other]);
+    hits[hit_nearest] = closer_of(hits[channel_red], &found[class_cyan]);
 }
 
 static struct msdf_point prepared_end(const struct msdf_segment *segment) {
@@ -189,4 +209,12 @@ double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hi
         return pseudo;
     }
     return hit->squared >= 0.0 ? __builtin_elementwise_sqrt(hit->squared) : -__builtin_elementwise_sqrt(-hit->squared);
+}
+
+double msdf_nearest_distance(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point) {
+    const struct msdf_hit *hits[hit_count];
+    struct msdf_probe probe;
+    msdf_probe_open(&probe, shape, tile);
+    msdf_channel_hits(&probe, point, hits);
+    return msdf_pseudo_distance(shape, hits[hit_nearest], point);
 }

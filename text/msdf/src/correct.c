@@ -117,6 +117,7 @@ void msdf_correct_errors(const struct msdf_shape *shape, struct msdf_tile *tile)
     mark_all(tile, false);
     protect_corners(shape, tile);
     protect_edges(tile);
+    msdf_decide_plain(tile);
     msdf_find_errors(shape, tile, false);
     mark_all(tile, true);
     msdf_find_errors(shape, tile, true);
