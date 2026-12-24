@@ -32,6 +32,8 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
+A `{"frame": wall}` stands before the first input when a `jui.visibleRange` is expected after a later one: in the browser a list's question after its rest (#1685) would else carry the real time, and the compiler refuses such a scenario.
+
 A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
 (`tools/packages/catalog.sh json`): the `catalog` record carries its hash and type count, and the component carries its type index. Each
 property carries its slot, an enumeration string is sent as its index plus one, and `Child`/`ChildList` properties become children

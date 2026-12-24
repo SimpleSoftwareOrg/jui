@@ -1,0 +1,46 @@
+{"scenario": {"title": "Tab walks through all controls of an open Popover and leaves it after the last one, to the page behind its anchor; Shift+Tab walks back and leaves it to the anchor (#1704). With three fields, with one, and with only text, where the focus stays on the anchor", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"many": false, "one": false, "none": false, "menu": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["before", "many", "one", "none", "after"]}, {"id": "before", "component": "Button", "child": "before_t", "action": {"event": {"name": "before"}}}, {"id": "before_t", "component": "Text", "text": "Before"}, {"id": "many", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/many"}, "children": ["many_b", "many_in"]}, {"id": "many_b", "component": "Text", "text": "Open many"}, {"id": "many_in", "component": "Column", "children": ["f1", "f2", "f3"]}, {"id": "f1", "component": "TextField", "label": "f1", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "f2", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "f3", "value": {"@path": "/f3"}}, {"id": "one", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/one"}, "children": ["one_b", "one_in"]}, {"id": "one_b", "component": "Text", "text": "Open one"}, {"id": "one_in", "component": "Column", "children": ["only"]}, {"id": "only", "component": "Button", "child": "only_t", "action": {"event": {"name": "only"}}}, {"id": "only_t", "component": "Text", "text": "Only"}, {"id": "none", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/none"}, "children": ["none_b", "none_in"]}, {"id": "none_b", "component": "Text", "text": "Open none"}, {"id": "none_in", "component": "Column", "children": ["text"]}, {"id": "text", "component": "Text", "text": "Nothing to press"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"focus": "f1", "data": {"/many": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "f2", "data": {"/many": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "f3", "data": {"/many": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "f2", "data": {"/many": true}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "one", "data": {"/many": false}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "many"}}
+{"key": "Enter"}
+{"expect": {"focus": "f1", "data": {"/many": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "many", "data": {"/many": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "one"}}
+{"key": "Enter"}
+{"expect": {"focus": "only", "data": {"/one": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "none", "data": {"/one": false}}}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"expect": {"focus": "only", "data": {"/one": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "one", "data": {"/one": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/none": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "after", "data": {"/none": false}}}
+{"key": ["Tab", "shift"]}
+{"key": "Enter"}
+{"expect": {"data": {"/none": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "one", "data": {"/none": false}}}

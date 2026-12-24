@@ -33,12 +33,15 @@ ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
     return text;
 }
 
-static uint32_t hash_key(uint32_t surface, const ProtocolText *text) {
-    uint32_t hash = fnv_offset ^ surface;
+uint32_t hash_text(uint32_t hash, const ProtocolText *text) {
     for (uint32_t i = 0; i < text->length; i++) {
         hash = (hash ^ text->bytes[i]) * fnv_prime;
     }
-    return hash & index_mask;
+    return hash;
+}
+
+static uint32_t hash_key(uint32_t surface, const ProtocolText *text) {
+    return hash_text(fnv_offset ^ surface, text) & index_mask;
 }
 
 static bool slot_matches(const Protocol *protocol, uint32_t slot, uint32_t surface, const ProtocolText *text) {
