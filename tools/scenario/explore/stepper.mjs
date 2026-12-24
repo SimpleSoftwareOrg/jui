@@ -14,6 +14,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { parseResult } from '../js/check.mjs';
 import { compileScenario } from '../js/compile.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
+import { notToldYet } from '../js/invariants.mjs';
 
 function parseFinding(line) {
   const [, rule, slot, item, frame, cause, detail, image] = line.split(' ');
@@ -77,7 +78,7 @@ export class Stepper {
     this.text = this.text.slice(end + mark.length);
     this.waiting = null;
     const lines = facts.split('\n');
-    const findings = lines.filter((line) => line.startsWith('found ')).map(parseFinding);
+    const findings = lines.filter((line) => line.startsWith('found ')).map(parseFinding).filter((finding) => !notToldYet(finding, this.names, this.messages));
     const results = [[]];
     for (const line of lines) {
       if (line.startsWith('checked ')) results.push([]);

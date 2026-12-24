@@ -26,7 +26,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"type": "text"}` | committed text (typing, IME result, paste) |
 | `{"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}` | a text record of another phase (`preedit`, `delete_surrounding`, `selection`, `compose_region`; [records.md](records.md)): `start` and `end` are its `cursor_start` and `cursor_end` |
 | `{"burst": [{"key": "Tab"}, {"key": "Home"}]}` | input lines (pointer, key, type, ime, ...) delivered together with no frame between them, as a host that batches the input of one frame does; the runner draws once before the first |
-| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449) |
+| `{"packages": "load"}` | with `"packages": "late"`: the packages the surface asked for bind now; the frames before drew placeholders. With `"bound": MASK` only the catalog slots of the mask bind (a session's package entry, #449), 0 is none; bit 30 (1073741824) holds the regular expressions back, a mask without it gives them (#265) |
 | `{"tap": "componentId"}`, `{"tap": ["componentId", item]}`, `{"tap": ["surfaceId", "componentId", item]}` | a press and release at the centre of the component as drawn now (a scroll's sub-row rest taken off); `item` picks one instance of a template |
 | `{"a11y": ["activate", TARGET, argument]}`, `{"a11y": ["activate", TARGET, 0, [row, column]]}` | assistive technology acts on the component's node (an `a11y_action` record, [records.md](records.md#accessibility-actions)): `focus`, `activate`, `set_value`, `increment`, `decrement`, `dismiss`, `scroll_forward`, `scroll_backward` or `long_press`; TARGET is written as for `tap`, `argument` is 0 when left out; `[row, column]` picks one of the component's row entries (`a11yRows` below). After `set_value` (argument: the text's length in bytes) a `type` line gives the text. A frame is drawn before the step. The live web test acts on the mirror's element instead |
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
@@ -62,7 +62,7 @@ inside their values.
 `tools/scenario/tests/compile_test.mjs`, run by `self_test.sh`, checks these records. The runner registers the native package of a catalog the engine asks for (`tools/scenario/src/packages.c`, nav, overlay, table, form, display, pos, chart and edit);
 `scenarios/packages/` holds their scenarios. `scenarios/hosts/` holds real pages of hosts, the messages as a host sent them with invented data, played by touch at 390 px (`scenarios/hosts/club/` also has one in a desktop window); the header's title names the host and its commit or the date of its drafts, and the pages are not changed to hide what a sweep finds in them.
 
-Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). Keys: `Enter`,
+Every input record carries a time: the line's `"time"` (µs) if it has one, else 16 ms after the previous record (a `"time"` moves the clock, so the records after it follow it). A press that states its `"time"` less than 1 s after the last release, with an `expect` between, is refused until a line with both `"frame"` and `"time"` pins the clock (`{"frame": 1766000000000, "time": 0}` before the first press, tap or key: what is sent earlier carries the real time): the live page lets its clock go on at every `expect`, so the two would be one double click natively and two clicks there. Keys: `Enter`,
 `Escape`, `Backspace`, `Tab`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`,
 `ArrowDown`, `ContextMenu`, `F1`–`F12`, and any single character; a named key becomes `records_key_named_base` plus its index in the
 generated named-key table (`enum named` rows of `records/records.tsv`, the name in snake case: `ArrowLeft` is `arrow_left`), a character its Unicode scalar, as the records format says
@@ -488,6 +488,12 @@ A new component needs its rows, in three steps:
 2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
 3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
+## Gestures
+
+[`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what a slide, a swipe that throws it away, a hold, a double
+tap and Enter do with it, beside what Ant, Material, Android and iOS do; `tools/scenario/explore/gestures.mjs` (`gesture_kept`, #1624) plays the
+rows. The columns, the steps and the sources stand in [gestures.md](gestures.md).
+
 ## Looks lint
 
 `//tools/looks:looks_test` (#274) needs no scenario. It resolves every look of `render/paint` against the theme tokens, in Ant and
@@ -577,7 +583,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
 - per frame, the display-list digest and whether a surface was created or deleted or an action left since the last frame;
 - per package registration (#336), a package entry (`jui_replay_package`, `jui_snapshot_note_packages`) with the mask of catalog slots
   that have a package bound, so a replay binds each package at the point the recording did and frames drawn with placeholders
-  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load;
+  replay too. The web core notes one after each `jui_web_package_register` that binds; the runner after each load. Bit 30 says that the
+  regular expressions were not there yet ([packages.md](packages.md#the-regular-expressions-as-a-late-file)); the web core notes that first;
 - **snapshots** (#26, `core/snapshot`): before a frame that follows a surface or action boundary, or when the newest snapshot would soon be dropped
   (7/8 of the ring written since it began, 1/8 of it new entries, #1353), the compact current state is written
   into the ring as records, with no copy of the engine: the viewport, preferences and wall-clock records, the data model of every live

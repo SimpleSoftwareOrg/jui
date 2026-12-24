@@ -1,14 +1,7 @@
 #include "internal.h"
-#include "core/regex/regex.h"
 
 enum {
     pair_width = 2
-};
-
-static const char *const regex_reasons[] = {
-    "", "", "Invalid or unsafe regex pattern (UNSUPPORTED_SYNTAX)", "Invalid or unsafe regex pattern (PATTERN_TOO_LONG)",
-    "Invalid or unsafe regex pattern (NESTED_QUANTIFIER)", "Invalid or unsafe regex pattern (OVERLAPPING_ALTERNATION)",
-    "Invalid or unsafe regex pattern (ADJACENT_OVERLAP)",
 };
 
 static bool empty_list(const EvalCall *call, JuiValue value) {
@@ -19,19 +12,6 @@ JuiExprStatus eval_required_call(const EvalCall *call, JuiValue *result) {
     JuiValue value = eval_argument(call, "value");
     bool empty = eval_missing(value) || (value.type == jui_type_string && value.text.length == 0) || empty_list(call, value);
     return eval_validity(call, !empty, result);
-}
-
-JuiExprStatus eval_regex_call(const EvalCall *call, JuiValue *result) {
-    JuiBytes pattern = {0, 0};
-    JuiBytes value = {0, 0};
-    if (!eval_text(call, eval_argument(call, "pattern"), &pattern) || !eval_text(call, eval_argument(call, "value"), &value)) {
-        return jui_expr_full;
-    }
-    JuiRegexVerdict verdict = jui_regex_test(pattern, value);
-    if (verdict != jui_regex_found && verdict != jui_regex_missing) {
-        return eval_fail(regex_reasons[verdict], pattern);
-    }
-    return eval_validity(call, verdict == jui_regex_found, result);
 }
 
 JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result) {

@@ -12,6 +12,7 @@ enum {
     log_false_length = 5,
     log_toggle_shift = 31,
     log_position_mask = 2147483647,
+    log_jump_row = 2147483645,
     log_more_row = 2147483646,
     log_half_range = 1073741823,
     log_decimal = 10,

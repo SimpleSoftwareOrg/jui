@@ -8,10 +8,18 @@
 {"pointer": ["up", 200, 72]}
 {"expect": {"golden": "pressed"}}
 {"key": "End"}
+{"expect": {"actions": []}}
+{"frame": 1766000002000, "time": 2000000}
 {"expect": {"golden": "end", "data": {"/rows": {"$count": 100000}}, "actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "length": 100000}}]}}
 {"key": "PageUp"}
+{"expect": {"actions": []}}
+{"frame": 1766000003000, "time": 3000000}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "length": 100000}}]}}
 {"key": "Home"}
+{"expect": {"actions": []}}
+{"frame": 1766000004000, "time": 4000000}
 {"expect": {"golden": "home", "actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "length": 100000}}]}}
 {"scroll": [200, 120, 320]}
+{"expect": {"actions": []}}
+{"frame": 1766000005000, "time": 5000000}
 {"expect": {"golden": "wheel", "actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "length": 100000}}]}}

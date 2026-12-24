@@ -2,6 +2,7 @@
 #define JUI_CORE_EVAL_EVAL_H
 
 #include "core/expr/expr.h"
+#include "core/regex/regex.h"
 
 enum {
     jui_route_call_cap = 16,
@@ -119,6 +120,11 @@ typedef struct {
 
 JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);
 JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data);
+enum { jui_eval_no_regex = 0x40000000 };
+
+void jui_eval_regex_set(const JuiRegexPart *part);
+bool jui_eval_regex_here(void);
+bool jui_eval_regex_missed(void);
 bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value);
 JuiBytes jui_eval_reason(void);
 
