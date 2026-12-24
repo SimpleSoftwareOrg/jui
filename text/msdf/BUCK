@@ -17,3 +17,5 @@ c_library(
 )
 
 c_test(name = "msdf_test", srcs = ["tests/msdf_test.c"], deps = [":msdf"])
+
+c_test(name = "solver_test", srcs = ["tests/solver_test.c"], deps = [":distance"])
