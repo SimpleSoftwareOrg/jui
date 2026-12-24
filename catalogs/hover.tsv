@@ -1,5 +1,7 @@
 catalog	component	part	verdict	shows	cursor	touch	keyboard	platform_keyboard	gap	probe	reason
 *	*	disabled	none		default	-	-	none	-	basic/disabled.jsonl#name@50,80 basic/disabled.jsonl#agree@50,50 basic/disabled.jsonl#level@50,80 basic/disabled.jsonl#day@50,80 basic/disabled.jsonl#size@10,80 packages/pos_states.jsonl#t_off@50,50 packages/edit.jsonl#undo@50,50	A disabled control must not promise that a press does something. Button's failed check is the exception below
+*	*	fixed	none		default	-	-	none	-	packages/inputs_fixed.jsonl#agree@50,50 packages/inputs_fixed.jsonl#volume@50,80 packages/inputs_fixed.jsonl#volume@20,80 packages/inputs_fixed.jsonl#drinks@10,80 packages/inputs_fixed.jsonl#pick@50,80 packages/inputs_fixed.jsonl#stay@50,80 packages/inputs_fixed.jsonl#pad@16,40 packages/inputs_fixed.jsonl#line@2,50 packages/inputs_fixed.jsonl#pager@2,50 packages/inputs_fixed.jsonl#pager@14,50	An input whose value has no path keeps nothing, so it must not promise that a press does something (#1500). A field for text is the row below
+*	*	fixed_text	none		text	-	-	none	-	packages/inputs_fixed.jsonl#number@50,80 packages/inputs_fixed.jsonl#day@50,80 packages/inputs_fixed.jsonl#suggest@50,80 packages/inputs_fixed.jsonl#price@50,80	A field for text without a path is a read-only TextField: no hover look, and the text cursor says that the text can be selected (#1500)
 *	*	cut_text	hint	the whole text	-	long_press	focus	none	#873	basic/text_truncation.jsonl#root@50,50	Text that ends in an ellipsis hides content the user has a right to; the core knows when it cut
 basic	Text	body	none		default	-	-	none	-	gallery#text_body@50,50	Text to read; a reaction would promise an action
 basic	Row	box	none		default	-	-	none	-	gallery#button_row@99,50	Layout only
@@ -13,7 +15,7 @@ basic	Button	icon_only	feedback+hint	its accessible name	pointer	long_press	focu
 basic	Button	check_failed	hint	the failed check's message	default	long_press	name	none	#873	basic/states.jsonl#off@50,50	The reason exists as data and is shown nowhere at the button
 basic	Button	busy	none		default	-	-	none	-	basic/button_busy.jsonl:busy#stop@50,50	The progress mark already says why it waits
 basic	TextField	box	feedback		text	tap	focus	text	-	gallery#field_filled@50,80	A press edits
-basic	TextField	read_only	none		text	-	-	none	-	gallery#field_read@50,80 basic/textfield_too_long.jsonl:told#history@50,50	A press does not edit; the text cursor says that the text can be selected
+basic	TextField	read_only	none		text	-	-	none	-	gallery#field_read@50,80 basic/textfield_too_long.jsonl:told#history@50,50 packages/inputs_fixed.jsonl#name@50,80	A press does not edit; the text cursor says that the text can be selected
 basic	CheckBox	row	feedback		pointer	press	focus	none	-	gallery#check_off@50,50	A press toggles
 basic	Icon	mark	none		default	-	-	none	-	basic/icon_names.jsonl#cart@50,50	A sign beside a text; an icon that carries meaning alone belongs in a Tooltip
 basic	Image	box	none		default	-	-	none	-	gallery_more#image_feature@50,50	The description replaces the picture; it adds nothing for who sees it

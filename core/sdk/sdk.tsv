@@ -13,6 +13,7 @@ enum	sdk_hover	text	2
 enum	sdk_slot	first	0
 enum	sdk_slot	weight	7
 enum	sdk_slot	count	16
+enum	sdk_value	slot	1
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -281,6 +282,7 @@ field	SdkComponent	SdkConstrain	constrain
 field	SdkComponent	SdkMeasure	measure
 field	SdkComponent	SdkPaint	paint
 field	SdkComponent	SdkEvent	event
+field	SdkComponent	uint32_t	value
 field	SdkFunction	uint32_t	name
 field	SdkFunction	SdkCall	call
 field	SdkPackage	uint32_t	abi_hash
@@ -489,6 +491,7 @@ enum	sdk_variant	error	16
 enum	sdk_rect	eases	65536
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
+fn	uint32_t	sdk_writes	SdkNode node, uint32_t slot
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_hint	SdkNode node, uint32_t flags, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_child_state	SdkNode child, uint32_t flags

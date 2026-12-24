@@ -185,11 +185,11 @@ static uint32_t menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
 }
 
 static const SdkComponent components[] = {
-    [kind_dialog] = {dialog_constrain, dialog_measure, dialog_paint, dialog_event},
-    [kind_popover] = {popover_constrain, popover_measure, popover_paint, popover_event},
-    [kind_spot] = {0, spot_measure, spot_paint, spot_event},
-    [kind_toast] = {0, toast_measure, toast_paint, 0},
-    [kind_menu] = {menu_constrain, popover_measure, menu_paint, menu_event},
+    [kind_dialog] = {dialog_constrain, dialog_measure, dialog_paint, dialog_event, 0},
+    [kind_popover] = {popover_constrain, popover_measure, popover_paint, popover_event, 0},
+    [kind_spot] = {0, spot_measure, spot_paint, spot_event, 0},
+    [kind_toast] = {0, toast_measure, toast_paint, 0, 0},
+    [kind_menu] = {menu_constrain, popover_measure, menu_paint, menu_event, 0},
 };
 
 static const SdkPackage overlays = {.abi_hash = sdk_abi_hash, .catalog_hash = overlay_hash, .component_count = 5, .components = components,

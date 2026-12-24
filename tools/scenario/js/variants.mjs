@@ -11,6 +11,7 @@ import { KnownViolations, invariantFailures, readFindings, savePictures } from '
 import { loadTable } from './records.mjs';
 import { bindableSettings, loadCatalogs } from './catalogs.mjs';
 import { boundSettings, openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
+import { needsPath } from './inputs.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const none = 4294967295;
@@ -74,7 +75,7 @@ export const relations = {
     compare: samePage,
     variants: [
       { name: 'written', ids: at(comfortable), variant: {} },
-      { name: 'data', ids: at(comfortable), variant: {}, transform: boundSettings(bindable) },
+      { name: 'data', ids: at(comfortable), variant: {}, transform: boundSettings(bindable, needsPath) },
     ],
   },
   desktop: {

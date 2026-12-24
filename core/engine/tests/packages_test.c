@@ -52,7 +52,7 @@ static uint32_t pages_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 1;
 }
 
-static const SdkComponent chart_components[] = {{0, chart_measure, chart_paint, 0}, {pages_constrain, pages_measure, pages_paint, pages_event}};
+static const SdkComponent chart_components[] = {{0, chart_measure, chart_paint, 0, 0}, {pages_constrain, pages_measure, pages_paint, pages_event, 0}};
 enum {
     text_navigate,
     text_back,
@@ -89,6 +89,10 @@ static const SdkPackage unnamed = {.abi_hash = sdk_abi_hash, .catalog_hash = cha
                                    .function_count = 1, .functions = nameless, .text_count = text_count, .texts = chart_texts};
 static const SdkPackage functions_only = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .function_count = 2, .functions = chart_functions,
                                          .text_count = text_count, .texts = chart_texts};
+static const SdkComponent unmeasured_components[] = {{0, chart_measure, chart_paint, 0, 0}, {0, 0, chart_paint, 0, 0}};
+static const SdkComponent unpainted_components[] = {{0, chart_measure, chart_paint, 0, 0}, {0, chart_measure, 0, 0, 0}};
+static const SdkPackage unmeasured = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 2, .components = unmeasured_components};
+static const SdkPackage unpainted = {.abi_hash = sdk_abi_hash, .catalog_hash = chart_hash, .component_count = 2, .components = unpainted_components};
 static const char chart_id[] = "https://example.org/chart.json";
 
 static void screen(void) {
@@ -143,6 +147,21 @@ static void wrong_packages_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_register(&engine, &unnamed), jui_package_shape);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, painted, 0);
+}
+
+static void a_package_without_measure_or_paint_never_binds(ctest_t *test) {
+    screen();
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &unmeasured), jui_package_shape);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &unpainted), jui_package_shape);
+    CHECK(test, engine.packages[chart_catalog] == 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, painted, 0);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &unmeasured), jui_package_shape);
+    CHECK(test, engine.packages[chart_catalog] == &chart);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, painted, 1);
 }
 
 static void a_registered_package_measures_and_paints(ctest_t *test) {
@@ -312,4 +331,5 @@ CTEST_SUITE("packages",
             { "unloaded_components_draw_placeholders", unloaded_components_draw_placeholders },
             { "a_hinted_placeholder_keeps_the_package_box", a_hinted_placeholder_keeps_the_package_box },
             { "wrong_packages_are_refused", wrong_packages_are_refused },
+            { "a_package_without_measure_or_paint_never_binds", a_package_without_measure_or_paint_never_binds },
             { "a_registered_package_measures_and_paints", a_registered_package_measures_and_paints })

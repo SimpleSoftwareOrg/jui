@@ -195,6 +195,19 @@ c_test(
 )
 
 c_test(
+    name = "fixed_test",
+    srcs = [
+        "tests/fixed_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "keys_test",
     srcs = [
         "tests/keys_test.c",

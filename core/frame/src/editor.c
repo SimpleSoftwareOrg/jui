@@ -92,7 +92,7 @@ static void keep_flags(uint32_t node, uint32_t flags) {
         note_masked(node);
     }
     if (sdk_focused(node) != 0) {
-        context_engine()->frame.editor_flags = flags;
+        context_engine()->frame.editor_flags = flags | (context_engine()->call_fixed ? sdk_editor_read_only : 0);
     }
 }
 

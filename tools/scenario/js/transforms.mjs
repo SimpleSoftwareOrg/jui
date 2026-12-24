@@ -32,8 +32,9 @@ const written = (value) => ['string', 'number', 'boolean'].includes(typeof value
 const rootPath = (path) => path === undefined || path === '' || path === '/';
 
 // Every setting written in the page that the catalog lets be bound (`bindable`: component name to property names) comes from the data model
-// instead (#1171): a bound setting draws and reads as a written one.
-export function boundSettings(bindable) {
+// instead (#1171): a bound setting draws and reads as a written one. Not the property an input writes (`needsPath`, component name to property names):
+// without a path the input is read-only by design (#1500).
+export function boundSettings(bindable, needsPath) {
   return (entries) => {
     const held = new Map();
     let count = 0;
@@ -45,7 +46,7 @@ export function boundSettings(bindable) {
         const values = held.get(update.surfaceId) ?? {};
         const added = [];
         const components = update.components.map((component) => Object.fromEntries(Object.entries(component).map(([name, given]) => {
-          if (!bindable.get(component.component)?.has(name) || !written(given)) return [name, given];
+          if (!bindable.get(component.component)?.has(name) || needsPath[component.component]?.includes(name) || !written(given)) return [name, given];
           const key = `b${count++}`;
           values[key] = given;
           added.push(key);

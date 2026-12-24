@@ -49,7 +49,7 @@ static void box_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static const SdkFunction functions[] = {{text_increment, increment}};
-static const SdkComponent boxes[] = {{0, box_measure, box_paint, 0}};
+static const SdkComponent boxes[] = {{0, box_measure, box_paint, 0, 0}};
 static const SdkPackage counter = {.abi_hash = sdk_abi_hash, .catalog_hash = basic_hash, .function_count = 1, .functions = functions,
                                    .text_count = text_count, .texts = texts};
 static const SdkPackage boxed = {.abi_hash = sdk_abi_hash, .catalog_hash = basic_hash, .component_count = 1, .components = boxes,
