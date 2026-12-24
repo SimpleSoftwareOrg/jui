@@ -22,6 +22,7 @@ c_library(
         "src/row_bars.c",
         "src/sdk_call.c",
         "src/sdk_draw.c",
+        "src/sdk_fold.c",
         "src/sdk_layout.c",
         "src/sdk_lists.c",
         "src/acts.c",
