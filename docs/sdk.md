@@ -253,17 +253,31 @@ first one. The hover follows the new frame. A press on a scroll bar takes
 the bar where it was. A component
 that draws many parts itself (the options of a ChoicePicker, the rows of a DataGrid) is asked which part is under the point when the
 pointer comes down: `sdk_event_part`, the point as argument. It answers with a number that stays with the part, a hash of its key, or 0
-for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift. One case is open: data
-that came in but are not drawn yet when the pointer comes down count for the part (#1283).
+for no part, and does nothing else. `sdk_pressed_part()` gives the answer back at the press and the lift.
+Data that came in but are not drawn yet when a mouse comes down are laid out first, so the part is the one that lies there then (#1283).
 
 **A finger means what stood there 200 ms before it came down (#1284).** A person needs about that long to see a change and to stop a
 finger that is on its way. So when the agent changes the page, the core first keeps where each control and each row of a DataGrid
 stands in the picture that goes (`core/engine/src/shown.c`), and a finger is looked up in the oldest picture that was still on the
 screen in the last 200 ms. The press goes to that control or row where it is now. When it is gone, or the surface was built anew,
-nothing is pressed, never what took its place.
+nothing is pressed, never what took its place, and the person reads "Not sent: the page has just changed".
 - What the person did counts as seen at once: after a tap, a key, a scroll or a new window size only the new picture counts. A menu
   the person opened takes a tap right away.
-- Only a finger is judged like this. A mouse shows what it points at, so it presses what is under it.
+- **A mouse shows what it points at, so it never acts on something elsewhere (#1440).** When another control, row or part stood under it
+  200 ms before, because the page moved, nothing is pressed and the person reads "Not sent: the page has just changed". The next click goes
+  through. A control that moved a little and still lies under the mouse with the same part takes the click. Moving the mouse is no act of
+  the person here: it does not make the new picture count.
+- When the page takes the control away from under a mouse that is held, the lift does nothing and the same line is shown. A person who
+  moves the mouse away before the lift changed their mind, and nothing is said.
+- **A double click never acts on two things (#1557).** Within 500 ms after a press that did something, a second press at the same place (up
+  to 24 px away) is refused, by mouse and by finger, when the control, row or part of the first one no longer lies there and another one
+  does. The line is shown. So the row that moved into the place of a removed one is safe. A wheel, a key or typing in between ends this:
+  then the person moved on. Where the second press lands on nothing, such as beside a Dialog that the first one opened, it does nothing and
+  says nothing. Presses on one control count at any pace. Rows without an `id` or `key` are told apart by their place, so the core cannot
+  see there that the next row moved up.
+- The line goes away with the next click or key that does something.
+- A component with several parts that does not answer `sdk_event_part` is pressed where the mouse stands, on whatever part came there.
+  `press.mjs` finds such a component (`named_parts`).
 - A picture is kept at most every 40 ms. In the worst case the agent changes the page 39 ms after the last kept picture: that picture
   is not kept, and the finger is judged by its neighbour, up to 40 ms off.
 - The core keeps six pictures and 200 controls in all ([limits.md](limits.md)). A page with more than 33 controls in view has fewer

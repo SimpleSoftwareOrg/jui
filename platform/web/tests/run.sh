@@ -17,6 +17,7 @@
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
+# mirror_keys_test.mjs presses keys while the browser's focus is on the accessibility mirror: they reach the core, and the focus follows (#1630).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
 # trouble_test.mjs does the same things on three hosts' pages with all well and in trouble (files refused, no frame, the device lost,
 # late answers, the line cut): what arrives at the agent, what the fields hold and the last picture must be equal.
@@ -177,6 +178,7 @@ JUI_WEBGL=1 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage"
 node --experimental-websocket "$here/busy_page_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-page" "$icd"
 node --experimental-websocket "$here/full_channel_test.mjs" "$stage" "$cache/chrome-profile-full-channel" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
+node --experimental-websocket "$here/mirror_keys_test.mjs" "$stage" "$cache/chrome-profile-mirror-keys" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"

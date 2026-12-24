@@ -252,6 +252,7 @@ static uint32_t toast_key(SdkNode node, uint32_t key) {
 
 uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
+    case sdk_event_part: return part_at(node, argument);
     case sdk_event_press: sdk_set_anchor(node, part_at(node, argument)); return 1;
     case sdk_event_release: return argument != 0 ? ran(node, sdk_anchor(node)) : 0;
     case sdk_event_key: return toast_key(node, argument);

@@ -257,6 +257,7 @@ void notice_window(JuiEngine *engine, SdkSize viewport) {
     engine->focus.caret_reveal = jui_reveal_field;
     engine->viewport = viewport;
     engine->notice_height = 0;
+    engine->press.turned = true;
     if (engine->surface < jui_surface_cap) {
         engine->notices[engine->surface].times = 0;
         engine->notices[engine->surface].revision = 0;
