@@ -14,6 +14,10 @@ bool runner_still_open(void) {
     return reset;
 }
 
+const JuiDrawing *runner_still_drawing(void) {
+    return &drawing;
+}
+
 static uint64_t part_of(uint64_t hash, const struct render_list *list) {
     for (uint32_t i = 0; i < list->count; i++) {
         const struct render_instance *item = &list->items[i];
