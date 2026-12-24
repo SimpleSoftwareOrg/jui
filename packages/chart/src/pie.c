@@ -49,7 +49,7 @@ static void pie_legend(const ChartPie *pie) {
     for (uint32_t index = 0; index < pie->listed && pie->legend_width > 0; index++) {
         uint32_t top = sdk_top(pie->legend) + pie->line * index;
         uint32_t middle = (top + pie->line / chart_halves) * chart_quarter;
-        chart_disc((left + chart_swatch) * chart_quarter, middle, chart_swatch, chart_colour(index));
+        chart_disc((left + chart_swatch) * chart_quarter, middle, chart_swatch, chart_slice_colour(index, pie->count));
         uint32_t wide = pie->legend_width - chart_less(text_left - left + pie_gap, pie->legend_width);
         if (wide > 0) {
             sdk_item_draw(pie->node, sdk_point(chart_pie_chart_labels, index), sdk_point(text_left, top),
@@ -88,7 +88,7 @@ static void draw_slice(const ChartPie *pie, const ChartSlice *slice, uint32_t in
     SdkPoint centre = sdk_point(sdk_left(pie->middle) * chart_quarter, sdk_top(pie->middle) * chart_quarter);
     if (slice->sweep > 0) {
         uint32_t turns = sdk_point((slice->start + start_turn) % sdk_turn_whole, slice->sweep);
-        sdk_arc(centre, sdk_point(pie->radius * chart_quarter, pie->inner), turns, chart_colour(index));
+        sdk_arc(centre, sdk_point(pie->radius * chart_quarter, pie->inner), turns, chart_slice_colour(index, pie->count));
     }
 }
 
