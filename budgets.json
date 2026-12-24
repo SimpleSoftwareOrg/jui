@@ -18,12 +18,13 @@
       "ships_dir": "platform/web/js",
       "ships_except": ["debug.js", "gl.js", "pictures.js", "record_stream.js", "signs.js", "start_line.js", "tile.js"],
       "ships_minified": true,
+      "total_why": "160 KiB, raised once from 162,879 for the lists that scroll inside their panel (#1556, 679 B): with them and what lands before them the total was 30 B over; it does not go above this",
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 142776,
         "js_gz_bytes": 21248,
-        "total_gz_bytes": 162879
+        "total_gz_bytes": 163840
       }
     },
     "wasm32_recording": {
