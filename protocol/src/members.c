@@ -40,7 +40,7 @@ static void check_member(const MemberWalk *walk, const OpMember *member) {
     if (index == RECORDS_NONE) {
         if ((owner->flags & catalog_property_closed) != 0) {
             AnswerPlace place = member_place(walk, &key);
-            answer_unknown(walk->protocol, &place, &(AnswerRows){walk->catalog, owner->first, owner->count, false});
+            answer_plain(walk->protocol, &place, "unknown; one of ", &(AnswerRows){walk->catalog, owner->first, owner->count, false});
         }
         return;
     }
@@ -66,7 +66,7 @@ static void check_present(const MemberWalk *walk, uint32_t object) {
         ProtocolText name = catalog_text(walk->catalog, member->name);
         if ((member->flags & catalog_property_required) != 0 && !object_has(walk, object, &name)) {
             AnswerPlace place = member_place(walk, &name);
-            answer_plain(walk->protocol, &place, "missing");
+            answer_plain(walk->protocol, &place, "missing", NULL);
         }
     }
 }

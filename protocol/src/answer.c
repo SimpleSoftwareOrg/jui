@@ -64,27 +64,14 @@ uint32_t answer_close(Protocol *protocol) {
     return protocol_fail_here(protocol);
 }
 
-static void put_inner(ProtocolWriter *writer, const AnswerPlace *place) {
-    if (place->item != RECORDS_NONE) {
-        writer_text(writer, "/");
-        writer_unsigned(writer, place->item, 1);
-    }
-    if (place->member.length > 0) {
-        writer_text(writer, "/");
-        writer_raw(writer, place->member.bytes, place->member.length);
-    }
-}
-
 static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
     ProtocolMessage *message = &protocol->message;
-    if (message->answer_count == 0) {
-        ProtocolPlace first = {message->components, {NULL, 0}, place->key, place->item};
-        place_member(protocol, &first, &place->member);
-    }
+    const ProtocolResult *result = &message->result;
+    ProtocolPlace whole = {message->components, {NULL, 0}, place->key, place->item};
+    place_member(protocol, &whole, &place->member);
     ProtocolWriter writer = {message->said + message->answer_used, protocol_answer_cap - left_room - message->answer_used, 0, false};
     writer_text(&writer, message->answer_count > 0 ? "; \"" : "\"");
-    writer_raw(&writer, place->key.bytes, place->key.length);
-    put_inner(&writer, place);
+    writer_raw(&writer, result->path + result->key_start, result->path_length - result->key_start);
     writer_text(&writer, "\" is ");
     message->answer_count++;
     return writer;
@@ -144,16 +131,12 @@ static void put_wanted(ProtocolWriter *writer, const AnswerPlace *place, const A
     writer_text(writer, kind != catalog_kind_binding && binds(row) ? " or {\"@path\"}" : "");
 }
 
-void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text) {
+void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text, const AnswerRows *rows) {
     ProtocolWriter writer = sentence(protocol, place);
     writer_text(&writer, text);
-    keep(protocol, &writer);
-}
-
-void answer_unknown(Protocol *protocol, const AnswerPlace *place, const AnswerRows *rows) {
-    ProtocolWriter writer = sentence(protocol, place);
-    writer_text(&writer, "unknown; one of ");
-    put_names(&writer, rows);
+    if (rows != NULL) {
+        put_names(&writer, rows);
+    }
     keep(protocol, &writer);
 }
 

@@ -249,6 +249,7 @@ typedef struct {
     uint32_t code;
     const char *message;
     uint32_t path_length;
+    uint32_t key_start;
     uint8_t path[protocol_error_path_cap];
 } ProtocolResult;
 
