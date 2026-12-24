@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/arena.c"],
     headers = ["arena.h"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_test(name = "arena_test", srcs = ["tests/arena_test.c"], deps = [":arena"])

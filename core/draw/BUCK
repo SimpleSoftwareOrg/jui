@@ -25,4 +25,5 @@ c_library(
         "//render/raster:raster",
     ],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
