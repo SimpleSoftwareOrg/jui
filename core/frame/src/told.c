@@ -10,20 +10,40 @@ enum {
 };
 
 static const char several[] = " fields need attention. ";
+static const char more[] = "\xe2\x80\xa6";
 
 typedef struct {
     uint8_t bytes[jui_told_bytes + sizeof several + number_base];
     uint32_t length;
 } Line;
 
-static void add(JuiTold *told, JuiBytes text) {
-    uint32_t room = jui_told_bytes - told->length;
-    uint32_t length = context_min(text.length, room);
-    while (length > 0 && length < text.length && (text.bytes[length] & continuation_mask) == continuation) {
+static uint32_t cut_length(JuiBytes text, uint32_t room) {
+    uint32_t length = room > sizeof more - 1 ? room - (sizeof more - 1) : 0;
+    while (length > 0 && (text.bytes[length] & continuation_mask) == continuation) {
         length--;
     }
-    memcpy(told->text + told->length, text.bytes, length);
+    uint32_t word = length;
+    while (word > 0 && text.bytes[word] != ' ') {
+        word--;
+    }
+    return word > 0 ? word : length;
+}
+
+static void append(JuiTold *told, const void *bytes, uint32_t length) {
+    memcpy(told->text + told->length, bytes, length);
     told->length += length;
+}
+
+static void add(JuiTold *told, JuiBytes text) {
+    uint32_t room = jui_told_bytes - told->length;
+    if (text.length <= room) {
+        append(told, text.bytes, text.length);
+        return;
+    }
+    append(told, text.bytes, cut_length(text, room));
+    if (jui_told_bytes - told->length >= sizeof more - 1) {
+        append(told, more, sizeof more - 1);
+    }
 }
 
 static void start(JuiTold *told, uint32_t node, const JuiA11y *entry) {

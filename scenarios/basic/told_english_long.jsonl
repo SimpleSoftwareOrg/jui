@@ -1,0 +1,9 @@
+{"scenario": {"title": "A long mistake in English is read out whole", "matrix": ["material-light-touch"]}}
+{"viewport": [360, 480, 2]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pin": "", "other": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pin", "other"]}, {"id": "pin", "component": "TextField", "label": "New password", "variant": "obscured", "value": {"@path": "/pin"}, "@checks": [{"condition": {"@call": "length", "args": {"value": {"@path": "/pin"}, "min": 8}}, "message": "The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?"}]}, {"id": "other", "component": "TextField", "label": "Phone", "value": {"@path": "/other"}}]}}
+{"tap": "pin"}
+{"type": "abc"}
+{"tap": "other"}
+{"expect": {"golden": "a", "a11yRows": {"root": {"count": 1, "entries": [{"row": 2147483646, "role": "status", "name": "New password: The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?"}]}}}}
