@@ -1,0 +1,104 @@
+{"scenario": {"title": "Ten pages deep and a dialog on the last (#1562): eight places are kept, so the dialog still opens and gives the focus back, and of the pages the last seven do; the first two have forgotten it, and nothing has the focus there", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "p0"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["host"]}, {"id": "host", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "route": {"@path": "/nav/route"}, "routes": ["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"], "children": ["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"]}, {"id": "p0", "component": "Column", "children": ["back0", "next0"]}, {"id": "back0", "component": "Button", "child": "back0_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back0_t", "component": "Text", "text": "Back from 0"}, {"id": "next0", "component": "Button", "child": "next0_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p1"}}}}, {"id": "next0_t", "component": "Text", "text": "Open 1"}, {"id": "p1", "component": "Column", "children": ["back1", "next1"]}, {"id": "back1", "component": "Button", "child": "back1_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back1_t", "component": "Text", "text": "Back from 1"}, {"id": "next1", "component": "Button", "child": "next1_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p2"}}}}, {"id": "next1_t", "component": "Text", "text": "Open 2"}, {"id": "p2", "component": "Column", "children": ["back2", "next2"]}, {"id": "back2", "component": "Button", "child": "back2_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back2_t", "component": "Text", "text": "Back from 2"}, {"id": "next2", "component": "Button", "child": "next2_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p3"}}}}, {"id": "next2_t", "component": "Text", "text": "Open 3"}, {"id": "p3", "component": "Column", "children": ["back3", "next3"]}, {"id": "back3", "component": "Button", "child": "back3_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back3_t", "component": "Text", "text": "Back from 3"}, {"id": "next3", "component": "Button", "child": "next3_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p4"}}}}, {"id": "next3_t", "component": "Text", "text": "Open 4"}, {"id": "p4", "component": "Column", "children": ["back4", "next4"]}, {"id": "back4", "component": "Button", "child": "back4_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back4_t", "component": "Text", "text": "Back from 4"}, {"id": "next4", "component": "Button", "child": "next4_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p5"}}}}, {"id": "next4_t", "component": "Text", "text": "Open 5"}, {"id": "p5", "component": "Column", "children": ["back5", "next5"]}, {"id": "back5", "component": "Button", "child": "back5_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back5_t", "component": "Text", "text": "Back from 5"}, {"id": "next5", "component": "Button", "child": "next5_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p6"}}}}, {"id": "next5_t", "component": "Text", "text": "Open 6"}, {"id": "p6", "component": "Column", "children": ["back6", "next6"]}, {"id": "back6", "component": "Button", "child": "back6_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back6_t", "component": "Text", "text": "Back from 6"}, {"id": "next6", "component": "Button", "child": "next6_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p7"}}}}, {"id": "next6_t", "component": "Text", "text": "Open 7"}, {"id": "p7", "component": "Column", "children": ["back7", "next7"]}, {"id": "back7", "component": "Button", "child": "back7_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back7_t", "component": "Text", "text": "Back from 7"}, {"id": "next7", "component": "Button", "child": "next7_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p8"}}}}, {"id": "next7_t", "component": "Text", "text": "Open 8"}, {"id": "p8", "component": "Column", "children": ["back8", "next8"]}, {"id": "back8", "component": "Button", "child": "back8_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back8_t", "component": "Text", "text": "Back from 8"}, {"id": "next8", "component": "Button", "child": "next8_t", "action": {"functionCall": {"@call": "navigate", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "args": {"route": "p9"}}}}, {"id": "next8_t", "component": "Text", "text": "Open 9"}, {"id": "p9", "component": "Column", "children": ["back9", "ask"]}, {"id": "back9", "component": "Button", "child": "back9_t", "action": {"functionCall": {"@call": "back", "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}}, {"id": "back9_t", "component": "Text", "text": "Back from 9"}, {"id": "ask", "component": "Modal", "trigger": "ask_b", "content": "sure"}, {"id": "ask_b", "component": "Button", "child": "ask_b_t", "action": {"event": {"name": "ask"}}}, {"id": "ask_b_t", "component": "Text", "text": "Ask"}, {"id": "sure", "component": "Column", "children": ["yes"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back0"}}
+{"key": "Tab"}
+{"expect": {"focus": "next0"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back1"}}
+{"key": "Tab"}
+{"expect": {"focus": "next1"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back2"}}
+{"key": "Tab"}
+{"expect": {"focus": "next2"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back3"}}
+{"key": "Tab"}
+{"expect": {"focus": "next3"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back4"}}
+{"key": "Tab"}
+{"expect": {"focus": "next4"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back5"}}
+{"key": "Tab"}
+{"expect": {"focus": "next5"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back6"}}
+{"key": "Tab"}
+{"expect": {"focus": "next6"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back7"}}
+{"key": "Tab"}
+{"expect": {"focus": "next7"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back8"}}
+{"key": "Tab"}
+{"expect": {"focus": "next8"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back9"}}
+{"key": "Tab"}
+{"expect": {"focus": "ask_b"}}
+{"key": "Enter"}
+{"expect": {"focus": "yes", "actions": [{"name": "ask"}]}}
+{"key": "Escape"}
+{"expect": {"focus": "ask_b"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back9"}}
+{"key": "Enter"}
+{"expect": {"focus": "next8"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back8"}}
+{"key": "Enter"}
+{"expect": {"focus": "next7"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back7"}}
+{"key": "Enter"}
+{"expect": {"focus": "next6"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back6"}}
+{"key": "Enter"}
+{"expect": {"focus": "next5"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back5"}}
+{"key": "Enter"}
+{"expect": {"focus": "next4"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back4"}}
+{"key": "Enter"}
+{"expect": {"focus": "next3"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back3"}}
+{"key": "Enter"}
+{"expect": {"focus": "next2"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "back2"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "back1"}}
+{"key": "Enter"}
+{"expect": {"focus": null}}

@@ -1,15 +1,15 @@
 #include "pass.h"
 
-static bool opened_scope(const JuiFrame *frame, const JuiEngine *engine, uint32_t node) {
-    bool found = false;
+static bool opened_alone(const JuiFrame *frame, const JuiEngine *engine, const JuiA11y *entry) {
+    bool found = entry->role == sdk_role_group || entry->role == sdk_role_list;
     for (uint32_t i = 0; i < frame->scope_mark_count; i++) {
-        found |= frame->scope_marks[i].node == node;
+        found |= frame->scope_marks[i].node == entry->node;
     }
     return found && engine->focus.keyboard == jui_focus_opened;
 }
 
 static bool may_have_focus(const JuiFrame *frame, const JuiEngine *engine, const JuiA11y *entry) {
-    return opened_scope(frame, engine, entry->node) || pass_target(frame, entry->node) || (entry->flags & sdk_a11y_disabled) != 0;
+    return opened_alone(frame, engine, entry) || pass_target(frame, entry->node) || (entry->flags & sdk_a11y_disabled) != 0;
 }
 
 static bool shown_in_tree(const JuiFrame *frame, const JuiEngine *engine) {

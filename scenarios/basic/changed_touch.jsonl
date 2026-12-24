@@ -44,14 +44,19 @@
 {"frame": 1766000050000, "time": 50000000}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 101}}
 {"frame": 1766000050100, "time": 50100000}
+{"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 102}}
 {"frame": 1766000050200, "time": 50200000}
+{"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 103}}
 {"frame": 1766000050300, "time": 50300000}
+{"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 104}}
 {"frame": 1766000050400, "time": 50400000}
+{"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 105}}
 {"frame": 1766000050500, "time": 50500000}
+{"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 106}}
 {"pointer": ["down", 100, 25], "time": 50550000}
 {"frame": 1766000050600, "time": 50600000}
@@ -61,20 +66,28 @@
 {"frame": 1766000050700, "time": 50700000}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 108}}
 {"frame": 1766000050800, "time": 50800000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 109}}
 {"frame": 1766000050900, "time": 50900000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 110}}
 {"frame": 1766000051000, "time": 51000000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 111}}
 {"frame": 1766000051100, "time": 51100000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 112}}
 {"frame": 1766000051200, "time": 51200000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 113}}
 {"frame": 1766000051300, "time": 51300000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 114}}
 {"frame": 1766000051400, "time": 51400000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 115}}
 {"frame": 1766000051500, "time": 51500000}
+{"expect": {"pageChanged": true}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sum", "value": 116}}
 {"pointer": ["down", 100, 25], "time": 51550000}
 {"frame": 1766000051600, "time": 51600000}

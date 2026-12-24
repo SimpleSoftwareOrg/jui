@@ -18,7 +18,7 @@ import { loadCatalogs } from '../js/catalogs.mjs';
 import { loadTable } from '../js/records.mjs';
 import { isOpening } from '../js/transforms.mjs';
 import { matrixIds } from './play.mjs';
-import { Stepper } from './stepper.mjs';
+import { Stepper, wallClock } from './stepper.mjs';
 import { tellStale } from './stale.mjs';
 
 const none = 4294967295;
@@ -69,7 +69,10 @@ export function openingOf(file, scale, entryMatrix) {
   const given = { ...schemeOf(entryMatrix), ...kept.findLast((line) => line.preferences)?.preferences };
   const scaled = scale === 100 ? [] : [{ preferences: { ...given, textScale: scale }, time: time + stepMicroseconds }];
   const { known, knownInVariants, knownAtOpening, variants, matrix, title, ...headerKept } = header;
-  return { header: { ...headerKept, pointer: undefined }, lines: [...kept, ...scaled], time: time + 2 * stepMicroseconds, knownReach: header.knownReach ?? [] };
+  // A page without a frame line stands in 1970 until a sweep plays its first one, and a Calendar without a value then shows another month.
+  const clock = kept.some((line) => typeof line.frame === 'number') ? [] : [{ frame: wallClock }];
+  const window = kept[0]?.viewport ? 1 : 0;
+  return { header: { ...headerKept, pointer: undefined }, lines: [...kept.slice(0, window), ...clock, ...kept.slice(window), ...scaled], time: time + 2 * stepMicroseconds, knownReach: header.knownReach ?? [] };
 }
 
 class Pass {
