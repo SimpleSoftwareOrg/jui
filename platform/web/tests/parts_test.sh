@@ -44,6 +44,7 @@ done < <(find "$root/scenarios" -name '*.jsonl')
 for gallery in "LIVE_CORE=plain" "LIVE_CORE=recording" "JUI_WEBGL=1 LIVE_CORE=plain" "JUI_WEBGL=1 LIVE_CORE=recording"; do
   grep -F "$gallery " "$work/full" | grep -F core_test.mjs | grep -q "demo/gallery" || fail "the gallery is not played with $gallery"
 done
+[ "$(grep -F trouble_test.mjs "$work/full" | grep -c ' LIVE_CORE=plain ')" = 1 ] || fail "trouble_test.mjs does not play the plain core once"
 grep -q 'LIVE_CORE: plain' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGPU pass on the plain core"
 for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"

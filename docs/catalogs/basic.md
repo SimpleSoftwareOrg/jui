@@ -148,6 +148,16 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.
   `scenarios/basic/modal_button.jsonl`.
+- An open `Modal` is a dialog in the middle of the window over the dimmed page (#1482): as wide as the overlay catalog's `Dialog` (at most
+  480 px inside its padding), as high as its content. Content higher than the window scrolls inside the dialog. A `Card` as content is
+  the dialog's own card, anything else gets its padding. A close sign stands at the upper right, last in Tab order, with at least 44 by
+  44 px to press and the name "Close"; Escape and a press beside the dialog close it too, a press on its empty part does not. A screen
+  reader is told the dialog's first text as its name, or the content's `@accessibility` label. An action inside does not close the
+  `Modal`. `scenarios/basic/modal_close.jsonl`, `modal_long.jsonl`.
+- The dialog is a node of its own in the frame: the core builds the `Modal` a second time, as the parent of its content
+  (`parts_is_dialog`), so the sign has a place on the modal layer to draw, to press and to be read from. Its item is the `Modal`'s with
+  one bit turned (`jui_dialog_bit`), so that focus, hover and press of the trigger and of the sign are two things
+  (`scenarios/basic/modal_sign.jsonl`); whether it is open is the state of the `Modal` alone.
 
 ## Busy Button (#609)
 
@@ -166,7 +176,7 @@ in Ant light and Material dark.
 
 ## Interaction states (#128)
 
-Every control draws hover, pressed and keyboard focus through the paint variants. The focus outline is described in docs/theme.md.
+Every control draws hover, pressed and keyboard focus through the paint variants, except a read-only `TextField` (including one too long to edit here), which draws no hover look while keeping its text cursor, keyboard focus look, selection and copy. The focus outline is described in docs/theme.md.
 
 - **Release, not press.** Button, CheckBox and ChoicePicker act on release inside the control. A press that is cancelled, or that leaves the control, changes nothing.
 - **What a date field takes.** `enableDate` asks for `YYYY-MM-DD`, `enableTime` for `HH:MM`, both for `YYYY-MM-DDTHH:MM`; with neither the field takes any text. The format is the empty field's placeholder and its accessible description. On Android a date-only or time-only field opens the date keyboard. A value that is no date or time of that kind, or lies outside `min` and `max`, is shown like a failed check: a red box, announced as invalid, and a line below in the error colour that says what is wanted ("Write it as 2026-12-31", "No such day", "No such time" for a right form that names no real one, "From 2027-06-01 to 2027-06-30", "Up to …"), in English until a host can give the core its words (#1181). It is judged when the focus leaves the field, or as soon as it is as long as the format; a `@checks` message of the page comes first. A date typed or pasted as day.month.year with dots ("23.12.2026") is one day only and is taken as "2026-12-23"; other forms, with slashes too, stay as typed. Seconds, fractions and a time zone are accepted on a time. The value stays bound as typed: a failed field holds no action, a date no more than any other. A page holds its Button with `@checks` on the same data, `regex` for the shape; no catalog function compares dates yet, so a date out of range reaches the agent, which has to check it.

@@ -13,7 +13,7 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `Dialog` | `title`, `open`, `persistent` | the body, then the action Buttons | modal card, at most 480 px wide, actions right-aligned in a row, stacked one per row (each right-aligned) when the row does not fit the card (#330, 200 % text); Escape and a press on the scrim close it unless `persistent` |
-| `Sheet` | `title`, `open`, `side` | the content | modal panel from the bottom edge (touch) or the end edge (360 px); Escape closes it |
+| `Sheet` | `title`, `open`, `side` | the content | modal panel from the bottom edge (touch) or the end edge (at most 360 px); at least 44 px of the window stay free on its open side, so that a finger can close it there (#1482); Escape closes it |
 | `Popover` | `open`, `placement` | the anchor, then the content | non-modal panel next to the anchor, named by the anchor's text (#742); a press on the anchor toggles it, Escape and a press outside close it |
 | `Tooltip` | `text`, `placement` | `child`: the anchor | a short tip on hover, keyboard focus and long press (the tip of a finger's hold stays until the next touch or Escape, and the anchor does not act at that lift); it is also the anchor's accessible description |
 | `Toast` | `message`, `variant`, `open`, `duration`, `actionLabel`, `action` | none | a passing notice with a variant icon (info, success, warning, error) and one optional action; closes after `duration` ms (0 keeps it and draws a close icon that closes it on release), paused while hovered or focused; only the action and the close icon act on a press, the rest of the card does nothing (#890); the action label is the node's description |

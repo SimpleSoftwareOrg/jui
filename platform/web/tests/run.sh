@@ -18,6 +18,8 @@
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
+# trouble_test.mjs does the same things on three hosts' pages with all well and in trouble (files refused, no frame, the device lost,
+# late answers, the line cut): what arrives at the agent, what the fields hold and the last picture must be equal.
 # busy_page_test.mjs flicks a List and holds a finger on it in a page slowed by 4: every flick glides, the held finger opens the menu (#1207).
 # JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
 # replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
@@ -212,7 +214,8 @@ mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
 [ -z "${LIVE_ALL:-}" ] || [ "$only" != mouse ] || mouse=("${all[@]}")
 mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
 if [ "$only" = live ]; then
-  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | in_shard)
+  # the last shard runs trouble_test.mjs besides, which has the machine to itself for two minutes: it counts for two browsers
+  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | FIXED="$shard_count:240" in_shard)
   mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p')
   mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p')
 else
@@ -239,6 +242,10 @@ LIVE_CORE="${LIVE_CORE:-recording}" live_pass chrome-profile-live "${mouse[@]}"
 fi
 if part touch; then
 LIVE_CORE="${LIVE_CORE:-recording}" LIVE_TOUCH=1 live_pass chrome-profile-live "${touch[@]}"
+# after the pages, not beside them: its three browsers and theirs would starve each other
+if last_shard; then
+LIVE_CORE=plain node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
+fi
 fi
 if part webgl; then
 if first_shard; then

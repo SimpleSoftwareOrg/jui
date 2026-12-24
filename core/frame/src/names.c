@@ -46,7 +46,7 @@ static bool described(const JuiFrame *frame, uint32_t node) {
 }
 
 static bool names_trigger(uint32_t role) {
-    return role == sdk_role_menu || role == sdk_role_group;
+    return role == sdk_role_menu || role == sdk_role_group || role == sdk_role_dialog;
 }
 
 static bool visible_text(const JuiFrame *frame, const JuiA11y *entry, uint32_t trigger) {
