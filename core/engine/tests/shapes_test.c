@@ -61,7 +61,7 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
 }
 
-static const SdkComponent plot_components[] = {{0, plot_measure, plot_paint, 0}};
+static const SdkComponent plot_components[] = {{0, plot_measure, plot_paint, 0, 0}};
 static const SdkPackage plot = {.abi_hash = sdk_abi_hash, .catalog_hash = plot_hash, .component_count = 1, .components = plot_components};
 
 static void screen(uint32_t points, bool layer) {

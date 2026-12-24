@@ -262,7 +262,7 @@ static void key_to(JuiEngine *engine, uint32_t key) {
     uint32_t from = parts_focused_node(engine);
     from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
     if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
-        engine->focus.caret_reveal = true;
+        engine->focus.caret_reveal = jui_reveal_field;
     } else if (parts_bubble(engine, from, sdk_event_key, key) == 0 && !history_key(engine, key, from)) {
         bool scrolled = scroll_key(engine, paging_key(engine, key, from));
         (void)scrolled;

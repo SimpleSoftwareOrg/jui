@@ -62,7 +62,7 @@ static SdkSize own_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none && max > 0 ? sdk_size(own_width, probe_height) : 0;
 }
 
-static const SdkComponent probe_components[] = {{probe_constrain, probe_measure, probe_paint, 0}, {0, own_measure, probe_paint, 0}};
+static const SdkComponent probe_components[] = {{probe_constrain, probe_measure, probe_paint, 0, 0}, {0, own_measure, probe_paint, 0, 0}};
 static const SdkPackage probe = {.abi_hash = sdk_abi_hash, .catalog_hash = probe_hash, .component_count = 2, .components = probe_components};
 
 static void children(uint32_t slot, uint32_t first, uint32_t second) {

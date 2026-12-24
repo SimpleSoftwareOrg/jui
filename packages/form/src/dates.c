@@ -248,7 +248,8 @@ void form_month_a11y(SdkNode node, const FormDayMarks *marks) {
     title_text(marks->shown);
     sdk_a11y(node, sdk_role_group, sdk_ref_scratch);
     form_scratch_date(marks->cursor);
-    sdk_a11y_state(node, sdk_a11y_has_selected | chosen, sdk_ref_scratch);
+    uint32_t locked = sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only;
+    sdk_a11y_state(node, sdk_a11y_has_selected | chosen | locked, sdk_ref_scratch);
 }
 
 static uint32_t week_edge(uint32_t serial, uint32_t key, uint32_t start) {

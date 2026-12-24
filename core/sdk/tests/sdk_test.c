@@ -7,7 +7,7 @@ static SdkSize fixed_measure(SdkNode node, SdkSize max) {
 }
 
 static const SdkComponent test_components[] = {
-    {0, fixed_measure, 0, 0},
+    {0, fixed_measure, 0, 0, 0},
 };
 
 static const SdkPackage test_package = {.catalog_hash = 7, .component_count = 1, .components = test_components};

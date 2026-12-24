@@ -12,7 +12,7 @@ static uint32_t offset_of(SdkNode node, uint32_t slot, uint32_t edit) {
     return sdk_text_offset(node, slot, editor_style, sdk_text_edit(node, slot, edit, 0));
 }
 
-void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text) {
+void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text, uint32_t value) {
     uint32_t caret = offset_of(node, slot, sdk_edit_caret);
     uint32_t anchor = offset_of(node, slot, sdk_edit_anchor);
     uint32_t line = sdk_token(sdk_token_line_height_body);
@@ -21,6 +21,8 @@ void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text) {
         SdkSize marked = sdk_size(form_more(caret, anchor) - low, line);
         sdk_rect(sdk_point(sdk_left(text) + low, sdk_top(text)), marked, sdk_box_selection);
     }
-    SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), line);
-    sdk_rect(sdk_point(sdk_left(text) + caret, sdk_top(text)), bar, sdk_box_caret);
+    if (sdk_writes(node, value) != 0) {
+        SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), line);
+        sdk_rect(sdk_point(sdk_left(text) + caret, sdk_top(text)), bar, sdk_box_caret);
+    }
 }

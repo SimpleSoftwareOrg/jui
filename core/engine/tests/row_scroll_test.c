@@ -43,7 +43,7 @@ static uint32_t rows_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 1;
 }
 
-static const SdkComponent components[] = {{0, rows_measure, rows_paint, rows_event}};
+static const SdkComponent components[] = {{0, rows_measure, rows_paint, rows_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = rows_hash, .component_count = 1, .components = components};
 
 static void screen(uint32_t profile, uint32_t rows) {

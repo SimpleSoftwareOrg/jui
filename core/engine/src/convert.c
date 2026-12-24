@@ -211,7 +211,7 @@ static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->text);
     JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
     struct text_span span = {bytes, jui_frame_editor_text(engine, &input)};
-    engine->focus.caret_reveal = true;
+    engine->focus.caret_reveal = jui_reveal_field;
     for (uint32_t offset = 0; record->phase == records_text_commit && offset < span.length;) {
         input_text(engine, text_decode(span, &offset));
     }
@@ -239,7 +239,7 @@ static JuiApplyStatus preferences(JuiEngine *engine, const RecordsPreferences *r
 static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
     JuiFrame *frame = &engine->frame;
     if (frame->editor_changed) {
-        engine->focus.caret_reveal = true;
+        engine->focus.caret_reveal = jui_reveal_field;
         uint32_t used = parts_event(engine, frame->editor_node, sdk_event_change, 0);
         (void)used;
         frame->editor_changed = false;

@@ -201,7 +201,7 @@ static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
     state->cut_text = engine->focus.cut_text;
     state->pressed_slot = slot_of(engine, engine->focus.pressed_row);
     state->keyboard = engine->focus.keyboard;
-    state->caret_reveal = engine->focus.caret_reveal ? 1 : 0;
+    state->caret_reveal = engine->focus.caret_reveal;
     state->tab_pending = engine->focus.tab_pending;
     state->focus_order = engine->focus.order;
     state->hover_slot = slot_of(engine, engine->focus.hover_row);
@@ -352,7 +352,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.anchor = state->anchor;
     engine->focus.pressed_row = row_of(engine, state->pressed_slot);
     engine->focus.keyboard = state->keyboard & UINT8_MAX;
-    engine->focus.caret_reveal = state->caret_reveal != 0;
+    engine->focus.caret_reveal = state->caret_reveal & UINT8_MAX;
     engine->focus.tab_pending = state->tab_pending;
     engine->focus.order = state->focus_order;
     engine->input_cause = state->input_cause;

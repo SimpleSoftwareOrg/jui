@@ -172,7 +172,7 @@ static void paint_draft(SdkNode node, SdkPoint inside) {
         paint_nothing(node, inside);
     }
     if (sdk_focused(node) != 0) {
-        form_editor_caret(node, sdk_ref_local, inside);
+        form_editor_caret(node, sdk_ref_local, inside, form_money_input_value);
     }
 }
 

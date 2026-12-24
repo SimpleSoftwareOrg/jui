@@ -131,6 +131,7 @@ void sdk_escape_target(SdkNode node);
 void sdk_key_editor(SdkNode node, uint32_t flags);
 void sdk_disable(SdkNode node);
 uint32_t sdk_disabled(SdkNode node);
+uint32_t sdk_writes(SdkNode node, uint32_t slot);
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot);
 void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot);
 void sdk_a11y_child_state(SdkNode child, uint32_t flags);

@@ -148,7 +148,7 @@
         },
         "end": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The last day, ISO 8601, written by the picker; equal to `start` for one day."
+          "description": "The last day, ISO 8601, written by the picker; equal to `start` for one day. Without a path here the picker is read-only, also when `start` has one."
         },
         "min": {
           "type": "string",
