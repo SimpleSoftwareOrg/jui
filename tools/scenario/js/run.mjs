@@ -4,7 +4,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { isMainThread, workerData } from 'node:worker_threads';
 import { inOrder, serveJobs } from './pool.mjs';
 import { Checker, parseResult } from './check.mjs';
-import { compileScenario, readScenario, uncheckedEnd } from './compile.mjs';
+import { compileScenario, readScenario, uncheckedEnd, unseenPage } from './compile.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
 import { itemFailures } from './item_identity.mjs';
 import { Rest, screenScenarios } from './rest.mjs';
@@ -39,7 +39,7 @@ function scenarioFiles(root, picked) {
 
 function runOne(context, path) {
   const name = basename(path, '.jsonl');
-  const unchecked = uncheckedEnd(readScenario(path));
+  const unchecked = uncheckedEnd(readScenario(path)) ?? unseenPage(readScenario(path));
   if (unchecked) return { name, checks: 0, failures: [`${name}: ${unchecked}`] };
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
   if (compiled.clickTooSoon) return { name, checks: compiled.checks.length, failures: [`${name}: ${compiled.clickTooSoon}`] };
