@@ -168,6 +168,7 @@ _exports = [
     "sdk_log_line",
     "sdk_heading_space",
     "sdk_heading",
+    "sdk_edge",
 ]
 
 window_module(

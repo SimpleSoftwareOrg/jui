@@ -172,6 +172,7 @@ uint32_t linux_input_viewport(LinuxInput *input, const struct wayland_size *size
         record->width = size->buffer_width > 0 ? (uint32_t)size->buffer_width : 0u;
         record->height = height > 0 ? (uint32_t)height : 0u;
         record->scale = size->scale * records_scale_unit / linux_input_scale_unit;
+        record->device = records_device_window;
         (void)records_writer_finish(&input->writer);
     }
     return done(input);

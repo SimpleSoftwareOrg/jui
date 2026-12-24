@@ -73,6 +73,7 @@ void sdk_overlay(SdkNode node, uint32_t layer) {
     }
     JuiEngine *engine = context_engine();
     JuiFrame *frame = &engine->frame;
+    sdk_edge(node);
     JuiOverlay overlay = {.node = node, .caller = frame->current < frame->nodes ? frame->current : node, .layer = layer};
     if (jui_frame_overlay_of(frame, node) == jui_overlay_cap && lift(frame, &overlay)) {
         viewport_constraints(engine, node);
@@ -126,11 +127,10 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
         return;
     }
     JuiBytes none = {0, 0};
-    uint32_t clip = frame->clip[lifted->caller];
-    frame->current = lifted->caller;
-    frame->clip[lifted->caller] = 0;
+    uint32_t node = lifted->children != 0 ? frame->first[lifted->node] + lifted->from : lifted->node;
+    frame->current = node;
+    frame->clip[node] = 0;
     context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
-    frame->clip[lifted->caller] = clip;
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {

@@ -3,7 +3,7 @@
 // from `selectionchange`. Headless Chrome on Linux has no edit menu and selects nothing at a long press, so the test makes the
 // selection, late enough for the core to have written its own first, and counts what is written into the textarea from the touch to a second after the lift. Then a copy takes the
 // word, and a letter replaces it. A finger on a field that is not edited yet still gets the core's word, and one that rests on the page's
-// scrollbar, where it lies over the field that is edited, still holds the bar.
+// scrollbar, beside the field that is edited, holds the bar.
 // Usage: node long_press_test.mjs STAGE PROFILE ICD
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -101,7 +101,7 @@ async function coreLeads(session, second) {
 // The bar shows for half a second after the page has moved, then it fades. The core asks
 // its own clock, so a page that takes the press late has missed the bar (#1505): such a try says nothing, and the finger tries again.
 async function barLeads(session, second) {
-  const edge = second[0] + second[2] - 5;
+  const edge = await evaluate(session, 'innerWidth') - 5; // the page's bar, at the window's edge beside the field
   const top = () => evaluate(session, `document.querySelectorAll('[role=textbox]')[1].getBoundingClientRect().top`);
   const drag = async (x, from, to, held) => {
     await down(session, x, from);
@@ -132,7 +132,7 @@ async function barLeads(session, second) {
   await sleep(restMs);
   const after = await top();
   await up(session);
-  check('a finger that rests on the scrollbar over the field moves the page with it', after < before - 40, `from ${before} to ${after}, pressed ${gap} ms after the last move`);
+  check('a finger that rests on the scrollbar beside the field moves the page with it', after < before - 40, `from ${before} to ${after}, pressed ${gap} ms after the last move`);
 }
 
 async function main() {

@@ -298,7 +298,8 @@ export const clock = () => Math.round(performance.now() * 1000);
 const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
-function createInput(canvas, send) {
+function createInput(canvas, send, page) {
+  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0);
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
@@ -332,7 +333,7 @@ function createInput(canvas, send) {
     editor,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), deviceClass())),
+    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
     preferences: (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
     a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
     setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
@@ -844,7 +845,7 @@ function connect(canvas, config, listener) {
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
-  const input = createInput(canvas, inLine(openWriter(inputOut)));
+  const input = createInput(canvas, inLine(openWriter(inputOut)), config.page);
   return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
 }
 

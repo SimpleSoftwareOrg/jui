@@ -132,11 +132,11 @@ function frameDigest(body) {
   return new DataView(body.buffer, body.byteOffset, body.byteLength).getBigUint64(0, true).toString(16).padStart(16, '0');
 }
 
-function onPhone(table, parsed) {
+function ofDevice(table, parsed, bit) {
   return parsed.entries.some(({ kind, body }) => {
     if (kind !== kinds.input) return false;
     const record = decodeRecord(table, body);
-    return record.kind === 'viewport' && record.device === table.enums.device_phone;
+    return record.kind === 'viewport' && (record.device & bit) !== 0;
   });
 }
 
@@ -236,7 +236,8 @@ export function convertSession(table, bytes, options) {
   const messages = options.messages ? [...options.messages] : null;
   const header = {
     title: options.title ?? `Session ${session.version ?? parsed.header.build} (${session.device ?? 'unknown device'}), replayed from its ring`,
-    matrix: [options.matrix], cadence: 'checks', ...(onPhone(table, parsed) ? { device: 'phone' } : {}),
+    matrix: [options.matrix], cadence: 'checks', ...(ofDevice(table, parsed, table.enums.device_phone) ? { device: 'phone' } : {}),
+    ...(ofDevice(table, parsed, table.enums.device_window) ? { page: true } : {}),
     ...(parsed.entries.some(({ kind }) => kind === kinds.package) ? { packages: 'late' } : {}),
     ...(messages ? {} : { agent: options.agent ?? session.screen ?? null }),
     session: { build: parsed.header.build, ...session },

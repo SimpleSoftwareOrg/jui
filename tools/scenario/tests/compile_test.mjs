@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,3 +79,10 @@ const pace = new Pace();
 pace.message();
 assert.deepEqual([{ key: 'Tab' }, { tap: 'open' }, { tap: 'open' }].map((step) => pace.before(step)), [stepMicroseconds, readMicroseconds, stepMicroseconds]);
 console.log('compile_test: ok');
+
+for (const folder of ['scenarios/hosts', 'scenarios/demo']) {
+  for (const name of readdirSync(join(root, folder), { recursive: true }).filter((file) => file.endsWith('.jsonl'))) {
+    const header = readFileSync(join(root, folder, name), 'utf8').split('\n').find((line) => line.startsWith('{"scenario"'));
+    assert.equal(JSON.parse(header ?? '{"scenario":{}}').scenario.page, true, `${folder}/${name}: a page of a host or of the demo fills the window: "page": true`);
+  }
+}

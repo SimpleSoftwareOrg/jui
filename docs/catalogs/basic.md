@@ -43,7 +43,8 @@ to its end (#970, #967).
 - The parts of a `Row` are measured at the width they get, so a text beside a mark or a button has all its lines and the `Row` is as high as
   they are (#1152). A `Row` whose parts do not fit side by side goes on in a line below, as many as it needs, so it does not scroll sideways
   (#1127, #1128). `justify` and `align` hold for each line, so a part alone on its line stands at the start with `spaceBetween`, as in CSS,
-  and at the end with `end`. What scrolls sideways is a `List` with `direction` `horizontal`.
+  and at the end with `end`. The one exception: of exactly two parts with `spaceBetween` the second, alone on the next line, stands at the
+  end, so that "to the two ends" keeps its meaning on two lines. What scrolls sideways is a `List` with `direction` `horizontal`.
   How far a part gives way before the next one goes below: one with a `weight` down to three controls (`control_height`), a `TextField` and a
   `DateTimeInput` never below their label; of the parts without a `weight` one in each line, the one that can give most, down to the same
   floor. A Button keeps its width, and so does a component of a package that takes less than it is offered (a Drawer, a rail) and has no

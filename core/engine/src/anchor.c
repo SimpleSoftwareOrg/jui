@@ -18,13 +18,27 @@ typedef struct {
     uint32_t limit;
 } Reach;
 
+static bool lifted(const JuiEngine *engine, uint32_t child) {
+    return jui_frame_overlay_of(&engine->frame, child) < jui_overlay_cap;
+}
+
 static uint32_t size_of(const JuiEngine *engine, const PartsBuilt *built, uint32_t child) {
-    return scroll_along(engine->frame.size[child], built->axis);
+    return lifted(engine, child) ? 0 : scroll_along(engine->frame.size[child], built->axis);
+}
+
+static uint32_t start_of(const JuiEngine *engine, const PartsBuilt *built, uint32_t child) {
+    uint32_t near = child;
+    while (near < built->last && lifted(engine, near)) {
+        near++;
+    }
+    while (near > built->first && lifted(engine, near)) {
+        near--;
+    }
+    return scroll_along(engine->frame.point[near], built->axis) + (near < child ? size_of(engine, built, near) : 0);
 }
 
 static uint32_t place_at(const JuiEngine *engine, const PartsBuilt *built, uint32_t child) {
-    const JuiFrame *frame = &engine->frame;
-    return frame->shift[built->list] + scroll_along(frame->point[child], built->axis) - scroll_along(frame->point[built->first], built->axis);
+    return engine->frame.shift[built->list] + start_of(engine, built, child) - start_of(engine, built, built->first);
 }
 
 static uint32_t mean_of(const JuiEngine *engine, const PartsBuilt *built) {
