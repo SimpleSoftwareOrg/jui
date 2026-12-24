@@ -177,15 +177,19 @@ static bool catches(JuiEngine *engine, const PointerInput *pointer) {
     return moving && drag->pressed && scroll_of_place(&engine->frame, drag->place) == moving;
 }
 
+static void finger_takes_hover(JuiEngine *engine) {
+    if (engine->focus.finger) {
+        hover_clear(engine);
+        engine->drag.mouse_known = false;
+    }
+}
+
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
     engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
     engine->drag.mouse_known = engine->drag.mouse_known && engine->drag.mouse == pointer->point;
     engine->drag.mouse = pointer->point;
-    if (engine->focus.finger) {
-        hover_clear(engine);
-        engine->drag.mouse_known = false;
-    }
+    finger_takes_hover(engine);
     if (bar_press(engine, pointer)) {
         engine->focus.keyboard = jui_focus_pointed;
         return;
