@@ -170,7 +170,7 @@ static bool dump_row(FILE *file, JuiEngine *engine, const JuiA11yRow *entry) {
     uint32_t row = entry->node < frame->nodes ? frame->row[entry->node] : RECORDS_NONE;
     uint32_t slot = row != RECORDS_NONE ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
     bool done = fprintf(file, "a11y_row %u %u %u %u %u %u %u %u %u %u ", slot, entry->row, entry->column, entry->role, entry->flags,
-                        entry->position[0], entry->position[1], entry->position[2], entry->position[3], entry->position[4]) > 0;
+                        entry->down[0], entry->down[1], entry->across[0], entry->across[1], entry->level) > 0;
     JuiBytes name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
     return done && runner_hex(file, name.bytes, name.length);
 }
