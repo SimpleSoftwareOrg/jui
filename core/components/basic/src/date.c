@@ -66,9 +66,6 @@ static uint32_t length_of(const char *text) {
 static void read_text(SdkNode node, uint32_t slot, DateText *text) {
     SdkTextSpan span = {text->bytes, sizeof text->bytes, 0};
     text->length = sdk_text_copy(node, slot, &span);
-    while (text->length > 0 && text->length <= sizeof text->bytes && text->bytes[text->length - 1] == ' ') {
-        text->length--;
-    }
     if (text->length > date_day_length && text->bytes[date_day_length] == ' ') {
         text->bytes[date_day_length] = 'T';
     }
@@ -222,31 +219,24 @@ static bool undotted(const DateText *typed, DateText *taken) {
     return real_day(taken);
 }
 
-static bool respelled(SdkNode node, const DateText *typed, const char *format) {
-    uint32_t slot = jui_basic_date_value;
-    bool spaced = sdk_text_byte(node, slot, date_day_length) == ' ' || sdk_text_length(node, slot) != typed->length;
-    return format != 0 && spaced && well_formed(typed, format);
-}
-
-static void write_value(SdkNode node, const DateText *taken) {
-    sdk_scratch_clear();
-    for (uint32_t i = 0; i < taken->length; i++) {
-        sdk_scratch_put(taken->bytes[i]);
-    }
-    sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
-}
-
 void basic_date_from_typed(SdkNode node) {
     DateText typed;
     DateText taken;
     read_text(node, jui_basic_date_value, &typed);
     const char *format = basic_date_format(node);
+    const DateText *written = &typed;
     if (format == date_day && undotted(&typed, &taken)) {
         sdk_history_step(node);
-        write_value(node, &taken);
-    } else if (respelled(node, &typed, format)) {
-        write_value(node, &typed);
+        written = &taken;
+    } else if (format == 0 || !well_formed(&typed, format) ||
+               sdk_text_byte(node, jui_basic_date_value, date_day_length) != ' ') {
+        return;
     }
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i < written->length; i++) {
+        sdk_scratch_put(written->bytes[i]);
+    }
+    sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
 
 static const char *unreal_of(const char *format) {
@@ -277,7 +267,7 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
 
 bool basic_date_worded(SdkNode node) {
     uint32_t fault = basic_date_fault(node);
-    if (basic_date_format(node) != date_moment || (fault != basic_date_fine && fault != basic_date_outside)) {
+    if (basic_date_format(node) != date_moment || fault == basic_date_unshaped || fault == basic_date_unreal) {
         return false;
     }
     sdk_scratch_clear();
