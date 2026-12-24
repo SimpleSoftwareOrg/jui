@@ -115,6 +115,8 @@ archive of that library only, with the gate's string functions, through `tools/p
 - `--extra-features=bulk-memory`: with an imported memory wasm-ld writes `.bss` into the module as zero bytes (900 KB for the core);
   with this feature it writes a start function that zeroes `.bss` with `memory.fill` instead, at every instantiation, so a module may
   also be instantiated again in a memory that was used before (`tools/packages/tests/zeroed.mjs`);
+- `--compress-relocations`: the linker writes calls, addresses and global numbers short instead of padded to five bytes. The instructions
+  stay the same, the core is 3 KB gz smaller;
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
   becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`);
 - `tools/packages/window.awk` then reads the module: imported memory of the right size, data and stack inside the window, functions
