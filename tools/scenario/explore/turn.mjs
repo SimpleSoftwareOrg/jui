@@ -35,6 +35,7 @@ const known = [
   field('packages/keypad_cut', 'pad'),
   field('packages/field_above_keyboard', 'plain'),
   field('packages/form', 'amount'),
+  field('packages/form_error_answered', 'mail'),
   field('packages/mouse_keypad', 'part'),
   field('packages/own_change', 'pad'),
   { issue: 1674, scenario: 'hosts/club/today_wide', id: 'page', changes: ['was first in sight'] },

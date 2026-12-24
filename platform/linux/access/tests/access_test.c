@@ -91,7 +91,8 @@ static void add_row(uint32_t row, uint32_t column, uint32_t role, const char *na
     JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count++];
     uint32_t length = (uint32_t)strlen(name);
     memcpy(frame->text + frame->text_used, name, length);
-    *entry = (JuiA11yRow){1, row, column, role, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, length, {6, 900, column, 3, 2}};
+    *entry = (JuiA11yRow){row, 0, sdk_point(10, 50), sdk_size(100, 20), frame->text_used, {6, 900}, {column & UINT16_MAX, 3}, length & UINT16_MAX,
+                          1,   column & UINT16_MAX, role & UINT8_MAX, 2};
     frame->text_used += length;
 }
 

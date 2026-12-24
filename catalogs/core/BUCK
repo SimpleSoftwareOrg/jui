@@ -46,6 +46,7 @@ _exports = [
     "sdk_area",
     "sdk_argument",
     "sdk_argument_path",
+    "sdk_changed",
     "sdk_check_failed",
     "sdk_check_note",
     "sdk_check_notes",

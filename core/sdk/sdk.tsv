@@ -196,6 +196,7 @@ enum	sdk_a11y	positioned	2097152
 enum	sdk_a11y	protected	4194304
 enum	sdk_a11y	drawn_order	8388608
 enum	sdk_a11y	shortened	16777216
+enum	sdk_a11y_row	cap	192
 enum	sdk_option	label	0
 enum	sdk_option	value	1
 enum	sdk_option	message	2
@@ -370,6 +371,7 @@ fn	uint32_t	sdk_pressed_part	void
 fn	uint32_t	sdk_held	SdkNode node
 fn	uint32_t	sdk_check_failed	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_quiet	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_changed	SdkNode node
 fn	uint32_t	sdk_check_notes	SdkNode node
 fn	uint32_t	sdk_check_note	SdkNode node, uint32_t index
 fn	uint32_t	sdk_argument	uint32_t text
