@@ -28,6 +28,7 @@ static void close_scope(JuiEngine *engine, uint32_t index) {
     if (parts_focused_node(engine) == jui_row_none) {
         engine->focus.row = scope->opener_row;
         engine->focus.item = scope->opener_item;
+        engine->focus.keyboard = engine->focus.keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
         engine->focus.caret = 0;
         engine->focus.anchor = 0;
     }
@@ -45,7 +46,15 @@ static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
     JuiScope scope = {engine->frame.row[mark->node], engine->frame.item[mark->node], engine->focus.row, engine->focus.item, mark->trap};
     engine->scopes[engine->scope_count] = scope;
     engine->scope_count++;
-    input_focus_target(engine, input_first_within(engine, mark->node));
+    uint32_t first = input_first_within(engine, mark->node);
+    bool alone = first == jui_row_none;
+    if (alone && mark->trap == 0) {
+        return;
+    }
+    input_focus_target(engine, first);
+    engine->focus.row = alone ? scope.row : engine->focus.row;
+    engine->focus.item = alone ? scope.item : engine->focus.item;
+    engine->focus.keyboard = engine->focus.keyboard == jui_focus_shown && !alone ? jui_focus_shown : jui_focus_opened;
 }
 
 static bool on_notice(const JuiFrame *frame, uint32_t index) {
@@ -90,12 +99,17 @@ void scopes_settle(JuiEngine *engine) {
     }
 }
 
+static bool beside(const JuiFrame *frame, uint32_t node, uint32_t marked) {
+    uint32_t owner = jui_frame_owner(frame, node);
+    return jui_frame_within(frame, node, marked) || (owner < jui_overlay_cap && owner == jui_frame_owner(frame, marked));
+}
+
 uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = engine->scope_count; i > 0; i--) {
         const JuiScope *scope = &engine->scopes[i - 1];
         uint32_t mark = mark_of(frame, scope->row, scope->item);
-        if (mark < jui_scope_cap && jui_frame_within(frame, node, frame->scope_marks[mark].node)) {
+        if (mark < jui_scope_cap && beside(frame, node, frame->scope_marks[mark].node)) {
             return scope->trap == 0 ? i - 1 : jui_scope_cap;
         }
     }

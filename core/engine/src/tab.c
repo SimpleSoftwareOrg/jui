@@ -329,8 +329,12 @@ static void focus_clear(JuiEngine *engine) {
     engine->focus.anchor = 0;
 }
 
+static bool opened_alone(const JuiEngine *engine) {
+    return engine->focus.keyboard == jui_focus_opened && parts_focused_node(engine) == jui_row_none && still_there(engine);
+}
+
 bool tab_fixup(JuiEngine *engine) {
-    if (engine->focus.row == jui_row_none) {
+    if (engine->focus.row == jui_row_none || opened_alone(engine)) {
         return false;
     }
     uint32_t layer_rank[jui_overlay_cap + 1];
