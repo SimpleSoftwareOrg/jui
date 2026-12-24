@@ -43,7 +43,8 @@ What the package does with a text:
 ## Tabs
 
 - **Opening.** A press opens a tab, by mouse, by finger or by assistive technology (`activate` on the tab). A press by a finger means what
-  stood there 200 ms before (#1284), so a text that arrives meanwhile does not put another tab under it.
+  stood there 200 ms before (#1284), so a text that arrives meanwhile does not put another tab under it. The pressed tab, the marked tab and
+  the tab opened last are known by their `value`, not by their place: the tab that was pressed opens, also when `tabs` changes before the lift.
 - **What the program hears.** Opening a tab writes the line `open NAME` into the text bound to `change` and then sends `action`, whichever way it
   was opened. The panel is shown at once and waits for no answer, so the program learns which panels need contents. Nothing is written or
   sent for a tab that is open already, for a tab that a new text opens, or when the Dock becomes a stack or groups again.
@@ -74,7 +75,9 @@ tabs come after the contents in the accessibility tree.
   and the Dock scrolls nothing. A Column that is higher than its group is cut at the edge of the Dock only, so it would lie on the group
   below.
 - **Give it a name**: `"@accessibility": {"label": "Panels"}`, as every control without a text of its own.
-- **Let `tabs` and `children` only grow, at the end**: the open tab is remembered by its place in `tabs`. To close a panel, leave its name out of
+- **Give every tab a `value` of its own**, and keep it: a tab with a new `value` is a new tab for a press or a mark.
+- **Let `tabs` and `children` only grow, at the end**: which tab is open in each group is remembered by the place in `tabs`. Send the content with
+  its tab: a tab without one is shown, and its panel is empty. To close a panel, leave its name out of
   the text.
 - Keep the titles short: titles that do not fit are cut to the same width.
 
@@ -88,4 +91,5 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_open.jsonl`: what is written and sent when a tab is opened, and when nothing is.
 - `scenarios/packages/dock_stack.jsonl`: the stack on a phone, the groups from 600 px on, and back.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
+- `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.

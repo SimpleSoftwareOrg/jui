@@ -7,8 +7,7 @@
 
 enum {
     dock_height_default = 480,
-    dock_thin_parts = 16,
-    dock_identity_shift = 32
+    dock_thin_parts = 16
 };
 
 typedef struct {

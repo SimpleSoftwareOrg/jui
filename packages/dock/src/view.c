@@ -3,12 +3,11 @@
 static DockLayout arranged;
 
 static uint32_t known_tabs(SdkNode node) {
-    uint32_t children = sdk_child_count(node);
-    return dock_less(dock_less(sdk_option_count(node, dock_dock_tabs), children > 0 ? children - 1 : 0), dock_known_most);
+    return dock_less(sdk_option_count(node, dock_dock_tabs), dock_known_most);
 }
 
 uint32_t dock_part_of(SdkNode node, uint32_t tab) {
-    return (sdk_identity(sdk_child(node, tab + 1)) >> dock_identity_shift & UINT32_MAX) + 1;
+    return dock_more(sdk_text_hash(node, sdk_option(dock_dock_tabs, tab, sdk_option_value)), 1);
 }
 
 uint32_t dock_tab_of(SdkNode node, uint32_t part) {
@@ -107,7 +106,7 @@ void dock_paint(SdkNode node, SdkPoint point, SdkSize size) {
     const DockLayout *layout = dock_arranged(node, point, size);
     DockLook look = dock_look(node, layout);
     sdk_clip(node, point, size);
-    for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+    for (uint32_t i = 1; i < dock_more(sdk_child_count(node), known_tabs(node) + 1); i++) {
         uint32_t group = dock_group_of(layout, i - 1);
         if (group != dock_nothing) {
             dock_strip(node, layout, group, &look);
