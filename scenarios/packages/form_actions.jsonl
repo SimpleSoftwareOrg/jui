@@ -3,12 +3,9 @@
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["wide", "tall", "only"]}, {"id": "wide", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "labelWidth": 120, "children": ["name_item", "phone", "wide_row"]}, {"id": "name_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Name", "child": "name"}, {"id": "name", "component": "TextField", "label": "Name", "value": "Ann"}, {"id": "phone", "component": "TextField", "label": "Phone", "value": "555 0134"}, {"id": "wide_row", "component": "Row", "children": ["cancel", "save"]}, {"id": "cancel", "component": "Button", "child": "cancel_l", "action": {"event": {"name": "cancel"}}}, {"id": "cancel_l", "component": "Text", "text": "Cancel"}, {"id": "save", "component": "Button", "child": "save_l", "action": {"event": {"name": "save"}}, "variant": "primary"}, {"id": "save_l", "component": "Text", "text": "Save"}, {"id": "tall", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "layout": "vertical", "children": ["guests_item", "tall_row"]}, {"id": "guests_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Guests", "child": "guests"}, {"id": "guests", "component": "TextField", "label": "Guests", "value": "4"}, {"id": "tall_row", "component": "Row", "children": ["back", "book"]}, {"id": "back", "component": "Button", "child": "back_l", "action": {"event": {"name": "back"}}}, {"id": "back_l", "component": "Text", "text": "Back"}, {"id": "book", "component": "Button", "child": "book_l", "action": {"event": {"name": "book"}}, "variant": "primary"}, {"id": "book_l", "component": "Text", "text": "Book"}, {"id": "only", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "labelWidth": 120, "children": ["note_item", "send"]}, {"id": "note_item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Note", "child": "note"}, {"id": "note", "component": "TextField", "label": "Note", "value": "Window table"}, {"id": "send", "component": "Button", "child": "send_l", "action": {"event": {"name": "send"}}, "variant": "primary"}, {"id": "send_l", "component": "Text", "text": "Send"}]}}
 {"expect": {"golden": "start"}}
-{"pointer": ["down", 232, 160]}
-{"pointer": ["up", 232, 160]}
+{"tap": "save"}
 {"expect": {"actions": [{"name": "save"}]}}
-{"pointer": ["down", 102, 330]}
-{"pointer": ["up", 102, 330]}
+{"tap": "book"}
 {"expect": {"actions": [{"name": "book"}]}}
-{"pointer": ["down", 140, 458]}
-{"pointer": ["up", 140, 458]}
+{"tap": "send"}
 {"expect": {"actions": [{"name": "send"}]}}
