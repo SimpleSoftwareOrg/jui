@@ -1,7 +1,7 @@
 #include "parts.h"
 
 enum {
-    glide_cap_ms = 100,
+    longest_step_us = 100000,
     first_step_us = 33000,
     android_min_speed = 50,
     android_max_speed = 8000,
@@ -300,7 +300,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
         return false;
     }
-    if (!drag->dragging) {
+    if (engine->press.active) {
         parts_cancel_press(engine);
     }
     drag->dragging = true;
@@ -437,10 +437,19 @@ static void keep_with(JuiDrag *drag, bool shown) {
 static uint32_t due_steps(JuiDrag *drag, uint64_t time) {
     uint64_t due = time > drag->motion_clock ? (time - drag->motion_clock) / per_mille : 0;
     drag->motion_clock += due * per_mille;
-    return parts_min(jui_unsigned_of(due), glide_cap_ms);
+    return jui_unsigned_of(due);
+}
+
+static void forget_stall(JuiEngine *engine, uint64_t time) {
+    JuiDrag *drag = &engine->drag;
+    uint64_t shown = engine->clock > drag->motion_clock ? engine->clock : drag->motion_clock;
+    if (jui_engine_gliding(engine) && time > shown + longest_step_us) {
+        drag->motion_clock += time - shown - longest_step_us;
+    }
 }
 
 void scroll_tick(JuiEngine *engine, uint64_t time) {
+    forget_stall(engine, time);
     engine->clock = time;
     JuiDrag *drag = &engine->drag;
     const JuiScroll *scroll = jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;

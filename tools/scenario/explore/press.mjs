@@ -43,6 +43,8 @@ const known = [
   { issue: 1538, covers: ({ id, type }, problem) => type === 'DataColumn' && id === 'c1' && /^tap_stays: .* it moves by -?\d+, 0 px$/.test(problem) },
   // a card in a List above a bar: after a lower window the page moves by 16 px in the next frame
   { issue: 1555, covers: ({ id }, problem) => problem.startsWith('window_rests:') && ['_alerts_go', 'channel_switch'].includes(id) },
+  // the line of the error in the list above the form goes with the error: the ticked list keeps it in its place
+  { issue: 1559, covers: ({ id }, problem) => id === 'agree' && /^tap_stays: cut at the bottom, .* it moves by 0, -24 px$/.test(problem) },
 ];
 
 export class Press extends Sweep {

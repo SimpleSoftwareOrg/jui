@@ -3,7 +3,7 @@
 
 #include "core/frame/frame.h"
 
-enum { jui_name_unread = INT32_MAX, jui_text_unread = jui_frame_text_bytes };
+enum { jui_name_unread = UINT16_MAX, jui_text_unread = jui_frame_text_bytes };
 
 JuiBytes jui_frame_name(JuiEngine *engine, uint32_t node, uint32_t offset, uint32_t length);
 void jui_frame_leave_out(JuiFrame *frame, uint32_t node);
