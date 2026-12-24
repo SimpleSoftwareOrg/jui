@@ -35,9 +35,9 @@ static const uint32_t refused_points[] = {
     0x0E00017E,
 };
 
-static const uint8_t https_prefix[] = "https://";
+static const char scheme_ends[] = "://";
 
-enum { https_prefix_bytes = sizeof https_prefix - 1, https_letters = 5 };
+enum { https_letters = 5, https_prefix_bytes = https_letters + sizeof scheme_ends - 1 };
 
 static uint32_t point_at(JuiBytes text, uint32_t *spot) {
     static const uint32_t least[] = {0, ascii_end, surrogate_points, UINT16_MAX + 1};
@@ -61,19 +61,18 @@ static uint32_t point_at(JuiBytes text, uint32_t *spot) {
 }
 
 static bool refused_point(uint32_t point) {
-    bool found = false;
     for (uint32_t i = 0; i < sizeof refused_points / sizeof refused_points[0]; i++) {
-        found = found || point - (refused_points[i] >> span_bits) <= (refused_points[i] & span_more);
+        if (point - (refused_points[i] >> span_bits) <= (refused_points[i] & span_more)) {
+            return true;
+        }
     }
-    return found;
+    return false;
 }
 
 static bool https_start(JuiBytes url) {
-    bool same = url.length > https_prefix_bytes && url.length <= jui_route_open_bytes;
-    for (uint32_t i = 0; same && i < https_prefix_bytes; i++) {
-        same = (url.bytes[i] | (i < https_letters ? case_bit : 0)) == https_prefix[i];
-    }
-    return same;
+    bool fits = url.length > https_prefix_bytes && url.length <= jui_route_open_bytes;
+    JuiBytes scheme = {url.bytes, https_letters};
+    return fits && eval_same_folded(scheme, "https") && memcmp(url.bytes + https_letters, scheme_ends, sizeof scheme_ends - 1) == 0;
 }
 
 static bool clean_text(JuiBytes url) {
