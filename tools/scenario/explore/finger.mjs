@@ -24,6 +24,8 @@ const distance = 60;
 const longest = 140;
 // columns change place as a whole: a long swipe passes the one that the wheel brought
 const lengths = [longest, 90];
+// on the way to the end: shorter than two rows, so that the next rows still stand beside the last ones seen
+const shortest = 60;
 const leastDistance = 24;
 const edge = 4;
 const pointsPerRegion = 2;
@@ -240,7 +242,7 @@ class Finger extends Sweep {
       return;
     }
     const starts = [...new Set([...region.good, ...region.all, [width / 2, this.height - 16], [width / 2, this.height >> 1]])].filter(([, y]) => y - edge >= leastDistance);
-    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, lengths.at(-1))), swipeSteps, (before, after) => followed(before, after, way.finger));
+    const finger = await this.toEnd(starts.map((point) => () => this.slowSwipe(point, way, shortest)), swipeSteps, (before, after) => followed(before, after, way.finger));
     const missing = wheel.last.filter((word) => !finger.seen.has(word));
     if (!finger.ended) this.skipped.end += 1;
     else if (missing.length > 0) this.report(region.id, 'end', `swipes never show what the wheel shows at its end: ${JSON.stringify(missing.slice(0, 3))}`);
