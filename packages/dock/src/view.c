@@ -61,7 +61,7 @@ const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
     dock_settled(node);
     arranged.bar = sdk_token(sdk_token_control_height) & dock_half_mask;
     dock_arrange(&arranged, dock_tab_of(node, sdk_anchor(node)), point, size);
-    if ((arranged.stacked || sdk_anchor(node) != 0) && dock_state(node, &arranged) == 0) {
+    if (arranged.stacked && dock_state(node, &arranged) == 0) {
         dock_set_state(node, &arranged, dock_settle(&arranged, 0));
     }
     if (arranged.stacked && arranged.opened != dock_nothing) {
