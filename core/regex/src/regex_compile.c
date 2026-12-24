@@ -1,7 +1,5 @@
 #include "core/regex/src/internal.h"
 
-#include <string.h>
-
 typedef struct {
     uint32_t minimum;
     uint32_t maximum;
@@ -10,104 +8,22 @@ typedef struct {
 } RegexRepeat;
 
 enum {
-    code_bits = 4,
-    code_mask = 15,
     chain_none = 0xFFFF,
     chain_mask = 0xFFFF,
     pool_shift = 16
 };
 
-uint32_t regex_encode(uint32_t code, uint32_t operand) {
-    return code | (operand << code_bits);
-}
-
-uint32_t regex_code(uint32_t word) {
-    return word & code_mask;
-}
-
-uint32_t regex_operand(uint32_t word) {
-    return word >> code_bits;
-}
-
-static void emit(RegexMachine *machine, uint32_t word) {
-    if (machine->size >= regex_program_cap) {
-        machine->overflow = true;
-        return;
-    }
-    machine->program[machine->size] = word;
-    machine->size++;
-}
-
-static bool jumps(uint32_t word) {
-    return regex_code(word) == regex_op_split || regex_code(word) == regex_op_jump;
-}
-
-static bool behind(uint32_t word, uint32_t place) {
-    return jumps(word) && regex_operand(word) >= place;
-}
-
-static void insert_slot(RegexMachine *machine, uint32_t place) {
-    if (machine->size >= regex_program_cap) {
-        machine->overflow = true;
-        return;
-    }
-    uint32_t *program = machine->program;
-    memmove(program + place + 1, program + place, (machine->size - place) * sizeof *program);
-    machine->size++;
-    for (uint32_t i = place + 1; i < machine->size; i++) {
-        if (behind(program[i], place)) {
-            program[i] = regex_encode(regex_code(program[i]), regex_operand(program[i]) + 1);
-        }
-    }
-}
-
-static uint32_t allocate(RegexMachine *machine, uint32_t words) {
-    if (machine->used + words > regex_pool_words) {
-        machine->overflow = true;
-        return 0;
-    }
-    machine->used += words;
-    return machine->used - words;
-}
-
-static uint32_t data_word(uint32_t top, uint32_t offset, bool sticky) {
-    return regex_encode(regex_op_data, top | (offset << regex_offset_shift) | (sticky ? 1u << regex_sticky_shift : 0u));
-}
-
-static uint32_t copy_word(RegexMachine *machine, uint32_t word, uint32_t source, uint32_t width) {
-    uint32_t operand = regex_operand(word);
-    if (jumps(word) && operand >= source && operand <= source + width) {
-        return regex_encode(regex_code(word), operand - source + machine->size);
-    }
-    if (regex_code(word) == regex_op_data) {
-        uint32_t top = operand & regex_top_mask;
-        return data_word(top, allocate(machine, top / regex_word_bits + 1), (operand >> regex_sticky_shift) != 0);
-    }
-    return word;
-}
-
-static void copy_block(RegexMachine *machine, uint32_t source, uint32_t width) {
-    if (machine->size + width > regex_program_cap) {
-        machine->overflow = true;
-        return;
-    }
-    for (uint32_t i = 0; i < width; i++) {
-        machine->program[machine->size + i] = copy_word(machine, machine->program[source + i], source, width);
-    }
-    machine->size += width;
-}
-
 static void copy_blocks(RegexMachine *machine, uint32_t source, uint32_t width, uint32_t times) {
     for (uint32_t i = 0; i < times && !machine->overflow; i++) {
-        copy_block(machine, source, width);
+        regex_copy_block(machine, source, width);
     }
 }
 
 static void copy_optional(RegexMachine *machine, uint32_t source, uint32_t width, uint32_t times) {
     uint32_t end = machine->size + times * (width + 1);
     for (uint32_t i = 0; i < times && !machine->overflow; i++) {
-        emit(machine, regex_encode(regex_op_split, end));
-        copy_block(machine, source, width);
+        regex_emit(machine, regex_encode(regex_op_split, end));
+        regex_copy_block(machine, source, width);
     }
 }
 
@@ -129,10 +45,10 @@ static RegexRepeat clamp(const RegexSpace *space, uint32_t head) {
 static void expand_loop(RegexMachine *machine, uint32_t start, uint32_t width, uint32_t minimum) {
     if (minimum > 0) {
         copy_blocks(machine, start, width, minimum - 1);
-        emit(machine, regex_encode(regex_op_split, machine->size - width));
+        regex_emit(machine, regex_encode(regex_op_split, machine->size - width));
         return;
     }
-    emit(machine, regex_encode(regex_op_jump, start));
+    regex_emit(machine, regex_encode(regex_op_jump, start));
     if (!machine->overflow) {
         machine->program[start] = regex_encode(regex_op_split, machine->size);
     }
@@ -159,14 +75,14 @@ static void drop_block(RegexMachine *machine, uint32_t start, uint32_t pool_top,
     machine->size = start;
     machine->used = pool_top;
     if (!possible) {
-        emit(machine, regex_encode(regex_op_fail, 0));
+        regex_emit(machine, regex_encode(regex_op_fail, 0));
     }
 }
 
 static void repeat_block(RegexMachine *machine, uint32_t start, RegexRepeat repeat) {
     uint32_t width = machine->size - start;
     if (repeat.minimum == 0) {
-        insert_slot(machine, start);
+        regex_insert_slot(machine, start);
     }
     if (repeat.unbounded) {
         expand_loop(machine, start, width, repeat.minimum);
@@ -198,13 +114,13 @@ static void emit_counter(RegexSpace *space, uint32_t index) {
     RegexMachine *machine = &space->machine;
     RegexRepeat repeat = clamp(space, index);
     if (!repeat.possible) {
-        emit(machine, regex_encode(regex_op_fail, 0));
+        regex_emit(machine, regex_encode(regex_op_fail, 0));
         return;
     }
     uint32_t top = repeat.unbounded ? repeat.minimum : repeat.maximum;
-    uint32_t offset = allocate(machine, top / regex_word_bits + 1);
-    emit(machine, regex_encode(regex_op_count, index | (repeat.minimum << regex_minimum_shift)));
-    emit(machine, data_word(top, offset, repeat.unbounded));
+    uint32_t offset = regex_allocate(machine, top / regex_word_bits + 1);
+    regex_emit(machine, regex_encode(regex_op_count, index | (repeat.minimum << regex_minimum_shift)));
+    regex_emit(machine, regex_data_word(top, offset, repeat.unbounded));
 }
 
 static void compile_charset(RegexSpace *space, uint32_t index) {
@@ -214,7 +130,7 @@ static void compile_charset(RegexSpace *space, uint32_t index) {
         return;
     }
     uint32_t start = machine->size;
-    emit(machine, regex_encode(regex_op_char, index));
+    regex_emit(machine, regex_encode(regex_op_char, index));
     if (!machine->overflow) {
         apply_quantifier(space, index, start, machine->used);
     }
@@ -226,7 +142,7 @@ static uint32_t enter_group(RegexSpace *space, uint32_t index) {
     const RegexToken *open = &space->tokens[close->link];
     if (index != machine->base && regex_lookahead(open)) {
         RegexOp code = (open->value & regex_byte_mask) == regex_group_ahead ? regex_op_ahead : regex_op_ahead_not;
-        emit(machine, regex_encode(code, open->minimum));
+        regex_emit(machine, regex_encode(code, open->minimum));
         return (uint32_t)close->link - 1;
     }
     machine->stack[machine->depth] = index & regex_half_mask;
@@ -241,8 +157,8 @@ static void next_branch(RegexSpace *space) {
     RegexMachine *machine = &space->machine;
     RegexToken *close = &space->tokens[machine->stack[machine->depth - 1]];
     uint32_t start = close->maximum;
-    insert_slot(machine, start);
-    emit(machine, regex_encode(regex_op_jump, close->value & chain_mask));
+    regex_insert_slot(machine, start);
+    regex_emit(machine, regex_encode(regex_op_jump, close->value & chain_mask));
     if (machine->overflow) {
         return;
     }
@@ -283,7 +199,7 @@ static uint32_t compile_token(RegexSpace *space, uint32_t index, uint32_t open) 
     if (token->kind == regex_kind_bar) {
         next_branch(space);
     } else if (token->kind == regex_kind_anchor) {
-        emit(&space->machine, regex_encode(regex_op_assert, token->value));
+        regex_emit(&space->machine, regex_encode(regex_op_assert, token->value));
     } else {
         compile_charset(space, index);
     }
@@ -304,7 +220,7 @@ static void compile_automaton(RegexSpace *space, uint32_t open, uint32_t close) 
     for (uint32_t i = 0; i < regex_token_cap && index != regex_none && !machine->overflow; i++) {
         index = compile_token(space, index, open);
     }
-    emit(machine, regex_encode(regex_op_accept, identity));
+    regex_emit(machine, regex_encode(regex_op_accept, identity));
     machine->limits[identity] = machine->size & regex_half_mask;
     machine->automata++;
 }

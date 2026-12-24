@@ -87,3 +87,30 @@ void regex_measure(RegexSpace *space) {
         open->value = (open->value & group_mask) | (region_length(space, close->link) << group_bits);
     }
 }
+
+void regex_fail(RegexParser *parser) {
+    parser->scanner.failed = true;
+}
+
+void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags) {
+    RegexSpace *space = parser->space;
+    if (space->count >= regex_token_cap) {
+        regex_fail(parser);
+        return;
+    }
+    space->tokens[space->count] = (RegexToken){value, regex_unlinked, 0, 0, kind & regex_byte_mask, flags & regex_byte_mask};
+    space->count++;
+}
+
+bool regex_ends_alternative(const RegexSpace *space, uint32_t index) {
+    uint8_t kind = space->tokens[index].kind;
+    return kind == regex_kind_bar || kind == regex_kind_close;
+}
+
+uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start) {
+    uint32_t index = start;
+    for (uint32_t i = 0; i < regex_token_cap && !regex_ends_alternative(space, index); i++) {
+        index = regex_term_end(space, index);
+    }
+    return space->tokens[index].kind == regex_kind_bar ? index + 1 : regex_none;
+}
