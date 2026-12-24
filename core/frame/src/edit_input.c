@@ -6,6 +6,12 @@
 #include "core/host/host.h"
 #include "core/tables/tables.h"
 
+enum {
+    group_digits = 3,
+    shape_composed = 1,
+    shape_number = 2
+};
+
 static void compose(uint32_t start, uint32_t end, JuiBytes over) {
     JuiFocus *focus = &context_engine()->focus;
     focus->compose_over = jui_bytes_hash(over);
@@ -29,6 +35,7 @@ static void commit(Edit *edit, JuiBytes text) {
     compose(0, 0, edit_text(edit));
     edit_select(end, start);
     history_hint(jui_change_composing, context_engine()->history.caret);
+    context_engine()->frame.editor_changed = true;
     JuiBytes none = {0, 0};
     bool removed = text.length == 0 && edit_replace(edit, start, end, none) && edit_store(edit);
     (void)removed;
@@ -93,20 +100,70 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
     return jui_bytes_point_at(text, jui_host_text_move(text, after, jui_motion_cluster_previous));
 }
 
+static bool separates(uint8_t sign) {
+    return sign == ',' || sign == '.';
+}
+
+static bool doubtful(JuiBytes text, uint32_t start, uint32_t point) {
+    uint32_t before = point - start;
+    bool grouped = text.bytes[point] == ',' && text.length - point - 1 == group_digits;
+    return grouped && before > 0 && before <= group_digits && text.bytes[start] != '0';
+}
+
+static uint32_t point_in(JuiBytes text, uint32_t start) {
+    uint32_t point = text.length;
+    for (uint32_t i = start; i < text.length; i++) {
+        uint8_t sign = text.bytes[i];
+        if (separates(sign) && point == text.length) {
+            point = i;
+        } else if (sign < '0' || sign > '9') {
+            return UINT32_MAX;
+        }
+    }
+    return point;
+}
+
+static uint32_t number_shape(JuiBytes text) {
+    uint32_t start = text.length > 0 && text.bytes[0] == '-' ? 1 : 0;
+    uint32_t point = point_in(text, start);
+    if (point > text.length) {
+        return 0;
+    }
+    if (point == text.length) {
+        return shape_composed | (point > start ? shape_number : 0);
+    }
+    bool number = text.length > start + 1 && !doubtful(text, start, point);
+    return (text.bytes[point] == '.' ? shape_composed : 0) | (number ? shape_number : 0);
+}
+
+static uint32_t committed(Edit *edit, JuiBytes text, uint32_t shape) {
+    uint32_t points = jui_bytes_points(text);
+    if (points != 1) {
+        edit_read();
+    }
+    if (points > 1 && (shape & shape_number) == 0) {
+        compose(0, 0, text);
+        return 0;
+    }
+    commit(edit, text);
+    return fitting(edit, text);
+}
+
 uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
     jui_frame_enter(engine);
     Edit edit;
     if (!edit_open(&edit)) {
         return input->text.length;
     }
+    bool decimal = (edit_flags() & sdk_editor_decimal) != 0;
+    uint32_t shape = decimal ? number_shape(input->text) : shape_composed | shape_number;
     if (input->phase == records_text_commit) {
-        commit(&edit, input->text);
-        return fitting(&edit, input->text);
+        return committed(&edit, input->text, shape);
     }
-    if (input->phase == records_text_preedit) {
-        preedit(&edit, input->text, input->start, input->end);
-    } else {
+    if (input->phase != records_text_preedit) {
         cursor(&edit, input);
+    } else if ((shape & shape_composed) != 0) {
+        preedit(&edit, input->text, input->start, input->end);
     }
     return 0;
 }
@@ -115,6 +172,13 @@ void jui_frame_editor_cut(JuiEngine *engine) {
     jui_frame_enter(engine);
     if (jui_frame_editor_at(engine, engine->frame.editor_node)) {
         edit_cut();
+    }
+}
+
+void jui_frame_editor_unread(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    if ((edit_flags() & sdk_editor_decimal) != 0) {
+        jui_frame_editor_cut(engine);
     }
 }
 

@@ -1,0 +1,43 @@
+{"scenario": {"title": "A number TextField: a typed comma is the decimal point, a refused sign says so until something is deleted or the field is left, a space or a currency sign behind the number is no fault (#1799)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"n": "7", "m": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["n", "m"]}, {"id": "n", "component": "TextField", "variant": "number", "label": "Amount", "value": {"@path": "/n"}}, {"id": "m", "component": "TextField", "label": "Name", "value": {"@path": "/m"}}]}}
+{"tap": "n", "time": 1100000}
+{"key": ["a", "control"], "time": 1200000}
+{"type": "12", "time": 1300000}
+{"type": ",", "time": 1400000}
+{"expect": {"data": {"/n": "12."}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"type": "5", "time": 1500000}
+{"expect": {"data": {"/n": "12.5"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"type": " ", "time": 1600000}
+{"type": "€", "time": 1700000}
+{"expect": {"data": {"/n": "12.5"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 1800000}
+{"type": "1", "time": 1900000}
+{"type": "/", "time": 2000000}
+{"expect": {"data": {"/n": "1"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"type": "2", "time": 2100000}
+{"expect": {"data": {"/n": "12"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": "Backspace", "time": 2200000}
+{"expect": {"data": {"/n": "1"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"type": "x", "time": 2300000}
+{"expect": {"data": {"/n": "1"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": "Tab", "time": 2400000}
+{"expect": {"data": {"/n": "1"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"tap": "n", "time": 4400000}
+{"expect": {"data": {"/n": "1"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"], "time": 4500000}
+{"type": "-", "time": 4600000}
+{"expect": {"data": {"/n": "-"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"type": "3", "time": 4700000}
+{"type": ",", "time": 4800000}
+{"type": "4", "time": 4900000}
+{"expect": {"data": {"/n": "-3.4"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"type": ",", "time": 5000000}
+{"expect": {"data": {"/n": "-3.4."}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": "Backspace", "time": 5100000}
+{"expect": {"data": {"/n": "-3.4"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"tap": "m", "time": 5200000}
+{"type": "3,5 €", "time": 5300000}
+{"expect": {"data": {"/m": "3,5 €"}}}
