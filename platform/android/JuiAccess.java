@@ -295,6 +295,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         host.getRootView().getLocationOnScreen(origin);
         host.getLocationOnScreen(corner);
         Rect screen = new Rect(node.box);
+        screen.union(screen.left + 1, screen.top + 1);
         screen.offset(origin[0], origin[1]);
         info.setBoundsInScreen(screen);
         Rect local = new Rect(screen);

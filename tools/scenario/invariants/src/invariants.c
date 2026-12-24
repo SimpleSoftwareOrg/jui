@@ -93,6 +93,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_editor(&pass);
     rule_reach(&pass);
     rule_names(&pass);
+    rule_boxes(&pass);
     rule_focus_tree(&pass);
     rule_overlap(&pass);
     rule_donut(&pass);
