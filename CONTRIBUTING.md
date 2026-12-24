@@ -84,7 +84,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 | `gate` | house rules, the tests of `tools/`, the gate's structure check, the committed shaders against naga |
 | `reuse` | on `main` only: finds the green merge group run of the same commit (`tools/ci/reuse.sh`); found, only `ledger` runs after it |
 | `ledger` | on `main` only: adds the record to the branch `ledger` |
-| `ci green` | joins the numbers into one record and holds them to `budgets.json` (below), when the jobs that measure succeeded; the one check to require: every job above succeeded (on a reused `main` commit: none had to run) |
+| `ci green` | joins the numbers into one record and holds them to `budgets.json` (below), when the jobs that measure succeeded; the one check to require: every job above is there and succeeded (on a reused `main` commit: none had to run). It needs only `gate` and asks GitHub for the others, every 120 s while more than four are left and every 30 s then (the token's 1,000 calls an hour are the repository's), 60 minutes at most (`tools/ci/green.sh`), so it does not get in line for a runner after everything else; a new job has to be named in that script. After one job alone is run again, run `ci green` again too |
 
 `.github/workflows/nightly.yml` runs every night and by hand, outside `ci green`. Besides the scenario relations, WebKit and Android,
 its `fuzz` jobs give each `c_fuzz` target 14 minutes of fork-mode libFuzzer under ASan + UBSan, one process per processor
