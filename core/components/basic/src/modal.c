@@ -12,8 +12,7 @@ enum {
 
 bool basic_is_dialog(SdkNode node) {
     SdkNode parent = sdk_parent(node);
-    return parent != sdk_node_none && sdk_kind(node) == jui_basic_modal && sdk_kind(parent) == jui_basic_modal &&
-           sdk_identity(parent) >> component_shift == sdk_identity(node) >> component_shift;
+    return parent != sdk_node_none && (sdk_identity(parent) ^ sdk_identity(node)) >> component_shift == 0;
 }
 
 bool basic_in_dialog(SdkNode node) {

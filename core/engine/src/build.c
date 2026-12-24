@@ -60,12 +60,9 @@ bool parts_is_list(const JuiEngine *engine, uint32_t row) {
 
 uint32_t parts_focus_item(const JuiEngine *engine) {
     const JuiFocus *focus = &engine->focus;
-    bool modal = focus->row != jui_row_none && is_kind(engine, focus->row, jui_basic_modal);
-    bool dialog = false;
-    for (uint32_t i = 0; modal && i < engine->scope_count; i++) {
-        dialog |= engine->scopes[i].row == focus->row && engine->scopes[i].item == focus->item;
-    }
-    return dialog ? focus->item ^ jui_dialog_bit : focus->item;
+    const JuiScope *top = engine->scope_count > 0 ? &engine->scopes[engine->scope_count - 1] : 0;
+    bool inside = top != 0 && top->row == focus->row && top->item == focus->item;
+    return inside && is_kind(engine, focus->row, jui_basic_modal) ? focus->item ^ jui_dialog_bit : focus->item;
 }
 
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node) {
@@ -180,11 +177,11 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
 bool parts_is_dialog(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     uint32_t parent = frame->parent[node];
-    if (parent == jui_row_none || frame->row[parent] != frame->row[node] || frame->context[parent] != frame->context[node]) {
+    if (parent == jui_row_none || frame->row[parent] != frame->row[node] || (frame->item[parent] ^ frame->item[node]) != jui_dialog_bit) {
         return false;
     }
     uint32_t above = frame->parent[parent];
-    return is_kind(engine, frame->row[node], jui_basic_modal) && (above == jui_row_none || frame->row[above] != frame->row[node]);
+    return above == jui_row_none || frame->row[above] != frame->row[node];
 }
 
 static void add_beyond(JuiEngine *engine, uint32_t node, uint32_t row) {
