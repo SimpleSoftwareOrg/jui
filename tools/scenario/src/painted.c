@@ -88,7 +88,7 @@ static void paint_one(const JuiEngine *engine, const JuiDrawing *drawing) {
     render_list_reset(&painted, room, painted_cap, &surface);
     struct paint_images pictures = {drawing->pictures, drawing->picture_count};
     uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
-    struct paint_target target = {{&painted, drawing->atlas}, jui_fonts_current(), (int32_t)(paint_scale_unit * scale / jui_scale_unit), pictures};
+    struct paint_target target = {{.list = &painted, .atlas = drawing->atlas}, jui_fonts_current(), (int32_t)(paint_scale_unit * scale / jui_scale_unit), pictures};
     uint32_t missing = paint_frame(&target, &engine->frame);
     (void)missing;
 }
