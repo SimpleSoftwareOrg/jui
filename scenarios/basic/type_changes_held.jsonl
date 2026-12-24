@@ -1,0 +1,84 @@
+{"scenario": {"title": "A component gets another type while a person edits it, holds it or drags it, by mouse and keys: nothing stays held, nothing is written into the old value or into another component, and the next press counts", "matrix": ["ant-light-comfortable"], "cadence": "checks"}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"text": "a", "level": 20, "on": false, "other": "o", "fresh1": "1", "fresh2": "2", "fresh3": "3", "fresh4": "4", "fresh5": "5", "fresh6": "6"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other"]}, {"id": "word", "component": "Text", "text": "Held"}, {"id": "held", "component": "TextField", "label": "Held", "value": {"@path": "/text"}}, {"id": "other", "component": "TextField", "label": "Other", "value": {"@path": "/other"}}]}}
+{"expect": {"data": {"/text": "a", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": null}}
+{"tap": "held"}
+{"expect": {"data": {"/text": "a", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"type": "b"}
+{"expect": {"data": {"/text": "ab", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh1"]}, {"id": "fresh1", "component": "TextField", "label": "Fresh 1", "value": {"@path": "/fresh1"}}, {"id": "held", "component": "Slider", "label": "Held", "min": 0, "max": 100, "value": {"@path": "/level"}}]}}
+{"expect": {"data": {"/text": "ab", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"type": "c"}
+{"expect": {"data": {"/text": "ab", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held", "edit": null}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other"]}, {"id": "held", "component": "TextField", "label": "Held", "value": {"@path": "/text"}}]}}
+{"expect": {"data": {"/text": "ab", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"type": "d"}
+{"expect": {"data": {"/text": "abd", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"ime": {"phase": "preedit", "text": "x", "start": 1, "end": 1}}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh2"]}, {"id": "fresh2", "component": "TextField", "label": "Fresh 2", "value": {"@path": "/fresh2"}}, {"id": "held", "component": "Text", "text": "Held is a text now"}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "edit": null}}
+{"type": "z"}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "edit": null}}
+{"tap": "other"}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"type": "!"}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other"]}, {"id": "held", "component": "Slider", "label": "Held", "min": 0, "max": 100, "value": {"@path": "/level"}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 20, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["down", 120, 40]}
+{"pointer": ["move", 200, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh3"]}, {"id": "fresh3", "component": "TextField", "label": "Fresh 3", "value": {"@path": "/fresh3"}}, {"id": "held", "component": "TextField", "label": "Held", "value": {"@path": "/text"}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["move", 300, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["up", 300, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["move", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"tap": "other"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"type": "!"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"pointer": ["down", 20, 40]}
+{"pointer": ["move", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "held"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh4"]}, {"id": "fresh4", "component": "TextField", "label": "Fresh 4", "value": {"@path": "/fresh4"}}, {"id": "held", "component": "Slider", "label": "Held", "min": 0, "max": 100, "value": {"@path": "/level"}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["move", 300, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["up", 300, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["move", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"tap": "other"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"type": "!"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other"]}, {"id": "held", "component": "Button", "child": "word", "action": {"event": {"name": "held"}}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["down", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh5"]}, {"id": "fresh5", "component": "TextField", "label": "Fresh 5", "value": {"@path": "/fresh5"}}, {"id": "held", "component": "CheckBox", "label": "Held", "value": {"@path": "/on"}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["up", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["move", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"tap": "other"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"type": "!"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"pointer": ["down", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["held", "other", "fresh6"]}, {"id": "fresh6", "component": "TextField", "label": "Fresh 6", "value": {"@path": "/fresh6"}}, {"id": "held", "component": "Button", "child": "word", "action": {"event": {"name": "held"}}}]}}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"pointer": ["up", 60, 40]}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}}}
+{"tap": "other"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
+{"type": "!"}
+{"expect": {"data": {"/text": "abdx", "/level": 50, "/on": false, "/other": "o!!!!!", "/fresh1": "1", "/fresh2": "2", "/fresh3": "3", "/fresh4": "4", "/fresh5": "5", "/fresh6": "6"}, "focus": "other"}}
