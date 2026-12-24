@@ -4,21 +4,10 @@
 
 static const uint8_t no_bytes[] = "";
 
-static JuiLocalText *local_for(uint32_t node) {
-    JuiEngine *engine = context_engine();
-    JuiLocalTexts *texts = &engine->local_texts;
-    for (uint32_t i = 0; i < texts->count; i++) {
-        if (texts->texts[i].row == engine->frame.row[node] && texts->texts[i].item == engine->frame.item[node]) {
-            return &texts->texts[i];
-        }
-    }
-    return 0;
-}
-
 JuiValue context_local_text(uint32_t node) {
     JuiValue value;
     memset(&value, 0, sizeof value);
-    const JuiLocalText *text = local_for(node);
+    const JuiLocalText *text = context_local_for(node);
     value.type = jui_type_string;
     value.text.bytes = text != 0 ? text->bytes : no_bytes;
     value.text.length = text != 0 ? text->length : 0;
@@ -35,7 +24,7 @@ static void local_drop(JuiLocalText *text) {
 }
 
 void context_local_yields(uint32_t node, bool yields) {
-    JuiLocalText *kept = local_for(node);
+    JuiLocalText *kept = context_local_for(node);
     if (kept != 0) {
         kept->yields = yields;
     }
@@ -61,7 +50,7 @@ static JuiLocalText *local_add(uint32_t node) {
 }
 
 bool context_local_put(uint32_t node, JuiBytes text) {
-    JuiLocalText *kept = local_for(node);
+    JuiLocalText *kept = context_local_for(node);
     if (text.length == 0 && kept != 0) {
         local_drop(kept);
     }
