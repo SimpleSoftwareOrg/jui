@@ -1,51 +1,11 @@
 #include <string.h>
 
-#include "core/a11y/a11y.h"
 #include "core/components/basic/basic.h"
-#include "core/draw/draw.h"
-#include "core/engine/engine.h"
 #include "core/frame/editing.h"
 #include "core/host/host.h"
-#include "platform/native/driver/driver.h"
 #include "platform/native/driver/src/internal.h"
 #include "platform/native/keys/keys.h"
-#include "records/records.h"
-#include "records/refusal.h"
 #include "theme/theme_axes.h"
-
-enum driver_constants {
-    driver_error_bytes = 2048,
-    driver_key_bytes = 128,
-    driver_key_limit = 64,
-    driver_pace_us = 8000
-};
-
-struct driver_state {
-    JuiEngine engine;
-    JuiDrawing drawing;
-    JuiA11yMirror mirror;
-    struct text_atlas atlas;
-    struct render_list list;
-    RecordsWriter errors;
-    DriverReport report;
-    const PackagesList *packages;
-    uint32_t outbox_sent;
-    uint32_t frames;
-    uint32_t tiles;
-    bool more;
-    bool painted;
-    bool errors_out;
-    bool editing;
-    bool tapped;
-    bool replaying;
-    bool shown_known;
-    RecordsPointer pointer;
-    uint64_t shown_digest;
-    uint64_t read_digest;
-    _Alignas(records_align) uint8_t error_bytes[driver_error_bytes];
-    _Alignas(records_align) uint8_t key_bytes[driver_key_bytes];
-    struct render_instance storage[driver_part_capacity];
-};
 
 static struct driver_state driver;
 
@@ -92,26 +52,10 @@ struct render_list *driver_list(const struct render_surface *surface) {
     return &driver.list;
 }
 
-static void apply_record(const uint8_t *bytes, uint32_t length) {
-    if (driver.replaying && driver.engine.action_count > 0) {
-        jui_engine_outbox_clear(&driver.engine);
-    }
-    JuiBytes record = {bytes, length};
-    JuiApplyStatus status = driver_recorder.apply(&driver.engine, record);
-    if (status != jui_apply_ok) {
-        RecordsHeader header;
-        memcpy(&header, bytes, sizeof header);
-        driver.report.refused++;
-        driver.report.refused_kind = header.kind;
-        driver.report.refused_status = status;
-        (void)records_refusal(&driver.errors, bytes, length, records_code_validation_failed);
-    }
-}
-
 static void apply_written(RecordsWriter *writer) {
     uint32_t length = records_writer_finish(writer);
     if (length > 0) {
-        apply_record(driver.key_bytes, length);
+        driver_apply(&driver, driver.key_bytes, length);
     }
 }
 
@@ -170,13 +114,13 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
         memcpy(&asked, bytes, sizeof asked);
         driver.tapped = driver.tapped || asked.action == records_a11y_activate;
     }
-    apply_record(bytes, length);
+    driver_apply(&driver, bytes, length);
 }
 
 uint32_t driver_records(const uint8_t *bytes, uint32_t length) {
     uint32_t offset = 0;
     for (uint32_t size = records_check(bytes, length); size > 0; size = records_check(bytes + offset, length - offset)) {
-        apply_record(bytes + offset, size);
+        driver_apply(&driver, bytes + offset, size);
         offset += size;
         driver.report.applied++;
     }
@@ -214,7 +158,7 @@ static void still_down(void) {
         driver.pointer.phase = records_pointer_move;
         driver.pointer.time = driver.engine.clock;
         memcpy(driver.key_bytes, &driver.pointer, sizeof driver.pointer);
-        apply_record(driver.key_bytes, sizeof driver.pointer);
+        driver_apply(&driver, driver.key_bytes, sizeof driver.pointer);
     }
 }
 

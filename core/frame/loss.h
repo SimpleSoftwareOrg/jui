@@ -51,7 +51,7 @@ typedef struct {
     bool refused;
 } JuiNotice;
 
-enum { jui_told_bytes = 96 };
+enum { jui_told_bytes = 256 };
 
 typedef struct {
     uint32_t cause;

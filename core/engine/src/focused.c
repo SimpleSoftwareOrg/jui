@@ -51,13 +51,10 @@ uint32_t parts_focused_target(const JuiEngine *engine) {
     return parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
 }
 
-void input_text(JuiEngine *engine, uint32_t code_point) {
+bool input_text(JuiEngine *engine, uint32_t code_point) {
     jui_frame_enter(engine);
     uint32_t index = parts_focused_target(engine);
-    if (index != jui_row_none) {
-        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_text, code_point);
-        (void)handled;
-    }
+    return index != jui_row_none && parts_event(engine, engine->frame.targets[index].node, sdk_event_text, code_point) != 0;
 }
 
 void input_context(JuiEngine *engine) {

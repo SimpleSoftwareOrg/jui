@@ -141,7 +141,8 @@ In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808). A frame 
 scrolls, and at its end the browser hands the turn on to the outer page.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
-Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it.
+Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it, and
+`inside_test.mjs` the same rule over four different pages: one turn, swipe or key changes what JUI shows or moves the page, never both.
 
 ## A file that does not come
 
@@ -537,7 +538,7 @@ failed, counted from 1, and the first failing one where that is another, or that
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   A page about the mouse (`"pointer": "mouse"` in its header) is left out by touch.
   A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,
-  `touch`, `webgl`, `webkit`. Such a scenario is played too and must still fail; once it passes, it is red. A pass
+  `touch`, `webgl`, `webkit` (`touch` holds for WebGL2 by touch too). Such a scenario is played too and must still fail; once it passes, it is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
   such a scenario. A page that is hidden at a check or at the scenario's end counts as a hang
   (`the page went hidden at line N`). A scenario that has not
@@ -703,6 +704,11 @@ failed, and after 200 ms (`longestHold`) at the latest. Until then the accessibi
 person wait too. No later picture waits, nor does a page without packages; regular expressions, fonts and picture files hold nothing. Both waits
 share one mark, `waits`: packages are asked for only in a frame, no frame runs while the fonts come, and fonts are asked for once, at the start. So
 a package cannot end the wait for the fonts.
+
+An agent that first says something ("One moment") and names a package later gets no wait: the picture moves when the package comes (#1847). A host that
+knows which packages its agent names makes that shorter: as its page opens it fetches their files itself, by the addresses in the manifest's `packages`,
+and the loader finds them in the browser's cache. The picture then still moves, but some 10 to 30 ms later instead of after the whole way over the
+network. The loader's own `prefetch` is not for hosts: no option of `startJui()` reaches it.
 
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the

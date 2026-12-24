@@ -56,6 +56,19 @@ void basic_disable(SdkNode node, uint32_t slot) {
     }
 }
 
+uint32_t basic_number_loss(SdkNode node) {
+    uint32_t loss = sdk_text_edit(node, jui_basic_field_value, sdk_edit_loss, 0);
+    bool judged = loss == sdk_loss_none && sdk_number(node, jui_basic_field_variant) == jui_basic_field_number;
+    uint32_t points = 0;
+    uint32_t byte = judged ? 0 : sdk_byte_end;
+    for (uint32_t i = 0; byte != sdk_byte_end; i++) {
+        byte = sdk_text_byte(node, jui_basic_field_value, i);
+        points += byte == '.' ? 1 : 0;
+        points += byte == '-' && i > 0 ? basic_halves : 0;
+    }
+    return points > 1 ? sdk_loss_unread : loss;
+}
+
 uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value) {
     return sdk_option_count(node, checks) == 0 || sdk_quiet(node, value) != 0 ? 0 : sdk_check_failed(node, checks);
 }

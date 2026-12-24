@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_POS_SRC_CATALOG_H
 #define JUI_PACKAGES_POS_SRC_CATALOG_H
 
-#define pos_catalog_hash 0xee999622u
+#define pos_catalog_hash 0xb4ade21eu
 
 enum {
     pos_keypad = 0,
@@ -17,6 +17,8 @@ enum {
     pos_keypad_max = 2,
     pos_keypad_action = 3,
     pos_keypad_label = 4,
+    pos_keypad_currency = 5,
+    pos_keypad_locale = 6,
     pos_product_grid_columns = 0,
     pos_product_tile_label = 0,
     pos_product_tile_price = 1,

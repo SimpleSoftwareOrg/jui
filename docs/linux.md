@@ -180,6 +180,7 @@ first `add` after N, which `platform/linux/skeleton.sh` uses in CI.
   multi-page flow needs a person at a desktop with Orca.
 
 - GNOME (mutter) and KWin: only Weston (CI) and COSMIC were tried. They need a person at those desktops.
+- A protected field with a real input method: the window sends purpose password with the hints hidden text and sensitive data (`wayland_text_secret`, tested on the bytes), what an input method does with it was not seen.
 - Bulgarian and dead-key input by hand: the xkbcommon compose path and text-input-v3 are built, and committed Cyrillic text is tested,
   but a real keyboard layout and IME need a person.
 - Real GPUs: frames go through shm (right for lavapipe); `VK_KHR_wayland_surface` or dmabuf needs hardware.
