@@ -222,7 +222,7 @@ static bool unspaced(const DateText *typed, DateText *taken) {
     }
     *taken = *typed;
     taken->bytes[date_day_length] = 'T';
-    return well_formed(taken, date_moment) && exists(taken, date_moment);
+    return well_formed(taken, date_moment);
 }
 
 void basic_date_from_typed(SdkNode node) {
