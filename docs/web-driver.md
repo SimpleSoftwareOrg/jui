@@ -132,7 +132,7 @@ The core module exports (all integers):
 |---|---|
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
-| `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_accept(length)` | applies the records; the count, with bit 31 set when one was refused, and with bit 30 when the core stopped after a record that sent an action while others wait: the driver takes the outbox and calls again with the same length, before it writes to the inbox, so every action has the whole outbox (16 KiB) for itself (#1450) |
 | `jui_web_device_lost(time_ms)` | the graphics device is gone since `time_ms` on the clock of the input records ("A lost device"): what is pressed from 200 ms later on is not taken |
 | `jui_web_device_returned()` | the driver has a new one: the core forgets which letters and pictures were on the old one, the next `jui_web_frame` sends them and draws, and from then on presses count again |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
@@ -266,7 +266,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   since the core takes the speed of a flick from them (#1207, `tests/busy_page_test.mjs`). An event without merged moves goes once itself.
   A mouse's moves stay merged. A page that hangs while a finger moves at 240 Hz gets 240 records of 56 bytes a second; the ring holds
   1,170, and what does not fit waits in the driver's queue.
-- **still down** (#1125): 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
+- **still down** (#1125): except by touch on the textarea (see Touch), 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
   page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
   while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
   busy: it waits 300 ms more, at most three times, so that a release that waited comes first. A host that feeds pointer records itself (`jui.inject`) sends this `move` too; without it a long press comes only at the release.
@@ -352,14 +352,18 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   selection handles) goes to the core as a `selection` text record (anchor, caret in UTF-8 bytes) on `selectionchange`; the driver's
   own mirror writes restore the textarea's selection, so they send nothing. The browser sends that event later than it selects, so an answer
   that arrives in between first sends the new selection and is then too old to be shown (#1394).
-- Touch (`pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
+- Touch (the last press came from a finger or a pen; before any press, `pointer: coarse`): while a field edits, the textarea spans the field's width (its accessibility box) on the caret's line,
   above the canvas, takes pointer events and draws nothing (transparent text, caret and background; 16 px text, so iOS does not zoom
   in on focus). The caret and the field's box come in two messages, and either one places the textarea again. It can come under the
   finger before that lifts, so its own `mousedown` takes the focus as the canvas's does (`tests/touch_field_test.mjs`,
   `tests/out_of_view_test.mjs`). Its
   `touch-action` is `none`, as the canvas's: otherwise the browser takes a drag that starts on it, sends `pointercancel`, and the page
   does not scroll (#677). A long press on the field's text line lands on a real editable element under the finger, which is what WebKit needs
-  for its selection handles and the Copy / Cut / Paste / Select All menu. Taps there place the browser's caret, which the selection
+  for its selection handles and the Copy / Cut / Paste / Select All menu. There the browser alone answers a long press (#290): 400 ms after
+  a press that has not left its place, timed as the "still down" record is, the page sends the core a `cancel` in place of that record, so the core selects no
+  word and writes nothing into the textarea, which would close the menu; the browser's word comes back through `selectionchange`
+  (`tests/long_press_test.mjs`). The 24 px at the textarea's right edge stay the core's: the page's scrollbar may lie over the field there, and a
+  finger that rests on it holds the bar. A field that is not edited yet has no textarea over it: the first long press into it selects the core's word. Taps there place the browser's caret, which the selection
   record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
   edge and takes no pointer events (#1087). An overlay over the field (an option list, a menu, a toast: any accessibility box

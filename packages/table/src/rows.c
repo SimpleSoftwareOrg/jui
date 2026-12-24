@@ -69,22 +69,33 @@ static void keep(SdkNode grid, uint32_t first, uint32_t cursor) {
     name_cursor(grid);
 }
 
+static uint32_t followed_top(SdkNode grid, uint32_t place, uint32_t row) {
+    uint32_t top = sdk_state(grid) & first_mask;
+    if (top > 0 || sdk_held(grid) != 0) {
+        return row - table_less(place - top, row);
+    }
+    uint32_t view = view_rows(grid);
+    return sdk_focus_visible(grid) != 0 && row >= view ? row - table_less(view - 1, cursor_mask) : 0;
+}
+
 static void follow(SdkNode grid, uint32_t place) {
     uint32_t row = row_named(grid, sdk_mark(grid), place, near_steps);
-    if (row < table_row_count(grid) && row != place) {
-        uint32_t top = sdk_state(grid) & first_mask;
-        uint32_t offset = top == 0 ? table_less(row, cursor_mask) : table_less(place - top, row);
-        pack(grid, row - offset, offset, table_column_skip(grid));
+    bool found = row < table_row_count(grid);
+    uint32_t top = found ? followed_top(grid, place, row) : sdk_state(grid) & first_mask;
+    uint32_t offset = (found ? row : place) - top;
+    bool lost = found ? offset > cursor_mask : top == 0 && offset >= view_rows(grid);
+    if (found || lost) {
+        pack(grid, top, lost ? 0 : offset, table_column_skip(grid));
     }
+    sdk_set_mark(grid, lost ? 0 : name_at(grid, table_cursor_row(grid)));
 }
 
 void table_follow_rows(SdkNode grid) {
-    uint32_t name = sdk_mark(grid);
-    if (table_row_count(grid) == 0 || (name == 0 && sdk_focused(grid) == 0) || table_followed(grid)) {
+    bool used = sdk_mark(grid) != 0 || sdk_held(grid) != 0 || sdk_focus_visible(grid) != 0;
+    if (table_row_count(grid) == 0 || !used || table_followed(grid)) {
         return;
     }
     follow(grid, (sdk_state(grid) & first_mask) + (sdk_state(grid) >> cursor_shift & cursor_mask));
-    name_cursor(grid);
     table_note_followed(grid);
 }
 

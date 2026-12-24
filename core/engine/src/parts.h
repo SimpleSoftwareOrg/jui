@@ -84,6 +84,7 @@ bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
 void notice_open(JuiEngine *engine);
+JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);
 void notice_place(JuiEngine *engine);
 bool notice_turns(JuiEngine *engine);

@@ -87,7 +87,7 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
   return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)) };
 }
 
-const acceptFailed = 0x80000000;
+const [acceptFailed, acceptMore] = [0x80000000, 0x40000000];
 const frameDrew = 1;
 const frameAgain = 2;
 const framePart = 4;
@@ -474,18 +474,21 @@ function collect(state) {
 }
 
 function refusalSeen(state, accepted, length) {
-  state.post({ type: 'rejected', accepted: accepted & ~acceptFailed, length });
+  state.post({ type: 'rejected', accepted: accepted & (acceptMore - 1), length });
   if (!state.refusalTold) console.warn('jui: core refused a record');
   state.refusalTold = true;
 }
 
+// The core stops after a record that sent an action while others wait: the next one finds the outbox empty (#1450).
 function deliver(state) {
   const length = state.inboxUsed;
-  if (!length) return;
   state.inboxUsed = 0;
-  const accepted = state.exports.jui_web_accept(length);
-  if (accepted & acceptFailed) refusalSeen(state, accepted, length);
-  runCommands(state);
+  for (let accepted = length && acceptMore; accepted & acceptMore;) {
+    accepted = state.exports.jui_web_accept(length);
+    if (accepted & acceptFailed) refusalSeen(state, accepted, length);
+    runCommands(state);
+    sendActions(state);
+  }
 }
 
 function sendActions(state) {

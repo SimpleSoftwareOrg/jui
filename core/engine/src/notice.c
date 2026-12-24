@@ -12,7 +12,11 @@ enum {
     returns_most = 2,
     notice_row = 0x7fffffff,
     notice_draws = 3,
-    shown_limits = (1 << jui_limit_shown) - 1
+    shown_limits = (1 << jui_limit_shown) - 1,
+    signs_told = 1 << jui_limit_count,
+    signs_named = 4,
+    sign_base = 16,
+    sign_least = 0x1000
 };
 
 static const uint8_t words[jui_said_count][jui_notice_text_bytes] = {"Some content is not shown", "Not sent: too much text", "The last step may be lost",
@@ -33,41 +37,61 @@ static void put(Message *message, const char *text) {
     }
 }
 
-static void put_number(Message *message, uint32_t number) {
-    static const uint8_t digits[] = "0123456789";
-    uint32_t unit = 1;
-    while (number / unit >= decimal) {
-        unit *= decimal;
+static void put_number(Message *message, const char *before, uint32_t number, uint32_t least) {
+    uint32_t base = least == 1 ? decimal : sign_base;
+    static const uint8_t digits[] = "0123456789ABCDEF";
+    put(message, before);
+    uint32_t unit = least;
+    while (number / unit >= base) {
+        unit *= base;
     }
-    for (; unit > 0; unit /= decimal) {
-        message->bytes[message->length] = digits[number / unit % decimal];
+    for (; unit > 0; unit /= base) {
+        message->bytes[message->length] = digits[number / unit % base];
         message->length++;
     }
 }
 
-static bool send(JuiEngine *engine, uint32_t limit) {
+static bool send(JuiEngine *engine, uint32_t row, const Message *message) {
+    uint32_t component = row != jui_row_none ? jui_component_slot_id(&engine->tables, row) : RECORDS_NONE;
+    ErrorPlace place = {records_code_validation_failed, engine->surface, component};
+    return parts_error(engine, place, (JuiBytes){message->bytes, message->length});
+}
+
+static bool send_loss(JuiEngine *engine, uint32_t limit) {
     const JuiLoss *loss = &engine->frame.loss[limit];
-    uint32_t component = loss->row != jui_row_none ? jui_component_slot_id(&engine->tables, loss->row) : RECORDS_NONE;
     const char *name = limit_names;
     for (uint32_t i = 0; i < limit; i++) {
         name += strlen(name) + 1;
     }
     Message message = {{0}, 0};
-    put(&message, "At most ");
-    put_number(&message, loss->cap);
+    put_number(&message, "At most ", loss->cap, 1);
     put(&message, " ");
     put(&message, name);
     put(&message, limit == jui_limit_action ? "; it is not sent" : " in a frame; the rest is left out");
-    return parts_error(engine, (ErrorPlace){records_code_validation_failed, engine->surface, component}, (JuiBytes){message.bytes, message.length});
+    return send(engine, loss->row, &message);
 }
 
 static void tell(JuiEngine *engine, JuiNotice *notice) {
     for (uint32_t limit = 0; limit < jui_limit_count; limit++) {
         uint32_t bit = 1u << limit;
-        if ((engine->frame.losses & ~notice->told & bit) != 0 && send(engine, limit)) {
+        if ((engine->frame.losses & ~notice->told & bit) != 0 && send_loss(engine, limit)) {
             notice->told |= bit;
         }
     }
+}
+
+void jui_engine_signs_unknown(JuiEngine *engine, uint32_t node, const uint32_t *signs, uint32_t count) {
+    JuiNotice *notice = &engine->notices[engine->surface < jui_surface_cap ? engine->surface : 0];
+    if (count == 0 || engine->surface >= jui_surface_cap || (notice->told & signs_told) != 0) {
+        return;
+    }
+    Message message = {{0}, 0};
+    put_number(&message, "Signs no font has: ", count, 1);
+    for (uint32_t i = 0; i < count && i < signs_named; i++) {
+        put_number(&message, i == 0 ? ", first U+" : " U+", signs[i], sign_least);
+    }
+    uint32_t row = node < engine->frame.nodes ? engine->frame.row[node] : jui_row_none;
+    notice->told |= send(engine, row, &message) ? signs_told : 0;
 }
 
 void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown) {
@@ -77,13 +101,16 @@ void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown) 
     }
 }
 
-static JuiBytes words_of(const JuiEngine *engine) {
-    const uint8_t *said = words[engine->notices[engine->surface].said];
+JuiBytes notice_words(uint32_t said) {
     uint32_t length = 0;
-    while (said[length] != 0) {
+    while (words[said][length] != 0) {
         length++;
     }
-    return (JuiBytes){said, length};
+    return (JuiBytes){words[said], length};
+}
+
+static JuiBytes words_of(const JuiEngine *engine) {
+    return notice_words(engine->notices[engine->surface].said);
 }
 
 static SdkSize words_size(const JuiEngine *engine) {

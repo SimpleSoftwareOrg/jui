@@ -168,6 +168,19 @@ c_test(
 )
 
 c_test(
+    name = "choice_cost_test",
+    srcs = [
+        "tests/choice_cost_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "kept_test",
     srcs = [
         "tests/kept_test.c",
@@ -547,6 +560,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/seen_press_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "meant_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/meant_test.c",
     ],
     deps = [
         ":engine",

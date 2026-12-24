@@ -113,6 +113,9 @@ struct render_list *driver_list(const struct render_surface *surface) {
 }
 
 static void apply_record(const uint8_t *bytes, uint32_t length) {
+    if (driver.replaying && driver.engine.action_count > 0) {
+        jui_engine_outbox_clear(&driver.engine);
+    }
     JuiBytes record = {bytes, length};
     (void)jui_replay_note_record(&driver.replay, record);
     JuiApplyStatus status = jui_engine_apply(&driver.engine, record);
@@ -134,6 +137,8 @@ static void apply_written(RecordsWriter *writer) {
 }
 
 void driver_begin(uint64_t micros, uint64_t wall) {
+    const struct text_unknown *unknown = &driver.drawing.unknown;
+    jui_engine_signs_unknown(&driver.engine, unknown->owner, unknown->signs, unknown->count);
     RecordsWriter writer;
     records_writer_open(&writer, driver.key_bytes, sizeof driver.key_bytes, 0);
     RecordsFrame *record = records_writer_start(&writer, records_kind_frame, RECORDS_NONE);
@@ -297,8 +302,10 @@ void driver_sent(uint32_t used) {
 }
 
 const struct render_list *driver_paint(bool settle_glyphs) {
+    uint32_t unknown = driver.drawing.unknown.count;
     bool painted = settle_glyphs ? jui_draw_settle(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity)
                                  : jui_draw_frame(&driver.drawing, &driver.engine, driver.storage, driver_part_capacity);
+    driver.more = driver.more || (unknown == 0 && driver.drawing.unknown.count > 0);
     driver.painted = true;
     driver.shown_known = painted && driver.drawing.missing == 0;
     driver.shown_digest = jui_draw_digest(&driver.engine);

@@ -76,6 +76,7 @@ static StateMember state_members[] = {
     {STATE_NAME(tab_pending), STATE_OFFSET(tab_pending), STATE_SIZE(tab_pending), STATE_ALIGNMENT(tab_pending)},
     {STATE_NAME(focus_order), STATE_OFFSET(focus_order), STATE_SIZE(focus_order), STATE_ALIGNMENT(focus_order)},
     {STATE_NAME(press), STATE_OFFSET(press), STATE_SIZE(press), STATE_ALIGNMENT(press)},
+    {STATE_NAME(meant), STATE_OFFSET(meant), STATE_SIZE(meant), STATE_ALIGNMENT(meant)},
     {STATE_NAME(capture), STATE_OFFSET(capture), STATE_SIZE(capture), STATE_ALIGNMENT(capture)},
     {STATE_NAME(long_press), STATE_OFFSET(long_press), STATE_SIZE(long_press), STATE_ALIGNMENT(long_press)},
     {STATE_NAME(history), STATE_OFFSET(history), STATE_SIZE(history), STATE_ALIGNMENT(history)},
@@ -435,7 +436,20 @@ static void what_was_not_sent_is_said_after_a_restore(ctest_t *test) {
     CHECK(test, notice->said == jui_said_changed && notice->told == 0);
 }
 
+static void a_held_press_keeps_what_it_meant(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    engine.meant = (JuiMeant){.place = {0, 1}, .told = {jui_row_none, 0}, .time = 5, .told_at = 6, .act = 7, .unseen = true};
+    CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
+    CHECK_EQ_U64(test, jui_component_slot_id(&twin.tables, twin.meant.place.row), jui_component_slot_id(&engine.tables, 0));
+    CHECK(test, twin.meant.place.item == 1 && twin.meant.told.row == jui_row_none);
+    CHECK(test, twin.meant.time == 5 && twin.meant.told_at == 6 && twin.meant.act == 7 && twin.meant.unseen);
+}
+
 CTEST_SUITE("snapshot_item_states",
+            { "a_held_press_keeps_what_it_meant", a_held_press_keeps_what_it_meant },
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
             { "history_is_restored", history_is_restored },

@@ -13,7 +13,7 @@ static struct paint_image pictures[1];
 
 static void paint_with(uint32_t count) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{&list, NULL}, {NULL, NULL, NULL, NULL}, unit, {pictures, count}};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, unit, {pictures, count}};
     paint_frame(&target, &frame);
 }
 

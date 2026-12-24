@@ -40,6 +40,7 @@ static uint64_t part_of(uint64_t hash, const struct render_list *list) {
 
 static bool picture_of(Invariants *checks, JuiEngine *engine, uint64_t *picture) {
     bool drawn = jui_draw_settle(&drawing, engine, instances, jui_draw_cpu_instance_cap);
+    jui_engine_signs_unknown(engine, drawing.unknown.owner, drawing.unknown.signs, drawing.unknown.count);
     uint32_t bars = runner_bars_start(engine, &drawing);
     *picture = part_of(drawing.total, &drawing.list);
     runner_bars(checks, engine, &drawing.list, bars);

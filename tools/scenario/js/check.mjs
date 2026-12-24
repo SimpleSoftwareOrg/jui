@@ -5,10 +5,12 @@ import { decodePng, diffImage, encodePng, readPpm } from './png.mjs';
 import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './invariants.mjs';
 
 const none = 4294967295;
-const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text' };
+const unknownSigns = 'Signs no font has: ';
+const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text', pageChanged: 'Not sent: the page has just changed' };
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'golden', ...Object.keys(notes)];
+export const saysNote = (result, key) => result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notes[key])}`));
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'told', 'golden', ...Object.keys(notes)];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -164,7 +166,20 @@ export class Checker {
         .filter((record) => record.kind === 'open_url').map((record) => new TextDecoder().decode(record.url));
       if (!matches(expect.opened, opened)) this.fail(check, `opened: expected ${JSON.stringify(expect.opened)}, got ${JSON.stringify(opened)}`);
     }
+    this.checkTold(check, result);
     if (expect.golden !== undefined) this.checkGolden(check, result);
+  }
+
+  // What the agent is told about the page. A text with signs the picture cannot show is a finding, unless the scenario says so.
+  checkTold(check, result) {
+    const told = result.records.map((bytes) => decodeRecord(this.table, new Uint8Array(bytes))).filter((record) => record.kind === 'error')
+      .map((record) => ({ componentId: this.names.components[record.component]?.componentId ?? null, message: new TextDecoder().decode(record.message) }));
+    const signs = told.find((error) => error.message.startsWith(unknownSigns));
+    if (check.expect.told !== undefined && !matches(check.expect.told, told)) {
+      this.fail(check, `told: expected ${JSON.stringify(check.expect.told)}, got ${JSON.stringify(told)}`);
+    } else if (check.expect.told === undefined && signs) {
+      this.fail(check, `${signs.componentId}: ${signs.message}. A person sees a replacement sign there: use other signs, or expect it with "told"`);
+    }
   }
 
   checkApplied(check, result) {
@@ -179,7 +194,7 @@ export class Checker {
   // The line that tells the person that something is missing or was not sent: only where the scenario says so.
   checkNote(check, result, key, words) {
     const expected = check.expect[key] ?? false;
-    const shown = result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(words)}`));
+    const shown = saysNote(result, key);
     if (shown !== expected) this.fail(check, `${key}: the line "${words}" is ${shown ? 'shown' : 'missing'}`);
   }
 

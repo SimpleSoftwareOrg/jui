@@ -120,6 +120,15 @@ void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis) {
     }
 }
 
+uint32_t sdk_held(SdkNode node) {
+    if (!context_node(node)) {
+        return 0;
+    }
+    const JuiEngine *engine = context_engine();
+    bool moves = engine->drag.pressed || engine->drag.gliding || engine->drag.springing;
+    return moves && jui_frame_stands(&engine->frame, node, engine->drag.place) ? 1 : sdk_pressed(node);
+}
+
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         if (frame->scrolls[i].node == node) {
