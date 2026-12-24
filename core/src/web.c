@@ -264,6 +264,7 @@ static bool paint(void) {
 
 static bool tell_cursor(void) {
     uint32_t cursor = jui_engine_cursor(&engine) | (jui_engine_gliding(&engine) ? (uint32_t)jui_core_cursor_gliding : 0u);
+    cursor |= (jui_ways_all & ~jui_engine_ways(&engine)) << jui_core_cursor_closed_shift;
     if (cursor != cursor_told && !host_cursor(cursor)) {
         return false;
     }

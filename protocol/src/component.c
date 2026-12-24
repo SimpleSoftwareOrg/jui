@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/writing.h"
 
 enum { component_reserved_count = 3 };
 
@@ -208,10 +208,6 @@ uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEve
     return property_plain(protocol, event);
 }
 
-static uint32_t outbox_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, limit_message);
-}
-
 static void own_records(Protocol *protocol, uint32_t from) {
     ProtocolOutbox *outbox = &protocol->outbox;
     uint32_t slot = protocol->message.component.slot;
@@ -246,7 +242,7 @@ uint32_t component_end(Protocol *protocol) {
     }
     uint32_t middle = outbox->used;
     if (!write_component(protocol)) {
-        return outbox_full(protocol);
+        return outbox_is_full(protocol);
     }
     outbox_rotate(outbox, component->start, middle);
     own_records(protocol, component->start + (outbox->used - middle));

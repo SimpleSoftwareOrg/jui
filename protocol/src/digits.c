@@ -1,12 +1,10 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/bignum.h"
 
 enum {
-    limb_cap = protocol_limb_cap,
     limb_digits = 9,
-    limb_base = 1000000000,
     five_power = 1220703125,
     five_power_count = 13,
     two_power = 268435456,
@@ -28,11 +26,6 @@ enum {
 static const uint64_t fraction_mask = 4503599627370495;
 static const uint64_t hidden_bit = 4503599627370496;
 static const uint8_t digit_text[] = "0123456789";
-
-typedef struct {
-    uint32_t *limbs;
-    uint32_t count;
-} Bignum;
 
 typedef struct {
     uint8_t digits[kept_digits];
@@ -57,20 +50,6 @@ static void big_set(Bignum *big, uint64_t value) {
         rest /= limb_base;
         big->count++;
     } while (rest > 0);
-}
-
-static void big_multiply(Bignum *big, uint32_t factor) {
-    uint64_t carry = 0;
-    for (uint32_t i = 0; i < big->count; i++) {
-        uint64_t product = (uint64_t)big->limbs[i] * factor + carry;
-        big->limbs[i] = product % limb_base;
-        carry = product / limb_base;
-    }
-    while (carry > 0 && big->count < limb_cap) {
-        big->limbs[big->count] = carry % limb_base;
-        carry /= limb_base;
-        big->count++;
-    }
 }
 
 static void big_power(Bignum *big, uint32_t exponent, uint32_t base) {

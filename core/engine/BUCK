@@ -46,6 +46,7 @@ c_library(
         "src/toast.c",
         "src/turn.c",
         "src/wake.c",
+        "src/ways.c",
         "src/window.c",
     ],
     headers = ["engine.h"],
@@ -496,6 +497,19 @@ c_test(
     name = "cursor_test",
     srcs = [
         "tests/cursor_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "ways_test",
+    srcs = [
+        "tests/ways_test.c",
         "tests/kit.c",
     ],
     deps = [

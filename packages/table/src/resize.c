@@ -3,6 +3,8 @@
 enum {
     sort_mask = 3,
     dragging_bit = 4,
+    shape_shift = 3,
+    shape_mask = 31,
     width_shift = 8,
     width_mask = 65535,
     resize_edge = 8,
@@ -21,12 +23,23 @@ void table_set_column_sort(SdkNode column, uint32_t sort) {
     sdk_set_state(column, (sdk_state(column) & ~(uint32_t)sort_mask) | (sort & sort_mask));
 }
 
+uint32_t table_figure_shape(SdkNode column) {
+    return sdk_state(column) >> shape_shift & shape_mask;
+}
+
+void table_set_figure_shape(SdkNode column, uint32_t shape) {
+    uint32_t state = (sdk_state(column) & ~((uint32_t)shape_mask << shape_shift)) | (shape & shape_mask) << shape_shift;
+    if (state != sdk_state(column)) {
+        sdk_set_state(column, state);
+    }
+}
+
 uint32_t table_resized_width(SdkNode column) {
     return sdk_state(column) >> width_shift & width_mask;
 }
 
 static void set_width(SdkNode column, uint32_t width) {
-    uint32_t kept = sdk_state(column) & (sort_mask | dragging_bit);
+    uint32_t kept = sdk_state(column) & (sort_mask | dragging_bit | shape_mask << shape_shift);
     uint32_t clamped = table_less(table_more(width, column_least), width_mask);
     sdk_set_state(column, kept | clamped << width_shift);
 }

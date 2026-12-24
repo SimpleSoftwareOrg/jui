@@ -364,6 +364,10 @@ const uint8_t *driver_access(uint32_t *length) {
     return driver.mirror.bytes;
 }
 
+bool driver_access_more(void) {
+    return driver.mirror.pending;
+}
+
 uint32_t driver_keyboard(void) {
     bool editing = jui_frame_wants_keyboard(&driver.engine);
     bool changed = editing != driver.editing || (editing && driver.tapped);

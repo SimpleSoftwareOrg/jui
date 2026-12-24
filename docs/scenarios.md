@@ -508,6 +508,18 @@ A new component needs its rows, in three steps:
 2. Copy the row of a component that is like it, put `PAGE#id` into `probe` and the change into `play`: `data:/open=true* data:/open=false*`. A component without a state gets `none`, `-`, `-`.
 3. Run `motion.mjs --only NAME`. If it says `jumps` though it should move, name the open issue in `gap`; if nothing should move, write `jumps` and why.
 
+## Nothing jumps
+
+`tools/scenario/explore/smooth.mjs` (`nothing_jumps`, #1595) scrolls every page by the wheel and by a finger and moves the mouse over it, and looks for
+what changes from one picture to the next and was not asked for. [smooth.md](smooth.md) has the rules, the number a change gets and the list of
+known jumps, `tools/scenario/smooth_known.tsv`.
+
+It needs more than `paint` lines, so with `"trace": "paint"` the check dump also has:
+
+- `scroll SLOT ITEM AXIS LEFT TOP WIDTH HEIGHT CONTENT OFFSET OVER GUESSED`, one for every scroller, in CSS px;
+- `clear RRGGBBAA`, the colour under everything;
+- the `paint` lines of the scroll bars, after those of the last draw and with the number that would follow it.
+
 ## Gestures
 
 [`tools/scenario/gestures.tsv`](../tools/scenario/gestures.tsv) says for every component what a slide, a swipe that throws it away, a hold, a double
@@ -876,6 +888,12 @@ component (`settings_base.mjs`: one use in which the settings have something to 
 compares what is drawn, what assistive technology reads, what is sent and what is written. A property that changes nothing is red unless `tools/scenario/settings.tsv`
 names it with an issue, and such a line is red once the property does something. A component without a page is red too. It does not say whether a setting does the
 right thing: a slot read as another setting also changes something.
+
+Then the same run asks whether a number that is read is the number that was sent (`tools/scenario/explore/figures.mjs`, #1543). Every property that takes a path
+(and the cells of a DataGrid) gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
+text and null. The number has to stand there too, whole or short (`3G`), or "–" with a line to the agent; a text or null never reads as a number, but null where the
+component writes is the empty field. A text in a date's place stands there or is told. `tools/scenario/figures.tsv` names what is not cured, each with its issue, and
+such a line is red once it is. It does not judge the length of a bar, a slice or a colour, nor a number the component counts from others (a sum, a share).
 
 ```
 RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
