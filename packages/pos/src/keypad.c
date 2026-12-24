@@ -30,7 +30,7 @@ SdkSize pos_keypad_measure(SdkNode node, SdkSize max) {
 
 static uint32_t readout_text(SdkNode node) {
     if (sdk_holds(node) == 0 || sdk_text_length(node, pos_keypad_value) > 0) {
-        return sdk_figure(pos_keypad_value, 0, 0);
+        return sdk_figure(node, pos_keypad_value, 0, 0);
     }
     sdk_scratch_clear();
     pos_put_text("0");

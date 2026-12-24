@@ -113,7 +113,7 @@ static void put_label(SdkNode node, uint32_t slot, uint32_t index) {
 }
 
 static void put_item(SdkNode node, uint32_t slot, uint32_t index, uint32_t decimals) {
-    put_name(node, sdk_figure(slot, index + 1, decimals));
+    put_name(node, sdk_figure(node, slot, index + 1, decimals));
 }
 
 static void put_range(SdkNode node, uint32_t slot, uint32_t decimals) {
@@ -170,9 +170,9 @@ void chart_expose_scatter(SdkNode node, uint32_t chosen) {
     clear();
     for (uint32_t order = 0; order < chart_tip_rows(node); order++) {
         ChartTipRow row = chart_tip_row(node, chosen - 1, order);
-        if (row.figure != 0) {
+        if (row.item != 0) {
             put_text(order > 1 ? ", " : ": ");
-            put_name(row.node, row.figure);
+            put_name(row.node, chart_row_figure(&row));
         } else {
             put_name(row.node, row.name);
         }
@@ -250,14 +250,14 @@ void chart_expose_total(SdkNode node, int32_t total) {
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
-void chart_expose_kpi(SdkNode node, uint32_t delta) {
+void chart_expose_kpi(SdkNode node) {
     int32_t change = sdk_number(node, chart_kpi_delta);
     sdk_a11y(node, sdk_role_text, chart_kpi_label);
     clear();
-    put_name(node, sdk_figure(chart_kpi_value, 0, chart_format(node, chart_kpi_decimals)));
+    put_name(node, sdk_figure(node, chart_kpi_value, 0, chart_format(node, chart_kpi_decimals)));
     if (change != 0) {
         put_text(change > 0 ? " +" : " -");
-        put_name(node, delta);
+        put_name(node, chart_kpi_change(node));
     }
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }

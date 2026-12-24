@@ -193,8 +193,11 @@ bool context_row_path(uint32_t reference, JuiBytes *path) {
 }
 
 JuiValue context_package_text(uint32_t reference) {
-    if ((reference & sdk_option_slot_mask) == sdk_ref_row) {
+    uint32_t base = reference & sdk_option_slot_mask;
+    if (base == sdk_ref_row) {
         return row_value(reference);
     }
-    return scratch_text();
+    JuiValue text = scratch_text();
+    text.text = base == sdk_ref_figure ? context_figure() : text.text;
+    return text;
 }

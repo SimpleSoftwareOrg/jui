@@ -191,7 +191,9 @@ ChartTipRow chart_scatter_row(SdkNode node, uint32_t mark, uint32_t order) {
         return row;
     }
     row.letter = order == 1 ? 'x' : 'y';
-    row.figure = sdk_figure(order == 1 ? chart_series_x : chart_series_values, dot.index + 1, chart_format(node, chart_scatter_chart_decimals));
+    row.slot = order == 1 ? chart_series_x : chart_series_values;
+    row.item = dot.index + 1;
+    row.format = chart_format(node, chart_scatter_chart_decimals);
     return row;
 }
 

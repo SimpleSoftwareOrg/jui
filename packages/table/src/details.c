@@ -282,7 +282,7 @@ static uint32_t elapsed_text(uint32_t elapsed) {
 }
 
 static uint32_t figure_text(SdkNode node) {
-    return counting(node) ? elapsed_text(sdk_elapsed_ms(node, table_statistic_since)) : sdk_figure(table_statistic_value, 0, figure_format(node));
+    return counting(node) ? elapsed_text(sdk_elapsed_ms(node, table_statistic_since)) : sdk_figure(node, table_statistic_value, 0, figure_format(node));
 }
 
 static uint32_t figure_width(SdkNode node, uint32_t style) {

@@ -52,13 +52,17 @@ static uint32_t name_width(const ChartTipRow *row) {
     return name == sdk_slot_count ? 0 : sdk_width(sdk_text_size(row->node, name, sdk_style_body, sdk_pack_mask));
 }
 
+uint32_t chart_row_figure(const ChartTipRow *row) {
+    return sdk_figure(row->node, row->slot, row->item, row->format);
+}
+
 static bool shared(const ChartTipRow *row) {
-    return row->figure == 0 && row->name == sdk_slot_count;
+    return row->item == 0 && row->name == sdk_slot_count;
 }
 
 static uint32_t value_width(const ChartTipRow *row) {
-    if (row->figure != 0) {
-        return sdk_width(sdk_text_size(row->node, row->figure, sdk_style_body, sdk_pack_mask));
+    if (row->item != 0) {
+        return sdk_width(sdk_text_size(row->node, chart_row_figure(row), sdk_style_body, sdk_pack_mask));
     }
     return shared(row) ? sdk_width(sdk_value_size(row->share, share_format, sdk_style_body)) : 0;
 }
@@ -98,8 +102,8 @@ static void draw_row(const ChartTipRow *row, const TipCard *card, uint32_t top) 
         chart_disc((card->left + chart_swatch) * chart_quarter, middle, chart_swatch, row->colour);
     }
     draw_name(row, sdk_point(name_left, top), value_left < right ? value_left - chart_less(value_gap, value_left) : right);
-    if (row->figure != 0) {
-        sdk_text_draw_width(row->node, row->figure, sdk_point(value_left, top), sdk_style_body | sdk_text_one_line | sdk_text_uncut);
+    if (row->item != 0) {
+        sdk_text_draw_width(row->node, chart_row_figure(row), sdk_point(value_left, top), sdk_style_body | sdk_text_one_line | sdk_text_uncut);
     } else if (shared(row)) {
         sdk_value_draw(row->share, share_format, sdk_point(value_left, top), sdk_style_body);
     }

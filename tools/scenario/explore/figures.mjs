@@ -18,13 +18,15 @@ const units = { k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
 const textDraw = '2';
 const day = /^\d{4}-\d{2}-\d{2}$/;
 const decoded = (hex) => (!hex || hex === '-' ? '' : Buffer.from(hex, 'hex').toString());
+// A DataColumn has no property of its own for the numbers: they stand in the grid's rows (`figures` in settings_base.mjs).
+const cells = { name: 'cells', ref: 'DynamicNumber' };
 const path = { '@path': '/figure' };
 
 async function textsOf(context, all, component, property, form, value) {
   const base = bases[component.name];
   const stepper = new Stepper(context);
   try {
-    const page = pageOf(all, component, { ...base.x, [property.name]: form }, { figure: value });
+    const page = pageOf(all, component, property === cells ? base.x : { ...base.x, [property.name]: form }, { figure: value, ...base.figures?.(value) });
     const { result } = await stepper.advance([{ scenario: {} }, ...page, { expect: {} }]);
     if (result.applied.refused + result.frameRefused > 0) return null;
     const drawn = result.draws.map((draw) => draw.split(' ')).filter(([kind]) => kind === textDraw).map((draw) => decoded(draw[7]));
@@ -87,7 +89,7 @@ const knownOf = (root) => new Set(readFileSync(join(root, 'tools/scenario/figure
 // The lines that fail, and how many of the properties of `chosen` show a number.
 export async function figuresOf(contexts, chosen, all) {
   const known = knownOf(contexts[0].root);
-  const cases = chosen.filter(({ name }) => bases[name]).flatMap((component) => component.properties.filter(takesPath).map((property) => ({ component, property })));
+  const cases = chosen.filter(({ name }) => bases[name]).flatMap((component) => [...component.properties.filter(takesPath), ...(bases[component.name].figures && component.properties.length ? [cells] : [])].map((property) => ({ component, property })));
   const lines = [];
   let shown = 0;
   let next = 0;

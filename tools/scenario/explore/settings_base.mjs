@@ -79,7 +79,7 @@ export const bases = {
   ProductTile: { x: { label: 'Cola', price: '2.00', action: act } },
   CartLine: { x: { label: 'Cola', quantity: bound('/number'), price: '2.00', action: act }, data: { number: 2 } },
   DataGrid: { x: { ...grid, selectionMode: 'multiple', selection: bound('/chosen') }, also: columns, data: { rows, chosen: ['Bread'] }, values: { filter: ['price:ge:3'], selection: [['a']], rowKey: ['name'], selectAllLabel: ['Every row'] }, judgedWith: { emptyText: { rows: [] } } },
-  DataColumn: { x: { field: 'price', title: 'Price', type: 'number' }, under: { ...grid, children: ['c', 'x'] }, also: columns.slice(0, 1), data: { rows } },
+  DataColumn: { x: { field: 'price', title: 'Price', type: 'number' }, under: { ...grid, children: ['c', 'x'] }, also: columns.slice(0, 1), data: { rows }, figures: (value) => ({ rows: [{ name: 'Bread', price: value }] }) },
   DataPager: { x: { page: bound('/number'), total: 95 }, data: { number: 2 } },
   Descriptions: { x: { children: ['e', 'f'] }, also: [{ id: 'e', component: 'DescriptionItem', label: 'Name', child: 'c' }, { id: 'f', component: 'DescriptionItem', label: 'City', child: 'd' }, ...words] },
   DescriptionItem: { x: { label: 'Name', child: 'c' }, also: words, under: { component: 'Descriptions', columns: 2, children: ['x', 'f'] } },
