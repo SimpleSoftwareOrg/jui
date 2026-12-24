@@ -174,8 +174,12 @@ draws the rest: no caret, no list that opens (`sdk_writes`). A component that wr
 0 is for components whose work goes on without a path: a Tree with a fixed selection still opens its branches. `tools/scenario/explore/fixed.mjs` goes through all of them
 ([scenarios.md](scenarios.md#an-input-without-a-path)).
 
-Only the low 8 bits of `value` name the property. The bits above are kept for other facts about a component, one bit each; today all are 0, and the core reads the
-field whole, so the first one who adds a bit takes the low 8 bits in `call_part`.
+An input whose property is a number adds how large a number it can hold: `sdk_value_number` for 32 bits (it reads with `sdk_number`), `sdk_value_wide` for 2^53 - 1
+(`sdk_number_wide`, `sdk_write_wide`). When the data holds anything else there, a text, a list or a larger number, the input is read-only just as without a path, and the
+agent is told once, when the component is drawn: otherwise the next key would write a cut number back (#1543). No value and null are an empty input, which a person fills. A right
+number frees it in the same frame. `sdk_holds(node)` is 0 meanwhile, for an input that keeps what a person has typed (MoneyInput).
+
+Only the low 8 bits of `value` name the property (`sdk_value_slots`). The bits above are other facts about a component; 2048 and 4096 are the two above.
 
 A component without `measure` or `paint` makes the whole package refused (`jui_package_shape`), at the start and when it is loaded later.
 

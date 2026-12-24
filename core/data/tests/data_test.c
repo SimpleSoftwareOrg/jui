@@ -252,6 +252,10 @@ static void doubles_convert(ctest_t *test) {
     CHECK(test, converts(-3, -3, 0));
     CHECK(test, converts(0, 0, 0));
     CHECK(test, converts(1234567.25, 123456725, 2));
+    CHECK(test, converts(9007199254740991.0, 9007199254740991, 0));
+    CHECK(test, converts(-9007199254740991.0, -9007199254740991, 0));
+    CHECK(test, converts(4503599627370497.0, 4503599627370497, 0));
+    CHECK(test, converts(4503599627370495.0, 4503599627370495, 0));
     CHECK(test, !jui_number_from_double(1e20, &number));
     CHECK(test, jui_number_from_double(0.1 + 0.2, &number) && number.mantissa == 3 && number.scale == 1);
 }
