@@ -1,4 +1,4 @@
-{"scenario": {"motion": "full", "title": "A weighted Column whose content fits, on a page that is higher than the window (#1041): it does not scroll and is no Tab stop, so the wheel and a drag over it move the page and Tab goes from the last field to its Button", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A weighted Column whose content fits, on a page that is higher than the window (#1041): it does not scroll and is no Tab stop, so the wheel and a drag over it move the page and Tab goes from the last field to its Button", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 320]}
 {"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

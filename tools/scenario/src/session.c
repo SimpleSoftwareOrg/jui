@@ -38,7 +38,6 @@ bool session_theme(const Theme *theme) {
 void session_start(const Theme *theme) {
     chosen = *theme;
     jui_engine_init(&engine);
-    engine.preferences_record.motion = motion;
     runner_saved_reset();
     jui_replay_init(&replay, records_layout_hash ^ sdk_abi_hash);
     scenario_fonts_note(&replay, theme->theme);
@@ -52,7 +51,6 @@ void session_options(uint32_t options) {
     checks.options = (options & option_check_mask) | (sparse ? invariant_sparse : 0);
     late = (options & option_packages_late) != 0;
     motion = (options & option_full_motion) != 0 ? records_motion_full : records_motion_reduced;
-    engine.preferences_record.motion = motion;
     (void)session_theme(&chosen);
 }
 
@@ -213,7 +211,6 @@ static bool replay_from(JuiBytes steps, JuiBytes log, uint32_t offset) {
 
 static bool fresh_twin(void) {
     jui_engine_init(&twin);
-    twin.preferences_record.motion = motion;
     replayed_after = 0;
     return session_theme(&chosen);
 }

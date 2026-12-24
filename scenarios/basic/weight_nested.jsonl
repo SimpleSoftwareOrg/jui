@@ -1,4 +1,4 @@
-{"scenario": {"motion": "full", "title": "A List in a weighted Column above a button bar (#1041): the wheel and a drag over the List move the List first, and the Column only when the List is at its end; the bar stays", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A List in a weighted Column above a button bar (#1041): the wheel and a drag over the List move the List first, and the Column only when the List is at its end; the bar stays", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 320]}
 {"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

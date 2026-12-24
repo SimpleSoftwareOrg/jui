@@ -30,9 +30,15 @@ static bool stands_at_once(uint32_t before, uint32_t after) {
     return ((before ^ after) & (always | pressed)) != 0;
 }
 
+static uint32_t done_of(const JuiDraw *way, uint32_t now, uint32_t whole) {
+    uint32_t done = (now - way->text_offset) / tick & ~(uint32_t)(picture - 1);
+    return done < whole ? done : whole;
+}
+
 static void turn(JuiDraw *way, uint32_t style, uint32_t now, uint32_t whole) {
     bool back = way->text_length != 0 && way->text_length >> jui_motion_style_shift == style;
-    way->text_offset = back ? now + now - way->text_offset - whole : now - picture;
+    uint32_t passed = picture + (back ? whole - done_of(way, now, whole) : 0);
+    way->text_offset = now - passed * tick;
     way->text_length = way->style << jui_motion_style_shift | jui_motion_full;
 }
 
@@ -40,14 +46,14 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     JuiFrame *frame = &engine->frame;
     JuiDraw *draw = &frame->draws[frame->draw_count - 1];
     uint32_t whole = jui_host_token(sdk_token_motion_duration);
-    uint32_t now = engine->clock / tick & (UINT32_MAX - (picture - 1));
+    uint32_t now = engine->clock & UINT32_MAX;
     if (frame->draw_count > frame->ways.drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
     if (way->style != draw->style && frame->ways.after_shown) {
         turn(way, draw->style, now, whole);
     }
-    uint32_t share = share_of(now - way->text_offset, whole);
+    uint32_t share = share_of(done_of(way, now, whole), whole);
     if (way->text_length != 0 && share != jui_motion_full) {
         draw->text_offset = way->text_offset;
         draw->text_length = (way->text_length & ~(uint32_t)jui_motion_mask) | share;

@@ -446,11 +446,12 @@ The columns, tab-separated:
   the check also turns the change round half way.
 - `reason`: one line, why. A jump on purpose needs it most.
 
-**Scenarios play with reduced motion**, so that a picture does not depend on when it is taken. `"motion": "full"` in the header plays with it:
-`motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2) and the pages about gliding, springing back and a scroll bar
-that fades in, which reduced motion switches off. The finding `end` above is what makes that safe. In a page that plays full, a way begins with the first picture after the change, and
-a `frame` line alone draws none: put an `expect` after it. The core's clock moves with `frame` lines only, as every host sends one before it draws: after a rest, put one before the press too,
-or the way counts from the last one and is over at once.
+**In a scenario no colour eases**, so that a picture does not depend on when it is taken; scrolling is as a person has it. `"motion": "full"` in
+the header lets colours ease too: `motion_hover` and `motion_replay` (also in the browser, on WebGPU and WebGL2). In the browser a page without it
+runs with reduced motion, so a page whose digest hangs on a glide says full as well. A page that says full gives its `frame` lines a `time`: only
+then the browser reads the runner's clock too. The runner then gets the time before each input, as every host sends it before it draws. The finding
+`end` above is what makes this safe. A way begins with the first picture after the change, and a `frame` line alone draws none: put an `expect`
+after it.
 
 A new component needs its rows, in three steps:
 

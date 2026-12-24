@@ -99,7 +99,14 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     batch = [];
   };
   const compiler = new Compiler(table, interner, record);
-  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); return (time = value.time ?? time + pause); }, surface: null };
+  // Every host sends the time before it draws. In a page that plays full motion the runner gets it too, before each input that has no `frame`
+  // line of its own: a colour's way counts from there (#1501).
+  let wall = 0;
+  const hostTick = (value) => {
+    wall = value.frame ?? wall;
+    if (input.motion === 'full' && value.frame === undefined) record('frame', { time, wall, frame: 0 });
+  };
+  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); time = value.time ?? time + pause; hostTick(value); return time; }, surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   if (header.page) input.device |= table.enums.device_window;
@@ -132,8 +139,9 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         flush();
         steps.push({ tag: step.packages, payload: words([value.bound ?? 0, 0]) });
       } else if (value.tap !== undefined) {
+        const at = input.now(value);
         flush();
-        steps.push(tapStep(interner, value.tap, input.now(value)));
+        steps.push(tapStep(interner, value.tap, at));
         taps.push(line);
       } else if (value.a11y !== undefined) {
         flush();

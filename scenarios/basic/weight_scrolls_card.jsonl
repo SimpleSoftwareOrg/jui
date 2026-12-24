@@ -1,4 +1,4 @@
-{"scenario": {"motion": "full", "title": "A Card that gets its height from its weight keeps its frame and scrolls its content (#1041): the last field comes into view above the bar and takes text", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A Card that gets its height from its weight keeps its frame and scrolls its content (#1041): the last field comes into view above the bar and takes text", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}
