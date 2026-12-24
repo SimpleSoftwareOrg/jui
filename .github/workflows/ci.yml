@@ -779,7 +779,7 @@ jobs:
             if git diff --quiet FETCH_HEAD HEAD -- budgets.json; then echo "budgets.json unchanged in this pull request"
             else echo "::notice title=budgets::budgets.json changes in this pull request"; git diff FETCH_HEAD HEAD -- budgets.json; fi
           fi
-          # a pull request alone also holds its work to main plus 5 % (tools/budget/check.sh)
+          # a pull request alone also holds its work to main plus 2 % (tools/budget/check.sh)
           [ "$EVENT" != pull_request ] || export JUDGE_ALONE=1
           code=0
           tools/budget/check.sh "$RUNNER_TEMP/record.json" budgets.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/table.md" || code=$?
