@@ -14,6 +14,8 @@ const strongStep = 0.1;
 const inkShare = 0.2;
 const smoothShare = 0.4;
 const smoothFrames = 3;
+const mostOfWay = 0.6;
+const leastStep = 0.001; // a contrast step below this is rounding
 const downShare = 0.5;
 const busyShare = 0.8;
 const askedShare = 0.3;
@@ -380,6 +382,12 @@ function barChanges(before, after, shifts) {
 const sizes = ({ from, to }) => Math.max(Math.abs(from.box[2] - to.box[2]), Math.abs(from.box[3] - to.box[3]));
 const nameOf = (part, change) => change.what ?? (part.text ? 'other text' : !part.edge ? 'colour' : sizes(change) > place ? 'size' : 'place');
 
+// A colour that goes on by less than an eye sees. It pulls nothing, but it belongs to the fade it ends or begins (smoothed).
+function faintOf(change) {
+  const [part] = change.parts.filter(({ step = 0, edge = 0 }) => step > leastStep && edge === 0).toSorted((one, two) => two.step - one.step);
+  return part && change.from && change.to ? { ...change, what: 'colour', facts: part, pull: 0 } : null;
+}
+
 // Every change between two pictures with its pull. `asked` says whether the person asked for a change in this box.
 export function judge(before, after, { shifts, perDegree, busy = false, asked = () => false }) {
   const all = [...changesOf(before, after, shifts).map((change) => told(before, after, change)), ...barChanges(before, after, shifts)].filter(Boolean);
@@ -387,22 +395,30 @@ export function judge(before, after, { shifts, perDegree, busy = false, asked = 
     const wished = asked(change);
     const best = change.parts.map((part) => ({ part, facts: { ...part, busy, asked: wished } })).map((each) => ({ ...each, pull: pullOf(each.facts, perDegree) })).toSorted((one, two) => two.pull - one.pull)[0];
     return { ...change, what: nameOf(best.part, change), facts: best.facts, pull: best.pull, asked: wished };
-  }).filter(({ pull }) => pull > 0);
+  }).map((change) => (change.pull > 0 ? change : faintOf(change))).filter(Boolean);
 }
 
 // A change that goes on the same way for three pictures or more is a movement, not a jump: it pulls less. `steps` holds the changes of each
-// picture; the same part is found by its component, its item and its kind. Coming, going and a new colour are one way: a fade.
+// picture; the same part is found by its component, its item and its kind. Coming, going and a new colour are one way: a fade. A picture in which
+// it goes on too faintly to be seen counts too, unless one picture takes more than `mostOfWay`: a jump with a faint end stays a jump.
 const wayOf = ({ what, facts, from, to }) => (['appears', 'goes', 'colour'].includes(what) ? `light ${facts.grows}` : what === 'other text' ? null : `${what} ${[0, 1, 2, 3].map((at) => Math.sign(Math.round(to.box[at] - from.box[at]))).join(' ')}`);
 export function smoothed(steps, perDegree) {
   const named = (change) => `${change.slot} ${change.item} ${change.part} ${wayOf(change)}`;
-  const seen = steps.map((changes) => new Set(changes.filter(wayOf).map(named)));
-  const length = (key, at) => {
+  const seen = steps.map((changes) => new Map(changes.filter(wayOf).map((change) => [named(change), change])));
+  const runOf = (key, at) => {
     let [first, last] = [at, at];
     while (seen[first - 1]?.has(key)) first -= 1;
     while (seen[last + 1]?.has(key)) last += 1;
-    return last - first + 1;
+    return seen.slice(first, last + 1).map((each) => each.get(key));
   };
-  return steps.map((changes, at) => changes.map((change) => (wayOf(change) && length(named(change), at) >= smoothFrames ? { ...change, smooth: true, pull: pullOf({ ...change.facts, smooth: true }, perDegree) } : change)));
+  const goesOn = (change, at) => {
+    const run = wayOf(change) ? runOf(named(change), at) : [];
+    const steps = run.map(({ facts }) => facts.step ?? 0);
+    const even = Math.max(...steps) <= mostOfWay * steps.reduce((sum, step) => sum + step, 0);
+    return run.length >= smoothFrames && (even || run.filter(({ pull }) => pull > 0).length >= smoothFrames);
+  };
+  const smooth = (change) => ({ ...change, smooth: true, pull: pullOf({ ...change.facts, smooth: true }, perDegree) });
+  return steps.map((changes, at) => changes.filter(({ pull }) => pull > 0).map((change) => (goesOn(change, at) ? smooth(change) : change)));
 }
 
 // Three components or more that go the same way in one picture are one event: the page moved under the eye.

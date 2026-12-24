@@ -139,6 +139,11 @@ deepStrictEqual(busiest([...goesOn('clock', 1, 33, 65), ...goesOn('flicker', 1, 
 const levels = ['00000066', '0000007a', '0000008e', '000000a2', '000000b8', '000000cc'];
 const eased = smoothed(levels.slice(1).map((fill, at) => pulled(barAt(100, 6, levels[at]), barAt(100, 6, fill))), pxPerDegree.phone);
 ok(eased.every((changes) => changes.every(({ pull, smooth }) => smooth && pull < bands.fail)));
+// The last picture of a fade may be too faint to be seen: it is the same movement. A jump with two faint pictures after it stays a jump.
+const fade = (...shades) => smoothed(shades.slice(1).map((fill, at) => pulled(barAt(100, 6, shades[at]), barAt(100, 6, fill))), pxPerDegree.phone).flat();
+const [gentle, broken] = [fade('00000050', '00000078', '000000a0', '000000a1'), fade('00000050', '000000a0', '000000a1', '000000a2')];
+ok(gentle.length === 2 && gentle.every(({ pull, smooth }) => smooth && pull < bands.fail), JSON.stringify(gentle.map(({ pull, smooth, facts }) => [pull, smooth, facts.step])));
+ok(broken.length === 1 && !broken[0].smooth && broken[0].pull >= bands.fail, JSON.stringify(broken.map(({ pull, smooth, facts }) => [pull, smooth, facts.step])));
 
 // The table: what is in it passes, what is not is new, a line without its jump is told as fixed; a page that could not be judged says nothing.
 const line = (...fields) => fields.join('\t');
