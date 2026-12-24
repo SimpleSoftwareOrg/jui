@@ -9,6 +9,7 @@ c_library(
         "src/field.c",
         "src/layout.c",
         "src/media.c",
+        "src/modal.c",
         "src/names.c",
         "src/package.c",
         "src/slider.c",

@@ -251,7 +251,23 @@ static void tab_out_of_a_closed_overlay(ctest_t *test) {
     CHECK(test, broke("focus_return"));
 }
 
+static void a_deleted_page_has_no_opener(ctest_t *test) {
+    open_scope_with_focus();
+    CHECK(test, !broke("focus_return"));
+    RecordsHeader deleted = {.kind = records_kind_surface_delete, .length = sizeof deleted};
+    invariants_note(&checks, (JuiBytes){(const uint8_t *)&deleted, sizeof deleted});
+    close_scope();
+    engine.focus.row = jui_row_none;
+    CHECK(test, !broke("focus_return"));
+    open_scope_with_focus();
+    CHECK(test, !broke("focus_return"));
+    close_scope();
+    engine.focus.row = jui_row_none;
+    CHECK(test, broke("focus_return"));
+}
+
 CTEST_SUITE("timeline",
+            { "a_deleted_page_has_no_opener", a_deleted_page_has_no_opener },
             { "selection_flickers_within_a_gesture", selection_flickers_within_a_gesture },
             { "selection_may_change_between_gestures", selection_may_change_between_gestures },
             { "frame_changes_with_nothing_new", frame_changes_with_nothing_new },

@@ -1,0 +1,24 @@
+{"scenario": {"title": "A Modal whose content is only texts (#1482): a screen reader is told a dialog, named by its first text, and the focus is on its close sign; it goes back to the trigger when the sign closes it; opened by a tap, the sign has the focus unseen: Enter and Space do nothing, Tab shows the ring on it, and only then Enter closes", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["modal", "after"]}, {"id": "modal", "component": "Modal", "trigger": "open", "content": "texts"}, {"id": "open", "component": "Text", "text": "Opening hours"}, {"id": "texts", "component": "Column", "children": ["first", "second"]}, {"id": "first", "component": "Text", "text": "Open from Thursday to Sunday"}, {"id": "second", "component": "Text", "text": "Doors at 22:00"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After"}]}}
+{"expect": {"a11y": {"modal": {"role": "button", "flags": {"expanded": false}}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"golden": "chosen", "focus": "modal", "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}, "a11yRows": {"modal": {"count": 1, "entries": [{"row": 1, "role": "button", "name": "Close", "active": true}]}}}}
+{"key": "Tab"}
+{"expect": {"focus": "modal", "a11yRows": {"modal": {"entries": [{"row": 1, "active": true}]}}}}
+{"key": "Enter"}
+{"expect": {"focus": "modal", "a11y": {"modal": {"role": "button", "flags": {"expanded": false}}}}}
+{"key": "Tab"}
+{"expect": {"focus": "after"}}
+{"tap": "modal"}
+{"expect": {"focus": "modal", "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}, "a11yRows": {"modal": {"count": 1, "entries": [{"row": 1, "role": "button", "name": "Close"}]}}}}
+{"key": "Enter"}
+{"expect": {"actions": [], "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}}}
+{"key": "Space"}
+{"expect": {"actions": [], "a11y": {"modal": {"nth": 2, "role": "dialog", "name": "Open from Thursday to Sunday"}}}}
+{"key": "Tab"}
+{"expect": {"golden": "chosen", "focus": "modal", "a11yRows": {"modal": {"entries": [{"row": 1, "active": true}]}}}}
+{"key": "Enter"}
+{"expect": {"focus": "modal", "actions": [], "a11y": {"modal": {"role": "button", "flags": {"expanded": false}}}}}

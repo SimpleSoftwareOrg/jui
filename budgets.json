@@ -367,7 +367,7 @@
       "budgets": {
         "owned_ram_bytes": 1048576,
         "cpu_fallback_owned_ram_bytes": 1096000,
-        "stripped_bytes": 638976,
+        "stripped_bytes": 647168,
         "apk_bytes": 778240
       }
     },

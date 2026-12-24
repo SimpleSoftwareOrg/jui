@@ -51,8 +51,19 @@ static uint32_t listed_row(const JuiEngine *engine, JuiBytes children, uint32_t 
     return row != jui_row_none && jui_component_surface(&engine->tables, row) == engine->surface ? row : jui_row_none;
 }
 
+static bool is_kind(const JuiEngine *engine, uint32_t row, uint32_t kind) {
+    return jui_component_catalog(&engine->tables, row) == jui_catalog_basic && jui_component_kind(&engine->tables, row) == kind;
+}
+
 bool parts_is_list(const JuiEngine *engine, uint32_t row) {
-    return jui_component_catalog(&engine->tables, row) == jui_catalog_basic && jui_component_kind(&engine->tables, row) == jui_basic_list;
+    return is_kind(engine, row, jui_basic_list);
+}
+
+uint32_t parts_focus_item(const JuiEngine *engine) {
+    const JuiFocus *focus = &engine->focus;
+    const JuiScope *top = engine->scope_count > 0 ? &engine->scopes[engine->scope_count - 1] : 0;
+    bool inside = top != 0 && top->row == focus->row && top->item == focus->item;
+    return inside && is_kind(engine, focus->row, jui_basic_modal) ? focus->item ^ jui_dialog_bit : focus->item;
 }
 
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node) {
@@ -119,7 +130,7 @@ static void add_listed_child(JuiEngine *engine, uint32_t node, uint32_t row) {
 }
 
 static uint32_t held_listed(const JuiEngine *engine, uint32_t node, JuiBytes children, uint32_t skipped) {
-    if (engine->focus.item != engine->frame.item[node]) {
+    if (parts_focus_item(engine) != engine->frame.item[node]) {
         return jui_row_none;
     }
     for (uint32_t i = 0; i < skipped; i++) {
@@ -164,6 +175,36 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     }
 }
 
+bool parts_is_dialog(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t parent = frame->parent[node];
+    if (parent == jui_row_none || frame->row[parent] != frame->row[node] || (frame->item[parent] ^ frame->item[node]) != jui_dialog_bit) {
+        return false;
+    }
+    uint32_t above = frame->parent[parent];
+    return above == jui_row_none || frame->row[above] != frame->row[node];
+}
+
+static void add_beyond(JuiEngine *engine, uint32_t node, uint32_t row) {
+    uint32_t child = engine->frame.nodes;
+    add_listed_child(engine, node, row);
+    if (engine->frame.nodes > child) {
+        engine->frame.item[child] ^= jui_dialog_bit;
+    }
+}
+
+static void add_modal(JuiEngine *engine, uint32_t node, JuiBytes children) {
+    uint32_t content = listed_row(engine, children, 1);
+    if (parts_is_dialog(engine, node)) {
+        add_beyond(engine, node, content);
+        return;
+    }
+    add_listed_child(engine, node, listed_row(engine, children, 0));
+    if (content != jui_row_none && engine->frame.nodes > engine->frame.first[node]) {
+        add_beyond(engine, node, engine->frame.row[node]);
+    }
+}
+
 typedef struct {
     uint32_t index;
     uint32_t key;
@@ -177,7 +218,7 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
     }
     frame->item[child] = item.key;
     frame->index[child] = item.index;
-    if (item.key == engine->focus.item) {
+    if (item.key == parts_focus_item(engine)) {
         engine->focus.list = source->base;
         engine->focus.index = item.index;
     }
@@ -185,7 +226,7 @@ static void add_item(JuiEngine *engine, uint32_t node, const ItemSource *source,
 
 static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t index) {
     keep(&engine->frame, engine->frame.nodes);
-    add_item(engine, node, source, (Item){index, engine->focus.item});
+    add_item(engine, node, source, (Item){index, parts_focus_item(engine)});
 }
 
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
@@ -311,6 +352,8 @@ static void expand(JuiEngine *engine, uint32_t node) {
     }
     if (jui_children_template(children, &template_slot, &path)) {
         add_template(engine, node, template_slot, path);
+    } else if (is_kind(engine, frame->row[node], jui_basic_modal)) {
+        add_modal(engine, node, children);
     } else {
         add_listed(engine, node, children);
     }

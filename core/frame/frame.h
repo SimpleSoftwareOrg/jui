@@ -30,6 +30,7 @@ enum {
     jui_frame_node_cap = JUI_FRAME_NODE_CAP,
     jui_frame_hidden_bits = 32,
     jui_frame_level_cap = 64,
+    jui_dialog_bit = 134217728,
     jui_draw_cap = JUI_DRAW_CAP,
     jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
     jui_text_in_place = JUI_FRAME_TEXT_BYTES + 1,

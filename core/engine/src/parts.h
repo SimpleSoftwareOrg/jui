@@ -70,6 +70,8 @@ bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
 bool parts_is_list(const JuiEngine *engine, uint32_t row);
+bool parts_is_dialog(const JuiEngine *engine, uint32_t node);
+uint32_t parts_focus_item(const JuiEngine *engine);
 uint32_t crowd_short(const JuiEngine *engine);
 uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted);
 void frame_now(JuiEngine *engine);

@@ -101,11 +101,12 @@ function readingOrder(result, index) {
   return result.nodes.filter((node, at) => at !== index && node.numbers[1] === parent && before(place(at), place(index))).length;
 }
 
-export const a11yKeys = ['role', 'flags', 'order', 'box', 'name', 'value', 'description'];
+export const a11yKeys = ['role', 'flags', 'nth', 'order', 'box', 'name', 'value', 'description'];
 
 export function a11yMismatch(names, result, componentId, wanted) {
-  const index = result.a11y.findIndex(([slot]) => names.components[slot]?.componentId === componentId);
-  if (index < 0) return 'no a11y node';
+  const own = result.a11y.flatMap(([slot], index) => (names.components[slot]?.componentId === componentId ? [index] : []));
+  const index = own[(wanted.nth ?? 1) - 1];
+  if (index === undefined) return wanted.nth > 1 ? `it has ${own.length} a11y nodes, expected a number ${wanted.nth}` : 'no a11y node';
   const [, , role, flags] = result.a11y[index];
   if (wanted.role !== undefined && roles[role] !== wanted.role) return `role ${roles[role] ?? role}, expected ${wanted.role}`;
   const order = wanted.order === undefined ? null : readingOrder(result, index);

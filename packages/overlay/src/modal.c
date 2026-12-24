@@ -148,9 +148,21 @@ static bool sheet_beside(SdkNode node) {
     return sdk_number(node, overlay_sheet_side) == overlay_sheet_side_end;
 }
 
+static uint32_t spared(uint32_t length) {
+    uint32_t left = length > overlay_touch_target ? length - overlay_touch_target : 0;
+    return length < sdk_pack_mask ? left : length;
+}
+
+static SdkSize sheet_room(SdkNode node, SdkSize max) {
+    if (sheet_beside(node)) {
+        return sdk_size(overlay_less(spared(sdk_width(max)), overlay_sheet_width), sdk_height(max));
+    }
+    return sdk_size(sdk_width(max), spared(sdk_height(max)));
+}
+
 static SdkSize sheet_inner(SdkNode node, SdkSize max) {
-    uint32_t width = sheet_beside(node) ? overlay_bounded(max, overlay_sheet_width) : sdk_width(max);
-    return sdk_size(inset(width), sdk_height(max));
+    SdkSize room = sheet_room(node, max);
+    return sdk_size(inset(sdk_width(room)), sdk_height(room));
 }
 
 void overlay_sheet_constrain(SdkNode node, SdkSize max) {
@@ -167,7 +179,7 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
     SdkSize stack = sdk_stack_measure(node, sheet_inner(node, max), overlay_column());
     uint32_t height = padding + overlay_heading(node, overlay_sheet_title, sdk_width(sheet_inner(node, max))) + sdk_height(stack);
     bool tall = sheet_beside(node) && sdk_height(max) < sdk_pack_mask;
-    uint32_t width = sheet_beside(node) ? overlay_bounded(max, overlay_sheet_width) : sdk_width(max);
+    uint32_t width = sdk_width(sheet_room(node, max));
     return sdk_size(width < sdk_pack_mask ? width : sdk_width(stack) + padding, tall ? sdk_height(max) : height);
 }
 
@@ -191,7 +203,8 @@ void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
         overlay_hide_from(node, 0);
         return;
     }
-    panel = sdk_size(overlay_less(sdk_width(panel), sdk_width(size)), overlay_less(sdk_height(panel), sdk_height(size)));
+    SdkSize room = sheet_room(node, size);
+    panel = sdk_size(overlay_less(sdk_width(panel), sdk_width(room)), overlay_less(sdk_height(panel), sdk_height(room)));
     uint32_t left = sdk_left(point) + (sheet_beside(node) ? sdk_width(size) - sdk_width(panel) : 0);
     uint32_t top = sdk_top(point) + (sheet_beside(node) ? 0 : sdk_height(size) - sdk_height(panel));
     sheet_panel(node, sdk_point(left, top), panel);
