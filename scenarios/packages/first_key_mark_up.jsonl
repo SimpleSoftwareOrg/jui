@@ -1,0 +1,14 @@
+{"scenario": {"title": "ArrowUp as the first key in a Dialog that opened with the page: it shows the ring and leaves the day that a Calendar without shown keeps for itself, the next one goes a week back (#1752)", "matrix": ["ant-light-touch"]}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "open": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["go", "ask"]}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go"}}}, {"id": "go_t", "component": "Text", "text": "Pick a day"}, {"id": "ask", "component": "Dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "title": "Day", "open": {"@path": "/open"}, "children": ["day"]}, {"id": "day", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "/day"}}]}}
+{"expect": {"focus": "day"}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "day", "data": {"/day": "2026-12-24"}}}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2026-12-24"}}}
+{"key": "ArrowUp"}
+{"expect": {}}
+{"key": "Enter"}
+{"expect": {"data": {"/day": "2026-12-17"}}}

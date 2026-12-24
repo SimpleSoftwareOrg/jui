@@ -76,6 +76,10 @@ packages/chart_touch	5
 packages/display_picture	11
 packages/display_picture_ends	12
 packages/finger_edge	53
+packages/first_key_calendar	23
+packages/first_key_others	66
+packages/first_key_pager	25
+packages/first_key_slider	26
 packages/form_dates	5
 packages/form_money	6
 packages/form_reach	5

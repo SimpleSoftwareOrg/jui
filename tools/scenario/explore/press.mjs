@@ -8,7 +8,9 @@
 //              brought into view, and only as far as it needs.
 //   window_rests  the page that got a lower window for that stands still in the next frame.
 //   unseen_key where the focus stands on another control than the one the press went to, or on one in a page as it opened, nobody sees
-//              it without a ring or a caret: Enter and Space then send nothing and change no data.
+//              it without a ring or a caret: Enter, Space and the first of the keys that change a value (#1521) then send nothing and change no data.
+//   first_key  such a first key only shows where the focus is. Whichever it was, Enter after it does the same, as long as the focus stands on
+//              the same part. Else the control has moved a mark of its own, such as the day of a Calendar (#1752).
 //   named_parts  the first control of each type is also clicked at fifteen points. Where two of them send another action or leave other data,
 //              it draws several things to press, and it must name them to the core (`sdk_event_part`): else a click lands on the part
 //              that has just moved under the pointer. A Slider has places, not parts.
@@ -25,6 +27,7 @@ import { Sweep, argumentsOf, emptyPages, everyOpening, middle, pageStep, phoneOp
 import { contextOf } from './twins.mjs';
 import { tellStale } from './stale.mjs';
 
+const valueKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown'];
 const restMicroseconds = 2000000;
 const tapMicroseconds = 100000;
 const heldMicroseconds = 600000;
@@ -120,7 +123,7 @@ export class Press extends Sweep {
     return slot !== nowhere && !edit && !pressed;
   }
 
-  // Enter and Space on the page as `lines` leave it.
+  // Enter and Space, then each of valueKeys, on the page as `lines` leave it.
   async keysUnseen(lines, page, pointer, control, how) {
     await this.fresh(pointer, page);
     const keys = ['Enter', 'Space'].flatMap((key) => [this.at({ key }, restMicroseconds), this.check]);
@@ -131,6 +134,17 @@ export class Press extends Sweep {
       if (action === '[]' && data === quiet.data) return;
       this.note(control, `${['Enter', 'Space'][index]} acts on a control without a ring or a caret`, `unseen_key: ${how}`);
     });
+    const alike = new Map();
+    for (const key of valueKeys) {
+      await this.fresh(pointer, page);
+      const [moved, then] = (await this.play([...lines, ...[key, 'Enter'].flatMap((each) => [this.at({ key: each }, restMicroseconds), this.check])])).slice(-2);
+      const { action, data } = this.facts(moved);
+      if (action !== '[]' || data !== quiet.data) this.note(control, `${key} acts on a control without a ring or a caret`, `unseen_key: ${how}`);
+      const does = [this.facts(then).action, this.facts(then).data].join();
+      const first = alike.get(String(moved.focus)) ?? { key, does };
+      alike.set(String(moved.focus), first);
+      if (first.does !== does) this.note(control, `Enter does one thing after ${first.key} and another after ${key}`, `first_key: ${how}`);
+    }
     this.unseenKeys = (this.unseenKeys ?? 0) + 1;
   }
 

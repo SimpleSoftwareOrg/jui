@@ -96,6 +96,9 @@ static void note_change(const LocalBatch *batch) {
 
 void context_batch_apply(const LocalBatch *batch) {
     JuiEngine *engine = context_engine();
+    if (engine->focus.keyboard == jui_focus_unseen) {
+        return;
+    }
     if (batch->masked) {
         history_pass_masked(batch);
     } else if (!batch->quiet) {

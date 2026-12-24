@@ -302,7 +302,7 @@ desktop scroll profile, as in `swipe.mjs`), for
   may be brought into view, and only as far as it needs.
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
-  nothing and change no data. The same for a page that opens with something open.
+  nothing and change no data, and neither does the first Left, Right, Up, Home, End, PageUp or PageDown (#1521). The same for a page that opens with something open.
 - `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
   which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 

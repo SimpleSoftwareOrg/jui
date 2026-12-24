@@ -306,7 +306,8 @@ typedef struct {
 enum {
     jui_focus_pointed = 0,
     jui_focus_shown = 1,
-    jui_focus_opened = 2
+    jui_focus_opened = 2,
+    jui_focus_unseen = 3
 };
 
 typedef struct {
