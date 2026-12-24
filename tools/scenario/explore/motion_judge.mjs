@@ -5,6 +5,7 @@ import { courseFaults } from './motion_course.mjs';
 
 export const frameMs = 16;
 const none = 4294967295;
+const wordKind = '2';
 const asksWithinMs = 25;
 const graceFrames = 2;
 const middleWithin = 0.45;
@@ -15,6 +16,8 @@ const shapes = ['radius', 'shape 1', 'shape 2', 'shape 3', 'shape 4', 'edge widt
 const channels = [...lengths, ...colours, ...shapes, 'content'];
 const wordsOf = ['place', 'place', 'size', 'size', 'size', 'size', 'colour', 'colour', 'colour', 'opacity', 'colour', 'colour', 'colour', 'opacity', 'shape', 'shape', 'shape', 'shape', 'shape', 'shape', 'text'];
 const contentAt = channels.length - 1;
+// What is seen of a part stops growing once the whole part is in the window, so it is no course of its own.
+const courseTolerance = channels.map((name) => (name.startsWith('seen') ? 0 : lengths.includes(name) ? 50 : colours.includes(name) ? 2 : 0));
 const tolerance = channels.map((name) => (lengths.includes(name) ? 50 : colours.includes(name) ? 2 : name === 'content' ? 0 : 10));
 
 const byteOf = (hex, at) => Number.parseInt(hex.slice(2 * at, 2 * at + 2), 16);
@@ -28,16 +31,30 @@ function colourOf(hex) {
 function vectorOf(fields) {
   const [left, top, width, height, clipLeft, clipTop, clipRight, clipBottom] = fields.slice(2, 10).map(Number);
   const seen = (start, length, from, to) => Math.max(0, Math.min(start + length, to) - Math.max(start, from));
-  return [left, top, width, height, seen(left, width, clipLeft, clipRight), seen(top, height, clipTop, clipBottom), ...colourOf(fields[10]), ...colourOf(fields[11]), ...fields.slice(12, 19).map(Number)];
+  const vector = [left, top, width, height, seen(left, width, clipLeft, clipRight), seen(top, height, clipTop, clipBottom), ...colourOf(fields[10]), ...colourOf(fields[11]), ...fields.slice(12, 19).map(Number)];
+  return Object.assign(vector, { word: fields[1] === wordKind, clip: [clipLeft, clipTop, clipRight, clipBottom] });
 }
 
-// The painted items by the component that owns them, their kind and their count among these.
+const ownerOf = (result, draw) => (result.a11y[result.owners[draw]] ?? [none, none]).join(' ');
+
+// The number of every draw among those of its kind and owner: it stays the same when a draw before it is outside of the window and paints nothing.
+function numbersOf(result) {
+  const counts = new Map();
+  return (result.draws ?? []).map((line, draw) => {
+    const family = `${ownerOf(result, draw)} ${line.split(' ', 1)[0]}`;
+    counts.set(family, (counts.get(family) ?? -1) + 1);
+    return `${line.split(' ', 1)[0]}:${counts.get(family)}`;
+  });
+}
+
+// The painted items by the component that owns them, their kind, and their draw.
 export function itemsOf(result) {
   const items = new Map();
   const counts = new Map();
+  const numbers = numbersOf(result);
   for (const fields of result.paint ?? []) {
-    const [slot, item] = result.a11y[result.owners[Number(fields[0])]] ?? [none, none];
-    const family = `${slot} ${item} ${fields[1]}`;
+    const draw = Number(fields[0]);
+    const family = `${ownerOf(result, draw)} ${fields[1]} ${numbers[draw]}`;
     const count = counts.get(family) ?? 0;
     counts.set(family, count + 1);
     items.set(`${family} ${count}`, vectorOf(fields));
@@ -53,6 +70,22 @@ export function frameOf(result, at) {
 const far = (one, other, channel) => one !== null && other !== null && Math.abs(one - other) > tolerance[channel];
 const differ = (one, other) => (one === undefined || other === undefined ? one !== other : one.some((value, channel) => far(value, other[channel], channel)));
 export const sameItems = (one, other) => one.items.size === other.items.size && [...one.items].every(([key, vector]) => !differ(vector, other.items.get(key)));
+
+// Of a word only the letters in the window are painted. While some are missing, the word stands where its edge in the window says, as long as at the end.
+function wholeWord(now, end) {
+  if (!now?.word || !end || now[contentAt] === end[contentAt]) return now;
+  const whole = [...now];
+  for (const axis of [0, 1]) {
+    const [near, far] = [now[axis], now[axis] + now[axis + 2]];
+    if (far - end[axis + 2] < now.clip[axis]) whole[axis] = far - end[axis + 2];
+    else if (near + end[axis + 2] <= now.clip[axis + 2]) continue;
+    whole[axis + 2] = end[axis + 2];
+    whole[contentAt] = end[contentAt];
+  }
+  return whole;
+}
+
+const wholeWords = (frame, last) => ({ ...frame, items: new Map([...frame.items].map(([key, vector]) => [key, wholeWord(vector, last.items.get(key))])) });
 
 const slotOf = (key) => Number(key.split(' ', 1)[0]);
 
@@ -144,8 +177,9 @@ function standsAtOnce(all) {
 const listed = (names) => names.join(' and ');
 
 // frames[0] is the page at rest before the change, frames[1] the first one after it.
-export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `slot ${slot}`, ways = [] } = {}) {
-  const last = frames.at(-1);
+export function judge(verdict, shown, { reduced = false, nameOf = (slot) => `slot ${slot}`, ways = [] } = {}) {
+  const last = shown.at(-1);
+  const frames = shown.map((frame) => wholeWords(frame, last));
   const { moved, series } = movementOf(frames);
   const faults = [];
   const fault = (kind, text) => faults.push({ kind, text: `${kind}: ${text}` });
@@ -169,7 +203,7 @@ export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `sl
     const wrong = backwards(each, key, nameOf);
     if (wrong) faults.push({ kind: 'backwards', text: wrong });
   }
-  if (!faults.length) faults.push(...courseFaults(series, frames, { tolerance, ways, most: verdict.most, nameOf: (key) => nameOf(slotOf(key)) }));
+  if (!faults.length) faults.push(...courseFaults(series, frames, { tolerance: courseTolerance, ways, most: verdict.most, nameOf: (key) => nameOf(slotOf(key)) }));
   const asks = ({ wake }) => wake && wake.after <= asksWithinMs * 1000 && wake.cause !== 'scrollbar';
   // The last steps of a soft change are too small to be seen: until its time is over it may ask.
   const until = Math.max(frames[ended].at, frames[0].at + verdict.most + graceFrames * frameMs);
