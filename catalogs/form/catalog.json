@@ -5,7 +5,7 @@
   "title": "JUI Form Catalog",
   "description": "Form inputs beyond Basic: searchable Select and AutoComplete, date range picker and Calendar (month and week views), MoneyInput in integer minor units, and Form/FormItem for label-field layouts with inline and summary validation messages.",
   "catalogId": "io.github.simplesoftwareorg.jui.form.v1",
-  "instructions": "Wrap each input in a FormItem inside a Form; put the label, `required` and `help` on the FormItem and the value binding on the input. Use Select with SelectOption children for a fixed list (`searchable` for long ones) and AutoComplete when the agent suggests as the user types. Money is always an integer in minor units with an ISO 4217 `currency`. Use Calendar for a visible month or week (reservations: `marked` days) and DateRangePicker for a compact from-to field. Validation messages go in FormItem `error`; `summary` repeats them above the form.",
+  "instructions": "Wrap each input in a FormItem inside a Form; put the label, `required` and `help` on the FormItem and the value binding on the input; a TextField requires `label`, so give it an empty one there, or its label is drawn twice. Use Select with SelectOption children for a fixed list (`searchable` for long ones) and AutoComplete when the agent suggests as the user types. MoneyInput takes and writes an integer in minor units (450 for 4.50 EUR) with an ISO 4217 `currency`. `formatCurrency` of the Basic catalog takes major units: for 4.50 EUR it gets 4.5, not the 450 of MoneyInput, for example `[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"total\"]},{\"id\":\"total\",\"component\":\"Text\",\"text\":{\"@call\":\"formatCurrency\",\"args\":{\"value\":4.5,\"currency\":\"EUR\"}}}]`. Use Calendar for a visible month or week (reservations: `marked` days) and DateRangePicker for a compact from-to field. Validation messages go in FormItem `error`; `summary` repeats them above the form. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.form.v1\"`: without it a Form is an unknown component type.",
   "components": {
     "Select": {
       "type": "object",
@@ -354,7 +354,7 @@
         },
         "summary": {
           "type": "boolean",
-          "description": "Lists every item's `error` above the form, each a link that focuses its field.",
+          "description": "Lists every item's `error` above the form, one line each; the lines are text, not links.",
           "default": false
         },
         "children": {
@@ -391,7 +391,7 @@
         },
         "error": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The validation message under the field, written by the renderer from the field's `checks` or by the agent; empty means valid."
+          "description": "The validation message under the field. The agent writes it, or a field with `checks` shows its failed check's message there; Select, AutoComplete, MoneyInput and DateRangePicker take no `checks`. Empty means valid."
         },
         "child": {
           "$ref": "common_types.json#/$defs/Child",

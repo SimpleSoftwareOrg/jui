@@ -218,9 +218,10 @@ vec4 box_colour(vec2 pixel, Varyings in_1) {
     vec2 half_size_4 = (in_1.rect.zw * 0.5);
     float _e11 = rounded_rect_distance(((pixel - in_1.rect.xy) - half_size_4), half_size_4, in_1.radii);
     float _e15 = coverage((_e11 + in_1.params.y));
-    vec4 _e19 = premultiply(mix(in_1.edge, in_1.fill, _e15));
-    float _e20 = coverage(_e11);
-    return (_e19 * _e20);
+    vec4 _e17 = premultiply(in_1.edge);
+    vec4 _e19 = premultiply(in_1.fill);
+    float _e21 = coverage(_e11);
+    return (mix(_e17, _e19, _e15) * _e21);
 }
 
 vec4 shadow_colour(vec2 pixel_1, Varyings in_2) {

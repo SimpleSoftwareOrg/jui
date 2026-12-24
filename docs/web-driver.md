@@ -98,7 +98,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js` and `signs.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second. A page without a
+`gl.js`, `signs.js` and `start_line.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the second, a page
+that starts not the third. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -117,6 +118,27 @@ page is hidden or offline no further try begins (`setAway`), and after the last 
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+An error that ends the start has `start: true`. One that costs only a part does not have it: without `fonts.json` the page is drawn, with
+replacement signs. A shader that does not compile ends the start on both drivers; WebGPU reports it only to those who ask, so the driver asks.
+`{ type: 'drawn' }` comes from the render side once, after the first picture.
+
+## A page that does not start
+
+While there is no picture, the person sees a line of text where the canvas is (#1545), with a button that loads the page again:
+
+- "This page could not start. Reload it." at once when the start fails (`start: true`), and small the name of the file that is missing, without
+  its address;
+- "This page is still loading." after 10 s without a picture, however slow or silent the network is. What has come so far is kept. The line goes by
+  itself when the page starts, and changes to the first one when the start fails after all;
+- never after the first picture, and never because the agent is slow: a page that is ready and has nothing to show yet has started.
+
+The line is an alert for a screen reader, can be selected, and has the colours of the page's `color-scheme`, or the person's own in forced
+colours. The words are in `main.js`. The look, the button and the file's name are in `js/start_line.js`, which is loaded only then; when it does
+not come either, the words stand there alone.
+
+**A host with words of its own** sets `startLine: false` and listens for `start: true` and `drawn` in `onMessage`. When `main.js` itself does not
+come, nothing of this runs: that case is the host's.
 
 **Fonts.** The page waits for a font (or for `fonts.json`) for two tries, 21 s when nothing answers. Then it is drawn without, with replacement
 signs, and `{ type: 'fonts' }` names the font as `late`; when it comes after all it is handed in, the page is drawn again and a second message has

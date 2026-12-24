@@ -243,6 +243,16 @@ static bool overlay(struct render_list *list) {
     return done && list->depth == 0 && filled(list, area_of(8, 124, 120, 4), 2, split);
 }
 
+static bool see_through(struct render_list *list) {
+    const struct render_colour none = {0, 0, 0, 0};
+    struct render_box_style ring = {{pixels(12), pixels(12), pixels(12), pixels(12)}, pixels(2), none, primary};
+    struct render_box_style thick = {{pixels(16), pixels(4), pixels(16), pixels(4)}, pixels(4), {255, 255, 255, 128}, shade_deep};
+    struct render_area around = area_of(12, 12, 72, 40);
+    struct render_area low = area_of(16, 64, 104, 28);
+    bool done = background(list) && bordered(list, area_of(16, 16, 64, 32), 8, shade_soft) && render_list_box(list, &around, &ring);
+    return done && bordered(list, area_of(92, 16, 32, 32), 16, shade_deep) && render_list_box(list, &low, &thick);
+}
+
 static const struct scene_entry entries[scenes_count] = {
     {"button_primary", 120, 64, button_primary},
     {"button_default", 120, 64, button_default},
@@ -261,6 +271,7 @@ static const struct scene_entry entries[scenes_count] = {
     {"fills", 200, 120, fills},
     {"arcs", 180, 148, arcs},
     {"overlay", 200, 140, overlay},
+    {"see_through", 136, 104, see_through},
 };
 
 const char *scenes_title(uint32_t name) {

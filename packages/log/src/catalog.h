@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_LOG_SRC_CATALOG_H
 #define JUI_PACKAGES_LOG_SRC_CATALOG_H
 
-#define log_catalog_hash 0x7b1edb36u
+#define log_catalog_hash 0x2b716001u
 
 enum {
     log_log_view = 0,

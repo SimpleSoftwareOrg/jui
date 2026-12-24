@@ -7,6 +7,7 @@
 //   drawn all the same;
 // - a file that is not there (404) is asked for once;
 // - a picture refused as often as it is asked for stays grey and comes when the person comes back to the page (#1397).
+// The line of a page that does not start (start_line_test.mjs) is off: here an empty page is empty.
 // The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
 // Timers on the page and in the workers run ten times as fast, and so do the 5 s. Not where the number of tries is counted: there a thread that got no
 // turn for 1 s would find the time for the answer over before it sees the answer that has come.
@@ -143,7 +144,7 @@ async function open(inner, spoil, page = 'quick_index.html', more = '') {
   const { state, outer, port } = await spoiler(inner, spoil);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader${more}` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
   return { session, asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 

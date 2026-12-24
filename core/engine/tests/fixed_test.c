@@ -18,7 +18,8 @@ enum {
     program_bytes = 128,
     key_a = 'a',
     key_c = 'c',
-    key_enter = records_key_named_base + records_named_enter
+    key_enter = records_key_named_base + records_named_enter,
+    key_tab = records_key_named_base + records_named_tab
 };
 
 static JuiEngine engine;
@@ -104,6 +105,18 @@ static void use(void) {
     kit_type(&engine, "5");
     kit_key(&engine, key_enter, 0);
     jui_engine_frame(&engine);
+}
+
+static uint32_t told_agent(void) {
+    JuiBytes outbox = jui_engine_outbox(&engine);
+    uint32_t found = 0;
+    uint32_t offset = 0;
+    while (offset < outbox.length && records_check(outbox.bytes + offset, outbox.length - offset) > 0) {
+        const RecordsError *error = (const void *)(outbox.bytes + offset);
+        found += error->header.kind == records_kind_error && error->component == slot_probe ? 1 : 0;
+        offset += error->header.length;
+    }
+    return found;
 }
 
 static bool told_read_only(void) {
@@ -193,7 +206,45 @@ static void a_value_that_gets_a_path_takes_input_again(ctest_t *test) {
     takes_everything(test);
 }
 
+static void the_agent_is_told_once_and_only_when_a_person_tries(ctest_t *test) {
+    screen(kind_input, given_text);
+    CHECK_EQ_U64(test, told_agent(), 0);
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, told_agent(), 0);
+    kit_key(&engine, key_enter, 0);
+    CHECK_EQ_U64(test, told_agent(), 1);
+    use();
+    CHECK_EQ_U64(test, told_agent(), 1);
+}
+
+static void a_press_and_a_letter_each_tell_the_agent(ctest_t *test) {
+    screen(kind_input, given_text);
+    kit_click(&engine, 10, 10);
+    CHECK_EQ_U64(test, told_agent(), 1);
+    screen(kind_editor, given_text);
+    kit_click(&engine, 10, 10);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, told_agent(), 0);
+    kit_right_press(&engine, 10, 10);
+    CHECK_EQ_U64(test, told_agent(), 0);
+    kit_type(&engine, "5");
+    CHECK_EQ_U64(test, told_agent(), 1);
+}
+
+static void the_agent_is_told_nothing_where_input_arrives(ctest_t *test) {
+    screen(kind_input, given_path);
+    use();
+    CHECK_EQ_U64(test, told_agent(), 0);
+    screen(kind_plain, given_text);
+    use();
+    CHECK_EQ_U64(test, told_agent(), 0);
+}
+
 CTEST_SUITE("fixed",
+            { "the_agent_is_told_once_and_only_when_a_person_tries", the_agent_is_told_once_and_only_when_a_person_tries },
+            { "a_press_and_a_letter_each_tell_the_agent", a_press_and_a_letter_each_tell_the_agent },
+            { "the_agent_is_told_nothing_where_input_arrives", the_agent_is_told_nothing_where_input_arrives },
             { "a_value_with_a_path_takes_input", a_value_with_a_path_takes_input },
             { "a_fixed_value_keeps_input_out", a_fixed_value_keeps_input_out },
             { "a_computed_value_keeps_input_out", a_computed_value_keeps_input_out },

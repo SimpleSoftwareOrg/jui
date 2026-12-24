@@ -8,15 +8,18 @@
 // tools/scenario/limits.tsv lists where a page loses something today, with its issue. Each listed page is played at the listed size, where
 // it must lose what the line says and no more, and at the size before, where it must not; a page that is not listed at its largest size. --night plays every size up to
 // the first that loses, also at 200 % text, and then names the exact number. The last line says what was judged; nothing at all fails.
+// A run over all pages also plays what the refusals advise (advice_works, limits_advice.mjs).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeRecord } from '../js/records.mjs';
+import { adviceOf, listsOf } from './limits_advice.mjs';
 import { pages } from './limits_pages.mjs';
 import { pool } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
 import { contextOf } from './twins.mjs';
+import { tellStale } from './stale.mjs';
 
 export const noteText = /\bnot shown\b|\bearlier lines? dropped\b|\bnot sorted or filtered\b/i;
 export const limitText = /\bat most [\d,]+/i;
@@ -227,6 +230,11 @@ export async function sweep(context, table, { night = false, jobs = 4, only = []
   });
 }
 
+function advised(context) {
+  const { all, lists } = listsOf(context.table.catalogs, context.root);
+  return { lists, faults: lists.length === 0 ? ['no component has a list'] : lists.flatMap((list) => adviceOf((messages) => answersOf(context.runner, messages), all, list)) };
+}
+
 function argumentsOf(list) {
   const options = { night: false, jobs: 4, out: null, table: null, only: [] };
   for (let index = 0; index < list.length; index += 1) {
@@ -252,12 +260,18 @@ async function main() {
   writeFileSync(join(out, 'limits.json'), `${JSON.stringify(runs, null, 1)}\n`);
   for (const { name, view, first, plays } of runs) if (first) console.log(`${name} ${view}: loses from ${first} ${pages[name].of} on: ${spelled(plays.find(({ silent }) => silent))}`);
   const findings = runs.flatMap((run) => run.findings);
-  for (const finding of findings) console.log(`nothing_lost: ${finding}`);
+  const cured = findings.filter((finding) => finding.includes(': nothing is lost any more: '));
+  const wrong = findings.filter((finding) => !cured.includes(finding));
+  for (const finding of wrong) console.log(`nothing_lost: ${finding}`);
+  const red = wrong.length + tellStale(cured.map((finding) => `nothing_lost: ${finding}`));
   const plays = runs.flatMap((run) => run.plays);
   const texts = plays.reduce((sum, play) => sum + play.texts, 0);
   const known = [...new Set(runs.filter(({ entry }) => entry).flatMap(({ entry }) => entry.issue.split(' ')))];
-  console.log(`nothing_lost: judged ${texts} texts on ${plays.length} pages of ${new Set(runs.map(({ name }) => name)).size} kinds; ${findings.length} fail, known ${known.join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
-  process.exit(findings.length > 0 || texts === 0 ? 1 : 0);
+  console.log(`nothing_lost: judged ${texts} texts on ${plays.length} pages of ${new Set(runs.map(({ name }) => name)).size} kinds; ${red} fail, known ${known.join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  const advice = options.only.length > 0 ? { lists: [], faults: [] } : advised(context);
+  for (const fault of advice.faults) console.log(`advice_works: ${fault}`);
+  if (options.only.length === 0) console.log(`advice_works: judged ${advice.lists.length} lists of the catalogs; ${advice.faults.length} fail`);
+  process.exit(red > 0 || texts === 0 || advice.faults.length > 0 ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

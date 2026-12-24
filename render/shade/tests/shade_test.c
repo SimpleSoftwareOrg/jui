@@ -1,5 +1,9 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "render/shade/shade.h"
+
+enum { corner_side = 24, corner_radius = 8 };
 
 static int near(float value, float expected, float tolerance) {
     float difference = value - expected;
@@ -79,6 +83,56 @@ static void border_band_takes_the_edge_colour(ctest_t *test) {
     CHECK(test, colour[0] == 1.0f && colour[2] == 1.0f);
 }
 
+static struct render_instance rounded_box(void) {
+    return (struct render_instance){.rect = {0.0f, 0.0f, corner_side, corner_side},
+                                    .radii = {corner_radius, corner_radius, corner_radius, corner_radius},
+                                    .params = {0.0f, 1.0f, 0.0f, 0.0f},
+                                    .clip = {0.0f, 0.0f, corner_side, corner_side},
+                                    .fill = {255, 255, 255, 255},
+                                    .edge = {0, 0, 0, 24}};
+}
+
+static struct shade_point corner_pixel(uint32_t index) {
+    return (struct shade_point){(float)(index % corner_side) + 0.5f, (float)(index / corner_side) + 0.5f};
+}
+
+static float extreme_of(const struct render_instance *instance, float page, bool darkest) {
+    float extreme = page;
+    for (uint32_t index = 0; index < corner_side * corner_side; index++) {
+        float colour[4];
+        shade_instance(instance, NULL, corner_pixel(index), colour);
+        float seen = colour[0] + page * (1.0f - colour[3]);
+        extreme = (seen < extreme) == darkest ? seen : extreme;
+    }
+    return extreme;
+}
+
+static void a_see_through_border_is_the_darkest_pixel_of_a_box_on_white(ctest_t *test) {
+    struct render_instance instance = rounded_box();
+    CHECK(test, near(extreme_of(&instance, 1.0f, true), 1.0f - 24.0f / 255.0f, 1e-5f));
+}
+
+static void a_see_through_border_is_the_lightest_pixel_of_a_box_on_black(ctest_t *test) {
+    struct render_instance instance = rounded_box();
+    memset(instance.edge, 255, 3);
+    memset(instance.fill, 20, 3);
+    CHECK(test, near(extreme_of(&instance, 0.0f, false), 24.0f / 255.0f, 1e-5f));
+}
+
+static void a_ring_around_nothing_keeps_its_colour(ctest_t *test) {
+    struct render_instance instance = rounded_box();
+    memset(instance.fill, 0, sizeof instance.fill);
+    memset(instance.edge, 255, sizeof instance.edge);
+    instance.edge[1] = 51;
+    uint32_t wrong = 0;
+    for (uint32_t index = 0; index < corner_side * corner_side; index++) {
+        float colour[4];
+        shade_instance(&instance, NULL, corner_pixel(index), colour);
+        wrong += near(colour[0], colour[3], 1e-5f) && near(colour[1], colour[3] * 0.2f, 1e-5f) ? 0 : 1;
+    }
+    CHECK_EQ_U64(test, wrong, 0);
+}
+
 static const uint8_t image_texels[8] = {200, 100, 50, 255, 0, 0, 128, 128};
 
 static void image_samples_premultiplied_texels(ctest_t *test) {
@@ -116,5 +170,8 @@ CTEST_SUITE("render_shade",
             { "glyph_distance_takes_the_median", glyph_distance_takes_the_median },
             { "instance_outside_its_clip_is_transparent", instance_outside_its_clip_is_transparent },
             { "border_band_takes_the_edge_colour", border_band_takes_the_edge_colour },
+            { "a_see_through_border_is_the_darkest_pixel_of_a_box_on_white", a_see_through_border_is_the_darkest_pixel_of_a_box_on_white },
+            { "a_see_through_border_is_the_lightest_pixel_of_a_box_on_black", a_see_through_border_is_the_lightest_pixel_of_a_box_on_black },
+            { "a_ring_around_nothing_keeps_its_colour", a_ring_around_nothing_keeps_its_colour },
             { "image_samples_premultiplied_texels", image_samples_premultiplied_texels },
             { "image_corners_are_rounded", image_corners_are_rounded })

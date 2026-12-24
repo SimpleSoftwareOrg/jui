@@ -840,6 +840,32 @@ function sizeOf(canvas) {
   return [canvas.clientWidth, canvas.clientHeight].map((side) => Math.max(1, Math.round(side * dpr())));
 }
 
+// A page that has no picture when its start fails, or after `patience` ms, says so where its canvas is (docs/web-driver.md, "A page that
+// does not start"). The words are here, as they must stand when nothing more can be loaded; start_line.js gives them their look, the file's
+// name and a button. What it gives back hears every message to the host: the line goes when the protocol is ready and a picture is drawn.
+const patience = 10000;
+
+function startLine(canvas, signal) {
+  let missing = 2;
+  const show = (text, reason) => {
+    end();
+    const line = canvas.line = document.createElement('div');
+    line.role = 'alert';
+    line.textContent = `This page ${text}.`;
+    canvas.before(line);
+    import('./start_line.js').then(({ dress }) => dress(line, reason), () => {});
+  };
+  const timer = setInterval(() => document.hidden || show('is still loading'), patience);
+  const end = signal.onabort = () => {
+    clearInterval(timer);
+    canvas.line?.remove();
+  };
+  return (source, { type, start, error }) => {
+    if (type === (source === 'render' ? 'drawn' : 'ready') && !--missing) end();
+    if (start && missing > 0) show('could not start. Reload it', error);
+  };
+}
+
 function connect(canvas, config, listener) {
   const shared = canShare();
   const [inputOut, inputIn] = link(shared);
@@ -934,9 +960,14 @@ export async function startJui(canvas, options = {}) {
   if (config.replay) config.core = config.recordingCore;
   if (config.replay === 'none') delete config.replay;
   for (const key of ['core', 'protocol', 'stream', 'actions', 'replay', 'packages', 'layout', 'fonts', 'shader']) if (config[key]) config[key] = new URL(config[key], document.baseURI).href;
-  const listener = onMessage || (() => {});
-  const session = connect(canvas, config, listener);
   const life = new AbortController();
+  const tell = config.startLine !== false && startLine(canvas, life.signal);
+  const listener = (source, data) => {
+    if (tell) tell(source, data);
+    onMessage?.(source, data);
+  };
+  const failed = (error) => listener('render', { type: 'error', start: true, error: String(error.stack || error) });
+  const session = connect(canvas, config, listener);
   let helpers = [];
   const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
@@ -944,7 +975,7 @@ export async function startJui(canvas, options = {}) {
   };
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
   follow();
-  helpers = await Promise.all([worker(), worker()]);
+  helpers = await Promise.all([worker(), worker()]).catch((error) => { failed(error); throw error; });
   follow();
   const [protocol, render] = helpers;
   startProtocol(session, protocol);
@@ -965,7 +996,7 @@ export async function startJui(canvas, options = {}) {
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
-    startOnMainThread(session, canvas).then((state) => { mainState = state; }).catch((error) => listener('render', { type: 'error', error: String(error.stack || error) }));
+    startOnMainThread(session, canvas).then((state) => { mainState = state; }).catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
   session.input.hello();

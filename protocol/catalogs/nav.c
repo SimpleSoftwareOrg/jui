@@ -121,4 +121,4 @@ static const char protocol_catalog_nav_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_nav = {"io.github.simplesoftwareorg.jui.nav.v1", "1.0", protocol_catalog_nav_strings,
     protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 7, 2, 4,
-    protocol_catalog_nav_locations, 0x765eb70eb1d6c3deu, NULL, NULL, protocol_catalog_nav_defaults, NULL, NULL, 0};
+    protocol_catalog_nav_locations, 0x3f15911fff0a84b9u, NULL, NULL, protocol_catalog_nav_defaults, NULL, NULL, 0};

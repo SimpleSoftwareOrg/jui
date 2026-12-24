@@ -140,7 +140,7 @@ fn box_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {
     let half_size = in.rect.zw * 0.5;
     let distance = rounded_rect_distance(pixel - in.rect.xy - half_size, half_size, in.radii);
     let inner = coverage(distance + in.params.y);
-    return premultiply(mix(in.edge, in.fill, inner)) * coverage(distance);
+    return mix(premultiply(in.edge), premultiply(in.fill), inner) * coverage(distance);
 }
 
 fn shadow_colour(pixel: vec2<f32>, in: Varyings) -> vec4<f32> {

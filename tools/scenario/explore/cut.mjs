@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, phoneOpening, Sweep } from './swipe.mjs';
 import { contextOf } from './twins.mjs';
+import { tellStale } from './stale.mjs';
 
 const windows = [[360, 800], [390, 844]];
 const pull = 200;
@@ -166,10 +167,10 @@ async function main() {
     const scenario = `${name.replace(/^scenarios\/|\.jsonl$/g, '')} `;
     const cured = errors.length > 0 ? [] : known.texts.filter((text) => text.startsWith(scenario) && !names.has(text));
     judged += known.texts.filter((text) => names.has(text)).length;
-    for (const text of cured) console.log(`${name}: cut_reads: fixed: remove "${text}" from known in tools/scenario/explore/cut.mjs`);
+    const red = tellStale(cured.map((text) => `${name}: cut_reads: fixed: remove "${text}" from known in tools/scenario/explore/cut.mjs`));
     for (const { id, type, text, width } of fresh) console.log(`${name}: cut_reads: ${id} (${type}): "${text}" stays cut at ${width} px`);
     for (const error of errors) console.log(`${name}: cut_reads: ${error}`);
-    bad += fresh.length + errors.length + cured.length > 0 ? 1 : 0;
+    bad += fresh.length + errors.length + red > 0 ? 1 : 0;
   }
   const tried = results.reduce((sum, each) => sum + each.tried, 0);
   const stay = results.reduce((sum, each) => sum + each.stay.length, 0);

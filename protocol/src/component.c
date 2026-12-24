@@ -95,6 +95,8 @@ static uint32_t property_key(Protocol *protocol, ProtocolFrame *frame, const Pro
     if (component->records >= protocol_property_cap) {
         return protocol_fail(protocol, records_code_validation_failed, "Component property cap reached");
     }
+    component->entries = 0;
+    component->entries_fit = 0;
     component->key_role = role_of(key);
     frame->current = slot_property;
     return component->key_role == role_accessibility ? accessibility_claim(protocol) : 0;

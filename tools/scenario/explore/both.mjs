@@ -33,6 +33,7 @@ import { drawText, saysNote } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
+import { tellStale } from './stale.mjs';
 
 const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
@@ -533,14 +534,17 @@ async function main() {
   const used = new Set(results.flatMap((each) => each.known));
   const met = new Set(results.filter(({ name }) => watched.includes(name)).flatMap((each) => each.known));
   const stale = options.files.length ? [] : known.map((entry, index) => index).filter((index) => !met.has(index));
+  let red = 0;
   for (const index of stale) {
     const [{ issue }, elsewhere] = [known[index], results.find((each) => each.known.includes(index))];
-    console.log(elsewhere
-      ? `both_at_once: add ${elsewhere.name} to watched in tools/scenario/explore/both.mjs: no watched opening meets #${issue}, so a later pull request would call its entry stale`
-      : `both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`);
+    if (!elsewhere) red += tellStale([`both_at_once: fixed: remove the entry of #${issue} from known in tools/scenario/explore/both.mjs`]);
+    else {
+      console.log(`both_at_once: add ${elsewhere.name} to watched in tools/scenario/explore/both.mjs: no watched opening meets #${issue}, so a later pull request would call its entry stale`);
+      red += 1;
+    }
   }
   console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, ${sum('excused')} presses that did nothing excused because the point fell off a shrunk control, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
-  process.exit(bad > 0 || stale.length > 0 || sum('pressed') === 0 ? 1 : 0);
+  process.exit(bad > 0 || red > 0 || sum('pressed') === 0 ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

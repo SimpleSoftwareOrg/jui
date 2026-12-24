@@ -21,6 +21,7 @@ enum scenes_name {
     scenes_fills,
     scenes_arcs,
     scenes_overlay,
+    scenes_see_through,
     scenes_count
 };
 
