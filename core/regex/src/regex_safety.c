@@ -14,26 +14,13 @@ static bool set_has(const uint64_t *set, uint32_t index) {
     return (set[index / regex_word_bits] >> (index % regex_word_bits) & 1) != 0;
 }
 
-static bool ends_alternative(const RegexSpace *space, uint32_t index) {
-    uint8_t kind = space->tokens[index].kind;
-    return kind == regex_kind_bar || kind == regex_kind_close;
-}
-
-static uint32_t next_alternative(const RegexSpace *space, uint32_t start) {
-    uint32_t index = start;
-    for (uint32_t i = 0; i < regex_token_cap && !ends_alternative(space, index); i++) {
-        index = regex_term_end(space, index);
-    }
-    return space->tokens[index].kind == regex_kind_bar ? index + 1 : regex_none;
-}
-
 static bool plain_group(const RegexToken *token) {
     return token->kind == regex_kind_open && !regex_lookahead(token);
 }
 
 static bool single_term(const RegexSpace *space, uint32_t open) {
     uint32_t inner = open + 1;
-    return !ends_alternative(space, inner) && regex_term_end(space, inner) == space->tokens[open].link;
+    return !regex_ends_alternative(space, inner) && regex_term_end(space, inner) == space->tokens[open].link;
 }
 
 static uint32_t unwrap_repeat(const RegexSpace *space, uint32_t index) {
@@ -54,7 +41,7 @@ static uint32_t unwrap_repeat(const RegexSpace *space, uint32_t index) {
 static uint32_t unwrap_alternation(const RegexSpace *space, uint32_t index) {
     uint32_t current = index;
     for (uint32_t i = 0; i < regex_token_cap; i++) {
-        if (next_alternative(space, current + 1) != regex_none) {
+        if (regex_next_alternative(space, current + 1) != regex_none) {
             return current;
         }
         const RegexToken *inner = &space->tokens[current + 1];
@@ -70,13 +57,13 @@ static void mark_alternatives(RegexSpace *space, uint32_t open) {
     uint32_t start = open + 1;
     for (uint32_t i = 0; i < regex_token_cap && start != regex_none; i++) {
         set_add(space->analysis.pending, start);
-        start = next_alternative(space, start);
+        start = regex_next_alternative(space, start);
     }
 }
 
 static void first_alternative(RegexSpace *space, uint32_t start, uint64_t *set) {
     uint32_t index = start;
-    for (uint32_t i = 0; i < regex_token_cap && !ends_alternative(space, index); i++) {
+    for (uint32_t i = 0; i < regex_token_cap && !regex_ends_alternative(space, index); i++) {
         const RegexToken *token = &space->tokens[index];
         if (regex_charset(token) && !regex_vanishes(token)) {
             set_add(set, index);
@@ -136,13 +123,13 @@ static bool sets_meet(const RegexSpace *space) {
 
 static bool branch_meets(RegexSpace *space, uint32_t left) {
     first_set(space, left, space->analysis.left);
-    uint32_t right = next_alternative(space, left);
+    uint32_t right = regex_next_alternative(space, left);
     for (uint32_t i = 0; i < regex_token_cap && right != regex_none; i++) {
         first_set(space, right, space->analysis.right);
         if (sets_meet(space)) {
             return true;
         }
-        right = next_alternative(space, right);
+        right = regex_next_alternative(space, right);
     }
     return false;
 }
@@ -153,7 +140,7 @@ static bool branches_overlap(RegexSpace *space, uint32_t open) {
         if (branch_meets(space, left)) {
             return true;
         }
-        left = next_alternative(space, left);
+        left = regex_next_alternative(space, left);
     }
     return false;
 }
@@ -195,7 +182,7 @@ static bool any_overlapping(RegexSpace *space) {
 static bool follows_overlap(RegexSpace *space, uint32_t repeat, uint32_t start) {
     chars_set(space, repeat, space->analysis.left);
     uint32_t index = start;
-    for (uint32_t i = 0; i < regex_token_cap && !ends_alternative(space, index); i++) {
+    for (uint32_t i = 0; i < regex_token_cap && !regex_ends_alternative(space, index); i++) {
         uint32_t other = unwrap_repeat(space, index);
         if (other != regex_none && regex_unbounded(&space->tokens[other])) {
             chars_set(space, other, space->analysis.right);
@@ -213,7 +200,7 @@ static bool follows_overlap(RegexSpace *space, uint32_t repeat, uint32_t start) 
 
 static bool concat_adjacent(RegexSpace *space, uint32_t start) {
     uint32_t index = start;
-    for (uint32_t i = 0; i < regex_token_cap && !ends_alternative(space, index); i++) {
+    for (uint32_t i = 0; i < regex_token_cap && !regex_ends_alternative(space, index); i++) {
         uint32_t repeat = unwrap_repeat(space, index);
         uint32_t after = regex_term_end(space, index);
         if (repeat != regex_none && regex_unbounded(&space->tokens[repeat]) && follows_overlap(space, repeat, after)) {

@@ -100,6 +100,7 @@ uint32_t invariants_frame(Invariants *checks, JuiEngine *engine) {
     rule_donut(&pass);
     rule_centred(&pass);
     rule_fixed(&pass);
+    rule_anchor(&pass);
     rule_form_label(&pass);
     rule_page_space(&pass);
     rule_inside(&pass);

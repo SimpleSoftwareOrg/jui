@@ -502,7 +502,7 @@ is usable from the next message on, by every surface whose protocol version it h
 
 The JUI package catalogs have tables too, generated the same way from `catalogs/<name>/catalog.json`: `protocol/catalogs/nav.c`,
 `overlay.c` and `table.c`, with the package layout, each its own library (`//protocol/catalogs:nav`, `:overlay`, `:table`), each with the SHA-256 hash of
-its file (nav `0x765eb70eb1d6c3de`, overlay `0x894573672fc7c500`, table `0x06f812174c9923e0`). They are not defaults: a platform
+its file (nav `0x765eb70eb1d6c3de`, overlay `0x844f5fb5ef74298a`, table `0x06f812174c9923e0`). They are not defaults: a platform
 links the ones it can render. `//protocol/catalogs:known` (`protocol/catalogs/known.h`) lists every generated table,
 `protocol_catalog_known[]` and `protocol_catalog_known_count` (basic first), and finds one by id, `protocol_catalog_find(catalog_id)`
 (NULL for an id without a table). The web protocol wasm registers every known catalog at `proto_start` ([transport.md](transport.md#web));
@@ -667,6 +667,10 @@ left out`. It is said once for the property's name and the component's type, how
 are sent, until a surface is created. Where something else is wrong with the component too, or the schema is closed, or in strict
 mode, the message is refused and nothing says "left out". The error is written while the message is read, so it also stands when a
 later component refuses the message.
+
+A type that JUI does not draw yet (a catalog and a name in `protocol/src/undrawn.c`) is taken as well, and the agent gets one
+`VALIDATION_FAILED` for its first component, at that component's path: `s (StepMap): this type is not drawn yet; only its words and what is
+inside it are shown` (#1700). It is said once for the type, until a surface is created.
 
 ### Core refusals
 

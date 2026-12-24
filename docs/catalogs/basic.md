@@ -61,6 +61,10 @@ Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scena
 
 ## Tabs
 
+The panel is as high as its content, at most as high as the Tabs is below its bar. When the content is a Column with a part that has a
+`weight`, the panel takes all of that height, and the part gets what the others leave, as on a page (#1663). That Column may stand in a Card,
+a NavHost or another Tabs. `scenarios/basic/tabs_panel_list.jsonl`.
+
 The open tab is the component `child` names, not its place in `tabs`: when the agent puts a tab in front or takes another one away, the
 page the person reads stays open (#1305). That holds from the first frame on, also before anybody chose a tab. When the open tab itself
 goes, the one now in its place opens, or the first when there is none. A press goes to the tab that was under the pointer when it came

@@ -45,6 +45,9 @@ async function main() {
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: holding });
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=out_of_view/page.jsonl&render=main&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
+    // The page has `jui` before its renderer has started: a call that comes too early waits for the start.
+    const early = await until(session, "typeof jui === 'undefined' ? null : jui.debug({ command: 'frame' }).then(() => 'x')", wait, 'a frame').catch((error) => error.message);
+    check('a debug call waits for the renderer to start', early === 'x', early);
     await until(session, `${field} && document.querySelector('[role=log] [role=listitem]') ? 'x' : null`, wait, 'the field and the lines of the Log');
     await until(session, `jui.debug({ command: 'frame' }).then(() => 'x')`, wait, 'a frame');
     const { log, lines } = await evaluate(session, `(() => {

@@ -3,6 +3,7 @@
 #include "core/host/fonts.h"
 #include "core/host/host.h"
 #include "ctest/ctest.h"
+#include "theme/theme.h"
 #include "tools/fonts/chunks/noto_regular_cyrillic.h"
 #include "tools/fonts/chunks/noto_regular_latin.h"
 
@@ -95,8 +96,8 @@ static void change(uint32_t which) {
     lengths[which] = add_words(text, length, text_room);
 }
 
-static SdkSize measured_whole(JuiBytes text, uint32_t width) {
-    struct text_style style = {jui_fonts_current().regular, (int32_t)jui_host_token(sdk_token_font_size_body) * render_subpixels, {0, 0, 0, 0}};
+static SdkSize measured_as(JuiBytes text, uint32_t width, uint32_t size, uint32_t height) {
+    struct text_style style = {jui_fonts_current().regular, (int32_t)jui_host_token(size) * render_subpixels, {0, 0, 0, 0}};
     struct text_span span = {text.bytes, text.length};
     struct text_line line = {0, 0, 0};
     int32_t widest = 0;
@@ -106,7 +107,11 @@ static SdkSize measured_whole(JuiBytes text, uint32_t width) {
         widest = line.width > widest ? line.width : widest;
         count++;
     } while (line.end < span.length);
-    return sdk_size(((uint32_t)widest + render_subpixels - 1) / render_subpixels, count * jui_host_token(sdk_token_line_height_body));
+    return sdk_size(((uint32_t)widest + render_subpixels - 1) / render_subpixels, count * jui_host_token(height));
+}
+
+static SdkSize measured_whole(JuiBytes text, uint32_t width) {
+    return measured_as(text, width, sdk_token_font_size_body, sdk_token_line_height_body);
 }
 
 static uint32_t wrong_sizes(uint32_t which) {
@@ -141,6 +146,29 @@ static void a_font_that_comes_later_measures_every_text_again(ctest_t *test) {
     SdkSize after = jui_host_text_size(text, sdk_style_body, narrow);
     CHECK_EQ_U64(test, after, measured_whole(text, narrow));
     CHECK(test, after != before);
+}
+
+static void check_styles(ctest_t *test, JuiBytes text) {
+    for (uint32_t width = narrow; width <= narrow + wide_step; width += wide_step) {
+        CHECK_EQ_U64(test, jui_host_text_size(text, sdk_style_body, width), measured_whole(text, width));
+        CHECK_EQ_U64(test, jui_host_text_size(text, sdk_style_caption, width),
+                     measured_as(text, width, sdk_token_font_size_caption, sdk_token_line_height_caption));
+    }
+}
+
+static void a_size_belongs_to_its_style_its_width_and_the_text_size(ctest_t *test) {
+    static const char table[] = "A table for twelve, please, at the window";
+    static const uint32_t scales[] = {100, 200, 100};
+    JuiBytes text = {(const uint8_t *)table, sizeof table - 1};
+    jui_fonts_reset(NULL);
+    CHECK(test, add_latin());
+    for (uint32_t i = 0; i < sizeof scales / sizeof scales[0]; i++) {
+        CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, scales[i]));
+        check_styles(test, text);
+        text.length -= 1;
+        check_styles(test, text);
+        text.length += 1;
+    }
 }
 
 static uint32_t painted(struct render_instance *storage, uint32_t clip, int32_t scale) {
@@ -212,5 +240,6 @@ static void a_clipped_text_paints_every_letter_that_is_seen_and_few_others(ctest
 
 CTEST_SUITE("long_text",
             { "a_text_that_changes_has_the_size_of_a_new_text", a_text_that_changes_has_the_size_of_a_new_text },
+            { "a_size_belongs_to_its_style_its_width_and_the_text_size", a_size_belongs_to_its_style_its_width_and_the_text_size },
             { "a_font_that_comes_later_measures_every_text_again", a_font_that_comes_later_measures_every_text_again },
             { "a_clipped_text_paints_every_letter_that_is_seen_and_few_others", a_clipped_text_paints_every_letter_that_is_seen_and_few_others })

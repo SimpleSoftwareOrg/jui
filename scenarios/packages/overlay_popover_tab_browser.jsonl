@@ -2,7 +2,7 @@
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"many": false, "one": false, "none": false, "menu": false}}}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["before", "many"]}, {"id": "before", "component": "Button", "child": "before_t", "action": {"event": {"name": "before"}}}, {"id": "before_t", "component": "Text", "text": "Before"}, {"id": "many", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/many"}, "children": ["many_b", "many_in"]}, {"id": "many_b", "component": "Text", "text": "Open many"}, {"id": "many_in", "component": "Column", "children": ["f1", "f2"]}, {"id": "f1", "component": "TextField", "label": "f1", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "f2", "value": {"@path": "/f2"}}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["before", "many"]}, {"id": "before", "component": "Button", "child": "before_t", "action": {"event": {"name": "before"}}}, {"id": "before_t", "component": "Text", "text": "Before"}, {"id": "many", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/many"}, "children": ["many_b", "many_in"]}, {"id": "many_b", "component": "Button", "child": "many_b_t", "action": {"event": {"name": "none"}}}, {"id": "many_b_t", "component": "Text", "text": "Open many"}, {"id": "many_in", "component": "Column", "children": ["f1", "f2"]}, {"id": "f1", "component": "TextField", "label": "f1", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "f2", "value": {"@path": "/f2"}}]}}
 {"expect": {}}
 {"key": "Tab"}
 {"key": "Tab"}
@@ -10,6 +10,6 @@
 {"expect": {"focus": "f1", "data": {"/many": true}}}
 {"key": "Tab"}
 {"key": "Tab"}
-{"expect": {"focus": "many", "data": {"/many": false}}}
+{"expect": {"focus": "many_b", "data": {"/many": false}}}
 {"key": "Tab"}
 {"expect": {"focus": null}}

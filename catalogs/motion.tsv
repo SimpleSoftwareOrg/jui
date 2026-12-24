@@ -115,3 +115,27 @@ table	DataPager	page_changed	jumps	jumps	PaginationItem.js colour, background 25
 table	Descriptions	none	none	none	-	-	-	-	-	Text to read
 table	DescriptionItem	text_changed	jumps	jumps	-	-	-	facts#order	data:/who="Ben"*	As Text
 table	Statistic	value_changed	jumps	jumps	-	statistic: none	-	facts#guests	data:/guests=13*	As Kpi
+
+work	StateRow	none	none	none	-	-	-	-	-	A stub that draws its label only (#1712)
+
+work	Badge	none	none	none	-	-	-	-	-	A stub that draws its label only (#1712)
+
+work	PaceBar	none	none	none	-	-	-	-	-	A stub that draws its label only (#1713)
+
+work	Sparkline	none	none	none	-	-	-	-	-	A stub that draws its label only (#1713)
+
+work	TreeList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1714)
+
+work	Palette	none	none	none	-	-	-	-	-	A stub that draws its label only (#1715)
+
+work	MoveList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1725)
+
+code	DiffView	none	none	none	-	-	-	-	-	A stub that draws its label only (#1716)
+
+track	Spans	none	none	none	-	-	-	-	-	A stub that draws its label only (#1717)
+
+track	StepMap	none	none	none	-	-	-	-	-	A stub that draws its label only (#1727)
+
+mark	MarkLayer	none	none	none	-	-	-	-	-	A stub that draws its label and what is inside it (#1718)
+
+mark	Compare	none	none	none	-	-	-	-	-	A stub that draws its label and what is inside it (#1719)

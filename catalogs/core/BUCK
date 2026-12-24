@@ -114,6 +114,8 @@ _exports = [
     "sdk_number",
     "sdk_number_scaled",
     "sdk_number_wide",
+    "sdk_opener",
+    "sdk_opens",
     "sdk_option",
     "sdk_option_count",
     "sdk_overlay",
