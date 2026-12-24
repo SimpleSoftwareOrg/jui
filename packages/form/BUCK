@@ -1,6 +1,17 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
+    name = "money",
+    srcs = [
+        "src/locale.c",
+        "src/money.c",
+    ],
+    headers = ["money.h"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_library(
     name = "form",
     srcs = [
         "src/calendar.c",
@@ -9,8 +20,6 @@ c_library(
         "src/editing.c",
         "src/field.c",
         "src/layout.c",
-        "src/locale.c",
-        "src/money.c",
         "src/package.c",
         "src/range.c",
         "src/sdk_next.c",
@@ -20,7 +29,10 @@ c_library(
     ],
     headers = ["form.h"],
     deps = ["//core/frame:frame"],
-    exported_deps = ["//core/sdk:sdk"],
+    exported_deps = [
+        ":money",
+        "//core/sdk:sdk",
+    ],
     visibility = ["PUBLIC"],
     small_wasm = True,
 )
