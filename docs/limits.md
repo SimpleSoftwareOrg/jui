@@ -257,7 +257,7 @@ package; the shipped files stay as they are. The same modules give the same numb
 - Snapshots for replay (#26) live in the replay ring, written as records at surface and action boundaries (no copy of the engine,
   [scenarios.md](scenarios.md)); a data model too large for the ring leaves the session without a whole snapshot, and replay then
   needs the ring from the start.
-- Replay ring build id (`platform/native/driver/src/driver.c`): mixes in the log profile caps, adding `0` for the default caps so
+- Replay ring build id (`platform/native/driver/src/record.c`): mixes in the log profile caps, adding `0` for the default caps so
   default recordings remain readable. `jui-replay` is built with the default caps and refuses recordings made with another log
   profile (including `JUI_PROFILE=desktop`) as `another build (the log profile may differ)`.
 

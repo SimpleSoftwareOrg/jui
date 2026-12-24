@@ -8,6 +8,7 @@
 #include "records/records.h"
 #include "theme/theme_axes.h"
 
+_Static_assert((uint32_t)cpu_atlas_side == (uint32_t)driver_atlas_side, "the cpu texels are as wide as the driver's atlas");
 _Static_assert((uint32_t)input_text_delete_surrounding == (uint32_t)records_text_delete_surrounding, "the input inbox and the driver agree on the phase");
 
 struct frame_state {
