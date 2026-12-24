@@ -35,7 +35,7 @@ function vectorOf(fields) {
   return Object.assign(vector, { word: fields[1] === wordKind, clip: [clipLeft, clipTop, clipRight, clipBottom] });
 }
 
-const ownerOf = (result, draw) => (result.a11y[result.owners[draw]] ?? [none, none]).join(' ');
+const ownerOf = (result, draw) => (result.a11y[result.owners[draw]] ?? [none, none]).slice(0, 2).join(' ');
 
 // The number of every draw among those of its kind and owner: it stays the same when a draw before it is outside of the window and paints nothing.
 function numbersOf(result) {
