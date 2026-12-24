@@ -1,4 +1,4 @@
-{"scenario": {"title": "A running Elapsed clock beside a Stop Button (#656): input and the clock's periodic wake-up still settle, and the figure counts on the frame wall clock", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"page": true, "title": "A running Elapsed clock beside a Stop Button (#656): input and the clock's periodic wake-up still settle, and the figure counts on the frame wall clock", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 640]}
 {"frame": 1766000000000, "time": 1000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

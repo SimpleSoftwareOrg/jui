@@ -64,7 +64,8 @@ enum {
     sdk_abi_fn_sdk_a11y = (sdk_abi_fn_sdk_composing * 31ULL + 374635759ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_a11y_state = (sdk_abi_fn_sdk_a11y * 31ULL + 588516729ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_action = (sdk_abi_fn_sdk_a11y_state * 31ULL + 2142078865ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_scroll = (sdk_abi_fn_sdk_action * 31ULL + 1790702616ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_acts = (sdk_abi_fn_sdk_action * 31ULL + 901424602ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_scroll = (sdk_abi_fn_sdk_acts * 31ULL + 1790702616ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_scroller = (sdk_abi_fn_sdk_scroll * 31ULL + 1854911718ULL) % 2147483647ULL,
     sdk_abi_type_SdkRows = (sdk_abi_fn_sdk_scroller * 31ULL + 327555705ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_scroll_rows = (sdk_abi_type_SdkRows * 31ULL + 4438744ULL) % 2147483647ULL,
@@ -237,7 +238,8 @@ enum {
     sdk_abi_fn_sdk_log_line = (sdk_abi_fn_sdk_log_dropped * 31ULL + 704431968ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading_space = (sdk_abi_fn_sdk_log_line * 31ULL + 923234116ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading = (sdk_abi_fn_sdk_heading_space * 31ULL + 471916316ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_heading
+    sdk_abi_fn_sdk_edge = (sdk_abi_fn_sdk_heading * 31ULL + 532079661ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_edge
 };
 
 #endif

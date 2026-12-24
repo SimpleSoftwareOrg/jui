@@ -27,7 +27,7 @@ uint32_t table_column_skip(SdkNode grid) {
 
 static uint32_t view_rows(SdkNode grid) {
     uint32_t line = table_row_height();
-    uint32_t height = sdk_height(sdk_child_size(grid));
+    uint32_t height = table_rows_height(grid, sdk_child_size(grid));
     return table_more(height > line ? (height - line) / line : 1, 1);
 }
 

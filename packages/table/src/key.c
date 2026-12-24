@@ -147,6 +147,11 @@ static void view_touch(TableView *slot, uint32_t revision) {
     slot->revision = revision;
 }
 
+static void note_stuck(TableView *slot, SdkNode grid) {
+    slot->stuck = !slot->ordered && sdk_acts(grid, table_data_grid_action, 0) == 0;
+    slot->set = slot->stuck && sdk_text_length(grid, table_data_grid_sort) + sdk_text_length(grid, table_data_grid_filter) > 0;
+}
+
 void table_build_view(SdkNode grid) {
     uint64_t identity = sdk_identity(grid);
     uint32_t index = view_index(identity);
@@ -165,12 +170,26 @@ void table_build_view(SdkNode grid) {
         table_rebuild_view(slot, grid, key);
         view_builds++;
     }
+    note_stuck(slot, grid);
 }
 
 static void viewed(SdkNode grid) {
     if (views[view_active].recent == 0 || views[view_active].identity != sdk_identity(grid)) {
         table_build_view(grid);
     }
+}
+
+bool table_stuck(SdkNode grid) {
+    viewed(grid);
+    return views[view_active].stuck;
+}
+
+bool table_noted(SdkNode grid) {
+    bool noted = table_stuck(grid) && views[view_active].set;
+    for (uint32_t i = 0; table_stuck(grid) && i < sdk_child_count(grid); i++) {
+        noted |= table_column_sort(sdk_child(grid, i)) == table_sort_asked;
+    }
+    return noted;
 }
 
 uint32_t table_view_builds(void) {

@@ -1,4 +1,4 @@
-{"scenario": {"noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused", "title": "A finger scrolls the lines of a LogView by whole lines (#1395): away from the end it stops the following, lines that arrive then move nothing, back at the end it follows again, and at the first and the last line the next swipe moves the page", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"motion": "full", "noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused", "title": "A finger scrolls the lines of a LogView by whole lines (#1395): away from the end it stops the following, lines that arrive then move nothing, back at the end it follows again, and at the first and the last line the next swipe moves the page", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"frame": 1766000000000, "time": 0}

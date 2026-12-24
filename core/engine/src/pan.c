@@ -4,7 +4,7 @@ uint32_t parts_node_at(const JuiFrame *frame, SdkPoint point) {
     for (uint32_t node = frame->nodes; node > 0; node--) {
         JuiRect rect = {frame->point[node - 1], frame->size[node - 1]};
         SdkPoint inner = point;
-        if (jui_frame_content_point(frame, node - 1, point, &inner) && parts_inside(rect, inner)) {
+        if (jui_frame_content_point(frame, node - 1, point, &inner) && parts_inside(rect, inner) && parts_reachable(frame, node - 1)) {
             return node - 1;
         }
     }
@@ -80,7 +80,7 @@ bool pan_move(JuiEngine *engine, SdkPoint point) {
 
 static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, uint32_t amount) {
     while (node != jui_row_none && node != stop && parts_event(engine, node, sdk_event_scroll, amount) == 0) {
-        node = engine->frame.parent[node];
+        node = parts_reachable(&engine->frame, engine->frame.parent[node]) ? engine->frame.parent[node] : jui_row_none;
     }
     return node;
 }

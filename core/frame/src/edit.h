@@ -26,6 +26,7 @@ uint32_t edit_encode(uint32_t code_point, uint8_t *out);
 JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style);
 uint32_t edit_plain(uint32_t style);
 uint32_t edit_wrap_width(SdkNode node);
+JuiBytes edit_held(JuiBytes text, uint32_t style, uint32_t width);
 uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style);
 void edit_register(uint32_t node, uint32_t slot);
 bool edit_open(Edit *edit);

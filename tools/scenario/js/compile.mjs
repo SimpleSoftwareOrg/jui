@@ -8,7 +8,7 @@ import { Pace } from './pace.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
 const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
-const headerKeys = ['title', 'matrix', 'agent', 'device', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
+const headerKeys = ['title', 'matrix', 'agent', 'device', 'page', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
   'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys', 'motion'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
 const pointerUnit = 64;
@@ -102,6 +102,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   const input = { table, record, interner, now: (value) => { const pause = pace.before(value); return (time = value.time ?? time + pause); }, surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
+  if (header.page) input.device |= table.enums.device_window;
   input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
   input.motion = motionOf(header);
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;

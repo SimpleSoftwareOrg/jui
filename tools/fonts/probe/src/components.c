@@ -84,6 +84,8 @@ static void icons_and_list(void) {
     }
     add(jui_draw_rect, sdk_point(16, 280), sdk_size(328, 1), sdk_box_divider);
     frame.clips[frame.clip_count++] = (JuiRect){sdk_point(16, 284), sdk_size(328, 24)};
+    frame.nodes = 1;
+    frame.inner[0] = frame.clip_count;
     words(sdk_point(16, 284), sdk_size(328, 44), sdk_style_body, "Clipped list row one\nrow two below the clip");
 }
 

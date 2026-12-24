@@ -81,5 +81,56 @@ static void covered_targets(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static uint32_t found(const char *rule) {
+    uint32_t detail = 0;
+    uint32_t count = invariants_frame(&checks, &engine);
+    for (uint32_t i = 0; i < count; i++) {
+        detail = strcmp(checks.found[i].rule, rule) == 0 ? checks.found[i].detail : detail;
+    }
+    return detail;
+}
+
+static void panel_below_the_caller(uint32_t drawn_by, uint32_t gap) {
+    fresh();
+    lifted(second_node, sdk_overlay_anchored);
+    JuiFrame *frame = &engine.frame;
+    JuiOverlay *overlay = &frame->overlays[0];
+    frame->point[second_node] = sdk_point(0, side + side + gap);
+    overlay->caller = first_node;
+    overlay->boxed = 1;
+    overlay->box_style = sdk_box_popup;
+    overlay->box = (JuiRect){frame->point[second_node], sdk_size(side, 1)};
+    frame->draws[0] = (JuiDraw){.kind = jui_draw_rect, .point = overlay->box.point, .size = overlay->box.size, .style = sdk_box_popup, .node = drawn_by};
+    frame->draw_count = 1;
+}
+
+static void pulled(int32_t over) {
+    engine.frame.scrolls[0] = (JuiScroll){.node = root_node, .axis = sdk_axis_vertical, .over = over};
+    engine.frame.scroll_count = 1;
+}
+
+static void a_panel_moves_with_what_lies_on_it(ctest_t *test) {
+    panel_below_the_caller(first_node, 0);
+    CHECK_EQ_U64(test, found("overlay_parted"), 0);
+    pulled(-3);
+    CHECK_EQ_U64(test, found("overlay_parted"), 3);
+    panel_below_the_caller(second_node, 0);
+    pulled(-3);
+    CHECK_EQ_U64(test, found("overlay_parted"), 0);
+}
+
+static void an_overlay_stands_beside_its_caller(ctest_t *test) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    panel_below_the_caller(second_node, gap);
+    CHECK_EQ_U64(test, found("overlay_astray"), 0);
+    panel_below_the_caller(second_node, gap + 1);
+    CHECK_EQ_U64(test, found("overlay_astray"), side + side + gap + 1);
+    panel_below_the_caller(second_node, gap);
+    pulled(1);
+    CHECK_EQ_U64(test, found("overlay_astray"), side + side + gap);
+}
+
 CTEST_SUITE("reached",
-            { "covered_targets", covered_targets })
+            { "covered_targets", covered_targets },
+            { "a_panel_moves_with_what_lies_on_it", a_panel_moves_with_what_lies_on_it },
+            { "an_overlay_stands_beside_its_caller", an_overlay_stands_beside_its_caller })

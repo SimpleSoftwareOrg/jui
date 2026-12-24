@@ -23,7 +23,8 @@ static const uint8_t words[jui_said_count][jui_notice_text_bytes] = {"Some conte
                                                                      "Not sent: the page has just changed"};
 
 static const char limit_names[] = "components\0drawn parts\0bytes of text\0values\0chart points\0controls\0scroll areas\0overlays\0"
-                                  "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind\0pictures";
+                                  "accessible parts\0named fields\0descriptions\0check messages\0bytes in an action\0shortcuts\0marks of a kind\0pictures\0"
+                                  "rows without `action` are sorted or filtered";
 
 typedef struct {
     uint8_t bytes[message_bytes];
@@ -67,7 +68,9 @@ static bool send_loss(JuiEngine *engine, uint32_t limit) {
     put_number(&message, "At most ", loss->cap, 1);
     put(&message, " ");
     put(&message, name);
-    put(&message, limit == jui_limit_action ? "; it is not sent" : " in a frame; the rest is left out");
+    if (limit != jui_limit_rows) {
+        put(&message, limit == jui_limit_action ? "; it is not sent" : " in a frame; the rest is left out");
+    }
     return send(engine, loss->row, &message);
 }
 

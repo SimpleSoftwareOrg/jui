@@ -1,7 +1,8 @@
 #include "parts.h"
 
 enum {
-    body_window = 48
+    body_window = 48,
+    edge_width = 600
 };
 
 typedef struct {
@@ -14,6 +15,13 @@ static const uint32_t header_row = UINT32_MAX;
 static const char word_ascending[] = "ascending";
 static const char word_descending[] = "descending";
 static const char word_no_rows[] = "No rows";
+static const char word_stuck[] = "More than 256 rows: not sorted or filtered";
+_Static_assert(table_sort_cap == 256, "word_stuck names table_sort_cap");
+
+uint32_t table_rows_height(SdkNode grid, SdkSize size) {
+    uint32_t note = table_noted(grid) ? table_row_height() : 0;
+    return sdk_height(size) > note ? sdk_height(size) - note : 0;
+}
 
 static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     uint32_t rows = table_less(table_row_count(grid), body_window);
@@ -78,7 +86,9 @@ static void measure_columns(SdkNode grid, uint32_t room) {
 }
 
 void table_grid_constrain(SdkNode node, SdkSize max) {
-    (void)max;
+    if (sdk_width(max) < edge_width) {
+        sdk_edge(node);
+    }
     sdk_scroller(node, sdk_axis_vertical);
     sdk_scroller(node, sdk_axis_horizontal);
 }
@@ -237,6 +247,23 @@ static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
     sdk_a11y_description(grid, slot);
 }
 
+static void paint_note(SdkNode grid, SdkPoint point, SdkSize size) {
+    if (!table_noted(grid)) {
+        return;
+    }
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = sdk_width(size) > padding ? sdk_width(size) - padding : 0;
+    uint32_t top = table_centered(table_row_height(), sdk_token(sdk_token_line_height_caption));
+    SdkPoint line = sdk_point(sdk_left(point), sdk_top(point) + table_rows_height(grid, size));
+    sdk_rect(line, sdk_size(sdk_width(size), sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
+    sdk_scratch_clear();
+    table_speak_bytes(word_stuck, sizeof word_stuck - 1);
+    sdk_text_draw_width(grid, sdk_ref_scratch, sdk_point(sdk_left(line) + padding, sdk_top(line) + top),
+                        sdk_style_caption | sdk_text_one_line | room << sdk_text_width_shift);
+    sdk_a11y_description(grid, sdk_ref_scratch);
+    (void)sdk_acts(grid, table_data_grid_action, table_sort_cap);
+}
+
 static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size, uint32_t width) {
     uint32_t line = table_row_height();
     uint32_t view = sdk_height(size) > line ? (sdk_height(size) - line) / line : 0;
@@ -263,7 +290,8 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     table_build_view(node);
     table_follow_rows(node);
     uint32_t width = table_rows_width(node, size);
-    SdkSize inner = sdk_size(width, sdk_height(size));
+    uint32_t height = table_rows_height(node, size);
+    SdkSize inner = sdk_size(width, height);
     measure_columns(node, width);
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);
@@ -271,8 +299,9 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, sdk_size(sdk_width(size), line), sdk_box_placeholder);
     paint_head_check(node, point);
     walk_row(node, point, inner, header_row);
-    paint_rows(node, point, size, width);
+    paint_rows(node, point, sdk_size(sdk_width(size), height), width);
     paint_edges(node, point, inner);
+    paint_note(node, point, size);
     sdk_a11y(node, sdk_role_grid, sdk_slot_count);
     sdk_a11y_state(node, 0, sdk_slot_count);
 }
@@ -355,6 +384,10 @@ uint32_t table_column_event(SdkNode node, uint32_t kind, uint32_t argument) {
     }
     if (!key && (kind != sdk_event_release || argument == 0)) {
         return 0;
+    }
+    if (table_stuck(sdk_parent(node))) {
+        table_set_column_sort(node, table_sort_asked);
+        return 1;
     }
     uint32_t next = (table_sort_mark(node) + 1) % table_sort_states;
     table_set_column_sort(node, next);

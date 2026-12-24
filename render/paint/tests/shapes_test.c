@@ -77,6 +77,8 @@ static void layered_draws_come_last_and_unclipped(ctest_t *test) {
     a_line();
     frame.clips[0] = (JuiRect){sdk_point(0, 0), sdk_size(20, 20)};
     frame.clip_count = 1;
+    frame.nodes = 1;
+    frame.inner[0] = 1;
     add_shape(jui_draw_fill, (JuiRect){0, 0}, orange, sdk_point(0, 3));
     frame.draws[0].clip = jui_clip_layer;
     add_shape(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(40, 40)}, sdk_box_card, sdk_point(0, 0));

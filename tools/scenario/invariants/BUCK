@@ -21,6 +21,7 @@ c_library(
         "src/names.c",
         "src/overlap.c",
         "src/overlay.c",
+        "src/page_space.c",
         "src/picture.c",
         "src/place.c",
         "src/reach.c",

@@ -95,6 +95,8 @@ static void popups_cast_the_theme_shadow(ctest_t *test) {
 static void clips_follow_the_draw(ctest_t *test) {
     frame.draw_count = 0;
     frame.clip_count = 1;
+    frame.nodes = 1;
+    frame.inner[0] = 1;
     frame.clips[0] = (JuiRect){sdk_point(5, 5), sdk_size(50, 50)};
     add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(100, 100)}, sdk_box_card, 1);
     add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(100, 100)}, sdk_box_card, 0);
@@ -159,6 +161,29 @@ static void nested_clips_meet(ctest_t *test) {
     CHECK(test, storage[1].clip[0] == 0.0f && storage[1].clip[2] == 100.0f);
     frame.nodes = 0;
     frame.clip_count = 0;
+}
+
+static void the_clip_around_the_caller_does_not_cut_an_overlay(ctest_t *test) {
+    frame.draw_count = 0;
+    frame.clip_count = 2;
+    frame.clips[0] = (JuiRect){sdk_point(0, 0), sdk_size(100, 60)};
+    frame.clips[1] = (JuiRect){sdk_point(0, 50), sdk_size(100, 100)};
+    frame.nodes = 2;
+    frame.parent[0] = jui_frame_node_cap;
+    frame.parent[1] = 0;
+    frame.clip[0] = 0;
+    frame.inner[0] = 1;
+    frame.clip[1] = 0;
+    frame.inner[1] = 2;
+    frame.overlay_count = 1;
+    frame.overlays[0] = (JuiOverlay){.node = 1, .caller = 0, .layer = sdk_overlay_anchored};
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 0), sdk_size(200, 200)}, sdk_box_card, 2);
+    frame.draws[0].node = 1;
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK(test, storage[0].clip[1] == 50.0f && storage[0].clip[3] == 150.0f);
+    frame.nodes = 0;
+    frame.clip_count = 0;
+    frame.overlay_count = 0;
 }
 
 static void scrolled_tree(void) {
@@ -283,6 +308,7 @@ CTEST_SUITE("paint",
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},
             {"fonts_follow_the_style", fonts_follow_the_style},
             {"nested_clips_meet", nested_clips_meet},
+            {"the_clip_around_the_caller_does_not_cut_an_overlay", the_clip_around_the_caller_does_not_cut_an_overlay},
             {"scrolled_content_moves_with_its_own_clips", scrolled_content_moves_with_its_own_clips},
             {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},
             {"scrollbar_widens_on_hover_and_scales", scrollbar_widens_on_hover_and_scales})

@@ -106,6 +106,10 @@ most the first four are named. It waits until the font's three chunks are there.
 emoji a box (#1215, [sdk.md](sdk.md)). On the web the browser draws an emoji, so it is not counted, but for the one too many on a page
 ([web-driver.md](web-driver.md), Signs in colour). `signs.json` lets a server look before it sends ([web-driver.md](web-driver.md)).
 
+A DataGrid with more than 256 rows and no `action` (#1148) loses nothing and draws no notice line, but it cannot sort or filter: the agent is
+told "At most 256 rows without `action` are sorted or filtered", and the grid says it to the person in its own last line
+([table.md](catalogs/table.md)).
+
 An action that is larger than the outbox (#1319) is told in the same way, with other words: the person reads "Not sent: too much text", the agent
 "At most 16384 bytes in an action; it is not sent". That line goes when the person changes a text or when an action is sent.
 
