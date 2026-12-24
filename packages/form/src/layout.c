@@ -82,8 +82,12 @@ static void summary_start(SdkNode item) {
 }
 
 static uint32_t summary_line(SdkNode node, SdkPoint point, uint32_t top) {
+    uint32_t line = sdk_token(sdk_token_line_height_body);
     sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_error | sdk_text_one_line);
-    return top + sdk_token(sdk_token_line_height_body);
+    uint32_t entry = sdk_a11y_row(node, top, 0, sdk_role_text);
+    sdk_a11y_row_box(entry, sdk_point(sdk_left(point), top), sdk_size(sdk_width(sdk_child_size(node)), line));
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
+    return top + line;
 }
 
 static uint32_t paint_item_summary(SdkNode node, SdkNode item, SdkPoint point, uint32_t top) {

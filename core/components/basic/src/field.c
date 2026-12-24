@@ -168,9 +168,32 @@ void basic_editor_caret(SdkPoint caret) {
     sdk_rect(caret, sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body)), sdk_box_caret);
 }
 
+static bool append_slot(SdkNode node, uint32_t slot, bool after) {
+    uint32_t byte = sdk_text_byte(node, slot, 0);
+    if (byte == sdk_byte_end) {
+        return after;
+    }
+    if (after) {
+        basic_put_text(". ");
+    }
+    for (uint32_t i = 1; byte != sdk_byte_end && sdk_scratch_put(byte) != 0; i++) {
+        byte = sdk_text_byte(node, slot, i);
+    }
+    return true;
+}
+
 static void describe(SdkNode node, uint32_t shown) {
-    uint32_t fault = shown_check(node, shown) == 0 ? shown : basic_date_fine;
-    if ((is_date(node) || fault != basic_date_fine) && note(node, fault)) {
+    uint32_t failed = shown_check(node, shown);
+    uint32_t fault = failed == 0 ? shown : basic_date_fine;
+    sdk_scratch_clear();
+    bool spoken = (is_date(node) || fault != basic_date_fine) && note(node, fault);
+    if (failed != 0) {
+        spoken = append_slot(node, sdk_option(checks_slot(node), failed - 1, sdk_option_message), spoken);
+    }
+    if (!is_date(node) && sdk_text_length(node, value_slot(node)) == 0) {
+        spoken = append_slot(node, jui_basic_field_placeholder, spoken);
+    }
+    if (spoken) {
         sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }
