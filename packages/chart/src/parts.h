@@ -75,7 +75,9 @@ typedef struct {
     uint32_t name;
     uint32_t letter;
     uint32_t colour;
-    uint32_t figure;
+    uint32_t slot;
+    uint32_t item;
+    uint32_t format;
     int32_t share;
     bool present;
 } ChartTipRow;
@@ -158,7 +160,9 @@ void chart_expose_heat(SdkNode node, uint32_t chosen);
 void chart_expose_pie(SdkNode node, uint32_t chosen);
 void chart_expose_total(SdkNode node, int32_t total);
 void chart_expose_scatter(SdkNode node, uint32_t chosen);
-void chart_expose_kpi(SdkNode node, uint32_t delta);
+void chart_expose_kpi(SdkNode node);
+uint32_t chart_kpi_change(SdkNode node);
+uint32_t chart_row_figure(const ChartTipRow *row);
 
 SdkSize chart_line_measure(SdkNode node, SdkSize max);
 void chart_line_paint(SdkNode node, SdkPoint point, SdkSize size);

@@ -26,7 +26,7 @@ static void put_money(SdkNode node) {
 }
 
 uint32_t pos_readout(SdkNode node) {
-    uint32_t figure = sdk_figure(pos_keypad_value, 0, 0);
+    uint32_t figure = sdk_figure(node, pos_keypad_value, 0, 0);
     bool given = sdk_holds(node) == 0 || sdk_text_length(node, pos_keypad_value) > 0;
     bool money = sdk_text_length(node, pos_keypad_currency) > 0;
     if (given && (!money || sdk_text_byte(node, figure, 0) == dash_lead)) {

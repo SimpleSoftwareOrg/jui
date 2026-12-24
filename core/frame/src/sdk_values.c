@@ -10,12 +10,6 @@ enum {
     decimals_largest = 6,
     compact_steps = 4,
     digits_most = 20,
-    figure_decimals_bits = 4,
-    figure_flags_shift = 12,
-    figure_flags_mask = 7,
-    figure_slot_shift = 15,
-    figure_slot_mask = 15,
-    figure_item_shift = 19,
     symbol_minus = 0,
     symbol_point = 1,
     symbol_percent = 2
@@ -25,6 +19,8 @@ typedef struct {
     uint8_t bytes[value_bytes];
     uint32_t used;
 } ValueText;
+
+static ValueText figure;
 
 static const uint8_t zero_mark[] = "0";
 static const uint8_t symbol_marks[] = "-.%";
@@ -113,12 +109,6 @@ void sdk_value_draw(int32_t value, uint32_t format, SdkPoint point, uint32_t sty
     context_draw(jui_draw_text, rect, style_of(style), text);
 }
 
-uint32_t sdk_figure(uint32_t slot, uint32_t item, uint32_t format) {
-    uint32_t flags = format >> figure_decimals_bits & figure_flags_mask;
-    uint32_t place = item << figure_item_shift | (slot & figure_slot_mask) << figure_slot_shift;
-    return sdk_ref_figure | (format & sdk_format_decimals_mask) << sdk_option_field_shift | flags << figure_flags_shift | place;
-}
-
 void sdk_unshown(SdkNode node) {
     JuiEngine *engine = context_engine();
     if (context_node(node) && !engine->call_unheld) {
@@ -126,19 +116,20 @@ void sdk_unshown(SdkNode node) {
     }
 }
 
-JuiValue context_figure(uint32_t node, uint32_t reference) {
-    static ValueText kept;
-    uint32_t item = reference >> figure_item_shift;
-    uint32_t slot = reference >> figure_slot_shift & figure_slot_mask;
-    uint32_t format = reference >> sdk_option_field_shift & (sdk_format_decimals_mask | figure_flags_mask << figure_decimals_bits);
-    JuiValue value = item == 0 ? context_slot_value(node, slot) : items_value(node, slot, item - 1);
-    bool shown = value.type == jui_type_number && jui_expr_held(value, figure_most);
-    if (!shown && value.type > jui_type_null) {
+JuiBytes context_figure(void) {
+    return (JuiBytes){figure.bytes, figure.used};
+}
+
+uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format) {
+    JuiValue value = item == 0 ? context_eval(node, slot) : items_value(node, slot, item - 1);
+    if (value.type == jui_type_number && jui_expr_held(value, figure_most)) {
+        (void)formatted(&figure, jui_expr_whole(value), format);
+        return sdk_ref_figure;
+    }
+    figure.used = 0;
+    put(&figure, no_figure, sizeof no_figure);
+    if (value.type > jui_type_null) {
         sdk_unshown(node);
     }
-    int64_t whole = jui_expr_whole(value);
-    memset(&value, 0, sizeof value);
-    value.type = jui_type_string;
-    value.text = shown ? formatted(&kept, whole, format) : (JuiBytes){no_figure, sizeof no_figure};
-    return value;
+    return sdk_ref_figure;
 }

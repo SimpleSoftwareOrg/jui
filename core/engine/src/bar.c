@@ -57,7 +57,7 @@ bool parts_reachable(const JuiFrame *frame, uint32_t node) {
 
 static SdkPoint inner_of(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point) {
     SdkPoint inner = point;
-    bool seen = jui_frame_content_point(frame, scroll->node, point, &inner);
+    bool seen = jui_scroll_point(frame, scroll, point, &inner);
     (void)seen;
     return inner;
 }

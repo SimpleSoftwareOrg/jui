@@ -41,7 +41,9 @@ uint32_t chart_tip_heading(SdkNode node, uint32_t mark) {
 static ChartTipRow series_row(SdkNode node, uint32_t mark, uint32_t order) {
     SdkNode series = sdk_child(node, order);
     ChartTipRow row = {.node = series, .name = chart_series_label, .colour = chart_series_colour(series, order)};
-    row.figure = sdk_figure(chart_series_values, mark + 1, chart_frame_of(node, 0, 0).decimals);
+    row.slot = chart_series_values;
+    row.item = mark + 1;
+    row.format = chart_frame_of(node, 0, 0).decimals;
     row.present = chart_has_value(series, mark);
     return row;
 }

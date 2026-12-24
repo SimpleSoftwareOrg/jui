@@ -33,18 +33,29 @@ static uint32_t line_from(SdkPoint point) {
     return first;
 }
 
-static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    listed = sdk_list_count(node, 0) + sdk_list_count(node, 1) + sdk_list_count(node, sdk_slot_count);
-    for (uint32_t index = 0; index < 4; index++) {
-        values[index] = sdk_list_value(node, 0, index);
-    }
+static void values_paint(SdkPoint point) {
     sdk_value_draw(-1234, 2, point, sdk_style_caption);
     sdk_value_draw(12300, sdk_format_compact, point, sdk_style_caption);
     sdk_value_draw(4500000, sdk_format_compact, point, sdk_style_caption);
     sdk_value_draw(50, sdk_format_percent, point, sdk_style_caption);
     sdk_value_draw(-2147483647 - 1, 0, point, sdk_style_caption);
-    for (uint32_t item = 0; wide && item < 7; item++) {
-        sdk_text_draw_width(node, sdk_figure(0, item, item == 5 ? sdk_format_compact : 0), point, sdk_style_body | sdk_text_one_line | sdk_text_uncut);
+}
+
+static void figures_paint(SdkNode node, SdkPoint point) {
+    for (uint32_t item = 0; item < 7; item++) {
+        uint32_t figure = sdk_figure(node, 0, item, item == 5 ? sdk_format_compact : 0);
+        sdk_text_draw_width(node, figure, point, sdk_style_body | sdk_text_one_line | sdk_text_uncut);
+    }
+}
+
+static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    listed = sdk_list_count(node, 0) + sdk_list_count(node, 1) + sdk_list_count(node, sdk_slot_count);
+    for (uint32_t index = 0; index < 4; index++) {
+        values[index] = sdk_list_value(node, 0, index);
+    }
+    values_paint(point);
+    if (wide) {
+        figures_paint(node, point);
     }
     sdk_item_draw(node, sdk_point(1, 1), point, sdk_style_body);
     sdk_item_draw(node, sdk_point(1, 7), point, sdk_style_body);

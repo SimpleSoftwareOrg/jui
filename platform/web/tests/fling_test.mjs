@@ -16,8 +16,7 @@ import { kind } from '../js/records_layout.js';
 //    FLING_THROTTLE=N slows the page's CPU by N (Emulation.setCPUThrottlingRate) to rehearse a starved machine. Exit 0: both hold.
 // 3. no frame of the drags, the glides and the fading scrollbar has the picture of the frame before (#1090): site/meter.js counts the
 //    draws and compares what they were given, in the page and in the worker, without the driver. New texels make a frame another one.
-//    Each such frame is told with what led to it. One frame of each fling is excused until #1631 is cured, and counted: the one that takes in
-//    the lift, the fling's last pointer record. The glide starts only in the frame after it.
+//    Each such frame is told with what led to it.
 // Every row is a TextField: a fling that starts on one scrolls like any other (#677).
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -33,7 +32,6 @@ const flings = 3;
 const restMs = 30000;
 const results = [];
 const drawn = [];
-const flung = [];
 let failures = 0;
 
 function check(name, ok, detail = '') {
@@ -54,7 +52,7 @@ const flingScript = (up) => `import('./js/main.js').then(async ({ pointerPhase }
   await wait();
   send(pointerPhase.up, y, 0, 136000);
   const now = performance.now();
-  return { began: performance.timeOrigin + start / 1000, release: performance.timeOrigin + now, delay: now - (start + 136000) / 1000 };
+  return { release: performance.timeOrigin + now, delay: now - (start + 136000) / 1000 };
 })`;
 
 function listContent(surfaceId = 'fling') {
@@ -83,8 +81,7 @@ function judge(frames, release) {
 }
 
 async function fling(session, up) {
-  const { began, release, delay } = await evaluate(session, flingScript(up));
-  flung.push(began);
+  const { release, delay } = await evaluate(session, flingScript(up));
   const deadline = Date.now() + starveMs;
   let frames;
   let verdict;
@@ -102,20 +99,10 @@ const metered = `<!doctype html><meta charset="utf-8"><meta name="viewport" cont
 <canvas id="screen" tabindex="0"></canvas><pre id="meter"></pre>
 <script type="module">import { startMeter } from './meter.js'; window.metered = startMeter(document.getElementById('meter')); await import('./demo.js');</script>`;
 
-const drawnAt = (time) => drawn.findIndex((frame) => frame.wall >= time);
-
-// The frame of the lift: the last one with a pointer record before the next fling begins (#1631).
-function lifts({ time }) {
-  const fling = flung.findLastIndex((began) => began <= time);
-  const until = flung[fling + 1] ?? Infinity;
-  const last = drawn.findLastIndex((frame) => frame.wall >= flung[fling] && frame.wall < until && frame.records.includes(kind.pointer));
-  return fling >= 0 && last === drawnAt(time);
-}
-
 // What led to a frame that is equal to the one before it: the time since that one, on the wall and on the core's clock, whether the
 // core's frame digest is the same (then only the scroll bars, the tokens or a forced frame are left), and the records it was given.
 function tell(same) {
-  const at = drawnAt(same.time);
+  const at = drawn.findIndex((frame) => frame.wall >= same.time);
   const [before, frame] = [drawn[at - 1], drawn[at]];
   if (!before) return `equal frame ${Math.round(same.since)} ms after the one before it, not in the trace`;
   const names = frame.records.map((number) => Object.keys(kind).find((name) => kind[name] === number) ?? number);
@@ -186,11 +173,9 @@ async function main() {
     const [count, equal] = [after.drawn - before.drawn, after.equal - before.equal];
     const late = await evaluate(session, 'jui.debug({ command: "trace" })');
     drawn.push(...late.frames);
-    const same = (await evaluate(session, 'metered().then((threads) => threads.flatMap((thread) => thread.same ?? []))')).slice(before.equal);
-    const excused = same.filter(lifts).length;
-    results.push(...same.map((each) => `note ${tell(each)} (${lifts(each) ? 'the lift, excused, #1631' : '#1090'})`));
-    check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before, ${excused} of these excused as the frame of a lift (#1631)`,
-      count > flings && equal === excused);
+    const told = (await evaluate(session, 'metered().then((threads) => threads.flatMap((thread) => thread.same ?? []))')).slice(-equal).map(tell);
+    if (equal > 0) results.push(...told.map((line) => `note ${line} (#1090)`));
+    check(`${count} frames drawn from the first touch to rest, ${equal} of them equal to the frame before`, count > flings && equal === 0);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
   } finally {

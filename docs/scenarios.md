@@ -32,6 +32,8 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"record": "pointer", "values": {...}}` | any platform record (`pointer` and after in [records.md](records.md)) with these field values, for input the lines above cannot say (a touch pointer id, held buttons, a key release, a numbered frame tick); a `text` value is a string |
 | `{"expect": {...}}` | a check: draws a frame, then compares (below) |
 
+A `{"frame": wall}` stands before the first input when a `jui.visibleRange` is expected after a later one: in the browser a list's question after its rest (#1685) would else carry the real time, and the compiler refuses such a scenario.
+
 A component may name its catalog with `"@catalogId"`. For a catalog under `catalogs/`, the compiler reads the model
 (`tools/packages/catalog.sh json`): the `catalog` record carries its hash and type count, and the component carries its type index. Each
 property carries its slot, an enumeration string is sent as its index plus one, and `Child`/`ChildList` properties become children
@@ -227,6 +229,11 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 
 ## A list with many entries
 
+`tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
+component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
+by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
+scroll, each with its reason; `known` names the issue of what is still open.
+
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
@@ -254,6 +261,10 @@ first tap does. Buttons are one part, and a Slider ends where the pointer lifts,
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
+
+`tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
+page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
+from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
 
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
@@ -853,7 +864,7 @@ names it with an issue, and such a line is red once the property does something.
 right thing: a slot read as another setting also changes something.
 
 Then the same run asks whether a number that is read is the number that was sent (`tools/scenario/explore/figures.mjs`, #1543). Every property that takes a path
-gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
+(and the cells of a DataGrid) gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
 text and null. The number has to stand there too, whole or short (`3G`), or "–" with a line to the agent; a text or null never reads as a number, but null where the
 component writes is the empty field. A text in a date's place stands there or is told. `tools/scenario/figures.tsv` names what is not cured, each with its issue, and
 such a line is red once it is. It does not judge the length of a bar, a slice or a colour, nor a number the component counts from others (a sum, a share).

@@ -17,15 +17,15 @@ static uint32_t kpi_format(SdkNode node) {
     return decimals | extra;
 }
 
-static uint32_t delta_text(void) {
-    return sdk_figure(chart_kpi_delta, 0, delta_decimals | sdk_format_percent | sdk_format_unsigned);
+uint32_t chart_kpi_change(SdkNode node) {
+    return sdk_figure(node, chart_kpi_delta, 0, delta_decimals | sdk_format_percent | sdk_format_unsigned);
 }
 
 static uint32_t delta_width(SdkNode node) {
     if (sdk_number(node, chart_kpi_delta) == 0) {
         return 0;
     }
-    SdkSize text = sdk_text_size(node, delta_text(), sdk_style_caption, sdk_pack_mask);
+    SdkSize text = sdk_text_size(node, chart_kpi_change(node), sdk_style_caption, sdk_pack_mask);
     return delta_gap + arrow_size * chart_halves + delta_gap / chart_halves + sdk_width(text);
 }
 
@@ -34,7 +34,7 @@ static uint32_t inner_of(uint32_t width) {
 }
 
 static uint32_t figure_width(SdkNode node, uint32_t format, uint32_t style) {
-    return sdk_width(sdk_text_size(node, sdk_figure(chart_kpi_value, 0, format), style, sdk_pack_mask));
+    return sdk_width(sdk_text_size(node, sdk_figure(node, chart_kpi_value, 0, format), style, sdk_pack_mask));
 }
 
 static uint32_t figure_style(SdkNode node, uint32_t width) {
@@ -83,7 +83,7 @@ static void delta_mark(SdkNode node, SdkPoint point, uint32_t line) {
     sdk_fill(first, chart_halves + 1, chart_colour(delta > 0 ? rising : falling));
     uint32_t text_top = sdk_top(point) + (line - chart_less(chart_caption_line(), line)) / chart_halves;
     uint32_t text_left = sdk_left(point) + arrow_size * chart_halves + delta_gap / chart_halves;
-    sdk_text_draw_width(node, delta_text(), sdk_point(text_left, text_top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+    sdk_text_draw_width(node, chart_kpi_change(node), sdk_point(text_left, text_top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
 }
 
 static ChartScale trend_range(SdkNode node) {
@@ -123,8 +123,8 @@ void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw_width(node, chart_kpi_label, sdk_point(left, top), sdk_style_caption | inner_of(sdk_width(size)) << sdk_text_width_shift);
     top += label_height(node, sdk_width(size));
     uint32_t format = fitted_format(node, sdk_width(size));
-    uint32_t value = sdk_figure(chart_kpi_value, 0, format);
     uint32_t style = figure_style(node, sdk_width(size));
+    uint32_t value = sdk_figure(node, chart_kpi_value, 0, format);
     SdkSize figure = sdk_text_size(node, value, style, sdk_pack_mask);
     sdk_text_draw_width(node, value, sdk_point(left, top), style | sdk_text_one_line | sdk_text_uncut);
     top += place_delta(node, sdk_point(left, top), figure, sdk_width(size));
@@ -132,5 +132,5 @@ void chart_kpi_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_list_count(node, chart_kpi_trend) > 1) {
         sparkline(node, sdk_point(left, top + sdk_height(figure) + padding / chart_halves), inner);
     }
-    chart_expose_kpi(node, delta_text());
+    chart_expose_kpi(node);
 }

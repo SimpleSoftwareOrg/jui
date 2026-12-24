@@ -118,11 +118,11 @@ static JuiValue option_eval(uint32_t node, uint32_t option) {
 }
 
 static JuiValue own_text(uint32_t node, uint32_t slot) {
-    uint32_t base = slot & sdk_option_slot_mask;
-    if (base == sdk_ref_figure) {
-        return context_figure(node, slot);
-    }
-    return base == sdk_ref_local ? context_local_text(node) : context_log_text(node, slot);
+    return (slot & sdk_option_slot_mask) == sdk_ref_local ? context_local_text(node) : context_log_text(node, slot);
+}
+
+static bool package_text(uint32_t base) {
+    return base == sdk_ref_row || base == sdk_ref_scratch || base == sdk_ref_figure;
 }
 
 JuiValue context_eval(uint32_t node, uint32_t slot) {
@@ -135,10 +135,10 @@ JuiValue context_eval(uint32_t node, uint32_t slot) {
     if (base == sdk_ref_model || base == sdk_ref_argument || base == sdk_ref_argument_path) {
         return context_reference(node, slot);
     }
-    if (base == sdk_ref_row || base == sdk_ref_scratch) {
+    if (package_text(base)) {
         return context_package_text(slot);
     }
-    if (base >= sdk_ref_figure) {
+    if (base == sdk_ref_local || base == sdk_ref_log) {
         return own_text(node, slot);
     }
     return (slot >> sdk_option_field_shift & sdk_option_field_mask) != 0 ? option_eval(node, slot) : context_slot_value(node, slot);

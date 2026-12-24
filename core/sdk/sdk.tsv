@@ -18,6 +18,8 @@ enum	sdk_value	slots	255
 enum	sdk_value	lifted	256
 enum	sdk_value	number	2048
 enum	sdk_value	wide	4096
+enum	sdk_value	passes	8192
+enum	sdk_value	scrolls	16384
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -524,5 +526,5 @@ fn	void	sdk_edge	SdkNode node
 enum	sdk_ref	figure	247
 enum	sdk_format	unsigned	64
 fn	void	sdk_unshown	SdkNode node
-fn	uint32_t	sdk_figure	uint32_t slot, uint32_t item, uint32_t format
+fn	uint32_t	sdk_figure	SdkNode node, uint32_t slot, uint32_t item, uint32_t format
 fn	int64_t	sdk_list_wide	SdkNode node, uint32_t slot, uint32_t index
