@@ -305,6 +305,12 @@ export class Both extends Press {
     return now === undefined || point.some((at, axis) => at < now[2 + axis] || at >= now[2 + axis] + now[4 + axis]);
   }
 
+  // Whether the point that was pressed, carried with its control, fell off the control's end: a grid that shrinks to fit loses its last row.
+  clipped({ slot, item, inside }, { lifted }) {
+    const now = lifted.places.find(([own, each]) => own === slot && each === item);
+    return now !== undefined && inside.some((at, axis) => at >= now[4 + axis]);
+  }
+
   async judged(control, pointer, page, { what, when, quiet }) {
     const busy = await this.tap(control, pointer, page, what, when);
     if (!busy) return;
@@ -318,7 +324,7 @@ export class Both extends Press {
     // The new row is one too many for the grid to sort itself, and the grid answers the press with that line (#1148).
     if (what === 'rows' && nothing && saysUnsorted(busy.lifted)) return;
     const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
-    if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
+    if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew' || this.clipped(control, busy)))) return;
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
     this.note(control, `${nothing ? 'nothing happens' : `another ${words.join(' and ')}`}${where}`, `press, ${pointers[pointer]}, ${what} ${when}:`);
   }
