@@ -45,7 +45,7 @@ export function phoneOpening(file, matrix, pointer = 'touch') {
   const lines = opening.lines.filter((line) => !line.viewport);
   // the mouse is a desk's: its scroll bar and its strip (#1403), not Android's
   const desk = pointer === 'touch' ? [] : [{ preferences: { scroll: 'desktop' } }];
-  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks' }, lines: [{ viewport }, ...desk, ...lines] };
+  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks', motion: 'full' }, lines: [{ viewport }, ...desk, ...lines] };
 }
 
 export class Sweep {

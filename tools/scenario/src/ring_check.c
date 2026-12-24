@@ -3,6 +3,7 @@
 
 #include "core/host/host.h"
 #include "core/replay/replay.h"
+#include "core/snapshot/snapshot.h"
 #include "packages.h"
 #include "runner.h"
 #include "rt/platform.h"
@@ -153,6 +154,7 @@ static void bind_noted(const JuiReplayEntry *entry) {
 }
 
 static void replay_entry(Stream *stream, const JuiReplayEntry *entry, uint32_t index, Tally *tally) {
+    jui_snapshot_passed(&engine, entry);
     if (entry->kind == jui_replay_input) {
         apply(entry->bytes, index, tally);
     }

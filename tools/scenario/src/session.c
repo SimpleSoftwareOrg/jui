@@ -180,6 +180,7 @@ static bool replay_aside(JuiBytes steps, const JuiReplayEntry *entry) {
     } else if (entry->kind == jui_replay_package && entry->bytes.length >= sizeof(JuiReplayPackages)) {
         bind_noted(entry);
     }
+    jui_snapshot_passed(&twin, entry);
     return entry->kind != jui_replay_frame;
 }
 

@@ -111,6 +111,7 @@ bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay);
 bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay);
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay);
 JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotState *state);
+void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry);
 JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry);
 uint32_t jui_snapshot_bound(const JuiEngine *engine);
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay);

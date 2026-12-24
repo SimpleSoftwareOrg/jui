@@ -243,8 +243,10 @@ void driver_frame(void) {
     if (!driver.replaying) {
         still_down();
         settle();
+        jui_snapshot_frame(&driver.engine, &driver.replay);
+    } else {
+        jui_engine_frame(&driver.engine);
     }
-    jui_snapshot_frame(&driver.engine, &driver.replay);
     driver.frames++;
     driver.more = false;
     driver.painted = false;
@@ -265,6 +267,10 @@ void driver_bind(uint32_t mask) {
     if (packages_bind(&driver.engine, driver.packages, mask) > 0) {
         (void)jui_snapshot_note_packages(&driver.engine, &driver.replay);
     }
+}
+
+void driver_snapshot_passed(const JuiReplayEntry *entry) {
+    jui_snapshot_passed(&driver.engine, entry);
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {

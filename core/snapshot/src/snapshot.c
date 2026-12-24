@@ -64,9 +64,7 @@ bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
 }
 
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
-    if (jui_snapshot_due(engine, replay)) {
-        bool written = jui_snapshot_write(engine, replay);
-        (void)written;
+    if (jui_snapshot_due(engine, replay) && jui_snapshot_write(engine, replay)) {
         jui_motion_forget(&engine->frame);
     }
     jui_engine_frame(engine);
@@ -122,6 +120,12 @@ JuiSnapshotStatus jui_snapshot_find(JuiBytes log, uint32_t *offset, JuiSnapshotS
         before = position;
     }
     return found ? jui_snapshot_ok : why_none(log);
+}
+
+void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry) {
+    if (entry->kind == jui_replay_state) {
+        jui_motion_forget(&engine->frame);
+    }
 }
 
 JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {

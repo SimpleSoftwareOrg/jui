@@ -6,6 +6,7 @@ basic	List	row_added	jumps	jumps	List has none; its TransitionGroup example uses
 basic	List	row_removed	jumps	jumps	as row_added	List has none	-	list#all	data:/entries=[{"id":"0","name":"One"}]*	As row_added
 basic	List	scrolled	jumps	jumps	-	-	-	list#all	hover wheel:120*	The rows follow the wheel: anything between would be a delay. What the browser or the finger gives is already in steps
 basic	List	paged	jumps	jumps	-	-	-	list#all	tab key:PageDown*	A page of rows is another place, not a way to it
+basic	List	first_gone	jumps	jumps	React keys: another row is another element, without a transition	as MUI	-	ticks#entry[0]	hover data:/entries=[{"id":"b","on":false},{"id":"c","on":true}]*	Another row stands where the first one stood: its box must not ease from the look of the row that went away
 basic	Card	none	none	none	Paper.js box-shadow 300, only when its elevation changes	card/style 200 on hover of a hoverable card	-	-	-	A surface without a state
 basic	Divider	none	none	none	-	-	-	-	-	Decoration
 basic	Icon	sign_changed	jumps	jumps	SvgIcon.js fill 200	-	-	boxes#row	data:/sign="star"*	Another sign says another thing: half of both says neither

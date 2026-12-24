@@ -29,6 +29,8 @@ export const pages = {
   boxes: page(['row', 'line', 'card'], [own('row', 'Row', { children: ['sign', 'one'] }), own('sign', 'Icon', { name: bound('/sign') }), text('one', 'One'), own('line', 'Divider'), own('card', 'Card', { child: 'in_card' }), text('in_card', bound('/words'))], { sign: 'home', words: 'Inside' }),
   column: page(['all'], [own('all', 'Column', { children: { componentId: 'entry', path: '/entries' } }), text('entry', bound('name'))], { entries: rows(3) }),
   list: page(['all'], [own('all', 'List', { children: { componentId: 'entry', path: '/entries' }, weight: 1 }), own('entry', 'Card', { child: 'entry_name' }), text('entry_name', bound('name'))], { entries: rows(40) }),
+  ticks: page(['all'], [own('all', 'List', { children: { componentId: 'entry', path: '/entries' }, weight: 1 }), own('entry', 'CheckBox', { label: 'Paid', value: bound('on') })],
+    { entries: [{ id: 'a', on: true }, { id: 'b', on: false }, { id: 'c', on: true }] }),
   button: page(['pay', 'other'], [button('pay'), button('other')], {}),
   primary: page(['pay', 'other'], [button('pay', { variant: 'primary' }), button('other')], {}),
   borderless: page(['pay', 'other'], [button('pay', { variant: 'borderless' }), button('other')], {}),
