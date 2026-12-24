@@ -59,15 +59,15 @@ static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
-#define CREATE(name, text) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" name "\",\"catalogId\":\"" BASIC \
-    "\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":" text "}]}}\n"
+#define ROOT(text) "\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":" text "}]}}\n"
+#define CREATE(name, text) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" name "\",\"catalogId\":\"" BASIC "\"," ROOT(text)
 #define DATA(name) "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"" name "\",\"path\":\"/a\",\"value\":1}}\n"
-#define INACTIVE(name, text) "{\"version\":\"1.0\",\"error\":{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"" name \
-    "\",\"path\":\"/surfaceId\",\"message\":\"Surface is not active" text "\"}}\n"
+#define FAILED(code, name, path) "{\"version\":\"1.0\",\"error\":{\"code\":\"" code "\",\"surfaceId\":\"" name "\",\"path\":\"" path "\",\"message\":\""
+#define INACTIVE(name, text) FAILED("INTEGRITY_ERROR", name, "/surfaceId") "Surface is not active" text "\"}}\n"
 #define DROPPED(name) INACTIVE(name, ": its createSurface was refused; what follows for it is dropped")
 #define NEVER(name) INACTIVE(name, "; send createSurface first")
-#define WRONG_TEXT(name) "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"" name \
-    "\",\"path\":\"/components/0/text\",\"message\":\"root (Text): \\\"text\\\" is a number; a string or {\\\"@path\\\"}\"}}\n"
+#define NUMBER_TEXT "root (Text): \\\"text\\\" is a number; a string or {\\\"@path\\\"}\"}}\n"
+#define WRONG_TEXT(name) FAILED("VALIDATION_FAILED", name, "/components/0/text") NUMBER_TEXT
 
 static void answered(ctest_t *test, const char *wanted) {
     CHECK_EQ_MEM(test, capture.json, capture.json_used, wanted, strlen(wanted));
