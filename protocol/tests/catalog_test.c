@@ -51,16 +51,17 @@ static void schemas_are_checked(ctest_t *test) {
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@checks\":[]}]}}\n" SURFACE
         "{\"id\":\"root\",\"component\":\"Gauge\"}]}}\n";
     run_default(false, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/variant\",\"message\":\"Property value does not match its schema\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/action\",\"message\":\"Component is missing a required property\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@checks\",\"message\":\"Component type is not checkable\""));
-    CHECK(test, capture_has(&capture, "\"message\":\"Unknown component type for the catalog\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/variant\",\"message\":\"root (Text): \\\"variant\\\" is \\\"huge\\\"; one of caption, body\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/action\",\"message\":\"root (Button): \\\"action\\\" is missing\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@checks\","
+            "\"message\":\"root (Text): \\\"@checks\\\" is not for this component; its type is not checkable\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"root (Gauge): Unknown component type for the catalog\""));
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
 
 static void strict_mode_closes_schemas(ctest_t *test) {
     run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"extra\":1}]}}\n");
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/extra\",\"message\":\"Unknown property for the component type\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/extra\",\"message\":\"root (Text): \\\"extra\\\" is unknown; one of "));
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
@@ -76,9 +77,9 @@ static void calls_are_checked(ctest_t *test) {
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"@shout\",\"args\":{}}}]}}\n" SURFACE
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"f\",\"catalogId\":\"elsewhere\",\"args\":{}}}]}}\n";
     run_default(false, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"Argument does not match the function's schema\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"Function call is missing a required argument\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Unknown system function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"root (Text): Argument does not match the function's schema\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"root (Text): Function call is missing a required argument\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"root (Text): Unknown system function\""));
     CHECK(test, capture_has(&capture, "\"CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/text\""));
     CHECK_EQ_U64(test, protocol.errors, 4);
 }
@@ -88,8 +89,8 @@ static void call_names_are_identifiers(ctest_t *test) {
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout\",\"args\":{\"bad-arg\":1}}}]}}\n" SURFACE
         "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout_\u00e9\",\"args\":{\"_arg1\":1}}}]}}\n";
     run_default(false, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Function name must be a UAX #31 identifier\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/bad-arg\",\"message\":\"Argument name must be a UAX #31 identifier\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"root (Text): Function name must be a UAX #31 identifier\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/bad-arg\",\"message\":\"root (Text): Argument name must be a UAX #31 identifier\""));
     CHECK_EQ_U64(test, protocol.errors, 2);
 }
 
@@ -99,7 +100,7 @@ static void unknown_functions_in_strict_mode(ctest_t *test) {
     CHECK(test, described("property 0 0 'text'#0 [ object:0 call:shout/1 ]"));
     CHECK_EQ_U64(test, protocol.errors, 0);
     run_default(true, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Unrecognized function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"root (Text): Unrecognized function\""));
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
@@ -119,9 +120,10 @@ static void calls_are_checked_when_the_catalog_comes_last(ctest_t *test) {
     static const char input[] = LATE NUMBER_TEXT "true}}}" LATE_END LATE "{\"id\":\"root\",\"component\":\"Text\",\"text\":{\"@call\":\"shout\"}}" LATE_END
         LATE "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"@accessibility\":{\"label\":{\"@call\":\"formatNumber\"}}}" LATE_END;
     run_default(true, input);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"Argument does not match the function's schema\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"Unrecognized function\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@accessibility/label/args/value\",\"message\":\"Function call is missing a required"));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text/args/value\",\"message\":\"root (Text): Argument does not match the function's schema\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/text\",\"message\":\"root (Text): Unrecognized function\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/@accessibility/label/args/value\","
+            "\"message\":\"root (Text): Function call is missing a required"));
     CHECK_EQ_U64(test, protocol.errors, 3);
     CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
 }
@@ -135,7 +137,7 @@ static void calls_need_a_default_catalog(ctest_t *test) {
     input_put("]}}\n");
     run_default(false, input_text());
     CHECK(test, capture_has(&capture, "\"code\":\"CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/text\","
-                                      "\"message\":\"Surface has no default catalogId\""));
+                                      "\"message\":\"root (Text): Surface has no default catalogId\""));
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
@@ -147,15 +149,16 @@ static void legacy_envelope_keys(ctest_t *test) {
                                         "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Hi\",\"metadata\":{\"other\":1}}]}}\n";
     run_default(true, input);
     CHECK(test, described("property 0 0 '@metadata' [ s:extensions s:com_example_x n:1 object:1 object:1 ]"));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/metadata\",\"message\":\"Extension key must be a UAX #31 identifier\""));
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/metadata\",\"message\":\"metadata only holds an extensions object\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/metadata\",\"message\":\"root (Text): Extension key must be a UAX #31 identifier\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/metadata\",\"message\":\"root (Text): metadata only holds an extensions object\""));
     CHECK_EQ_U64(test, protocol.errors, 2);
 }
 
 static void templates_need_a_path(ctest_t *test) {
     run_default(false, SURFACE "{\"id\":\"root\",\"component\":\"List\",\"children\":{\"componentId\":\"row\"}},"
                                "{\"id\":\"row\",\"component\":\"Text\",\"text\":\"Hi\"}]}}\n");
-    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/children\",\"message\":\"Property value does not match its schema\""));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components/0/children\","
+            "\"message\":\"root (List): \\\"children\\\" is an object; a list of component ids or {\\\"componentId\\\", \\\"path\\\"}\""));
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
@@ -236,13 +239,14 @@ static void modal_children_keep_json_order(ctest_t *test) {
 
 static void pointer_named_properties_stay_properties(ctest_t *test) {
     run_default(true, SURFACE "{\"id\":\"root\",\"component\":\"Tabs\",\"tabs\":[],\"tabs/0/child\":\"x\"}]}}\n");
-    CHECK(test, capture_has(&capture, "\"message\":\"Unknown property for the component type\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"root (Tabs): \\\"tabs/0/child\\\" is unknown; one of "));
     CHECK_EQ_U64(test, protocol.errors, 1);
 }
 
 static void tab_children_are_edges(ctest_t *test) {
     run_default(true, SURFACE TABS "{\"title\":\"B\",\"child\":\"gone\"}]}," TEXT("a") "]}}\n");
-    CHECK(test, capture_has(&capture, "\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"path\":\"/components/0/tabs/1/child\",\"message\":\"Dangling reference"));
+    CHECK(test, capture_has(&capture, "\"INTEGRITY_ERROR\",\"surfaceId\":\"s\",\"path\":\"/components/0/tabs/1/child\","
+            "\"message\":\"root: Dangling reference"));
     CHECK_EQ_U64(test, protocol.errors, 1);
     run_default(false, SURFACE TABS "{\"title\":\"B\",\"child\":\"b\"}]},{\"id\":\"a\",\"component\":\"Card\",\"child\":\"root\"}," TEXT("b") "]}}\n");
     CHECK(test, capture_has(&capture, "\"RECURSION_LIMIT_EXCEEDED\",\"surfaceId\":\"s\",\"message\":\"Circular reference detected\""));
@@ -262,7 +266,34 @@ static void cycles_pass_when_allowed(ctest_t *test) {
     CHECK(test, capture_has(&capture, "\"message\":\"Self-reference detected\""));
 }
 
+static const char small_strings[] = "Text\000Button\000Column\000text";
+static const CatalogType small_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const CatalogProperty small_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
+static const ProtocolCatalog small = {"basic", "1.0", small_strings, NULL, small_types, small_properties, NULL, 3, 0, catalog_open_functions,
+                                      NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
+static const ProtocolCatalog *const small_list[] = {&small};
+
+static void catalogs_validate(ctest_t *test) {
+    static const char *const cases[][2] = {
+        {"{\"id\":\"p\",\"component\":\"Image\"}", "\"message\":\"p (Image): Unknown component type for the catalog"},
+        {"{\"id\":\"p\",\"component\":\"Text\"}", "\"path\":\"/components/0/text\",\"message\":\"p (Text): \\\"text\\\" is missing"},
+        {"{\"id\":\"p\",\"component\":\"Text\",\"@catalogId\":\"other\"}", "CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/component"},
+    };
+    for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        input_start();
+        input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"components\":[");
+        input_put(cases[i][0]);
+        input_put("]}}\n");
+        harness_open(&protocol, false, small_list, 1);
+        harness_reset(&capture);
+        harness_run(&protocol, input_text(), 0, &capture);
+        CHECK(test, capture_has(&capture, cases[i][1]));
+        CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
+    }
+}
+
 CTEST_SUITE("catalog",
+            {"catalogs_validate", catalogs_validate},
             {"cycles_pass_when_allowed", cycles_pass_when_allowed},
             {"catalog_records_carry_size_hints", catalog_records_carry_size_hints},
             {"basic_is_registered_by_default", basic_is_registered_by_default},

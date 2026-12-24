@@ -136,11 +136,12 @@ grep -q 'not_expected .*: pageChanged: the line "Not sent: the page has just cha
 grep -q 'not_there .*: pageChanged: the line "Not sent: the page has just changed" is missing' "$report" || broken "a page without the line passes pageChanged"
 mkdir -p "$work/messages"
 plain="$work/messages/stale.jsonl"
-reason='/components/1/value: Property value does not match its schema'
+reason='/components/1/value: field_filled (TextField): "value" is an object; a string or {"@path"}'
+listed=${reason//\"/\\\\\"}
 sed -e 's/^{"expect".*/{"expect": {}}/' "$root/tools/scenario/tests/expect/a11y_texts.jsonl" > "$plain"
 sed -e 's|"value": {"@path": "/filled"}|"value": {"path": "/filled"}|' "$plain" > "$work/messages/refused.jsonl"
-sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
-sed -e "1s|\"title\"|\"refusedMessages\": [\"$reason\"], \"title\"|" "$plain" > "$work/messages/unused.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$listed\"], \"title\"|" "$work/messages/refused.jsonl" > "$work/messages/listed.jsonl"
+sed -e "1s|\"title\"|\"refusedMessages\": [\"$listed\"], \"title\"|" "$plain" > "$work/messages/unused.jsonl"
 code=0
 OUT="$work/messages/out" "$root/tools/scenario/run.sh" "$work/messages"/*.jsonl > "$work/messages.report" || code=$?
 report="$work/messages.report"
@@ -352,6 +353,8 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
   || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
+  || broken "gesture_kept passes a wrong row of tools/scenario/gestures.tsv, or fails it without its message"
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \
@@ -359,6 +362,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+JUI_SLIDE_STAYS=1 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/packages/keypad_cut.jsonl" > "$report" 2>&1 || true
+grep -qE 'known #1622|pad: .*presses the part where it began' "$report" || broken "swipe_scrolls passes a slide that presses the key where it began"
 code=0
 JUI_CUT_STILL=1 OUT="$work/cut" node "$root/tools/scenario/explore/cut.mjs" "$root/scenarios/packages/log_sideways.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'log_sideways.jsonl: cut_reads: out (LogView): .* stays cut at 360 px' "$report" \

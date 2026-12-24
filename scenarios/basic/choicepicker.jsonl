@@ -15,7 +15,10 @@
 {"key": "Space"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
-{"expect": {"golden": "chosen", "data": {"/extras": {"$count": 2}, "/extras/0": "oat", "/extras/1": "shot"}}}
+{"expect": {"a11y": {"extras": {"flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"golden": "chosen", "data": {"/extras": {"$count": 2}, "/extras/0": "oat", "/extras/1": "shot"}, "a11y": {"extras": {"flags": {"invalid": true}}}}}
+{"key": ["Tab", "shift"]}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/agreed", "value": true}}
 {"key": "Space"}
 {"expect": {"golden": "valid", "data": {"/extras": {"$count": 1}, "/extras/0": "oat"}}}
