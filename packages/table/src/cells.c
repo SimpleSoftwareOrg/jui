@@ -5,6 +5,7 @@ enum {
     dash_lead = 0xE2
 };
 
+static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
 
@@ -27,14 +28,19 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     }
 }
 
+static bool unsure(int64_t number) {
+    return number == 0 || number >= figure_most || number <= -figure_most;
+}
+
 static uint32_t figure_text(SdkNode grid, uint32_t field, uint32_t type) {
-    uint32_t figure = sdk_figure(grid, field, 0, 0);
-    if (sdk_text_byte(grid, figure, 0) == dash_lead) {
+    int64_t number = sdk_number_wide(grid, field);
+    uint32_t figure = unsure(number) ? sdk_figure(grid, field, 0, 0) : 0;
+    if (figure != 0 && sdk_text_byte(grid, figure, 0) == dash_lead) {
         return figure;
     }
     uint8_t digits[table_fixed_bytes];
     uint32_t precision = type == table_data_column_type_money ? money_decimals : 0;
-    uint32_t length = table_format_fixed(sdk_number_wide(grid, field), precision, digits, table_fixed_bytes);
+    uint32_t length = table_format_fixed(number, precision, digits, table_fixed_bytes);
     table_put_scratch(digits, length);
     return sdk_ref_scratch;
 }
