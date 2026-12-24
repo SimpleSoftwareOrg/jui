@@ -9,6 +9,34 @@ typedef struct {
     bool whole;
 } Sink;
 
+typedef struct {
+    uint32_t slot;
+    uint32_t item;
+    uint32_t length;
+} SnapshotLocal;
+
+typedef struct {
+    uint64_t key;
+    uint32_t index;
+    uint32_t surface;
+    uint32_t scope;
+    uint32_t state;
+    uint32_t serial;
+    uint32_t age;
+    uint32_t activated;
+    uint32_t program_length;
+    uint32_t value_length;
+    uint32_t reserved;
+} SnapshotRoute;
+
+typedef struct {
+    uint32_t entries;
+    uint32_t error_used;
+    uint32_t serial_next;
+    uint32_t scope_next;
+    uint32_t clock_now;
+} SnapshotRoutes;
+
 uint32_t sink_padded(uint32_t length);
 bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length);
 void sink_close(Sink *sink, uint32_t written, uint32_t length);

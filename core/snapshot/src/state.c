@@ -3,18 +3,10 @@
 
 #include <string.h>
 
-const uint64_t jui_snapshot_layout_hash = 0x279c0a25252f3816ULL;
-
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
 
-typedef struct {
-    uint32_t slot;
-    uint32_t item;
-    uint32_t length;
-} LocalHead;
-
 enum {
-    local_head = sizeof(LocalHead),
+    local_head = sizeof(SnapshotLocal),
     jui_snapshot_local_cap = sizeof(uint32_t) + jui_local_text_cap * (local_head + jui_local_text_bytes)
 };
 
@@ -135,14 +127,14 @@ static void put_locals(Sink *sink, const JuiEngine *engine) {
     jui_replay_put(sink->replay, &texts->count, sizeof texts->count);
     for (uint32_t i = 0; i < texts->count && i < jui_local_text_cap; i++) {
         const JuiLocalText *text = &texts->texts[i];
-        LocalHead head = {slot_of(engine, text->row), text->item, text->length};
+        SnapshotLocal head = {slot_of(engine, text->row), text->item, text->length};
         jui_replay_put(sink->replay, &head, sizeof head);
         jui_replay_put(sink->replay, text->bytes, text->length);
     }
 }
 
 static uint32_t restore_local(JuiEngine *engine, JuiLocalText *text, JuiBytes rest) {
-    LocalHead head = {0, 0, 0};
+    SnapshotLocal head = {0, 0, 0};
     if (rest.length < sizeof head) {
         return 0;
     }
