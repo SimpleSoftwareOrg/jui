@@ -49,7 +49,7 @@ type's Child-typed locations:
 Before a scenario plays, `run.sh` gives its messages, the agent's included, to the protocol's C code with the catalogs of the web build
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
-lists each refusal in its header, `"refusedMessages": ["/components/2/field: Component is missing a required property"]`; one that does not
+lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
 occur fails. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
@@ -343,6 +343,9 @@ The same run plays what a refusal advises (`advice_works`, #1568, `limits_advice
 than one value holds. The refusal must say how many of them fit; that many must be accepted and one more refused. A list it says to bind with `@path` must be accepted
 bound, and one that can be bound must say so. A component that names its type after the list is refused before the type is known and gets the numbers without advice. The
 advice of the other limits (templates, `juiWindow`) is not played.
+
+It also judges what a refusal says (`refusal_says`, #1581, `limits_refusals.mjs`): every property of every component gets values of each wrong kind. The refusal must read
+`ID (TYPE): "PROPERTY" is VALUE; EXPECTED`, name every word of an enum, and what it says it takes must be taken when it is sent.
 
 ```sh
 RUNNER=... node tools/scenario/explore/limits.mjs [--night] [PAGE ...]

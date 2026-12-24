@@ -21,7 +21,7 @@ export const bases = {
   AudioPlayer: { x: { url: 'https://example.org/a.mp3', description: 'Song' } },
   Row: { x: { children: ['c', 'e'] }, also: [words[0], { id: 'e', component: 'Column', children: ['d', 'f'] }, words[1], text('f', 'Gamma')] },
   Column: { x: { children: ['c', 'd'], weight: 1 }, also: words },
-  List: { x: { children: { '@path': '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] } },
+  List: { x: { children: { path: '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] } },
   Card: { x: { child: 'c' }, also: words.slice(0, 1) },
   Tabs: { x: { tabs: [{ title: 'First', child: 'c' }, { title: 'Second', child: 'd' }] }, also: words },
   Modal: { x: { trigger: 'c', content: 'd' }, also: words },

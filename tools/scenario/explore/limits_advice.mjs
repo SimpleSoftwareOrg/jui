@@ -24,15 +24,20 @@ function given(component, name, count) {
   return Array.from({ length: count }, (_, index) => known[index % known.length]);
 }
 
-// What the protocol says to the page with `value` in the property: null, or the refusal.
-function refusal(answers, all, { component, name }, value, { state = {}, typeLast = false } = {}) {
+// The messages of the component's page with `value` in the property.
+export function pageWith(all, { component, name }, value, { state = {}, typeLast = false } = {}) {
   const lines = pageOf(all, component, { ...bases[component.name].x, [name]: value }, state).filter((line) => line.version);
   const parts = lines.find((line) => line.updateComponents).updateComponents.components;
   const at = parts.findIndex(({ id }) => id === 'x');
   const { component: type, '@catalogId': catalog, ...rest } = parts[at];
   const named = { component: type, ...(catalog ? { '@catalogId': catalog } : {}) };
   parts[at] = typeLast ? { ...rest, ...named } : { ...named, ...rest };
-  return answers(lines).find(({ error }) => error)?.error ?? null;
+  return lines;
+}
+
+// What the protocol says to that page: null, or the refusal.
+function refusal(answers, all, list, value, options) {
+  return answers(pageWith(all, list, value, options)).find(({ error }) => error)?.error ?? null;
 }
 
 export function adviceOf(answers, all, list) {

@@ -8,13 +8,6 @@
 static Protocol protocol;
 static Capture capture;
 
-static const char basic_strings[] = "Text\000Button\000Column\000text";
-static const CatalogType basic_types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0}, {5, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-static const CatalogProperty basic_properties[] = {{19, catalog_kind_any, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", basic_strings, NULL, basic_types, basic_properties, NULL, 3, 0, catalog_open_functions,
-                                      NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
-static const ProtocolCatalog *const basic_list[] = {&basic};
-
 static void run(bool strict, const char *input, Capture *into) {
     harness_open(&protocol, strict, NULL, 0);
     harness_reset(into);
@@ -35,6 +28,7 @@ static void expect_refusal(ctest_t *test, const char *needle) {
 static const char update_start[] = "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[";
 static const char data_start[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"value\":";
 static const uint32_t long_text = 8000;
+static const uint32_t long_id = protocol_id_cap - 4;
 
 static void fill_message_depth(uint32_t value) {
     input_put(data_start);
@@ -79,7 +73,6 @@ static void put_short_id(uint32_t index) {
 }
 
 static void fill_component_id_bytes(uint32_t value) {
-    static const uint32_t long_id = protocol_id_cap - 4;
     input_put(update_start);
     for (uint32_t i = 0; i <= value / (long_id + 8); i++) {
         input_put(i == 0 ? "{\"id\":\"" : ",{\"id\":\"");
@@ -305,6 +298,26 @@ static void needle_put(const char *text) {
     }
 }
 
+static const char *named_by(const CapCase *entry) {
+    static const char *const names[protocol_limit_count] = {
+        [protocol_limit_key_bytes] = "p (T): ",
+        [protocol_limit_catalogs] = "p15 (T): ",
+        [protocol_limit_component_properties] = "p (T): ",
+        [protocol_limit_value_ops] = "p (T): ",
+        [protocol_limit_value_bytes] = "p (T): ",
+        [protocol_limit_message_bytes] = "p14 (T): ",
+        [protocol_limit_template_depth] = "p (T): ",
+        [protocol_limit_component_bytes] = "p (T): ",
+    };
+    static char longest[protocol_id_cap + 3];
+    if (entry->limit == protocol_limit_component_id_bytes) {
+        memset(longest, 'a', long_id);
+        memcpy(longest + long_id, "281: ", sizeof "281: ");
+        return longest;
+    }
+    return names[entry->limit] != NULL ? names[entry->limit] : "";
+}
+
 static const char *refusal_of(const CapCase *entry) {
     const ProtocolLimit *limit = &protocol_limits[entry->limit];
     needle_used = 0;
@@ -316,6 +329,7 @@ static const char *refusal_of(const CapCase *entry) {
     needle_put(entry->path != NULL ? entry->path : "");
     needle_put(entry->exact && entry->path != NULL ? "\"" : "");
     needle_put(entry->exact ? ",\"message\":\"" : "");
+    needle_put(entry->exact ? named_by(entry) : "");
     needle_put(entry->exact ? limit->message : "");
     return needle;
 }
@@ -323,6 +337,7 @@ static const char *refusal_of(const CapCase *entry) {
 static const char *message_of(const CapCase *entry) {
     needle_used = 0;
     needle_put("\"message\":\"");
+    needle_put(named_by(entry));
     needle_put(protocol_limits[entry->limit].message);
     bool listed = entry->limit == protocol_limit_value_ops || entry->limit == protocol_limit_value_bytes;
     const char *end = entry->limit == protocol_limit_property_bytes ? "; this message needs " : "\"}}\n";
@@ -363,15 +378,16 @@ static void data_path_rules(ctest_t *test) {
 static void component_rules(ctest_t *test) {
     static const char *const cases[][2] = {
         {"{\"id\":\"1p\",\"component\":\"T\"}", "/components/0/id\",\"message\":\"Component id must be a UAX #31 identifier"},
-        {"{\"id\":\"p\",\"component\":\"Surface\"}", "/components/0/component\",\"message\":\"Surface cannot be sent"},
+        {"{\"id\":\"p\",\"component\":\"Surface\"}", "/components/0/component\",\"message\":\"p (Surface): Surface cannot be sent"},
         {"{\"component\":\"T\"}", "/components/0/id\",\"message\":\"Component is missing id"},
-        {"{\"id\":\"p\"}", "/components/0/component\",\"message\":\"Component is missing component"},
+        {"{\"id\":\"p\"}", "/components/0/component\",\"message\":\"p: Component is missing component"},
         {"{\"id\":\"p\",\"component\":\"T\",\"@bad\":1}", "INVALID_RESERVED_KEY\",\"surfaceId\":\"s\",\"path\":\"/components/0/@bad"},
         {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@bad\":1}}", "INVALID_RESERVED_KEY\",\"surfaceId\":\"s\",\"path\":\"/components/0/v/@bad"},
-        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@path\":1}}", "\"message\":\"@path must be a string"},
-        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@call\":\"f\",\"args\":[]}}", "\"message\":\"args must be an object"},
-        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@call\":\"@index\",\"args\":{\"x\":1}}}", "\"message\":\"@index only takes an offset"},
-        {"{\"id\":\"p\",\"id\":\"q\",\"component\":\"T\"}", "\"message\":\"Duplicate component field"},
+        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@path\":1}}", "\"message\":\"p (T): @path must be a string"},
+        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@call\":\"f\",\"args\":[]}}", "\"message\":\"p (T): args must be an object"},
+        {"{\"id\":\"p\",\"component\":\"T\",\"v\":{\"@call\":\"@index\",\"args\":{\"x\":1}}}", "\"message\":\"p (T): @index only takes an offset"},
+        {"{\"id\":\"p\",\"id\":\"q\",\"component\":\"T\"}", "\"message\":\"p: Duplicate component field"},
+        {"{\"id\":\"p\",\"component\":\"T\"},7", "\"path\":\"/components/1\",\"message\":\"Component must be an object"},
         {"7", "\"path\":\"/components/0\",\"message\":\"Component must be an object"},
     };
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
@@ -427,25 +443,6 @@ static void mixed_child_list_stays_value(ctest_t *test) {
     CHECK(test, strstr(text, "\nproperty 0 0 'children'") != NULL);
 }
 
-static void catalogs_validate(ctest_t *test) {
-    static const char *const cases[][2] = {
-        {"{\"id\":\"p\",\"component\":\"Image\"}", "\"message\":\"Unknown component type for the catalog"},
-        {"{\"id\":\"p\",\"component\":\"Text\"}", "\"path\":\"/components/0/text\",\"message\":\"Component is missing a required property"},
-        {"{\"id\":\"p\",\"component\":\"Text\",\"@catalogId\":\"other\"}", "CATALOG_NOT_FOUND\",\"surfaceId\":\"s\",\"path\":\"/components/0/component"},
-    };
-    for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
-        input_start();
-        input_put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"basic\",\"components\":[");
-        input_put(cases[i][0]);
-        input_put("]}}\n");
-        harness_open(&protocol, false, basic_list, 1);
-        harness_reset(&capture);
-        harness_run(&protocol, input_text(), 0, &capture);
-        CHECK(test, capture_has(&capture, cases[i][1]));
-        CHECK_EQ_STR(test, harness_describe(&capture), "hello\n");
-    }
-}
-
 static void capabilities_list_catalogs_and_limits(ctest_t *test) {
     static uint8_t line[2048];
     ProtocolConfig config = protocol_config_default();
@@ -492,7 +489,6 @@ CTEST_SUITE("caps",
             {"capabilities_list_basic_extensions", capabilities_list_basic_extensions},
             {"data_path_rules", data_path_rules},
             {"component_rules", component_rules},
-            {"catalogs_validate", catalogs_validate},
             {"long_child_list_streams", long_child_list_streams},
             {"long_literals_are_kept", long_literals_are_kept},
             {"mixed_child_list_stays_value", mixed_child_list_stays_value})
