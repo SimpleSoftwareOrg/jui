@@ -47,15 +47,11 @@ struct fonts_state {
 static struct fonts_state fonts = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static void lock(void) {
-    if (pthread_mutex_lock(&fonts.lock) != 0) {
-        android_note("fonts lock failed", 0, 0);
-    }
+    android_lock(&fonts.lock);
 }
 
 static void unlock(void) {
-    if (pthread_mutex_unlock(&fonts.lock) != 0) {
-        android_note("fonts unlock failed", 0, 0);
-    }
+    android_unlock(&fonts.lock);
 }
 
 static bool open_chunk(uint32_t index) {

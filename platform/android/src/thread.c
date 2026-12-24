@@ -51,15 +51,11 @@ static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .handled
 static struct worker_state worker;
 
 static void lock(void) {
-    if (pthread_mutex_lock(&shared.lock) != 0) {
-        android_note("mutex lock failed", 0, 0);
-    }
+    android_lock(&shared.lock);
 }
 
 static void unlock(void) {
-    if (pthread_mutex_unlock(&shared.lock) != 0) {
-        android_note("mutex unlock failed", 0, 0);
-    }
+    android_unlock(&shared.lock);
 }
 
 static void wait_on(pthread_cond_t *condition) {
