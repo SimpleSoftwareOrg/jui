@@ -1,10 +1,9 @@
 #include <string.h>
 
-#include "platform/android/fetch/fetch.h"
+#include "platform/android/fetch/src/append.h"
 
 enum http_constants {
     decimal_base = 10,
-    number_digits = 10,
     status_digits = 3,
     version_bytes = 8,
     line_break_bytes = 2,
@@ -19,44 +18,18 @@ struct http_slice {
 
 static const char *const method_names[] = {"GET ", "POST "};
 
-static bool append(struct fetch_buffer *out, const uint8_t *bytes, uint32_t length) {
-    if (out->capacity - out->used < length) {
-        return false;
-    }
-    if (length > 0) {
-        memcpy(out->bytes + out->used, bytes, length);
-    }
-    out->used += length;
-    return true;
-}
-
-static bool append_text(struct fetch_buffer *out, const char *text) {
-    return append(out, (const uint8_t *)text, (uint32_t)strlen(text));
-}
-
-static bool append_number(struct fetch_buffer *out, uint32_t value) {
-    uint8_t digits[number_digits];
-    uint32_t count = 0;
-    do {
-        digits[number_digits - 1 - count] = (uint8_t)((uint8_t)'0' + value % decimal_base);
-        value /= decimal_base;
-        count++;
-    } while (value > 0 && count < number_digits);
-    return append(out, digits + number_digits - count, count);
-}
-
 static bool safe_text(const char *text) {
     return text != NULL && text[0] != 0 && strpbrk(text, " \t\r\n") == NULL;
 }
 
 static bool append_body(struct fetch_buffer *out, const struct fetch_request *request) {
     if (request->method != fetch_post) {
-        return append_text(out, "\r\n");
+        return fetch_append_text(out, "\r\n");
     }
-    bool typed = request->content_type == NULL || (append_text(out, "Content-Type: ") && append_text(out, request->content_type) &&
-                                                   append_text(out, "\r\n"));
-    return typed && append_text(out, "Content-Length: ") && append_number(out, request->body_length) && append_text(out, "\r\n\r\n") &&
-           append(out, request->body, request->body_length);
+    bool typed = request->content_type == NULL || (fetch_append_text(out, "Content-Type: ") && fetch_append_text(out, request->content_type) &&
+                                                   fetch_append_text(out, "\r\n"));
+    return typed && fetch_append_text(out, "Content-Length: ") && fetch_append_number(out, request->body_length) && fetch_append_text(out, "\r\n\r\n") &&
+           fetch_append(out, request->body, request->body_length);
 }
 
 bool fetch_format(const struct fetch_request *request, struct fetch_buffer *out) {
@@ -67,8 +40,8 @@ bool fetch_format(const struct fetch_request *request, struct fetch_buffer *out)
     if (request->content_type != NULL && strpbrk(request->content_type, "\r\n") != NULL) {
         return false;
     }
-    bool head = append_text(out, method_names[request->method]) && append_text(out, request->path) && append_text(out, " HTTP/1.1\r\nHost: ") &&
-                append_text(out, request->host) && append_text(out, "\r\nConnection: close\r\n");
+    bool head = fetch_append_text(out, method_names[request->method]) && fetch_append_text(out, request->path) && fetch_append_text(out, " HTTP/1.1\r\nHost: ") &&
+                fetch_append_text(out, request->host) && fetch_append_text(out, "\r\nConnection: close\r\n");
     return head && append_body(out, request);
 }
 

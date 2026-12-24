@@ -412,10 +412,11 @@ function placeEditor({ element, editing, finger, field: over }, canvas, scale, x
 
 function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
-  const send = (phase, event, deltaX, deltaY, time = microseconds(event)) => {
+  const byTouch = (event) => event.pointerType === 'touch';
+  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
     const box = canvas.getBoundingClientRect();
     add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      state.buttons | (event.pointerType === 'touch' ? button.touch : 0), modifiersOf(event)));
+      state.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
     if (phase === pointerPhase.down) state.press = state.last = event;
     else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
   };
@@ -434,23 +435,23 @@ function listenPointer(target, input, canvas) {
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
     state.buttons = event.buttons;
-    input.editor.caught = input.editor.gliding;
-    send(pointerPhase.down, event, 0, 0);
+    input.editor.caught = input.editor.word & 256;
+    send(pointerPhase.down, event);
     const finger = input.editor.finger = event.pointerType !== 'mouse';
     const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
     times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
-  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event, 0, 0); });
+  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event); });
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
   target.addEventListener('pointermove', (event) => {
-    const merged = (event.pointerType === 'touch' && event.getCoalescedEvents?.()) || [];
-    (merged.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, units(each.movementX), units(each.movementY)));
+    const merged = byTouch(event) && event.getCoalescedEvents?.();
+    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each));
   });
-  const cancel = (event) => send(pointerPhase.cancel, event, 0, 0);
+  const cancel = (event) => send(pointerPhase.cancel, event);
   target.addEventListener('pointercancel', cancel);
-  target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
+  target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
   target.addEventListener('wheel', (event) => {
-    if (event.ctrlKey) return; // the browser's zoom, a pinch on a touchpad too (#1396)
+    if (event.ctrlKey || input.editor.passes) return; // the browser's zoom, a pinch on a touchpad too (#1396)
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
     send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
@@ -923,7 +924,9 @@ function hostMessage(session, data) {
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
   else if (data.type === 'cursor') {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
-    session.input.editor.gliding = data.code > 255;
+    input.editor.word = data.code;
+    // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
+    if (data.code > 1023) (session.tile ??= import('./tile.js')).then(({ tile }) => tile(session), () => {});
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
@@ -1006,6 +1009,7 @@ export async function startJui(canvas, options = {}) {
     setAway(document.hidden || !navigator.onLine);
     helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
   };
+  session.life = life;
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
   follow();
   helpers = await Promise.all([worker(), worker()]).catch((error) => { failed(error); throw error; });
@@ -1029,7 +1033,8 @@ export async function startJui(canvas, options = {}) {
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
-    startOnMainThread(session, canvas).then((state) => { mainState = state; }).catch(failed);
+    mainState = startOnMainThread(session, canvas);
+    mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
   session.input.hello();
@@ -1041,11 +1046,11 @@ export async function startJui(canvas, options = {}) {
   const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
-    return (await import('./debug.js')).run(mainState, message);
+    return (await import('./debug.js')).run(await mainState, message);
   };
   const uploadReplay = async (keepalive = false, url = replayUrl(config)) => {
     if (inWorker) return ask({ type: 'replay', url, keepalive });
-    return mainState?.upload(mainState, url, keepalive);
+    return mainState.then((state) => state.upload(state, url, keepalive));
   };
   const leave = () => { uploadReplay(true); };
   addEventListener('pagehide', leave, life);

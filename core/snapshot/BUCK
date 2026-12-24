@@ -9,7 +9,9 @@ c_library(
         "src/sink.c",
         "src/snapshot.c",
         "src/state.c",
+        "src/told.c",
         "src/typed.c",
+        "src/values.c",
     ],
     headers = ["snapshot.h"],
     exported_deps = [

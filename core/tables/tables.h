@@ -49,8 +49,10 @@ typedef enum {
     jui_note_unheld = 16384,
     jui_note_unread = 1 << 16,
     jui_note_unread_told = 1 << 17,
+    jui_note_unshown = 1 << 18,
+    jui_note_unshown_told = 1 << 19,
     jui_note_mask = jui_note_unknown_type | jui_note_cyclic | jui_note_event | jui_note_fixed | jui_note_unheld |
-                    jui_note_unread | jui_note_unread_told
+                    jui_note_unread | jui_note_unread_told | jui_note_unshown | jui_note_unshown_told
 } JuiNote;
 
 static const uint32_t jui_row_none = UINT32_MAX;

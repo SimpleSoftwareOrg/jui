@@ -36,6 +36,7 @@ typedef enum {
     jui_said_too_long,
     jui_said_lost,
     jui_said_changed,
+    jui_said_waiting,
     jui_said_count
 } JuiSaid;
 
@@ -49,5 +50,15 @@ typedef struct {
     uint8_t said;
     bool refused;
 } JuiNotice;
+
+enum { jui_told_bytes = 96 };
+
+typedef struct {
+    uint32_t cause;
+    uint32_t surface;
+    uint32_t count;
+    uint32_t length;
+    uint8_t text[jui_told_bytes];
+} JuiTold;
 
 #endif

@@ -50,6 +50,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("said", said) +
     LAYOUT_MEMBER("say_next", say_next) +
     LAYOUT_MEMBER("refused", refused) +
+    LAYOUT_MEMBER("told_bytes", told_bytes) +
     LAYOUT_MEMBER("windows", windows) +
     LAYOUT_MEMBER("scope_count", scope_count) +
     LAYOUT_MEMBER("gutter_count", gutter_count) +
@@ -77,4 +78,4 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +
     LAYOUT_ITEM("route error", JuiRouteError) +
-    LAYOUT_NAME("item keys hold lists");
+    LAYOUT_NAME("values in one entry");

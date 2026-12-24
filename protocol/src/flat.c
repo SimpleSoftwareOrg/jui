@@ -1,35 +1,19 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/writing.h"
 
 enum { number_text_room = 16, decimal_base = 10 };
 
-typedef struct {
-    uint32_t kind;
-    double number;
-    ProtocolText text;
-} FlatValue;
-
-static uint32_t put_byte(Protocol *protocol, uint32_t place, uint8_t byte) {
-    if (place >= protocol_flat_path_cap) {
-        protocol->outbox.failed = true;
-        protocol->message.flat_failed = true;
-        return place;
-    }
-    protocol->flat[place] = byte;
-    return place + 1;
-}
-
 uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *segment) {
-    uint32_t length = put_byte(protocol, place, '/');
+    uint32_t length = flat_put(protocol, place, '/');
     for (uint32_t i = 0; i < segment->length; i++) {
         uint8_t byte = segment->bytes[i];
         if (byte == '~' || byte == '/') {
-            length = put_byte(protocol, length, '~');
+            length = flat_put(protocol, length, '~');
             byte = byte == '~' ? '0' : '1';
         }
-        length = put_byte(protocol, length, byte);
+        length = flat_put(protocol, length, byte);
     }
     return length;
 }
@@ -44,10 +28,10 @@ uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index) {
         rest /= decimal_base;
         count++;
     } while (rest > 0);
-    uint32_t length = put_byte(protocol, place, '/');
+    uint32_t length = flat_put(protocol, place, '/');
     while (count > 0) {
         count--;
-        length = put_byte(protocol, length, digits[count]);
+        length = flat_put(protocol, length, digits[count]);
     }
     return length;
 }
@@ -61,22 +45,9 @@ static uint32_t flat_prefix(Protocol *protocol, uint32_t count) {
     return length;
 }
 
-static bool write_value(Protocol *protocol, uint32_t path_length, const FlatValue *value) {
-    RecordsDataWrite *record = outbox_start(&protocol->outbox, records_kind_data_write);
-    if (record == NULL) {
-        return false;
-    }
-    record->surface = RECORDS_NONE;
-    record->value = value->kind;
-    record->number = value->number;
-    record->path = outbox_tail(&protocol->outbox, protocol->flat, path_length);
-    record->text = outbox_tail(&protocol->outbox, value->text.bytes, value->text.length);
-    return outbox_finish(&protocol->outbox);
-}
-
 static bool write_kind(Protocol *protocol, uint32_t path_length, uint32_t kind) {
     FlatValue value = {kind, 0.0, {NULL, 0}};
-    return write_value(protocol, path_length, &value);
+    return flat_record(protocol, path_length, &value);
 }
 
 static bool write_node(Protocol *protocol, uint32_t node, uint32_t path_length) {
@@ -94,7 +65,7 @@ static bool write_node(Protocol *protocol, uint32_t node, uint32_t path_length) 
     if (kind == node_string) {
         value.text = node_value(protocol, node);
     }
-    return write_value(protocol, path_length, &value);
+    return flat_record(protocol, path_length, &value);
 }
 
 static uint32_t segment_of(Protocol *protocol, const ProtocolWalk *walk, uint32_t node) {

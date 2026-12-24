@@ -5,7 +5,7 @@ export_file(name = "catalog.json", visibility = ["PUBLIC"])
 window_module(
     name = "wasm",
     window = "form",
-    deps = ["//packages/form:form"],
+    deps = ["//packages/form:form", "//packages/form:money"],
     exports = ["form_package"],
     catalog = ":catalog.json",
     visibility = ["PUBLIC"],

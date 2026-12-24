@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "context.h"
 #include "edit.h"
+#include "items.h"
 
 #include "core/host/host.h"
 
@@ -10,21 +10,6 @@ static uint32_t count_of(JuiValue value) {
         return value.count;
     }
     return value.type == jui_type_node ? jui_data_count(&context_engine()->data, value.node) : 0;
-}
-
-static JuiValue item_of(JuiValue list, uint32_t index) {
-    JuiEngine *engine = context_engine();
-    JuiValue value;
-    memset(&value, 0, sizeof value);
-    if (list.type == jui_type_list && index < list.count && list.first + index < jui_expr_member_cap) {
-        return engine->expr.members[list.first + index];
-    }
-    if (list.type == jui_type_node) {
-        uint32_t item = jui_data_item(&engine->data, list.node, index);
-        value.type = jui_data_kind(&engine->data, item) == jui_kind_number ? jui_type_number : jui_type_absent;
-        value.number = jui_data_number(&engine->data, item);
-    }
-    return value;
 }
 
 static bool flat_item(SdkNode node, uint32_t slot, uint32_t index, JuiValue *item) {
@@ -54,12 +39,22 @@ uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
     return type == jui_type_list || type == jui_type_node ? 1 : 0;
 }
 
-int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
+JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index) {
     JuiValue item;
-    if (flat_item(node, slot, index, &item)) {
-        return jui_expr_integer(item);
+    memset(&item, 0, sizeof item);
+    if (!context_node(node) || slot >= sdk_slot_count || flat_item(node, slot, index, &item)) {
+        return item;
     }
-    return slot < sdk_slot_count ? jui_expr_integer(item_of(context_eval(node, slot), index)) : 0;
+    JuiEngine *engine = context_engine();
+    return jui_expr_item(&engine->expr, &engine->data, context_slot_value(node, slot), index);
+}
+
+int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
+    return jui_expr_integer(items_value(node, slot, index));
+}
+
+int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index) {
+    return jui_expr_whole(items_value(node, slot, index));
 }
 
 static JuiBytes text_of(JuiValue item) {

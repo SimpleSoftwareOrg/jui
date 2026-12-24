@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/writing.h"
 
 typedef struct {
     const ProtocolCatalog *catalog;
@@ -26,20 +26,13 @@ static bool member_present(const ConstantTree *tree, uint32_t object, const Prot
     return false;
 }
 
-static void write_key(ProtocolWriter *writer, const ProtocolText *name, bool *written) {
-    writer_text(writer, *written ? "," : "");
-    writer_string(writer, name->bytes, name->length);
-    writer_raw(writer, ":", 1);
-    *written = true;
-}
-
 static void write_missing(ProtocolWriter *writer, const DefaultScope *scope, uint32_t object, bool *written) {
     for (uint32_t i = 0; i < scope->count; i++) {
         const CatalogProperty *row = &scope->catalog->properties[scope->first + i];
         ProtocolText name = catalog_text(scope->catalog, row->name);
         ProtocolText value = default_text(scope->catalog, scope->first + i);
         if (value.length > 0 && !member_present(scope->tree, object, &name)) {
-            write_key(writer, &name, written);
+            writer_key(writer, &name, written);
             writer_raw(writer, value.bytes, value.length);
         }
     }
@@ -51,7 +44,7 @@ static void write_filled(ProtocolWriter *writer, const DefaultScope *scope, uint
     writer_raw(writer, "{", 1);
     for (uint32_t key = tree->first[object]; key != tree_none; key = tree->next[tree->next[key]]) {
         ProtocolText name = constant_text(tree, key);
-        write_key(writer, &name, &written);
+        writer_key(writer, &name, &written);
         constant_write(writer, tree, tree->next[key]);
     }
     write_missing(writer, scope, object, &written);
@@ -83,7 +76,7 @@ void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, cons
     writer_raw(writer, "{", 1);
     for (uint32_t key = tree->first[root]; key != tree_none; key = tree->next[tree->next[key]]) {
         ProtocolText name = constant_text(tree, key);
-        write_key(writer, &name, &written);
+        writer_key(writer, &name, &written);
         write_argument(writer, &scope, key);
     }
     write_missing(writer, &scope, root, &written);

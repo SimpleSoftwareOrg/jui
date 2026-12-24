@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 enum { payload_depth = 2 };
 
@@ -164,7 +164,6 @@ void call_answer(Protocol *protocol) {
         write_envelope_error(&writer, message, answer_code(code), &text);
     }
     json_commit(protocol, &writer);
-    protocol->errors += writer.failed ? 0 : 1;
-    protocol->refused += writer.failed ? 1 : 0;
+    error_count(protocol, !writer.failed);
     message->deferred = false;
 }

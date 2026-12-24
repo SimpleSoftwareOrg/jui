@@ -281,12 +281,12 @@ static uint32_t elapsed_text(uint32_t elapsed) {
     return sdk_ref_scratch;
 }
 
+static uint32_t figure_text(SdkNode node) {
+    return counting(node) ? elapsed_text(sdk_elapsed_ms(node, table_statistic_since)) : sdk_figure(node, table_statistic_value, 0, figure_format(node));
+}
+
 static uint32_t figure_width(SdkNode node, uint32_t style) {
-    if (counting(node)) {
-        uint32_t text = elapsed_text(sdk_elapsed_ms(node, table_statistic_since));
-        return sdk_width(sdk_text_size(node, text, style, 0));
-    }
-    return sdk_width(sdk_value_size(sdk_number(node, table_statistic_value), figure_format(node), style));
+    return sdk_width(sdk_text_size(node, figure_text(node), style, 0));
 }
 
 static uint32_t sides_width(SdkNode node, uint32_t style) {
@@ -320,21 +320,21 @@ static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
     }
 }
 
-static void speak_elapsed(SdkNode node, uint32_t *room) {
-    uint8_t text[table_elapsed_bytes];
-    uint32_t length = table_format_elapsed(sdk_elapsed_ms(node, table_statistic_since), text, table_elapsed_bytes);
-    table_speak_fit(text, length, room);
+static void speak_middle(SdkNode node, uint32_t *room) {
+    if (counting(node)) {
+        uint8_t text[table_elapsed_bytes];
+        uint32_t length = table_format_elapsed(sdk_elapsed_ms(node, table_statistic_since), text, table_elapsed_bytes);
+        table_speak_fit(text, length, room);
+    } else {
+        table_speak_slot(node, figure_text(node), room);
+    }
 }
 
 static void speak_figure(SdkNode node) {
     uint32_t room = table_text_cap;
     sdk_scratch_clear();
     table_speak_slot(node, table_statistic_prefix, &room);
-    if (counting(node)) {
-        speak_elapsed(node, &room);
-    } else {
-        table_speak_figure(sdk_number(node, table_statistic_value), figure_format(node), &room);
-    }
+    speak_middle(node, &room);
     table_speak_slot(node, table_statistic_suffix, &room);
 }
 
@@ -355,13 +355,10 @@ static void expose_figure(SdkNode node) {
 }
 
 static void draw_figure(SdkNode node, SdkPoint point, uint32_t style) {
-    if (!counting(node)) {
-        sdk_value_draw(sdk_number(node, table_statistic_value), figure_format(node), point, style);
-        return;
+    sdk_text_draw_width(node, figure_text(node), point, style | sdk_text_one_line | sdk_text_uncut);
+    if (counting(node)) {
+        sdk_wake_after(node, table_ms_per_second - sdk_elapsed_ms(node, table_statistic_since) % table_ms_per_second);
     }
-    uint32_t elapsed = sdk_elapsed_ms(node, table_statistic_since);
-    sdk_text_draw_width(node, elapsed_text(elapsed), point, style | sdk_text_one_line | sdk_text_uncut);
-    sdk_wake_after(node, table_ms_per_second - elapsed % table_ms_per_second);
 }
 
 void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {

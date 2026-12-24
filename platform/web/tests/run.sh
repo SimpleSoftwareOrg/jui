@@ -17,7 +17,9 @@
 # busy_test.mjs taps while the page's main thread hangs for up to 1.5 s: each is a tap, and a press that stays is a long press (#1125).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
+# first_picture_test.mjs holds a package back: the first picture waits for it, 200 ms at most, and for one that is not there not at all (#1664).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
+# tile_test.mjs turns the wheel and swipes over a canvas inside a longer page: JUI takes what it can still move, the page has the rest (#1738).
 # mirror_keys_test.mjs presses keys while the browser's focus is on the accessibility mirror: they reach the core, and the focus follows (#1630).
 # packages_asked_test.mjs opens pages with three of the packages work, code, track and mark: the fourth is not asked for (#1700).
 # room_test.mjs sends a table that is too long for one message: the page keeps its rows and says so, the agent hears the limit (#1144, #1145).
@@ -167,6 +169,7 @@ node --experimental-websocket "$here/regex_test.mjs" "$stage" "$cache/chrome-pro
 node --experimental-websocket "$here/packages_asked_test.mjs" "$stage" "$cache/chrome-profile-packages-asked" "$icd"
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
+node --experimental-websocket "$here/tile_test.mjs" "$stage" "$cache/chrome-profile-tile" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
 node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
@@ -192,6 +195,7 @@ node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chr
 node --experimental-websocket "$here/start_window_test.mjs" "$stage" "$cache/chrome-profile-window" "$icd"
 node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second-gl" "$icd"
+node --experimental-websocket "$here/first_picture_test.mjs" "$stage" "$cache/chrome-profile-first" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi

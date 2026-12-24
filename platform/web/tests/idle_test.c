@@ -28,6 +28,7 @@ enum {
     most_eased = 20,
     ease_frames = 14,
     ease_begins = 17,
+    cursor_kinds = 255,
     full_queue = host_command_capacity
 };
 
@@ -163,16 +164,25 @@ static void the_cursor_is_sent_only_when_it_changes(ctest_t *test) {
     screen();
     cursors = 0;
     (void)move_to(50, first_y);
-    CHECK_EQ_U64(test, cursor, jui_cursor_pointer);
+    CHECK_EQ_U64(test, cursor & cursor_kinds, jui_cursor_pointer);
     CHECK_EQ_U64(test, cursors, 1);
     (void)move_to(52, first_y);
     (void)move_to(50, second_y);
     CHECK_EQ_U64(test, cursors, 1);
     (void)move_to(50, note_y);
-    CHECK_EQ_U64(test, cursor, jui_cursor_text);
+    CHECK_EQ_U64(test, cursor & cursor_kinds, jui_cursor_text);
     (void)move_to(50, empty_y);
-    CHECK_EQ_U64(test, cursor, jui_cursor_default);
+    CHECK_EQ_U64(test, cursor & cursor_kinds, jui_cursor_default);
     CHECK_EQ_U64(test, cursors, 3);
+    CHECK_EQ_U64(test, cursor >> jui_core_cursor_closed_shift, jui_ways_all & ~(uint32_t)jui_way_down);
+}
+
+static void before_the_window_is_known_no_way_is_closed(ctest_t *test) {
+    kit_set_time(0);
+    jui_web_start();
+    cursors = 0;
+    (void)run();
+    CHECK_EQ_U64(test, cursors, 0);
 }
 
 static void the_first_frame_draws(ctest_t *test) {
@@ -449,6 +459,7 @@ static void a_held_press_draws_only_when_the_page_says_it_is_held(ctest_t *test)
 CTEST_SUITE("web_idle",
             { "moves_inside_one_control_draw_nothing", moves_inside_one_control_draw_nothing },
             { "an_idle_move_answers_zero", an_idle_move_answers_zero },
+            { "before_the_window_is_known_no_way_is_closed", before_the_window_is_known_no_way_is_closed },
             { "the_cursor_is_sent_only_when_it_changes", the_cursor_is_sent_only_when_it_changes },
             { "the_first_frame_draws", the_first_frame_draws },
             { "a_theme_change_beside_a_move_draws", a_theme_change_beside_a_move_draws },
