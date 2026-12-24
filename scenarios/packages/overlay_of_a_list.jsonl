@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Dialog, a Sheet and a Drawer that are themselves rows of a List open over the page (#1539): the List stands where it stood while they are open and after, at rest and scrolled by part of a row; Escape closes them; a List as high as the window opens one too", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"motion": "full", "title": "A Dialog, a Sheet and a Drawer that are themselves rows of a List open over the page (#1539): the List stands where it stood while they are open and after, at rest and scrolled by part of a row; Escape closes them; a List as high as the window opens one too", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"popover": false, "menu": false, "context": false, "select": false, "auto": false, "dates": false, "tooltip": false, "dialog": false, "sheet": false, "drawer": false, "modal": false, "toast": false, "drink": "", "guest": "", "from": "2026-12-24", "to": "2026-12-26"}}}

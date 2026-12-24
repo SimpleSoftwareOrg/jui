@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Form higher than the window scrolls to its end (#970): the page gives its children unlimited height, as a List does, so the last field can be reached and typed into", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"motion": "full", "title": "A Form higher than the window scrolls to its end (#970): the page gives its children unlimited height, as a List does, so the last field can be reached and typed into", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [320, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": ""}}}

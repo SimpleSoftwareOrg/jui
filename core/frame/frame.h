@@ -12,6 +12,7 @@
 #include "core/frame/hints.h"
 #include "core/frame/history.h"
 #include "core/frame/drags.h"
+#include "core/frame/ways.h"
 #include "core/frame/input.h"
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
@@ -286,10 +287,7 @@ typedef struct {
     JuiGutter gutters[jui_scroll_cap];
     uint32_t gutter_count;
     JuiHeading heading;
-    uint32_t drawn;
-    bool moving;
-    bool shown;
-    bool after_shown;
+    JuiWays ways;
 } JuiFrame;
 
 typedef struct {

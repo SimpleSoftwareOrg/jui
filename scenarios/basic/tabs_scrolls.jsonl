@@ -1,4 +1,4 @@
-{"scenario": {"title": "The panel of a Tabs that is the page scrolls its content below the tab bar (#1041), and so does the panel of a Tabs with a weight above a button bar", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"motion": "full", "title": "The panel of a Tabs that is the page scrolls its content below the tab bar (#1041), and so does the panel of a Tabs with a weight above a button bar", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f0": "", "f1": "", "f2": "", "f3": "", "f4": ""}}}

@@ -266,6 +266,27 @@ static void tap_eases_then_rests(ctest_t *test, uint32_t theme) {
     CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
 }
 
+static uint32_t release_drawn_every(uint64_t step) {
+    themed_screen(JUI_THEME_ID_ANT, records_motion_full);
+    (void)pointer_to(records_pointer_down, 50, first_y);
+    kit_open();
+    kit_pointer(records_pointer_up, 50, first_y, 0);
+    (void)kit_send();
+    uint32_t draws = frame_drawn_once() ? 1 : 0;
+    for (uint32_t i = 0; i < call_limit; i++) {
+        kit_tick_at(kit_time() + step);
+        draws += frame_drawn_once() ? 1 : 0;
+    }
+    return draws;
+}
+
+static void a_fast_screen_draws_an_ease_no_more_often(ctest_t *test) {
+    uint32_t usual = release_drawn_every(16667);
+    uint32_t fast = release_drawn_every(8333);
+    CHECK(test, usual > 1 && usual <= most_eased);
+    CHECK(test, fast <= usual + 1);
+}
+
 static void a_tap_eases_then_rests(ctest_t *test) {
     tap_eases_then_rests(test, JUI_THEME_ID_ANT);
     tap_eases_then_rests(test, JUI_THEME_ID_MATERIAL);
@@ -390,6 +411,7 @@ CTEST_SUITE("web_idle",
             { "a_late_font_draws", a_late_font_draws },
             { "a_resize_or_a_cleared_canvas_draws", a_resize_or_a_cleared_canvas_draws },
             { "a_tap_eases_then_rests", a_tap_eases_then_rests },
+            { "a_fast_screen_draws_an_ease_no_more_often", a_fast_screen_draws_an_ease_no_more_often },
             { "a_press_a_held_move_and_a_release_draw_what_changed", a_press_a_held_move_and_a_release_draw_what_changed },
             { "a_press_between_moves_is_never_skipped", a_press_between_moves_is_never_skipped },
             { "focus_and_typing_beside_moves_draw", focus_and_typing_beside_moves_draw },
