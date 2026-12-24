@@ -14,6 +14,8 @@ enum	sdk_slot	first	0
 enum	sdk_slot	weight	7
 enum	sdk_slot	count	16
 enum	sdk_value	slot	1
+enum	sdk_value	slots	255
+enum	sdk_value	lifted	256
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2

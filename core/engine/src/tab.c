@@ -183,8 +183,9 @@ static Span list_span(const JuiEngine *engine, const uint32_t *layer_rank, uint3
     const JuiFrame *frame = &engine->frame;
     Span span = {UINT64_MAX, 0};
     for (uint32_t i = 0; i < frame->target_count; i++) {
-        bool apart = held == jui_row_none || !jui_frame_within(frame, frame->targets[i].node, held);
-        if (apart && jui_frame_within(frame, frame->targets[i].node, node) && tab_stop(engine, i)) {
+        uint32_t target = frame->targets[i].node;
+        bool apart = (held == jui_row_none || !jui_frame_within(frame, target, held)) && jui_frame_owner(frame, target) == jui_frame_owner(frame, node);
+        if (apart && jui_frame_within(frame, target, node) && tab_stop(engine, i)) {
             uint64_t key = order_key(frame, layer_rank, i);
             span.low = key < span.low ? key : span.low;
             span.high = key > span.high ? key : span.high;

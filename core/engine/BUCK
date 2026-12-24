@@ -208,6 +208,18 @@ c_test(
 )
 
 c_test(
+    name = "lifted_row_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/lifted_row_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "keys_test",
     srcs = [
         "tests/keys_test.c",
