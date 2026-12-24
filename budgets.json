@@ -30,6 +30,7 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "over": "//catalogs/core:wasm",
+      "over_why": "the replay ring and its snapshots were 3,146 B gz when the two cores were split (#1537), and 200 B to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
       "budgets": {
         "gz_bytes": 142776,

@@ -645,6 +645,8 @@ nothing. The ring can hold what the user typed. No URL is derived from `actions`
 | records | nothing | the replay ring and its snapshots (`jui_core_replay`, [scenarios.md](scenarios.md#replay-logs)), from the first record on |
 | `uploadReplay()` | `{uploaded: false, reason: 'off'}` | sends the ring, or gives it |
 
+- **What `replay` costs:** about 3 KB more to download and 64 KiB more memory on every page that sets it, so set it only where somebody
+  reads the recordings.
 - A host that never sets `replay` ships `jui.wasm` alone, as before.
 - A host that sets it, also to `'none'`, ships `jui.recording.wasm` too. The option `recordingCore` names another place or name for it, as
   `core` does for `jui.wasm`; both are taken from the page's address. When the file is not there, the page does not start, and the host is
