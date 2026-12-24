@@ -182,15 +182,15 @@ static uint64_t picture(const char *name, const char *theme) {
 }
 
 static const Golden goldens[] = {
-    {"line_area", line_area, 0xb7c0357634df0548u, 0x31afd7c5d8fe454bu},
-    {"line_tooltip", line_tooltip, 0x3986036f1b345979u, 0x884fd337fc04928eu},
-    {"bars_grouped", bars_grouped, 0x5d15a82076538b99u, 0x280c00add889bc30u},
-    {"bars_stacked", bars_stacked, 0x2f19c61c120922acu, 0x277462f14c6928d3u},
-    {"pie", pie_plain, 0x2879237c90e8cd6bu, 0xfca8d33c21ea8408u},
-    {"donut", pie_donut, 0xcd54442f9c4cc642u, 0x1f8f334fdd6e3c61u},
-    {"scatter", scatter, 0x51600eb3860226f9u, 0x49438328cb39e807u},
+    {"line_area", line_area, 0x91311a3e1ff1f907u, 0x29d5d58cb95ff80bu},
+    {"line_tooltip", line_tooltip, 0x19ef00aa118eaac8u, 0x8ebbe0e9b17d157bu},
+    {"bars_grouped", bars_grouped, 0x3b0f06805785d037u, 0x22e23960e14793e6u},
+    {"bars_stacked", bars_stacked, 0x3eb9c6e4bc016ea7u, 0x8de61836e3220a79u},
+    {"pie", pie_plain, 0x3c35281daf0db502u, 0x9161fa8f3e4b9a5bu},
+    {"donut", pie_donut, 0xf3bf419a7365472cu, 0x125e4d05ce988ef6u},
+    {"scatter", scatter, 0x6c9ffc8d7cdd26b9u, 0x7baef4bf42d7b7ffu},
     {"heat", heat, 0xd40f476405f917b2u, 0xa6c4a8edcaeed00bu},
-    {"kpi", kpi, 0x573d5c21e66b2d6fu, 0x8760479b025b7c07u},
+    {"kpi", kpi, 0xb006eadee26eab46u, 0x35595119ab027401u},
 };
 
 static void every_chart_matches_its_golden(ctest_t *test) {
@@ -324,6 +324,77 @@ static void the_hole_and_the_corner_pick_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, hovered_frame(400, 5), rest);
 }
 
+typedef struct {
+    int32_t choice;
+    int32_t hue;
+} NamedColour;
+
+static int32_t channel_of(uint32_t colour, uint32_t shift) {
+    return (int32_t)(colour >> shift & 255);
+}
+
+static int32_t hue_of(uint32_t colour) {
+    int32_t red = channel_of(colour, 24);
+    int32_t green = channel_of(colour, 16);
+    int32_t blue = channel_of(colour, 8);
+    int32_t top = red > green ? red : green;
+    int32_t low = red < green ? red : green;
+    top = top > blue ? top : blue;
+    low = low < blue ? low : blue;
+    if (top == low) {
+        return -360;
+    }
+    int32_t part = top == red ? green - blue : (top == green ? blue - red : red - green);
+    int32_t start = top == red ? 360 : (top == green ? 120 : 240);
+    return (start + part * 60 / (top - low)) % 360;
+}
+
+static bool near_hue(uint32_t colour, int32_t hue) {
+    int32_t turn = (hue_of(colour) - hue + 720) % 360;
+    return turn <= 9 || turn >= 351;
+}
+
+static uint32_t drawn_in(uint32_t kind, int32_t hue) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        found += draw->kind == kind && near_hue(draw->style, hue) ? 1 : 0;
+    }
+    return found;
+}
+
+static void check_named_colours(ctest_t *test) {
+    static const NamedColour named[] = {
+        {chart_series_color_blue, 212}, {chart_series_color_green, 129}, {chart_series_color_gold, 41}, {chart_series_color_red, 0},
+        {chart_series_color_cyan, 168}, {chart_series_color_purple, 251}, {chart_series_color_magenta, 335}, {chart_series_color_orange, 21}};
+    for (uint32_t index = 0; index < sizeof named / sizeof named[0]; index++) {
+        bars_grouped();
+        kit_slot_number(&engine, slot_first_series, chart_series_color, named[index].choice);
+        kit_slot_number(&engine, slot_first_series + 1, chart_series_color, named[index].choice);
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, drawn_in(jui_draw_fill, named[index].hue), week * 2);
+    }
+}
+
+static void a_named_colour_is_that_colour(ctest_t *test) {
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        for (uint32_t mode = 0; mode < JUI_THEME_MODE_COUNT; mode++) {
+            jui_host_theme(theme, mode, JUI_THEME_DENSITY_COMFORTABLE);
+            check_named_colours(test);
+        }
+    }
+}
+
+static void a_figure_rises_in_green_and_falls_in_red(ctest_t *test) {
+    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    kpi();
+    CHECK_EQ_U64(test, drawn_in(jui_draw_fill, 129), 1);
+    kit_slot_number(&engine, slot_chart, chart_kpi_delta, -125);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_in(jui_draw_fill, 129), 0);
+    CHECK_EQ_U64(test, drawn_in(jui_draw_fill, 0), 1);
+}
+
 static JuiBytes chart_value(void) {
     for (uint32_t index = 0; index < engine.frame.a11y_count; index++) {
         const JuiA11y *entry = &engine.frame.a11y[index];
@@ -356,4 +427,6 @@ CTEST_SUITE("chart",
             {"a_press_released_outside_pins_nothing", a_press_released_outside_pins_nothing},
             {"the_slice_under_a_point_is_the_drawn_one", the_slice_under_a_point_is_the_drawn_one},
             {"the_hole_and_the_corner_pick_nothing", the_hole_and_the_corner_pick_nothing},
+            {"a_named_colour_is_that_colour", a_named_colour_is_that_colour},
+            {"a_figure_rises_in_green_and_falls_in_red", a_figure_rises_in_green_and_falls_in_red},
             {"a_share_that_does_not_fit_is_left_out_whole", a_share_that_does_not_fit_is_left_out_whole})

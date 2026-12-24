@@ -4,5 +4,107 @@
     "org.jui": {
       "algorithm": "material.light"
     }
+  },
+  "color": {
+    "$type": "color",
+    "chart": {
+      "$description": "The colours of the series of a chart, in the order a chart takes them (#61, #1701). Two that stand beside each other, the last and the first too, stay apart for people who see no red, no green or no blue: neighbours_stay_apart in tools/tokens/tests/tokens_test.sh computes it.",
+      "blue": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1450980392156863,
+            0.49019607843137253,
+            0.8784313725490196
+          ],
+          "alpha": 1,
+          "hex": "#257de0"
+        }
+      },
+      "orange": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8509803921568627,
+            0.3764705882352941,
+            0.10980392156862745
+          ],
+          "alpha": 1,
+          "hex": "#d9601c"
+        }
+      },
+      "cyan": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.6039215686274509,
+            0.48627450980392156
+          ],
+          "alpha": 1,
+          "hex": "#009a7c"
+        }
+      },
+      "gold": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7137254901960784,
+            0.48627450980392156,
+            0.0
+          ],
+          "alpha": 1,
+          "hex": "#b67c00"
+        }
+      },
+      "magenta": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8509803921568627,
+            0.33725490196078434,
+            0.5490196078431373
+          ],
+          "alpha": 1,
+          "hex": "#d9568c"
+        }
+      },
+      "green": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.5411764705882353,
+            0.09019607843137255
+          ],
+          "alpha": 1,
+          "hex": "#008a17"
+        }
+      },
+      "purple": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.41568627450980394,
+            0.2980392156862745,
+            0.8862745098039215
+          ],
+          "alpha": 1,
+          "hex": "#6a4ce2"
+        }
+      },
+      "red": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8392156862745098,
+            0.22745098039215686,
+            0.23137254901960785
+          ],
+          "alpha": 1,
+          "hex": "#d63a3b"
+        }
+      }
+    }
   }
 }

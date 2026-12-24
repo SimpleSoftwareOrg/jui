@@ -1,13 +1,24 @@
 #include "parts.h"
 
+static const uint8_t places[chart_palette_size] = {
+    [chart_series_color_blue - chart_series_color_blue] = chart_place_blue,
+    [chart_series_color_green - chart_series_color_blue] = chart_place_green,
+    [chart_series_color_gold - chart_series_color_blue] = chart_place_gold,
+    [chart_series_color_red - chart_series_color_blue] = chart_place_red,
+    [chart_series_color_cyan - chart_series_color_blue] = chart_place_cyan,
+    [chart_series_color_purple - chart_series_color_blue] = chart_place_purple,
+    [chart_series_color_magenta - chart_series_color_blue] = chart_place_magenta,
+    [chart_series_color_orange - chart_series_color_blue] = chart_place_orange,
+};
+
 uint32_t chart_colour(uint32_t order) {
     return sdk_token(sdk_token_color_chart_1 + order % chart_palette_size);
 }
 
 uint32_t chart_series_colour(SdkNode node, uint32_t order) {
     int32_t choice = sdk_number(node, chart_series_color);
-    uint32_t index = choice > chart_series_color_auto && choice <= chart_series_color_orange ? (uint32_t)(choice - chart_series_color_blue) : order;
-    return chart_colour(index);
+    bool named = choice > chart_series_color_auto && choice <= chart_series_color_orange;
+    return chart_colour(named ? places[choice - chart_series_color_blue] : order);
 }
 
 uint32_t chart_faded(uint32_t colour, uint32_t alpha) {

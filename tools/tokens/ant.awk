@@ -344,15 +344,16 @@ function chartshade(base, ratio,    steps) {
   return legible(steps[6], T["colorTextBase"], T["colorBgContainer"], ratio)
 }
 
-function charts(    names, count, i, ratio) {
+function charts(    names, count, i, ratio, cool, warm) {
   ratio = HIGH ? 4.5 : 3
-  count = split("blue green gold red cyan purple magenta orange", names, " ")
-  for (i = 1; i <= count; i++) T["chartCategory" i] = chartshade(S["color.chart." names[i]], ratio)
-  T["chartSequentialLow"] = mix(T["colorBgContainer"], T["chartCategory1"], 12)
-  T["chartSequentialHigh"] = T["chartCategory1"]
-  T["chartDivergingLow"] = T["chartCategory4"]
+  count = split("blue orange cyan gold magenta green purple red", names, " ")
+  for (i = 1; i <= count; i++) T["chartCategory" i] = legible(S["color.chart." names[i]], T["colorTextBase"], T["colorBgContainer"], ratio)
+  cool = chartshade(S["color.chart.cool"], ratio); warm = chartshade(S["color.chart.warm"], ratio)
+  T["chartSequentialLow"] = mix(T["colorBgContainer"], cool, 12)
+  T["chartSequentialHigh"] = cool
+  T["chartDivergingLow"] = warm
   T["chartDivergingMiddle"] = mix(T["colorBgContainer"], T["colorTextBase"], 8)
-  T["chartDivergingHigh"] = T["chartCategory1"]
+  T["chartDivergingHigh"] = cool
   T["scrollbarTrack"] = setalpha(T["colorTextBase"], 0)
 }
 
