@@ -1,7 +1,7 @@
 // The number a person reads is the number that was sent (#1543): every property that takes a number from the data model, of every component in every
 // catalog, gets ten values. Where 37 stands on the page or in what assistive technology reads, each other number stands there too, whole or in
 // a short form (3G for 3,000,000,000), or a dash stands there and the agent is told; a text and null never read as a number, except null where the
-// component writes: that is the empty field. A date that is none is told. settings.mjs runs it; figures.tsv names what is not cured, with an issue,
+// component writes or shows a text: that is the empty field. A text that is no date stands there as it is, or the agent is told. settings.mjs runs it; figures.tsv names what is not cured, with an issue,
 // and such a line is red once it is.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,11 +15,10 @@ const dash = '\u2013';
 const most = 2 ** 53;
 const tried = [0, -probe, 2 ** 31 - 1, 2 ** 31, 3e9, 1e15, most, 12.5, 'word', null];
 const units = { k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
-const textDraw = '1';
+const textDraw = '2';
 const day = /^\d{4}-\d{2}-\d{2}$/;
 const decoded = (hex) => (!hex || hex === '-' ? '' : Buffer.from(hex, 'hex').toString());
 const path = { '@path': '/figure' };
-const forms = [path, [path, path]];
 
 async function textsOf(context, all, component, property, form, value) {
   const base = bases[component.name];
@@ -59,40 +58,36 @@ function faultOf(sent, plain, given, told) {
   return wrong.length ? `${shown} reads ${wrong.join(' ')}` : null;
 }
 
+const takesNumber = ({ ref, kind }) => /Number/.test(ref ?? '') || kind === 'dynamic_number';
 const heldOf = (component, property) => {
   const base = bases[component.name];
   const at = base.x[property.name]?.['@path'];
-  return { writes: at !== undefined, date: day.test(at ? base.data?.[at.slice(1)] : base.x[property.name]) };
+  return { empty: at !== undefined || !takesNumber(property), date: day.test(at ? base.data?.[at.slice(1)] : base.x[property.name]) };
 };
 
 async function faultsOf(context, all, component, property) {
-  const faults = [];
+  const form = /list/i.test(property.ref ?? property.kind) ? [path, path] : path;
+  const plain = await textsOf(context, all, component, property, form, probe);
+  if (!plain) return { faults: [], shown: false };
   const held = heldOf(component, property);
-  for (const form of forms) {
-    const plain = await textsOf(context, all, component, property, form, probe);
-    if (!plain) continue;
-    const places = ['drawn', 'read'].filter((place) => says(plain[place], probe));
-    for (const value of tried) {
-      const given = await textsOf(context, all, component, property, form, value);
-      if (!given || (value === null && held.writes)) continue;
-      if (held.date && typeof value === 'string' && !given.told) faults.push(`${JSON.stringify(value)} is no date and the agent is not told`);
-      for (const place of places) {
-        const fault = faultOf(value, plain[place], given[place], given.told);
-        if (fault) faults.push(`${place}: ${fault}`);
-      }
-    }
-    return { faults, shown: places.length > 0 };
+  const places = ['drawn', 'read'].filter((place) => says(plain[place], probe));
+  const faults = [];
+  for (const value of tried) {
+    const given = await textsOf(context, all, component, property, form, value);
+    if (!given || (value === null && held.empty) || (held.date && given.told)) continue;
+    if (held.date && typeof value === 'string' && !given.drawn.join(' ').includes(value)) faults.push(`${JSON.stringify(value)} is no date and the agent is not told`);
+    faults.push(...places.map((place) => [place, faultOf(value, plain[place], given[place], given.told)]).filter(([, fault]) => fault).map(([place, fault]) => `${place}: ${fault}`));
   }
-  return { faults, shown: false };
+  return { faults, shown: places.length > 0 };
 }
 
 const takesPath = ({ ref, kind }) => /Dynamic|List/.test(ref ?? '') || (kind ?? '').startsWith('dynamic');
 const knownOf = (root) => new Set(readFileSync(join(root, 'tools/scenario/figures.tsv'), 'utf8').split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t').slice(0, 2).join('.')));
 
-// The lines to print, how many of them fail, and how many properties show a number.
-export async function figuresOf(contexts, all) {
+// The lines that fail, and how many of the properties of `chosen` show a number.
+export async function figuresOf(contexts, chosen, all) {
   const known = knownOf(contexts[0].root);
-  const cases = all.filter(({ name }) => bases[name]).flatMap((component) => component.properties.filter(takesPath).map((property) => ({ component, property })));
+  const cases = chosen.filter(({ name }) => bases[name]).flatMap((component) => component.properties.filter(takesPath).map((property) => ({ component, property })));
   const lines = [];
   let shown = 0;
   let next = 0;
