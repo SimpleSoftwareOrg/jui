@@ -40,11 +40,13 @@ curve. `theme/ways.tsv` has one line for each look and kind, with the library, t
 
 `ways.awk` turns a line into samples, one for every 16.384 ms, each a share of 256. The core only looks a sample up, so a curve costs the same as a
 spring: a further look is a further block of lines, and one with springs gives its own samples. `core/tests/motion_test.c` reckons every
-sample again from the same line. Three things to know:
+sample again from the same line. Five things to know:
 
 - A screen with 120 pictures a second shows each sample twice.
 - Material's curve for places goes 6 % past its end and comes back. Ours stops at the end: a share above the whole would touch every reader.
 - With reduced motion every way is at its end at once.
+- An overlay fades part by part, not as one picture: a button on a half clear panel is a little lighter than in a browser.
+- The shadow of a popup comes in the last quarter of the way, for it is drawn under its own box too (#1681).
 
 ## Tables
 
