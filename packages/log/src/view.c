@@ -177,8 +177,10 @@ void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t widest = 0;
     LogLayout layout = log_shown(node, &widest);
     sdk_rect(point, size, sdk_box_card);
-    sdk_clip(node, point, sdk_size(lines_width(node), sdk_height(size)));
+    uint32_t covered = layout.jump && sdk_height(size) > log_line_height() ? log_line_height() : 0;
+    sdk_clip(node, point, sdk_size(lines_width(node), sdk_height(size) - covered));
     paint_body(node, point, &layout, log_side(node, widest));
+    sdk_clip(node, point, sdk_size(lines_width(node), sdk_height(size)));
     paint_bars(node, point, &layout, widest);
     if (layout.jump) {
         paint_jump(node, point, size);

@@ -50,7 +50,7 @@ LogLayout log_layout(SdkNode node, uint32_t height) {
     layout.before = dropped > UINT32_MAX - layout.low ? UINT32_MAX : dropped + layout.low;
     layout.notice = layout.before > 0;
     layout.jump = layout.kept > layout.low && !log_following(node);
-    uint32_t taken = (layout.notice ? 1u : 0u) + (layout.jump ? 1u : 0u);
+    uint32_t taken = layout.notice ? 1u : 0u;
     layout.fit = fit > taken ? fit - taken : 0;
     layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit).rows;
     bool stands = layout.jump || sdk_held(node) != 0;
@@ -76,9 +76,13 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
     return top > UINT32_MAX - step ? UINT32_MAX : top + step;
 }
 
+static uint32_t uncovered(uint32_t fit) {
+    return fit > 0 ? fit - 1 : 0;
+}
+
 static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack page) {
     uint32_t room = log_text_most - log_more_bytes(layout->kept - layout->top);
-    uint32_t fit = layout->jump || layout->fit == 0 ? layout->fit : layout->fit - 1;
+    uint32_t fit = uncovered(layout->fit);
     if (page.rows >= fit) {
         return page.rows > fit;
     }
@@ -87,7 +91,7 @@ static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack pag
 }
 
 static uint32_t page_back_step(SdkNode node, const LogLayout *layout) {
-    LogBack page = log_rows_before(node, layout->low, layout->top, layout->fit);
+    LogBack page = log_rows_before(node, layout->low, layout->top, uncovered(layout->fit));
     if (layout->top - page.rows <= layout->low) {
         page.rows = layout->top > layout->low ? layout->top - layout->low : 1;
     } else if (page.rows > 1) {
@@ -107,7 +111,8 @@ static uint32_t page_step(SdkNode node, const LogLayout *layout, bool back) {
     if (back) {
         return page_back_step(node, layout);
     }
-    return layout->rows > 1 ? layout->rows - 1 : 1;
+    uint32_t seen = layout->jump && layout->rows == layout->fit ? uncovered(layout->rows) : layout->rows;
+    return seen > 1 ? seen - 1 : 1;
 }
 
 static uint32_t key_step(uint32_t key, uint32_t page) {
