@@ -9,7 +9,7 @@ static const CatalogType protocol_catalog_form_types[] = {{77, 1, 0, 8, 0, 0, 0,
 static const CatalogProperty protocol_catalog_form_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {6, catalog_kind_dynamic_string_list, 1, 0, 0, 1}, {28, catalog_kind_enum, 0, 0, 2, 2}, {33, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {45, catalog_kind_dynamic_boolean, 0, 0, 0, 4}, {50, catalog_kind_boolean, 0, 0, 0, 5}, {61, catalog_kind_child_list, 1, 0, 0, 255},
-    {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_string, 1, 0, 0, 1},
+    {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
     {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
     {33, catalog_kind_dynamic_string, 0, 0, 0, 2}, {97, catalog_kind_action, 0, 0, 0, 3}, {61, catalog_kind_child_list, 0, 0, 0, 255},
     {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {117, catalog_kind_dynamic_string, 1, 0, 0, 1},
@@ -91,5 +91,5 @@ static const char protocol_catalog_form_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_form = {"io.github.simplesoftwareorg.jui.form.v1", "1.0", protocol_catalog_form_strings,
     protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, protocol_catalog_form_functions, 8, 1, 4,
-    protocol_catalog_form_locations, 0x6dacb2ac6c1cffb7u, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata,
+    protocol_catalog_form_locations, 0xc153538a9cad384au, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata,
     protocol_catalog_form_bounds, 1};

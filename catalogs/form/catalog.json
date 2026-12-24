@@ -76,8 +76,8 @@
           "description": "The option text."
         },
         "value": {
-          "type": "string",
-          "description": "The value written to the select's `value`."
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The value written to the select's `value`. In a template it is bound, like the label."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
