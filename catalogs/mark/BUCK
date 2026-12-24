@@ -1,0 +1,12 @@
+load("//tools/packages:package.bzl", "window_module")
+
+export_file(name = "catalog.json", visibility = ["PUBLIC"])
+
+window_module(
+    name = "wasm",
+    window = "mark",
+    deps = ["//packages/mark:mark", "//packages/shared:shared"],
+    exports = ["mark_package"],
+    catalog = ":catalog.json",
+    visibility = ["PUBLIC"],
+)

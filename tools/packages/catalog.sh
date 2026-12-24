@@ -14,6 +14,8 @@
 #            0 to 65535, 0 or absent: none), the size of its loading placeholder (the protocol's `catalog` record carries it, docs/records.md)
 #   header   the package's C header of kinds, slots, enumeration values (index + 1, as sdk_number reads them; none for a list of more
 #            than 16, such as icon names) and the hash, every name under PREFIX (packages/<name>/src/catalog.h)
+# The enumeration values of a property are those of its `enum`, also behind a `$ref` into `$defs` and in a branch of `anyOf`: a word that may
+# also be bound to the data model.
 # Exit 0: done; 1: the catalog breaks a rule above.
 set -euo pipefail
 export LC_ALL=C
@@ -21,8 +23,11 @@ mode="$1" catalog="$2" prefix="${3:-}"
 model="$(jq -e -c '
   def props: [(.properties // {} | to_entries[]), (.allOf // [] | .[] | .properties // {} | to_entries[])]
     | map(select((.key | IN("component", "weight", "child", "children")) or (.value["$ref"] // "" | test("/(Child|ChildList)$")) | not));
-  {catalogId, components: [.components | to_entries | to_entries[] | {name: .value.key, kind: .key,
-    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: (if .key < 7 then .key else .key + 1 end), values: (.value.value.enum // [])}]}
+  def listed($defs): if has("enum") then .enum else
+    [$defs[(.["$ref"] // "" | select(startswith("#/$defs/")) | ltrimstr("#/$defs/"))], (.anyOf // [] | .[]) | values | listed($defs)] | map(select(length > 0)) | first // [] end;
+  (.["$defs"] // {}) as $defs
+  | {catalogId, components: [.components | to_entries | to_entries[] | {name: .value.key, kind: .key,
+    properties: [.value.value | props | to_entries[] | {name: .value.key, slot: (if .key < 7 then .key else .key + 1 end), values: (.value.value | listed($defs))}]}
     + (.value.value.metadata.extensions.juiSizeHint // null | if . then {sizeHint: .} else {} end)]}' "$catalog")" \
   || { echo "catalog: $catalog is not a catalog with catalogId and components" >&2; exit 1; }
 jq -e '.catalogId | type == "string" and length > 0' <<< "$model" > /dev/null || { echo "catalog: $catalog has no catalogId" >&2; exit 1; }

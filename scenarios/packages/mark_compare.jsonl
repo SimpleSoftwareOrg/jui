@@ -1,0 +1,6 @@
+{"scenario": {"title": "Mark catalog: a Compare with its properties shows its label as text and below it what is inside, until its own ticket fills it (#1719)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "refusedMessages": ["/components/1: part (Compare): this type is not drawn yet; only its words and what is inside it are shown"]}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["part"]}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.mark.v1", "component": "Compare", "label": "The costs page before and now", "children": ["old", "new"], "labels": ["Before", "Now"], "shown": {"@path": "/shown"}}, {"id": "old", "component": "Text", "text": "Before"}, {"id": "new", "component": "Text", "text": "Now"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shown": 1}}}
+{"expect": {"golden": "stub"}}

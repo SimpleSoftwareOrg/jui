@@ -1,13 +1,17 @@
 #include "packages/chart/chart.h"
+#include "packages/code/code.h"
 #include "packages/display/display.h"
 #include "packages/dock/dock.h"
 #include "packages/edit/edit.h"
 #include "packages/form/form.h"
 #include "packages/log/log.h"
+#include "packages/mark/mark.h"
 #include "packages/nav/nav.h"
 #include "packages/overlay/overlay.h"
 #include "packages/pos/pos.h"
 #include "packages/table/table.h"
+#include "packages/track/track.h"
+#include "packages/work/work.h"
 #include "platform/native/apps/apps.h"
 #include "protocol/catalogs/catalogs.h"
 
@@ -20,6 +24,10 @@ static const char *const chart_names[] = {"Series", "LineChart", "BarChart", "Pi
 static const char *const edit_names[] = {"HistoryButton"};
 static const char *const log_names[] = {"LogView"};
 static const char *const dock_names[] = {"Dock", "DockMark"};
+static const char *const work_names[] = {"StateRow", "Badge", "PaceBar", "Sparkline", "TreeList", "Palette", "MoveList"};
+static const char *const code_names[] = {"DiffView"};
+static const char *const track_names[] = {"Spans", "StepMap"};
+static const char *const mark_names[] = {"MarkLayer", "Compare"};
 
 static const PackagesEntry desktop_entries[] = {
     {jui_basic_catalog_id, 0, apps_basic_names, jui_basic_kind_count, 0},
@@ -35,6 +43,10 @@ static const PackagesEntry desktop_entries[] = {
     {"io.github.simplesoftwareorg.jui.edit.v1", &edit_descriptor, edit_names, sizeof edit_names / sizeof edit_names[0], &protocol_catalog_edit},
     {"io.github.simplesoftwareorg.jui.log.v1", &log_descriptor, log_names, sizeof log_names / sizeof log_names[0], &protocol_catalog_log},
     {"io.github.simplesoftwareorg.jui.dock.v1", &dock_descriptor, dock_names, sizeof dock_names / sizeof dock_names[0], &protocol_catalog_dock},
+    {"io.github.simplesoftwareorg.jui.work.v1", &work_descriptor, work_names, sizeof work_names / sizeof work_names[0], &protocol_catalog_work},
+    {"io.github.simplesoftwareorg.jui.code.v1", &code_descriptor, code_names, sizeof code_names / sizeof code_names[0], &protocol_catalog_code},
+    {"io.github.simplesoftwareorg.jui.track.v1", &track_descriptor, track_names, sizeof track_names / sizeof track_names[0], &protocol_catalog_track},
+    {"io.github.simplesoftwareorg.jui.mark.v1", &mark_descriptor, mark_names, sizeof mark_names / sizeof mark_names[0], &protocol_catalog_mark},
 };
 
 const PackagesList packages_of_app = {desktop_entries, sizeof desktop_entries / sizeof desktop_entries[0]};

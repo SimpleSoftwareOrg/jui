@@ -91,3 +91,27 @@ table	DataPager	gap_or_end	none		default	-	-	none	-	gallery_table#pager@90,50	Th
 table	Descriptions	box	none		default	-	-	none	-	gallery_table#order@50,2	Text to read
 table	DescriptionItem	cell	none		default	-	-	none	-	gallery_table#who@50,50	Text to read
 table	Statistic	figure	none		default	-	-	none	-	gallery_table#stat_guests@50,50	The figure is printed in full
+
+work	StateRow	label	none		default	-	-	none	-	packages/work_state_row.jsonl#part@50,50	A stub that draws its label only (#1712)
+
+work	Badge	label	none		default	-	-	none	-	packages/work_badge.jsonl#part@50,50	A stub that draws its label only (#1712)
+
+work	PaceBar	label	none		default	-	-	none	-	packages/work_pace_bar.jsonl#part@50,50	A stub that draws its label only (#1713)
+
+work	Sparkline	label	none		default	-	-	none	-	packages/work_sparkline.jsonl#part@50,50	A stub that draws its label only (#1713)
+
+work	TreeList	label	none		default	-	-	none	-	packages/work_tree_list.jsonl#part@50,50	A stub that draws its label only (#1714)
+
+work	Palette	label	none		default	-	-	none	-	packages/work_palette.jsonl#part@50,50	A stub that draws its label only (#1715)
+
+work	MoveList	label	none		default	-	-	none	-	packages/work_move_list.jsonl#part@50,50	A stub that draws its label only (#1725)
+
+code	DiffView	label	none		default	-	-	none	-	packages/code_diff_view.jsonl#part@50,50	A stub that draws its label only (#1716)
+
+track	Spans	label	none		default	-	-	none	-	packages/track_spans.jsonl#part@50,50	A stub that draws its label only (#1717)
+
+track	StepMap	label	none		default	-	-	none	-	packages/track_step_map.jsonl#part@50,50	A stub that draws its label only (#1727)
+
+mark	MarkLayer	label	none		default	-	-	none	-	packages/mark_mark_layer.jsonl#part@50,50	A stub that draws its label and what is inside it (#1718)
+
+mark	Compare	label	none		default	-	-	none	-	packages/mark_compare.jsonl#part@50,50	A stub that draws its label and what is inside it (#1719)

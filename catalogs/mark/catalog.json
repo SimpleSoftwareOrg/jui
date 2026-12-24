@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.mark.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Mark Catalog",
+  "description": "Look at a page or a picture and say what is wrong where, and see two of them together.",
+  "catalogId": "io.github.simplesoftwareorg.jui.mark.v1",
+  "instructions": "Put the page or the picture that is looked at into a MarkLayer as its `child`, bind `on` and set it true while a person may set a place. Use Compare for two states of the same thing; to mark in both, put a MarkLayer around each of its two children, not around the Compare. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.mark.v1\"`: without it a MarkLayer is an unknown component type.",
+  "components": {
+    "MarkLayer": {
+      "type": "object",
+      "description": "A layer over one child in which a press sets a place, with numbered marks.",
+      "properties": {
+        "component": {
+          "const": "MarkLayer"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "What is looked at."
+        },
+        "width": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The width the child is laid out at, 320 to 1,440 px; 0 or left out: as wide as the room."
+        },
+        "on": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "True: a press sets a place and nothing below it is pressed. False or left out: the marks are shown and every press goes through."
+        },
+        "marks": {
+          "description": "The marks that are there.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "description": "From the left, in thousandths of the width of the child.",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "y": {
+                    "type": "integer",
+                    "description": "From the top, in thousandths of the height of the child.",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "number": {
+                    "type": "integer",
+                    "description": "The number in the mark.",
+                    "minimum": 0
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the mark."
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "number"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "place": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Written when a place was set: `X Y`, two whole numbers from 0 to 1,000 as in `marks`."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is looked at: the accessible name."
+        },
+        "words": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The words a screen reader hears for a place and for a mark."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a place was set or a mark was pressed; put the bound place in its context."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "child",
+        "label"
+      ]
+    },
+    "Compare": {
+      "type": "object",
+      "description": "Two things side by side, or one of them with a switch where there is no room.",
+      "properties": {
+        "component": {
+          "const": "Compare"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The two things that are compared."
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The names of the two, such as `Before` and `Now`, in the order of `children`."
+        },
+        "shown": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Which one is shown where there is room for one, 0 or 1; written by the switch."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is compared: the accessible name."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children",
+        "labels",
+        "label"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "ToneWord": {
+      "type": "string",
+      "description": "The meaning of a colour, the same list of words everywhere. A state is no tone: what runs has the tone `accent` and says so with a word or a sign. Without a tone, or with a word that is not in the list, the part is plain.",
+      "enum": [
+        "quiet",
+        "accent",
+        "success",
+        "warning",
+        "error"
+      ]
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/MarkLayer"
+        },
+        {
+          "$ref": "#/components/Compare"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}
