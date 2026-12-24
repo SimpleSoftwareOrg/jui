@@ -374,6 +374,8 @@ node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"
 node "$root/tools/scenario/tests/motion_test.mjs" "$work/motion" > "$report" 2>&1 \
   || broken "motion_expected passes a planted fault or a wrong row of catalogs/motion.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/turn_test.mjs" "$work/turn" > "$report" 2>&1 \
+  || broken "turned_back passes a way cut off, or fails a Toast whose time runs out"
 node "$root/tools/scenario/tests/smooth_test.mjs" "$work/smooth" > "$report" 2>&1 \
   || broken "nothing_jumps passes a jump, calls a scroll one, or reads tools/scenario/smooth_known.tsv wrongly"
 node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
