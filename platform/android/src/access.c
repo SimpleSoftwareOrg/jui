@@ -28,6 +28,7 @@ struct access_state {
     jmethodID inset;
     bool waiting;
     bool late;
+    bool more;
     uint32_t length;
     _Alignas(8) uint8_t bytes[jui_a11y_update_bytes];
 };
@@ -65,6 +66,8 @@ static jboolean JNICALL act(JNIEnv *env, jclass owner, jint node, jint action) {
 }
 
 _Static_assert(records_a11y_focus == 1 && records_a11y_activate == 2, "JuiAccess.java names these two");
+_Static_assert(records_a11y_scroll_forward == 7 && records_a11y_scroll_backward == 8, "JuiAccess.java names these two too");
+_Static_assert(sdk_a11y_reads_on == 33554432 && sdk_a11y_reads_back == 67108864, "JuiAccess.java names these flags");
 
 static void *act_pointer(void) {
     jboolean (*function)(JNIEnv *, jclass, jint, jint) = act;
@@ -73,7 +76,7 @@ static void *act_pointer(void) {
     return pointer;
 }
 
-static jbyteArray take_update(JNIEnv *env, bool *late) {
+static jbyteArray take_update(JNIEnv *env, bool *late, bool *more) {
     lock();
     jbyteArray array = bridge.waiting ? (*env)->NewByteArray(env, (jsize)bridge.length) : NULL;
     if (array != NULL) {
@@ -81,6 +84,7 @@ static jbyteArray take_update(JNIEnv *env, bool *late) {
     }
     bridge.waiting = false;
     *late = bridge.late;
+    *more = bridge.more;
     bridge.late = false;
     unlock();
     return array;
@@ -91,12 +95,13 @@ static int on_update(int descriptor, int events, void *data) {
     (void)data;
     uint8_t signals[access_burst];
     bool late = false;
+    bool more = false;
     if (read(descriptor, signals, sizeof signals) <= 0 || bridge.view == NULL) {
         return 1;
     }
-    jbyteArray array = take_update(bridge.env, &late);
+    jbyteArray array = take_update(bridge.env, &late, &more);
     if (array != NULL && !cleared(bridge.env, "access update unreadable")) {
-        (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.update, array);
+        (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.update, array, more ? JNI_TRUE : JNI_FALSE);
         (void)cleared(bridge.env, "access update failed");
         (*bridge.env)->DeleteLocalRef(bridge.env, array);
     }
@@ -119,7 +124,7 @@ bool android_access_start(JNIEnv *env, jclass view_class, jobject view) {
     if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || cleared(env, "access natives not registered")) {
         return false;
     }
-    bridge.update = (*env)->GetMethodID(env, view_class, "access", "([B)V");
+    bridge.update = (*env)->GetMethodID(env, view_class, "access", "([BZ)V");
     bridge.hover = (*env)->GetMethodID(env, view_class, "hover", "(IFF)Z");
     bridge.inset = (*env)->GetMethodID(env, view_class, "inset", "(II)V");
     bool found = bridge.update != NULL && bridge.hover != NULL && bridge.inset != NULL;
@@ -143,13 +148,14 @@ bool android_access_ready(void) {
     return ready;
 }
 
-void android_access_push(const uint8_t *bytes, uint32_t length) {
+void android_access_push(const uint8_t *bytes, uint32_t length, bool more) {
     uint8_t signal = access_signal;
     lock();
     bool fits = length <= sizeof bridge.bytes && bridge.view != NULL;
     if (fits) {
         memcpy(bridge.bytes, bytes, length);
         bridge.length = length;
+        bridge.more = more;
         bridge.waiting = true;
     }
     unlock();

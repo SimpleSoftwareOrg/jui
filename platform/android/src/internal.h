@@ -81,7 +81,7 @@ void android_ime_stop(void);
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view);
 bool android_access_ready(void);
-void android_access_push(const uint8_t *bytes, uint32_t length);
+void android_access_push(const uint8_t *bytes, uint32_t length, bool more);
 bool android_access_hover(const AInputEvent *event);
 void android_access_origin(uint32_t left, uint32_t top);
 void android_access_stop(void);

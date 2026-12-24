@@ -35,6 +35,7 @@ _exports = [
     "sdk_a11y_row",
     "sdk_a11y_row_box",
     "sdk_a11y_row_level",
+    "sdk_a11y_row_from",
     "sdk_a11y_row_position",
     "sdk_a11y_row_state",
     "sdk_a11y_row_text",

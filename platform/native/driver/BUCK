@@ -121,6 +121,21 @@ c_test(
     deps = _turns + [":driver"],
 )
 
+c_test(
+    name = "access_parts_test",
+    srcs = ["tests/access_parts_test.c"],
+    deps = [
+        ":driver",
+        "//core/host:text",
+        "//platform/native/apps:desktop",
+        "//platform/native/packages:packages",
+        "//protocol:protocol",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:roboto_regular_latin",
+    ],
+)
+
 # the same turns and the same sleep without the recorder
 c_test(
     name = "turns_plain_test",

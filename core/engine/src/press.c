@@ -141,6 +141,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     }
     const JuiTarget *target = target_at(engine, pointer->point);
     JuiShownTarget seen = seen_of(engine, target, pointer->point);
+    engine->drag.told = 0;
     bool other = strikes_another(engine, target, pointer);
     shown_find(engine, pointer->point, pointer->time, &seen);
     engine->press = press_of(pointer);

@@ -72,6 +72,7 @@ typedef struct {
     bool bar_hold;
     uint64_t bar_hold_at;
     bool bar_seen;
+    uint32_t told;
     JuiPlace moved;
     uint64_t moved_at;
     uint64_t shown_at;
