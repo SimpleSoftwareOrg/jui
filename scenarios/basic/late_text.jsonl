@@ -1,0 +1,29 @@
+{"scenario": {"title": "An older state of a text that the person has typed over takes no letter away: one path or the whole model, 300 ms later or eight seconds after two fields were typed, and also for the field the person has left; the caret stays, a text the field never held shows at once (#1610)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f": {"name": "", "mail": ""}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "mail", "go"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/f/name"}}, {"id": "mail", "component": "TextField", "label": "Mail", "value": {"@path": "/f/mail"}}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go", "context": {"name": {"@path": "/f/name"}}}}}, {"id": "go_t", "component": "Text", "text": "Go"}]}}
+{"tap": "name", "time": 1000000}
+{"type": "h", "time": 1100000}
+{"type": "e", "time": 1200000}
+{"type": "l", "time": 1300000}
+{"frame": 1766000001600, "time": 1600000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f/name", "value": "h"}}
+{"expect": {"data": {"/f/name": "hel", "/f/mail": ""}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"type": "l", "time": 1700000}
+{"expect": {"data": {"/f/name": "hell", "/f/mail": ""}, "edit": {"selection": [4, 4], "compose": [0, 0]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f/name", "value": ""}}
+{"expect": {"data": {"/f/name": "hell", "/f/mail": ""}, "edit": {"selection": [4, 4], "compose": [0, 0]}}}
+{"key": "ArrowLeft", "time": 1800000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f/name", "value": "he"}}
+{"expect": {"data": {"/f/name": "hell", "/f/mail": ""}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"key": "Tab", "time": 2100000}
+{"type": "a@b", "time": 2200000}
+{"frame": 1766000010200, "time": 10200000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"f": {"name": "", "mail": ""}}}}
+{"expect": {"data": {"/f/name": "hell", "/f/mail": "a@b"}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"f": {"name": "he", "mail": ""}}}}
+{"expect": {"data": {"/f/name": "he", "/f/mail": "a@b"}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"f": {"name": "Ana", "mail": "ana@x.bg"}}}}
+{"expect": {"data": {"/f/name": "Ana", "/f/mail": "ana@x.bg"}, "edit": {"selection": [8, 8], "compose": [0, 0]}}}

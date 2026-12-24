@@ -1,4 +1,4 @@
-{"scenario": {"title": "The caret and the selection go with the text the agent writes into the field being edited (#1222): a word in front, the late echo of what was typed, a selection, and a dialog that closes with new text in its field", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "The caret and the selection go with the text the agent writes into the field being edited (#1222): a word in front, the late echo of what was typed, which takes no letter away (#1610), a shorter text, a selection, and a dialog that closes with new text in its field", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "two cups", "note": "abcdef", "dialog": false}}}
@@ -10,7 +10,9 @@
 {"type": "!"}
 {"expect": {"data": {"/name": "three cups!"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "three cups"}}
-{"expect": {"edit": {"selection": [10, 10]}}}
+{"expect": {"data": {"/name": "three cups!"}, "edit": {"selection": [11, 11]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "three cup"}}
+{"expect": {"edit": {"selection": [9, 9]}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "three cups!"}}
 {"expect": {"edit": {"selection": [11, 11]}}}
 {"type": "?"}

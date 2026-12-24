@@ -18,6 +18,7 @@
 {"type": "q"}
 {"expect": {"data": {"/name": "xq"}}}
 {"ime": {"phase": "preedit", "text": "ab", "start": 2, "end": 2}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": ""}}
 {"expect": {"data": {"/name": ""}, "edit": {"selection": [0, 0], "compose": [0, 0]}}}
 {"type": "ab"}
