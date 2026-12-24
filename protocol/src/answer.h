@@ -30,6 +30,9 @@ typedef struct {
 
 void name_component(Protocol *protocol, uint32_t place);
 void answer_open(Protocol *protocol);
+bool told_before(Protocol *protocol, uint32_t hash);
+void protocol_tell_place(Protocol *protocol, const char *text, const ProtocolPlace *place);
+void weights_look(Protocol *protocol);
 uint32_t answer_close(Protocol *protocol);
 void answer_catalog(Protocol *protocol, const ProtocolText *type);
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);

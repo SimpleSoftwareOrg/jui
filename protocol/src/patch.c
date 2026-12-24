@@ -3,8 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-enum { weight_slot = 7 };
-
 static bool has_surface(uint32_t kind) {
     return kind == records_kind_surface_create || kind == records_kind_surface_delete || kind == records_kind_component ||
            kind == records_kind_property || kind == records_kind_children || kind == records_kind_data_write ||
@@ -93,8 +91,8 @@ void apply_components(Protocol *protocol) {
         } else if (kind == records_kind_children && owner != RECORDS_NONE) {
             apply_children(protocol, outbox_view(outbox) + place, owner);
         } else if (kind == records_kind_property && owner != RECORDS_NONE) {
-            uint32_t key = read_word(outbox_view(outbox) + place, offsetof(RecordsProperty, key));
-            protocol->slots.weighted[owner] = protocol->slots.weighted[owner] || key == weight_slot;
+            ProtocolText key = record_key_text(protocol, place);
+            protocol->slots.weighted[owner] = protocol->slots.weighted[owner] || text_is(&key, "weight");
         }
     }
 }

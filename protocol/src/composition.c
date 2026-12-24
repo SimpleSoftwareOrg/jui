@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 typedef struct {
     const ProtocolCatalog *catalog;
@@ -122,4 +122,36 @@ uint32_t composition_check(Protocol *protocol) {
         }
     }
     return code;
+}
+
+static bool gives_room(const Protocol *protocol, uint32_t owner) {
+    const ProtocolCatalog *catalog = known_catalog(protocol, owner);
+    if (catalog == NULL || (catalog->flags & catalog_package_layout) != 0) {
+        return true;
+    }
+    ProtocolText type = catalog_text(catalog, catalog->types[protocol->graph.type[owner]].name);
+    return text_is(&type, "Row") || text_is(&type, "Column");
+}
+
+static void look_under(Protocol *protocol, uint32_t owner) {
+    static const uint8_t weight[] = {'w', 'e', 'i', 'g', 'h', 't'};
+    const ProtocolGraph *graph = &protocol->graph;
+    for (uint32_t i = 0; i < graph->count[owner]; i++) {
+        uint32_t slot = graph->targets[graph->first[owner] + i];
+        ProtocolText name = slot_text(protocol, slot);
+        if (protocol->slots.weighted[slot] && !told_before(protocol, hash_text(0, &name))) {
+            ProtocolPlace place = graph_component_place(protocol, slot);
+            place.key = (ProtocolText){weight, sizeof weight};
+            protocol_tell_place(protocol, "\"weight\" counts only directly in a Row or Column", &place);
+        }
+    }
+}
+
+void weights_look(Protocol *protocol) {
+    uint32_t slots = protocol->message.components != 0 ? protocol->slots.high_water : 0;
+    for (uint32_t owner = 0; owner < slots; owner++) {
+        if (protocol->graph.member[owner] != 0 && !gives_room(protocol, owner)) {
+            look_under(protocol, owner);
+        }
+    }
 }

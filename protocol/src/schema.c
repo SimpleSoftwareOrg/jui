@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "protocol/src/answer.h"
-#include "protocol/src/look.h"
 
 enum {
     told_bits = 8,

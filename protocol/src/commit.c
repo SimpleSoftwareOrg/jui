@@ -1,8 +1,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "protocol/src/answer.h"
 #include "protocol/src/held.h"
-#include "protocol/src/look.h"
 
 static const uint8_t surface_path[] = "/surfaceId";
 static const uint8_t data_model_path[] = "/dataModel";
@@ -248,7 +248,7 @@ static void apply_kind(Protocol *protocol) {
         slot_apply_pending(protocol, surface);
         apply_components(protocol);
         held_apply(protocol);
-        look_weights(protocol);
+        weights_look(protocol);
     }
     if (message->kind == message_update_data_model) {
         data_apply(protocol, &protocol->surfaces.data_root[surface], message->data_root);

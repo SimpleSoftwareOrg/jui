@@ -668,6 +668,11 @@ are sent, until a surface is created. Where something else is wrong with the com
 mode, the message is refused and nothing says "left out". The error is written while the message is read, so it also stands when a
 later component refuses the message.
 
+In the same way the agent hears of a `weight` that counts for nothing (#1732): `wide: "weight" counts only directly in a Row or
+Column`, at the component's path, when a message is taken after which a List, a Card or another component of the basic catalog that
+gives no room by weight holds `wide`. It is said once for the component's name, until a surface is created. A component that nothing
+holds is not judged, nor one in a component of a package or of an unknown type.
+
 ### Core refusals
 
 The protocol validates a message against its own caps; the render core holds smaller ones in places (a component's child
