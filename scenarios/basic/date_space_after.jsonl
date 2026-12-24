@@ -1,0 +1,15 @@
+{"scenario": {"title": "A space after the date, as phone keyboards and pasting leave one", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"when": "", "day": "", "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["when", "day", "note"]}, {"id": "when", "component": "DateTimeInput", "label": "When", "enableDate": true, "enableTime": true, "value": {"@path": "/when"}}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": {"@path": "/day"}}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"tap": "when"}
+{"type": "2026-12-30 21:0"}
+{"type": "0"}
+{"type": " "}
+{"tap": "note"}
+{"expect": {"golden": "a_moment", "a11y": {"when": {"flags": {"invalid": false}}}}}
+{"tap": "day"}
+{"type": "2026-12-30 "}
+{"tap": "note"}
+{"expect": {"golden": "b_day", "a11y": {"day": {"flags": {"invalid": false}}}}}
