@@ -10,7 +10,7 @@ AS_LETTER = {"AI", "XX", "SA", "ID", "EB", "EM", "CJ", "H2", "H3", "JL", "JV", "
 CLUSTER = ["Other", "CR", "LF", "Control", "Extend"]
 AS_EXTEND = {"ZWJ", "SpacingMark", "Prepend"}
 CONTROLS = ["U+0009-000D", "U+0085", "U+00AD", "U+2028-2029", "U+0300-036F", "U+200B-200D", "U+2060", "U+20D0-20F0", "U+FE00-FE0F", "U+FEFF",
-            "U+1F3FB-1F3FF"]
+            "U+1F3FB-1F3FF", "U+E0020-E007F", "U+E0100-E01EF"]
 PROHIBITED, INDIRECT, DIRECT = 0, 1, 2
 HARD = {"BK", "CR", "LF", "NL"}
 CLOSING = {"CL", "CP", "EX", "IS", "SY", "WJ"}

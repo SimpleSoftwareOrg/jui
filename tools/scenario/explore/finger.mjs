@@ -28,6 +28,7 @@ const lengths = [longest, 90];
 const shortest = 60;
 const leastDistance = 24;
 const edge = 4;
+const slidUnit = 65536;
 const pointsPerRegion = 2;
 const tabs = 24;
 const wheelSteps = 30;
@@ -55,7 +56,9 @@ const words = (result) => texts(result).map((line) => Buffer.from(line.slice(lin
 function stands(result) {
   const at = new Map(result.places.map((place) => [`place ${place[0]} ${place[1]}`, [place[2], place[3]]]));
   // a text that stands twice on the screen says nothing about where it went
-  const lines = texts(result).map((line) => line.split(' ')).map(([kind, left, top, ...rest]) => [`text ${kind} ${rest.join(' ')}`, [Number(left), Number(top)]]);
+  // a line that its component moves sideways keeps its place and says in the upper half of its style how far it is moved
+  const lines = texts(result).map((line) => line.split(' ')).map(([kind, left, top, across, down, style, ...rest]) => [
+    `text ${kind} ${across} ${down} ${style % slidUnit} ${rest.join(' ')}`, [Number(left) - Math.floor(style / slidUnit), Number(top)]]);
   for (const [key, place] of lines) if (lines.filter(([other]) => other === key).length === 1) at.set(key, place);
   return at;
 }

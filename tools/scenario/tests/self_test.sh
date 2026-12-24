@@ -359,6 +359,10 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+code=0
+JUI_CUT_STILL=1 OUT="$work/cut" node "$root/tools/scenario/explore/cut.mjs" "$root/scenarios/packages/log_sideways.jsonl" > "$report" 2>&1 || code=$?
+[ "$code" = 1 ] && grep -q 'log_sideways.jsonl: cut_reads: out (LogView): .* stays cut at 360 px' "$report" \
+  || broken "cut_reads passes a line that nothing moves (exit $code)"
 # one broken example per kind: a finger that does not move, over rows and over columns, and another key in place of Page Down
 finger() {
   code=0

@@ -34,6 +34,15 @@ static bool inside(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node
            jui_frame_owner(frame, node) == jui_frame_owner(frame, scroll->node);
 }
 
+static uint32_t text_over(const Pass *pass, const JuiScroll *scroll, const JuiDraw *draw) {
+    const JuiFrame *frame = pass->frame;
+    bool own = draw->node == scroll->node && pass_words(draw);
+    if (draw->kind == jui_draw_rect || !(own || inside(frame, scroll, draw->node))) {
+        return 0;
+    }
+    return reach_into(pass, scroll, draw->node, pass_text_seen(frame, draw));
+}
+
 static void judge(const Pass *pass, const JuiScroll *scroll) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t node = 0; node < frame->nodes; node++) {
@@ -46,8 +55,7 @@ static void judge(const Pass *pass, const JuiScroll *scroll) {
     }
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
-        JuiRect rect = {draw->point, draw->size};
-        uint32_t over = draw->kind != jui_draw_rect && inside(frame, scroll, draw->node) ? reach_into(pass, scroll, draw->node, rect) : 0;
+        uint32_t over = text_over(pass, scroll, draw);
         if (over != 0) {
             pass_found(pass, "under_scroll_bar", draw->node, over);
         }

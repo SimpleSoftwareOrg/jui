@@ -6,6 +6,7 @@ c_library(
     headers = ["ring.h"],
     deps = ["//records:records"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_library(
@@ -14,6 +15,7 @@ c_library(
     headers = ["tests/pair.h"],
     system_libs = ["pthread"],
     visibility = ["//protocol/thread/..."],
+    small_wasm = True,
 )
 
 c_test(name = "ring_test", srcs = ["tests/ring_test.c"], deps = [":ring", ":pair", "//records:records"], threads = True)

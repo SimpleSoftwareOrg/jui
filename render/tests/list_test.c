@@ -116,6 +116,32 @@ static void shift_moves_quads_but_not_the_clip(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)list.shift_top, 0);
 }
 
+static bool letter(struct render_list *list, int32_t left) {
+    struct render_area area = {left, 0, 640, 640};
+    return render_list_glyph(list, &area, &(struct render_glyph_style){{0, 0, 8, 8}, 64, blue});
+}
+
+static void a_letter_wholly_beside_the_clip_is_left_out(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area area = {640, 0, 640, 640};
+    render_list_clip(&list, &area);
+    CHECK(test, !letter(&list, 0));
+    CHECK(test, letter(&list, 1));
+    CHECK(test, letter(&list, 1279));
+    CHECK(test, !letter(&list, 1280));
+    render_list_shift(&list, 1, 0);
+    CHECK(test, letter(&list, 0));
+    CHECK_EQ_U64(test, list.total, 3);
+}
+
+static void a_box_beside_the_clip_is_kept_for_its_smooth_edge(ctest_t *test) {
+    struct render_list list = fresh_list(4);
+    struct render_area clip = {640, 0, 640, 640};
+    struct render_area area = {0, 0, 640, 640};
+    render_list_clip(&list, &clip);
+    CHECK(test, render_list_box(&list, &area, &(struct render_box_style){{0, 0, 0, 0}, 0, blue, grey}));
+}
+
 static void meet_is_the_overlap_or_empty(ctest_t *test) {
     struct render_area outer = {0, 0, 640, 640};
     struct render_area inner = {320, -64, 640, 320};
@@ -214,6 +240,8 @@ CTEST_SUITE("render_list",
             { "empty_area_adds_nothing", empty_area_adds_nothing },
             { "clip_applies_until_reset", clip_applies_until_reset },
             { "shift_moves_quads_but_not_the_clip", shift_moves_quads_but_not_the_clip },
+            { "a_letter_wholly_beside_the_clip_is_left_out", a_letter_wholly_beside_the_clip_is_left_out },
+            { "a_box_beside_the_clip_is_kept_for_its_smooth_edge", a_box_beside_the_clip_is_kept_for_its_smooth_edge },
             { "meet_is_the_overlap_or_empty", meet_is_the_overlap_or_empty },
             { "shadow_widens_the_quad_and_keeps_the_shape", shadow_widens_the_quad_and_keeps_the_shape },
             { "shadow_without_blur_is_a_box", shadow_without_blur_is_a_box },

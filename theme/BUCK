@@ -12,6 +12,7 @@ c_library(
     ],
     headers = ["theme.h", "theme_axes.h", "theme_slots.h"],
     visibility = ["PUBLIC"],
+    small_wasm = True,
 )
 
 c_test(name = "theme_test", srcs = ["tests/theme_test.c"], deps = [":theme"])

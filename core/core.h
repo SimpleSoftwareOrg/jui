@@ -57,6 +57,7 @@ uint32_t jui_web_commands(void);
 uint32_t jui_web_commands_take(void);
 uint32_t jui_web_digest(uint32_t part);
 uint32_t jui_web_image_ready(uint32_t picture, uint32_t loaded);
+uint32_t jui_web_signs_ready(void);
 uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor);
 uint32_t jui_web_font_window(void);
 uint32_t jui_web_font_window_bytes(void);

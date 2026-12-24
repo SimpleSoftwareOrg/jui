@@ -2,7 +2,9 @@ import * as layout from './records_layout.js';
 import { createTextInput } from './text_input.js';
 
 // Records and the channels (docs/web-driver.md).
-export const { layoutVersion, layoutHash, kind } = layout;
+export const layoutVersion = layout.layoutVersion;
+export const layoutHash = layout.layoutHash;
+export const kind = layout.kind;
 export const role = layout.enum_role;
 export const pointerPhase = layout.enum_pointer;
 export const keyPhase = layout.enum_key;
@@ -16,8 +18,10 @@ export const modifier = layout.enum_modifier;
 export const button = layout.enum_button;
 export const a11yKind = layout.enum_a11y;
 
-export const { headerBytes } = layout;
-const { alignment, sizes, fields } = layout;
+export const headerBytes = layout.headerBytes;
+const alignment = layout.alignment;
+const sizes = layout.sizes;
+const fields = layout.fields;
 const encoder = new TextEncoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 

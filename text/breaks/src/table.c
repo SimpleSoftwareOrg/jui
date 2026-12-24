@@ -108,9 +108,13 @@ const struct breaks_range breaks_ranges[] = {
     {0xFF00, breaks_line_al, breaks_cluster_other},
     {0x1F3FB, breaks_line_al, breaks_cluster_extend},
     {0x1F400, breaks_line_al, breaks_cluster_other},
+    {0xE0020, breaks_line_cm, breaks_cluster_extend},
+    {0xE0080, breaks_line_al, breaks_cluster_other},
+    {0xE0100, breaks_line_cm, breaks_cluster_extend},
+    {0xE01F0, breaks_line_al, breaks_cluster_other},
 };
 
-const uint32_t breaks_range_count = 107;
+const uint32_t breaks_range_count = 111;
 
 const uint8_t breaks_pairs[breaks_line_count][breaks_line_count] = {
     {1, 0, 0, 0, 0, 2, 0, 2, 2, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 2, 1, 1, 2, 1},

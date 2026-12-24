@@ -3,7 +3,7 @@
 
 #include "text/layout/layout.h"
 
-enum { walk_soft_hyphen = 0xAD };
+enum { walk_soft_hyphen = 0xAD, walk_sign = 0xFFFFFF };
 
 struct text_walk {
     const struct text_style *style;
@@ -24,6 +24,7 @@ struct text_walk {
 void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span);
 bool walk_next(struct text_walk *walk);
 int32_t walk_scale(int32_t units, int32_t size, int32_t per_em);
+int32_t walk_sign_side(int32_t size);
 int32_t walk_size(const struct text_style *style);
 
 #endif

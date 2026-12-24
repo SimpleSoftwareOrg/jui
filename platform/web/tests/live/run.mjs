@@ -59,6 +59,7 @@ export async function runOne(session, server, path) {
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   live.motion = motionOf(header);
   live.phone = header.device === 'phone';
+  live.realtime = Boolean(header.realtime);
   if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);

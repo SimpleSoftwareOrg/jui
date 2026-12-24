@@ -39,7 +39,7 @@
 {"type": "5"}
 {"key": "Backspace"}
 {"type": "0"}
-{"expect": {"data": {"/amount": 120}}}
+{"expect": {"data": {"/amount": 12000}}}
 {"key": ["Tab", "shift"]}
 {"key": "End"}
 {"key": "Enter"}

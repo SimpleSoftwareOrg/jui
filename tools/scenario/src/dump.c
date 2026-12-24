@@ -113,6 +113,45 @@ static bool dump_draws(FILE *file, const JuiEngine *engine) {
     return done;
 }
 
+static bool ends_cut(JuiBytes text) {
+    static const uint8_t mark[] = {0xE2, 0x80, 0xA6};
+    return text.length >= sizeof mark && memcmp(text.bytes + text.length - sizeof mark, mark, sizeof mark) == 0;
+}
+
+static uint32_t past_own_clip(const JuiFrame *frame, const JuiDraw *draw) {
+    if (draw->clip != frame->inner[draw->node] || draw->clip == frame->clip[draw->node] || draw->clip > frame->clip_count) {
+        return 0;
+    }
+    JuiRect clip = frame->clips[draw->clip - 1];
+    uint32_t end = sdk_left(draw->point) + sdk_width(draw->size);
+    uint32_t edge = sdk_left(clip.point) + sdk_width(clip.size) + (draw->style >> sdk_text_width_shift);
+    return end > edge ? end - edge : 0;
+}
+
+static bool dump_cut(FILE *file, const JuiEngine *engine, const JuiDraw *draw) {
+    const JuiFrame *frame = &engine->frame;
+    JuiBytes text = jui_engine_draw_text(engine, draw);
+    uint32_t past = past_own_clip(frame, draw);
+    bool cut = past > 0 || (draw->text_offset < jui_text_in_place && ends_cut(text));
+    if (!cut || jui_frame_hidden(frame, draw->node)) {
+        return true;
+    }
+    JuiShift shift = jui_frame_content_shift(frame, draw->node);
+    uint32_t slot = frame->row[draw->node] != jui_row_none ? jui_component_slot_id(&engine->tables, frame->row[draw->node]) : RECORDS_NONE;
+    bool done = fprintf(file, "cut %u %u %" PRId64 " %" PRId64 " %u %u ", slot, invariant_place(frame, draw->node), (int64_t)sdk_left(draw->point) - shift.across,
+                        (int64_t)sdk_top(draw->point) - shift.down, sdk_height(draw->size), past) > 0;
+    return done && runner_hex(file, text.bytes, text.length);
+}
+
+static bool dump_cuts(FILE *file, const JuiEngine *engine) {
+    bool done = true;
+    for (uint32_t i = 0; i < engine->frame.draw_count && done; i++) {
+        const JuiDraw *draw = &engine->frame.draws[i];
+        done = draw->kind != jui_draw_text || draw->node >= engine->frame.nodes || dump_cut(file, engine, draw);
+    }
+    return done;
+}
+
 static bool dump_a11y(FILE *file, const JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     bool done = true;
@@ -222,6 +261,6 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
-    done = done && dump_targets(file, engine) && dump_draws(file, engine) && runner_nodes(file, engine);
+    done = done && dump_targets(file, engine) && dump_draws(file, engine) && dump_cuts(file, engine) && runner_nodes(file, engine);
     return done && runner_saved_dump(file);
 }
