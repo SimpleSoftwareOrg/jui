@@ -51,7 +51,8 @@ export const bases = {
   AutoComplete: { x: { label: 'City', value: bound('/text'), children: ['o'] }, also: [{ id: 'o', component: 'SelectOption', label: 'Sofia', value: 'sofia' }], data: { text: '' } },
   DateRangePicker: { x: { label: 'Stay', start: bound('/from'), end: bound('/to'), open: true }, data: { from: '2026-12-10', to: '2026-12-15' } },
   Calendar: { x: { value: bound('/date'), mode: 'range' }, data: { date: '2026-12-15' }, values: { marked: [['2026-12-20', '2026-12-21']], rangeEnd: ['2026-12-18'] } },
-  MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' } },
+  // The hands type 7777: a minimum above it, so that what they leave in the field is too little (an empty field says nothing at the opening, #1559).
+  MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' }, values: { min: [1000000] } },
   // The label stands beside its field only where it takes at most a quarter of the form (#1367): 60 px does on a phone, the default 120 does not.
   Form: { x: { children: ['f'], labelWidth: 60 }, also: [{ id: 'f', component: 'FormItem', label: 'Name', child: 'c', error: 'Required' }, ...words.slice(0, 1)] },
   FormItem: { x: { label: 'Name', child: 'c' }, also: words.slice(0, 1), under: { component: 'Form', children: ['x'] } },

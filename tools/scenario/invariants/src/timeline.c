@@ -131,9 +131,11 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     if (is_input(header.kind)) {
         timeline->last_input = time > 0 ? time : timeline->now;
         timeline->addressed |= header.kind != records_kind_pointer;
+        timeline->touched |= timeline->addressed;
     }
     if (header.kind == records_kind_pointer) {
         note_pointer(timeline, record);
+        timeline->touched |= timeline->gesture;
     }
     if (header.kind == records_kind_key) {
         note_key(timeline, record);

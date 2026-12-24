@@ -192,10 +192,18 @@ void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
         return;
     }
     entry->flags |= flags;
+    if (!context_in_hand(node)) {
+        context_set_local_flag(node, context_flag_wrong, (flags & sdk_a11y_invalid) != 0);
+    }
     if (value_slot != sdk_slot_count) {
         JuiBytes value = context_text(node, value_slot);
         context_place_text(value, &entry->value_offset, &entry->value_length);
         entry->flags |= entry->value_length < value.length ? sdk_a11y_shortened : 0;
+    }
+    if ((flags & sdk_a11y_invalid) != 0 && sdk_check_notes(node) > 0) {
+        sdk_scratch_clear();
+        (void)sdk_check_note(node, 0);
+        sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }
 
