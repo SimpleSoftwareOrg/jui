@@ -209,7 +209,7 @@ uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
 bool overlays_modal_above(const JuiEngine *engine, const uint32_t *order, uint32_t from, uint32_t count);
 void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top);
 void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
-void overlays_dismiss_tab(JuiEngine *engine, uint32_t node);
+void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark);
 uint32_t overlays_top_caller(const JuiEngine *engine);
 uint32_t overlays_top_modal(const JuiEngine *engine);
 SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
@@ -229,7 +229,15 @@ void scope_return(JuiEngine *engine, const JuiScope *scope);
 void scopes_settle(JuiEngine *engine);
 void scopes_notice(JuiEngine *engine, const JuiTarget *target);
 bool scopes_allow(const JuiEngine *engine, uint32_t node);
-uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
+typedef struct {
+    uint32_t mark;
+    uint32_t caller;
+    uint32_t opener;
+    bool items;
+} JuiLeft;
+
+bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
+JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
