@@ -42,8 +42,8 @@ static uint32_t part_event(SdkNode node, uint32_t kind, uint32_t argument) {
 static const SdkComponent components[] = {{0, part_measure, part_paint, part_event, 0}};
 static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = answer_hash, .component_count = 1, .components = components};
 
-static void op_text(uint32_t op, JuiBytes text) {
-    records_program_text(&program_writer, op, text.bytes, text.length);
+static void op_text(uint32_t operation, JuiBytes text) {
+    records_program_text(&program_writer, operation, text.bytes, text.length);
 }
 
 static void add_action(void) {
