@@ -43,7 +43,7 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     JuiFrame *frame = &engine->frame;
     JuiDraw *draw = &frame->draws[frame->draw_count - 1];
     uint32_t whole = jui_host_token(sdk_token_motion_duration);
-    uint32_t now = (uint32_t)(engine->clock / tick);
+    uint32_t now = engine->clock / tick & UINT32_MAX;
     if (frame->draw_count > frame->drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
