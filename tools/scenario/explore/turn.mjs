@@ -37,7 +37,6 @@ const known = [
   field('packages/form', 'amount'),
   field('packages/mouse_keypad', 'part'),
   field('packages/own_change', 'pad'),
-  { issue: 1740, scenario: 'packages/dock_nested', id: 'runsC', changes: ['focus'] },
   { issue: 1674, scenario: 'hosts/club/today_wide', id: 'page', changes: ['was first in sight'] },
   toast('packages/overlay_toast_beside'),
   toast('packages/overlay_toast_dialog'),
