@@ -190,7 +190,7 @@ wake({
     jui_web_outbox: () => 64,
     jui_web_outbox_take: () => { const length = written; written = 0; return length; },
   },
-  actions: { send: (bytes) => sent.push([...bytes]) },
+  actions: (bytes) => sent.push([...bytes]),
   raf: (callback) => callback(),
   records: { arm: nothing },
   input: { arm: nothing },
@@ -405,7 +405,7 @@ wake({
     jui_web_outbox_take: () => { const length = pending; pending = 0; return length; },
   },
   post: (message) => { if (message.type === 'open_url') openLink({ open: () => { throw new SyntaxError('no URL'); } }, message.url); },
-  actions: { send: (bytes) => left.push(bytes.length) },
+  actions: (bytes) => left.push(bytes.length),
   raf: (callback) => callback(),
   records: { arm: () => armed++ },
   input: { arm: () => armed++ },
@@ -425,3 +425,51 @@ const others = [preload('main.js'), preload('gl.js'), 'warning: transport.js is 
 assert.deepEqual(withoutWorkerPreloads([preload('render_host.js'), ...others, preload('transport.js')], true), others);
 assert.deepEqual(withoutWorkerPreloads([preload('render_host.js')], false), [preload('render_host.js')]);
 console.log('ok   only WebKit\'s unused preload of the two worker modules is left out of its console');
+
+// The transport of a page without a protocol (record_stream.js): however the network cuts the records, they go on whole and in their order, in pieces of
+// at most 32 KiB, and one that the full channel refuses is offered again. An action goes to the page as its record.
+{
+  const { openTransport } = await import('../js/record_stream.js');
+  const source = new RecordBatch(131072);
+  for (let index = 0; index < 900; index++) source.text(index, textPhase.commit, 1, 1, 'q'.repeat(index % 70));
+  const all = source.take().slice();
+  for (const cut of [1, 13, 4096, all.length]) {
+    const [pieces, told] = [[], []];
+    let refused = 0;
+    globalThis.fetch = async () => new Response(new ReadableStream({ start(out) {
+      for (let at = 0; at < all.length; at += cut) out.enqueue(all.slice(at, at + cut));
+      out.close();
+    } }));
+    const send = (bytes) => { if (refused++ % 50 === 0) return false; pieces.push(bytes); return true; };
+    const transport = openTransport({ stream: 'records', send, onStatus: (status) => told.push(status) });
+    for (let tries = 0; Buffer.concat(pieces).length < all.length && tries < 3000; tries++) await new Promise((done) => setTimeout(done, 1));
+    assert.equal(Buffer.compare(Buffer.concat(pieces), Buffer.from(all)), 0, `cut at ${cut}`);
+    for (const piece of pieces) {
+      let end = 0;
+      while (end < piece.length) end += recordLength(piece, end);
+      assert.ok(end === piece.length && end <= 32768, `whole records at most, cut at ${cut}`);
+    }
+    transport.sendActions(new Uint8Array([1, 2]));
+    assert.deepEqual(told.map(({ type, state, records }) => [type, state, records?.length]), [['state', 'ended', undefined], ['actions', undefined, 2]]);
+  }
+  console.log('ok   a stream of records goes on whole, however the network cuts it');
+}
+
+// One waiting line has one timer (#1449): while the channel is full it is asked once a turn, however many pushes wait.
+{
+  const { inLine } = await import('../js/main.js');
+  const [real, timers, sent] = [globalThis.setTimeout, [], []];
+  let [open, asked] = [false, 0];
+  globalThis.setTimeout = (callback) => timers.push(callback);
+  try {
+    const push = inLine({ send: (bytes) => { asked++; if (open) sent.push(bytes); return open; } });
+    for (let index = 0; index < 10; index++) push(index);
+    const turn = () => { asked = 0; timers.splice(0).forEach((callback) => callback()); return asked; };
+    assert.deepEqual([asked, turn(), turn()], [1, 1, 1]);
+    open = true;
+    turn();
+    push(10);
+    assert.deepEqual([sent, timers.length], [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0]);
+  } finally { globalThis.setTimeout = real; }
+  console.log('ok   a full channel is asked once a turn, however many pushes wait');
+}

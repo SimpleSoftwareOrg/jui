@@ -16,7 +16,7 @@
       "artefact": "//catalogs/core:wasm",
       "ram_from": ["//core:core", "//render:render", "//render/shade:shade", "//core/engine:engine", "//core/frame:frame", "//core/tables:tables", "//core/data:data", "//core/expr:expr", "//core/eval:eval", "//core/regex:regex", "//core/arena:arena", "//core/a11y:a11y", "//core/replay:replay", "//core/draw:draw", "//core/host:text", "//core/host:tokens", "//core/components/basic:basic", "//records:records", "//render/paint:paint", "//text/atlas:atlas", "//text/breaks:breaks", "//text/font:font", "//text/glyph:glyph", "//text/layout:layout", "//text/msdf:msdf", "//theme:theme", "//platform/web/host:host"],
       "ships_dir": "platform/web/js",
-      "ships_except": ["debug.js", "gl.js"],
+      "ships_except": ["debug.js", "gl.js", "record_stream.js"],
       "ships_minified": true,
       "budgets": {
         "owned_ram_bytes": 1048576,
@@ -27,9 +27,10 @@
       }
     },
     "webgl2": {
-      "measured_by": "platform/web/gl/budget.sh in the gate job: platform/web/js/gl.js, the WebGL2 backend loaded only when WebGPU is missing",
+      "measured_by": "platform/web/gl/budget.sh in the gate job: platform/web/js/gl.js, the WebGL2 backend loaded only when WebGPU is missing, and platform/web/js/record_stream.js, loaded only by a page without a protocol",
       "budgets": {
-        "js_gz_bytes": 6144
+        "js_gz_bytes": 6144,
+        "record_stream_gz_bytes": 600
       }
     },
     "web_frame": {

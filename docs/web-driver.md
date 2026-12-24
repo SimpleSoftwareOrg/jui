@@ -11,7 +11,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 |---|---|---|
 | main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
-| protocol worker | `render_host.js` again, started with a `protocol` message | the only party that touches JSON: streams a source into binary records, turns action records back out |
+| protocol worker | `render_host.js` again, started with a `protocol` message, and `transport.js`; on a page without a protocol `record_stream.js` instead | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
@@ -63,7 +63,8 @@ screen reader activates still counts: its nodes are there and say what they are.
 Three one-way links carry binary records and nothing else: input (main to render), records (protocol to render), actions (render to
 protocol). Each is a SharedArrayBuffer ring when the page is cross-origin isolated (`canShare()`), else a MessagePort with pooled,
 transferred ArrayBuffers. Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
-Nothing blocks: readers use `Atomics.waitAsync`, a full writer retries on the next tick. Records are drained once per frame; a reader
+Nothing blocks: readers use `Atomics.waitAsync`, and what does not fit into a full channel waits in its writer's line (`inLine`), in its order,
+until the reader has made room: input, records and actions alike, none is dropped (`tests/full_channel_test.mjs`). Records are drained once per frame; a reader
 keeps a partial record until the rest arrives and hands the core whole records only.
 
 ## Instantiation order (J18)
@@ -95,7 +96,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js` is not named: a page on WebGPU does not load it. The font files are asked for after `fonts.json`, and no frame is drawn while a
+`gl.js` is not named: a page on WebGPU does not load it. A page without a protocol names `js/record_stream.js` in
+place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
 holds their number.
@@ -103,7 +105,7 @@ holds their number.
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js`, `gl.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes

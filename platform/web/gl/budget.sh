@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# platform/web/gl/budget.sh OUT: the budget numbers of the WebGL2 fallback backend (#73), written to OUT as one ledger fragment. Only
-# platform/web/js/gl.js counts: it is loaded when WebGPU is missing, so it is left out of the WebGPU path's JS (wasm32 ships_except) and
-# held to its own line, webgl2 in budgets.json. js_bytes and js_gz_bytes as tools/budget/measure.sh counts them: minified, then gzip -9.
+# platform/web/gl/budget.sh OUT: the budget numbers of the driver's two files that only some pages load, written to OUT as one ledger fragment:
+# platform/web/js/gl.js, the WebGL2 backend, when WebGPU is missing (#73), and platform/web/js/record_stream.js on a page without a protocol. They
+# are left out of the JS that every page with an agent loads (wasm32 ships_except) and held to their own lines, webgl2 in budgets.json.
+# Bytes as tools/budget/measure.sh counts them: minified, then gzip -9.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 out="$1"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/js"
-cp "$root/platform/web/js/gl.js" "$work/js/"
+cp "$root/platform/web/js/gl.js" "$root/platform/web/js/record_stream.js" "$work/js/"
 "$root/tools/web/minify.sh" "$work/js" "$work/minified"
 bytes="$(wc -c < "$work/minified/gl.js")"
 gz="$(gzip -9 -n -c "$work/minified/gl.js" | wc -c)"
-jq -c -n --argjson bytes "$bytes" --argjson gz "$gz" \
-  '{target: "webgl2", artefact: "platform/web/js/gl.js, minified", js_bytes: $bytes, js_gz_bytes: $gz}' > "$out"
-echo "webgl2: gl.js $bytes B minified, $gz B gz"
+record="$(gzip -9 -n -c "$work/minified/record_stream.js" | wc -c)"
+jq -c -n --argjson bytes "$bytes" --argjson gz "$gz" --argjson record "$record" \
+  '{target: "webgl2", artefact: "platform/web/js/gl.js, minified", js_bytes: $bytes, js_gz_bytes: $gz, record_stream_gz_bytes: $record}' > "$out"
+echo "webgl2: gl.js $bytes B minified, $gz B gz; record_stream.js $record B gz"
