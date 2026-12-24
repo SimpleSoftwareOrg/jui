@@ -59,6 +59,7 @@ What the package does with a text:
   core keeps this with the `Dock` as words of its own (`sdk_set_word`), the names as 32-bit hashes of their values, so replay and snapshots
   hold it. Four Docks on a page can keep it, from the first tab a person opens or as soon as they are a stack; a fifth keeps
   only the tab opened last, its other groups show their stars, and the agent is told once. Each item of a List counts as a Dock of its own.
+  A Dock or an item off the page can lose its place when a fifth needs one.
   Moving the mark changes none of it.
 - **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
