@@ -11,6 +11,7 @@
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
 # image_fit_test.mjs measures a circle in a portrait and a landscape picture for every Image.fit, on WebGPU and WebGL2 (#1155).
+# pictures_test.mjs: js/pictures.js comes with a page's first Image; held back, not there, and there again (#265).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # rest_test.mjs: a page that rests runs nothing, in every state a scenario does not have (hidden, with and without shared memory), and the judge calls six loops busy (#1089).
 # busy_test.mjs taps while the page's main thread hangs for up to 1.5 s: each is a tap, and a press that stays is a long press (#1125).
@@ -122,6 +123,7 @@ cp platform/web/index.html platform/web/demo.js platform/web/scenario.html platf
 cp platform/web/tests/scenarios/*.json "$stage/"
 if [ "${JUI_WEB_MINIFY:-0}" = 1 ]; then tools/web/minify.sh platform/web/js "$stage/js"; tools/web/minify.sh platform/web/protocol "$stage/js"
 else tools/web/minify.sh --readable platform/web/js "$stage/js"; tools/web/minify.sh --readable platform/web/protocol "$stage/js"; fi
+tools/packages/release_check.sh "$stage/catalogs" "$stage/js"
 if [ -z "${CLANG:-}" ]; then
   tree="$("$buck2" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console simple --show-full-output //tools/llvm:llvm | awk '{ print $2 }')"
   CLANG="$tree/bin/clang-19"
@@ -170,6 +172,8 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
+node --experimental-websocket "$here/pictures_test.mjs" "$stage" "$cache/chrome-profile-pictures" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/pictures_test.mjs" "$stage" "$cache/chrome-profile-pictures-gl" "$icd"
 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
