@@ -78,8 +78,9 @@ void jui_tables_init(JuiTables *tables) {
     }
     for (uint32_t row = 0; row < jui_row_cap; row++) {
         tables->slot_of[row] = jui_row_none;
-        tables->next_free[row] = row + 1 < jui_row_cap ? row + 1 : jui_row_none;
+        tables->next_free[row] = row + 1;
     }
+    tables->next_free[jui_row_cap - 1] = jui_row_none;
     for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
         tables->surface_live[surface] = false;
         tables->surface_root[surface] = jui_row_none;
