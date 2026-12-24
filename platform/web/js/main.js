@@ -507,6 +507,7 @@ const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelec
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
 const action = { focus: 1, activate: 2, longPress: 9 };
 const textboxRole = 6;
+const groupRole = 3;
 const sliderRole = 23;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
@@ -557,7 +558,8 @@ function applyName(element, { name, value, role }) {
   const content = nameFromContent.has(role) && !(parent && !liveText.has(role));
   const shown = role === textboxRole ? value : content ? name : '';
   if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
-  toggle(element, 'aria-label', !content && name ? name : null);
+  // no reader says a group's value: it goes into its name
+  toggle(element, 'aria-label', !content && name ? [name, role === groupRole && value].filter(Boolean).join(' ') : null);
 }
 
 function applyState(element, node) {

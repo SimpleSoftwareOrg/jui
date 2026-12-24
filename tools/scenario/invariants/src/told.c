@@ -18,8 +18,9 @@ static bool holds(JuiBytes told, JuiBytes words) {
     return false;
 }
 
-static bool lies_in(const JuiFrame *frame, uint32_t node, uint32_t outer) {
-    return pass_node(frame, outer) && (outer == node || jui_frame_within(frame, node, outer));
+// The component itself, one it lies in, or a part of its own: a form draws the label and the mistake of the input inside it.
+static bool tells_for(const JuiFrame *frame, uint32_t node, uint32_t teller) {
+    return pass_node(frame, teller) && (teller == node || jui_frame_within(frame, node, teller) || jui_frame_within(frame, teller, node));
 }
 
 static JuiBytes said(const Pass *pass, uint32_t node, uint32_t offset, uint32_t length) {
@@ -36,7 +37,7 @@ static bool entry_says(const Pass *pass, const JuiA11y *entry, JuiBytes words) {
 static bool entries_say(const Pass *pass, uint32_t node, JuiBytes words) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
-        if (lies_in(frame, node, frame->a11y[i].node) && entry_says(pass, &frame->a11y[i], words)) {
+        if (tells_for(frame, node, frame->a11y[i].node) && entry_says(pass, &frame->a11y[i], words)) {
             return true;
         }
     }
@@ -47,7 +48,7 @@ static bool rows_say(const Pass *pass, uint32_t node, JuiBytes words) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
-        if (lies_in(frame, node, entry->node) && holds(said(pass, entry->node, entry->text_offset, entry->text_length), words)) {
+        if (tells_for(frame, node, entry->node) && holds(said(pass, entry->node, entry->text_offset, entry->text_length), words)) {
             return true;
         }
     }
@@ -58,7 +59,7 @@ static bool notes_say(const Pass *pass, uint32_t node, JuiBytes words) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->description_count; i++) {
         const JuiDescription *note = &frame->descriptions[i];
-        if (lies_in(frame, node, note->node) && holds(said(pass, note->node, note->offset, note->length), words)) {
+        if (tells_for(frame, node, note->node) && holds(said(pass, note->node, note->offset, note->length), words)) {
             return true;
         }
     }
@@ -72,6 +73,17 @@ static JuiBytes uncut(JuiBytes words) {
         words.length -= length;
     }
     return words;
+}
+
+// A masked field draws bullets so that nobody learns what was typed.
+static bool masked(JuiBytes words) {
+    static const uint8_t bullet[] = {0xE2, 0x80, 0xA2};
+    uint32_t length = sizeof bullet;
+    uint32_t at = 0;
+    while (at + length <= words.length && memcmp(words.bytes + at, bullet, length) == 0) {
+        at += length;
+    }
+    return at == words.length;
 }
 
 static uint32_t first_bytes(JuiBytes words) {
@@ -90,7 +102,7 @@ void rule_told(const Pass *pass) {
             continue;
         }
         JuiBytes words = uncut(jui_frame_words(frame, draw));
-        if (words.length == 0 || sdk_width(pass_text_seen(frame, draw).size) == 0) {
+        if (masked(words) || sdk_width(pass_text_seen(frame, draw).size) == 0) {
             continue;
         }
         if (!entries_say(pass, draw->node, words) && !rows_say(pass, draw->node, words) && !notes_say(pass, draw->node, words)) {

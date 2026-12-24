@@ -11,6 +11,8 @@ export const flagNames = ['disabled', 'checked', 'mixed', 'expanded', 'hasExpand
   'required', 'invalid', 'busy', 'hidden', 'removed', 'hasChecked', 'livePolite', 'liveAssertive', 'current', 'multiline', 'active', 'positioned', 'protected', 'drawnOrder', 'shortened'];
 export const rowPositions = ['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'level'];
 
+import { untold } from '../invariants/rules/told.mjs';
+
 const folder = new URL('../invariants/rules/', import.meta.url);
 export const invariantRules = readdirSync(folder).filter((name) => name.endsWith('.mjs')).map((name) => name.slice(0, -4)).sort();
 const loaded = await Promise.all(invariantRules.map((name) => import(new URL(`${name}.mjs`, folder))));
@@ -71,11 +73,19 @@ function instance(compiled, finding) {
   return { id, text: finding.item === none ? id : `${id} item ${finding.item}` };
 }
 
+function typeOf(compiled, slot) {
+  const own = compiled.names.components[slot];
+  if (!own) return undefined;
+  const written = compiled.messages.flatMap(({ message }) => message.updateComponents?.surfaceId === own.surfaceId ? message.updateComponents.components : []);
+  return written.findLast((each) => each.id === own.componentId)?.component;
+}
+
 export function invariantFailures({ compiled, known, out, label, findings }) {
   const failures = [];
   for (const finding of findings) {
     const { id, text } = instance(compiled, finding);
     if (known.excuse(finding, id)) continue;
+    if (finding.rule === 'told' && Object.hasOwn(untold, typeOf(compiled, finding.slot) ?? '')) continue;
     const line = lineOf(compiled, finding.cause);
     const picture = finding.image ? `; see ${join(out, `invariant-${finding.frame}.png`)}` : '';
     failures.push(`${label} frame ${finding.frame}${line ? ` (after line ${line})` : ''}: ${finding.rule}: ${text}: ${invariantDetail(finding)}${picture}`);
