@@ -155,7 +155,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
 }
 
-void press_held(JuiEngine *engine, uint64_t time) {
+static void press_held(JuiEngine *engine, uint64_t time) {
     const JuiPress *press = &engine->press;
     SdkPoint point = press->point;
     const JuiTarget *target = held_target(&engine->frame, press, &point);
@@ -168,6 +168,14 @@ void press_held(JuiEngine *engine, uint64_t time) {
         }
         press_on(engine, target, target != 0 ? jui_row_none : input_panel_at(&engine->frame, pointer.point, jui_row_none), &pointer);
     }
+}
+
+void press_lifted(JuiEngine *engine, const PointerInput *pointer) {
+    if (!select_near(engine->press.point, pointer->point) && part_at(engine, target_at(engine, pointer->point), pointer->point) != engine->press.part) {
+        engine->press.armed = false;
+        parts_cancel_press(engine);
+    }
+    press_held(engine, pointer->time);
 }
 
 static void hold_unseen(JuiEngine *engine) {
