@@ -658,7 +658,9 @@ shared memory and table, and calls the core's exported `jui_web_package_register
 and answers a status: 0 ok, 1 slot, 2 ABI hash, 3 catalog hash, 4 package descriptor outside the window, 5 a component or function without its code (whether an index lies in the package's part of the table is not checked).
 The worker posts `{ type: 'package', catalog, loaded, reason, milliseconds }` for each outcome and wakes the frame loop. Any failure
 (`unknown-catalog`, `fetch`, `compile`, `integrity`, `instantiate`, or the register status) leaves the slot unregistered, so the core draws
-placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Loads are memoised per catalog.
+placeholders for those nodes and the surface stays usable; nothing throws into the frame loop. Each failure is also one line in the console.
+Loads are memoised per catalog. Without `packages` the loader still works for one file, `regex`, the regular expressions of the core
+([packages.md](packages.md#the-regular-expressions-as-a-late-file)): it takes it from the release whose manifest `layout` names.
 
 Contract for the core lane: export `jui_web_package_register(slot, descriptor) -> status` (the spike's `core_register`), issue `host_catalog` per
 catalog id of a surface, and keep drawing placeholders for slots that are not registered. The render host loads packages only into a core that imports its memory (`window_module` in [packages.md](packages.md)), which the page's

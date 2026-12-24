@@ -1,0 +1,11 @@
+load("//tools/packages:package.bzl", "window_module")
+
+# The regular expressions of the core as a file of their own: the web core asks for it when a check has a pattern.
+window_module(
+    name = "wasm",
+    window = "regex",
+    deps = ["//core/regex:regex", "//core/bytes:bytes"],
+    exports = ["regex_package"],
+    part = True,
+    visibility = ["PUBLIC"],
+)

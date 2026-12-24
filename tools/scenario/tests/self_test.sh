@@ -245,6 +245,12 @@ export RING_CHECK
 OUT="$ring/session" node "$root/tools/scenario/js/ring_check.mjs" "$session/till.bin" "$root/scenarios/demo/till.jsonl" 2> "$ring/session.report" \
   || broken "ring_check does not replay a saved session (the ring, then its JSON) with the session's digests and no finding"
 grep -q '^ring_check: 16 frames, 0 differ, 0 invariant findings' "$ring/session.report" || broken "ring_check does not stop at the ring's entry count"
+case="$root/tools/scenario/tests/ring/late_regex.jsonl"
+report="$ring/late_regex.report"
+OUT="$ring/late_regex" "$root/tools/scenario/run.sh" "$case" > "$report" || broken "the regular expressions do not come in the middle of a scenario"
+{ cat "$ring/late_regex/ring/late_regex/ant-light-comfortable/replay.log"; printf '{"version":"self-test","matrix":"ant-light-comfortable","device":"desktop"}'; } > "$ring/late_regex.bin"
+OUT="$ring/late_regex_convert" node "$root/tools/scenario/js/from_replay.mjs" "$ring/late_regex.bin" --messages "$case" > "$ring/late_regex.jsonl" 2> "$report" \
+  || broken "a session in which the regular expressions come late does not convert to a scenario with the same digests"
 case="$root/tools/scenario/tests/ring/browser_cadence.jsonl"
 OUT="$ring/batched" "$root/tools/scenario/run.sh" "$case" > "$ring/batched.report" || broken "the ring case fails natively at its own cadence"
 sed -e 's/, "cadence": "checks"//' "$case" > "$ring/drawn.jsonl"
