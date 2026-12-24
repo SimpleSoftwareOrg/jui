@@ -33,12 +33,15 @@ uint32_t table_less(uint32_t first, uint32_t second);
 uint32_t table_more(uint32_t first, uint32_t second);
 uint32_t table_centered(uint32_t outer, uint32_t inner);
 uint32_t table_rows_width(SdkNode grid, SdkSize size);
+void table_bar_across(SdkNode grid, SdkPoint point, SdkSize size);
+uint32_t table_skip_at(SdkNode grid, uint32_t place);
 uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);
 uint32_t table_pin_of(SdkNode column);
 uint32_t table_column_width(SdkNode column);
 uint32_t table_lead_width(SdkNode grid);
+uint32_t table_columns_width(SdkNode grid);
 uint32_t table_side_width(SdkNode grid, uint32_t pin);
 uint32_t table_skip_limit(SdkNode grid);
 uint32_t table_column_skip(SdkNode grid);
@@ -63,6 +66,8 @@ typedef struct {
 _Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
+void table_fold(SdkNode node, uint8_t *text, uint32_t length);
+TableBytes table_read_small(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 TableBytes table_control_bytes(SdkNode grid, uint32_t slot);
 TableBytes table_cell_bytes(SdkNode grid, uint32_t field);
 uint32_t table_type(SdkNode column);

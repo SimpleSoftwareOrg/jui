@@ -21,11 +21,25 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 Every component also takes `weight`. Validation: a field's Basic `checks` write the item's `error` when the form's action runs;
 the agent may write `error` too. With `summary`, the form lists every error above itself, one line each in the error style ("Label: error", also one for each failed check of the item's field, with the check's message; the lines are text, a tap on one does not yet move focus to its field). A FormItem flags its field `required` and, with an `error`, `invalid`, and gives the field the error text as its description (else `help`): `aria-required`, `aria-invalid`, `aria-description` on the web.
 
+**An amount in a text.** `formatMinorUnits(value, currency, decimals, grouping)` writes the integer a MoneyInput holds with its currency (#1580), so
+the same `/due` serves the field and a Text:
+
+```json
+{"@call": "formatMinorUnits", "catalogId": "io.github.simplesoftwareorg.jui.form.v1", "args": {"value": {"@path": "/due"}, "currency": "EUR"}}
+```
+
+25047 in EUR reads €250.47, 1500 in JPY ¥1,500 and 1234 in KWD KWD 1.234. `decimals` and `grouping` are those of `formatCurrency`, which takes the
+amount itself, 250.47. The form, table and pos catalogs have the same function, so a page needs no catalog more for it. The core runs it
+(`core/eval`), so the text does not wait for a package. In a sentence it is written as any call:
+`Due: ${formatMinorUnits(value: ${/due}, currency: 'EUR')}`; there it takes no `catalogId`, and a checker that knows only the Basic catalog may refuse it.
+Signs are placed the English way, as `formatCurrency` does; a MoneyInput follows its `locale`. `scenarios/packages/money_same.jsonl` holds all of
+them side by side.
+
 ## Status
 
 Done and tested natively (`packages/form/tests`, 9 tests): money formatting and parsing in minor units (grouping, sign, overflow
 refused, no floating point), the minor digits of ISO 4217 currencies, ISO 8601 date parsing and formatting with leap years, weekdays
-(Monday first) and month lengths, and the case-insensitive word-prefix match the searchable Select uses. Drawn today: the field boxes
+(Monday first) and month lengths. Drawn today: the field boxes
 with labels, placeholders, the Select's option list and the AutoComplete's suggestions (placed below the field), the calendar grid
 and its focused day, the Form's label and field columns with help and error lines. Keys and taps work as the table above says where
 they only need numbers and flags.
@@ -56,6 +70,9 @@ typing money); moving them under `scenarios/packages/` turns them on.
 - DateRangePicker opens with Enter; the arrow keys move its cursor, and two Enters choose the first and last day and close it (#349).
 - Calendar moves its cursor ring with the arrow keys, Home and End, keeps the chosen day filled, and Enter moves the fill and sends its action (#350).
 - MoneyInput is selected by Tab, so that digits replace the amount; Up and Down step it.
+- MoneyInput holds amounts up to 2^53 - 1 minor units, below zero too, when `min` allows it. Typing beyond that says "At most ...", a step stops there. With a text, a list or
+  a larger number at its path it is read-only and the agent is told (#1543). When the agent puts such a value there while a person types, the typed text stays with
+  "Changed elsewhere" under it until a right amount comes or the person leaves the field.
 
 The Calendar's title is its month as `YYYY-MM` (from `value`, else `form_today()`), drawn from the scratch text in the strong
 style; its day numbers go through `sdk_value_draw`. Choosing a day writes `value` as ISO 8601 (`form_write_text`, above).

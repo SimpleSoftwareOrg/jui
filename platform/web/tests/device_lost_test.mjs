@@ -79,7 +79,8 @@ async function open(session, server, render) {
 const type = (session, text) => session.send('Input.insertText', { text });
 
 async function intoField(session) {
-  for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x: 100, y: 40, button: 'left', clickCount: 1 });
+  const [x, y] = await evaluate(session, `(() => { const box = document.querySelector('[data-jui-a11y] [role=textbox], [data-jui-a11y] textarea').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; })()`);
+  for (const kind of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type: kind, x, y, button: 'left', clickCount: 1 });
 }
 
 async function use(session) {

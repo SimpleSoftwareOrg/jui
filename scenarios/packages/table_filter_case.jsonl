@@ -1,0 +1,10 @@
+{"scenario": {"title": "DataGrid's filter finds a word whatever its case: small letters find a capital, capitals find small ones; the relation `script` asks the same of Cyrillic", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Butter"}, {"id": "r1", "name": "Bread"}, {"id": "r2", "name": "rye bread"}, {"id": "r3", "name": "Milk"}], "grid": {"sort": "", "filter": "name:contains:brea", "selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "children": ["name"], "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Item", "width": 240}]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 1, "column": 1, "name": "Bread"}, {"row": 2, "column": 1, "name": "rye bread"}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:RYE"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 2, "column": 1, "name": "rye bread"}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:BuT"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "name": "Butter"}]}}}}
