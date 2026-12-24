@@ -119,3 +119,11 @@ c_embed(
     max_bytes = 131072,
     visibility = ["PUBLIC"],
 )
+
+c_embed(
+    name = "advances",
+    src = "advances.tsv",
+    symbol = "advances",
+    max_bytes = 131072,
+    visibility = ["PUBLIC"],
+)

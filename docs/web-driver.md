@@ -175,6 +175,27 @@ picks one, else the theme's family). It starts right after `jui_web_start`, post
 No frame is drawn before the fonts are handed in, have failed, or need a third try (above): a frame before them would lay text out without its faces, which the
 replay ring cannot show, so a saved session would not replay from its first frame (#379).
 
+**`signs.json`, for a server.** `web_fonts.sh` also writes which signs these fonts draw and how wide they are, as `signs-<hash>.json`
+beside the manifest, which names it in `signs`: it belongs to that bundle only. The page never loads it. A server reads it to check a text
+before it sends it (#1215).
+
+```json
+{"version": 1,
+ "faces": [{"family": "noto", "weight": "regular", "unitsPerEm": 1000,
+            "ranges": [{"first": 32, "advances": [260, 269]}], "maxKerning": [[65, 30]]}],
+ "drawnAsSpace": [[5760, 5760]], "drawnAsNothing": [[0, 31]], "drawnOnlyAtBreaks": []}
+```
+
+- `version` is the shape of the file. A reader that does not know it must refuse the file.
+- `faces`: for each family of the manifest and each weight, `ranges` of code points that have a glyph: from `first` on, one advance for each,
+  in `unitsPerEm` units. `maxKerning` lists `[code point, units]` for the signs that kerning can make wider as the left one of a pair.
+  A sum of advances plus these is an upper limit of a line's width in pixels after `* font size / unitsPerEm`.
+- `drawnAsSpace`, ranges `[first, last]`: without a glyph, drawn as blank as wide as a space.
+- `drawnAsNothing`, ranges: drawn as nothing and take no room (the core's own list, and the controls).
+- `drawnOnlyAtBreaks`, ranges: signs of `ranges` that show only where a line breaks. Empty today.
+- A code point in none of these is not drawn: the page shows U+FFFD for it (a mark that belongs to the sign before it shows nothing). The
+  icon font and the monospaced face, which the page does not load (#883), are not listed.
+
 **Known gap: the monospaced face (#883).** The page does not load the two Noto Sans Mono chunks (48 KB), because the window holds one family and
 has no room for them. `sdk_style_code`, and with it a LogView, draws in the theme's regular face on the web. `tests/font_gap.mjs` names
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
