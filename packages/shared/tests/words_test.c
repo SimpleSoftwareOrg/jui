@@ -1,10 +1,13 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "packages/shared/shared.h"
 #include "packages/shared/tests/scene.h"
 
 enum {
     tone_words = shared_tone_count - 1,
-    beyond = 99
+    beyond = 99,
+    read_room = 32
 };
 
 static const char *const tones[tone_words] = {"quiet", "accent", "success", "warning", "error"};
@@ -69,8 +72,47 @@ static void a_bound_tone_is_a_word(ctest_t *test) {
     CHECK_EQ_U64(test, shared_tone(scene_node(), scene_probe_word), shared_tone_plain);
 }
 
+static bool reads(SdkNode node, uint32_t text, const char *words) {
+    char read[read_room] = {0};
+    SdkTextSpan span = {(uint8_t *)read, read_room - 1, 0};
+    return sdk_text_copy(node, text, &span) == strlen(words) && strcmp(read, words) == 0;
+}
+
+static SdkNode a_row_with_label_tone_and_sign(void) {
+    static const char *const labels[] = {"Build the page"};
+    scene_open(scene_probe(), 0);
+    scene_bound(scene_probe_rows, "/rows");
+    scene_rows("label", labels, 1);
+    scene_data_text("/rows/0/tone", "warning");
+    scene_data_text("/rows/0/sign", "done");
+    return scene_node();
+}
+
+static void a_reference_reads_the_field_that_was_named_last(ctest_t *test) {
+    SdkNode node = a_row_with_label_tone_and_sign();
+    uint32_t label = shared_row_field(node, scene_probe_rows, 0, "label");
+    CHECK(test, reads(node, label, "Build the page"));
+    CHECK_EQ_U64(test, shared_row_tone(node, scene_probe_rows, 0), shared_tone_warning);
+    CHECK(test, reads(node, label, "warning"));
+    CHECK_EQ_U64(test, shared_row_sign(node, scene_probe_rows, 0), shared_sign_done);
+    CHECK(test, reads(node, label, "done"));
+    sdk_scratch_clear();
+    CHECK(test, reads(node, label, ""));
+}
+
+static void a_field_taken_after_tone_and_sign_reads_itself(ctest_t *test) {
+    SdkNode node = a_row_with_label_tone_and_sign();
+    CHECK_EQ_U64(test, shared_row_tone(node, scene_probe_rows, 0), shared_tone_warning);
+    CHECK_EQ_U64(test, shared_row_sign(node, scene_probe_rows, 0), shared_sign_done);
+    CHECK(test, reads(node, shared_row_field(node, scene_probe_rows, 0, "label"), "Build the page"));
+    CHECK(test, reads(node, shared_row_field(node, scene_probe_rows, 0, "sign"), "done"));
+    CHECK(test, reads(node, shared_row_field(node, scene_probe_rows, 0, "label"), "Build the page"));
+}
+
 CTEST_SUITE("words",
             { "a_bound_tone_is_a_word", a_bound_tone_is_a_word },
+            { "a_field_taken_after_tone_and_sign_reads_itself", a_field_taken_after_tone_and_sign_reads_itself },
+            { "a_reference_reads_the_field_that_was_named_last", a_reference_reads_the_field_that_was_named_last },
             { "a_tone_written_in_the_page_is_its_place", a_tone_written_in_the_page_is_its_place },
             { "each_sign_of_a_row_is_read", each_sign_of_a_row_is_read },
             { "each_word_of_a_row_is_read", each_word_of_a_row_is_read },

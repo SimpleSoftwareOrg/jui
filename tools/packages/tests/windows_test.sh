@@ -56,6 +56,27 @@ check "a word that may be bound counts its values from 1 too" grep -qx '    test
 words() { jq -c --arg name "$1" '[.components[].properties[] | .. | objects | .["$ref"]? // empty] as $used | select(any($used[]; . == "#/$defs/" + $name)) | .["$defs"][$name].enum' "$here"/../../../catalogs/*/catalog.json | sort -u | wc -l; }
 check "a tone is one list of words in every catalog that has one" [ "$(words ToneWord)" = 1 ]
 check "a sign is one list of words in every catalog that has one" [ "$(words SignWord)" = 1 ]
+# Two branches that fill two neighbouring parts: each changes every line of its part in FILE and adds one below.
+root="$here/../../.."
+filled() { awk -v part="$1" '{hit = $0 ~ "(^|[ \t])" part "[:\t]"} last && !hit {print "one more"} {print hit ? $0 " filled" : $0; last = hit}' "$2"; }
+merges() { # merges FILE PARTS...
+  local file="$1" before="" part order
+  shift
+  mapfile -t order < <(for part in "$@"; do grep -nm1 -P "(^|[ \t])$part[:\t]" "$file" | sed "s/:.*/ $part/"; done | sort -n | cut -d ' ' -f 2)
+  [ "${#order[@]}" = "$#" ] || { echo "$file has a line of ${order[*]} only"; return 1; }
+  for part in "${order[@]}"; do
+    filled "$part" "$file" > "$work/theirs"
+    [ -z "$before" ] || git merge-file -p "$work/ours" "$file" "$work/theirs" > /dev/null 2>&1 || { echo "$file: $before and $part collide"; return 1; }
+    before="$part"
+    mv "$work/theirs" "$work/ours"
+  done
+}
+mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
+mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
+for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs; do
+  check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
+done
+check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"
 hash="$("$catalog" hash "$work/catalog.json")"
 check "the hash is the first 8 bytes of the file's SHA-256" test "$hash" = "0x$(sha256sum < "$work/catalog.json" | cut -c1-16)"
 check "the header carries its low word" grep -qx "#define test_catalog_hash 0x${hash:10:8}u" "$work/catalog.h"

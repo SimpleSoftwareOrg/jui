@@ -5,8 +5,8 @@
 
 What changed in a file, line by line.
 
-**Today every part is a stub** that draws its `label` as text and nothing else ([work.md](work.md) says more). The properties in full stand
-in the schema.
+**Today every part is a stub** that draws its `label` as text and nothing else ([work.md](work.md) says more, also how long a
+[reference to a field of a row](work.md#reading-the-fields-of-a-row) holds). The properties in full stand in the schema.
 
 ## Parts
 

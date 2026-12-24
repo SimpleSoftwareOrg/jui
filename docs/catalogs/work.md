@@ -9,7 +9,11 @@ put in order.
 **Today every part is a stub**: names, properties and places are settled, and a part draws its `label` (a Badge its `text`) as text and
 nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
 its own ticket, which rewrites its section here. Its rows in `catalogs/hover.tsv`, `catalogs/motion.tsv`, `tools/scenario/gestures.tsv` and
-`tools/scenario/settings.tsv` stand between blank lines: so two branches that fill two parts merge without a conflict.
+`tools/scenario/settings.tsv`, its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/scenario/explore/motion_pages.mjs`
+stand between blank lines, which stay: so two branches that fill two parts merge without a conflict (`tools/packages/tests/windows_test.sh`
+tries it for every two neighbours). A part that is filled loses its lines in `settings.tsv` and then often needs more in its base: a
+property that is a list of objects, or one that shows only in another state (`emptyText` without rows), changes nothing until the base has
+`values`, or with `judgedWith` the data, that let it act.
 
 ## Tones and signs
 
@@ -18,6 +22,15 @@ state is not a tone: what runs has the tone `accent` and says so with a word or 
 `question`, `review`, `waiting`, `stuck`, `failed`, `done`, `info`, `account`, `machine`, `folder`, `item`. A word in the data model that is in
 neither list is no tone and no sign: the part is plain. `packages/shared` reads both, for a property and for a field of a row
 (`shared_tone`, `shared_row_tone`; `words_fuzz` feeds it any text), and `tools/packages/tests/windows_test.sh` holds the catalogs to one list.
+
+## Reading the fields of a row
+
+`shared_row_field(node, slot, row, "label")` gives a reference to a field of an item, for any call that takes a text slot. **It holds only
+until the next `shared_row_field`, `shared_row_tone` or `shared_row_sign`, and until the next `sdk_scratch_clear` or `sdk_scratch_put`**: the
+name of the field stands in the one scratch text and is read when the reference is used. An older reference then reads the field that was
+named last: a label taken before the tone is read prints the word of the tone. So the promise of `sdk_row_field` ([sdk.md](../sdk.md)), that
+the last four references stay good, does not hold here. Read tone and sign first, then take one field and measure or draw it, and only then
+take the next; take a field again rather than keep its reference (`a_reference_reads_the_field_that_was_named_last`).
 
 ## Parts
 
