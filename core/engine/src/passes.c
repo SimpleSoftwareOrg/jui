@@ -5,7 +5,8 @@
 #include <string.h>
 
 enum {
-    list_across = 2
+    list_across = 2,
+    sure_screens = 2
 };
 
 static uint32_t basic_kind(const JuiEngine *engine, uint32_t node) {
@@ -116,9 +117,13 @@ static void default_constraints(JuiFrame *frame, uint32_t node, SdkSize max) {
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
         if (jui_frame_overlay_of(frame, child) == jui_overlay_cap) {
             frame->max[child] = max;
-            frame->again[child] = frame->again[node];
+            frame->again[child] |= frame->again[node] & (jui_round_again | jui_round_inside);
         }
     }
+}
+
+static bool in_round(const JuiFrame *frame, uint32_t node) {
+    return (frame->again[node] & (jui_round_again | jui_round_inside)) != 0;
 }
 
 static bool hidden_now(JuiFrame *frame, uint32_t node) {
@@ -136,9 +141,38 @@ static void hide_unbound(JuiEngine *engine, uint32_t node) {
     }
 }
 
+static bool list_along(const JuiEngine *engine, uint32_t node, bool across) {
+    return basic_kind(engine, node) == jui_basic_list && (sdk_number(node, jui_basic_list_direction) == list_across) == across;
+}
+
+static bool part_built(const JuiEngine *engine, uint32_t node) {
+    return parts_list_count(engine, node) > engine->frame.count[node];
+}
+
+static uint32_t sure_gutter(const JuiEngine *engine, uint32_t node) {
+    return (engine->frame.again[node] & jui_round_narrow) != 0 ? jui_scroll_bar_room(engine) : 0;
+}
+
+static void start_round(JuiEngine *engine) {
+    JuiFrame *frame = &engine->frame;
+    memset(frame->again, jui_round_inside, sizeof frame->again);
+    memset(frame->flow, 0, sizeof frame->flow);
+    if (jui_scroll_bar_room(engine) == 0) {
+        return;
+    }
+    gutters_recall(frame);
+    for (uint32_t node = 0; node < frame->nodes; node++) {
+        frame->again[node] |= list_along(engine, node, false) && part_built(engine, node) ? jui_round_narrow : 0;
+    }
+}
+
+static SdkSize less_wide(SdkSize size, uint32_t room) {
+    return sdk_size(sdk_width(size) - parts_min(room, sdk_width(size)), sdk_height(size));
+}
+
 static void constrain_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    SdkSize own = frame->max[node];
+    SdkSize own = less_wide(frame->max[node], sure_gutter(engine, node));
     SdkSize max = given_height(engine, node) ? sdk_size(sdk_width(own), sdk_pack_mask) : own;
     default_constraints(frame, node, max);
     frame->current = node;
@@ -148,12 +182,15 @@ static void constrain_node(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static void constrain_pass(JuiEngine *engine) {
+static void constrain_pass(JuiEngine *engine, uint32_t first) {
 #ifdef JUI_FRAME_COST
     uint64_t constrain_started = frame_cost_now();
 #endif
-    for (uint32_t node = 0; node < engine->frame.nodes; node++) {
-        constrain_node(engine, node);
+    for (uint32_t node = first; node < engine->frame.nodes; node++) {
+        if (in_round(&engine->frame, node)) {
+            engine->frame.flow[node] = node > first ? 0 : engine->frame.flow[node];
+            constrain_node(engine, node);
+        }
     }
 #ifdef JUI_FRAME_COST
     jui_frame_cost_state()->constrain_ns += frame_cost_now() - constrain_started;
@@ -164,10 +201,29 @@ static SdkSize clamped(SdkSize size, SdkSize max) {
     return sdk_size(parts_min(sdk_width(size), sdk_width(max)), parts_min(sdk_height(size), sdk_height(max)));
 }
 
+static bool wider(JuiEngine *engine, uint32_t node, uint32_t width) {
+    bool list = list_along(engine, node, true);
+    if (!list && basic_kind(engine, node) != jui_basic_row) {
+        return false;
+    }
+    return (list && part_built(engine, node)) || sdk_width(parts_measure(engine, node, sdk_size(sdk_pack_mask, sdk_height(engine->frame.max[node])))) > width;
+}
+
+static uint32_t bottom_gutter(JuiEngine *engine, uint32_t node, uint32_t width) {
+    uint32_t room = jui_scroll_bar_room(engine);
+    return room > 0 && wider(engine, node, width) ? room : 0;
+}
+
 static void measure_node(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     SdkSize max = frame->max[node];
-    frame->size[node] = jui_frame_hidden(frame, node) ? 0 : clamped(parts_measure(engine, node, max), max);
+    if (jui_frame_hidden(frame, node)) {
+        frame->size[node] = 0;
+        return;
+    }
+    SdkSize own = parts_measure(engine, node, max);
+    uint32_t width = sdk_width(own) + sure_gutter(engine, node);
+    frame->size[node] = clamped(sdk_size(width, sdk_height(own) + bottom_gutter(engine, node, sdk_width(max))), max);
 }
 
 static uint32_t label_width(uint32_t kind, uint32_t node) {
@@ -195,11 +251,6 @@ static uint32_t least_width(const JuiEngine *engine, uint32_t node) {
     return label > least ? label : least;
 }
 
-static void rows_reset(JuiFrame *frame) {
-    memset(frame->again, 0, sizeof frame->again);
-    memset(frame->flow, 0, sizeof frame->flow);
-}
-
 static void row_shares(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     bool fits = jui_frame_row_width(frame, node) <= sdk_width(frame->max[node]);
@@ -215,35 +266,87 @@ static void row_shares(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static void measure_rows_again(JuiEngine *engine) {
+static void measure_rows_again(JuiEngine *engine, uint32_t first) {
     JuiFrame *frame = &engine->frame;
-    for (uint32_t node = 0; node < frame->nodes; node++) {
-        if (frame->again[node] != 0) {
+    for (uint32_t node = first; node < frame->nodes; node++) {
+        if ((frame->again[node] & jui_round_again) != 0) {
             constrain_node(engine, node);
         }
-        if (basic_kind(engine, node) == jui_basic_row) {
+        if (in_round(frame, node) && basic_kind(engine, node) == jui_basic_row) {
             row_shares(engine, node);
         }
     }
-    for (uint32_t node = frame->nodes - 1; node > 0; node--) {
-        if (frame->again[node] != 0) {
+    for (uint32_t node = frame->nodes - 1; node > first; node--) {
+        if ((frame->again[node] & jui_round_again) != 0) {
             measure_node(engine, node);
-            frame->again[frame->parent[node]] = 1;
+            frame->again[frame->parent[node]] |= jui_round_again;
         }
     }
 }
 
-static void measure_pass(JuiEngine *engine) {
+static void measure_pass(JuiEngine *engine, uint32_t first) {
 #ifdef JUI_FRAME_COST
     uint64_t measure_started = frame_cost_now();
 #endif
-    for (uint32_t node = engine->frame.nodes; node > 0; node--) {
-        measure_node(engine, node - 1);
+    for (uint32_t node = engine->frame.nodes - 1; node > first; node--) {
+        if (in_round(&engine->frame, node)) {
+            measure_node(engine, node);
+        }
     }
-    measure_rows_again(engine);
+    measure_rows_again(engine, first);
 #ifdef JUI_FRAME_COST
     jui_frame_cost_state()->measure_ns += frame_cost_now() - measure_started;
 #endif
+}
+
+static void measure_inside(JuiEngine *engine, uint32_t node, uint32_t width) {
+    JuiFrame *frame = &engine->frame;
+    for (uint32_t other = 0; other < frame->nodes; other++) {
+        frame->again[other] &= jui_round_narrow;
+    }
+    frame->again[node] |= jui_round_inside;
+    frame->max[node] = sdk_size(width + sure_gutter(engine, node), sdk_height(frame->max[node]));
+    constrain_pass(engine, node);
+    measure_pass(engine, node);
+    frame->current = node;
+}
+
+static bool longer(JuiEngine *engine, uint32_t node, SdkSize full) {
+    SdkSize box = engine->frame.size[node];
+    bool list = list_along(engine, node, false);
+    return full != box || (list && (part_built(engine, node) || natural_height(engine, node) > sdk_height(box)));
+}
+
+static uint32_t side_gutter(JuiEngine *engine, uint32_t node, SdkSize full) {
+    uint32_t room = jui_scroll_bar_room(engine);
+    uint32_t padding = basic_kind(engine, node) == jui_basic_card ? sdk_token(sdk_token_card_padding) : 0;
+    return room > padding && longer(engine, node, full) ? room - padding : 0;
+}
+
+static uint32_t content_height(JuiEngine *engine, uint32_t node) {
+    SdkSize full = whole(engine, node);
+    return list_along(engine, node, false) ? natural_height(engine, node) : sdk_height(full);
+}
+
+static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t width = sdk_width(frame->size[node]);
+    bool list = list_along(engine, node, false) && part_built(engine, node);
+    if (sure_gutter(engine, node) > 0 && !list && !gutters_hold(frame, node, content_height(engine, node))) {
+        frame->again[node] = 0;
+        measure_inside(engine, node, width);
+    }
+    uint32_t side = side_gutter(engine, node, whole(engine, node));
+    if (side == 0) {
+        return 0;
+    }
+    if (sure_gutter(engine, node) == 0 || width != sdk_width(frame->max[node])) {
+        measure_inside(engine, node, width - parts_min(side, width));
+    }
+    if (!list) {
+        gutters_note(frame, node, parts_min(content_height(engine, node), sdk_height(engine->viewport) * sure_screens));
+    }
+    return side;
 }
 
 static void lift(JuiEngine *engine, uint32_t node) {
@@ -269,8 +372,11 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
 static void paint_whole(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     SdkSize box = frame->size[node];
+    uint32_t side = settle_width(engine, node);
     SdkSize full = whole(engine, node);
-    if (!parts_paint(engine, node, frame->point[node], full)) {
+    uint32_t bottom = bottom_gutter(engine, node, sdk_width(box));
+    SdkSize given = less_wide(sdk_size(sdk_width(full), sdk_height(full) - parts_min(bottom, sdk_height(full))), side);
+    if (!parts_paint(engine, node, frame->point[node], given)) {
         sdk_rect(frame->point[node], box, sdk_box_placeholder);
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
@@ -331,9 +437,9 @@ void passes_run(JuiEngine *engine) {
         return;
     }
     frame->max[0] = engine->viewport;
-    rows_reset(frame);
-    constrain_pass(engine);
-    measure_pass(engine);
+    start_round(engine);
+    constrain_pass(engine, 0);
+    measure_pass(engine, 0);
     frame->point[0] = 0;
     frame->size[0] = engine->viewport;
     overlays_open(engine);

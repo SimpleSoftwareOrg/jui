@@ -429,7 +429,7 @@ static void a_non_default_theme_survives_a_snapshot(ctest_t *test) {
     reset_theme(test);
 }
 
-static JuiSnapshotStatus status_with_theme_bytes(size_t field, uint8_t fill, size_t width) {
+static JuiSnapshotStatus status_with_bytes(size_t field, uint8_t fill, size_t width) {
     JuiBytes log = snapshot_log();
     static JuiSnapshotState state;
     uint32_t offset = 0;
@@ -454,12 +454,22 @@ static void a_theme_out_of_range_is_refused(ctest_t *test) {
     kit_frame(&engine, 1766000000000u);
     size_t theme = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, theme);
     size_t scale = offsetof(JuiSnapshotState, theme) + offsetof(JuiSnapshotTheme, text_scale_percent);
-    CHECK_EQ_U64(test, status_with_theme_bytes(theme, 0xff, 1), jui_snapshot_malformed);
-    CHECK_EQ_U64(test, status_with_theme_bytes(scale, 0, sizeof(uint16_t)), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, status_with_bytes(theme, 0xff, 1), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, status_with_bytes(scale, 0, sizeof(uint16_t)), jui_snapshot_malformed);
     reset_theme(test);
 }
 
+static void too_many_gutter_notes_are_refused(ctest_t *test) {
+    reset_theme(test);
+    agent_messages(&engine);
+    kit_frame(&engine, 1766000000000u);
+    size_t count = offsetof(JuiSnapshotState, gutter_count);
+    CHECK_EQ_U64(test, status_with_bytes(count, jui_snapshot_gutter_cap, 1), jui_snapshot_ok);
+    CHECK_EQ_U64(test, status_with_bytes(count, jui_snapshot_gutter_cap + 1, 1), jui_snapshot_malformed);
+}
+
 CTEST_SUITE("snapshot",
+            { "too_many_gutter_notes_are_refused", too_many_gutter_notes_are_refused },
             { "the_resting_pointer_survives_a_snapshot", the_resting_pointer_survives_a_snapshot },
             { "a_hover_point_survives_a_snapshot", a_hover_point_survives_a_snapshot },
             { "restored_state_draws_the_same", restored_state_draws_the_same },

@@ -1,22 +1,15 @@
 # The tests of prototypes/ (prototypes/README.md) on GitHub-hosted runners, on lavapipe only: no runner has a GPU, and both runs refuse any
-# device that is not llvmpipe. It runs when a pull request or a push to main changes prototypes/, the renderer or this file, every Monday (runner image,
-# Mesa and crates drift while the prototypes do not), and by hand. Not part of `ci green`: the prototypes are reference, not product.
+# device that is not llvmpipe. It runs every Monday (runner image,
+# Mesa, crates and the renderer drift while the prototypes do not) and by hand. Not part of `ci green`: the prototypes are reference, not product.
 name: prototypes
 on:
-  pull_request:
-    branches: [main]
-    paths: [prototypes/**, render/**, platform/linux/vulkan/**, .github/workflows/prototypes.yml]
-  push:
-    branches: [main]
-    paths: [prototypes/**, render/**, platform/linux/vulkan/**, .github/workflows/prototypes.yml]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: prototypes-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: prototypes-${{ github.run_id }}
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}

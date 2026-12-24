@@ -1,4 +1,4 @@
-{"scenario": {"known": ["under_scroll_bar#1093"], "title": "A horizontal List wider than its box scrolls sideways (#328; a Row goes on below, #1128): Tab reveals the buttons past the right edge, Shift+Tab brings the first back, the sideways wheel moves the List, and a tap reaches a button that was cut off", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "cutAtOpening": {"second": "the List runs sideways and scrolls"}}}
+{"scenario": {"title": "A horizontal List wider than its box scrolls sideways (#328; a Row goes on below, #1128): Tab reveals the buttons past the right edge, Shift+Tab brings the first back, the sideways wheel moves the List, and a tap reaches a button that was cut off", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "cutAtOpening": {"second": "the List runs sideways and scrolls"}}}
 {"viewport": [240, 120]}
 {"preferences": {"scroll": "desktop"}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

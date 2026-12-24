@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
-# plays, each line once; every scenario is in the mouse, the touch and the WebGL2 pass; ci.yml starts every part;
+# plays, each line once; every scenario is in the touch pass and in the nightly's WebGL2 pass, and in the mouse pass unless it is a touch
+# page, which the touch pass alone plays; ci.yml starts every part;
 # and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -29,11 +30,22 @@ grep -F 'scenario_live.mjs' "$work/webgl" | grep '^node LIVE_TOUCH= JUI_WEBGL=1 
 for pass in mouse touch webgl; do
   tr ' ' '\n' < "$work/pass-$pass" > "$work/tokens-$pass"
 done
-while IFS= read -r path; do
-  for pass in mouse touch; do
-    grep -qxF "$path" "$work/tokens-$pass" || fail "${path#"$root"/} is not in the $pass pass"
-  done
-done < <(find "$root/scenarios" -name '*.jsonl')
+# Each scenario with where the player would run it, read from its header as the player reads it (scenario_live.mjs, live/run.mjs).
+find "$root/scenarios" -name '*.jsonl' | node --input-type=module -e '
+  import { readFileSync } from "node:fs";
+  for (const path of readFileSync(0, "utf8").split("\n").filter(Boolean)) {
+    const lines = readFileSync(path, "utf8").split("\n").filter((line) => line.startsWith("{"));
+    const header = lines.map((line) => JSON.parse(line)).find((value) => value.scenario)?.scenario ?? {};
+    const finger = header.pointer === "touch" || header.device === "phone";
+    console.log(`${finger && header.pointer === "mouse" ? "neither" : finger ? "finger" : "both"} ${path}`);
+  }' > "$work/runs"
+while read -r how path; do
+  [ "$how" != neither ] || fail "${path#"$root"/} is a phone's page of the mouse: no pass plays it"
+  grep -qxF "$path" "$work/tokens-touch" || fail "${path#"$root"/} is not in the touch pass"
+  if [ "$how" = finger ]; then
+    ! grep -qxF "$path" "$work/tokens-mouse" || fail "${path#"$root"/} is a touch page and in the mouse pass too: it would play twice"
+  else grep -qxF "$path" "$work/tokens-mouse" || fail "${path#"$root"/} is not in the mouse pass"; fi
+done < "$work/runs"
 # WebGL2: every package scenario on a pull request, everything in the nightly, which nightly.yml starts.
 for path in "$root"/scenarios/packages/*.jsonl; do
   grep -qxF "$path" "$work/tokens-webgl" || fail "${path#"$root"/} is not in the webgl pass"

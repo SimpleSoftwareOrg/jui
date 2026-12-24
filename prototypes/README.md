@@ -21,8 +21,7 @@ cd prototypes/vksc && ./fetch_sources.sh && J=8 ./build_stack.sh     # sources, 
 NAGA_BIN=/path/to/naga ./run.sh && NAGA=1 NAGA_BIN=/path/to/naga ./run.sh
 ```
 
-CI: `.github/workflows/prototypes.yml` runs both on hosted runners when a pull request or a push to `main` changes `prototypes/`,
-every Monday, and by hand. It is not part of `ci green`.
+CI: `.github/workflows/prototypes.yml` runs both on hosted runners every Monday and by hand. It is not part of `ci green`.
 
 ## What carries over to the C core
 
