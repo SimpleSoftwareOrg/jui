@@ -1,4 +1,4 @@
-{"scenario": {"title": "Every component that takes text brings its own caret into view, and not the minus of a CartLine at the end of the page (#1211): a tap on a field cut by the window's edge", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Every component that takes text brings its own caret into view, and not the minus of a CartLine at the end of the page (#1211): a tap on a field cut by the window's edge. What draws no caret stands still under the tap (#1551)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 158]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"count": 1, "note": "Two plates", "from": "2026-12-23", "deposit": 5000, "guest": "An", "table": []}}}
@@ -26,4 +26,4 @@
 {"expect": {}}
 {"pointer": ["down", 100, 150], "time": 9000000}
 {"pointer": ["up", 100, 150], "time": 9060000}
-{"expect": {"focus": "field_choicepicker", "caret": [0, 18, 320, 140]}}
+{"expect": {"focus": "field_choicepicker", "caret": [0, 112, 320, 46]}}

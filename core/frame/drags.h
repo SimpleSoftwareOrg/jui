@@ -7,6 +7,12 @@
 #include "core/frame/states.h"
 #include "core/sdk/sdk.h"
 
+enum {
+    jui_reveal_none,
+    jui_reveal_caret,
+    jui_reveal_field
+};
+
 enum { jui_drag_area_cap = 32 };
 
 typedef struct {
