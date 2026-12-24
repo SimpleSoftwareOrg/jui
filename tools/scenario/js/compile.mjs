@@ -166,7 +166,7 @@ function cadenceOptions({ cadence, seed = 0, reach = false }) {
 function watchClicks(input, phase, time, stated) {
   if (phase === 'down' && stated !== undefined && !input.pinned && input.checkedSinceUp && time - input.upAt < 1000000) {
     const apart = Math.round((time - input.upAt) / 1000);
-    input.tooSoon ??= `line ${input.line}: a click ${apart} ms after the last one with an expect between: add {"frame": 1766000000000, "time": 0} before the first expect`;
+    input.tooSoon ??= `line ${input.line}: a click ${apart} ms after the last one with an expect between: add {"frame": 1766000000000, "time": 0} before the first press`;
   }
   if (phase === 'up') [input.upAt, input.checkedSinceUp] = [time, false];
 }
