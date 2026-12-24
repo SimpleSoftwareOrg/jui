@@ -81,6 +81,8 @@ static StateMember state_members[] = {
     {STATE_NAME(long_press), STATE_OFFSET(long_press), STATE_SIZE(long_press), STATE_ALIGNMENT(long_press)},
     {STATE_NAME(history), STATE_OFFSET(history), STATE_SIZE(history), STATE_ALIGNMENT(history)},
     {STATE_NAME(theme), STATE_OFFSET(theme), STATE_SIZE(theme), STATE_ALIGNMENT(theme)},
+    {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
+    {STATE_NAME(moves), STATE_OFFSET(moves), STATE_SIZE(moves), STATE_ALIGNMENT(moves)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };

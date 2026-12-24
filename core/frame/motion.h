@@ -7,7 +7,7 @@ enum {
     jui_motion_full = 256,
     jui_motion_style_shift = 9,
     jui_motion_mask = 511,
-    jui_motion_kept_cap = 8
+    jui_motion_kept_cap = 7
 };
 
 typedef struct {
