@@ -2,6 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "scroll",
+    small_wasm = True,
     srcs = [
         "src/fling.c",
         "src/velocity.c",

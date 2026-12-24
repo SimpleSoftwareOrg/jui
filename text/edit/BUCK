@@ -2,6 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "edit",
+    small_wasm = True,
     srcs = ["src/areas.c", "src/clusters.c", "src/lines.c", "src/words.c"],
     headers = ["edit.h", "src/internal.h"],
     exported_deps = ["//render:render", "//text/layout:layout"],

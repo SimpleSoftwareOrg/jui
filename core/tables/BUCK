@@ -1,8 +1,8 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
-# Not small_wasm: it would save 399 bytes gz, but every large write of records costs 3 to 4 % more instructions.
 c_library(
     name = "tables",
+    small_wasm = True,
     srcs = [
         "src/block.c",
         "src/fields.c",
