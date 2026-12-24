@@ -135,6 +135,19 @@ static void one_group_holds_every_tab(ctest_t *test) {
     CHECK_EQ_U64(test, layout.panel_count, dock_known_most);
 }
 
+static void a_title_stands_in_the_middle_of_its_tab(ctest_t *test) {
+    CHECK_EQ_U64(test, dock_title_inset(64, 34, 15), 15);
+    CHECK_EQ_U64(test, dock_title_inset(64, 29, 15), 17);
+    CHECK_EQ_U64(test, dock_title_inset(230, 200, 15), 15);
+}
+
+static void a_cut_tab_gives_its_padding_before_its_title(ctest_t *test) {
+    CHECK_EQ_U64(test, dock_title_inset(100, 80, 15), 10);
+    CHECK_EQ_U64(test, dock_title_inset(90, 80, 15), 7);
+    CHECK_EQ_U64(test, dock_title_inset(40, 80, 15), 5);
+    CHECK_EQ_U64(test, dock_title_inset(1, 80, 15), 0);
+}
+
 CTEST_SUITE("dock",
             { "the_core_binds_dock_to_its_catalog", the_core_binds_dock_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
@@ -144,4 +157,6 @@ CTEST_SUITE("dock",
             { "a_dock_that_is_too_small_shrinks_every_group", a_dock_that_is_too_small_shrinks_every_group },
             { "a_name_without_a_tab_leaves_no_hole", a_name_without_a_tab_leaves_no_hole },
             { "the_marked_tab_is_open", the_marked_tab_is_open },
-            { "one_group_holds_every_tab", one_group_holds_every_tab })
+            { "one_group_holds_every_tab", one_group_holds_every_tab },
+            { "a_title_stands_in_the_middle_of_its_tab", a_title_stands_in_the_middle_of_its_tab },
+            { "a_cut_tab_gives_its_padding_before_its_title", a_cut_tab_gives_its_padding_before_its_title })

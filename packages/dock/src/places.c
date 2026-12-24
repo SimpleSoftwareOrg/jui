@@ -70,6 +70,11 @@ void dock_places(DockLayout *layout, SdkPoint point, SdkSize size) {
     }
 }
 
+uint32_t dock_title_inset(uint32_t width, uint32_t text, uint32_t padding) {
+    uint32_t beside = (width - smaller(text, width)) / dock_halves;
+    return larger(beside, smaller(padding / dock_halves, width / dock_inset_parts));
+}
+
 uint32_t dock_open_tab(const DockLayout *layout, uint32_t group) {
     uint32_t tab = layout->panels[layout->nodes[group].open].tab;
     for (uint32_t i = 0; i < layout->panel_count && tab == dock_nothing; i++) {

@@ -21,7 +21,9 @@ enum {
     dock_half_mask = 65535,
     dock_least_width = 200,
     dock_least_height = 120,
-    dock_gap = 12
+    dock_gap = 12,
+    dock_halves = 2,
+    dock_inset_parts = 8
 };
 
 typedef enum {
@@ -65,5 +67,6 @@ void dock_know(DockLayout *layout, uint32_t tab, const uint8_t *name, uint32_t l
 uint32_t dock_open_tab(const DockLayout *layout, uint32_t group);
 uint32_t dock_group_of(const DockLayout *layout, uint32_t tab);
 void dock_places(DockLayout *layout, SdkPoint point, SdkSize size);
+uint32_t dock_title_inset(uint32_t width, uint32_t text, uint32_t padding);
 
 #endif

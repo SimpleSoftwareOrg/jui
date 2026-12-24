@@ -7,9 +7,7 @@
 
 enum {
     dock_height_default = 480,
-    dock_halves = 2,
-    dock_thin_parts = 16,
-    dock_inset_parts = 8
+    dock_thin_parts = 16
 };
 
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size);

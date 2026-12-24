@@ -163,7 +163,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 | pos | 2,127 | 14,336 | 368 | 1,024 |
 | chart | 4,723 | 40,960 | 432 | 1,024 |
 | edit | 798 | 6,144 | 352 | 1,024 |
-| dock | 2,650 | 6,144 | 1,408 | 2,048 |
+| dock | 2,752 | 6,144 | 1,408 | 2,048 |
 
 ## Not done yet
 

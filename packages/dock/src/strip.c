@@ -42,9 +42,9 @@ static void underline(const DockTitle *title) {
 static void paint_title(SdkNode node, const DockTitle *title) {
     uint32_t bar = sdk_token(sdk_token_control_height);
     uint32_t style = title->open ? sdk_style_strong : sdk_style_caption;
-    uint32_t line = sdk_height(sdk_text_size(node, title_of(title->tab), style, 0));
-    uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t inset = padding < title->width / dock_inset_parts ? padding : title->width / dock_inset_parts;
+    SdkSize text = sdk_text_size(node, title_of(title->tab), style, 0);
+    uint32_t line = sdk_height(text);
+    uint32_t inset = dock_title_inset(title->width, sdk_width(text), sdk_token(sdk_token_control_padding));
     uint32_t room = title->width - inset * dock_halves;
     SdkPoint start = sdk_point(sdk_left(title->point) + inset, sdk_top(title->point) + (bar > line ? (bar - line) / dock_halves : 0));
     sdk_text_draw_width(node, title_of(title->tab), start, style | sdk_text_one_line | room << sdk_text_width_shift);
