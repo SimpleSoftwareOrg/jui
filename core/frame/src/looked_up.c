@@ -1,11 +1,5 @@
 #include "context.h"
 
-JuiItemState context_state_kept(const JuiEngine *engine, uint32_t node, uint32_t bit) {
-    JuiPlace place = {engine->frame.row[node], engine->frame.item[node] ^ bit};
-    uint32_t index = context_state_index(&engine->item_states, place);
-    return index < jui_item_state_cap ? engine->item_states.items[index] : (JuiItemState){place.row, place.item, 0};
-}
-
 void context_states_drop(JuiEngine *engine, uint32_t surface, uint32_t row) {
     JuiItemStates *states = &engine->item_states;
     uint32_t i = 0;

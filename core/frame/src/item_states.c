@@ -64,7 +64,7 @@ static void keep_word(uint32_t node, uint32_t bit, uint32_t value) {
 }
 
 uint32_t jui_frame_scrolled(const JuiEngine *engine, uint32_t node) {
-    return context_state_kept(engine, node, scroll_bit).value;
+    return context_state_kept(engine, node, scroll_bit);
 }
 
 JuiAnchor jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
@@ -83,7 +83,7 @@ void jui_frame_scroll_to(JuiEngine *engine, uint32_t node, uint32_t offset) {
 
 uint32_t context_local_flags(uint32_t node) {
     const JuiEngine *engine = context_engine();
-    return engine->item_states.count == 0 ? 0 : context_state_kept(engine, node, local_flag_bit).value;
+    return engine->item_states.count == 0 ? 0 : context_state_kept(engine, node, local_flag_bit);
 }
 
 void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
@@ -102,7 +102,7 @@ uint32_t sdk_state(SdkNode node) {
     }
     const JuiEngine *engine = context_engine();
     bool item = engine->frame.item[node] != jui_row_none;
-    return item ? context_state_kept(engine, node, 0).value : jui_component_state(&engine->tables, engine->frame.row[node]);
+    return item ? context_state_kept(engine, node, 0) : jui_component_state(&engine->tables, engine->frame.row[node]);
 }
 
 void sdk_set_state(SdkNode node, uint32_t value) {
@@ -118,7 +118,7 @@ void sdk_set_state(SdkNode node, uint32_t value) {
 }
 
 uint32_t sdk_anchor(SdkNode node) {
-    return context_node(node) ? context_state_kept(context_engine(), node, anchor_bit).value : 0;
+    return context_node(node) ? context_state_kept(context_engine(), node, anchor_bit) : 0;
 }
 
 void sdk_set_anchor(SdkNode node, uint32_t value) {
@@ -128,7 +128,7 @@ void sdk_set_anchor(SdkNode node, uint32_t value) {
 }
 
 uint32_t sdk_mark(SdkNode node) {
-    return context_node(node) ? context_state_kept(context_engine(), node, mark_bit).value : 0;
+    return context_node(node) ? context_state_kept(context_engine(), node, mark_bit) : 0;
 }
 
 void sdk_set_mark(SdkNode node, uint32_t value) {

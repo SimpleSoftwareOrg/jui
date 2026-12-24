@@ -14,6 +14,12 @@ uint32_t context_state_index(const JuiItemStates *states, JuiPlace place) {
     return jui_item_state_cap;
 }
 
+uint32_t context_state_kept(const JuiEngine *engine, uint32_t node, uint32_t bit) {
+    const JuiItemStates *states = &engine->item_states;
+    uint32_t index = context_state_index(states, (JuiPlace){engine->frame.row[node], engine->frame.item[node] ^ bit});
+    return index < jui_item_state_cap ? states->items[index].value : 0;
+}
+
 void context_state_drop(JuiItemStates *states, uint32_t index) {
     states->count--;
     memmove(&states->items[index], &states->items[index + 1], (states->count - index) * sizeof states->items[0]);

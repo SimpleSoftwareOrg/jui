@@ -81,7 +81,7 @@ uint32_t context_min(uint32_t first, uint32_t second);
 extern uint32_t jui_frame_coordinate_overflows;
 #endif
 uint32_t context_state_index(const JuiItemStates *states, JuiPlace place);
-JuiItemState context_state_kept(const JuiEngine *engine, uint32_t node, uint32_t bit);
+uint32_t context_state_kept(const JuiEngine *engine, uint32_t node, uint32_t bit);
 void context_state_drop(JuiItemStates *states, uint32_t index);
 void context_states_drop(JuiEngine *engine, uint32_t surface, uint32_t row);
 JuiLocalText *context_local_for(uint32_t node);
