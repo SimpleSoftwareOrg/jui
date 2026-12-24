@@ -311,7 +311,7 @@ static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
         return 0;
     }
     if (is_date(node)) {
-        basic_date_from_dotted(node);
+        basic_date_take(node, false);
     }
     return 1;
 }

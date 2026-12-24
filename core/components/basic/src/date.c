@@ -211,19 +211,101 @@ static bool undotted(const DateText *typed, DateText *taken) {
     return real_day(taken);
 }
 
-void basic_date_from_dotted(SdkNode node) {
-    DateText typed;
-    DateText taken;
-    read_text(node, jui_basic_date_value, &typed);
-    if (basic_date_format(node) != date_day || !undotted(&typed, &taken)) {
-        return;
+static bool lettered(char mark) {
+    return mark == 'Y' || mark == 'M' || mark == 'D' || mark == 'H';
+}
+
+static uint32_t run_of(const char *format) {
+    uint32_t length = 1;
+    while (format[length] == format[0]) {
+        length++;
     }
+    return length;
+}
+
+static bool take_number(const DateText *typed, uint32_t *place, DateText *taken, uint32_t least, uint32_t width) {
+    uint32_t count = 0;
+    while (count < width && *place + count < typed->length && digit(typed->bytes[*place + count])) {
+        count++;
+    }
+    if (count < least) {
+        return false;
+    }
+    for (uint32_t i = count; i < width; i++) {
+        taken->bytes[taken->length++] = '0';
+    }
+    memcpy(taken->bytes + taken->length, typed->bytes + *place, count);
+    taken->length += count;
+    *place += count;
+    return true;
+}
+
+static bool take_mark(const DateText *typed, uint32_t *place, DateText *taken, char mark) {
+    if (*place >= typed->length) {
+        return false;
+    }
+    uint8_t byte = typed->bytes[*place];
+    bool same = byte == (uint8_t)mark || (mark == 'T' && byte == ' ');
+    taken->bytes[taken->length++] = (uint8_t)mark;
+    (*place)++;
+    return same;
+}
+
+static uint32_t trimmed(DateText *typed) {
+    uint32_t place = 0;
+    while (typed->length > 0 && typed->bytes[typed->length - 1] == ' ') {
+        typed->length--;
+    }
+    while (place < typed->length && typed->bytes[place] == ' ') {
+        place++;
+    }
+    return place;
+}
+
+static bool spelled(DateText typed, const char *format, DateText *taken) {
+    uint32_t place = trimmed(&typed);
+    uint32_t step = 1;
+    bool fine = typed.length <= sizeof typed.bytes;
+    taken->length = 0;
+    for (uint32_t i = 0; fine && format[i] != '\0'; i += step) {
+        step = lettered(format[i]) ? run_of(format + i) : 1;
+        bool full = format[i] == 'Y' || (i > 0 && format[i - 1] == ':');
+        fine = lettered(format[i]) ? take_number(&typed, &place, taken, full ? step : 1, step) : take_mark(&typed, &place, taken, format[i]);
+    }
+    return fine && place == typed.length && exists(taken, format);
+}
+
+static bool finished(const DateText *typed, const char *format) {
+    if (format != date_day || typed->bytes[typed->length - 1] == ' ') {
+        return true;
+    }
+    bool pair = typed->length > 1 && digit(typed->bytes[typed->length - 2]);
+    return pair || typed->bytes[typed->length - 1] > '3';
+}
+
+static void rewrite(SdkNode node, const DateText *taken) {
     sdk_scratch_clear();
-    for (uint32_t i = 0; i < taken.length; i++) {
-        sdk_scratch_put(taken.bytes[i]);
+    for (uint32_t i = 0; i < taken->length; i++) {
+        sdk_scratch_put(taken->bytes[i]);
     }
     sdk_history_step(node);
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
+    sdk_text_edit(node, jui_basic_date_value, sdk_edit_caret_to, taken->length);
+}
+
+void basic_date_take(SdkNode node, bool left) {
+    const char *format = basic_date_format(node);
+    DateText typed;
+    DateText taken;
+    read_text(node, jui_basic_date_value, &typed);
+    if (format == 0 || typed.length == 0 || typed.length > sizeof typed.bytes) {
+        return;
+    }
+    bool read = spelled(typed, format, &taken) || (format == date_day && undotted(&typed, &taken));
+    bool same = taken.length == typed.length && memcmp(taken.bytes, typed.bytes, typed.length) == 0;
+    if (read && !same && (left || finished(&typed, format))) {
+        rewrite(node, &taken);
+    }
 }
 
 static const char *unreal_of(const char *format) {
