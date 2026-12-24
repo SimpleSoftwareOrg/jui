@@ -11,5 +11,6 @@
 2 15 206 362 22 8 1 "line 43 of a build that has long lines here"
 2 15 228 362 22 8 1 "line 44 of a build that has long lines here"
 2 15 250 362 22 8 1 "line 45 of a build that has long lines here"
-1 0 298 360 22 3 0 ""
-2 15 298 81 22 5 0 "Jump to end"
+2 15 272 362 22 8 1 "line 46 of a build that has long lines here"
+1 314 274 32 32 15 0 ""
+3 319 279 22 22 3866624 0 ""

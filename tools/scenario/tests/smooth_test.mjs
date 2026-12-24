@@ -177,17 +177,17 @@ function played(name, table, stale) {
   return { status: run.status, told: `${run.stdout}${run.stderr}` };
 }
 if (process.env.RUNNER && process.argv[2]) {
-  const jump = (what) => line(`LogView ${what} appears`, 'wheel', '#1682', 'basic/page_fill_log', 'the line "Jump to end"');
-  const both = [jump('box'), jump('text')].join('\n');
+  const jump = (what) => line(`LogView ${what} appears`, 'wheel', '#1682', 'basic/page_fill_log', 'the arrow to the end of the log');
+  const both = [jump('shadow'), jump('text')].join('\n');
   const without = played('without', '', 'red');
   strictEqual(without.status, 1, without.told);
   match(without.told, /^nothing_jumps: basic\/page_fill_log rows: LogView text appears \(wheel\), \d+ of 100/m);
   const listed = played('listed', both, 'red');
   strictEqual(listed.status, 0, listed.told);
-  const much = `${both}\n${jump('shadow')}`;
+  const much = `${both}\n${jump('box')}`;
   const stale = played('stale', much, 'red');
   strictEqual(stale.status, 1, stale.told);
-  match(stale.told, /^nothing_jumps: fixed: remove basic\/page_fill_log from "LogView shadow appears"/m);
+  match(stale.told, /^nothing_jumps: fixed: remove basic\/page_fill_log from "LogView box appears"/m);
   strictEqual(played('warned', much, '').status, 0);
 }
 console.log(`smooth_test: ok, the old bar pulls ${Math.round(jumped.pull)}, eased at most ${Math.round(Math.max(...eased.flat().map(({ pull }) => pull)))}`);

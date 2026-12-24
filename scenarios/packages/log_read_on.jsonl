@@ -5,22 +5,22 @@
 {"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "root", "lines": ["line 0", "line 1", "line 2", "line 3", "line 4", "line 5", "line 6", "line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13", "line 14", "line 15", "line 16", "line 17", "line 18", "line 19", "line 20", "line 21", "line 22", "line 23", "line 24", "line 25", "line 26", "line 27", "line 28", "line 29", "line 30", "line 31", "line 32", "line 33", "line 34", "line 35", "line 36", "line 37", "line 38", "line 39", "line 40", "line 41", "line 42", "line 43", "line 44", "line 45", "line 46", "line 47", "line 48", "line 49", "line 50", "line 51", "line 52", "line 53", "line 54", "line 55", "line 56", "line 57", "line 58", "line 59", "line 60", "line 61", "line 62", "line 63", "line 64", "line 65", "line 66", "line 67", "line 68", "line 69", "line 70", "line 71", "line 72", "line 73", "line 74", "line 75", "line 76", "line 77", "line 78", "line 79", "line 80", "line 81", "line 82", "line 83", "line 84", "line 85", "line 86", "line 87", "line 88", "line 89", "line 90", "line 91", "line 92", "line 93", "line 94", "line 95", "line 96", "line 97", "line 98", "line 99"]}}
 {"expect": {"a11yRows": {"root": {"entries": [{"row": 78, "column": 0, "role": "listitem", "name": "line 78", "position": [79, 100, 0, 0]}, {"row": 99, "column": 0, "role": "listitem", "name": "line 99", "position": [100, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_backward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 58, "column": 0, "role": "listitem", "name": "line 58", "position": [59, 100, 0, 0]}, {"row": 78, "column": 0, "role": "listitem", "name": "line 78", "position": [79, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 58, "column": 0, "role": "listitem", "name": "line 58", "position": [59, 100, 0, 0]}, {"row": 79, "column": 0, "role": "listitem", "name": "line 79", "position": [80, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_backward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 39, "column": 0, "role": "listitem", "name": "line 39", "position": [40, 100, 0, 0]}, {"row": 59, "column": 0, "role": "listitem", "name": "line 59", "position": [60, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 38, "column": 0, "role": "listitem", "name": "line 38", "position": [39, 100, 0, 0]}, {"row": 59, "column": 0, "role": "listitem", "name": "line 59", "position": [60, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_backward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 20, "column": 0, "role": "listitem", "name": "line 20", "position": [21, 100, 0, 0]}, {"row": 40, "column": 0, "role": "listitem", "name": "line 40", "position": [41, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 18, "column": 0, "role": "listitem", "name": "line 18", "position": [19, 100, 0, 0]}, {"row": 39, "column": 0, "role": "listitem", "name": "line 39", "position": [40, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_backward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 1, "column": 0, "role": "listitem", "name": "line 1", "position": [2, 100, 0, 0]}, {"row": 21, "column": 0, "role": "listitem", "name": "line 21", "position": [22, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 0, "role": "listitem", "name": "line 0", "position": [1, 100, 0, 0]}, {"row": 21, "column": 0, "role": "listitem", "name": "line 21", "position": [22, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_backward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 0, "role": "listitem", "name": "line 0", "position": [1, 100, 0, 0]}, {"row": 20, "column": 0, "role": "listitem", "name": "line 20", "position": [21, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 0, "role": "listitem", "name": "line 0", "position": [1, 100, 0, 0]}, {"row": 21, "column": 0, "role": "listitem", "name": "line 21", "position": [22, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_forward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 19, "column": 0, "role": "listitem", "name": "line 19", "position": [20, 100, 0, 0]}, {"row": 39, "column": 0, "role": "listitem", "name": "line 39", "position": [40, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 20, "column": 0, "role": "listitem", "name": "line 20", "position": [21, 100, 0, 0]}, {"row": 41, "column": 0, "role": "listitem", "name": "line 41", "position": [42, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_forward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 38, "column": 0, "role": "listitem", "name": "line 38", "position": [39, 100, 0, 0]}, {"row": 58, "column": 0, "role": "listitem", "name": "line 58", "position": [59, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 40, "column": 0, "role": "listitem", "name": "line 40", "position": [41, 100, 0, 0]}, {"row": 61, "column": 0, "role": "listitem", "name": "line 61", "position": [62, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_forward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 57, "column": 0, "role": "listitem", "name": "line 57", "position": [58, 100, 0, 0]}, {"row": 77, "column": 0, "role": "listitem", "name": "line 77", "position": [78, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 60, "column": 0, "role": "listitem", "name": "line 60", "position": [61, 100, 0, 0]}, {"row": 81, "column": 0, "role": "listitem", "name": "line 81", "position": [82, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_forward", "root", 0]}
-{"expect": {"a11yRows": {"root": {"entries": [{"row": 76, "column": 0, "role": "listitem", "name": "line 76", "position": [77, 100, 0, 0]}, {"row": 96, "column": 0, "role": "listitem", "name": "line 96", "position": [97, 100, 0, 0]}]}}}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 78, "column": 0, "role": "listitem", "name": "line 78", "position": [79, 100, 0, 0]}, {"row": 99, "column": 0, "role": "listitem", "name": "line 99", "position": [100, 100, 0, 0]}]}}}}
 {"a11y": ["scroll_forward", "root", 0]}
 {"expect": {"a11yRows": {"root": {"entries": [{"row": 78, "column": 0, "role": "listitem", "name": "line 78", "position": [79, 100, 0, 0]}, {"row": 99, "column": 0, "role": "listitem", "name": "line 99", "position": [100, 100, 0, 0]}]}}}}

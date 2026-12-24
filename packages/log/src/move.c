@@ -50,7 +50,7 @@ LogLayout log_layout(SdkNode node, uint32_t height) {
     layout.before = dropped > UINT32_MAX - layout.low ? UINT32_MAX : dropped + layout.low;
     layout.notice = layout.before > 0;
     layout.jump = layout.kept > layout.low && !log_following(node);
-    uint32_t taken = (layout.notice ? 1u : 0u) + (layout.jump ? 1u : 0u);
+    uint32_t taken = layout.notice ? 1u : 0u;
     layout.fit = fit > taken ? fit - taken : 0;
     layout.last = layout.kept - log_rows_before(node, layout.low, layout.kept, layout.fit).rows;
     bool stands = layout.jump || sdk_held(node) != 0;
@@ -78,7 +78,7 @@ static uint32_t stepped(uint32_t top, uint32_t step, bool back) {
 
 static bool page_leaves_a_gap(SdkNode node, const LogLayout *layout, LogBack page) {
     uint32_t room = log_text_most - log_more_bytes(layout->kept - layout->top);
-    uint32_t fit = layout->jump || layout->fit == 0 ? layout->fit : layout->fit - 1;
+    uint32_t fit = layout->fit;
     if (page.rows >= fit) {
         return page.rows > fit;
     }
@@ -151,8 +151,8 @@ static uint32_t held(SdkNode node) {
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint point) {
-    uint32_t height = sdk_height(sdk_child_size(node));
-    if (log_layout(node, height).jump && sdk_top(point) + log_line_height() >= height) {
+    uint32_t widest = 0;
+    if (log_shown(node, &widest).jump && log_on_jump(node, point, widest)) {
         log_follow(node, true, 0);
     }
     return 1;

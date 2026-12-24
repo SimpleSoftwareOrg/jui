@@ -19,6 +19,9 @@ enum {
     log_twice = 2,
     log_text_most = 6144,
     log_side_step = 40,
+    log_jump_touch = 44,
+    log_jump_drawn = 32,
+    log_icon_down = 59,
     log_side_mask = 65535,
     log_wide = 65536
 };
@@ -62,6 +65,8 @@ LogLayout log_shown(SdkNode node, uint32_t *widest);
 uint32_t log_side(SdkNode node, uint32_t widest);
 uint32_t log_side_to(SdkNode node, uint32_t place);
 uint32_t log_slid(SdkNode node, uint32_t amount, bool back);
+SdkPoint log_jump_corner(SdkNode node, uint32_t widest);
+bool log_on_jump(SdkNode node, SdkPoint point, uint32_t widest);
 void log_view_constrain(SdkNode node, SdkSize max);
 SdkSize log_view_measure(SdkNode node, SdkSize max);
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size);
