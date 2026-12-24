@@ -1,0 +1,616 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io.github.simplesoftwareorg.jui.work.v1",
+  "protocolVersion": "1.0",
+  "title": "JUI Work Catalog",
+  "description": "Parts of a screen that shows work: a line that says how a thing stands, small figures that say whether it is on course, a tree from data, a field that finds everything, and lists to put in order.",
+  "catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+  "instructions": "Use a StateRow for each line of a List of tasks, notices, accounts or machines, and a Badge for one word beside something else. Use a PaceBar for a limit that is used up over time and a Sparkline for how a figure moved. TreeList, Palette and MoveList draw the rows of a list in the data model: bind `rows` and give every row a `key` of its own. `tone` says what a colour means and `sign` what a thing is; never let the tone alone carry a meaning, say it with a word or a sign too. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.work.v1\"`: without it a StateRow is an unknown component type.",
+  "components": {
+    "StateRow": {
+      "type": "object",
+      "description": "One line of a list: a sign, a title, a note below it, and at the end a label, a time and a count.",
+      "properties": {
+        "component": {
+          "const": "StateRow"
+        },
+        "sign": {
+          "$ref": "#/$defs/Sign",
+          "description": "The sign at the start of the line."
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "description": "The tone of the sign and of the label."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the line is about. It is the last thing to be cut."
+        },
+        "note": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "A second line in the second colour, below the title."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "One word at the end of the line, such as `Needs you`, drawn as a Badge."
+        },
+        "time": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Since when or how long, such as `12 min`, as it is to be read."
+        },
+        "count": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How many things are behind the line. Left out: no count."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How far it is, 0 to 1,000: a thin bar at the lower edge. Left out: no bar."
+        },
+        "due": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Where it should be by now, 0 to 1,000: a mark on the bar."
+        },
+        "selected": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether this is the chosen line."
+        },
+        "spoken": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The sentence a screen reader says instead of title, label, note and time."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent on a press, Enter or Space. With it the line is a button."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "Badge": {
+      "type": "object",
+      "description": "A word or a number on a soft ground.",
+      "properties": {
+        "component": {
+          "const": "Badge"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The word, or a whole number: over 999 it reads `999+`."
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "description": "The tone of the ground and of the word."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "PaceBar": {
+      "type": "object",
+      "description": "A bar that says whether something is used too fast or too slowly.",
+      "properties": {
+        "component": {
+          "const": "PaceBar"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is used, such as `Tokens this week`: the accessible name."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "How much is used, 0 to 1,000; more fills the bar. Left out: unknown, which is not zero."
+        },
+        "due": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Where it should be by now, 0 to 1,000: a mark."
+        },
+        "goal": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Where it should be at the end, 0 to 1,000: a line."
+        },
+        "forecast": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Where it will be at the end, 0 to 1,000: a hatched part."
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The words beside the bar, such as `71 %, should be 68`."
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "description": "The tone of the used part."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "Sparkline": {
+      "type": "object",
+      "description": "One small line without axes: how a figure moved. The last value is a dot.",
+      "properties": {
+        "component": {
+          "const": "Sparkline"
+        },
+        "values": {
+          "$ref": "#/$defs/NumberList",
+          "description": "Up to 60 whole numbers, the oldest first. A null is a gap in the line."
+        },
+        "low": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The value at the lower edge. Left out: the lowest of `values`."
+        },
+        "high": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The value at the upper edge. Left out: the highest of `values`."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the figure is: the accessible name."
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "description": "The tone of the line."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "values",
+        "label"
+      ]
+    },
+    "TreeList": {
+      "type": "object",
+      "description": "A tree drawn from a list in the data model, for thousands of entries.",
+      "properties": {
+        "component": {
+          "const": "TreeList"
+        },
+        "rows": {
+          "description": "The rows in reading order, only those of open branches. Over 200 rows send a window of them (`juiWindow`).",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "The name of the row, different in every row."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The words of the row."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "How deep the row lies: 0 at the top, 15 at most.",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "sign": {
+                    "$ref": "#/$defs/SignWord",
+                    "description": "The sign before the words."
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the sign and the count."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "A number at the end of the row."
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "A few words at the end of the row, in the second colour."
+                  },
+                  "open": {
+                    "type": "integer",
+                    "description": "0: nothing below it. 1: closed. 2: open.",
+                    "minimum": 0,
+                    "maximum": 2
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "selection": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `key` of the chosen row, written by the tree."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the tree shows: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a row was chosen; put the bound selection in its context."
+        },
+        "toggleAction": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a row is to be opened or closed, with its key. Answer with new `rows`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "rows",
+        "label"
+      ]
+    },
+    "Palette": {
+      "type": "object",
+      "description": "A field over the page that finds pages, panels and actions, with its answers below it.",
+      "properties": {
+        "component": {
+          "const": "Palette"
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the palette is shown. It writes false when it closes."
+        },
+        "query": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The letters in the field, written by the palette."
+        },
+        "rows": {
+          "description": "At most 100 answers in their order. What stands here before the first letter is shown at once. The palette filters nothing itself.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "The name of the row, different in every row."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The words of the row."
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "A few words in the second colour."
+                  },
+                  "group": {
+                    "type": "string",
+                    "description": "The heading above the row, when it differs from that of the row before."
+                  },
+                  "keys": {
+                    "type": "string",
+                    "description": "The keys that do the same, such as `Ctrl+N`."
+                  },
+                  "sign": {
+                    "$ref": "#/$defs/SignWord",
+                    "description": "The sign before the words."
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the empty field says."
+        },
+        "emptyText": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What stands there when there are letters and no rows."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the palette is for: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent when a row is taken, with its key. The palette closes."
+        },
+        "queryAction": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent while letters are typed; put the bound query in its context and answer with new `rows`."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "open",
+        "rows",
+        "label"
+      ]
+    },
+    "MoveList": {
+      "type": "object",
+      "description": "One to six short lists whose rows can be put in order and into another list.",
+      "properties": {
+        "component": {
+          "const": "MoveList"
+        },
+        "lists": {
+          "type": "array",
+          "description": "The lists, in the order in which they stand.",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "description": "The name of the list in `rows` and in `change`."
+              },
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "The title above the list."
+              }
+            },
+            "required": [
+              "value",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "description": "At most 48 rows, in the order in which they stand.",
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "The name of the row, different in every row and without a space."
+                  },
+                  "list": {
+                    "type": "string",
+                    "description": "The `value` of the list it stands in."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The words of the row."
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "A second line in the second colour."
+                  },
+                  "sign": {
+                    "$ref": "#/$defs/SignWord",
+                    "description": "The sign before the words."
+                  },
+                  "tone": {
+                    "$ref": "#/$defs/ToneWord",
+                    "description": "The tone of the sign."
+                  }
+                },
+                "required": [
+                  "key",
+                  "list",
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 48
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "change": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Written when a row was moved: `KEY LIST BEFORE`, the row, its new list and the key of the row it stands before now, or `.` for the end."
+        },
+        "words": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The words of the menu and those a screen reader hears while a row moves."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What is put in order: the accessible name."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after `change` was written; put the bound change in its context."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "lists",
+        "rows",
+        "change",
+        "label"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."
+    },
+    "ToneWord": {
+      "type": "string",
+      "description": "The meaning of a colour, the same list of words everywhere. A state is no tone: what runs has the tone `accent` and says so with a word or a sign. Without a tone, or with a word that is not in the list, the part is plain.",
+      "enum": [
+        "quiet",
+        "accent",
+        "success",
+        "warning",
+        "error"
+      ]
+    },
+    "Tone": {
+      "description": "One of the words of ToneWord, or a binding to one in the data model.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToneWord"
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        },
+        {
+          "$ref": "common_types.json#/$defs/FunctionCall"
+        }
+      ]
+    },
+    "SignWord": {
+      "type": "string",
+      "description": "A small sign that says what a thing is or how it stands, the same list of words everywhere. Without it, or with a word that is not in the list, there is no sign.",
+      "enum": [
+        "none",
+        "question",
+        "review",
+        "waiting",
+        "stuck",
+        "failed",
+        "done",
+        "info",
+        "account",
+        "machine",
+        "folder",
+        "item"
+      ]
+    },
+    "Sign": {
+      "description": "One of the words of SignWord, or a binding to one in the data model.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SignWord"
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        },
+        {
+          "$ref": "common_types.json#/$defs/FunctionCall"
+        }
+      ]
+    },
+    "NumberList": {
+      "description": "A list of numbers, null where there is none, or a binding to such a list in the data model.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/StateRow"
+        },
+        {
+          "$ref": "#/components/Badge"
+        },
+        {
+          "$ref": "#/components/PaceBar"
+        },
+        {
+          "$ref": "#/components/Sparkline"
+        },
+        {
+          "$ref": "#/components/TreeList"
+        },
+        {
+          "$ref": "#/components/Palette"
+        },
+        {
+          "$ref": "#/components/MoveList"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "description": "The catalog defines no functions.",
+      "not": {}
+    }
+  }
+}

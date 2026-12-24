@@ -7,6 +7,7 @@ import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
 import { compileScenario } from '../js/compile.mjs';
+import { liveFailures } from '../js/refusals.mjs';
 import { Pace, readMicroseconds, stepMicroseconds } from '../js/pace.mjs';
 import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
 
@@ -102,3 +103,9 @@ for (const folder of ['scenarios/hosts', 'scenarios/demo']) {
     assert.equal(JSON.parse(header ?? '{"scenario":{}}').scenario.page, true, `${folder}/${name}: a page of a host or of the demo fills the window: "page": true`);
   }
 }
+
+const said = (message) => ({ type: 'protocol-error', json: JSON.stringify({ error: { path: '/components/1', message } }) });
+assert.deepEqual(liveFailures([said('not drawn')], ['/components/1: not drawn']), [], 'an error that the header names is no failure');
+assert.equal(liveFailures([said('not drawn'), said('not drawn')], ['/components/1: not drawn']).length, 1, 'the second of the same is one');
+assert.equal(liveFailures([], ['/components/1: not drawn']).length, 1, 'a named error that does not come is one');
+assert.equal(liveFailures([{ type: 'error', error: 'lost' }], []).length, 1, 'an error of the driver is one');

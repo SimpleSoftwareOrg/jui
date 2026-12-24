@@ -776,10 +776,37 @@ let canvas = null;
 const asked = {};
 
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
-const fromPage = (type) => new Promise((resolve) => {
-  asked[type] = resolve;
+const fromPage = (type) => (asked[type] ??= ask(type)).answer;
+
+function ask(type) {
+  const question = {};
+  question.answer = new Promise((resolve) => { question.give = resolve; });
   postMessage({ type });
-});
+  return question;
+}
+
+// The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
+// So the page gives a frame that is `frameOwed` ms late, and those after it at once, until the worker's own come again. Out of sight neither comes.
+const frameOwed = 500;
+let owed = false;
+
+function nextFrame(call) {
+  let open = true;
+  const give = () => {
+    if (!open) return;
+    open = false;
+    clearTimeout(late);
+    call();
+  };
+  const late = setTimeout(() => {
+    owed = true;
+    fromPage('raf').then(give);
+  }, owed ? 0 : frameOwed);
+  requestAnimationFrame(() => {
+    owed = false;
+    give();
+  });
+}
 
 async function probe() {
   const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
@@ -800,14 +827,15 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    start = startRender(data, (message) => postMessage(message), (callback) => requestAnimationFrame(callback));
+    start = startRender(data, (message) => postMessage(message), nextFrame);
     start.catch(broken);
   }
   if (data.type === 'canvas') {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
     canvas = data.canvas;
   }
-  asked[data.type]?.(canvas);
+  asked[data.type]?.give(canvas);
+  asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
     canvas.height = data.height;

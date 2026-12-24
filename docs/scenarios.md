@@ -52,7 +52,7 @@ Before a scenario plays, `run.sh` gives its messages, the agent's included, to t
 (`runner messages`: messages on stdin, on stdout `INDEX REPLY` for each refusal and `INDEX {"page":CODE}` when the page is told of it). A message that is refused there never reaches the page in
 a browser, so the scenario fails with the line, the path and the reason, and is not played. A scenario that sends such a message on purpose
 lists each refusal in its header, `"refusedMessages": ["/components/2/field: city (Select): \"field\" is missing"]`; one that does not
-occur fails. The native run still applies a listed message, so check its effect in the browser only.
+occur fails, also in the live run, where no other error of the protocol may come. The native run still applies a listed message, so check its effect in the browser only.
 
 A key that a component's catalog does not have is dropped without a word. `node tools/scenario/js/unknown_keys.mjs PATH...` names each
 one in a file or folder of messages, with the nearest known name; a host can run it over its own pages, and the `gate` job runs it over
