@@ -13,7 +13,6 @@ static const uint8_t key_length[] = "length";
 enum {
     rest_ms = 100,
     missing_half = 2,
-    missing_quarter = 4,
     range_members = 4,
     action_members = 2,
     windows_all = (1 << jui_window_cap) - 1,
@@ -84,12 +83,28 @@ static void grey_line(const JuiFrame *frame, SdkPoint point, SdkSize size) {
     }
 }
 
-static void draw_missing(const JuiEngine *engine, const JuiVisibleRange *seen) {
+static uint32_t mark_busy(JuiEngine *engine, const JuiVisibleRange *seen) {
+    uint32_t text = UINT32_MAX;
+    for (uint32_t i = 0; i < engine->frame.a11y_rows.count; i++) {
+        JuiA11yRow *entry = &engine->frame.a11y_rows.rows[i];
+        if (entry->node != seen->node || entry->row - seen->first >= seen->count) {
+            continue;
+        }
+        if (entry->column != 0) {
+            text = context_min(text, sdk_left(entry->point));
+        } else if (missing(&engine->data, seen->array, entry->row)) {
+            entry->flags |= sdk_a11y_busy;
+        }
+    }
+    return text;
+}
+
+static void draw_missing(JuiEngine *engine, const JuiVisibleRange *seen) {
     const JuiScroll *rows = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, seen->node), sdk_axis_vertical);
+    uint32_t left = mark_busy(engine, seen) + sdk_token(sdk_token_control_padding);
     for (uint32_t i = 0; rows != 0 && i < seen->count; i++) {
         if (missing(&engine->data, seen->array, seen->first + i)) {
-            SdkPoint point = rows->rect.point + sdk_point(sdk_width(rows->rect.size) / missing_quarter, rows->row * i);
-            grey_line(&engine->frame, point, sdk_size(sdk_width(rows->rect.size), rows->row));
+            grey_line(&engine->frame, sdk_point(left, sdk_top(rows->rect.point) + rows->row * i), sdk_size(sdk_width(rows->rect.size), rows->row));
         }
     }
 }
