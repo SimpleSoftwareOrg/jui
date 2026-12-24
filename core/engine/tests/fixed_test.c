@@ -16,6 +16,8 @@ enum {
     probe_width = 200,
     probe_height = 40,
     program_bytes = 128,
+    key_a = 'a',
+    key_c = 'c',
     key_enter = records_key_named_base + records_named_enter
 };
 
@@ -173,6 +175,15 @@ static void a_fixed_text_field_takes_the_press_and_no_letter(ctest_t *test) {
     CHECK(test, told_read_only());
 }
 
+static void a_fixed_text_field_is_copied_by_keyboard(ctest_t *test) {
+    screen(kind_editor, given_text);
+    use();
+    kit_key(&engine, key_a, records_modifier_control);
+    kit_key(&engine, key_c, records_modifier_control);
+    CHECK_EQ_U64(test, jui_engine_take_requests(&engine), jui_request_copy);
+    CHECK(test, kit_text_is((JuiBytes){engine.clip, engine.clip_length}, "Tea"));
+}
+
 static void a_value_that_gets_a_path_takes_input_again(ctest_t *test) {
     screen(kind_input, given_text);
     takes_nothing(test);
@@ -189,4 +200,5 @@ CTEST_SUITE("fixed",
             { "a_value_left_out_keeps_input_out", a_value_left_out_keeps_input_out },
             { "a_component_that_writes_nothing_is_never_read_only", a_component_that_writes_nothing_is_never_read_only },
             { "a_fixed_text_field_takes_the_press_and_no_letter", a_fixed_text_field_takes_the_press_and_no_letter },
+            { "a_fixed_text_field_is_copied_by_keyboard", a_fixed_text_field_is_copied_by_keyboard },
             { "a_value_that_gets_a_path_takes_input_again", a_value_that_gets_a_path_takes_input_again })

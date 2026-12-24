@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogs } from '../js/catalogs.mjs';
+import { needsPath } from '../js/inputs.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { loadTable } from '../js/records.mjs';
 import { matrixIds } from './play.mjs';
@@ -95,6 +96,19 @@ async function written(context, all, component) {
   return { names, after };
 }
 
+// The line in js/inputs.mjs: every property that makes the component read-only when it alone has no path, and none that is not written.
+async function listed(context, all, component, fixed) {
+  const names = Object.keys(fixed);
+  const line = needsPath[component.name] ?? [];
+  const faults = line.filter((name) => !names.includes(name)).map((name) => `needsPath names ${name}, which it does not write`);
+  for (const name of names.filter((each) => !line.includes(each))) {
+    const others = names.filter((each) => each !== name);
+    const played = await play(context, page(all, component, others, { [name]: fixed[name] }), others);
+    if (played && tells(played)) faults.push(`read-only without a path in ${name}, which needsPath in js/inputs.mjs does not name`);
+  }
+  return faults;
+}
+
 async function judge(context, all, component) {
   const { names, after } = await written(context, all, component);
   const stay = stays[component.name];
@@ -103,9 +117,11 @@ async function judge(context, all, component) {
   if (!played) return { names, faults: ['the core refuses its page with fixed values'] };
   const faults = [];
   const told = tells(played);
+  if (needsPath[component.name] && (stay || names.length === 0)) faults.push('has a line in needsPath and is no input');
   if (stay && names.length === 0) faults.push('has a line in `stays` and writes nothing');
   if (keeps.includes(component.name) && played.results.every(({ digest }) => digest === played.results[0].digest)) faults.push('keeps its state itself, and no press or key changes what is drawn');
   if (names.length === 0 || stay) return { names, faults: told ? [...faults, 'says read-only and is no input'] : faults };
+  faults.push(...await listed(context, all, component, fixed));
   if (!told) faults.push(`writes ${names.join(', ')}; with fixed values the tree does not say read-only`);
   if (played.results.some((result) => said(result) !== said(played.results[0]))) faults.push('changes data with fixed values');
   const acts = played.results.some(({ actions }) => actions.length > 0);
