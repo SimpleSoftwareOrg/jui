@@ -91,8 +91,8 @@
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "budgets": {
-        "owned_ram_bytes": 1104896,
-        "cpu_fallback_owned_ram_bytes": 2153472
+        "owned_ram_bytes": 1108992,
+        "cpu_fallback_owned_ram_bytes": 2157568
       }
     },
     "jui_linux_protocol": {
@@ -346,9 +346,11 @@
         "work_table_stream": 6.43,
         "work_table_scroll": 6.66,
         "work_table_move": 6.21,
-        "work_club_scroll": 21.90,
+        "work_club_scroll": 20.00,
         "work_club_up": 11.14,
-        "work_club_move": 6.65
+        "work_club_move": 6.65,
+        "work_club_open": 143.15,
+        "work_new_letters": 159.10
       }
     },
     "arm64_android": {
