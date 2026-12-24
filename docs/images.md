@@ -39,7 +39,9 @@ texels belong to the driver.
      nothing extra.
 5. **Decoders are the platform's.** None is linked into the core.
 6. **On the web** the core sends one command for a picture, `host_picture(url, placed, number, size)` (op 12), and the same command with no
-   address to forget it. The worker fetches and decodes the file and calls `jui_web_image_ready(number, loaded)`. The `atlas` check in
+   address to forget it. The worker fetches and decodes the file and calls `jui_web_image_ready(number, loaded)`. A file that does not come
+   is asked for up to five times, as those of the start ([web-driver.md](web-driver.md)), once when it is not there (404). A picture given up
+   stays grey until the person comes back to the page (`loaded` 2): then the core asks anew (#1397). The `atlas` check in
    `platform/web/tests` writes a picture and reads its texels back.
 
 | platform | decoder | how it reaches the texture |

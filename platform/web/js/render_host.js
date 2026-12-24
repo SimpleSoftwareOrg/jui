@@ -338,13 +338,16 @@ function forget(state, number) {
   state.driver.forgetPicture(state.gpu, number);
 }
 
+const pictureAgain = 2;
+
 async function loadPicture(state, url, number, size, placement) {
   const [width, height] = [size & areaMask, size >>> areaShift];
   const [fit, boxWidth] = [placement & fitMask, placement >>> fitBits];
   state.wanted.add(number);
+  const tell = (loaded) => { state.exports.jui_web_image_ready?.(number, loaded); wake(state); };
   let loaded = 0;
   try {
-    const blob = await (await fetch(url)).blob();
+    const blob = await load(url, (response) => response.blob());
     const lane = number % decoding.length;
     await (decoding[lane] = decoding[lane].catch(() => {}).then(async () => {
       if (!state.wanted.has(number)) return;
@@ -353,9 +356,11 @@ async function loadPicture(state, url, number, size, placement) {
       picture.bitmap.close();
       loaded = 1;
     }));
-  } catch {}
-  state.exports.jui_web_image_ready?.(number, loaded);
-  wake(state);
+  } catch (error) {
+    // Asked for in vain a few times: it stays grey until the person comes back to the page, then the core asks anew.
+    if (!error.reason) whenBack(() => tell(pictureAgain));
+  }
+  tell(loaded);
 }
 
 export function runCommands(state) {

@@ -147,6 +147,22 @@ static void a_failed_picture_keeps_its_placeholder(ctest_t *test) {
     CHECK(test, !asked());
 }
 
+static void a_failed_picture_is_asked_for_again_when_the_person_comes_back(ctest_t *test) {
+    screen();
+    paint();
+    CHECK(test, asked());
+    uint32_t first = request.picture;
+    CHECK(test, jui_draw_image_ready(&drawing, first, jui_draw_image_failed));
+    CHECK(test, jui_draw_image_ready(&drawing, first, jui_draw_image_again));
+    CHECK(test, !jui_draw_image_ready(&drawing, first, jui_draw_image_again));
+    paint();
+    CHECK(test, asked() && request.picture == first && request.url.length == 0);
+    CHECK(test, load(0));
+    CHECK(test, !jui_draw_image_ready(&drawing, request.picture, jui_draw_image_again));
+    paint();
+    CHECK_EQ_U64(test, image_instances(), 1);
+}
+
 static uint32_t loaded_then_lost(void) {
     screen();
     paint();
@@ -309,6 +325,8 @@ CTEST_SUITE("images",
             { "a_picture_is_asked_for_once_at_its_drawn_size", a_picture_is_asked_for_once_at_its_drawn_size },
             { "a_loaded_picture_replaces_its_placeholder", a_loaded_picture_replaces_its_placeholder },
             { "a_failed_picture_keeps_its_placeholder", a_failed_picture_keeps_its_placeholder },
+            { "a_failed_picture_is_asked_for_again_when_the_person_comes_back",
+              a_failed_picture_is_asked_for_again_when_the_person_comes_back },
             { "a_lost_device_brings_every_picture_anew", a_lost_device_brings_every_picture_anew },
             { "a_new_url_is_a_new_picture", a_new_url_is_a_new_picture },
             { "a_picture_out_of_view_is_asked_for_after_those_in_view", a_picture_out_of_view_is_asked_for_after_those_in_view },

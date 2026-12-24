@@ -449,8 +449,8 @@ until it does every package is refused with 4.
 
 **Images.** `core/draw` keeps a table of 64 pictures ([images.md](images.md)). An image draw in view whose key (a hash of the URL, the
 size and the fit) is not there takes an entry and becomes a request (`jui_draw_image_request`: URL, number, size packed 16 + 16 bits,
-fit). The web core sends it as `host_picture` and the render worker answers `jui_web_image_ready(number, loaded)`. Until then, and
-after a failure, the placeholder box is drawn. Native drivers have no decoder yet, so images stay placeholders there.
+fit). The web core sends it as `host_picture` and the render worker answers `jui_web_image_ready(number, loaded)`: 1 it is there, 0 it
+failed, 2 a failed one may be asked for again. Until then, and after a failure, the placeholder box is drawn. Native drivers have no decoder yet, so images stay placeholders there.
 
 **Accessibility updates.** `core/a11y` turns each frame's entries into the update the web driver's `host_a11y` takes
 (docs/web-driver.md, "Accessibility"): ids stable across frames (from the component row and template item), parents, order,

@@ -15,7 +15,10 @@ enum {
     jui_draw_picture_windows = 3,
     jui_draw_picture_texels = 1 << 22,
     jui_draw_picture_numbers = (1 << 24) - 1,
-    jui_draw_batch_limit = 64
+    jui_draw_batch_limit = 64,
+    jui_draw_image_failed = 0,
+    jui_draw_image_loaded = 1,
+    jui_draw_image_again = 2
 };
 
 typedef struct {
