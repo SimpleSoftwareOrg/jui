@@ -92,7 +92,6 @@ typedef struct {
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
     uint32_t move_count;
-    JuiMotionKept moves[jui_motion_kept_cap];
 } JuiSnapshotState;
 
 typedef struct {
