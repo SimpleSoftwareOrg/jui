@@ -20,17 +20,8 @@ static void list_scroll(JuiEngine *engine, uint32_t node) {
 }
 
 static bool given_height(const JuiEngine *engine, uint32_t node) {
-    const JuiFrame *frame = &engine->frame;
     uint32_t kind = page_basic_kind(engine, node);
-    if (kind != jui_basic_column && kind != jui_basic_row && kind != jui_basic_card) {
-        return false;
-    }
-    while (node != 0 && page_basic_kind(engine, frame->parent[node]) == jui_basic_tabs) {
-        node = frame->parent[node];
-    }
-    uint32_t parent = frame->parent[node];
-    bool weighted = node != 0 && page_basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
-    return node == 0 || weighted || parts_is_dialog(engine, parent);
+    return (kind == jui_basic_column || kind == jui_basic_row || kind == jui_basic_card) && page_held(engine, node);
 }
 
 static bool scrolls_itself(const JuiFrame *frame, uint32_t child) {
@@ -79,8 +70,11 @@ static void hold_inside(JuiEngine *engine, uint32_t node) {
 static SdkSize whole(JuiEngine *engine, uint32_t node, uint32_t *edges) {
     SdkSize box = engine->frame.size[node];
     *edges = page_edges(engine, node);
-    if (sdk_height(box) == 0 || !given_height(engine, node)) {
+    if (sdk_height(box) == 0 || !page_held(engine, node)) {
         return box;
+    }
+    if (!given_height(engine, node)) {
+        return page_own(engine, node, box);
     }
     uint32_t natural = lowered_height(engine, node);
     if (natural <= sdk_height(box) && natural + *edges > sdk_height(box)) {
@@ -96,7 +90,7 @@ static SdkSize full_size(JuiEngine *engine, uint32_t node) {
     return whole(engine, node, &edges);
 }
 
-static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
+static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full, bool moves) {
     JuiFrame *frame = &engine->frame;
     JuiRect rect = {frame->point[node], frame->size[node]};
     frame->size[node] = full;
@@ -104,6 +98,7 @@ static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
         sdk_clip(node, rect.point, rect.size);
     }
     jui_frame_scroll_register(engine, node, rect, sdk_axis_vertical);
+    frame->scrolls[frame->scroll_count - parts_min(frame->scroll_count, 1)].whole |= moves ? 1 : 0;
 }
 
 static void row_scroll(JuiEngine *engine, uint32_t node) {
@@ -182,6 +177,7 @@ static void constrain_in(JuiEngine *engine, uint32_t node, uint32_t space) {
     frame->current = node;
     if (!hidden_now(frame, node)) {
         parts_constrain(engine, node, max);
+        page_free(engine, node, max);
         hide_unbound(engine, node);
     }
 }
@@ -391,24 +387,41 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_accessibility_details(engine, node);
 }
 
-static void paint_whole(JuiEngine *engine, uint32_t node) {
+static void paint_own(JuiEngine *engine, uint32_t node, SdkSize given) {
     const JuiFrame *frame = &engine->frame;
-    SdkSize box = frame->size[node];
-    uint32_t side = settle_width(engine, node);
-    uint32_t edges = 0;
-    SdkSize full = whole(engine, node, &edges);
-    uint32_t bottom = bottom_gutter(engine, node, sdk_width(box));
-    uint32_t taken = bottom + edges;
-    SdkSize given = less_wide(sdk_size(sdk_width(full), sdk_height(full) - parts_min(taken, sdk_height(full))), side);
     if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false)), given)) {
-        sdk_rect(frame->point[node], box, sdk_box_placeholder);
+        sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
+}
+
+static void paint_scrolled(JuiEngine *engine, uint32_t node, SdkSize full, SdkSize given) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t clip = frame->clip[node];
+    SdkSize box = frame->size[node];
+    bool moves = !given_height(engine, node);
+    page_scroll(engine, node, full, moves);
+    frame->size[node] = moves ? full : box;
+    frame->clip[node] = moves ? frame->inner[node] : clip;
+    paint_own(engine, node, given);
+    frame->clip[node] = clip;
+    hold_inside(engine, node);
+    frame->size[node] = full;
+}
+
+static void paint_whole(JuiEngine *engine, uint32_t node) {
+    SdkSize box = engine->frame.size[node];
+    uint32_t side = settle_width(engine, node);
+    uint32_t edges = 0;
+    SdkSize full = whole(engine, node, &edges);
+    uint32_t taken = bottom_gutter(engine, node, sdk_width(box)) + edges;
+    SdkSize given = less_wide(sdk_size(sdk_width(full), sdk_height(full) - parts_min(taken, sdk_height(full))), side);
     if (full != box) {
-        hold_inside(engine, node);
-        page_scroll(engine, node, full);
+        paint_scrolled(engine, node, full, given);
+        return;
     }
+    paint_own(engine, node, given);
 }
 
 static void paint_node(JuiEngine *engine, uint32_t node) {

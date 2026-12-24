@@ -93,7 +93,7 @@ static void part_of_a_row_shifts_the_content(ctest_t *test) {
     JuiShift shift = jui_frame_content_shift(&engine.frame, item);
     CHECK_EQ_U64(test, shift.down, scroll->remainder);
     CHECK_EQ_U64(test, shift.across, 0);
-    CHECK_EQ_U64(test, jui_frame_content_shift(&engine.frame, scroll->node).down, 0);
+    CHECK_EQ_U64(test, jui_frame_outer_shift(&engine.frame, scroll->node).down, 0);
     SdkPoint inner = 0;
     CHECK(test, jui_frame_content_point(&engine.frame, item, sdk_point(50, 5), &inner));
     CHECK_EQ_U64(test, sdk_top(inner), 5 + scroll->remainder);

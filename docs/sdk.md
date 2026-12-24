@@ -184,7 +184,10 @@ number frees it in the same frame. `sdk_holds(node)` is 0 meanwhile, for an inpu
 
 Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each; `sdk_value_number` and `sdk_value_wide` are two of them. `sdk_value_lifted`: the component
 lifts itself out of its place and stands over the page (`sdk_overlay`: Dialog, Sheet, Drawer, Toast). A List builds only the rows from the first one in view on; such a
-row it builds always, so that it opens however far the List is scrolled (#1539).
+row it builds always, so that it opens however far the List is scrolled (#1539). `sdk_value_passes`: the component gives its whole place to the one child
+it shows and draws nothing beside it (NavHost). Where it holds the page, that child scrolls and not the component, so each page keeps its own place (#1611).
+`sdk_value_scrolls`: the component scrolls its own content and never measures higher than the place it gets (DataGrid), so the core does not ask for its
+whole height again in every frame to see whether it has to move as a whole.
 
 A component without `measure` or `paint` makes the whole package refused (`jui_package_shape`), at the start and when it is loaded later.
 

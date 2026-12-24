@@ -23,14 +23,21 @@ static uint32_t trimmed(uint32_t length, uint32_t lost) {
     return length > lost ? length - lost : 0;
 }
 
-JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect) {
-    JuiShift shift = jui_frame_content_shift(frame, node);
+static JuiRect moved(JuiRect rect, JuiShift shift) {
     uint32_t left = sdk_left(rect.point);
     uint32_t top = sdk_top(rect.point);
     uint32_t width = trimmed(sdk_width(rect.size), cut(left, shift.across));
     uint32_t height = trimmed(sdk_height(rect.size), cut(top, shift.down));
     JuiRect shown = {sdk_point(less(left, shift.across), less(top, shift.down)), sdk_size(width, height)};
     return shown;
+}
+
+JuiRect pass_shown(const JuiFrame *frame, uint32_t node, JuiRect rect) {
+    return moved(rect, jui_frame_content_shift(frame, node));
+}
+
+JuiRect pass_outer(const JuiFrame *frame, uint32_t node, JuiRect rect) {
+    return moved(rect, jui_frame_outer_shift(frame, node));
 }
 
 JuiRect pass_viewport(const JuiEngine *engine) {
@@ -123,4 +130,8 @@ bool pass_encloses(const JuiFrame *frame, uint32_t outer, uint32_t node) {
         }
     }
     return false;
+}
+
+bool pass_moves(const JuiFrame *frame, const JuiScroll *scroll, uint32_t node) {
+    return scroll->node == node ? scroll->whole != 0 : pass_encloses(frame, scroll->node, node);
 }

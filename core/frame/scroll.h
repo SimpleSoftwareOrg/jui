@@ -13,6 +13,7 @@ typedef struct {
 
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
+JuiShift jui_frame_outer_shift(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node);
 uint32_t jui_low_half(uint64_t value);
 int32_t jui_signed_part(int64_t value);

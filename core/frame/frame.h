@@ -153,6 +153,7 @@ typedef struct {
     int32_t over;
     uint32_t guessed;
     uint32_t row;
+    uint32_t whole;
 } JuiScroll;
 
 typedef struct {

@@ -227,6 +227,11 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 
 ## A list with many entries
 
+`tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
+component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
+by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
+scroll, each with its reason; `known` names the issue of what is still open.
+
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
