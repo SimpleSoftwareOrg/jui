@@ -74,6 +74,7 @@ tabs come after the contents in the accessibility tree.
   `"change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}`.
   Leave out of the `context` what changes together with the layout. The core sends no action whose context has changed in the last 200 ms
   ([sdk.md](../sdk.md), #1334), but the tab is open by then and a second press sends nothing.
+  The same holds for the text at `change` itself: only the Dock writes it, the agent reads it (#1752). A new `layout` alone stops no press.
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its
   least sizes need.
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
