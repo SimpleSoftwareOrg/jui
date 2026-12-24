@@ -9,13 +9,20 @@ static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
 
+static bool figures(uint32_t type) {
+    return type == table_data_column_type_number || type == table_data_column_type_money;
+}
+
+bool table_holds_figures(SdkNode column) {
+    return figures(table_type(column));
+}
+
 static uint32_t align_of(SdkNode column, uint32_t type) {
     int32_t align = sdk_number(column, table_data_column_align);
     if (align > 0) {
         return (uint32_t)align;
     }
-    bool figure = type == table_data_column_type_number || type == table_data_column_type_money;
-    return figure ? table_data_column_align_end : table_data_column_align_start;
+    return figures(type) ? table_data_column_align_end : table_data_column_align_start;
 }
 
 uint32_t table_column_align(SdkNode column) {

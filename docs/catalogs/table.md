@@ -134,6 +134,8 @@ The package builds for the web and natively, registers with the core and runs in
   (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
   then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
   and `filter` are empty.
+- **Columns without `width`** are as wide as their widest cell in view. When the grid has not that much room, the columns of text give way,
+  down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns

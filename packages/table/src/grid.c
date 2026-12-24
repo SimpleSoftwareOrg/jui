@@ -82,7 +82,8 @@ static void measure_columns(SdkNode grid, uint32_t room) {
         table_set_content(column, free_column(column) ? table_cell_width(grid, column) : 0);
     }
     for (uint32_t i = 0; i < sdk_child_count(grid) && table_columns_width(grid) > room; i++) {
-        table_set_content(sdk_child(grid, i), 0);
+        SdkNode column = sdk_child(grid, i);
+        table_set_content(column, table_holds_figures(column) ? table_content_width(column) : 0);
     }
     spread_spare(grid, room);
 }

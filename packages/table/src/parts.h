@@ -72,6 +72,7 @@ TableBytes table_control_bytes(SdkNode grid, uint32_t slot);
 TableBytes table_cell_bytes(SdkNode grid, uint32_t field);
 uint32_t table_type(SdkNode column);
 uint32_t table_column_align(SdkNode column);
+bool table_holds_figures(SdkNode column);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
