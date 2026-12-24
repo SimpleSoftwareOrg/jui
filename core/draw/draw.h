@@ -66,6 +66,7 @@ bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch
 bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
 bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded);
 void draw_images_open(JuiDrawing *drawing);
+void jui_draw_images_lost(JuiDrawing *drawing);
 void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale);
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
 

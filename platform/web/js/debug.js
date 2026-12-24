@@ -77,6 +77,14 @@ async function canvasHash(state) {
   return { hash: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), width, height };
 }
 
+// device_lost_test.mjs: the browser takes the graphics device away (#1370); WebGL2 gives its context back a moment later.
+function loseDevice({ gpu }) {
+  if (!gpu.gl) return gpu.device.destroy();
+  const taken = gpu.gl.getExtension('WEBGL_lose_context');
+  taken.loseContext();
+  setTimeout(() => taken.restoreContext(), frameWait);
+}
+
 function setClock(state, { at, behind = 0, origin }) {
   const shift = performance.timeOrigin - origin;
   state.shift = 0;
@@ -202,6 +210,7 @@ export async function run(state, message) {
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }
+  if (message.command === 'lose') loseDevice(state);
   if (message.command === 'pixels') reply.pixels = await pixels(state, message.points);
   if (message.command === 'canvas') reply.canvas = await canvasHash(state);
   if (message.command === 'digest') reply.digest = digestOf(state);

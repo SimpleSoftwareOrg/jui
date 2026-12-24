@@ -17,7 +17,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
 `main.js` loads `text_input.js` and the generated `records_layout.js`: every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 18,432 B gz).
+fewer bytes (the WebGPU path's JS is held to 21,248 B gz).
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -33,6 +33,23 @@ opaque colour, so a drawn frame looks the same. `gl.js` is fetched only on that 
 has its own line, `webgl2`, ≤6,144 B gz. `config.webgl === false` turns the fallback off. Neither backend found is an `error` message.
 CI runs the real core's gallery and every live scenario a second time with WebGPU off (`JUI_WEBGL=1`): the digests equal native and the
 gallery's last frame is within 2 of the CPU golden, as on WebGPU.
+
+## A lost device
+
+The browser may take the graphics device at any time (#1370): its graphics process ends, the machine sleeps, a phone needs the memory
+while the tab is in the background. `followDevice` in `render_host.js` waits for `device.lost` (WebGPU) or `webglcontextlost`, asks for a
+new device, makes the pipeline anew and calls `jui_web_device_lost`. The core then sends every letter and draws the next frame; pictures
+are fetched again, from the browser's cache where it has them. Text, focus, caret, the place in a list and an open menu are the core's and
+stay. Input goes on in between and counts once.
+
+- **The page's canvas stays where it is** and keeps the input, the focus, the cursor and its place among the readers' nodes. With WebGPU in
+  a worker the picture is afterwards on a second canvas that lies exactly over it (CSS anchors, `pointer-events: none`): when its graphics
+  process has ended, Chrome 159 shows nothing more of a canvas that a worker draws on, whatever is drawn. A host that reads the pixels of
+  its canvas element gets an empty picture from then on. The worker's animation frames then come from the page.
+- **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
+  the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
+  front again (or `online`): then the tries begin anew.
+- Seen in headless Chrome 159 on SwiftShader (`tests/device_lost_test.mjs`). Not tried: Safari, Firefox, a real graphics card.
 
 ## Channel
 
@@ -107,6 +124,7 @@ The core module exports (all integers):
 | `jui_web_start()` | once, after instantiation: creates the pipeline and atlas through the imports |
 | `jui_web_inbox()`, `jui_web_inbox_capacity()` | where the driver copies whole records |
 | `jui_web_accept(length)` | applies the records; the count, or the count with bit 31 set when one was refused |
+| `jui_web_device_lost()` | the driver has a new graphics device ("A lost device"): the core forgets which letters and pictures were on the old one, and the next `jui_web_frame` sends them and draws |
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
