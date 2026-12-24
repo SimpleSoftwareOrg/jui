@@ -1,4 +1,4 @@
-{"scenario": {"title": "A mistake longer than the line ends at a word", "matrix": ["material-light-touch"]}}
+{"scenario": {"title": "A mistake longer than the line ends at a word", "matrix": ["material-light-touch"], "variants": {"script": "in the other letters the message has twice the bytes and passes what a check message may hold"}}}
 {"viewport": [360, 480, 2]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pin": "", "other": ""}}}
