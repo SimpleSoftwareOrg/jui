@@ -71,7 +71,7 @@ static void refusals_name_the_field(ctest_t *test) {
 static void inactive_surface_is_an_integrity_error(ctest_t *test) {
     run(false, CREATE APPEND "\"surfaceId\":\"t\",\"componentId\":\"root\",\"lines\":[\"a\"]}}\n");
     CHECK(test, capture_has(&capture, "{\"code\":\"INTEGRITY_ERROR\",\"surfaceId\":\"t\",\"path\":\"/surfaceId\","
-                                      "\"message\":\"Surface is not active\"}"));
+                                      "\"message\":\"Surface is not active; send createSurface first\"}"));
     CHECK_EQ_STR(test, harness_describe(&capture), CREATED);
 }
 

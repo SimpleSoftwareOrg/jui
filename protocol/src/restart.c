@@ -113,6 +113,7 @@ bool protocol_act_lost(Protocol *protocol) {
 }
 
 bool protocol_close_surfaces(Protocol *protocol) {
+    protocol->surfaces.lost.present = false;
     protocol_discard(protocol);
     if (active_surfaces(protocol) == 0) {
         return true;

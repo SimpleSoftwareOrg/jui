@@ -273,6 +273,10 @@ until the same place in the data model, or the components, come in a size that f
 refused, the line goes away with the second, and the agent has an error for each. An agent that gives the refused list up sets its path to `null`;
 without that the line stays as long as the page does.
 
+After a refused `createSurface` the messages for that surface are refused too. The first of them is answered with "its createSurface was
+refused; what follows for it is dropped", the rest are not, until a `createSurface` for it is taken or refused again. One surface is
+remembered, the last one refused: with two refused at once, each message for the first is answered "send createSurface first".
+
 **One place for a number.** What the render core holds is a `cap` in `records/records.tsv`, and the protocol refuses what does not fit there
 before the first record goes out (#1145). The core's stores are held to these caps at build time (`core/engine/src/records.c`), and
 `core/engine/tests/told_limits_test.c` fills them through the protocol and asks that the core takes every record. No cap is handled by a crash, an assert or by silently dropping data the agent sent.
@@ -286,9 +290,9 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 
 | Capability name | Cap | Constant | Code | Message | What it bounds |
 |---|---|---|---|---|---|
-| `messageDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | JSON nesting of one message below the envelope, counted as the reference processor counts it |
-| `stringBytes` | 8,192 bytes | `json_string_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON string after unescaping |
-| `numberBytes` | 64 bytes | `json_number_cap` | `VALIDATION_FAILED` | Malformed JSON or a string over the string cap | one JSON number literal |
+| `messageDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded; it is 50 levels | JSON nesting of one message below the envelope, counted as the reference processor counts it |
+| `stringBytes` | 8,192 bytes | `json_string_cap` | `VALIDATION_FAILED` | A string holds at most 8192 bytes | one JSON string after unescaping |
+| `numberBytes` | 64 bytes | `json_number_cap` | `VALIDATION_FAILED` | A number holds at most 64 bytes | one JSON number literal |
 | `identifierBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Identifier exceeds the atom caps | a surface id, component id, component type or catalog id |
 | `propertyKeyBytes` | 255 bytes | `protocol_id_cap` | `VALIDATION_FAILED` | Property key exceeds the atom caps | a component property name |
 | `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the 512 `components` with ids of up to 136 bytes |
@@ -297,14 +301,14 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `components` | 512 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 512 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
-| `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded | the component tree below the root, checked before a message is applied |
+| `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded; it is 50 levels | the component tree below the root, checked before a message is applied |
 | `valueOps` | 256 ops | `records_cap_program_ops` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; the refusal of a list adds how many entries it has and how many fit, and the advice to bind it with @path where the property takes one (#1568) | one compiled property value: a list of 255 numbers, 51 `{label, value}` options or a text with about 120 bindings; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
 | `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects and 16 KiB of text; the refusal of a list adds how many entries it has and how many fit, and the advice to bind it with @path where the property takes one (#1568) | strings and numbers of one property value |
 | `messageRecordBytes` | 114,688 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | One message becomes at most 114688 bytes of records; send less at once, and a long list in parts with juiWindow | the binary records one message turns into |
 | `dataNodes` | 2,047 | `records_cap_data_node` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model objects, lists and scalars alive at once, all surfaces together |
 | `dataBytes` | 32,768 bytes | `records_cap_data_bytes` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model strings and keys alive at once, each rounded up to 4 bytes and with 8 bytes of overhead; numbers take none |
 | `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
-| `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | List index exceeds the list index cap | a list index on write |
+| `listIndex` | 4,095 | `protocol_list_index_cap` | `DATA_ERROR` | A list index is at most 4095 | a list index on write |
 | `flatPathBytes` | 4,096 bytes | `protocol_flat_path_cap` | `DATA_ERROR` | Data path exceeds the flat path cap | the flattened path of one data-model value, as the records carry it |
 | `templateDepth` | 100 levels | `protocol_template_depth_cap` | `VALIDATION_FAILED` | Max recursion depth reached in parse | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 | `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
