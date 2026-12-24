@@ -1,0 +1,18 @@
+{"scenario": {"title": "An emoji is one sign of a fixed width, with its skin tone, joins and flag; without a source for the picture it is a box. The caret passes it in one step and Backspace takes it whole (#106)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 440]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "\u041f\u0435\u0442\u044a\u043a \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", "long": "\u0434\u044a\u043b\u0433\u043e"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["heading", "said", "kinds", "flags", "row", "go", "note"]}, {"id": "heading", "component": "Text", "text": "# \u041f\u0435\u0442\u044a\u043a \u0432\u0435\u0447\u0435\u0440 \ud83c\udf89 \u0432\u0440\u0430\u0442\u0438\u0442\u0435"}, {"id": "said", "component": "Text", "text": "\u0412\u0440\u0430\u0442\u0438\u0442\u0435 \u043e\u0442\u0432\u0430\u0440\u044f\u0442 \u0432 \u23f0 22:00, \u0430 \u043c\u0443\u0437\u0438\u043a\u0430\u0442\u0430 \ud83d\udda4 \u0437\u0430\u043f\u043e\u0447\u0432\u0430 \u0432 23:00. \u0415\u043b\u0430\u0442\u0435 \u043d\u0430\u0432\u0440\u0435\u043c\u0435 \ud83d\ude08, \u043c\u0435\u0441\u0442\u0430\u0442\u0430 \u0441\u0430 \u043c\u0430\u043b\u043a\u043e."}, {"id": "kinds", "component": "Text", "text": "family \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 thumb \ud83d\udc4d\ud83c\udffd heart \u2764\ufe0f key 1\ufe0f\u20e3 \u2665"}, {"id": "flags", "component": "Text", "text": "flags \ud83c\udde7\ud83c\uddec\ud83c\udde9\ud83c\uddea two, \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f one"}, {"id": "row", "component": "Text", "text": "\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89"}, {"id": "go", "component": "Button", "child": "label", "action": {"event": {"name": "send"}}}, {"id": "label", "component": "Text", "text": "\u0418\u0437\u043f\u0440\u0430\u0442\u0438 \ud83d\ude80"}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"expect": {"golden": "signs", "told": [{"componentId": "heading", "message": "Signs no font has: 44, first U+1F389 U+23F0 U+1F5A4 U+1F608"}]}}
+{"tap": "note"}
+{"key": "End"}
+{"expect": {"golden": "caret"}}
+{"key": "ArrowLeft"}
+{"type": "\u0438 "}
+{"expect": {"data": {"/note": "\u041f\u0435\u0442\u044a\u043a \u0438 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"}}}
+{"key": "End"}
+{"type": "\ud83c\udde7\ud83c\uddec"}
+{"key": "Backspace"}
+{"expect": {"data": {"/note": "\u041f\u0435\u0442\u044a\u043a \u0438 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/note": "\u041f\u0435\u0442\u044a\u043a \u0438 "}}}

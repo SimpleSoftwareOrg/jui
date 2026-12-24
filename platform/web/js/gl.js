@@ -92,10 +92,9 @@ export function createPipeline(gpu, source) {
   if (!gpu.atlas) createAtlasPage(gpu, 1);
 }
 
-export function createAtlasPage(gpu, side) {
-  if (gpu.atlas) gpu.gl.deleteTexture(gpu.atlas);
-  gpu.atlas = createPage(gpu.gl, side, side);
-  gpu.atlasSide = side;
+export function createAtlasPage(gpu, width, height = width) {
+  gpu.gl.deleteTexture(gpu.atlas ?? null);
+  gpu.atlas = Object.assign(createPage(gpu.gl, width, height), { width, height });
 }
 
 // A clear page, bound: between two frames the atlas is the one that is bound.
@@ -114,7 +113,7 @@ function upload(gpu, left, top, width, height, source) {
 }
 
 export function writeAtlas(gpu, texels, width, height) {
-  if (!gpu.atlas || gpu.atlasSide !== width || width !== height) createAtlasPage(gpu, Math.max(width, height));
+  if (gpu.atlas?.width !== width || gpu.atlas.height !== height) createAtlasPage(gpu, width, height);
   if (texels) upload(gpu, 0, 0, width, height, texels.slice());
 }
 

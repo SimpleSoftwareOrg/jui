@@ -160,6 +160,8 @@ node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chr
 JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
+node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy" "$icd"

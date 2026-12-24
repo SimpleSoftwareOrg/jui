@@ -143,15 +143,14 @@ export function createPipeline(gpu, source) {
 const createPage = (gpu, width, height) => gpu.device.createTexture({ size: [width, height], format: 'rgba8unorm',
   usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
 
-export function createAtlasPage(gpu, side) {
-  if (gpu.atlas) gpu.atlas.destroy();
-  gpu.atlas = createPage(gpu, side, side);
-  gpu.atlasSide = side;
+export function createAtlasPage(gpu, width, height = width) {
+  gpu.atlas?.destroy();
+  gpu.atlas = createPage(gpu, width, height);
   gpu.bindGroup = null;
 }
 
 export function writeAtlas(gpu, texels, width, height) {
-  if (!gpu.atlas || gpu.atlasSide !== width || width !== height) createAtlasPage(gpu, Math.max(width, height));
+  if (gpu.atlas?.width !== width || gpu.atlas.height !== height) createAtlasPage(gpu, width, height);
   if (!texels) return;
   gpu.device.queue.writeTexture({ texture: gpu.atlas }, texels, { bytesPerRow: width * texelBytes }, [width, height]);
 }
@@ -280,11 +279,11 @@ export function encode(gpu, afterPass) {
 
 const webgpu = { requestDevice, configure, createPipeline, writeAtlas, writeAtlasTile, writePicture, forgetPicture, writeViewport, draw };
 
-function bytesOf(state, pointer, length) {
+export function bytesOf(state, pointer, length) {
   return new Uint8Array(state.memory.buffer, pointer, length);
 }
 
-const textOf = (state, pointer, length) => decoder.decode(bytesOf(state, pointer, length));
+export const textOf = (state, pointer, length) => decoder.decode(bytesOf(state, pointer, length));
 
 const commandTable = [
   null,
@@ -304,6 +303,7 @@ const commandTable = [
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),
   (state, [how, pointer, length]) => state.post({ type: 'route', how, route: textOf(state, pointer, length) }),
+  (state, words) => (state.sign ?? loadSigns)(state, words),
 ];
 
 // Where the caret is and what the field holds, with the number of the last input record the core had seen by then (`seen`): the page leaves an
@@ -329,6 +329,12 @@ function writeTile(state, pointer, origin, size) {
   const [width, height] = [size & areaMask, size >>> areaShift];
   state.driver.writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
 }
+
+// Emoji: the first one loads the file that draws them (docs/web-driver.md, Signs in colour).
+const loadSigns = (state) => {
+  state.sign = () => {};
+  again('signs.js', (tried) => import(`./signs.js${query(tried)}`)).then(({ open }) => open(state));
+};
 
 // Every file is fetched at once, but at most two are decoded at a time: a photo of 12 megapixels is 46 MiB until it has its size.
 const decoding = [Promise.resolve(), Promise.resolve()];
