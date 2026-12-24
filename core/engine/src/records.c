@@ -77,6 +77,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(&engine->routing, record->surface);
     jui_frame_history_forget(engine, record->surface);
+    jui_frame_typed_end(engine, jui_row_none);
     if (engine->surface == record->surface) {
         parts_page_gone(engine);
         shown_gone(engine);
@@ -209,17 +210,24 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
     return jui_apply_ok;
 }
 
+static JuiApplyStatus agent_write(JuiEngine *engine, const RecordsDataWrite *write) {
+    jui_eval_route_touch(&engine->routing, write->surface);
+    const RecordsDataWrite *kept = jui_frame_typed(engine, write, false);
+    if (kept == write) {
+        jui_frame_history_forget(engine, write->surface);
+        jui_frame_agent_wrote(engine, write->surface, span_of(&write->header, write->path));
+    }
+    return jui_frame_data_write(engine, kept);
+}
+
 static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (!engine->data_unsettled) {
         jui_frame_editor_note(engine);
     }
+    jui_frame_typed_note(engine);
     engine->data_unsettled = true;
     if (kind == records_kind_data_write) {
-        const RecordsDataWrite *write = view;
-        jui_eval_route_touch(&engine->routing, write->surface);
-        jui_frame_history_forget(engine, write->surface);
-        jui_frame_agent_wrote(engine, write->surface, span_of(&write->header, write->path));
-        return jui_frame_data_write(engine, write);
+        return agent_write(engine, view);
     }
     const RecordsDataDelete *erase = view;
     jui_eval_route_touch(&engine->routing, erase->surface);

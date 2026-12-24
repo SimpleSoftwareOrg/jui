@@ -5,15 +5,19 @@
 #include <string.h>
 
 #include "packages/chart/chart.h"
+#include "packages/code/code.h"
 #include "packages/display/display.h"
 #include "packages/dock/dock.h"
 #include "packages/edit/edit.h"
 #include "packages/log/log.h"
+#include "packages/mark/mark.h"
 #include "packages/form/form.h"
 #include "packages/nav/nav.h"
 #include "packages/overlay/overlay.h"
 #include "packages/pos/pos.h"
 #include "packages/table/table.h"
+#include "packages/track/track.h"
+#include "packages/work/work.h"
 #include "protocol/catalogs/catalogs.h"
 
 typedef struct {
@@ -32,6 +36,10 @@ static const NativePackage natives[] = {
     {"io.github.simplesoftwareorg.jui.edit.v1", edit_package},
     {"io.github.simplesoftwareorg.jui.log.v1", log_package},
     {"io.github.simplesoftwareorg.jui.dock.v1", dock_package},
+    {"io.github.simplesoftwareorg.jui.work.v1", work_package},
+    {"io.github.simplesoftwareorg.jui.code.v1", code_package},
+    {"io.github.simplesoftwareorg.jui.track.v1", track_package},
+    {"io.github.simplesoftwareorg.jui.mark.v1", mark_package},
 };
 
 static const SdkPackage *native_package(JuiBytes name) {

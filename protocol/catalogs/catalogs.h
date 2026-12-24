@@ -115,6 +115,10 @@ extern const ProtocolCatalog protocol_catalog_chart;
 extern const ProtocolCatalog protocol_catalog_edit;
 extern const ProtocolCatalog protocol_catalog_log;
 extern const ProtocolCatalog protocol_catalog_dock;
+extern const ProtocolCatalog protocol_catalog_work;
+extern const ProtocolCatalog protocol_catalog_code;
+extern const ProtocolCatalog protocol_catalog_track;
+extern const ProtocolCatalog protocol_catalog_mark;
 extern const ProtocolCatalog *const protocol_catalog_defaults[];
 extern const uint32_t protocol_catalog_default_count;
 

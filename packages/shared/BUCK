@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shared",
+    srcs = ["src/rows.c", "src/stub.c", "src/words.c"],
+    headers = ["shared.h"],
+    deps = ["//core/frame:frame"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_library(
+    name = "scene",
+    srcs = ["tests/scene.c"],
+    headers = ["tests/scene.h"],
+    deps = [":shared", "//core/host:text", "//records:records"],
+    exported_deps = ["//core/engine:engine", "//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "words_test",
+    srcs = ["tests/words_test.c"],
+    deps = [":scene", ":shared"],
+)
+
+c_fuzz(
+    name = "words_fuzz",
+    srcs = ["tests/words_fuzz.c"],
+    deps = [":scene", ":shared"],
+    corpus = ["tests/corpus/long", "tests/corpus/sign", "tests/corpus/tone"],
+)

@@ -143,7 +143,7 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/catalogs:dock", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/catalogs:dock", "//protocol/catalogs:work", "//protocol/catalogs:code", "//protocol/catalogs:track", "//protocol/catalogs:mark", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
       "budgets": {
@@ -294,6 +294,54 @@
         "window_used_bytes": 12800
       }
     },
+    "package_work": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/work:wasm",
+      "ram_from": ["//packages/work:work", "//packages/shared:shared"],
+      "window": "work",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 14336,
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
+      }
+    },
+    "package_code": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/code:wasm",
+      "ram_from": ["//packages/code:code", "//packages/shared:shared"],
+      "window": "code",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 8192,
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
+      }
+    },
+    "package_track": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/track:wasm",
+      "ram_from": ["//packages/track:track", "//packages/shared:shared"],
+      "window": "track",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 10240,
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
+      }
+    },
+    "package_mark": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/mark:wasm",
+      "ram_from": ["//packages/mark:mark", "//packages/shared:shared"],
+      "window": "mark",
+      "budgets": {
+        "owned_ram_bytes": 1024,
+        "gz_bytes": 4096,
+        "window_bytes": 1024,
+        "window_used_bytes": 1024
+      }
+    },
     "catalog_nav_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:nav",
@@ -370,6 +418,38 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:dock",
       "ram_from": ["//protocol/catalogs:dock"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_work_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:work",
+      "ram_from": ["//protocol/catalogs:work"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_code_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:code",
+      "ram_from": ["//protocol/catalogs:code"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_track_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:track",
+      "ram_from": ["//protocol/catalogs:track"],
+      "budgets": {
+        "owned_ram_bytes": 2048
+      }
+    },
+    "catalog_mark_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:mark",
+      "ram_from": ["//protocol/catalogs:mark"],
       "budgets": {
         "owned_ram_bytes": 2048
       }

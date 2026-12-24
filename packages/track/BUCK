@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "track",
+    srcs = [
+        "src/package.c",
+        "src/spans.c",
+        "src/step_map.c",
+    ],
+    headers = ["track.h", "src/catalog.h"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
+    exported_deps = ["//core/sdk:sdk"],
+    visibility = ["PUBLIC"],
+    small_wasm = True,
+)
+
+c_test(
+    name = "track_test",
+    srcs = ["tests/track_test.c"],
+    deps = [":track", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "spans_test",
+    srcs = ["tests/spans_test.c"],
+    deps = [":track", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "step_map_test",
+    srcs = ["tests/step_map_test.c"],
+    deps = [":track", "//packages/shared:scene"],
+)

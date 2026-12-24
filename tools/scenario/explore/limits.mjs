@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeRecord } from '../js/records.mjs';
+import { isUndrawn } from '../js/refusals.mjs';
 import { adviceOf, listsOf } from './limits_advice.mjs';
 import { refusalsOf } from './limits_refusals.mjs';
 import { pages } from './limits_pages.mjs';
@@ -101,7 +102,8 @@ export function lossesOf(page, { refused, results, errors }) {
 function answersOf(runner, messages) {
   const run = spawnSync(runner, ['messages'], { input: messages.map((each) => `${JSON.stringify(each)}\n`).join(''), encoding: 'utf8', maxBuffer: 2 ** 28 });
   if (run.status !== 0) throw new Error(`the runner did not check the messages (exit ${run.status}) ${run.stderr.trim()}`);
-  return run.stdout.split('\n').filter(Boolean).map((line) => ({ index: Number(line.slice(0, line.indexOf(' '))), ...JSON.parse(line.slice(line.indexOf(' '))) }));
+  const answers = run.stdout.split('\n').filter(Boolean).map((line) => ({ index: Number(line.slice(0, line.indexOf(' '))), ...JSON.parse(line.slice(line.indexOf(' '))) }));
+  return answers.filter(({ error }) => !isUndrawn(error));
 }
 
 class Play {

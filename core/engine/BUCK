@@ -687,6 +687,19 @@ c_test(
 )
 
 c_test(
+    name = "typed_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/typed_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "named_children_test",
     srcs = [
         "tests/kit.c",
@@ -704,6 +717,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/item_scroll_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "glide_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/glide_test.c",
     ],
     deps = [
         ":engine",
