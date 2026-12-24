@@ -1,9 +1,4 @@
-#define _GNU_SOURCE 1
-
-#include <android/looper.h>
-#include <fcntl.h>
 #include <jni.h>
-#include <pthread.h>
 #include <stddef.h>
 #include <string.h>
 #include <unistd.h>
@@ -11,7 +6,7 @@
 #include "core/frame/frame.h"
 #include "internal.h"
 
-enum ime_constants { ime_numbers = 3, ime_ends = 2, ime_burst = 16, ime_clip_bytes = jui_edit_bytes };
+enum ime_constants { ime_numbers = 3, ime_burst = 16, ime_clip_bytes = jui_edit_bytes };
 
 enum ime_signal { ime_hidden, ime_shown, ime_edit, ime_copy, ime_paste, ime_save, ime_signal_count };
 
@@ -43,30 +38,17 @@ struct ime_state {
 };
 
 static struct ime_state ime;
-static int request_pipe[ime_ends] = {-1, -1};
+static int request_pipe[android_pipe_ends] = {-1, -1};
 static struct ime_outbox outbox = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 _Static_assert(sizeof ime.taken >= sizeof outbox.save, "a save path fits the taken buffer");
 
-static bool cleared(JNIEnv *env, const char *what) {
-    if (!(*env)->ExceptionCheck(env)) {
-        return false;
-    }
-    (*env)->ExceptionClear(env);
-    android_note(what, 0, 0);
-    return true;
-}
-
 static void lock(void) {
-    if (pthread_mutex_lock(&outbox.lock) != 0) {
-        android_note("ime lock failed", 0, 0);
-    }
+    android_lock(&outbox.lock);
 }
 
 static void unlock(void) {
-    if (pthread_mutex_unlock(&outbox.lock) != 0) {
-        android_note("ime unlock failed", 0, 0);
-    }
+    android_unlock(&outbox.lock);
 }
 
 static bool read_delivery(JNIEnv *env, jintArray numbers, jbyteArray text, struct input_text *record) {
@@ -80,7 +62,7 @@ static bool read_delivery(JNIEnv *env, jintArray numbers, jbyteArray text, struc
     if (length > 0) {
         (*env)->GetByteArrayRegion(env, text, 0, length, (jbyte *)ime.text);
     }
-    if (cleared(env, "ime text unreadable")) {
+    if (android_cleared(env, "ime text unreadable")) {
         return false;
     }
     *record = (struct input_text){android_now_micros(), (uint32_t)values[0], (uint32_t)values[1], (uint32_t)values[2], ime.text, (uint32_t)length};
@@ -97,14 +79,12 @@ static void JNICALL deliver(JNIEnv *env, jclass owner, jintArray numbers, jbyteA
 }
 
 static jclass find_view_class(JNIEnv *env, jobject activity) {
-    jclass activity_class = (*env)->GetObjectClass(env, activity);
-    jmethodID loader_of = (*env)->GetMethodID(env, activity_class, "getClassLoader", "()Ljava/lang/ClassLoader;");
-    jobject loader = loader_of == NULL ? NULL : (*env)->CallObjectMethod(env, activity, loader_of);
+    jobject loader = android_call_object(env, activity, "getClassLoader", "()Ljava/lang/ClassLoader;");
     jclass loader_class = loader == NULL ? NULL : (*env)->GetObjectClass(env, loader);
     jmethodID load = loader_class == NULL ? NULL : (*env)->GetMethodID(env, loader_class, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
     jstring name = load == NULL ? NULL : (*env)->NewStringUTF(env, "dev.jui.platform.JuiInput");
     jobject found = name == NULL ? NULL : (*env)->CallObjectMethod(env, loader, load, name);
-    return cleared(env, "ime view class not found") ? NULL : (jclass)found;
+    return android_cleared(env, "ime view class not found") ? NULL : (jclass)found;
 }
 
 static void *deliver_pointer(void) {
@@ -116,7 +96,7 @@ static void *deliver_pointer(void) {
 
 static bool bind(JNIEnv *env, jclass view_class, jobject activity) {
     JNINativeMethod methods[] = {{"deliver", "([I[B)V", deliver_pointer()}};
-    if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || cleared(env, "ime natives not registered")) {
+    if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || android_cleared(env, "ime natives not registered")) {
         return false;
     }
     jmethodID attach = (*env)->GetStaticMethodID(env, view_class, "attach", "(Landroid/app/Activity;)Ldev/jui/platform/JuiInput;");
@@ -130,18 +110,18 @@ static bool bind(JNIEnv *env, jclass view_class, jobject activity) {
     bool complete = attach != NULL && looked_up;
     jobject view = complete ? (*env)->CallStaticObjectMethod(env, view_class, attach, activity) : NULL;
     ime.view = view == NULL ? NULL : (*env)->NewGlobalRef(env, view);
-    return !cleared(env, "ime view not attached") && ime.view != NULL;
+    return !android_cleared(env, "ime view not attached") && ime.view != NULL;
 }
 
 static void call_with_bytes(jmethodID method, const uint8_t *bytes, uint32_t length) {
     JNIEnv *env = ime.env;
     jbyteArray array = (*env)->NewByteArray(env, (jsize)length);
-    if (array == NULL || cleared(env, "ime bytes not made")) {
+    if (array == NULL || android_cleared(env, "ime bytes not made")) {
         return;
     }
     (*env)->SetByteArrayRegion(env, array, 0, (jsize)length, (const jbyte *)bytes);
     (*env)->CallVoidMethod(env, ime.view, method, array);
-    (void)cleared(env, "ime call failed");
+    (void)android_cleared(env, "ime call failed");
     (*env)->DeleteLocalRef(env, array);
 }
 
@@ -156,20 +136,12 @@ static void hand_edit(void) {
     }
 }
 
-static void hand_copy(void) {
+static void hand_bytes(jmethodID method, const uint8_t *bytes, const uint32_t *length) {
     lock();
-    uint32_t length = outbox.copy_length;
-    memcpy(ime.taken, outbox.copy, length);
+    uint32_t taken = *length;
+    memcpy(ime.taken, bytes, taken);
     unlock();
-    call_with_bytes(ime.methods.copy, ime.taken, length);
-}
-
-static void hand_save(void) {
-    lock();
-    uint32_t length = outbox.save_length;
-    memcpy(ime.taken, outbox.save, length);
-    unlock();
-    call_with_bytes(ime.methods.save, ime.taken, length);
+    call_with_bytes(method, ime.taken, taken);
 }
 
 static void hand_on(const bool *seen, uint32_t shown) {
@@ -179,17 +151,17 @@ static void hand_on(const bool *seen, uint32_t shown) {
     }
     if (seen[ime_hidden] || seen[ime_shown]) {
         (*env)->CallVoidMethod(env, ime.view, ime.methods.show, shown == ime_shown ? JNI_TRUE : JNI_FALSE);
-        (void)cleared(env, "ime show failed");
+        (void)android_cleared(env, "ime show failed");
     }
     if (seen[ime_copy]) {
-        hand_copy();
+        hand_bytes(ime.methods.copy, outbox.copy, &outbox.copy_length);
     }
     if (seen[ime_paste]) {
         (*env)->CallVoidMethod(env, ime.view, ime.methods.paste);
-        (void)cleared(env, "ime paste failed");
+        (void)android_cleared(env, "ime paste failed");
     }
     if (seen[ime_save]) {
-        hand_save();
+        hand_bytes(ime.methods.save, outbox.save, &outbox.save_length);
     }
 }
 
@@ -211,18 +183,10 @@ static int on_request(int descriptor, int events, void *data) {
     return 1;
 }
 
-static bool listen(void) {
-    ALooper *looper = ALooper_forThread();
-    if (looper == NULL || pipe2(request_pipe, O_CLOEXEC | O_NONBLOCK) != 0) {
-        return false;
-    }
-    return ALooper_addFd(looper, request_pipe[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_request, NULL) == 1;
-}
-
 bool android_ime_start(ANativeActivity *activity) {
     ime.env = activity->env;
     jclass view_class = find_view_class(ime.env, activity->clazz);
-    bool started = view_class != NULL && bind(ime.env, view_class, activity->clazz) && listen();
+    bool started = view_class != NULL && bind(ime.env, view_class, activity->clazz) && android_listen(request_pipe, on_request);
     bool accessible = started && android_access_start(ime.env, view_class, ime.view);
     android_note("ime view attached, accessibility", started ? 1 : 0, accessible ? 1 : 0);
     return started;
@@ -277,16 +241,7 @@ void android_ime_save(const char *path, uint32_t mime) {
 
 void android_ime_stop(void) {
     android_access_stop();
-    ALooper *looper = ALooper_forThread();
-    if (looper != NULL && request_pipe[0] >= 0) {
-        (void)ALooper_removeFd(looper, request_pipe[0]);
-    }
-    for (uint32_t end = 0; end < ime_ends; end++) {
-        if (request_pipe[end] >= 0 && close(request_pipe[end]) != 0) {
-            android_note("ime pipe close failed", end, 0);
-        }
-        request_pipe[end] = -1;
-    }
+    android_listen_end(request_pipe);
     if (ime.view != NULL) {
         (*ime.env)->DeleteGlobalRef(ime.env, ime.view);
         ime.view = NULL;
