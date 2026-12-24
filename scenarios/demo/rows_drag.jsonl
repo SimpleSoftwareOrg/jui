@@ -1,0 +1,51 @@
+{"scenario": {"title": "100,000 rows, the thumb of the scroll bar dragged in 20 steps with an agent that is slow (#1623): one question goes out while it moves, and one more, for the rows in view, when it rests", "agent": "rows", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 400]}
+{"preferences": {"scroll": "desktop"}}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"expect": {"actions": []}}
+{"pointer": ["down", 355, 44], "time": 1000000}
+{"pointer": ["move", 355, 54], "time": 1016000}
+{"expect": {"actions": [{"name": "jui.visibleRange"}]}}
+{"pointer": ["move", 355, 64], "time": 1032000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 74], "time": 1048000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 84], "time": 1064000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 94], "time": 1080000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 104], "time": 1096000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 114], "time": 1112000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 124], "time": 1128000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 134], "time": 1144000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 144], "time": 1160000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 154], "time": 1176000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 164], "time": 1192000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 174], "time": 1208000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 184], "time": 1224000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 194], "time": 1240000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 204], "time": 1256000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 214], "time": 1272000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 224], "time": 1288000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 234], "time": 1304000}
+{"expect": {"actions": []}}
+{"pointer": ["move", 355, 244], "time": 1320000}
+{"expect": {"actions": []}}
+{"frame": 1766000001500, "time": 1500000}
+{"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "first": 58472, "count": 13, "length": 100000}}]}}
+{"agent": "respond"}
+{"expect": {"data": {"/rows/58472/name": "Row 58473", "/rows/58484/name": "Row 58485"}, "actions": []}}
