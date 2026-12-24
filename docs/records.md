@@ -703,7 +703,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
-| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
+| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"Text": ["juiVerbatim"], "TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
 **Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
 committed message, one `data_write {value: array, number: N}` at `path`, then the items of `value` at `path/(O + i)` as usual.
