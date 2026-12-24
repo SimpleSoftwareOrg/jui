@@ -43,10 +43,13 @@ function digestOf(state) {
 // The records given to the core since the last drawn frame, by name.
 function watchRecords(state, kinds) {
   const { jui_web_accept: accept, jui_web_inbox: inbox } = state.exports;
+  let known = false; // the core stopped after an action and is asked again for the rest of the same records
   const taken = (length) => {
     const view = new DataView(state.memory.buffer, inbox(), length);
-    for (let at = 0; at + headerBytes <= length && view.getUint32(at, true) >= headerBytes; at += view.getUint32(at, true)) kinds.push(view.getUint32(at + kindAt, true));
-    return accept(length);
+    for (let at = known ? length : 0; at + headerBytes <= length && view.getUint32(at, true) >= headerBytes; at += view.getUint32(at, true)) kinds.push(view.getUint32(at + kindAt, true));
+    const accepted = accept(length);
+    known = (accepted & 0x40000000) !== 0;
+    return accepted;
   };
   state.exports = { ...state.exports, jui_web_accept: taken };
 }
