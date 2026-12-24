@@ -13,7 +13,8 @@ typedef enum {
     act_all,
     act_copy,
     act_cut,
-    act_paste
+    act_paste,
+    act_break
 } Act;
 
 typedef enum {
@@ -23,6 +24,8 @@ typedef enum {
     to_word_next,
     to_start,
     to_end,
+    to_line_start,
+    to_line_end,
     to_line_up,
     to_line_down
 } Reach;
@@ -44,10 +47,12 @@ static const Binding bindings[] = {
     {sdk_key_select_word_right, act_select, to_word_next},
     {sdk_key_up, act_move, to_line_up},
     {sdk_key_down, act_move, to_line_down},
-    {sdk_key_home, act_move, to_start},
-    {sdk_key_end, act_move, to_end},
-    {sdk_key_select_home, act_select, to_start},
-    {sdk_key_select_end, act_select, to_end},
+    {sdk_key_select_up, act_select, to_line_up},
+    {sdk_key_select_down, act_select, to_line_down},
+    {sdk_key_home, act_move, to_line_start},
+    {sdk_key_end, act_move, to_line_end},
+    {sdk_key_select_home, act_select, to_line_start},
+    {sdk_key_select_end, act_select, to_line_end},
     {sdk_key_text_start, act_move, to_start},
     {sdk_key_text_end, act_move, to_end},
     {sdk_key_select_text_start, act_select, to_start},
@@ -60,6 +65,7 @@ static const Binding bindings[] = {
     {sdk_key_copy, act_copy, to_end},
     {sdk_key_cut, act_cut, to_end},
     {sdk_key_paste, act_paste, to_end},
+    {sdk_key_enter, act_break, to_line_down},
 };
 
 static const Binding *binding_of(uint32_t key) {
@@ -84,24 +90,34 @@ static uint32_t line_height(uint32_t style) {
     return sdk_height(jui_host_text_size(empty, style, 0));
 }
 
-static uint32_t vertical(const Edit *edit, int32_t step) {
+static uint32_t on_line(const Edit *edit, Reach where, uint32_t line) {
     const JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
-    uint32_t style = edit_plain(engine->frame.editor_style);
-    JuiBytes shown = edit_shown(node, engine->focus.slot, engine->frame.editor_style);
-    uint32_t width = edit_wrap_width(node);
-    SdkPoint caret_point = jui_host_text_point(shown, style, width, edit->caret);
-    uint32_t line = line_height(style);
-    if (step < 0 && sdk_top(caret_point) < line) {
+    uint32_t style = engine->frame.editor_style;
+    SdkPoint caret = sdk_text_point(node, engine->focus.slot, style, edit->caret);
+    uint32_t top = sdk_top(caret) + (where == to_line_down ? line : 0);
+    if (where == to_line_up && top < line) {
         return 0;
     }
-    uint32_t top = step < 0 ? sdk_top(caret_point) - line : sdk_top(caret_point) + line;
-    uint32_t found = jui_host_text_hit(shown, style, width, sdk_point(sdk_left(caret_point), top + line / halves));
-    bool stayed = sdk_top(jui_host_text_point(shown, style, width, found)) == sdk_top(caret_point);
-    return step > 0 && stayed ? jui_bytes_points(edit_text(edit)) : found;
+    top -= where == to_line_up ? line : 0;
+    uint32_t edge = where == to_line_end ? sdk_pack_mask : 0;
+    uint32_t left = where < to_line_up ? edge : sdk_left(caret);
+    uint32_t found = sdk_text_hit(node, engine->focus.slot, style, sdk_point(left, top + line / halves));
+    bool stayed = where == to_line_down && sdk_top(sdk_text_point(node, engine->focus.slot, style, found)) == sdk_top(caret);
+    return stayed ? edit->points : found;
+}
+
+static uint32_t reach_line(const Edit *edit, Reach where) {
+    if (one_line()) {
+        return where == to_line_start || where == to_line_up ? 0 : edit->points;
+    }
+    return on_line(edit, where, line_height(edit_plain(context_engine()->frame.editor_style)));
 }
 
 static uint32_t reach(const Edit *edit, Reach where) {
+    if (where >= to_line_start) {
+        return reach_line(edit, where);
+    }
     JuiBytes text = edit_text(edit);
     switch (where) {
     case to_cluster_previous: return jui_host_text_move(text, edit->caret, jui_motion_cluster_previous);
@@ -109,8 +125,6 @@ static uint32_t reach(const Edit *edit, Reach where) {
     case to_word_previous: return masked() ? 0 : jui_host_text_move(text, edit->caret, jui_motion_word_previous);
     case to_word_next: return masked() ? jui_bytes_points(text) : jui_host_text_move(text, edit->caret, jui_motion_word_next);
     case to_start: return 0;
-    case to_line_up: return vertical(edit, -1);
-    case to_line_down: return vertical(edit, 1);
     default: return jui_bytes_points(text);
     }
 }
@@ -170,6 +184,17 @@ static void paste(Edit *edit, Reach where) {
     context_engine()->requests |= jui_request_paste;
 }
 
+static void break_line(Edit *edit, Reach where) {
+    (void)edit;
+    (void)where;
+    const JuiEngine *engine = context_engine();
+    (void)sdk_text_edit(engine->frame.editor_node, engine->focus.slot, sdk_edit_insert, '\n');
+}
+
+static bool needs_lines(const Binding *binding) {
+    return binding->act != act_select && binding->reach >= to_line_up;
+}
+
 typedef void (*Handler)(Edit *edit, Reach where);
 
 static const Handler handlers[] = {
@@ -180,14 +205,14 @@ static const Handler handlers[] = {
     [act_copy] = copy_only,
     [act_cut] = cut_out,
     [act_paste] = paste,
+    [act_break] = break_line,
 };
 
 bool jui_frame_editor_key(JuiEngine *engine, uint32_t key) {
     jui_frame_enter(engine);
     const Binding *binding = binding_of(key);
     Edit edit;
-    bool lines = binding != 0 && (binding->reach == to_line_up || binding->reach == to_line_down);
-    if (binding == 0 || (lines && one_line()) || !edit_open(&edit)) {
+    if (binding == 0 || (needs_lines(binding) && one_line()) || !edit_open(&edit)) {
         return false;
     }
     engine->focus.compose_start = 0;

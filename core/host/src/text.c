@@ -139,6 +139,10 @@ static struct text_span line_span(JuiBytes text, const struct text_line *line) {
     return span;
 }
 
+static bool breaks_at(JuiBytes text, uint32_t end) {
+    return end > 0 && text.bytes[end - 1] == '\n';
+}
+
 uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t index) {
     struct text_style chosen = style_of(style);
     if (chosen.font == NULL || text.length == 0) {
@@ -151,6 +155,9 @@ uint32_t jui_host_text_point(JuiBytes text, uint32_t style, uint32_t max_width, 
         line = line_from(&chosen, text, line.end, max_width);
         top += jui_host_token(paint_words_of(style)->line);
     }
+    if (byte == text.length && breaks_at(text, byte)) {
+        return sdk_point(0, top + jui_host_token(paint_words_of(style)->line));
+    }
     return sdk_point(rounded(text_caret(&chosen, line_span(text, &line), byte - line.start)), top);
 }
 
@@ -160,11 +167,15 @@ uint32_t jui_host_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, ui
         return fallback_text_hit(text, style, max_width, point);
     }
     struct text_line line = line_from(&chosen, text, 0, max_width);
-    for (uint32_t above = sdk_top(point) / jui_host_token(paint_words_of(style)->line); above > 0 && line.end < text.length; above--) {
+    uint32_t above = sdk_top(point) / jui_host_token(paint_words_of(style)->line);
+    for (; above > 0 && line.end < text.length; above--) {
         line = line_from(&chosen, text, line.end, max_width);
+    }
+    if (above > 0 && breaks_at(text, text.length)) {
+        return jui_bytes_points(text);
     }
     struct text_span span = line_span(text, &line);
     uint32_t byte = text_hit(&chosen, span, subpixels(sdk_left(point)));
-    bool wrapped = line.end < text.length && byte >= span.length;
+    bool wrapped = (line.end < text.length || breaks_at(text, line.end)) && byte >= span.length;
     return jui_bytes_points_before(text, line.start + (wrapped ? text_edit_previous_cluster(span, byte) : byte));
 }

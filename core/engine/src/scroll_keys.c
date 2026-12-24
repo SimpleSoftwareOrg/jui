@@ -34,14 +34,21 @@ void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
     (void)left;
 }
 
+static const JuiScroll *outer_of(const JuiEngine *engine, const JuiScroll *scroll) {
+    return scroll_around(&engine->frame, engine->frame.parent[scroll->node]);
+}
+
 bool scroll_key(JuiEngine *engine, uint32_t key) {
     const JuiScroll *scroll = keyed_container(engine);
     bool back = false;
-    uint32_t step = key_step(key, scroll != 0 ? page_of(scroll) : 0, &back);
-    if (scroll == 0 || step == 0) {
+    if (scroll == 0 || key_step(key, page_of(scroll), &back) == 0) {
         return false;
     }
-    uint32_t left = scroll_by(engine, scroll, step, back);
-    (void)left;
+    bool moved = false;
+    for (uint32_t depth = 0; !moved && scroll != 0 && depth < jui_frame_level_cap; depth++) {
+        uint32_t step = key_step(key, page_of(scroll), &back);
+        moved = scroll_by(engine, scroll, step, back) < step;
+        scroll = outer_of(engine, scroll);
+    }
     return true;
 }

@@ -206,7 +206,8 @@ bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
     const JuiFocus *focus = &engine->focus;
     bool keys = (edit_flags() & edit_key_editor) != 0;
     JuiBytes text = keys ? (JuiBytes){0, 0} : context_text(node, focus->slot);
-    state->flags = edit_flags() & ~(uint32_t)edit_key_editor;
+    uint32_t lines = keys || (engine->frame.editor_style & sdk_text_one_line) != 0 ? 0 : sdk_editor_lines;
+    state->flags = (edit_flags() & ~(uint32_t)edit_key_editor) | lines;
     state->text = (state->flags & sdk_editor_masked) != 0 ? (JuiBytes){0, 0} : text;
     state->selection_start = jui_bytes_point_at(text, focus->anchor);
     state->selection_end = jui_bytes_point_at(text, focus->caret);

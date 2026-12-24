@@ -152,10 +152,15 @@ async function open(session, origin, list) {
   await sleep(100);
 }
 
+// A key of the browser's own, with what the browser does after it unless the page takes it over.
+const keys = { z: { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }, Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' } };
+async function press(session, name) {
+  await session.send('Input.dispatchKeyEvent', { type: keys[name].text ? 'keyDown' : 'rawKeyDown', ...keys[name] });
+  await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...keys[name] });
+}
+
 async function undo(session, wanted) {
-  const event = { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 };
-  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
-  await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  await press(session, 'z');
   const held = await settles(session, ({ field, textarea }) => field === wanted && textarea === wanted);
   return held.field === wanted && held.textarea === wanted ? '' : `one step back gives ${JSON.stringify(held.field)}, not ${JSON.stringify(wanted)}`;
 }
@@ -173,10 +178,11 @@ function wrong(list, held) {
 const agentChanges = (field) => [{ version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'field', component: 'TextField', label: 'Field', value: { '@path': '/value' }, ...field }] } }];
 const agentWrites = (value) => [{ version: '1.0', updateDataModel: { surfaceId: 'main', path: '/value', value } }];
 
-// One group of the list: events of the keyboard, `release`, which lets the answers through that were held, or what the agent does: a text it
+// One group of the list: events of the keyboard, `press`, a key of the browser's own, `release`, which lets the answers through that were held, or what the agent does: a text it
 // writes, or properties it gives the field, with `answer`, the text that the core then tells the page (null: nothing is edited).
 async function step(session, group, held) {
   if (group === 'release') return evaluate(session, 'window.release()');
+  if (group.press) return press(session, group.press);
   if (Array.isArray(group)) {
     // Records of the agent and of the keyboard that reach one frame are read the agent's first, so the agent waits for the answer to the keys.
     const before = await evaluate(session, `(() => { const before = window.answers(); window.playGroup(${JSON.stringify(group)}); return before; })()`);

@@ -1,0 +1,31 @@
+{"scenario": {"title": "Enter starts a line in a longText TextField (#1383): the caret stands on the new line at once and the field grows; Home and End stay on the line; Undo takes the break back; a one-line field keeps its text; the action carries the break", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "note", "send"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}, {"id": "note", "component": "TextField", "label": "Note", "variant": "longText", "value": {"@path": "/note"}}, {"id": "send", "component": "Button", "child": "label", "action": {"event": {"name": "send", "context": {"note": {"@path": "/note"}}}}}, {"id": "label", "component": "Text", "text": "Send"}]}}
+{"expect": {}}
+{"tap": "name"}
+{"type": "Ana"}
+{"key": "Enter"}
+{"type": "s"}
+{"expect": {"data": {"/name": "Anas"}}}
+{"tap": "note"}
+{"type": "milk"}
+{"key": "Enter"}
+{"expect": {"golden": "new-line", "data": {"/note": "milk\n"}}}
+{"type": "bread and tea"}
+{"key": "Home"}
+{"type": "2 "}
+{"key": "End"}
+{"key": "Enter"}
+{"key": "Enter"}
+{"type": "rice"}
+{"expect": {"data": {"/note": "milk\n2 bread and tea\n\nrice"}}}
+{"key": ["ArrowUp", "shift"]}
+{"key": ["ArrowUp", "shift"]}
+{"key": "Backspace"}
+{"expect": {"data": {"/note": "milk\n"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/note": "milk\n2 bread and tea\n\nrice"}}}
+{"tap": "send"}
+{"expect": {"actions": [{"name": "send", "context": {"note": "milk\n2 bread and tea\n\nrice"}}]}}

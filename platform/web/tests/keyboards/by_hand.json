@@ -1,6 +1,8 @@
 {
   "recorded": "By hand, after what the browsers do; an event is as in gboard.json, and a selection's last word is its direction. `undo` is the text after one step back. `until` names the issue that will change what a list writes down.",
   "lists": [
+    { "name": "a phone's Enter in a long text comes as input", "text": "one two", "caret": 3, "undo": "one two", "field": { "variant": "longText" }, "groups": [
+      [["input", null, "one\n two", 4, 4, "insertLineBreak"]]] },
     { "name": "a word selected, then a letter", "text": "two cups of tea", "caret": 9, "undo": "two cups of tea", "groups": [
       [["selection", null, "two cups of tea", 4, 8, "forward"], ["input", "x", "two x of tea", 5, 5, "insertText"]]] },
     { "name": "a word selected backwards, then backspace", "text": "two cups of tea", "caret": 9, "undo": "two cups of tea", "groups": [

@@ -42,10 +42,6 @@ const known = [
     ...at('packages', 'root', 'table_range table_text_sort'),
     ...at('packages', 'out', 'log_more log_sizes'), 'hosts/factory_full_log run_log',
   ] },
-  { issue: 1406, rule: 'page_down', covers: [
-    'basic/shared_template_field pick', 'packages/finger_edge orders', 'packages/table grid', 'packages/table_scroll grid',
-    'packages/table_grid_pair ascending', 'packages/table_two_sorted ga',
-  ] },
 ];
 // "packages/table grid" for the component grid of scenarios/packages/table.jsonl
 const placeOf = (name, id) => `${name.replace(/^scenarios\/|\.jsonl$/g, '')} ${id}`;
