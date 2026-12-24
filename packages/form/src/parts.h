@@ -62,6 +62,7 @@ uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capa
 void form_write_text(SdkNode node, uint32_t slot, const uint8_t *text, uint32_t length);
 void form_scratch_of(const uint8_t *text, uint32_t length);
 void form_scratch_date(uint32_t serial);
+void form_scratch_text(SdkNode node, uint32_t slot);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
 uint32_t form_editor_hit(SdkNode node, uint32_t slot, SdkPoint where);
 void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text, uint32_t value);

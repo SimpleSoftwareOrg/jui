@@ -53,8 +53,10 @@ uint32_t items_find(JuiValue list, JuiBytes wanted) {
 }
 
 bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
-    JuiBytes text = context_text(node, option);
-    if (text.length > sizeof chosen->bytes) {
+    JuiValue value = context_eval(node, option);
+    JuiBytes text = {0, 0};
+    bool plain = value.type == jui_type_string || value.type == jui_type_number || value.type == jui_type_bool;
+    if (!plain || jui_expr_text(&context_engine()->expr, value, &text) != jui_expr_ok || text.length > sizeof chosen->bytes) {
         return false;
     }
     chosen->length = text.length;

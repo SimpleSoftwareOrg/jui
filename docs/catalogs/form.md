@@ -10,7 +10,7 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `Select` | `label`, `value`, `mode`, `placeholder`, `open`, `searchable` | SelectOptions | a field that shows the chosen options' labels and opens its options in a list floating below it (the anchored overlay layer); a tap, Enter or Space opens and closes it, Down or Up opens it and then enters the list at its first or last option; Escape, a press outside (`sdk_event_dismiss`) and focus leaving the field and its list close it; while closed its options are hidden; `multiple` keeps it open while options toggle. A11y: a combobox with expanded state whose value is the chosen options' labels, comma separated (its description is the placeholder while nothing is chosen); options are list items with selected state; [read-only without a path](basic.md#an-input-without-a-path) |
-| `SelectOption` | `label`, `value` | none | one option: a tap, Enter or Space chooses it: in `single` mode it replaces the Select's `value` list with its `value`, closes the list and returns focus to the Select; in `multiple` mode it adds or removes its `value`. Up, Down, Home and End move between options, Escape closes the list. Under an AutoComplete it writes its `value` as the text and sends the action |
+| `SelectOption` | `label`, `value` | none | one option: a tap, Enter or Space chooses it: in `single` mode it replaces the Select's `value` list with its `value`, closes the list and returns focus to the Select; in `multiple` mode it adds or removes its `value`. Up, Down, Home and End move between options, Escape closes the list. Under an AutoComplete it writes its `value` as the text and sends the action. Options can come from a template, with `label` and `value` bound ([below](#options-from-the-data-model)) |
 | `AutoComplete` | `label`, `value`, `placeholder`, `action` | SelectOptions (suggestions) | a text field edited through the core editor (`sdk_text_editor`: IME preedit and commit, selection, clipboard, undo); every change of the text sends `action` once (`sdk_event_change`), and the agent answers with suggestions, floating below the field while it or a suggestion has focus and it has text; Down or Up enters them; [read-only without a path](basic.md#an-input-without-a-path) |
 | `DateRangePicker` | `label`, `start`, `end`, `min`, `max`, `open`, `firstDayOfWeek` | none | `start - end` in a field with a calendar icon; a tap, Enter or Space opens a month grid below the field (in the page flow, as the Select's options; `open` is written); the arrow keys, Home and End move a ringed cursor, and the first Enter, Space or tap on a day sets `start` and `end` to it, the second sets `end` (the two swap when the second is earlier) and closes the grid; Escape or a tap on the field closes it. Days from `start` to `end` are filled, the ends in the primary colour. One month, the one of `start` (else today). When the two dates do not fit on one line, the field grows by a line and the grid starts below it (#921); [read-only without a path](basic.md#an-input-without-a-path) in `end`, also when `start` has one; with a path in `end` and a fixed `start` it writes `end` |
 | `Calendar` | `value`, `rangeEnd`, `month`, `view`, `mode`, `marked`, `action`, `min`, `max`, `firstDayOfWeek` | none | a month grid (or the cursor's week, `view: week`) under a title with paging arrows and a weekday row that starts on `firstDayOfWeek` (default Monday); the chosen day (`value`) is filled in the primary colour, and the keyboard cursor is a focus ring that starts on it; Left and Right move a day, Up and Down a week, Home and End to the week's first and last day, PageUp and PageDown a month (with Shift a year), writing `month` when it changes; Enter, Space or a tap chooses (writes `value` as ISO 8601 and sends `action`; `mode: range` takes two days into `value` and `rangeEnd`). Days before `min` or after `max` are drawn disabled and cannot be chosen. A day column is as wide as the control is high, or a seventh of the width when that is less, so all seven days fit (#893); [read-only without a path](basic.md#an-input-without-a-path) in `value`: no day can be chosen, the months still turn and send `action` |
@@ -34,6 +34,21 @@ amount itself, 250.47. The form, table and pos catalogs have the same function, 
 `Due: ${formatMinorUnits(value: ${/due}, currency: 'EUR')}`; there it takes no `catalogId`, and a checker that knows only the Basic catalog may refuse it.
 Signs are placed the English way, as `formatCurrency` does; a MoneyInput follows its `locale`. `scenarios/packages/money_same.jsonl` holds all of
 them side by side.
+
+## Options from the data model
+
+A `Select` and an `AutoComplete` take their options from a list of the data model as a List takes its items (#1568):
+
+```json
+{"id": "country", "component": "Select", "label": "Country", "value": {"@path": "/country"}, "children": {"path": "/countries", "componentId": "option"}},
+{"id": "option", "component": "SelectOption", "label": {"@path": "name"}, "value": {"@path": "code"}}
+```
+
+- Give each item a field `id`, as in a [List](basic.md). When the list changes while it is open, a finger then chooses the option it was put on, and a
+  mouse press is not taken, "Not sent: the page has just changed".
+- The value is compared and written as text: with 17 in the data the option of `value` `[17]` is marked, and choosing it writes `["17"]`.
+- An option whose path finds nothing, or a list or an object, is never marked and cannot be chosen. Two options with the same value are both marked.
+- A page holds about 400 options: every option is built, also those out of sight.
 
 ## Status
 
