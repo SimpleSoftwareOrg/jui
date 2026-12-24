@@ -17,7 +17,7 @@ static RecordsHeader head;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-static JuiBytes values_of(const JuiEngine *target) {
+static JuiBytes values_of(JuiEngine *target) {
     jui_replay_init(&replay, 1);
     bool whole = jui_snapshot_write(target, &replay);
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};

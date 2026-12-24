@@ -54,7 +54,7 @@ bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length
 void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size);
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
 bool snapshot_data_restore(JuiEngine *engine, uint32_t surface, JuiBytes bytes);
-void snapshot_state(Sink *sink, const JuiEngine *engine);
+void snapshot_state(Sink *sink, JuiEngine *engine);
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes);
 uint32_t snapshot_routing_size(const JuiRouteBook *book);
 void snapshot_routing(Sink *sink, const JuiRouteBook *book);

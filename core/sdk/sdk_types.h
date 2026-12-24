@@ -413,6 +413,7 @@ enum {
 
 enum {
     sdk_variant_error = 16,
+    sdk_rect_eases = 65536,
 };
 
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;

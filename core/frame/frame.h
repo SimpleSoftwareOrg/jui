@@ -12,6 +12,7 @@
 #include "core/frame/hints.h"
 #include "core/frame/history.h"
 #include "core/frame/drags.h"
+#include "core/frame/ways.h"
 #include "core/frame/input.h"
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
@@ -234,6 +235,7 @@ typedef struct {
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
     uint32_t draw_count;
+    JuiWays ways;
     uint8_t text[jui_frame_text_bytes + jui_notice_text_bytes];
     uint32_t text_used;
     JuiReads reads;

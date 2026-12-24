@@ -22,7 +22,7 @@ static void write_inputs(Sink *sink, const JuiEngine *engine) {
     sink_fixed(sink, &tick.header, records_kind_frame, sizeof tick);
 }
 
-bool jui_snapshot_write(const JuiEngine *engine, JuiReplay *replay) {
+bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay) {
     Sink sink = {.replay = replay, .whole = true};
     replay->since_snapshot = 0;
     write_inputs(&sink, engine);
@@ -65,8 +65,7 @@ bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
 
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
     if (jui_snapshot_due(engine, replay)) {
-        bool written = jui_snapshot_write(engine, replay);
-        (void)written;
+        (void)jui_snapshot_write(engine, replay);
     }
     jui_engine_frame(engine);
     bool sent = acted(engine, replay);
@@ -134,6 +133,13 @@ static bool apply_part(JuiEngine *engine, JuiBytes bytes) {
     }
     JuiBytes values = {bytes.bytes + sizeof header, bytes.length - sizeof header};
     return header.length == bytes.length && snapshot_data_restore(engine, header.sequence, values);
+}
+
+void jui_snapshot_passed(JuiEngine *engine, const JuiReplayEntry *entry) {
+    if (entry->kind == jui_replay_state) {
+        JuiMotionKept kept[jui_motion_kept_cap];
+        (void)jui_motion_keep(engine, kept);
+    }
 }
 
 JuiSnapshotStatus jui_snapshot_apply(JuiEngine *engine, const JuiReplayEntry *entry) {

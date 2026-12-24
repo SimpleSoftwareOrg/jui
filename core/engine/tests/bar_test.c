@@ -105,6 +105,8 @@ static void desktop_thumb_drag_follows_one_to_one(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
     tick(100000);
     CHECK_EQ_U64(test, offset_now(), held);
+    CHECK(test, engine.frame.ways.moving);
+    tick(200000);
     CHECK(test, !jui_engine_animating(&engine));
 }
 

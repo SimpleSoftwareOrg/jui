@@ -66,7 +66,7 @@ void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t states = disabled(node) ? sdk_variant_disabled | (pos_states(node) & sdk_variant_focused) : pos_states(node);
-    sdk_rect(point, size, sdk_box_button | states << sdk_variant_shift);
+    sdk_rect(point, size, sdk_box_button | states << sdk_variant_shift | sdk_rect_eases);
     uint32_t top = sdk_top(point) + padding;
     int32_t name = sdk_number(node, pos_product_tile_icon);
     if (name > 0) {
