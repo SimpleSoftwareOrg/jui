@@ -11,11 +11,11 @@ enum {
     minute_count = 60,
     minutes_per_day = 1440,
     week_days = 7,
-    weekday_epoch = 3,
     noon = 12,
     february = 2,
     leap_day = 29,
-    fraction_cap = 32
+    fraction_cap = 32,
+    token_bytes = 4
 };
 
 typedef struct {
@@ -51,7 +51,7 @@ enum {
 };
 
 typedef struct {
-    const char *text;
+    char text[token_bytes + 1];
     uint8_t field;
     uint8_t width;
 } Token;
@@ -63,22 +63,14 @@ static const Token tokens[] = {
     {"hh", field_clock, pair_digits}, {"h", field_clock, 1},                 {"mm", field_minute, pair_digits}, {"ss", field_second, pair_digits},
     {"a", field_half, whole_name},
 };
-static const char *const names[] = {"January",   "February", "March",    "April",    "May",    "June",      "July",
-                                    "August",    "September", "October", "November", "December", "Monday",  "Tuesday",
-                                    "Wednesday", "Thursday", "Friday",   "Saturday", "Sunday", "AM",        "PM"};
-static const int32_t month_days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+static const char names[] = "JanuaryFebruaryMarchAprilMayJuneJulyAugustSeptemberOctoberNovemberDecember"
+                            "MondayTuesdayWednesdayThursdayFridaySaturdaySundayAMPM";
+static const uint8_t name_starts[] = {0, 7, 15, 20, 25, 28, 32, 36, 42, 51, 58, 66, 74, 80, 87, 96, 104, 110, 118, 124, 126, 128};
+static const uint8_t month_days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 static const int32_t leap_cycle = 4;
 static const int32_t century = 100;
 static const int32_t era_years = 400;
-static const int32_t era_days = 146097;
-static const int32_t epoch_shift = 719468;
-static const int32_t month_span = 153;
-static const int32_t month_round = 2;
-static const int32_t month_base = 5;
-static const int32_t march_shift = 3;
-static const int32_t year_days = 365;
-static const int32_t era_tail = 1460;
-static const int32_t era_middle = 36524;
+static const uint8_t month_shifts[] = {6, 2, 1, 4, 6, 2, 4, 0, 3, 5, 1, 3};
 
 static bool leap(int32_t year) {
     return year % leap_cycle == 0 && (year % century != 0 || year % era_years == 0);
@@ -150,55 +142,44 @@ static bool parse_moment(JuiBytes text, Moment *moment) {
     return scan.fine && scan.spot == text.length;
 }
 
-static int32_t days_from_civil(int32_t year, int32_t month, int32_t day) {
-    int32_t shifted = month <= month_round ? year - 1 : year;
-    int32_t era = shifted / era_years;
-    int32_t year_of_era = shifted - era * era_years;
-    int32_t month_index = month > month_round ? month - march_shift : month + month_count - march_shift;
-    int32_t day_of_year = (month_span * month_index + month_round) / month_base + day - 1;
-    int32_t day_of_era = year_of_era * year_days + year_of_era / leap_cycle - year_of_era / century + day_of_year;
-    return era * era_days + day_of_era - epoch_shift;
-}
-
-static void civil_from_days(int32_t days, Moment *moment) {
-    int32_t shifted = days + epoch_shift;
-    int32_t era = shifted / era_days;
-    int32_t day_of_era = shifted - era * era_days;
-    int32_t year_of_era = (day_of_era - day_of_era / era_tail + day_of_era / era_middle - day_of_era / (era_days - 1)) / year_days;
-    int32_t day_of_year = day_of_era - (year_days * year_of_era + year_of_era / leap_cycle - year_of_era / century);
-    int32_t month_index = (month_base * day_of_year + month_round) / month_span;
-    moment->day = day_of_year - (month_span * month_index + month_round) / month_base + 1;
-    moment->month = month_index < month_count - month_round ? month_index + march_shift : month_index + march_shift - month_count;
-    moment->year = year_of_era + era * era_years + (moment->month <= month_round ? 1 : 0);
+static void move_day(Moment *moment, int32_t days) {
+    moment->day += days;
+    int32_t months = moment->day < 1 ? -1 : (moment->day > days_in(moment->year, moment->month) ? 1 : 0);
+    if (months == 0) {
+        return;
+    }
+    moment->month += months;
+    int32_t years = moment->month < 1 ? -1 : (moment->month > month_count ? 1 : 0);
+    moment->month -= years * month_count;
+    moment->year += years;
+    moment->day = months < 0 ? days_in(moment->year, moment->month) : 1;
 }
 
 static void to_utc(Moment *moment) {
-    int32_t days = days_from_civil(moment->year, moment->month, moment->day);
     int32_t minutes = moment->hour * minute_count + moment->minute - moment->offset;
     int32_t carry = minutes < 0 ? -1 : (minutes >= minutes_per_day ? 1 : 0);
     minutes -= carry * minutes_per_day;
-    civil_from_days(days + carry, moment);
+    move_day(moment, carry);
     moment->hour = minutes / minute_count;
     moment->minute = minutes % minute_count;
     moment->offset = 0;
 }
 
 static bool put_iso(JuiExpr *expr, Moment moment) {
-    static const char *const marks[] = {"-", "-", "T", ":", ":", ".", "Z"};
-    static const uint32_t widths[] = {year_digits, pair_digits, pair_digits, pair_digits, pair_digits, pair_digits, millis_digits};
+    static const uint8_t marks[] = "--T::.Z";
+    static const uint8_t widths[] = {year_digits, pair_digits, pair_digits, pair_digits, pair_digits, pair_digits, millis_digits};
     to_utc(&moment);
     const int32_t fields[] = {moment.year, moment.month, moment.day, moment.hour, moment.minute, moment.second, moment.millis};
     bool fine = true;
     for (uint32_t i = 0; fine && i < sizeof fields / sizeof fields[0]; i++) {
-        fine = eval_put_number(expr, fields[i], widths[i]) && eval_put_text(expr, marks[i]);
+        fine = eval_put_number(expr, fields[i], widths[i]) && eval_put(expr, marks + i, 1);
     }
     return fine;
 }
 
 static int32_t weekday(const Moment *moment) {
-    int32_t days = days_from_civil(moment->year, moment->month, moment->day) + weekday_epoch;
-    int32_t rest = days % week_days;
-    return rest < 0 ? rest + week_days : rest;
+    int32_t year = moment->year - (moment->month <= february ? 1 : 0);
+    return (year + year / leap_cycle - year / century + year / era_years + month_shifts[moment->month - 1] + moment->day) % week_days;
 }
 
 static const Token *token_at(JuiBytes format, uint32_t spot, uint32_t *length) {
@@ -220,13 +201,12 @@ static const Token *token_at(JuiBytes format, uint32_t spot, uint32_t *length) {
 static bool put_field(JuiExpr *expr, const Token *token, const int32_t *values) {
     int32_t value = values[token->field];
     bool early = token->field == field_short_year && values[field_year] < century;
-    if (token->width == whole_name) {
-        return eval_put_text(expr, names[value - 1]);
+    if (token->width != whole_name && token->width != short_name) {
+        return eval_put_number(expr, value, early ? 1 : token->width);
     }
-    if (token->width == short_name) {
-        return eval_put(expr, (const uint8_t *)names[value - 1], short_name);
-    }
-    return eval_put_number(expr, value, early ? 1 : token->width);
+    uint32_t start = name_starts[value - 1];
+    uint32_t length = token->width == short_name ? short_name : name_starts[value] - start;
+    return eval_put(expr, (const uint8_t *)names + start, length);
 }
 
 typedef struct {
