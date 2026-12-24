@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "context.h"
+#include "edit.h"
 
 #include "core/host/host.h"
 
@@ -99,8 +100,14 @@ SdkSize sdk_item_size(SdkNode node, uint32_t item, uint32_t style) {
 
 void sdk_item_draw(SdkNode node, uint32_t item, SdkPoint point, uint32_t style) {
     JuiBytes text = item_text(node, item);
-    JuiRect rect = {point, jui_host_text_size(text, text_style(style), sdk_pack_mask)};
+    uint32_t width = style >> sdk_text_width_shift;
+    style = text_style(style & sdk_pack_mask);
+    JuiRect rect = {point, jui_host_text_size(text, style, sdk_pack_mask)};
+    if (width > 0 && sdk_width(rect.size) > width) {
+        text = edit_held(text, style, width);
+        rect.size = jui_host_text_size(text, style, sdk_pack_mask);
+    }
     if (text.length > 0) {
-        context_draw(jui_draw_text, rect, text_style(style), text);
+        context_draw(jui_draw_text, rect, style, text);
     }
 }

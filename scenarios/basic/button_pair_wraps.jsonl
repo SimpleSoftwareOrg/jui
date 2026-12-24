@@ -1,0 +1,8 @@
+{"scenario": {"title": "A Button holds a name and a price with spaceBetween, 272 px at 200 % text: the price goes to the end of a second line and the Button grows around both", "matrix": ["ant-light-touch"]}}
+{"preferences": {"textScale": 200}, "time": 0}
+{"viewport": [272, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["buy"]}, {"id": "buy", "component": "Button", "child": "body", "action": {"event": {"name": "add"}}}, {"id": "body", "component": "Row", "justify": "spaceBetween", "children": ["name", "price"]}, {"id": "name", "component": "Text", "text": "Entry ticket"}, {"id": "price", "component": "Text", "text": "10.00", "variant": "caption"}]}}
+{"frame": 1766000000000}
+{"expect": {"golden": "g"}}

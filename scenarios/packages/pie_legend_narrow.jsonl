@@ -1,0 +1,8 @@
+{"scenario": {"title": "Two pies with legends in a Row, 342 px at 200 % text (#969): the legend takes half the width at most and its labels end in an ellipsis, so the slices and the total stay", "matrix": ["ant-light-comfortable"]}}
+{"preferences": {"textScale": 200}, "time": 0}
+{"viewport": [342, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shares": [42, 26, 18, 9, 5], "names": ["Bar", "Kitchen", "Tickets", "Cloakroom", "Other"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["card"]}, {"id": "card", "component": "Card", "child": "row"}, {"id": "row", "component": "Row", "children": ["pie", "donut"]}, {"id": "pie", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "accessibility": {"label": "Takings by area"}, "values": {"@path": "/shares"}, "labels": {"@path": "/names"}, "height": 160, "weight": 1}, {"id": "donut", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "PieChart", "accessibility": {"label": "Takings by area"}, "values": {"@path": "/shares"}, "labels": {"@path": "/names"}, "height": 160, "weight": 1, "donut": true}]}}
+{"frame": 1766000000000}
+{"expect": {"golden": "g"}}

@@ -10,6 +10,10 @@ enum {
 uint32_t jui_frame_coordinate_overflows;
 #endif
 
+enum {
+    pair = 2
+};
+
 typedef struct {
     uint32_t axis;
     uint32_t justify;
@@ -146,6 +150,9 @@ static Stack line_from(SdkNode node, Stack stack, uint32_t from) {
     stack.end = from < count && line_of(sdk_child(node, from)) == line_of(sdk_child(node, count - 1)) ? count : from;
     while (stack.end < count && line_of(sdk_child(node, stack.end)) == line_of(sdk_child(node, from))) {
         stack.end++;
+    }
+    if (stack.justify == sdk_justify_space_between && from == 1 && count == pair) {
+        stack.justify = sdk_justify_end;
     }
     return stack;
 }

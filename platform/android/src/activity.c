@@ -18,7 +18,7 @@ static void screen_of(ANativeActivity *activity) {
     int32_t side = AConfiguration_getSmallestScreenWidthDp(configuration);
     AConfiguration_delete(configuration);
     bool phone = side > 0 && side < phone_side_dp;
-    android_thread_set_screen(density > 0 ? (uint32_t)density : 0u, phone ? records_device_phone : records_device_other);
+    android_thread_set_screen(density > 0 ? (uint32_t)density : 0u, records_device_window | (phone ? records_device_phone : records_device_other));
 }
 
 static void post(uint32_t kind) {
