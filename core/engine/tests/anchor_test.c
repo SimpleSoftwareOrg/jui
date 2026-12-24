@@ -29,7 +29,8 @@ enum {
     move_time = 8000,
     rest_time = 5000000,
     glide_frames = 1000,
-    layouts_most = 2
+    layouts_most = 2,
+    key_home = records_key_named_base + records_named_home
 };
 
 typedef struct {
@@ -412,8 +413,7 @@ static void a_list_at_rest_asks_for_no_frame(ctest_t *test) {
     }
 }
 
-static void a_glide_ends_at_the_end(ctest_t *test) {
-    one_list(item_total);
+static uint64_t flick(void) {
     uint64_t time = start_time;
     kit_pointer_at(&engine, records_pointer_down, (KitPlace){100, 190, time});
     for (uint32_t i = 1; i <= more_items; i++) {
@@ -422,6 +422,22 @@ static void a_glide_ends_at_the_end(ctest_t *test) {
         jui_engine_frame(&engine);
     }
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){100, 10, time});
+    return time;
+}
+
+static void a_key_ends_a_glide(ctest_t *test) {
+    one_list(item_total);
+    uint64_t time = flick();
+    CHECK(test, engine.drag.gliding);
+    kit_key(&engine, key_home, 0);
+    kit_tick(&engine, time + move_time);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, scroll_of(slot_root)->offset, 0);
+}
+
+static void a_glide_ends_at_the_end(ctest_t *test) {
+    one_list(item_total);
+    uint64_t time = flick();
     CHECK(test, engine.drag.gliding);
     engine.drag.speed *= 2;
     for (uint32_t i = 0; i < glide_frames && engine.drag.gliding; i++) {
@@ -468,5 +484,6 @@ CTEST_SUITE("anchor",
             { "a_list_emptied_and_filled_again_starts_at_its_top", a_list_emptied_and_filled_again_starts_at_its_top },
             { "a_way_up_lays_out_twice_at_most", a_way_up_lays_out_twice_at_most },
             { "a_list_at_rest_asks_for_no_frame", a_list_at_rest_asks_for_no_frame },
+            { "a_key_ends_a_glide", a_key_ends_a_glide },
             { "a_glide_ends_at_the_end", a_glide_ends_at_the_end },
             { "a_list_that_fits_in_a_page_that_scrolls_keeps_nothing", a_list_that_fits_in_a_page_that_scrolls_keeps_nothing })

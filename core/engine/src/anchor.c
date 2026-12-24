@@ -1,3 +1,4 @@
+#include "core/frame/panels.h"
 #include "item_keys.h"
 
 enum {
@@ -246,7 +247,7 @@ bool layout_unsettled(JuiEngine *engine, bool final) {
 }
 
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset) {
-    JuiAnchor none = {0, 0, 0, 0};
+    JuiAnchor none = {0, 0, 0, jui_frame_is_pane(&engine->frame, node) ? 1 : 0};
     JuiAnchor anchor = lists_items(engine, node) ? jui_frame_anchor(engine, node) : none;
     jui_frame_keep_scroll(engine, node, offset, &anchor);
     (void)anchors_settle(engine, false);

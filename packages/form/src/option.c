@@ -11,6 +11,9 @@ void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t box = chosen ? sdk_box_selection : sdk_box_button_borderless;
     uint32_t top = form_centered(sdk_height(size), sdk_token(sdk_token_line_height_body));
     sdk_rect(point, size, box | form_states(node) << sdk_variant_shift);
+    if (sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
     SdkPoint text = sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point) + top);
     sdk_text_draw(node, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
     sdk_focus(node, point, size);

@@ -119,6 +119,7 @@ _exports = [
     "sdk_overlay",
     "sdk_overlay_box",
     "sdk_overlay_children",
+    "sdk_overlay_shows",
     "sdk_parent",
     "sdk_path_point",
     "sdk_place",

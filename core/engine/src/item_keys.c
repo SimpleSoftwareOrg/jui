@@ -1,4 +1,5 @@
 #include "item_keys.h"
+#include "core/frame/refuse.h"
 
 static const uint32_t item_mix = 0x9E3779B1u;
 
@@ -105,4 +106,42 @@ uint32_t item_focused(JuiEngine *engine, uint32_t node, const ItemSource *source
     focus->index = known ? index : focus->index;
     focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
     return index;
+}
+
+static void clear_geometry(JuiFrame *frame, uint32_t node) {
+    frame->max[node] = 0;
+    frame->size[node] = 0;
+    frame->point[node] = 0;
+    frame->clip[node] = 0;
+    frame->inner[node] = 0;
+    frame->shift[node] = 0;
+}
+
+uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent) {
+    uint32_t node = frame->nodes;
+    if (node >= jui_frame_node_cap) {
+        jui_frame_refuse(frame, jui_limit_components, jui_frame_node_cap, parent);
+        frame->crowded = true;
+        return jui_row_none;
+    }
+    frame->row[node] = row;
+    frame->context[node] = context;
+    frame->parent[node] = parent;
+    frame->item[node] = jui_row_none;
+    frame->index[node] = jui_row_none;
+    frame->first[node] = 0;
+    frame->count[node] = 0;
+    clear_geometry(frame, node);
+    frame->depth[node] = parent == jui_row_none ? 0 : frame->depth[parent] + 1;
+    frame->nodes++;
+    return node;
+}
+
+uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
+    uint32_t slot = 0;
+    if (!jui_children_at(children, index, &slot)) {
+        return jui_row_none;
+    }
+    uint32_t row = jui_component_row(&engine->tables, slot);
+    return row != jui_row_none && jui_component_surface(&engine->tables, row) == engine->surface ? row : jui_row_none;
 }

@@ -277,12 +277,21 @@ static uint32_t paging_key(const JuiEngine *engine, uint32_t key, uint32_t from)
     return (engine->input_modifiers & records_modifier_shift) != 0 ? sdk_key_page_up : sdk_key_page_down;
 }
 
+static void reveal_moved(JuiEngine *engine, uint32_t from) {
+    uint32_t target = parts_focused_target(engine);
+    if (target != jui_row_none && engine->frame.targets[target].node != from) {
+        scroll_reveal(engine, target);
+    }
+}
+
 static void key_to(JuiEngine *engine, uint32_t key) {
     uint32_t from = parts_focused_node(engine);
     from = from == jui_row_none && key == sdk_key_escape ? escape_from(engine) : from;
     if (jui_frame_editor_at(engine, from) && jui_frame_editor_key(engine, key)) {
         engine->focus.caret_reveal = jui_reveal_field;
-    } else if (parts_bubble(engine, from, sdk_event_key, key) == 0 && !history_key(engine, key, from)) {
+    } else if (parts_bubble(engine, from, sdk_event_key, key) != 0) {
+        reveal_moved(engine, from);
+    } else if (!history_key(engine, key, from)) {
         bool scrolled = scroll_key(engine, paging_key(engine, key, from));
         (void)scrolled;
     }

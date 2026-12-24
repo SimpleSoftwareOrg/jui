@@ -43,7 +43,7 @@ const fits = {
   ScatterChart: 'as LineChart',
   DataGrid: 'its children are columns, and it scrolls its rows itself',
   Dock: 'gives each content the space of its group and scrolls nothing itself: the content does (docs/catalogs/dock.md)',
-  Select: 'opens a list of its own over the page; one longer than the window is #1556',
+  Select: 'opens a list of its own over the page, which scrolls by itself; many.mjs plays it with 40 entries (#1556)',
   AutoComplete: 'as Select',
   Menu: 'as Select',
   ContextMenu: 'as Select',

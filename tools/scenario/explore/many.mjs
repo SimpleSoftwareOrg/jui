@@ -35,13 +35,6 @@ const properties = {
 };
 
 const known = [
-  { issue: 1556, rule: 'overlay_inside', type: 'Select' },
-  { issue: 1556, rule: 'overlay_inside', type: 'AutoComplete' },
-  { issue: 1556, rule: 'overlay_inside', type: 'Menu' },
-  { issue: 1556, rule: 'overlay_inside', type: 'ContextMenu' },
-  { issue: 1556, rule: 'focus_visible_after_move', type: 'SelectOption' },
-  { issue: 1556, rule: 'focus_visible_after_move', type: 'MenuItem' },
-  { issue: 1577, rule: 'focus_visible_after_move', type: 'TreeItem' }, // the keys do not scroll the page to the item; a CheckBox's they do
 ];
 
 // How much a page may hold is nothing_lost's to judge (limits.mjs): every list of a page at its longest at once is not one real page.

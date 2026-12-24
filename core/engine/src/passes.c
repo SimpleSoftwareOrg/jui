@@ -439,7 +439,7 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     frame->clip[node] = root ? 0 : frame->inner[parent];
     frame->inner[node] = frame->clip[node];
     frame->current = node;
-    if (hidden_now(frame, node)) {
+    if (pane_paint(engine, node) || hidden_now(frame, node)) {
         return;
     }
     uint32_t space = page_space(engine, node);
