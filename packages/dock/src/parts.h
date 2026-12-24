@@ -26,7 +26,7 @@ uint32_t dock_tab_of(SdkNode node, uint32_t part);
 uint32_t dock_state(SdkNode node, const DockLayout *layout);
 void dock_set_state(SdkNode node, const DockLayout *layout, uint32_t state);
 uint32_t dock_known_tabs(SdkNode node);
-void dock_forget_gone(SdkNode node);
+void dock_forget_gone(SdkNode node, const DockLayout *layout);
 uint32_t dock_mark_of(SdkNode node, const DockLayout *layout);
 DockLook dock_look(SdkNode node, const DockLayout *layout);
 void dock_strip(SdkNode node, const DockLayout *layout, uint32_t group, const DockLook *look);

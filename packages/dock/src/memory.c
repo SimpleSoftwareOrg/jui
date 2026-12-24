@@ -21,11 +21,11 @@ uint32_t dock_mark_of(SdkNode node, const DockLayout *layout) {
     return dock_marked(layout, dock_tab_of(node, sdk_mark(node)), dock_tab_of(node, sdk_anchor(node)));
 }
 
-void dock_forget_gone(SdkNode node) {
-    if (dock_tab_of(node, sdk_mark(node)) == dock_nothing) {
+void dock_forget_gone(SdkNode node, const DockLayout *layout) {
+    if (dock_group_with(layout, dock_tab_of(node, sdk_mark(node))) == dock_nothing) {
         sdk_set_mark(node, 0);
     }
-    if (dock_tab_of(node, sdk_anchor(node)) == dock_nothing) {
+    if (dock_group_with(layout, dock_tab_of(node, sdk_anchor(node))) == dock_nothing) {
         sdk_set_anchor(node, 0);
     }
 }

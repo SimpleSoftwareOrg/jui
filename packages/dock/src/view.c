@@ -24,13 +24,13 @@ SdkTextSpan dock_text_room(void) {
 const DockLayout *dock_settled(SdkNode node) {
     SdkTextSpan text = dock_text_room();
     read_keys(node);
-    dock_forget_gone(node);
     bool good = dock_read(&arranged, sdk_text_copy(node, dock_dock_layout, &text));
     if (good) {
         know_tabs(node);
     } else {
         dock_one_group(&arranged, arranged.known);
     }
+    dock_forget_gone(node, &arranged);
     uint32_t before = dock_state(node, &arranged);
     uint32_t state = good ? dock_settle(&arranged, before) : before;
     dock_choose(&arranged, state);

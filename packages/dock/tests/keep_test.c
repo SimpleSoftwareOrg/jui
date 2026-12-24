@@ -74,6 +74,16 @@ static void a_value_that_is_gone_is_forgotten(ctest_t *test) {
     CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(5, 0));
 }
 
+static void an_open_tab_behind_one_that_is_not_held_stays_open(ctest_t *test) {
+    static const char *const names[] = {"runs", "alarms", "cost"};
+    static const char *const turned[] = {"cost", "alarms", "runs"};
+    know(names, 3);
+    DockKept kept = dock_keep(&layout, held(6, 4));
+    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(6, 4));
+    know(turned, 3);
+    CHECK_EQ_U64(test, dock_recall(&layout, &kept), held(3, 1));
+}
+
 static void nothing_held_keeps_nothing(ctest_t *test) {
     static const char *const names[] = {"runs", "alarms", "cost"};
     know(names, 3);
@@ -201,6 +211,7 @@ static void what_was_held_stays_behind_the_open_tab(ctest_t *test) {
 CTEST_SUITE("keep",
             { "a_choice_follows_its_value", a_choice_follows_its_value },
             { "a_value_that_is_gone_is_forgotten", a_value_that_is_gone_is_forgotten },
+            { "an_open_tab_behind_one_that_is_not_held_stays_open", an_open_tab_behind_one_that_is_not_held_stays_open },
             { "nothing_held_keeps_nothing", nothing_held_keeps_nothing },
             { "multiple_is_not_taken_for_alarms", multiple_is_not_taken_for_alarms },
             { "isolated_is_not_taken_for_alarms", isolated_is_not_taken_for_alarms },

@@ -101,6 +101,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
 - `scenarios/packages/dock_tabs_change.jsonl`, `dock_tabs_change_narrow.jsonl`: `tabs` changes and the layout text does not, wide and as a stack.
+- `scenarios/packages/dock_left_out.jsonl`, `dock_mark_gone.jsonl`, `dock_stack_star.jsonl`: a panel, or the mark, that the text leaves out and
+  names again; a new panel with a star in one stack.
 - `scenarios/packages/dock_held_back.jsonl`, `dock_held_back_touch.jsonl`, `dock_held_back_keys.jsonl`, `dock_held_back_reader.jsonl`: a press right
   after the agent wrote the text at `change`.
 - `scenarios/packages/dock_two.jsonl`, `dock_five.jsonl`: several Docks on a page keep their opened tabs apart; the fifth keeps only the tab opened last.
