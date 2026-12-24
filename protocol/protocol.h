@@ -115,6 +115,8 @@ typedef struct {
     uint8_t bytes[protocol_json_outbox_bytes];
     uint32_t drained;
     uint32_t used;
+    bool answering;
+    bool left_out;
 } ProtocolJsonOut;
 
 typedef struct {

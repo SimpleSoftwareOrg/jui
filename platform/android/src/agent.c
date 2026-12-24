@@ -49,10 +49,6 @@ static void choose(bool session) {
 }
 
 static void tell_session(uint32_t happened, const AgentReport *report) {
-    const char *path = agent_path();
-    if ((happened & agent_session_started) != 0) {
-        android_note_text("agent session started", (const uint8_t *)path, (uint32_t)strlen(path), report->sessions);
-    }
     if ((happened & agent_session_failed) != 0) {
         android_note_text("agent session failed, retrying", (const uint8_t *)worker.server, (uint32_t)strlen(worker.server), report->failure);
     }
@@ -64,10 +60,6 @@ static void tell(uint32_t happened) {
     }
     AgentReport report = agent_report();
     tell_session(happened, &report);
-    if ((happened & agent_posted) != 0) {
-        android_note((happened & agent_error_posted) != 0 ? "error sent to the agent, answer bytes" : "action sent to the agent, answer bytes",
-                     report.answered, report.posts);
-    }
     if ((happened & agent_post_failed) != 0) {
         android_note("agent post failed, reason and status", report.failure, report.status);
     }
@@ -103,7 +95,6 @@ static void *agent_main(void *unused) {
 bool android_agent_start(bool session) {
     choose(session);
     bool opened = agent_open(&packages_of_app, worker.screen, worker.server);
-    android_note("catalogs linked into this app", agent_report().catalogs, packages_of_app.count);
     if (driver_replay() == NULL && android_property_on(replay_property)) {
         android_note("debug.jui.replay is set, but this build has no recorder; install jui_recording_apk", 0, 0);
     }

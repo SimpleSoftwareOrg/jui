@@ -100,7 +100,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "The anchor first, a Button or an Icon, then the content shown in the popover."
+          "description": "The anchor first, a Button or an Icon, then the content shown in the popover. The content brings its own ground: put it in a Card."
         },
         "weight": {
           "$ref": "#/$defs/Weight"

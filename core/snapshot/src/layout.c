@@ -78,4 +78,4 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +
     LAYOUT_ITEM("route error", JuiRouteError) +
-    LAYOUT_NAME("item keys hold lists");
+    LAYOUT_NAME("values in one entry");

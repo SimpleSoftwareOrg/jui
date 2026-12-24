@@ -20,7 +20,8 @@ enum {
     open_timeout = 2000000,
     big_lines = 4000,
     big_value = 1000,
-    big_bytes = 8388608
+    big_bytes = 8388608,
+    wrong_lines = 1000
 };
 
 static Transport transport;
@@ -36,6 +37,8 @@ static uint64_t now;
 static bool draining;
 static bool fresh;
 static uint32_t want_accepts;
+static uint32_t left_out;
+static uint32_t posted;
 static char big[big_bytes];
 static TestFrame frame;
 
@@ -545,6 +548,60 @@ static void http_action_round_trip(ctest_t *test) {
     server_close(&server);
 }
 
+static uint32_t fill(uint32_t length) {
+    uint32_t sent = 0;
+    while (transport_send(&transport, (const uint8_t *)inbound, length) == length) {
+        sent++;
+    }
+    return sent;
+}
+
+static bool line_arrived(void) {
+    uint32_t head = server_head_length(&server);
+    return server.accepted >= want_accepts && head > 0 && server.used > head && server.request[server.used - 1] == '\n';
+}
+
+static bool answer_with(const char *reply) {
+    want_accepts++;
+    bool arrived = pump_until(line_arrived);
+    left_out += server_has(&server, "errors were left out") ? 1 : 0;
+    posted += server_has(&server, "\"action\":{") ? 1 : 0;
+    say_length(reply, (uint32_t)strlen(reply));
+    return arrived;
+}
+
+static void goes_on_after(ctest_t *test, const char *reply, uint32_t expected) {
+    CHECK(test, start("http", "/till.jsonl", true));
+    CHECK(test, pump_until(got_head));
+    say_length(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_until(ended));
+    uint32_t length = action_records();
+    left_out = 0;
+    posted = 0;
+    uint32_t sent = fill(length);
+    transport_step(&transport, now);
+    sent += fill(length);
+    CHECK(test, sent > wrong_lines / 4);
+    bool arrived = answer_with(reply);
+    while (arrived && (posted < sent || left_out < expected)) {
+        arrived = answer_with("");
+    }
+    CHECK_EQ_U64(test, posted, sent);
+    CHECK_EQ_U64(test, left_out, expected);
+    server_close(&server);
+}
+
+static void a_message_that_meets_a_full_outbox_does_not_stop_the_sending(ctest_t *test) {
+    goes_on_after(test, data_line, 0);
+}
+
+static void errors_that_find_no_room_are_told_once(ctest_t *test) {
+    for (uint32_t row = 0; row < wrong_lines; row++) {
+        memcpy(big + row * 3, "{}\n", 4);
+    }
+    goes_on_after(test, big, 1);
+}
+
 static void websocket_action_round_trip(ctest_t *test) {
     CHECK(test, start("ws", "/stream", false));
     CHECK(test, pump_until(got_head));
@@ -808,6 +865,8 @@ CTEST_SUITE("transport",
             {"disconnect_starts_a_new_session", disconnect_starts_a_new_session},
             {"backpressure_loses_nothing", backpressure_loses_nothing},
             {"http_action_round_trip", http_action_round_trip},
+            {"a_message_that_meets_a_full_outbox_does_not_stop_the_sending", a_message_that_meets_a_full_outbox_does_not_stop_the_sending},
+            {"errors_that_find_no_room_are_told_once", errors_that_find_no_room_are_told_once},
             {"websocket_action_round_trip", websocket_action_round_trip},
             {"timeout_backs_off", timeout_backs_off},
             {"refused_connection_waits", refused_connection_waits},

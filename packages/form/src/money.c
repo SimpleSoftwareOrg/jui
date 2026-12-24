@@ -1,10 +1,11 @@
-#include "parts.h"
+#include "packages/form/money.h"
 
 enum {
     decimal_base = 10,
     group_digits = 3,
     code_bytes = 3,
-    digits_cap = 4
+    digits_cap = 4,
+    usual_digits = 2
 };
 
 static const int64_t minor_limit = INT64_MAX / decimal_base - decimal_base;
@@ -32,7 +33,7 @@ uint32_t form_currency_digits(const uint8_t *code) {
     if (listed(zero_digit_codes, sizeof zero_digit_codes - 1, code)) {
         return 0;
     }
-    return listed(three_digit_codes, sizeof three_digit_codes - 1, code) ? code_bytes : form_halves;
+    return listed(three_digit_codes, sizeof three_digit_codes - 1, code) ? code_bytes : usual_digits;
 }
 
 static uint32_t put(uint8_t *out, uint32_t used, uint8_t byte) {
@@ -59,7 +60,7 @@ static uint32_t reversed(uint64_t number, FormMoneyStyle style, uint8_t *digits)
 uint32_t form_money_format(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity) {
     uint8_t digits[form_money_bytes];
     uint64_t magnitude = minor < 0 ? (uint64_t)(-(minor + 1)) + 1 : (uint64_t)minor;
-    style.digits = form_less(style.digits, digits_cap);
+    style.digits = style.digits < digits_cap ? style.digits : digits_cap;
     uint32_t count = reversed(magnitude, style, digits);
     if (count + (minor < 0 ? 1 : 0) > capacity) {
         return 0;

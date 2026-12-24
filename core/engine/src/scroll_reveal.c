@@ -16,16 +16,24 @@ const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll) 
     return lifted ? 0 : scroll_around(frame, frame->parent[scroll->node]);
 }
 
+static int64_t moved_since(const JuiEngine *engine, const JuiScroll *scroll) {
+    return scroll->row > 0 ? 0 : (int64_t)jui_frame_scrolled(engine, scroll->node) - scroll->offset;
+}
+
+static uint32_t nearer(int64_t first, int64_t second) {
+    return parts_min(jui_unsigned_part(first), jui_unsigned_part(second));
+}
+
 static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
-    uint32_t top = scroll_along(rect.point, scroll->axis);
-    uint32_t bottom = top + scroll_along(rect.size, scroll->axis);
-    uint32_t view_top = scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder;
-    uint32_t view_bottom = view_top + scroll_along(scroll->rect.size, scroll->axis);
+    int64_t top = scroll_along(rect.point, scroll->axis);
+    int64_t bottom = top + scroll_along(rect.size, scroll->axis);
+    int64_t view_top = scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder + moved_since(engine, scroll);
+    int64_t view_bottom = view_top + scroll_along(scroll->rect.size, scroll->axis);
     uint32_t left = 0;
     if (top < view_top && bottom < view_bottom) {
-        left = scroll_by(engine, scroll, parts_min(view_top - top, view_bottom - bottom), true);
+        left = scroll_by(engine, scroll, nearer(view_top - top, view_bottom - bottom), true);
     } else if (top > view_top && bottom > view_bottom) {
-        left = scroll_by(engine, scroll, parts_min(bottom - view_bottom, top - view_top), false);
+        left = scroll_by(engine, scroll, nearer(bottom - view_bottom, top - view_top), false);
     }
     (void)left;
 }
@@ -38,6 +46,7 @@ void scroll_reveal(JuiEngine *engine, uint32_t index) {
 void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect) {
     const JuiFrame *frame = &engine->frame;
     const JuiScroll *scroll = scroll_around(frame, node);
+    engine->drag.gliding = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         reveal_rect(engine, scroll, rect);
         rect = scroll->rect;

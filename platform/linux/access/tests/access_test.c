@@ -190,8 +190,23 @@ static void a_shortened_entry_is_marked(ctest_t *test) {
     CHECK(test, button != NULL && !button->clipped);
 }
 
+static void a_protected_field_is_known_until_it_goes(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    access_reset(&tree);
+    screen("Password", false);
+    CHECK(test, mirror_into_tree());
+    CHECK(test, !access_protects(&tree));
+    engine.frame.a11y[1].flags = sdk_a11y_protected;
+    CHECK(test, mirror_into_tree());
+    CHECK(test, access_protects(&tree));
+    engine.frame.a11y[1].flags = 0;
+    CHECK(test, mirror_into_tree());
+    CHECK(test, !access_protects(&tree));
+}
+
 CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_the_tree},
             {"changes_and_removals_follow", changes_and_removals_follow}, {"focus_is_found", focus_is_found},
             {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
             {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions},
-            {"a_shortened_entry_is_marked", a_shortened_entry_is_marked})
+            {"a_shortened_entry_is_marked", a_shortened_entry_is_marked},
+            {"a_protected_field_is_known_until_it_goes", a_protected_field_is_known_until_it_goes})

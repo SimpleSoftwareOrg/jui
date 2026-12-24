@@ -170,8 +170,6 @@ typedef struct {
     uint32_t caller;
     uint32_t layer;
     uint32_t placed;
-    uint32_t children;
-    uint32_t from;
     uint32_t boxed;
     uint32_t box_style;
     JuiRect box;
@@ -275,6 +273,7 @@ typedef struct {
     uint32_t editor_node;
     uint32_t editor_flags;
     uint32_t escape_node;
+    uint32_t shows;
     bool overlay_wanted;
     uint32_t editor_style;
     uint32_t shift_node;
@@ -443,6 +442,7 @@ JuiEngine *jui_frame_call_open(JuiEngine *engine);
 void jui_frame_call_close(JuiEngine *outer);
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
+JuiApplyStatus jui_frame_data_put(JuiEngine *engine, uint32_t surface, JuiBytes path, const JuiScalar *value);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);
 JuiSpace jui_frame_payload(const JuiEngine *engine);

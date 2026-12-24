@@ -184,6 +184,22 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     return (ProtocolText){writer->bytes, writer->used};
 }
 
+void json_tell_left_out(Protocol *protocol) {
+    if (protocol->json.left_out) {
+        ProtocolWriter writer = json_writer(protocol);
+        writer_text(&writer, "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\","
+                             "\"message\":\"Some errors were left out: too many lines wait to be sent\"}}\n");
+        json_commit(protocol, &writer);
+        protocol->json.left_out = writer.failed;
+    }
+}
+
+void error_count(Protocol *protocol, bool written) {
+    protocol->errors += written ? 1 : 0;
+    protocol->refused += written ? 0 : 1;
+    protocol->json.left_out = protocol->json.left_out || !written;
+}
+
 static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     const ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
@@ -194,7 +210,7 @@ static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
 }
 
 static void tell(Protocol *protocol, const char *text) {
-    protocol->errors += write_refusal(protocol, records_code_validation_failed, text) ? 1 : 0;
+    error_count(protocol, write_refusal(protocol, records_code_validation_failed, text));
 }
 
 uint32_t protocol_tell(Protocol *protocol) {
@@ -212,9 +228,7 @@ static void surface_lose(Protocol *protocol) {
 }
 
 static void refuse(Protocol *protocol, uint32_t code, const char *text) {
-    bool written = text == NULL || write_refusal(protocol, code, text);
-    protocol->errors += written ? 1 : 0;
-    protocol->refused += written ? 0 : 1;
+    error_count(protocol, text == NULL || write_refusal(protocol, code, text));
     protocol->message.failed = true;
     answer_open(protocol);
     surface_lose(protocol);

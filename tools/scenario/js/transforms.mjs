@@ -164,7 +164,6 @@ export function typeThroughIme(entries) {
       const end = Buffer.byteLength(composed);
       out.push({ line, value: { ime: { phase: 'preedit', text: composed, start: end, end }, time } });
     }
-    out.push({ line, value: { ime: { phase: 'preedit', text: '' }, time } });
     out.push({ line, value: { ...value, time } });
   }
   return out;

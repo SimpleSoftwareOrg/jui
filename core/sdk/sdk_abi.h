@@ -180,7 +180,8 @@ enum {
     sdk_abi_enum_sdk_editor_time = (sdk_abi_enum_sdk_editor_date * 31ULL + 21760977ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_editor_lines = (sdk_abi_enum_sdk_editor_time * 31ULL + 1939164283ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_editor_yields = (sdk_abi_enum_sdk_editor_lines * 31ULL + 687133726ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_text_editor = (sdk_abi_enum_sdk_editor_yields * 31ULL + 1842475959ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_editor_decimal = (sdk_abi_enum_sdk_editor_yields * 31ULL + 1620628198ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_text_editor = (sdk_abi_enum_sdk_editor_decimal * 31ULL + 1842475959ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_history_can_undo = (sdk_abi_fn_sdk_text_editor * 31ULL + 778835003ULL) % 2147483647ULL,
     sdk_abi_enum_sdk_history_can_redo = (sdk_abi_enum_sdk_history_can_undo * 31ULL + 1813502719ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_undo = (sdk_abi_enum_sdk_history_can_redo * 31ULL + 1437624720ULL) % 2147483647ULL,
@@ -199,8 +200,9 @@ enum {
     sdk_abi_fn_sdk_shortcut = (sdk_abi_fn_sdk_select * 31ULL + 563194118ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_focus_move = (sdk_abi_fn_sdk_shortcut * 31ULL + 2000989240ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_write_to = (sdk_abi_fn_sdk_focus_move * 31ULL + 1091905072ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_overlay_children = (sdk_abi_fn_sdk_write_to * 31ULL + 299893097ULL) % 2147483647ULL,
-    sdk_abi_fn_sdk_overlay_box = (sdk_abi_fn_sdk_overlay_children * 31ULL + 841414879ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_overlay_children = (sdk_abi_fn_sdk_write_to * 31ULL + 233846391ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_overlay_shows = (sdk_abi_fn_sdk_overlay_children * 31ULL + 805003452ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_overlay_box = (sdk_abi_fn_sdk_overlay_shows * 31ULL + 841414879ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_text_byte = (sdk_abi_fn_sdk_overlay_box * 31ULL + 1670394027ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_text_fold = (sdk_abi_fn_sdk_text_byte * 31ULL + 1023320708ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_scratch_clear = (sdk_abi_fn_sdk_text_fold * 31ULL + 1653041501ULL) % 2147483647ULL,
@@ -255,7 +257,12 @@ enum {
     sdk_abi_fn_sdk_heading_space = (sdk_abi_fn_sdk_log_line * 31ULL + 923234116ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_heading = (sdk_abi_fn_sdk_heading_space * 31ULL + 471916316ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_edge = (sdk_abi_fn_sdk_heading * 31ULL + 532079661ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_edge
+    sdk_abi_enum_sdk_ref_figure = (sdk_abi_fn_sdk_edge * 31ULL + 1599595935ULL) % 2147483647ULL,
+    sdk_abi_enum_sdk_format_unsigned = (sdk_abi_enum_sdk_ref_figure * 31ULL + 838236625ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_unshown = (sdk_abi_enum_sdk_format_unsigned * 31ULL + 1053100158ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_figure = (sdk_abi_fn_sdk_unshown * 31ULL + 1834345630ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_list_wide = (sdk_abi_fn_sdk_figure * 31ULL + 1988772330ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_list_wide
 };
 
 #endif

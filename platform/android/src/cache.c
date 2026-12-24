@@ -129,7 +129,6 @@ static bool cached(const struct android_chunk *chunk, struct android_mapped *map
         return false;
     }
     if (verified(chunk, mapped->bytes, mapped->size)) {
-        android_note_text("font chunk cached", (const uint8_t *)chunk->name, (uint32_t)strlen(chunk->name), mapped->size);
         return true;
     }
     android_unmap(mapped);
@@ -150,7 +149,6 @@ static bool fetched(const struct android_chunk *chunk, struct android_mapped *ma
         android_note_text("font chunk not stored", (const uint8_t *)chunk->name, (uint32_t)strlen(chunk->name), errno);
         return false;
     }
-    android_note_text("font chunk fetched", (const uint8_t *)chunk->name, (uint32_t)strlen(chunk->name), body.length);
     return true;
 }
 

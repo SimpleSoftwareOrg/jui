@@ -182,7 +182,8 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         lastActions = value.expect.actions ?? [];
         flush();
         steps.push(checkStep(checks.length, value.expect));
-        checks.push({ line, expect: value.expect });
+        const cursorGone = input.tapped && value.expect.cursor !== undefined;
+        checks.push({ line, expect: cursorGone ? { ...value.expect, cursor: 'default' } : value.expect });
       } else if (value.burst !== undefined) {
         flush();
         for (const entry of value.burst) inputRecord(input, entry);
@@ -265,6 +266,7 @@ function checkOptions(header) {
 function buttonsOf(input, phase, names) {
   const finger = input.finger && !names.length && (phase !== 'move' || input.down);
   if (phase !== 'move') input.down = phase === 'down';
+  input.tapped = finger; // a finger leaves no hover, so no mouse cursor, until a mouse moves or presses
   return (names.includes('right') ? rightButton : 0) | (finger ? input.table.enums.button_touch : 0);
 }
 

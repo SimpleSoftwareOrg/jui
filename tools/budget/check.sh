@@ -4,9 +4,9 @@
 # A number with a budget passes at or below it. A budget is raised only by changing BUDGETS in the same pull request, where the diff shows it.
 # A target of BUDGETS with `frame` counts work (tools/work): its table also says how much of one 60 Hz frame on a slow phone each number is.
 # Its budgets are ceilings. With JUDGE_ALONE=1 (a pull request's own run; not the merge queue's, where several changes come together and
-# PREVIOUS knows none of them) a number of work must also stay within PREVIOUS plus 5 %. A change that is knowingly dearer says so in a file
+# PREVIOUS knows none of them) a number of work must also stay within PREVIOUS plus 2 % (at least 0.05 M). A change that is knowingly dearer says so in a file
 # of its own, raises/<issue> beside this script (RAISES), one line "work_till_move 1.80 why": up to that, never over the ceiling. A line that
-# PREVIOUS plus 5 % covers by now is printed as spent and may be deleted by whoever changes a budget next.
+# PREVIOUS plus 2 % (at least 0.05 M) covers by now is printed as spent and may be deleted by whoever changes a budget next.
 # Exit 0: every number within its budget; 1: some number over it (each one named on stderr), a target of BUDGETS missing from RECORD,
 # or a budgeted number missing.
 set -euo pipefail
@@ -29,10 +29,10 @@ held="$(jq -c -n --slurpfile budgets "$budgets" --rawfile previous "$previous" -
   | $budgets[0] | .targets |= with_entries(.key as $target | .value |= (
       if .frame == null or $alone == "" then . else
         .budgets |= with_entries(.key as $name | .value as $ceiling | ($main.targets[$target][$name]) as $old
-          | if $old == null then . else .value = ([$ceiling, ([($old * 105 | floor) / 100, $raises[$name] // 0] | max)] | min) end) end))')"
+          | if $old == null then . else .value = ([$ceiling, ([([$old * 1020, $old * 1000 + 50] | max | floor) / 1000, $raises[$name] // 0] | max)] | min) end) end))')"
 if [ -n "${JUDGE_ALONE:-}" ]; then
   jq -r -n --rawfile previous "$previous" --argjson raises "$raises" '(try ($previous | fromjson) catch {}) as $main
-    | $raises | to_entries[] | ($main.targets.work[.key]) as $old | select($old != null and .value <= ($old * 105 | floor) / 100)
+    | $raises | to_entries[] | ($main.targets.work[.key]) as $old | select($old != null and .value <= ([$old * 1020, $old * 1000 + 50] | max | floor) / 1000)
     | "budget: spent, delete me: the raise of \(.key) to \(.value); main has \($old)"' >&2
 fi
 jq -r -n --slurpfile record "$record" --argjson held "$held" --slurpfile ceilings "$budgets" --rawfile previous "$previous" '
@@ -60,4 +60,4 @@ failures="$(jq -r -n --slurpfile record "$record" --argjson held "$held" '
         elif $value > $limit then "\($target) \($name): \($value) is over the budget \($limit)"
         else empty end
     end')"
-[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request (work: a line in tools/budget/raises/<issue>, up to the ceiling)" >&2; exit 1; }
+[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request (work: a line in tools/budget/raises/<issue> that says what it buys, which the author writes for up to 5 % over main; more than 5 % needs a maintainer's agreement first; never over the ceiling)" >&2; exit 1; }

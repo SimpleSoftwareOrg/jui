@@ -121,7 +121,8 @@ uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how);
 void sdk_shortcut(SdkNode node, uint32_t slot);
 void sdk_focus_move(SdkNode node);
 void sdk_write_to(SdkNode node, SdkNode owner, uint32_t target, uint32_t source);
-void sdk_overlay_children(SdkNode node, uint32_t first, uint32_t layer);
+void sdk_overlay_children(SdkNode node, uint32_t layer);
+void sdk_overlay_shows(SdkNode child);
 void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box);
 uint32_t sdk_text_byte(SdkNode node, uint32_t slot, uint32_t index);
 void sdk_text_fold(SdkNode node, const SdkTextSpan *text);
@@ -159,5 +160,8 @@ uint32_t sdk_log_line(SdkNode node, uint32_t index);
 uint32_t sdk_heading_space(SdkNode node);
 uint32_t sdk_heading(SdkNode node, uint32_t slot);
 void sdk_edge(SdkNode node);
+void sdk_unshown(SdkNode node);
+uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format);
+int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index);
 
 #endif

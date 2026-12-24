@@ -95,6 +95,7 @@ static void note_pointer(InvariantTimeline *timeline, JuiBytes record) {
     memcpy(&pointer, record.bytes, sizeof pointer);
     timeline->presses += pointer.phase == records_pointer_down || pointer.phase == records_pointer_up ? 1 : 0;
     timeline->moves += pointer.phase == records_pointer_move ? 1 : 0;
+    timeline->mouse = pointer.phase != records_pointer_cancel && (pointer.buttons & records_button_touch) == 0;
     if (pointer.phase == records_pointer_down) {
         timeline->gesture = true;
         timeline->gesture_ending = false;

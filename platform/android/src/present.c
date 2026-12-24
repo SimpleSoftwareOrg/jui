@@ -28,7 +28,6 @@ static void use_vulkan(uint32_t width, uint32_t height, const struct render_atla
     }
     present.vulkan = wanted && android_vulkan_start(width, height, atlas);
     present.epoch += present.vulkan || before ? 1u : 0u;
-    android_note(present.vulkan ? "frames through vulkan" : "frames through the cpu rasteriser", width, height);
 }
 
 bool present_attach(ANativeWindow *window, uint32_t width, uint32_t height, const struct render_atlas *atlas) {

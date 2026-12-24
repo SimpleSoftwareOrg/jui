@@ -6,9 +6,9 @@ static const SdkComponent overlay_components[overlay_kind_count] = {
     [overlay_popover] = {overlay_popover_constrain, overlay_anchor_measure, overlay_popover_paint, overlay_popover_event, 0},
     [overlay_tooltip] = {0, overlay_anchor_measure, overlay_tooltip_paint, overlay_tooltip_event, 0},
     [overlay_toast] = {overlay_toast_constrain, overlay_toast_measure, overlay_toast_paint, overlay_toast_event, sdk_value_lifted},
-    [overlay_menu] = {overlay_menu_constrain, overlay_anchor_measure, overlay_menu_paint, overlay_menu_event, 0},
+    [overlay_menu] = {overlay_menu_constrain, overlay_anchor_measure, overlay_menu_paint, overlay_menu_event, sdk_value_scrolls_rest},
     [overlay_menu_item] = {0, overlay_item_measure, overlay_item_paint, overlay_item_event, 0},
-    [overlay_context_menu] = {overlay_context_constrain, overlay_anchor_measure, overlay_context_paint, overlay_context_event, 0},
+    [overlay_context_menu] = {overlay_context_constrain, overlay_anchor_measure, overlay_context_paint, overlay_context_event, sdk_value_scrolls_rest},
 };
 
 const SdkPackage overlay_descriptor = {
@@ -75,8 +75,7 @@ bool overlay_activates(SdkNode node, uint32_t kind, uint32_t argument) {
 
 uint32_t overlay_states(SdkNode node) {
     uint32_t states = sdk_hovered(node) != 0 ? sdk_variant_hover : 0;
-    states |= sdk_pressed(node) != 0 ? sdk_variant_pressed : 0;
-    return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
+    return states | (sdk_pressed(node) != 0 ? sdk_variant_pressed : 0);
 }
 
 bool overlay_closing(uint32_t kind, uint32_t argument) {

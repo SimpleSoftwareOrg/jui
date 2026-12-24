@@ -66,6 +66,9 @@ static uint32_t length_of(const char *text) {
 static void read_text(SdkNode node, uint32_t slot, DateText *text) {
     SdkTextSpan span = {text->bytes, sizeof text->bytes, 0};
     text->length = sdk_text_copy(node, slot, &span);
+    if (text->length > date_day_length && text->bytes[date_day_length] == ' ') {
+        text->bytes[date_day_length] = 'T';
+    }
 }
 
 static bool digit(uint8_t byte) {
@@ -216,29 +219,23 @@ static bool undotted(const DateText *typed, DateText *taken) {
     return real_day(taken);
 }
 
-static bool unspaced(const DateText *typed, DateText *taken) {
-    if (typed->length != length_of(date_moment) || typed->bytes[date_day_length] != ' ') {
-        return false;
-    }
-    *taken = *typed;
-    taken->bytes[date_day_length] = 'T';
-    return well_formed(taken, date_moment);
-}
-
 void basic_date_from_typed(SdkNode node) {
     DateText typed;
     DateText taken;
     read_text(node, jui_basic_date_value, &typed);
     const char *format = basic_date_format(node);
-    bool read = format == date_day ? undotted(&typed, &taken) : format == date_moment && unspaced(&typed, &taken);
-    if (!read) {
+    const DateText *written = &typed;
+    if (format == date_day && undotted(&typed, &taken)) {
+        sdk_history_step(node);
+        written = &taken;
+    } else if (format == 0 || !well_formed(&typed, format) ||
+               sdk_text_byte(node, jui_basic_date_value, date_day_length) != ' ') {
         return;
     }
     sdk_scratch_clear();
-    for (uint32_t i = 0; i < taken.length; i++) {
-        sdk_scratch_put(taken.bytes[i]);
+    for (uint32_t i = 0; i < written->length; i++) {
+        sdk_scratch_put(written->bytes[i]);
     }
-    sdk_history_step(node);
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
 
@@ -269,7 +266,8 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
 }
 
 bool basic_date_worded(SdkNode node) {
-    if (basic_date_format(node) != date_moment || basic_date_fault(node) != basic_date_fine) {
+    uint32_t fault = basic_date_fault(node);
+    if (basic_date_format(node) != date_moment || fault == basic_date_unshaped || fault == basic_date_unreal) {
         return false;
     }
     sdk_scratch_clear();

@@ -1,5 +1,7 @@
 load("//tools/packages:package.bzl", "package_release")
 
+export_file(name = "unexported.txt", visibility = ["PUBLIC"])
+
 export_file(name = "windows.tsv", visibility = ["PUBLIC"])
 
 package_release(

@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "input",
-    srcs = ["src/edit.c", "src/inbox.c", "src/keys.c", "src/routes.c"],
-    headers = ["input.h"],
+    srcs = ["src/edit.c", "src/inbox.c", "src/keys.c", "src/pairs.c", "src/routes.c"],
+    headers = ["input.h", "src/pairs.h"],
     deps = ["//platform/native/keys:keys"],
     exported_deps = ["//records:records"],
     visibility = ["PUBLIC"],

@@ -71,6 +71,11 @@ void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
     }
 }
 
+static uint32_t unsent_for(const JuiEngine *engine) {
+    enum { halves = 2 };
+    return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
+}
+
 void sdk_action(SdkNode node, uint32_t slot) {
     if (!context_node(node) || context_call(node, slot) || jui_act_refused(context_engine(), node, true)) {
         return;
@@ -88,7 +93,7 @@ void sdk_action(SdkNode node, uint32_t slot) {
     engine->frame.refused += sent ? 0 : 1;
     if (dispatched) {
         engine->lost_acts += sent ? 0 : 1;
-        jui_frame_say(engine, row, sent ? jui_said_nothing : jui_said_too_long);
+        jui_frame_say(engine, row, sent ? jui_said_nothing : unsent_for(engine));
     }
 }
 

@@ -56,7 +56,8 @@ static void hover_rows(const Pass *pass) {
         for (uint32_t j = 0; j < keys.count; j++) {
             others += j != i && frame->row[keys.nodes[j]] == frame->row[keys.nodes[i]] ? 1 : 0;
         }
-        if (others > 0 || (pass->checks->options & invariant_touch) != 0) {
+        bool fingers = (pass->checks->options & invariant_touch) != 0 && !pass->checks->timeline.mouse;
+        if (others > 0 || fingers) {
             pass_found(pass, "hover_exclusive", keys.nodes[i], others + 1);
         }
     }

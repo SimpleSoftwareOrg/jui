@@ -38,7 +38,6 @@ void frame_atlas(bool gpu) {
     if (!driver_atlas(gpu ? NULL : cpu_texels(), driver_atlas_side)) {
         android_note("text atlas refused", driver_atlas_side, 0);
     }
-    android_note(gpu ? "text atlas texels on the gpu, side" : "text atlas texels in cpu memory, side", driver_atlas_side, gpu ? 1 : 0);
 }
 
 void frame_begin(void) {
@@ -57,8 +56,13 @@ static bool give_fonts(void) {
         return false;
     }
     frame.fonts_given = true;
-    android_note("font chunks handed to the core, of", android_fonts_to_core(), android_chunk_count);
-    android_note("icon font handed to the core", android_icons_to_core() ? 1u : 0u, 0);
+    uint32_t given = android_fonts_to_core();
+    if (given < android_chunk_count) {
+        android_note("font chunks missing in the core, given", given, android_chunk_count);
+    }
+    if (!android_icons_to_core()) {
+        android_note("icon font missing in the core", 0, 0);
+    }
     return true;
 }
 
@@ -77,7 +81,9 @@ static bool give_fallback(void) {
     }
     frame.fallback_given = true;
     bool added = android_fonts_fallback_to_core();
-    android_note(added ? "font fallback handed to the core" : "font fallback refused by the core", 0, added ? 1 : 0);
+    if (!added) {
+        android_note("font fallback refused by the core", 0, 0);
+    }
     return added;
 }
 
@@ -127,7 +133,6 @@ static void tell_access(void) {
     const uint8_t *bytes = driver_access(&length);
     bool more = driver_access_more();
     if (length > 0) {
-        android_note("accessibility update, nodes and bytes", driver_report().nodes, length);
         android_access_push(bytes, length, more);
     } else if (frame.access_more && !more) {
         android_access_push(bytes, sizeof length, false);
@@ -175,9 +180,6 @@ static void follow_requests(void) {
 
 static void tell_catalogs(const DriverReport *report) {
     const uint8_t *name = (const uint8_t *)report->catalog;
-    if (report->registered != frame.seen.registered) {
-        android_note_text("catalog package registered", name, (uint32_t)strlen(report->catalog), report->registered);
-    }
     if (report->unlinked != frame.seen.unlinked) {
         android_note_text("catalog not linked, refused with CATALOG_NOT_FOUND", name, (uint32_t)strlen(report->catalog), report->unlinked);
     }
@@ -189,14 +191,8 @@ static void tell_report(void) {
     if (report.refused != frame.seen.refused) {
         android_note("record refused by the core, kind and status", report.refused_kind, report.refused_status);
     }
-    if (report.sent != frame.seen.sent) {
-        android_note("records handed to the agent, bytes", report.sent - frame.seen.sent, report.sent);
-    }
     if (report.dropped != frame.seen.dropped) {
         android_note("instances refused by the list", report.dropped, frame.instances);
-    }
-    if (report.applied != frame.seen.applied) {
-        android_note("core frame, records applied and instances", report.applied - frame.seen.applied, frame.instances);
     }
     frame.seen = report;
 }

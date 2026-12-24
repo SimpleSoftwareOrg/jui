@@ -163,7 +163,7 @@ static void open_constrain(SdkNode node, bool open, SdkSize max) {
         overlay_hide_from(node, 1);
         return;
     }
-    sdk_overlay_children(node, 1, sdk_overlay_anchored);
+    sdk_overlay_children(node, sdk_overlay_anchored);
     sdk_focus_scope(sdk_child(node, 1), 0);
 }
 

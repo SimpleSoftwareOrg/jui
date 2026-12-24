@@ -31,6 +31,8 @@ enum {
     sdk_value_wide = 4096,
     sdk_value_passes = 8192,
     sdk_value_scrolls = 16384,
+    sdk_value_scrolls_all = 32768,
+    sdk_value_scrolls_rest = 65536,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -276,6 +278,7 @@ enum {
     sdk_loss_none = 0,
     sdk_loss_cut = 1,
     sdk_loss_closed = 2,
+    sdk_loss_unread = 3,
     sdk_axis_horizontal = 0,
     sdk_axis_vertical = 1,
     sdk_stack_axis_shift = 0,
@@ -383,6 +386,7 @@ enum {
     sdk_editor_time = 64,
     sdk_editor_lines = 128,
     sdk_editor_yields = 256,
+    sdk_editor_decimal = 512,
 };
 
 enum {
@@ -426,6 +430,11 @@ enum {
 };
 
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
+enum {
+    sdk_ref_figure = 247,
+    sdk_format_unsigned = 64,
+};
+
 
 static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);

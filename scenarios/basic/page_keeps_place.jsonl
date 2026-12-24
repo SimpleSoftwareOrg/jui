@@ -1,0 +1,17 @@
+{"scenario": {"title": "A person reads further down a page that is a Column, and the agent makes a text above longer, then shorter (#1816): what is read keeps its place. At its top the page shows what gets longer", "matrix": ["ant-light-comfortable"], "page": true}}
+{"viewport": [360, 320]}
+{"preferences": {"scroll": "desktop"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"summary": "The summary is being written."}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["summary", "monday", "tuesday", "wednesday", "thursday", "friday"]}, {"id": "summary", "component": "Text", "text": {"@path": "/summary"}}, {"id": "monday", "component": "Text", "text": "Monday: the delivery of the drinks comes at nine. Two people count it, one signs, and what is missing goes on the list for the supplier the same morning. The bottles go to the cold room first, then the boxes, and the empty crates wait at the back door for the driver."}, {"id": "tuesday", "component": "Text", "text": "Tuesday: the kitchen is closed for the inspection of the gas pipes. The bar opens at six with the small menu, and guests who ask for warm food get the address of the neighbours. The report of the inspection goes into the folder of the house."}, {"id": "wednesday", "component": "Text", "text": "Wednesday: a group of thirty has the back room from seven to eleven. The tables stand in one row, the screen is on the left, and the coffee comes after the talk. The bill goes to the company, not to the guests."}, {"id": "thursday", "component": "Text", "text": "Thursday: the new colleague starts at four and works beside the shift lead. The keys, the code of the till and the shirts are in the office. The first evening is for looking, the second for the till."}, {"id": "friday", "component": "Text", "text": "Friday: the band brings its own sound and needs the stage free from three. The doors open at nine, the first set starts at ten, and the street has to be quiet by two."}]}}
+{"expect": {}}
+{"scroll": [180, 160, 180]}
+{"expect": {"golden": "read"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/summary", "value": "The summary: one delivery, one inspection, one group, one new colleague and one band. Nothing is open from last week, and the only thing that still needs an answer is who opens the door for the driver on Monday."}}
+{"expect": {"golden": "longer"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/summary", "value": "The summary is being written."}}
+{"expect": {"golden": "read"}}
+{"scroll": [180, 160, -900]}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/summary", "value": "The summary: one delivery, one inspection, one group, one new colleague and one band. Nothing is open from last week, and the only thing that still needs an answer is who opens the door for the driver on Monday."}}
+{"expect": {"golden": "top"}}

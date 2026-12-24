@@ -1,0 +1,12 @@
+{"scenario": {"title": "One Ctrl+Z after a date typed with a space", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "undo steps differ by design: one commit is one step, typed characters group by word, each IME commit is one step", "coalescing.ime": "undo steps differ by design: one commit is one step, typed characters group by word, each IME commit is one step"}}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"when": "", "day": "", "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["when", "day", "note"]}, {"id": "when", "component": "DateTimeInput", "label": "When", "enableDate": true, "enableTime": true, "value": {"@path": "/when"}}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": {"@path": "/day"}}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}]}}
+{"tap": "when"}
+{"type": "2026-12-30 21:0"}
+{"type": "0"}
+{"expect": {"data": {"/when": "2026-12-30T21:00"}}}
+{"key": ["z", "control"]}
+{"expect": {"golden": "a_undone", "a11y": {"when": {"flags": {"invalid": false}}}}}
+{"expect": {"data": {"/when": "2026-12-30 21:0"}}}

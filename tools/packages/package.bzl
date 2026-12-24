@@ -61,7 +61,7 @@ def _window_module_impl(ctx):
             rt,
             _closure(ctx.label, ctx.attrs.deps) if ctx.attrs.closure else _archives(ctx.label, ctx.attrs.deps),
         ),
-        env = {"NM": cmd_args(ctx.attrs._nm[RunInfo]), "OBJDUMP": cmd_args(ctx.attrs._objdump[RunInfo]), "STACK": ctx.attrs._stack},
+        env = {"NM": cmd_args(ctx.attrs._nm[RunInfo]), "OBJDUMP": cmd_args(ctx.attrs._objdump[RunInfo]), "STACK": ctx.attrs._stack, "UNEXPORTED": ctx.attrs._unexported},
         category = "wasm_window_link",
         identifier = ctx.attrs.window,
     )
@@ -88,6 +88,7 @@ window_module = rule(
         "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
         "_objdump": attrs.exec_dep(default = "toolchains//:llvm-objdump", providers = [RunInfo]),
         "_stack": attrs.source(default = "//tools/packages:stack.awk"),
+        "_unexported": attrs.source(default = "//catalogs:unexported.txt"),
         "_windows": attrs.source(default = "//tools/packages:windows.sh"),
     },
 )

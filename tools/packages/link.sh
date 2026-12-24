@@ -14,7 +14,8 @@
 # against the core checks they exist). With OBJDUMP, NM (the
 # pinned llvm-objdump and llvm-nm) and STACK (tools/packages/stack.awk) in the environment it also checks the stack: the deepest chain
 # of the module's own frames must fit the window's stack_bytes, and a package may not call through the table (its stack would be
-# unknown; the core may: it calls the components). Exit 1 when the link fails, anything lies outside the window or the stack does not fit.
+# unknown; the core may: it calls the components). With UNEXPORTED (catalogs/unexported.txt: the SDK functions the web core leaves out,
+# because no package calls them) a package that calls one of them fails too, and the message says how the core gets it back. Exit 1 when the link fails, anything lies outside the window or the stack does not fit.
 set -euo pipefail
 windows="$1" checker="$2" table="$3" window="$4" out="$5" exports="$6"
 shift 6
@@ -37,6 +38,16 @@ if ! od -An -v -tu1 "$out" | awk -f "$checker" -v first="$first" -v end="$end" -
   echo "link: $window does not fit its window $first..$end (table $table_first..$table_end) of $table" >&2
   rm -f "$out"
   exit 1
+fi
+if [ "$window" != core ] && [ -n "${NM:-}" ] && [ -n "${UNEXPORTED:-}" ]; then
+  left_out="$("$NM" "$out" | awk 'FNR == NR { listed[$1] = 1; next } $1 == "U" && $2 in listed { print $2 }' "$UNEXPORTED" -)"
+  if [ -n "$left_out" ]; then
+    while read -r name; do
+      echo "link: $window calls $name, which the web core does not export: take it out of catalogs/unexported.txt and add \"$name\", to _exports in catalogs/core/BUCK" >&2
+    done <<< "$left_out"
+    rm -f "$out"
+    exit 1
+  fi
 fi
 [ -n "${OBJDUMP:-}" ] && [ -n "${NM:-}" ] && [ -n "${STACK:-}" ] || exit 0
 imports="$("$NM" "$out" | awk '$1 == "U" { count++ } END { print count + 0 }')"
