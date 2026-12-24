@@ -35,7 +35,9 @@ async function main() {
       await until(session, 'window.juiMessages.some(m => m.type === "streamed") || null', 60000, 'stream');
       await sleep(200);
       await session.send('Page.navigate', { url: 'about:blank' });
-      await sleep(1500);
+      for (const deadline = Date.now() + 20000; server.posts.size < posted.length && Date.now() < deadline;) await sleep(50);
+      // and then this long for one post too many; a page that is to post nothing has only this time to do it in
+      await sleep(posted.length ? 500 : 1500);
       const got = [...server.posts.keys()];
       const ok = JSON.stringify(got) === JSON.stringify(posted);
       failures += ok ? 0 : 1;

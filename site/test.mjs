@@ -220,7 +220,7 @@ async function main() {
     const fits = await evaluate(session, `(() => { const box = document.getElementById('screen').getBoundingClientRect();
       return [box.width, box.height, innerWidth, innerHeight, document.getElementById('screen').width]; })()`);
     check('the canvas fits the phone screen', fits[0] <= fits[2] && fits[1] <= fits[3], JSON.stringify(fits));
-    await until(session, 'document.querySelectorAll("#stage [role=button]").length', 10000, 'the till buttons');
+    await until(session, 'document.querySelectorAll("#stage [role=button]").length >= 2 || null', 20000, 'two till buttons');
     const points = await evaluate(session, `(() => { const screen = document.getElementById('screen').getBoundingClientRect();
       return [...document.querySelectorAll('#stage [role=button]')].map((element) => element.getBoundingClientRect())
         .map((box) => [box.x + box.width / 2, box.y + box.height / 2])

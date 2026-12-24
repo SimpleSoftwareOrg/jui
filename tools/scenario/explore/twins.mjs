@@ -19,6 +19,7 @@ import { matrixIds } from './play.mjs';
 import { defaultScenarios, openingOf, pool } from './reach.mjs';
 import { Stepper } from './stepper.mjs';
 import { dataOf, isCopy, lists, pageHeight, plainId, twinPage } from './twin_page.mjs';
+import { tellStale } from './stale.mjs';
 
 const none = 4294967295;
 const stepMicroseconds = 16000;
@@ -227,8 +228,13 @@ async function main() {
   const started = Date.now();
   const results = await pool(files, options.jobs, (file) => judge(context, file.replace(`${root}/`, ''), openingOf(file, 100, options.matrix)));
   writeFileSync(join(out, 'twins.json'), `${JSON.stringify(results, null, 1)}\n`);
-  for (const { name, findings, error, judged, left } of results) {
-    for (const finding of findings) console.log(`${name}: twins: ${finding}`);
+  let red = 0;
+  for (const result of results) {
+    const { name, findings, error, judged, left } = result;
+    const cured = findings.filter((finding) => finding.startsWith('fixed: remove '));
+    result.findings = findings.filter((finding) => !cured.includes(finding));
+    for (const finding of result.findings) console.log(`${name}: twins: ${finding}`);
+    red += tellStale(cured.map((finding) => `${name}: twins: ${finding}`));
     if (error) console.log(`${name}: twins: not judged: ${error}`);
     else if (judged === 0 && findings.length === 0 && !left) console.log(`${name}: twins: judged nothing`);
   }
@@ -240,7 +246,7 @@ async function main() {
   // Named pages may all be without room for two copies: then there is nothing to judge. A run over every page that judged nothing is broken.
   const empty = judged === 0 && !options.files.length;
   if (judged === 0 && bad === 0 && !empty) console.log('twins: nothing to judge in the named pages');
-  process.exit(bad > 0 || empty ? 1 : 0);
+  process.exit(bad > 0 || red > 0 || empty ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

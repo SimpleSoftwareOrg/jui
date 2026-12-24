@@ -6,11 +6,19 @@
 
 #include "core/engine/engine.h"
 #include "core/frame/scroll.h"
-#include "core/replay/replay.h"
 #include "text/atlas/atlas.h"
 
+enum core_moment { core_started, core_record_taken, core_package_added, core_font_added, core_fonts_gone };
+
+typedef struct {
+    bool (*hear)(const JuiEngine *engine, uint32_t moment, JuiBytes bytes);
+    void (*frame)(JuiEngine *engine);
+} CoreListener;
+
+extern const CoreListener core_listener;
+
 uint32_t core_address(const void *pointer);
-JuiReplay *core_replay(void);
+bool core_tell(uint32_t moment, JuiBytes bytes);
 void core_redraw(void);
 bool core_open_atlas(void);
 struct text_atlas *core_atlas(void);

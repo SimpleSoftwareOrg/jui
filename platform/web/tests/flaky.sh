@@ -36,7 +36,8 @@ for pass in "chrome 0" "chrome 1" "webgl 0" "webgl 1"; do
   [ "${#runs[@]}" -gt 0 ] || continue
   settings=(LIVE_RETRY=0)
   [ "$touch" = 0 ] || settings+=(LIVE_TOUCH=1)
-  [ "$browser" = chrome ] || settings+=(JUI_WEBGL=1)
+  # the core each of these passes had (run.sh)
+  if [ "$browser" = chrome ]; then settings+=(LIVE_CORE=recording); else settings+=(JUI_WEBGL=1 LIVE_CORE=plain); fi
   env "${settings[@]}" RING_CHECK="${built[0]}" node --experimental-websocket "$here/scenario_live.mjs" "$root" "$cache/stage" \
     "$cache/chrome-profile-flaky-$browser-$touch" "$icd" "${built[1]}" "${runs[@]}" || code=1
 done

@@ -57,7 +57,7 @@ function writePages() {
   const faces = Array.from({ length: guests }, (_, index) => ({ id: `face${index}`, component: 'Image', url: circle([radius * 2 + index, radius * 2 + index]), description: `Guest ${index}`, variant: 'avatar' }));
   const page = [create, { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: faces.map(({ id }) => id) }, ...faces] } }];
   writeFileSync(join(folder, 'guests.jsonl'), `${page.map((message) => JSON.stringify(message)).join('\n')}\n`);
-  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ replay: 'replay-sink', protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
+  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
     core: '../jui.wasm', layout: '../catalogs/manifest.json', packages: '../catalogs/manifest.json' }));
 }
 
