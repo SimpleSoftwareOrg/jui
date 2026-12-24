@@ -4,14 +4,14 @@
 · package [`packages/table`](../../packages/table) · plan §5, milestone 0.4*
 
 A virtualised data grid and two read-only detail components. Grid state (sort, filters, selection, page) lives in the surface data
-model, where the agent, `sendDataModel` and replay see it; paging and edits reach the agent as actions.
+model, where the agent, `sendDataModel` and replay see it; paging reaches the agent as an action.
 
 ## Components
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
-| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `editable` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
+| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
@@ -54,14 +54,14 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 
 ### Cell types
 
-| `type` | Shown | Sorted by | Filter operators | Editor |
-|---|---|---|---|---|
-| `text` | as is | text | `contains`, `eq` | text field |
-| `number` | grouped digits, end-aligned | value | `eq`, `ge`, `le` | digits, sign, separator |
-| `money` | minor units with two decimals, end-aligned | value | `eq`, `ge`, `le` | as number, no floating point |
-| `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` | date characters |
-| `boolean` | a check mark | false first | `eq` | toggle |
-| `enum` | as is | text | `eq` | text field |
+| `type` | Shown | Sorted by | Filter operators |
+|---|---|---|---|
+| `text` | as is | text | `contains`, `eq` |
+| `number` | grouped digits, end-aligned | value | `eq`, `ge`, `le` |
+| `money` | minor units with two decimals, end-aligned | value | `eq`, `ge`, `le` |
+| `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` |
+| `boolean` | a check mark | false first | `eq` |
+| `enum` | as is | text | `eq` |
 
 ### State in the data model
 
@@ -83,9 +83,6 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 - `selection`: the `rowKey` values of the selected rows.
 - Client or server: without `action` the grid sorts and filters the rows it holds (up to 256 rows, a stable sort of a row index); with
   `action` it only writes the state and sends the action, and the agent answers with new rows.
-- Edits (`editable` columns): Enter or a double tap opens the cell's editor; Enter commits, Escape cancels. A value that does not parse
-  as the column's `type` keeps the editor open with an error and writes nothing; a valid one is written to the row
-  (`rows/<index>/<field>`) and sends `action`.
 
 ### Keyboard and accessibility
 
