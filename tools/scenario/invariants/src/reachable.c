@@ -7,7 +7,7 @@ enum {
 
 static bool scrolled(const JuiFrame *frame, uint32_t node, uint32_t axis) {
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
-        if (frame->scrolls[i].axis == axis && pass_encloses(frame, frame->scrolls[i].node, node)) {
+        if (frame->scrolls[i].axis == axis && pass_moves(frame, &frame->scrolls[i], node)) {
             return true;
         }
     }

@@ -27,7 +27,7 @@ static uint32_t longer_by(const JuiFrame *frame, const JuiScroll *scroll) {
 
 static JuiRect box_of(const JuiFrame *frame, uint32_t node) {
     const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
-    return pass_shown(frame, node, scroll != 0 ? scroll->rect : pass_node_rect(frame, node));
+    return pass_outer(frame, node, scroll != 0 ? scroll->rect : pass_node_rect(frame, node));
 }
 
 JuiRect pass_seen(const JuiFrame *frame, uint32_t node, JuiRect shown) {
@@ -112,7 +112,7 @@ uint32_t invariants_bar(Invariants *checks, JuiEngine *engine, JuiRect whole, Ju
     uint32_t over = 0;
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if (pass_holds(pass_shown(frame, scroll->node, scroll->rect), whole)) {
+        if (pass_holds(pass_outer(frame, scroll->node, scroll->rect), whole)) {
             uint32_t past = outside(in_view(frame, scroll->node), seen);
             over = owner == jui_row_none || past < over ? past : over;
             owner = scroll->node;

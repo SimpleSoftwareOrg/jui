@@ -131,6 +131,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
     current = input.line = line;
+    watchWall(input, value);
     try {
       if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
@@ -171,7 +172,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     }
   }
   flush();
-  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages, clickTooSoon: input.tooSoon ?? null };
+  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages, unpinned: input.unpinned ?? null };
 }
 
 function cadenceOptions({ cadence, seed = 0, reach = false }) {
@@ -186,9 +187,22 @@ function cadenceOptions({ cadence, seed = 0, reach = false }) {
 function watchClicks(input, phase, time, stated) {
   if (phase === 'down' && stated !== undefined && !input.pinned && input.checkedSinceUp && time - input.upAt < 1000000) {
     const apart = Math.round((time - input.upAt) / 1000);
-    input.tooSoon ??= `line ${input.line}: a click ${apart} ms after the last one with an expect between: add {"frame": 1766000000000, "time": 0} before the first press`;
+    input.unpinned ??= `line ${input.line}: a click ${apart} ms after the last one with an expect between: add {"frame": 1766000000000, "time": 0} before the first press`;
   }
   if (phase === 'up') [input.upAt, input.checkedSinceUp] = [time, false];
+}
+
+// A windowed list asks once more when the view has rested (#1685), and in the live page a frame of its own may let that rest pass before the
+// scenario's first {"frame": wall} line: the question then carries the real time, and a check after that line refuses it. So a scenario that
+// acts before its first such line and expects the question after it needs one before the input (#1772).
+const inputLines = ['pointer', 'tap', 'scroll', 'key', 'type', 'ime', 'a11y', 'burst'];
+
+function watchWall(input, value) {
+  if (value.frame !== undefined) input.walled = true;
+  else if (!input.walled && inputLines.some((kind) => value[kind] !== undefined)) input.earlyLine ??= input.line;
+  else if (input.walled && input.earlyLine && value.expect?.actions?.some((action) => action.name === 'jui.visibleRange')) {
+    input.unpinned ??= `line ${input.line}: a jui.visibleRange after a "frame" line, and line ${input.earlyLine} acts before any: add {"frame": 1766000000000} before it`;
+  }
 }
 
 // option_painted in src/runner.h: a check also says what is painted, item by item, and when the core wants the next frame.

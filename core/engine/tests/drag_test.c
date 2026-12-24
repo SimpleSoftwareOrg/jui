@@ -211,6 +211,84 @@ static void a_mouse_after_a_tap_drags_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)level(), 10);
 }
 
+static void inner_screen(bool across, uint32_t scroll) {
+    static const uint32_t children[] = {slot_note, slot_across, slot_note};
+    list_screen();
+    kit_children(&engine, slot_root, children, 3);
+    kit_text(&engine, slot_across, "direction", across ? "horizontal" : "vertical");
+    kit_text(&engine, slot_root, "direction", across ? "horizontal" : "vertical");
+    kit_preferences(&engine, records_motion_full, scroll);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t left_over(uint32_t node) {
+    const JuiScroll *scroll = jui_frame_scroll_of(&engine.frame, node);
+    return scroll != 0 ? jui_scroll_limit(scroll) - scroll->offset : 0;
+}
+
+static void drag(bool across, uint32_t from, uint32_t onto) {
+    finger(records_pointer_down, across ? from : low_y, across ? low_y : from);
+    for (uint32_t i = 1; i <= moves; i++) {
+        uint32_t place = (from * (moves - i) + onto * i) / moves;
+        finger(records_pointer_move, across ? place : low_y, across ? low_y : place);
+    }
+    now += held_us;
+    finger(records_pointer_move, across ? onto : low_y, across ? low_y : onto);
+}
+
+static void lift(void) {
+    finger(records_pointer_up, low_y, low_y);
+}
+
+static void to_the_end(ctest_t *test, bool across) {
+    for (uint32_t i = 0; i < moves && left_over(kit_node_of(&engine, slot_across)) > 0; i++) {
+        drag(across, low_y, low_y - far_way);
+        CHECK_EQ_U64(test, passed(), 0);
+        lift();
+    }
+    CHECK_EQ_U64(test, left_over(kit_node_of(&engine, slot_across)), 0);
+}
+
+static void a_new_drag_at_the_end_of_a_list_moves_the_page(ctest_t *test) {
+    for (uint32_t i = 0; i < 2; i++) {
+        bool across = i > 0;
+        inner_screen(across, records_scroll_android);
+        to_the_end(test, across);
+        uint32_t inner = passed_across();
+        drag(across, low_y, low_y - short_way);
+        CHECK_EQ_U64(test, passed(), short_way);
+        CHECK_EQ_U64(test, passed_across(), inner);
+        lift();
+        drag(across, low_y - short_way, low_y);
+        CHECK_EQ_U64(test, passed(), short_way);
+        CHECK_EQ_U64(test, passed_across(), inner - short_way);
+        lift();
+    }
+}
+
+static void a_new_drag_at_the_start_of_a_list_moves_the_page_back(ctest_t *test) {
+    inner_screen(false, records_scroll_android);
+    kit_scroll(&engine, low_y, row_y, INT16_MAX);
+    jui_engine_frame(&engine);
+    uint32_t down = passed();
+    CHECK(test, down > short_way && passed_across() == 0);
+    drag(false, low_y - short_way, low_y);
+    CHECK_EQ_U64(test, passed(), down - short_way);
+    lift();
+}
+
+static void a_list_at_its_end_keeps_the_finger_when_nothing_else_moves(ctest_t *test) {
+    inner_screen(false, records_scroll_ios);
+    kit_scroll(&engine, low_y, low_y, INT16_MAX);
+    jui_engine_frame(&engine);
+    uint32_t node = kit_node_of(&engine, slot_across);
+    CHECK_EQ_U64(test, left_over(node) + left_over(0), 0);
+    drag(false, low_y, low_y - long_way);
+    CHECK(test, engine.drag.over > 0);
+    CHECK(test, jui_frame_stands(&engine.frame, node, engine.drag.place));
+    lift();
+}
+
 static void a_finger_stops_the_page_over_a_list_across(ctest_t *test) {
     list_screen();
     swipe(200, 290, sdk_point(0, long_way));
@@ -253,6 +331,9 @@ CTEST_SUITE("drag",
             { "a_page_moves_where_nothing_goes_across", a_page_moves_where_nothing_goes_across },
             { "a_list_across_moves_where_nothing_goes_down", a_list_across_moves_where_nothing_goes_down },
             { "a_slider_takes_a_finger_that_turns_where_nothing_scrolls", a_slider_takes_a_finger_that_turns_where_nothing_scrolls },
+            { "a_new_drag_at_the_end_of_a_list_moves_the_page", a_new_drag_at_the_end_of_a_list_moves_the_page },
+            { "a_new_drag_at_the_start_of_a_list_moves_the_page_back", a_new_drag_at_the_start_of_a_list_moves_the_page_back },
+            { "a_list_at_its_end_keeps_the_finger_when_nothing_else_moves", a_list_at_its_end_keeps_the_finger_when_nothing_else_moves },
             { "a_finger_stops_the_page_over_a_list_across", a_finger_stops_the_page_over_a_list_across },
             { "a_tap_on_a_slider_sets_it_at_the_lift", a_tap_on_a_slider_sets_it_at_the_lift },
             { "a_slider_held_first_has_the_finger_every_way", a_slider_held_first_has_the_finger_every_way },

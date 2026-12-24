@@ -29,9 +29,9 @@ static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
     return node < engine->frame.nodes ? row_part(engine, engine->frame.row[node]) : 0;
 }
 
-bool parts_lifts(const JuiEngine *engine, uint32_t row) {
+bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact) {
     const SdkComponent *part = row_part(engine, row);
-    return part != 0 && (part->value & sdk_value_lifted) != 0;
+    return part != 0 && (part->value & fact) != 0;
 }
 
 static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
@@ -109,6 +109,7 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
     }
     part->paint(node, point, size);
     jui_frame_call_close(outer);
+    diagnose_unread(engine, node);
     return true;
 }
 
