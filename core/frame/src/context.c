@@ -60,6 +60,9 @@ static JuiValue evaluated(uint32_t node, JuiExprInput input, bool activated) {
     if (routed.status == jui_expr_full) {
         jui_frame_refuse(&engine->frame, jui_limit_values, jui_expr_member_cap, node);
     }
+    if (routed.unread) {
+        jui_component_note(&engine->tables, engine->frame.row[node], jui_note_unread);
+    }
     if (routed.state != jui_routed_value) {
         memset(&value, 0, sizeof value);
     }

@@ -659,6 +659,13 @@ the repeated child as a hidden stand-in and reports `CYCLIC_REFERENCE` ([Core di
 A record that does not fit is rolled back. `failed` then stays set until the writer is opened again, so a batch writer can stop and
 retry later (backpressure).
 
+### Told, not refused
+
+A property that the component's catalog does not have is left out, and the message is taken (#1582). The agent gets one
+`VALIDATION_FAILED` for the component, at the property's path: `f (TextField): "placeholdr" is unknown; one of label, value, ...;
+left out`. Where something else is wrong with the component too, or the schema is closed, or in strict mode, the message is refused
+and nothing says "left out". The error is written while the message is read, so it also stands when a later component refuses the message.
+
 ### Core refusals
 
 The protocol validates a message against its own caps; the render core holds smaller ones in places (a component's child
@@ -674,13 +681,14 @@ worker with `console.warn` (it still posts `rejected` to the page), Android with
 
 ### Core diagnostics
 
-While it builds a frame the render core reports two states of the component tree as `error` records in the engine outbox, `cause`
+While it builds a frame the render core reports these states of the component tree as `error` records in the engine outbox, `cause`
 set to the last protocol record applied, `surface` the component's surface and `component` its slot:
 
 | Code | Value | When | What the core draws |
 |---|---|---|---|
 | `UNKNOWN_COMPONENT_TYPE` | 15 | a component whose catalog has no such type: the basic catalog does not know its type name, or another catalog's package has registered and has no component for its `type` (none, or past the package's count); until the package registers, the component is a loading placeholder and is not reported | nothing: no layout space (a `weight` gives it none), nothing painted, no accessibility entry, no focus; a loading placeholder that turns out unknown loses its box in that frame |
 | `CYCLIC_REFERENCE` | 16 | a child that is already an ancestor in the same data context (`component` is the repeated component) | that child as a stand-in: hidden, no height, not expanded |
+| `EXPRESSION_ERROR` | 6 | a `regex` whose pattern the core does not support: a lookbehind, a backreference, repeats that overlap, too long (#1582) | the component as if the call were not there: a check with it is off |
 
 Each is reported once per component and code: a bit in the component's row, cleared when a `component` record defines it again. A
 record that does not fit the outbox is tried again on the next frame. The message is English text for the log; the protocol maps

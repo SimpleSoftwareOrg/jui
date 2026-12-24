@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
-enum { literal_shown = 48, names_room = 24, left_room = 48, words_exclusive = 2 };
+enum { literal_shown = 48, names_room = 24, left_room = 32, words_exclusive = 2 };
 
 static const char *const shape_names[] = {
     [shape_null] = "null",
@@ -54,7 +54,7 @@ static void put_end(ProtocolMessage *message, bool taken) {
         writer_unsigned(&writer, message->answer_left, 1);
         writer_text(&writer, " more");
     }
-    writer_text(&writer, taken ? "; the rest is shown" : "");
+    writer_text(&writer, taken ? "; left out" : "");
     message->answer_used += writer.used;
 }
 

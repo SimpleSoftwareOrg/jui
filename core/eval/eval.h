@@ -114,6 +114,7 @@ typedef struct {
     JuiRoutedState state;
     JuiExprStatus status;
     bool noted;
+    bool unread;
 } JuiRouted;
 
 JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);

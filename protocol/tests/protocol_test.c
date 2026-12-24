@@ -53,7 +53,8 @@ static void catalogs_fill_types(ctest_t *test) {
                  "hello\ncatalog 0 3 'basic'\ncreate 0 0 0 'main' 'basic'\ncomponent 0 0 0 2 0 'root' 'Column'\n"
                  "children 0 0 'children' list 1\ncomponent 0 1 0 0 4 'title' 'Text'\nproperty 0 1 'text'#0 'Hi'\n"
                  "property 0 1 'n' 2\nproperty 0 1 'b' true\nproperty 0 1 'z' null\ncommit 0\n");
-    CHECK_EQ_U64(test, capture.json_used, 0);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK_EQ_U64(test, protocol.refused, 0);
 }
 
 static void surface_id_may_come_last(ctest_t *test) {
