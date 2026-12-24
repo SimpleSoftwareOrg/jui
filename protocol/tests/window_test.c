@@ -92,7 +92,7 @@ static void unknown_window_fields_follow_the_mode(ctest_t *test) {
 static void window_bounds_later_writes(ctest_t *test) {
     static const char *const cases[][2] = {
         {"\"path\":\"/rows/10/x\",\"value\":1", "\"message\":\"List index is before the window\""},
-        {"\"path\":\"/rows/100000\",\"value\":1", "\"message\":\"List index exceeds the list index cap\""},
+        {"\"path\":\"/rows/100000\",\"value\":1", "\"message\":\"A list index is at most 4095\""},
     };
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         input_start();

@@ -140,6 +140,21 @@ void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text
     keep(protocol, &writer);
 }
 
+void answer_catalog(Protocol *protocol, const ProtocolText *type) {
+    const ProtocolCatalogs *catalogs = &protocol->catalogs;
+    uint32_t index = 0;
+    while (index < catalogs->configured_count && catalog_type(catalogs->configured[index], type) == RECORDS_NONE) {
+        index++;
+    }
+    if (index < catalogs->configured_count) {
+        ProtocolWriter writer = {protocol->message.said, protocol_answer_cap, 0, false};
+        writer_text(&writer, "send it with \"@catalogId\": \"");
+        writer_text(&writer, catalogs->configured[index]->catalog_id);
+        writer_text(&writer, "\"");
+        keep(protocol, &writer);
+    }
+}
+
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row) {
     ProtocolWriter writer = sentence(protocol, place);
     put_value(protocol, &writer, value, row);

@@ -66,7 +66,7 @@ static uint32_t path_value(Protocol *protocol, const JsonEvent *event) {
         return code;
     }
     if (!is_json_pointer(&text)) {
-        return protocol_fail(protocol, records_code_validation_failed, "path must be a JSON Pointer");
+        return protocol_fail(protocol, records_code_validation_failed, "path must be a JSON Pointer; begin it with /");
     }
     if (text.length > protocol_data_path_cap) {
         return protocol_fail(protocol, records_code_data_error, "Path exceeds the path cap");

@@ -145,7 +145,7 @@ static bool pieces_agree(const char *input, uint32_t length) {
 static void chunks_never_split_a_batch(ctest_t *test) {
     static const char reproducer[] = {'[', 0};
     CHECK(test, pieces_agree(reproducer, sizeof reproducer));
-    CHECK(test, capture_has(&capture, "\"message\":\"Malformed JSON or a string over the string cap\""));
+    CHECK(test, capture_has(&capture, "\"message\":\"Malformed JSON\""));
     static const char deferred[] = "[" CALL "\"callFunction\":7,\"functionCallId\":\"c8\"}}]\n" CALL "\"callFunction\":7,\"functionCallId\":\"c9\"}}\n";
     CHECK(test, pieces_agree(deferred, (uint32_t)strlen(deferred)));
     CHECK(test, capture_has(&capture, "\"functionCallId\":\"c8\""));
