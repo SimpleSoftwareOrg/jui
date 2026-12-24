@@ -104,7 +104,7 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_left_out.jsonl`, `dock_mark_gone.jsonl`, `dock_stack_star.jsonl`: a panel, or the mark, that the text leaves out and
   names again; a new panel with a star in one stack.
 - `scenarios/packages/dock_held_back.jsonl`, `dock_held_back_touch.jsonl`, `dock_held_back_keys.jsonl`, `dock_held_back_reader.jsonl`: a press right
-  after the agent wrote the text at `change`.
+  after the agent wrote the text at `change`; `dock_held_back_undo.jsonl`: it leaves nothing to undo.
 - `scenarios/packages/dock_two.jsonl`, `dock_five.jsonl`: several Docks on a page keep their opened tabs apart; the fifth keeps only the tab opened last.
 - `scenarios/packages/dock_list.jsonl`, `dock_list_five.jsonl`: a Dock in each item of a List: items go, come and change places.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.
