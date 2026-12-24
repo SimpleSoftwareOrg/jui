@@ -17,7 +17,6 @@ static TextLook look_of(SdkNode node) {
     uint32_t style = text_style(node);
     uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
     uint32_t level = sdk_heading(node, jui_basic_text_text);
-    // The property is read only for what would be a heading, so that every other Text costs nothing more (#1434).
     if (level == 0 || sdk_number(node, jui_basic_text_verbatim) != 0) {
         return (TextLook){sdk_role_text, level == 0 ? words : jui_basic_text_text, style, 0};
     }
