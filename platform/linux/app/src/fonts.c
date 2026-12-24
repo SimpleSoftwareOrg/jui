@@ -13,20 +13,19 @@
 #include "platform/linux/app/src/app.h"
 
 static char directory[PATH_MAX];
-static char executable[PATH_MAX];
-static char file_path[PATH_MAX];
+static char scratch_path[PATH_MAX];
 
 static bool default_directory(void) {
-    ssize_t length = readlink("/proc/self/exe", executable, sizeof executable - 1);
+    ssize_t length = readlink("/proc/self/exe", scratch_path, sizeof scratch_path - 1);
     if (length <= 0) {
         return false;
     }
-    executable[length] = 0;
-    char *slash = strrchr(executable, '/');
+    scratch_path[length] = 0;
+    char *slash = strrchr(scratch_path, '/');
     if (slash != NULL) {
         *slash = 0;
     }
-    return snprintf(directory, sizeof directory, "%s/fonts", executable) < (int)sizeof directory;
+    return snprintf(directory, sizeof directory, "%s/fonts", scratch_path) < (int)sizeof directory;
 }
 
 struct app_mapped app_map_path(const char *path) {
@@ -45,8 +44,8 @@ struct app_mapped app_map_path(const char *path) {
 }
 
 static struct app_mapped map_file(const char *name) {
-    int written = snprintf(file_path, sizeof file_path, "%s/%s", directory, name);
-    return written > 0 && written < (int)sizeof file_path ? app_map_path(file_path) : (struct app_mapped){NULL, 0};
+    int written = snprintf(scratch_path, sizeof scratch_path, "%s/%s", directory, name);
+    return written > 0 && written < (int)sizeof scratch_path ? app_map_path(scratch_path) : (struct app_mapped){NULL, 0};
 }
 
 static void map_entry(struct app_state *app, const char *name) {

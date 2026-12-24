@@ -6,6 +6,10 @@ import { ownKeysEdit, dayMilliseconds, settleWait, digestWait, nothingDrawn, fir
 import { subset } from './report.mjs';
 import { LiveInput } from './input.mjs';
 
+// The mirror writes a group's value into its label, after the name: this is the name alone.
+const named = '(box) => { const [label, value] = ["aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
+  + 'return box.getAttribute("role") === "group" && value && label?.endsWith(" " + value) ? label.slice(0, -value.length - 1) : label; }';
+
 export class LiveChecks extends LiveInput {
   async expect(value, line) {
     const index = this.checks++;
@@ -67,7 +71,7 @@ export class LiveChecks extends LiveInput {
     const wanted = Object.values(nodes).filter((node) => node.box && node.name).map(({ name, box }) => [name, box]);
     if (!wanted.length) return;
     const query = `(wanted => { const canvas = document.getElementById('screen').getBoundingClientRect();
-      const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [box.getAttribute('aria-label') || box.textContent, box.getBoundingClientRect()]);
+      const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [(${named})(box) || box.textContent, box.getBoundingClientRect()]);
       return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
@@ -91,7 +95,7 @@ export class LiveChecks extends LiveInput {
     const wanted = Object.values(nodes).flatMap((node) => ['name', 'value', 'description'].filter((key) => node[key]).map((key) => [key, node[key]]));
     if (!wanted.length) return;
     const own = "(box) => [...box.childNodes].filter((child) => child.nodeType === 3).map((child) => child.data).join('')";
-    const read = '{ name: (box) => [box.getAttribute("aria-label"), box.getAttribute("role") === "textbox" ? null : box.textContent, own(box)], '
+    const read = '{ name: (box) => [(' + named + ')(box), box.getAttribute("role") === "textbox" ? null : box.textContent, own(box)], '
       + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
       return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ((own) => (${read}))(${own}))`;

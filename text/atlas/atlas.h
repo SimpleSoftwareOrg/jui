@@ -79,8 +79,6 @@ struct text_atlas {
     uint8_t *texels;
     int32_t side;
     struct text_atlas_upload upload;
-    bool pending;
-    struct glyph_job job;
     struct text_atlas_glyph glyphs[text_atlas_glyph_capacity];
     uint32_t index[text_atlas_index_capacity];
     struct text_atlas_shelf shelves[text_atlas_shelf_capacity];

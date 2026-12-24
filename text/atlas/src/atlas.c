@@ -15,7 +15,7 @@ void text_atlas_forget(struct text_atlas *atlas) {
     atlas_rebuild_index(atlas);
     atlas_open_shelves(atlas);
     atlas_forget_signs(atlas);
-    atlas->pending = false;
+    (void)atlas_release(atlas);
 }
 
 bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side) {
@@ -85,15 +85,15 @@ const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint3
     return entry;
 }
 
-static void store_glyph(struct text_atlas *atlas, struct text_atlas_glyph *entry) {
-    const struct glyph_job *job = &atlas->job;
+static void store_glyph(struct text_atlas_glyph *entry) {
+    const struct glyph_job *job = atlas_job();
     entry->plane_left = msdf_whole(job->box.plane_left * plane_unit);
     entry->plane_top = msdf_whole(job->box.plane_top * plane_unit);
     entry->state = text_atlas_ready;
 }
 
 static bool make_glyph(struct text_atlas *atlas, struct text_atlas_glyph *entry) {
-    struct glyph_job *job = &atlas->job;
+    struct glyph_job *job = atlas_job();
     glyph_open(job, atlas->faces[entry->face], em_texels, range_texels);
     bool measured = glyph_measure(job, entry->glyph);
     entry->state = measured ? text_atlas_blank : text_atlas_failed;
@@ -105,7 +105,7 @@ static bool make_glyph(struct text_atlas *atlas, struct text_atlas_glyph *entry)
         return false;
     }
     if (atlas_render_tile(atlas, &entry->texels)) {
-        store_glyph(atlas, entry);
+        store_glyph(entry);
     } else {
         entry->shelf = atlas_no_shelf;
         entry->state = text_atlas_failed;
@@ -115,7 +115,7 @@ static bool make_glyph(struct text_atlas *atlas, struct text_atlas_glyph *entry)
 
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget) {
     uint32_t made = 0;
-    for (uint32_t slot = 0; slot < text_atlas_glyph_capacity && made < budget && !atlas->pending; slot++) {
+    for (uint32_t slot = 0; slot < text_atlas_glyph_capacity && made < budget && !atlas_tile_waits(); slot++) {
         struct text_atlas_glyph *entry = &atlas->glyphs[slot];
         if (entry->state == text_atlas_waiting && make_glyph(atlas, entry)) {
             made++;
@@ -129,10 +129,8 @@ void text_atlas_next_frame(struct text_atlas *atlas) {
 }
 
 bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload) {
-    bool pending = atlas->pending;
     *upload = atlas->upload;
-    atlas->pending = false;
-    return pending;
+    return atlas_release(atlas);
 }
 
 bool text_atlas_take_dirty(struct text_atlas *atlas, struct render_area *area) {

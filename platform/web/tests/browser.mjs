@@ -101,14 +101,16 @@ function connect(url) {
   let next = 1;
   socket.onmessage = (message) => {
     const data = JSON.parse(message.data);
-    if (data.id && pending.has(data.id)) { pending.get(data.id)(data); pending.delete(data.id); } else events.push(data);
+    if (data.id && pending.has(data.id)) { pending.get(data.id).resolve(data); pending.delete(data.id); } else events.push(data);
   };
   const send = (method, params = {}) => new Promise((resolve) => {
     const id = next++;
-    pending.set(id, resolve);
+    pending.set(id, { resolve, call: `${method} ${params.expression ?? ''}`.trim().slice(0, 160), since: Date.now() });
     socket.send(JSON.stringify({ id, method, params }));
   });
-  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, close: () => socket.close() }); });
+  // what Chrome has not answered, for a test that hangs to say where (#1705)
+  const unanswered = () => [...pending.values()].map(({ call, since }) => `${call} (${Math.round((Date.now() - since) / 1000)} s)`).join('; ') || 'nothing';
+  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, unanswered, close: () => socket.close() }); });
 }
 
 async function startChrome(profile, env, flags) {
@@ -172,23 +174,32 @@ const pageState = `(async () => {
 })()`;
 export const outerWait = 60000;
 
+// An `evaluate` waits for a promise of the page, and one that never settles would outlive every deadline around it (#1705).
+async function answered(session, expression, deadline, what) {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`timeout waiting for ${what}: the page does not answer; unanswered: ${session.unanswered?.() ?? expression.slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
+  return Promise.race([evaluate(session, expression), late]).finally(() => clearTimeout(timer));
+}
+
 // Waits `milliseconds` for a page that does nothing; while the page goes on working, the wait follows it, up to `outer`.
 export async function until(session, expression, milliseconds, what, outer = outerWait) {
   const started = Date.now();
   let deadline = started + milliseconds;
   let seen;
+  // one answer may take as long as the whole wait may: a slow page that goes on working still gets there
+  const hard = started + Math.max(outer, milliseconds);
   while (Date.now() < deadline) {
-    const value = await evaluate(session, expression);
+    const value = await answered(session, expression, hard, what);
     if (value) return value;
-    const progress = await evaluate(session, pageProgress);
+    const progress = await answered(session, pageProgress, hard, what);
     if (seen !== undefined && progress !== seen) deadline = Math.min(Date.now() + milliseconds, started + Math.max(outer, milliseconds));
     seen = progress;
     await sleep(25);
   }
-  const last = await evaluate(session, expression);
+  const last = await answered(session, expression, Date.now() + milliseconds, what);
   if (last) return last;
   const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
-  throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await evaluate(session, pageState)}, last console error: ${error}`);
+  throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await answered(session, pageState, Date.now() + 5000, what)}, last console error: ${error}`);
 }
 
 // Chrome's own notices on the WebGL2 path: no WebGPU (expected there), ANGLE's performance note on the test's pixel readback, and the
