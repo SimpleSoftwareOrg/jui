@@ -168,7 +168,8 @@ typedef struct {
 `value` of a component says which of its properties it writes: `sdk_value_slot` plus the slot, 0 for a component that writes none. The compiler
 asks for it in every row (`-Wmissing-field-initializers`). When that property has no path (a value written in the page, a computed one, none), what a person does
 would be kept nowhere, so the core keeps it away (#1500): the node gets no press, release, key, text, context or change event, only a text
-editor still gets the press, for its caret. `sdk_drag_area` marks nothing, the tree says read-only and no platform keyboard comes; the focus and copying stay. The component
+editor still gets the press, for its caret. The first press, letter, Enter or Space that is kept away tells the agent, once for each component;
+a press into a text editor does not, it only sets the caret. `sdk_drag_area` marks nothing, the tree says read-only and no platform keyboard comes; the focus and copying stay. The component
 draws the rest: no caret, no list that opens (`sdk_writes`). A component that writes two properties names the one it cannot do without (DateRangePicker: `end`).
 0 is for components whose work goes on without a path: a Tree with a fixed selection still opens its branches. `tools/scenario/explore/fixed.mjs` goes through all of them
 ([scenarios.md](scenarios.md#an-input-without-a-path)).

@@ -107,6 +107,15 @@ static bool activates(uint32_t kind, uint32_t argument) {
     return keyed || (kind == sdk_event_release && argument != 0);
 }
 
+static uint32_t refuse_input(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    bool pressed = kind == sdk_event_key && activates(kind, argument);
+    bool tried = pressed || kind == sdk_event_press || kind == sdk_event_text;
+    if (tried && engine->call_fixed && !jui_frame_disabled(&engine->frame, node)) {
+        diagnose_fixed(engine, node);
+    }
+    return 0;
+}
+
 static bool sent_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
     bool sends = kind == sdk_event_key || jui_component_event(&engine->tables, engine->frame.row[node]) != 0;
     return sends && jui_act_changed(engine, node);
@@ -137,7 +146,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     JuiEngine *outer = call_part(engine, node, part);
     if (refused_input(engine, node, kind)) {
         jui_frame_call_close(outer);
-        return 0;
+        return refuse_input(engine, node, kind, argument);
     }
     bool before = engine->activating;
     bool acts = activates(kind, argument);
