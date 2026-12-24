@@ -151,31 +151,31 @@ static void an_edge_with_ink_on_both_sides_is_hidden(ctest_t *test) {
 }
 
 static void noto_sans(ctest_t *test) {
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_regular_latin, noto_regular_latin_len), 13);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_regular_latin, noto_regular_latin_len), 0);
     CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_regular_cyrillic, noto_regular_cyrillic_len), 0);
     CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_regular_greek, noto_regular_greek_len), 0);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_semibold_latin, noto_semibold_latin_len), 13);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_semibold_latin, noto_semibold_latin_len), 0);
     CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_semibold_cyrillic, noto_semibold_cyrillic_len), 0);
     CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_semibold_greek, noto_semibold_greek_len), 0);
 }
 
 static void roboto(ctest_t *test) {
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_latin, roboto_regular_latin_len), 193);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_cyrillic, roboto_regular_cyrillic_len), 227);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_greek, roboto_regular_greek_len), 90);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_latin, roboto_medium_latin_len), 193);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_cyrillic, roboto_medium_cyrillic_len), 227);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_greek, roboto_medium_greek_len), 90);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_latin, roboto_regular_latin_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_cyrillic, roboto_regular_cyrillic_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_regular_greek, roboto_regular_greek_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_latin, roboto_medium_latin_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_cyrillic, roboto_medium_cyrillic_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, roboto_medium_greek, roboto_medium_greek_len), 0);
 }
 
 static void code_and_icons(ctest_t *test) {
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_mono_regular_latin, noto_mono_regular_latin_len), 12);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len), 1);
-    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, icons_material, icons_material_len), 6);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_mono_regular_latin, noto_mono_regular_latin_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, noto_mono_regular_cyrillic, noto_mono_regular_cyrillic_len), 0);
+    CHECK_EQ_U64(test, glyphs_with_hidden_edges(test, icons_material, icons_material_len), 0);
 }
 
 CTEST_SUITE("edges",
             { "an_edge_with_ink_on_both_sides_is_hidden", an_edge_with_ink_on_both_sides_is_hidden },
-            { "hidden_edges_of_noto_sans_1821", noto_sans },
-            { "hidden_edges_of_roboto_1821", roboto },
-            { "hidden_edges_of_code_and_icons_1821", code_and_icons })
+            { "no_letter_of_noto_sans_has_a_hidden_edge", noto_sans },
+            { "no_letter_of_roboto_has_a_hidden_edge", roboto },
+            { "no_sign_of_code_and_no_icon_has_a_hidden_edge", code_and_icons })

@@ -94,7 +94,7 @@ probes = {
         ] + ["dev.jui.platform." + probe.removesuffix(".java") for probe in probes[lib]],
         java_packages = ["dev.jui.platform"],
         soft_input_mode = "adjustResize",
-        assets = ["icons-material-5878c324b715.ttf"],
+        assets = ["icons-material-13af0471cc4f.ttf"],
         permissions = ["INTERNET"],
     )
     for lib in apps

@@ -7,6 +7,7 @@
 # chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
 # The Latin chunks of Noto Sans and Roboto also hold the common combining marks, moved over the letter before them by the distances in
 # marks.tsv, which tools/fonts/marks.py measures on the same fonts (#1215).
+# Outlines that lie over each other are joined, or the distance field would draw their hidden edges as cracks (#1821, tools/fonts/tests/edges_test.c).
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE and are
 # checked by SHA-256; fontTools is pinned. Then tools/fonts/breaks.py writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
 # grapheme properties of the codepoints the chunks ship. Run from anywhere; exit 0 when both are up to date (with --check: when they already were).
@@ -37,11 +38,14 @@ fetch Roboto-OFL.txt https://raw.githubusercontent.com/googlefonts/roboto-3-clas
 symbols=https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
 fetch MaterialSymbolsOutlined.ttf "$symbols/variablefont/MaterialSymbolsOutlined%5BFILL,GRAD,opsz,wght%5D.ttf" f7837ba8573d9a7a74931618ced8307bc81f96d49af296bf6c8052c772ed5282
 fetch MaterialSymbols-LICENSE.txt "$symbols/LICENSE" 58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
+# removeOverlaps of fontTools needs it (skia-pathops, BSD-3-Clause). Only the cut uses it, nothing of it is shipped.
+pathops=skia_pathops-0.9.2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+fetch "$pathops" "https://files.pythonhosted.org/packages/b4/20/711d733b252696aedd78175e0f60acd42299de680d5a50a2750b96578841/$pathops" d94c18a60b1e56910240a65dcc841cca37067f6432a4881d20baff17b6d77915
 
 if [ ! -x "$cache/venv/bin/python" ]; then
   uv venv -q --python 3.12 "$cache/venv"
 fi
-uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1
+uv pip install -q --python "$cache/venv/bin/python" fonttools==4.69.1 brotli==1.2.1 "$cache/src/$pathops"
 "$cache/venv/bin/python" -I "$here/marks.py" "$cache/src" "$root" "$@"
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
 "$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"
