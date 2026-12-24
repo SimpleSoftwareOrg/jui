@@ -6,7 +6,7 @@ enum {
 
 static const uint32_t pie_gap = 12;
 static const uint32_t legend_gap = 6;
-static const uint32_t pie_lines = 3;
+static const uint32_t pie_lines = 2;
 static const uint32_t donut_share = 60;
 static const uint32_t figure_share = 75;
 static const uint32_t turn_bits = 12;
