@@ -27,6 +27,7 @@ static const uint32_t route_any = UINT32_MAX;
 typedef struct {
     const JuiRoute *route;
     bool noted;
+    bool unread;
 } RouteCall;
 
 typedef struct {
@@ -176,13 +177,15 @@ static JuiExprStatus elsewhere(const RouteCall *call, JuiExpr *expr, const JuiDa
     return route_remote(expr, data, route);
 }
 
-static JuiExprStatus local_call(const RouteCall *call, JuiExpr *expr, const JuiData *data, EvalFunction function) {
+static JuiExprStatus local_call(RouteCall *call, JuiExpr *expr, const JuiData *data, EvalFunction function) {
     if (function == eval_open_url && !call->route->activated) {
         JuiExprStatus status = eval_fail("Function requires user activation: ", expr->called);
         route_open_refused(call->route->routing, call->route->surface, jui_eval_reason());
         return status;
     }
-    return eval_local(expr, data, function, call->route);
+    JuiExprStatus status = eval_local(expr, data, function, call->route);
+    call->unread = call->unread || (function == eval_regex && status == jui_expr_type_error);
+    return status;
 }
 
 static JuiExprStatus route_answer(RouteCall *call, JuiExpr *expr, const JuiData *data) {
@@ -235,14 +238,15 @@ static JuiExprStatus route_run(RouteCall *call, JuiExpr *expr, JuiExprInput inpu
 }
 
 JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result) {
-    JuiRouted routed = {jui_routed_value, jui_expr_ok, false};
-    RouteCall call = {route, false};
+    JuiRouted routed = {jui_routed_value, jui_expr_ok, false, false};
+    RouteCall call = {route, false, false};
     route_map_templates(&route->routing->scratch, input.program);
     routed.status = route_run(&call, expr, input, result);
     if (routed.status == jui_expr_full && jui_expr_forget(expr)) {
         routed.status = route_run(&call, expr, input, result);
     }
     routed.noted = call.noted;
+    routed.unread = call.unread;
     uint32_t marker = routed.status == jui_expr_ok ? route_marker_in(&route->routing->scratch, expr, *result) : route_none;
     routed.state = state_of(routed.status, marker);
     if (routed.state != jui_routed_value) {
