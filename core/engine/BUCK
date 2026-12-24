@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "engine",
@@ -544,6 +544,37 @@ c_test(
         "//core/host:text",
         "//core/snapshot:snapshot",
         "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "snapshot_values_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_values_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_fuzz(
+    name = "snapshot_fuzz",
+    srcs = [
+        "tests/kit.c",
+        "tests/snapshot_fuzz.c",
+    ],
+    corpus = [
+        "tests/corpus/deep",
+        "tests/corpus/form",
+        "tests/corpus/rows",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
     ],
 )
 
