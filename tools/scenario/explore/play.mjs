@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { actionMessage, parseResult } from '../js/check.mjs';
 import { compileScenario } from '../js/compile.mjs';
-import { readFindings } from '../js/invariants.mjs';
+import { notToldYet, readFindings } from '../js/invariants.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 export function matrixIds(root, entry) {
@@ -71,7 +71,7 @@ export function playBeside(context, lines) {
 
 export function runOf(table, { status, stderr, results, findings, names, messages }) {
   const types = componentTypes(messages);
-  const typed = findings.map((finding) => {
+  const typed = findings.filter((finding) => !notToldYet(finding, names, messages)).map((finding) => {
     const component = names.components[finding.slot]?.componentId ?? null;
     return { ...finding, component, type: types.get(component) ?? null };
   });
