@@ -32,8 +32,9 @@
       "over": "//catalogs/core:wasm",
       "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 130 B to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,450: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 142776,
+        "gz_bytes": 146226,
         "over_gz_bytes": 3450
       }
     },
