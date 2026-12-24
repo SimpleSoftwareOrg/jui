@@ -250,12 +250,21 @@ uint32_t children_convert(Protocol *protocol, bool *converted) {
     return 0;
 }
 
+static bool property_binds(const Protocol *protocol) {
+    const ProtocolCatalog *catalog = NULL;
+    const CatalogType *entry = component_entry(protocol, component_catalog(protocol), &catalog);
+    ProtocolText key = name_text(&protocol->message.key);
+    uint32_t index = entry == NULL ? RECORDS_NONE : catalog_member(catalog, entry->first, entry->count, &key);
+    return index != RECORDS_NONE && kind_takes(catalog, &catalog->properties[entry->first + index], shape_path, NULL);
+}
+
 uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
     uint32_t offset = outbox_align(&protocol->outbox);
     uint32_t room = 0;
     uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
     uint32_t length = records_program_finish(&protocol->program, cursor, room);
     if (protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
+        protocol->message.component.binds = property_binds(protocol);
         return protocol_fail(protocol, records_code_validation_failed, protocol_limits[protocol_limit_value_ops].message);
     }
     if (length == 0) {
