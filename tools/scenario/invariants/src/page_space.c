@@ -18,8 +18,13 @@ static bool to_the_edge(const JuiFrame *frame, uint32_t node) {
     return false;
 }
 
-static void judge(const Pass *pass, uint32_t node, JuiRect rect) {
-    JuiRect shown = pass_shown(pass->frame, node, rect);
+static JuiRect cut_by(const JuiFrame *frame, JuiRect shown, uint32_t clip) {
+    uint32_t index = clip & ~(uint32_t)jui_clip_layer;
+    return index == 0 || index > frame->clip_count ? shown : pass_common(shown, frame->clips[index - 1]);
+}
+
+static void judge(const Pass *pass, uint32_t node, JuiRect rect, uint32_t clip) {
+    JuiRect shown = cut_by(pass->frame, pass_shown(pass->frame, node, rect), clip);
     if (sdk_width(shown.size) == 0 || sdk_height(shown.size) == 0 || to_the_edge(pass->frame, node)) {
         return;
     }
@@ -52,12 +57,12 @@ void rule_page_space(const Pass *pass) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         uint32_t node = frame->draws[i].node;
         if (node < frame->nodes && is_content(&frame->draws[i]) && !is_basic(pass, node, jui_basic_tabs)) {
-            judge(pass, node, (JuiRect){frame->draws[i].point, frame->draws[i].size});
+            judge(pass, node, (JuiRect){frame->draws[i].point, frame->draws[i].size}, frame->draws[i].clip);
         }
     }
     for (uint32_t node = 0; node < frame->nodes; node++) {
         if (!jui_frame_hidden(frame, node) && is_part(pass, node) && !is_basic(pass, node, jui_basic_tabs)) {
-            judge(pass, node, pass_node_rect(frame, node));
+            judge(pass, node, pass_node_rect(frame, node), frame->clip[node]);
         }
     }
 }
