@@ -7,6 +7,7 @@
 {"frame": 1766000000564, "time": 564000}
 {"expect": {"golden": "rest"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"expect": {}}
 {"frame": 1766000000580, "time": 580000}
 {"expect": {}}
 {"frame": 1766000000596, "time": 596000}
@@ -24,6 +25,7 @@
 {"frame": 1766000001160, "time": 1160000}
 {"expect": {"golden": "low"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": true}}
+{"expect": {}}
 {"frame": 1766000001176, "time": 1176000}
 {"expect": {}}
 {"frame": 1766000001192, "time": 1192000}
@@ -45,6 +47,7 @@
 {"frame": 1766000002256, "time": 2256000}
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
+{"expect": {}}
 {"frame": 1766000002272, "time": 2272000}
 {"expect": {}}
 {"frame": 1766000002288, "time": 2288000}
@@ -57,6 +60,7 @@
 {"frame": 1766000003304, "time": 3304000}
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"expect": {}}
 {"frame": 1766000003320, "time": 3320000}
 {"expect": {}}
 {"frame": 1766000003336, "time": 3336000}
@@ -69,6 +73,7 @@
 {"frame": 1766000003384, "time": 3384000}
 {"expect": {}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"expect": {}}
 {"frame": 1766000003400, "time": 3400000}
 {"expect": {}}
 {"frame": 1766000003416, "time": 3416000}

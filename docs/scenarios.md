@@ -500,7 +500,7 @@ the header lets both happen: `motion_hover`, `motion_replay` and `motion_overlay
 runs with reduced motion, so a page whose digest hangs on a glide says full as well. A page that says full gives its `frame` lines a `time`: only
 then the browser reads the runner's clock too. The runner then gets the time before each input, as every host sends it before it draws. The finding
 `end` above is what makes this safe. A way begins with the first picture after the change, and a `frame` line alone draws none: put an `expect`
-after it.
+right after the line that starts it, or the plays of the `cadence` relation begin at different times.
 
 A new component needs its rows, in three steps:
 
