@@ -126,11 +126,10 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
         return;
     }
     JuiBytes none = {0, 0};
-    uint32_t clip = frame->clip[lifted->caller];
-    frame->current = lifted->caller;
-    frame->clip[lifted->caller] = 0;
+    uint32_t node = lifted->children != 0 ? frame->first[lifted->node] + lifted->from : lifted->node;
+    frame->current = node;
+    frame->clip[node] = 0;
     context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
-    frame->clip[lifted->caller] = clip;
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {
