@@ -113,31 +113,6 @@ static void apply_errors(struct msdf_tile *tile) {
     }
 }
 
-static int32_t clamped_index(double value, int32_t limit) {
-    int32_t index = value > 0.0 ? msdf_whole(value) : 0;
-    return index < limit - 1 ? index : limit - 1;
-}
-
-static double mix_double(double from, double target, double weight) {
-    return from * (1.0 - weight) + target * weight;
-}
-
-void msdf_bilinear_sample(const struct msdf_tile *tile, struct msdf_point point, float sample[msdf_channels]) {
-    double left = msdf_floor(point.horizontal - unit_half);
-    double bottom = msdf_floor(point.vertical - unit_half);
-    double weight_x = point.horizontal - left - unit_half;
-    double weight_y = point.vertical - bottom - unit_half;
-    int32_t low_column = clamped_index(left, tile->width);
-    int32_t high_column = clamped_index(left + 1.0, tile->width);
-    const float *lower = tile->field + clamped_index(bottom, tile->height) * tile->width * msdf_channels;
-    const float *upper = tile->field + clamped_index(bottom + 1.0, tile->height) * tile->width * msdf_channels;
-    for (int32_t channel = 0; channel < msdf_channels; channel++) {
-        double below = mix_double(lower[low_column * msdf_channels + channel], lower[high_column * msdf_channels + channel], weight_x);
-        double above = mix_double(upper[low_column * msdf_channels + channel], upper[high_column * msdf_channels + channel], weight_x);
-        sample[channel] = (float)mix_double(below, above, weight_y);
-    }
-}
-
 void msdf_correct_errors(const struct msdf_shape *shape, struct msdf_tile *tile) {
     mark_all(tile, false);
     protect_corners(shape, tile);

@@ -1,5 +1,6 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
+# Not small_wasm: it would save 151 bytes gz, but a move of the mouse over a chat costs 11 % more instructions.
 c_library(
     name = "bytes",
     srcs = [

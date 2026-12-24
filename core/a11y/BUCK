@@ -2,6 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "a11y",
+    small_wasm = True,
     srcs = ["src/a11y.c"],
     headers = ["a11y.h"],
     exported_deps = ["//core/frame:frame"],
