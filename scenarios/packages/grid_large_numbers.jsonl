@@ -6,9 +6,10 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/filter", "value": "sold:ge:3000000000"}}
 {"expect": {"told": [], "a11yRows": {"root": {"count": 8, "entries": [{"row": 1, "column": 2, "name": "4,000,000,000"}, {"row": 2, "column": 2, "name": "3,000,000,000"}]}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/filter", "value": ""}}
+{"expect": {"told": [], "a11yRows": {"root": {"entries": [{"row": 1, "position": [2, 6, 0, 3], "name": ""}, {"row": 2, "position": [3, 6, 0, 3], "name": ""}, {"row": 0, "position": [4, 6, 0, 3], "name": ""}]}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/0/sold", "value": 5000000000}}
 {"expect": {"told": [], "a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 6, 0, 3], "name": ""}, {"row": 1, "position": [3, 6, 0, 3], "name": ""}, {"row": 2, "position": [4, 6, 0, 3], "name": ""}]}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": "sold:asc"}}
-{"expect": {"told": [], "a11yRows": {"root": {"entries": [{"row": 3, "position": [2, 6, 0, 3], "name": ""}, {"row": 2, "position": [3, 6, 0, 3], "name": ""}, {"row": 1, "position": [4, 6, 0, 3], "name": ""}, {"row": 0, "position": [5, 6, 0, 3], "name": ""}]}}}}
+{"expect": {"told": [], "a11yRows": {"root": {"entries": [{"row": 4, "position": [2, 6, 0, 3], "name": ""}, {"row": 3, "position": [3, 6, 0, 3], "name": ""}, {"row": 2, "position": [4, 6, 0, 3], "name": ""}, {"row": 1, "position": [5, 6, 0, 3], "name": ""}, {"row": 0, "position": [6, 6, 0, 3], "name": ""}]}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/filter", "value": "sold:le:3000000000"}}
-{"expect": {"told": [], "a11yRows": {"root": {"entries": []}}}}
+{"expect": {"told": [], "a11yRows": {"root": {"entries": [{"row": 4, "position": [2, 4, 0, 3], "name": ""}, {"row": 3, "position": [3, 4, 0, 3], "name": ""}, {"row": 2, "position": [4, 4, 0, 3], "name": ""}]}}}}
