@@ -11,8 +11,9 @@ static Capture capture;
 #define TEXT(name) "{\"id\":\"" name "\",\"component\":\"Text\",\"text\":\"Go\"}"
 #define HOLDS(type) "{\"id\":\"root\",\"component\":\"" type "\",\"children\":[\"wide\"]}"
 #define WEIGHTED "{\"id\":\"wide\",\"component\":\"Text\",\"text\":\"Go\",\"weight\":1}"
-#define ERROR(place, text) "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/" place "\",\"message\":\"" text "\"}}\n"
-#define SAID(place) ERROR(place "weight", "wide: \\\"weight\\\" counts only directly in a Row or Column")
+#define FAILED "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/"
+#define SENTENCE "wide: \\\"weight\\\" counts only directly in a Row or Column"
+#define SAID(place) FAILED place "weight\",\"message\":\"" SENTENCE "\"}}\n"
 
 static void begin(void) {
     ProtocolConfig config = protocol_config_default();
