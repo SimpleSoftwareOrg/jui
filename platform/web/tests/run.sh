@@ -164,6 +164,7 @@ node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache
 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-gl" "$icd"
 node --experimental-websocket "$here/busy_page_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-page" "$icd"
+node --experimental-websocket "$here/full_channel_test.mjs" "$stage" "$cache/chrome-profile-full-channel" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
