@@ -29,13 +29,6 @@ static void place_suggestions(SdkNode node, SdkPoint point, uint32_t width) {
     sdk_overlay_box(node, point, sdk_size(width, top - sdk_top(point)), sdk_box_popup);
 }
 
-static void paint_caret(SdkNode node, SdkPoint text) {
-    uint32_t slot = form_auto_complete_value;
-    uint32_t caret = sdk_text_offset(node, slot, sdk_style_body, sdk_text_edit(node, slot, sdk_edit_caret, 0));
-    SdkSize bar = sdk_size(sdk_token(sdk_token_caret_width), sdk_token(sdk_token_line_height_body));
-    sdk_rect(sdk_point(sdk_left(text) + caret, sdk_top(text)), bar, sdk_box_caret);
-}
-
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t field = form_field_line(node, form_auto_complete_label) + sdk_token(sdk_token_control_height);
     SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
@@ -44,7 +37,7 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_editor(node, form_auto_complete_value, 0);
     sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
     if (sdk_focused(node) != 0) {
-        paint_caret(node, text);
+        form_editor_caret(node, form_auto_complete_value, text);
     }
     if (showing(node)) {
         place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
@@ -84,12 +77,19 @@ static uint32_t changed(SdkNode node) {
     return 1;
 }
 
+static uint32_t pressed(SdkNode node, SdkPoint where) {
+    uint32_t place = form_editor_hit(node, form_auto_complete_value, where);
+    uint32_t caret = sdk_text_edit(node, form_auto_complete_value, sdk_edit_caret_to, place);
+    (void)caret;
+    return 1;
+}
+
 uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_change: return changed(node);
     case sdk_event_text: return sdk_text_edit(node, form_auto_complete_value, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
     case sdk_event_key: return keyed(node, argument);
-    case sdk_event_press: return 1;
+    case sdk_event_press: return pressed(node, argument);
     default: return 0;
     }
 }

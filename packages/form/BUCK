@@ -6,6 +6,7 @@ c_library(
         "src/calendar.c",
         "src/date.c",
         "src/dates.c",
+        "src/editing.c",
         "src/field.c",
         "src/layout.c",
         "src/locale.c",
