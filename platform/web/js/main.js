@@ -270,8 +270,9 @@ export const committed = (batch, time, text) => {
 };
 
 function modifiersOf(event) {
-  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey ? modifier.control : 0)
-    | (event.altKey ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
+  const graph = event.key?.length === 1 && event.getModifierState('AltGraph'); // Windows: AltGr (@, €) is Ctrl+Alt (#1396)
+  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey && !graph ? modifier.control : 0)
+    | (event.altKey && !graph ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
@@ -425,6 +426,7 @@ function listenPointer(target, input, canvas) {
   target.addEventListener('pointercancel', cancel);
   target.addEventListener('pointerleave', (event) => event.pointerType === 'touch' || cancel(event));
   target.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) return; // the browser's zoom, a pinch on a touchpad too (#1396)
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
     send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
@@ -432,24 +434,24 @@ function listenPointer(target, input, canvas) {
   target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
 }
 
-const clipboardLetters = new Set(['c', 'v', 'x']);
 const copyRequest = 1;
 const pasteRequest = 2;
 
 function listenKeys(target, input, canvas) {
   const { batch, add } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
-  const chord = (event) => event.ctrlKey || event.metaKey;
+  const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
-  const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
+  // The browser's own: clipboard, zoom and reload (#1396).
+  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key);
   target.addEventListener('keydown', (event) => {
-    if (event.isComposing || input.editor.text.composing() || clip(event)) return;
+    if (event.isComposing || input.editor.text.composing() || own(event)) return;
     if (!typed(event) || target === canvas) event.preventDefault();
     send(keyPhase.down, event);
     if (typed(event) && target === canvas) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || input.editor.text.composing() || clip(event)) return;
+    if (event.isComposing || input.editor.text.composing() || own(event)) return;
     send(keyPhase.up, event);
   });
 }

@@ -198,7 +198,7 @@ measurement: guards, not targets.
 
 ## Work for one action (#1270, `work`)
 
-`tools/work/run.sh` (job `web tests`) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
+`tools/work/run.sh` (job `web page tests`) counts what the web core does for one message of the agent, one turn of the wheel, one mouse move and
 one typed letter, on eight pages: a chat with an answer of 8,000 letters, a talk of 60 texts, a form of 60 fields, one text field with 1,000
 letters, a grid that holds 48 of 100,000 rows, the till, a table and a long list of heavy cards (`tools/work/pages.mjs`). On the two long lists it also counts the way back up from
 the end, over items nobody has seen yet. It counts instructions, not time. `tools/work/meter.mjs` puts a counter into a copy of the finished `jui.wasm` and of every
@@ -214,8 +214,9 @@ package; the shipped files stay as they are. The same modules give the same numb
 - **The number** `work_<page>_<action>` is the dearest frame of the action, in millions of instructions, with the records that led to it.
   The first step of an action is not counted, because it may draw letters for the first time.
 - **The first picture** is counted by two numbers of their own: `work_club_open`, the frame that opens the page of cards, and
-  `work_new_letters`, a frame with 50 letters nobody has drawn yet. Both are seven to eight frames long, nearly all of it making the letters
-  (#1102). Their budgets are the number of the day plus 5 %; they hold what is there and are no target.
+  `work_new_letters`, a frame with 50 letters nobody has drawn yet. They are the two known numbers over a frame, about four and a half frames
+  each, nearly all of it making the letters (#1102). That is allowed because it happens once for a letter, not in every frame: the page
+  stands still for that moment and then shows the finished text. Their budgets are the number of the day plus 5 %.
 - **What counts:** every WebAssembly instruction that computes, reads, writes, jumps or calls. Constants, locals and the ends of blocks do
   not. `memory.copy` and `memory.fill`, one instruction for much work, count 17, and one more for every 16 bytes. That fits the time:
   five builds of one core, in Chrome and in WebKit, put one of them at 9 to 31 instructions, 19 on average, bytes included (#1316).

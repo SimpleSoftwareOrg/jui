@@ -1,9 +1,9 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
 # LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
-# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web tests` and, one
-# runner per live pass, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
-# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in two jobs; `gate` runs
+# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests` and,
+# the live passes dealt out to six runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
+# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in three jobs; `gate` runs
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `budget` holds the numbers to budgets.json; on main, `ledger`
@@ -146,11 +146,15 @@ jobs:
           if-no-files-found: ignore
 
   web_tests:
-    name: web tests
+    name: web ${{ matrix.tests }} tests
     needs: reuse
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [core, page]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -164,14 +168,16 @@ jobs:
       - uses: ./.github/actions/llvm-tree
       - name: Web driver in headless Chrome on SwiftShader, all but the live passes of job web (platform/web/tests)
         env:
-          LIVE_PART: base
+          LIVE_PART: ${{ matrix.tests }}
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
           JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
         run: platform/web/tests/run.sh
       - name: The core's work for a message, a scroll, a mouse move and a typed letter, counted in instructions (tools/work, #1270)
+        if: matrix.tests == 'page'
         run: tools/work/run.sh "$RUNNER_TEMP/jui-web/stage" "$RUNNER_TEMP/budget/work.json"
       - name: Site Save session button by touch, and the saved file back to a scenario (site/test.sh, #277 #278)
+        if: matrix.tests == 'page'
         run: |
           start=$SECONDS
           site/test.sh "$RUNNER_TEMP/site-test"
@@ -179,13 +185,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: failed-web-base
+          name: failed-web-${{ matrix.tests }}
           path: ${{ runner.temp }}/jui-web/failed
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: budget-web-tests
+          name: budget-web-${{ matrix.tests }}
           overwrite: true
           path: ${{ runner.temp }}/budget/*.json
           retention-days: 90
@@ -199,7 +205,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checks: [relations, sweeps]
+        checks: [relations, sweeps, gestures]
     name: scenarios ${{ matrix.checks }}
     env:
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha }}
@@ -240,7 +246,7 @@ jobs:
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" \
             ${BASE:+"every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt"} | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins, settings, swipe_scrolls, finger_reaches, hold_acts, nothing_lost and the self test
+      - name: A2UI scenarios natively, then control_reachable, hover_expected, twins and the self test
         if: matrix.checks == 'sweeps'
         run: |
           . .github/ci/took.sh
@@ -258,6 +264,20 @@ jobs:
           took 'hover'
           OUT="$RUNNER_TEMP/out/twins" node tools/scenario/explore/twins.mjs 2>&1 | tee "$reports/twins.txt" || code=1
           took 'twins'
+          wait "$self_test" || code=1
+          cat "$reports/self_test.txt"
+          took 'self_test rest'
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
+            "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
+            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - name: settings, swipe_scrolls, finger_reaches, hold_acts, both_at_once and nothing_lost
+        if: matrix.checks == 'gestures'
+        run: |
+          . .github/ci/took.sh
+          reports="$RUNNER_TEMP/out/reports"
+          code=0
           OUT="$RUNNER_TEMP/out/settings" node tools/scenario/explore/settings.mjs 2>&1 | tee "$reports/settings.txt" || code=1
           took 'settings'
           OUT="$RUNNER_TEMP/out/swipe" node tools/scenario/explore/swipe.mjs 2>&1 | tee "$reports/swipe.txt" || code=1
@@ -270,18 +290,12 @@ jobs:
           took 'both'
           OUT="$RUNNER_TEMP/out/limits" node tools/scenario/explore/limits.mjs 2>&1 | tee "$reports/limits.txt" || code=1
           took 'limits'
-          wait "$self_test" || code=1
-          cat "$reports/self_test.txt"
-          took 'self_test rest'
-          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "scenarios (run.sh)=$reports/scenarios.txt" \
-            "control_reachable, touch and compact (reach.mjs)=$reports/reach.txt" \
-            "hover_expected, catalogs/hover.tsv and the sweep (hover.mjs)=$reports/hover.txt" "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
             "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
-            "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
             "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
-            "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
-            "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "a page that is too large says so (limits.mjs)=$reports/limits.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -299,11 +313,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [mouse, touch, webgl]
-        shard: [1, 2, 3]
+        part: [live, webgl]
+        shard: [1, 2, 3, 4, 5, 6]
         # WebGL2 plays a chosen set on a pull request: two shards are enough for it
         exclude:
           - { part: webgl, shard: 3 }
+          - { part: webgl, shard: 4 }
+          - { part: webgl, shard: 5 }
+          - { part: webgl, shard: 6 }
     name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -319,7 +336,7 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
-          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 2 || 3 }}
+          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 2 || 6 }}
           LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"

@@ -326,6 +326,9 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **viewport**: width, height in device pixels and scale (device pixels per CSS pixel × 1024), sent at start and on every resize
   (`ResizeObserver`). Setting the canvas's size clears it, so the render worker calls `jui_web_redraw` with it.
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
+- The browser's own (#1396): a wheel with Ctrl (the zoom, a touchpad's pinch), Ctrl/Cmd with `+`, `-`, `=`, `0` or `r`, and F5 are
+  not cancelled and never reach the core, so a `juiShortcut` on them does nothing on the web. A letter typed with AltGr (Windows says
+  Ctrl+Alt) is a typed letter.
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
@@ -392,8 +395,8 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes by mouse, by touch and on WebGL2 each in shards of their own (jobs `web`, `LIVE_SHARD=K/3` by mouse and touch and `K/2` on WebGL2 dealt out by the length of each scenario (`live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in `build
-wasm32`.
+the live passes in shards dealt out by the length of each scenario (jobs `web`: by mouse and by touch together in `LIVE_PART=live` with `LIVE_SHARD=K/6`, WebGL2 `K/2`; the seconds in `live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in the
+jobs `web core tests` and `web page tests`.
 The last WebGL2 shard also plays three scenarios by touch in Chrome with the renderer on the page (`LIVE_RENDER_MAIN=1`), the path of a
 browser that cannot draw in a worker, and with a player that lags when it lets the held clock go (`LIVE_LAG=1000`).
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),

@@ -45,6 +45,13 @@ struct msdf_hit {
     int32_t segment;
 };
 
+struct msdf_probe {
+    const struct msdf_shape *shape;
+    const struct msdf_tile *tile;
+    struct msdf_point point;
+    struct msdf_hit found[msdf_colour_classes];
+};
+
 static inline struct msdf_point point_make(double horizontal, double vertical) {
     struct msdf_point point = {horizontal, vertical};
     return point;
@@ -123,10 +130,13 @@ void msdf_solve_quadratic(double square_factor, double linear_factor, double con
 void msdf_solve_cubic(const double factors[cubic_roots], double roots[cubic_roots]);
 struct msdf_point msdf_segment_end(const struct msdf_segment *segment);
 void msdf_colour_contour(struct msdf_shape *shape);
-void msdf_channel_hits(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point, struct msdf_hit hits[hit_count]);
+void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile);
+void msdf_channel_hits(struct msdf_probe *probe, struct msdf_point point, const struct msdf_hit *hits[hit_count]);
+double msdf_nearest_distance(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point);
 double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hit *hit, struct msdf_point point);
 void msdf_row_crossings(const struct msdf_shape *shape, struct msdf_tile *tile, double row);
 void msdf_correct_errors(const struct msdf_shape *shape, struct msdf_tile *tile);
+void msdf_decide_plain(struct msdf_tile *tile);
 void msdf_find_errors(const struct msdf_shape *shape, struct msdf_tile *tile, bool checks_distance);
 
 #endif

@@ -108,6 +108,21 @@ c_library(
 )
 
 c_library(
+    name = "wheel",
+    srcs = ["src/wheel.c"],
+    headers = ["src/wheel.h"],
+    deps = [":fonts"],
+    exported_deps = ["//platform/linux/wayland:api"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "wheel_test",
+    srcs = ["tests/wheel_test.c"],
+    deps = [":wheel", ":fonts"],
+)
+
+c_library(
     name = "replay",
     srcs = ["src/replay.c"],
     headers = ["src/replay_main.h"],
