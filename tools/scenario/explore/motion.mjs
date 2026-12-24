@@ -5,6 +5,8 @@
 //   moves      it should not
 //   long       it ends later than the table says
 //   flickers, runs backwards
+//   coarse     it stands still for more than 34 ms on its way: under 30 pictures a second an ease is worse than none (motion_course.mjs)
+//   course     it does not follow the course of its look (theme/ways.tsv) for the length the table says: 20 ms late and 0.06 off are let through
 //   asks       it wants frames after its end; still: it moves without asking for one, so a browser would not show it
 //   waits      a press, the focus or the accessibility tree is not in its end state at the first picture
 //   reduced    with reduced motion a picture still shows it on its way
@@ -23,6 +25,7 @@ import { loadTable } from '../js/records.mjs';
 import { componentsOf } from './hover_table.mjs';
 import { frameMs, frameOf, judge, middleOf, sameItems, turnFault } from './motion_judge.mjs';
 import { dataLine, linesOf } from './motion_pages.mjs';
+import { readWays } from './motion_course.mjs';
 import { flashOf, pixelsOf } from './motion_pictures.mjs';
 import { gapOf, nameOf, readTable, tableFindings, themes } from './motion_table.mjs';
 import { matrixIds } from './play.mjs';
@@ -40,7 +43,7 @@ const excused = ['jumps', 'moves'];
 // player: the class that plays the pages; tests/motion_test.mjs gives one that plants animations.
 export function contextOf(root, { runner, out, player = Stepper }) {
   const table = { ...loadTable(join(root, 'records/records.tsv')), catalogs: loadCatalogs(root) };
-  return { root, runner, out, table, player, played: 0 };
+  return { root, runner, out, table, player, ways: readWays(readFileSync(join(root, 'theme/ways.tsv'), 'utf8')), played: 0 };
 }
 
 // One page in one runner, and the clock that goes with it.
@@ -169,7 +172,7 @@ async function played(context, row, theme, reduced) {
         continue;
       }
       const frames = await scene.change(step);
-      changes.push({ step, frames, ...judge(row.verdicts[theme], frames, { reduced, nameOf: nameOfSlot }) });
+      changes.push({ step, frames, ...judge(row.verdicts[theme], frames, { reduced, nameOf: nameOfSlot, ways: context.ways.filter((way) => way.look === theme) }) });
       scene.now = await scene.rest();
     }
     return changes;

@@ -6,6 +6,7 @@ import { deepStrictEqual, match, ok } from 'node:assert';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { check, contextOf } from '../explore/motion.mjs';
+import { readWays, shareAt } from '../explore/motion_course.mjs';
 import { backOf } from '../explore/motion_pictures.mjs';
 import { nameOf, readTable, tableFindings } from '../explore/motion_table.mjs';
 import { componentsOf } from '../explore/hover_table.mjs';
@@ -18,6 +19,7 @@ mkdirSync(out, { recursive: true });
 const plantedMs = 200;
 const flickerAt = [60, 80];
 const lateMs = 40;
+const coarseMs = 40;
 const colourFields = [10, 11];
 const lastNumber = 17;
 
@@ -60,7 +62,8 @@ class Planted extends Stepper {
   }
 
   shareAt(time) {
-    const share = Math.min(1, (time - this.since) / plantedMs);
+    const age = Planted.fault === 'coarse' ? Math.floor((time - this.since) / coarseMs) * coarseMs : time - this.since;
+    const share = Math.min(1, age / plantedMs);
     if (Planted.fault === 'backwards' && share > 0.4 && share < 0.7) return share - 0.35;
     return share;
   }
@@ -109,7 +112,9 @@ function rowWith(name, changes) {
   return readTable([head, columns.map((column, index) => changes[column] ?? line[index]).join('\t')].join('\n'));
 }
 
-const planted = contextOf(root, { runner: process.env.RUNNER, out: join(out, 'planted'), player: Planted });
+const even = ['ant', 'material'].map((look) => ({ look, kind: 'planted', ms: plantedMs, curve: [0, 0, 1, 1] }));
+const own = contextOf(root, { runner: process.env.RUNNER, out: join(out, 'own'), player: Planted });
+const planted = { ...contextOf(root, { runner: process.env.RUNNER, out: join(out, 'planted'), player: Planted }), ways: even };
 const plain = contextOf(root, { runner: process.env.RUNNER, out: join(out, 'plain') });
 
 async function play(context, fault, name, changes) {
@@ -135,6 +140,8 @@ for (const [name, words] of right) {
 const slider = ['Slider.set', moves('place,size 200')];
 await failsWith(planted, 'flickers', 'Button.hovered', moves('colour 200'), /: flickers: an item of \w+ goes and comes back$/);
 await failsWith(planted, 'backwards', ...slider, /: runs backwards: volume: /);
+await failsWith(planted, 'coarse', ...slider, /: coarse: \w+ stands still for \d+ ms on its way: fewer than 30 pictures a second$/);
+await failsWith({ ...own, themes: ['ant'] }, null, ...slider, /: course: \w+ is 0\.\d+ of its way beside the look's course for 200 ms$/);
 await failsWith(planted, 'asks', ...slider, /: asks: it still wants a frame \d+ ms after its end \(motion\)$/);
 await failsWith(planted, 'still', ...slider, /: still: it moves on after 16 ms without asking for a frame/);
 await failsWith(planted, 'waits', ...slider, /: waits: what can be pressed, the focus or what a screen reader is told is not the end state/);
@@ -142,7 +149,7 @@ await failsWith({ ...planted, themes: ['ant'], out: join(out, 'late') }, 'late',
 await failsWith(planted, 'half', 'Dialog.opened', moves('opacity 200 (place,size,colour)'), /: jumps: the largest part of ask stands at once, only smaller ones change their opacity$/);
 await failsWith(planted, 'words', 'Dialog.opened', moves('opacity 200 (place,size,colour)'), /: jumps: a part of \w+ stands at once, while the panel under it comes in$/);
 await failsWith(planted, 'reduced', ...slider, /: reduced: with reduced motion it still moves: /);
-await failsWith({ ...planted, themes: ['ant'], out: join(out, 'end') }, 'end', 'Button.hovered', { ...moves('colour 200'), play: 'hover*' }, /: end: its last picture is not the one with reduced motion$/);
+await failsWith({ ...planted, themes: ['ant'], ways: [], out: join(out, 'end') }, 'end', 'Button.hovered', { ...moves('colour 200'), play: 'hover*' }, /: end: its last picture is not the one with reduced motion$/);
 await failsWith(planted, null, 'List.first_gone', {}, /: (?:moves: though it should not: .*\(entry\)|long: .*the table says 0|runs backwards: entry: )/);
 await failsWith(planted, 'turned', ...slider, /turned round half way, it jumps: volume: /);
 await failsWith(planted, null, 'Slider.set', moves('place,size 100'), /: long: it ends after \d+ ms, the table says 100$/);
@@ -154,6 +161,9 @@ await failsWith(plain, null, 'Text.text_changed', { probe: 'text#other' }, /: no
 deepStrictEqual((await play(plain, null, 'Slider.set', { ...moves('place,size 200'), gap: '#1' })).findings, []);
 
 deepStrictEqual([[245, 248, 255], [255, 240, 122], [249, 245, 234, 238], [249, 227, 238], [122, 170, 130, 204]].map(backOf), [0, 0, 4, 11, 40]);
+
+const [standard] = readWays('look\nant\tcolour\t200\t0.645\t0.045\t0.355\t1\n');
+deepStrictEqual([0, 50, 100, 200].map((time) => Math.round(shareAt(standard, time) * 100)), [0, 9, 52, 100]);
 
 const components = componentsOf(plain.table.catalogs);
 function tableFailsWith(rows, message) {

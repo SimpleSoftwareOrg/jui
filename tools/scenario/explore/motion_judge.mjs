@@ -1,6 +1,8 @@
 // The judge of motion.mjs (#1501): from the frames of one change, each with what is painted (`paint` lines, item by item as the graphics chip
 // gets it), what a press and a screen reader are told, and when the core wants to be called again, it says what moved and what is wrong with it.
 // It knows no component and no runner, so tests/motion_test.mjs can hand it frames with every fault.
+import { courseFaults } from './motion_course.mjs';
+
 export const frameMs = 16;
 const none = 4294967295;
 const asksWithinMs = 25;
@@ -142,7 +144,7 @@ function standsAtOnce(all) {
 const listed = (names) => names.join(' and ');
 
 // frames[0] is the page at rest before the change, frames[1] the first one after it.
-export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `slot ${slot}` } = {}) {
+export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `slot ${slot}`, ways = [] } = {}) {
   const last = frames.at(-1);
   const { moved, series } = movementOf(frames);
   const faults = [];
@@ -167,6 +169,7 @@ export function judge(verdict, frames, { reduced = false, nameOf = (slot) => `sl
     const wrong = backwards(each, key, nameOf);
     if (wrong) faults.push({ kind: 'backwards', text: wrong });
   }
+  if (!faults.length) faults.push(...courseFaults(series, frames, { tolerance, ways, most: verdict.most, nameOf: (key) => nameOf(slotOf(key)) }));
   const asks = ({ wake }) => wake && wake.after <= asksWithinMs * 1000 && wake.cause !== 'scrollbar';
   // The last steps of a soft change are too small to be seen: until its time is over it may ask.
   const until = Math.max(frames[ended].at, frames[0].at + verdict.most + graceFrames * frameMs);
