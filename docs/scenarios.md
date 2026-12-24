@@ -879,7 +879,8 @@ RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
 
 `tools/scenario/explore/editors.mjs` (`editors`, #1471, #1507) goes through every component of every catalog with Tab; whoever asks for the platform keyboard is an
 editor. In each, "select all, type X" must leave X and nothing else, and a tap at the start and at the end of the text, by mouse and by finger, must put the caret
-there. An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
+there. Then three letters are typed and an older value comes back from the agent, the one after the first letter or the whole model of before it: the next letter
+goes behind the three (`late`, #1610). An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
 once it does not. Not judged: a Keypad, which draws its own keys, and the first tap into a field at rest (`form_money`, `touch_first_long_press`).
 
 ```
