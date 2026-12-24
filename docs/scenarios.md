@@ -232,6 +232,11 @@ a wheel step down and across at points over every component, in a phone's window
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
 
+`tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
+finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut
+it at. The texts that stay cut until #873 shows a hint stand by name in the script: a new one fails, and so does one that is cured and still
+stands there.
+
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
 nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field; the self test uses it.

@@ -10,7 +10,7 @@ A view of the lines an agent streams with the `juiAppendLog` message: build outp
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `LogView` | `label`, `followTail` (default `true`), `maxLines` (default 0: all the core keeps), `font` (`code`, `body`; default `code`), `diff` (boolean, default `false`: `+` lines in the success colour and `-` lines in the error colour, sign kept; only in `code`) | none | the log's lines in the `code` (monospaced) or `body` style. With `diff` true, lines starting with `+` draw as `sdk_style_added` and lines starting with `-` as `sdk_style_removed`; other lines and empty lines keep the base style, and `font` `body` keeps the body style. While following, the newest line stays in view. Up, Page Up, Home or the wheel stop following and hold the line in view while lines arrive, and a "Jump to end" row appears at the bottom unless the log is empty; End, a tap on that row or scrolling to the end follow again. When lines were evicted or hidden by `maxLines`, the first row reads "N earlier lines dropped". One Tab stop with role `log`; each visible row is a list item with its place among the kept lines. A row wider than the view ends in "…". A window with more rows than the frame has text room for (6,144 bytes) shows fewer, and a page is what it shows |
+| `LogView` | `label`, `followTail` (default `true`), `maxLines` (default 0: all the core keeps), `font` (`code`, `body`; default `code`), `diff` (boolean, default `false`: `+` lines in the success colour and `-` lines in the error colour, sign kept; only in `code`) | none | the log's lines in the `code` (monospaced) or `body` style. With `diff` true, lines starting with `+` draw as `sdk_style_added` and lines starting with `-` as `sdk_style_removed`; other lines and empty lines keep the base style, and `font` `body` keeps the body style. While following, the newest line stays in view. Up, Page Up, Home or the wheel stop following and hold the line in view while lines arrive, and a "Jump to end" row appears at the bottom unless the log is empty; End, a tap on that row or scrolling to the end follow again. When lines were evicted or hidden by `maxLines`, the first row reads "N earlier lines dropped". One Tab stop with role `log`; each visible row is a list item with its place among the kept lines. A line wider than the view is cut at its edge, and the whole log moves sideways (#1470). A window with more rows than the frame has text room for (6,144 bytes) shows fewer, and a page is what it shows |
 
 ## Scenario
 
@@ -26,8 +26,13 @@ A view of the lines an agent streams with the `juiAppendLog` message: build outp
 While a finger or button is down on a log that follows its end, or it still glides, lines that arrive wait below; then it follows again
 (#1317, `scenarios/packages/log_held_at_end.jsonl`).
 
+Lines wider than the view move sideways, all together (#1470, `scenarios/packages/log_sideways.jsonl`, `log_side_body.jsonl`): with
+a finger, with Shift and the wheel, and with Left and Right (40 px a press), as far as the longest line in view ends. A letter cut in
+two at the edge says that there is more. New lines keep the position, also while the log follows its end. When only short lines are in
+view they are shown from their start, and the position is back with the next long one.
+
 `scenarios/packages/log_diff.jsonl` shows added, removed, plain and empty lines in light and dark of both themes, each
 visible row keeping its sign in the accessible text.
 
 `scenarios/packages/log_sizes.jsonl` reads 112 lines in windows 2,100 and 1,540 px high and 560 px wide: an empty log
-has no "Jump to end", every line is in one of the pages, and a cut row ends in "…".
+has no "Jump to end", every line is in one of the pages, and a narrow window shows as many lines as a wide one.
