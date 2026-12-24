@@ -1,0 +1,13 @@
+{"scenario": {"title": "A field that turns out wrong when the finger or the mouse goes down on a Button waits with its message until the lift, so that the Button does not move away under it (#1559)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"mail": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["mail", "send"]}, {"id": "mail", "component": "TextField", "label": "Email", "value": {"@path": "/mail"}, "@checks": [{"condition": {"@call": "email", "args": {"value": {"@path": "/mail"}}}, "message": "Enter an email like ana@x.bg"}]}, {"id": "send", "component": "Button", "child": "sendtext", "action": {"event": {"name": "send"}}}, {"id": "sendtext", "component": "Text", "text": "Send"}]}}
+{"tap": "mail"}
+{"type": "ana"}
+{"expect": {"a11y": {"mail": {"flags": {"invalid": false}}}}}
+{"pointer": ["down", 20, 72]}
+{"expect": {"a11y": {"mail": {"flags": {"invalid": false}}}}}
+{"frame": 1}
+{"pointer": ["up", 20, 72]}
+{"expect": {"actions": [{"name": "send"}], "a11y": {"mail": {"flags": {"invalid": true}}}}}
