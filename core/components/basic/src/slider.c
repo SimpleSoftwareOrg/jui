@@ -1,58 +1,6 @@
 #include "parts.h"
 
-enum {
-    track_parts = 4,
-    keyboard_parts = 100,
-    range_limit = 536870912,
-    scale_limit = 65535
-};
-
-typedef struct {
-    int32_t low;
-    int32_t high;
-    int32_t step;
-} SliderRange;
-
-static int32_t bounded(int32_t value) {
-    int32_t low = value < -range_limit ? -range_limit : value;
-    return low > range_limit ? range_limit : low;
-}
-
-static uint32_t ratio(uint32_t part, uint32_t whole, uint32_t length) {
-    uint32_t shift = 0;
-    while (whole > scale_limit || length > scale_limit) {
-        if (whole > scale_limit) {
-            part >>= 1;
-            whole >>= 1;
-        } else {
-            length >>= 1;
-            shift++;
-        }
-    }
-    return whole > 0 ? (part * length / whole) << shift : 0;
-}
-
-static SliderRange slider_range(SdkNode node) {
-    SliderRange range = {bounded(sdk_number(node, jui_basic_slider_min)), bounded(sdk_number(node, jui_basic_slider_max)), 1};
-    int32_t steps = sdk_number(node, jui_basic_slider_steps);
-    int32_t span = range.high > range.low ? range.high - range.low : 0;
-    range.high = range.low + span;
-    range.step = steps > 0 && span / steps > 0 ? span / steps : 1;
-    range.step = steps <= 0 && span / keyboard_parts > 1 ? span / keyboard_parts : range.step;
-    return range;
-}
-
-static int32_t snapped(SdkNode node, SliderRange range, int32_t value) {
-    int32_t clamped = value < range.low ? range.low : value;
-    clamped = clamped > range.high ? range.high : clamped;
-    if (sdk_number(node, jui_basic_slider_steps) <= 0) {
-        return clamped;
-    }
-    int32_t offset = clamped - range.low;
-    int32_t steps = (offset + range.step / basic_halves) / range.step;
-    int32_t result = range.low + steps * range.step;
-    return result > range.high ? result - range.step : result;
-}
+enum { track_parts = 4 };
 
 static uint32_t label_height(SdkNode node) {
     if (sdk_text_length(node, jui_basic_slider_label) == 0) {
@@ -67,9 +15,9 @@ SdkSize basic_slider_measure(SdkNode node, SdkSize max) {
 }
 
 static uint32_t thumb_left(SdkNode node, uint32_t usable) {
-    SliderRange range = slider_range(node);
-    int32_t value = snapped(node, range, sdk_number(node, jui_basic_slider_value)) - range.low;
-    return ratio((uint32_t)value, (uint32_t)(range.high - range.low), usable);
+    BasicRange range = basic_slider_range(node);
+    int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value)) - range.low;
+    return basic_ratio((uint32_t)value, (uint32_t)(range.high - range.low), usable);
 }
 
 static uint32_t thumb_box(SdkNode node) {
@@ -115,24 +63,24 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t set_value(SdkNode node, int32_t value) {
-    sdk_write_number(node, jui_basic_slider_value, snapped(node, slider_range(node), value));
+    sdk_write_number(node, jui_basic_slider_value, basic_slider_snapped(node, basic_slider_range(node), value));
     return 1;
 }
 
 static uint32_t pressed_at(SdkNode node, SdkPoint where) {
-    SliderRange range = slider_range(node);
+    BasicRange range = basic_slider_range(node);
     uint32_t thumb = sdk_token(sdk_token_check_size);
     uint32_t width = sdk_width(sdk_child_size(node));
     uint32_t usable = width > thumb ? width - thumb : 1;
     uint32_t left = sdk_left(where) > thumb / basic_halves ? sdk_left(where) - thumb / basic_halves : 0;
-    uint32_t offset = ratio(left < usable ? left : usable, usable, (uint32_t)(range.high - range.low));
+    uint32_t offset = basic_ratio(left < usable ? left : usable, usable, (uint32_t)(range.high - range.low));
     sdk_set_state(node, 1);
     return set_value(node, range.low + (int32_t)offset);
 }
 
 static uint32_t key_value(SdkNode node, uint32_t key) {
-    SliderRange range = slider_range(node);
-    int32_t value = snapped(node, range, sdk_number(node, jui_basic_slider_value));
+    BasicRange range = basic_slider_range(node);
+    int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value));
     switch (key) {
     case sdk_key_left: return set_value(node, value - range.step);
     case sdk_key_right: return set_value(node, value + range.step);

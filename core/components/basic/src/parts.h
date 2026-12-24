@@ -23,6 +23,23 @@ uint32_t basic_states(SdkNode node);
 void basic_disable(SdkNode node, uint32_t slot);
 uint32_t basic_error(SdkNode node, uint32_t slot);
 
+typedef struct {
+    int32_t low;
+    int32_t high;
+    int32_t step;
+} BasicRange;
+
+typedef struct {
+    uint32_t row;
+    uint32_t gap;
+    uint32_t width;
+    uint32_t left;
+    uint32_t top;
+    bool chips;
+    bool placed;
+    uint32_t query;
+} BasicPlace;
+
 SdkSize basic_text_measure(SdkNode node, SdkSize max);
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_row_measure(SdkNode node, SdkSize max);
@@ -67,9 +84,13 @@ void basic_audio_paint(SdkNode node, SdkPoint point, SdkSize size);
 void basic_image_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_slider_measure(SdkNode node, SdkSize max);
 void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t basic_ratio(uint32_t part, uint32_t whole, uint32_t length);
+BasicRange basic_slider_range(SdkNode node);
+int32_t basic_slider_snapped(SdkNode node, BasicRange range, int32_t value);
 uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize basic_choice_measure(SdkNode node, SdkSize max);
 void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size);
+SdkPoint basic_place_next(BasicPlace *place, uint32_t span);
 uint32_t basic_choice_event(SdkNode node, uint32_t kind, uint32_t argument);
 void basic_tabs_constrain(SdkNode node, SdkSize max);
 SdkSize basic_tabs_measure(SdkNode node, SdkSize max);

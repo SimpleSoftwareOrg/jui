@@ -43,7 +43,6 @@ typedef struct {
 
 static _Alignas(8) uint8_t inbox[jui_core_inbox_bytes];
 static JuiEngine engine;
-static uint32_t unrecorded;
 static uint32_t accepted;
 static JuiA11yMirror mirror;
 static struct render_instance instances[jui_core_instance_cap];
@@ -102,12 +101,12 @@ void jui_web_device_returned(void) {
 void jui_web_start(void) {
     jui_engine_init(&engine);
     jui_a11y_reset(&mirror);
-    unrecorded = tell(core_started) ? 0 : 1;
+    (void)tell(core_started);
     accepted = 0;
     look_again = false;
     shown_known = false;
     cursor_told = jui_cursor_default;
-    unrecorded += core_open_atlas() ? 0 : 1;
+    (void)core_open_atlas();
     core_fonts_clear();
     core_edit_reset();
     core_blank_reset();
@@ -141,14 +140,14 @@ static bool request_catalogs(void) {
     for (uint32_t slot = jui_engine_wanted_catalog(&engine, &name); slot != RECORDS_NONE; slot = jui_engine_wanted_catalog(&engine, &name)) {
         const char *text = 0;
         memcpy(&text, &name.bytes, sizeof text);
-        unrecorded += host_catalog(text, name.length) ? 0 : 1;
+        (void)host_catalog(text, name.length);
         asked = true;
     }
     return asked;
 }
 
 static uint32_t apply_one(JuiBytes record) {
-    unrecorded += core_tell(core_record_taken, record) ? 0 : 1;
+    (void)core_tell(core_record_taken, record);
     if (jui_engine_apply(&engine, record) == jui_apply_ok) {
         return 0;
     }
@@ -425,7 +424,7 @@ uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor) {
     if (status == jui_package_ok) {
         jui_frame_package_window(&engine, package, window->start, window->end);
         changed = true;
-        unrecorded += tell(core_package_added) ? 0 : 1;
+        (void)tell(core_package_added);
     }
     return status;
 }
