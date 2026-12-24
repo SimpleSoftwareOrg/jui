@@ -41,8 +41,6 @@ const known = [
   { issue: 1556, rule: 'overlay_inside', type: 'ContextMenu' },
   { issue: 1556, rule: 'focus_visible_after_move', type: 'SelectOption' },
   { issue: 1556, rule: 'focus_visible_after_move', type: 'MenuItem' },
-  { issue: 1556, rule: 'target_size', type: 'Menu' },
-  { issue: 1556, rule: 'target_size', type: 'Popover' }, // what opens a Menu, under its panel
   { issue: 1577, rule: 'focus_visible_after_move', type: 'TreeItem' }, // the keys do not scroll the page to the item; a CheckBox's they do
 ];
 
@@ -105,21 +103,23 @@ const scenarios = (folder) => readdirSync(folder, { withFileTypes: true }).flatM
 const unexpected = (lines) => lines.map((line) => (line.expect ? { expect: {} } : line));
 const sign = (finding) => `${finding.rule} ${added.test(finding.component ?? '') ? 'many' : finding.component ?? '-'}`;
 
-const refused = (run) => run.results.some((result) => (result.applied?.refused ?? 0) > 0);
+const refused = (run) => run.results.reduce((sum, result) => sum + (result.applied?.refused ?? 0), 0);
 
 // The page with every list grown. When it does not fit into the store that way, the runner refuses records and entries lack their words:
-// then each list is grown and judged alone.
+// then each list is grown and judged alone. `over`: the lists that do not fit alone either, with how many records of the page were refused.
 async function played(lines, context) {
   const all = grown(lines);
   const run = await playBeside(context(''), unexpected(all.next));
-  if (all.ids.length < 2 || run.status !== 0 || !refused(run)) return run;
+  if (run.status !== 0 || refused(run) === 0) return { ...run, over: [] };
   const findings = [];
+  const over = [];
   for (const id of all.ids) {
     const alone = await playBeside(context(`-${id}`), unexpected(grown(lines, id).next));
-    if (alone.status !== 0) return alone;
+    if (alone.status !== 0) return { ...alone, over };
     findings.push(...alone.findings);
+    if (refused(alone) > 0) over.push([id, refused(alone)]);
   }
-  return { ...run, findings };
+  return { ...run, findings, over };
 }
 
 async function judge(root, out, file) {
@@ -133,12 +133,13 @@ async function judge(root, out, file) {
     const after = await played(lines, (which) => contextOf(matrix, `${folder}-many${which}`));
     if (after.status !== 0) return { name, grew, findings: [], error: `the runner ended with ${after.status}: ${after.stderr.slice(0, 200)}` };
     after.findings = after.findings.filter((finding) => !elsewhere.has(finding.rule));
-    if (after.findings.length === 0) return { name, grew, findings: [], error: null };
+    if (after.findings.length === 0 && after.over.length === 0) return { name, grew, findings: [], error: null };
     // only for a page with findings: what it had as it was written is not this sweep's
     const before = await playBeside(contextOf(matrix, `${folder}-as-is`), unexpected(lines));
     const old = new Set(before.findings.map(sign));
     const fresh = new Map(after.findings.filter((finding) => !old.has(sign(finding))).map((finding) => [sign(finding), finding]));
-    return { name, grew, findings: [...fresh.values()], error: null };
+    const lost = after.over.filter(([, count]) => count > refused(before)).map(([id, count]) => `${count} records refused with a long ${id} alone`);
+    return { name, grew, findings: [...fresh.values()], error: lost.join(', ') || null };
   } catch (error) {
     return { name, grew: [], findings: [], error: error.message.slice(0, 200) };
   }

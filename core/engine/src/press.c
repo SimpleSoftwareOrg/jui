@@ -1,3 +1,4 @@
+#include "core/frame/panels.h"
 #include "press.h"
 #include "shown.h"
 

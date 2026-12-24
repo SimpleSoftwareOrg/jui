@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/panels.h"
 
 #include <string.h>
 
