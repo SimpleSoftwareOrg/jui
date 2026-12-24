@@ -167,7 +167,6 @@ node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache
 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-gl" "$icd"
 node --experimental-websocket "$here/busy_page_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-page" "$icd"
-node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
 node --experimental-websocket "$here/full_channel_test.mjs" "$stage" "$cache/chrome-profile-full-channel" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
@@ -209,7 +208,8 @@ kinds="$(command node -e 'const { readFileSync } = require("node:fs");
 mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
 mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
 if [ "$only" = live ]; then
-  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | in_shard)
+  # the last shard runs trouble_test.mjs besides, which has the machine to itself for two minutes: it counts for two browsers
+  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | FIXED="$shard_count:240" in_shard)
   mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p')
   mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p')
 else
@@ -234,6 +234,10 @@ live_pass chrome-profile-live "${mouse[@]}"
 fi
 if part touch; then
 LIVE_TOUCH=1 live_pass chrome-profile-live "${touch[@]}"
+# after the pages, not beside them: its three browsers and theirs would starve each other
+if last_shard; then
+node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
+fi
 fi
 if part webgl; then
 if first_shard; then
