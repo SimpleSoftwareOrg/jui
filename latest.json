@@ -1,5 +1,5 @@
 {
-  "commit": "e64e7d855438e9fa2956889e2d3dee3486513e99",
+  "commit": "ef3e6daf92a65d10551fbee5ff86ce06f51795b0",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -60,11 +60,11 @@
     "catalog_dock_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//protocol/catalogs:dock",
-      "owned_ram_bytes": 323,
-      "file_bytes": 1306,
-      "stripped_bytes": 1306,
-      "gz_bytes": 708,
-      "br_bytes": 620
+      "owned_ram_bytes": 340,
+      "file_bytes": 1324,
+      "stripped_bytes": 1324,
+      "gz_bytes": 729,
+      "br_bytes": 643
     },
     "catalog_edit_wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -166,9 +166,9 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 1044542,
-      "cpu_fallback_owned_ram_bytes": 2093118,
-      "file_bytes": 1231128
+      "owned_ram_bytes": 1044698,
+      "cpu_fallback_owned_ram_bytes": 2093274,
+      "file_bytes": 1236640
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
@@ -176,19 +176,19 @@
     },
     "jui_linux_desktop": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 2345118,
-      "cpu_fallback_owned_ram_bytes": 3393694,
-      "file_bytes": 1231128
+      "owned_ram_bytes": 2345274,
+      "cpu_fallback_owned_ram_bytes": 3393850,
+      "file_bytes": 1236640
     },
     "jui_linux_desktop_protocol": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, protocol side",
       "owned_ram_bytes": 950416
     },
     "native_frame": {
-      "frames": 203,
+      "frames": 202,
       "dropped": 0,
-      "frame_us_median": 3658,
-      "frame_us_max": 51988,
+      "frame_us_median": 3328,
+      "frame_us_max": 53195,
       "scenario": "rows"
     },
     "package_chart": {
@@ -227,13 +227,13 @@
     "package_dock": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/dock:wasm",
-      "owned_ram_bytes": 1301,
-      "file_bytes": 11372,
-      "stripped_bytes": 9931,
-      "gz_bytes": 4985,
-      "br_bytes": 4523,
+      "owned_ram_bytes": 1532,
+      "file_bytes": 15748,
+      "stripped_bytes": 13639,
+      "gz_bytes": 6656,
+      "br_bytes": 6114,
       "window_bytes": 2048,
-      "window_used_bytes": 1584
+      "window_used_bytes": 1792
     },
     "package_edit": {
       "platform": "toolchains//:wasm32_release",
@@ -359,56 +359,56 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "owned_ram_bytes": 896398,
-      "file_bytes": 130675,
-      "stripped_bytes": 124091,
-      "gz_bytes": 50784,
-      "br_bytes": 44719,
+      "owned_ram_bytes": 896415,
+      "file_bytes": 130691,
+      "stripped_bytes": 124107,
+      "gz_bytes": 50797,
+      "br_bytes": 44747,
       "linear_memory_bytes": 1048576,
       "js_bytes": 5143,
       "js_gz_bytes": 2350,
-      "total_gz_bytes": 53134
+      "total_gz_bytes": 53147
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 10162,
-      "form_states_material_input_ns": 114996,
-      "form_states_material_lavapipe_us": 1057,
-      "form_states_material_message_ns": 88982,
+      "form_states_material_cpu_us": 10065,
+      "form_states_material_input_ns": 82805,
+      "form_states_material_lavapipe_us": 1002,
+      "form_states_material_message_ns": 90831,
       "gallery_batches": 2,
-      "gallery_cpu_us": 17466,
-      "gallery_input_ns": 470502,
-      "gallery_lavapipe_us": 1684,
-      "gallery_message_ns": 928031,
+      "gallery_cpu_us": 17458,
+      "gallery_input_ns": 463735,
+      "gallery_lavapipe_us": 1540,
+      "gallery_message_ns": 909387,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 8230,
-      "nav_states_input_ns": 86643,
-      "nav_states_lavapipe_us": 917,
-      "nav_states_message_ns": 120435,
+      "nav_states_cpu_us": 8305,
+      "nav_states_input_ns": 80530,
+      "nav_states_lavapipe_us": 781,
+      "nav_states_message_ns": 126071,
       "rows_batches": 1,
-      "rows_cpu_us": 884,
-      "rows_input_ns": 249548,
-      "rows_lavapipe_us": 395,
-      "rows_message_ns": 218442,
+      "rows_cpu_us": 892,
+      "rows_input_ns": 230570,
+      "rows_lavapipe_us": 359,
+      "rows_message_ns": 227200,
       "states_batches": 1,
-      "states_cpu_us": 3962,
-      "states_input_ns": 127339,
-      "states_lavapipe_us": 613,
+      "states_cpu_us": 4199,
+      "states_input_ns": 71152,
+      "states_lavapipe_us": 714,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4751,
-      "states_material_input_ns": 80480,
-      "states_material_lavapipe_us": 652,
-      "states_material_message_ns": 101864,
-      "states_message_ns": 103935,
+      "states_material_cpu_us": 4767,
+      "states_material_input_ns": 57047,
+      "states_material_lavapipe_us": 628,
+      "states_material_message_ns": 104447,
+      "states_message_ns": 104366,
       "table_states_batches": 1,
-      "table_states_cpu_us": 5210,
-      "table_states_input_ns": 100829,
-      "table_states_lavapipe_us": 587,
-      "table_states_message_ns": 67237,
+      "table_states_cpu_us": 5259,
+      "table_states_input_ns": 77184,
+      "table_states_lavapipe_us": 582,
+      "table_states_message_ns": 68920,
       "till_batches": 1,
-      "till_cpu_us": 8907,
-      "till_lavapipe_us": 1123,
-      "till_message_ns": 179378
+      "till_cpu_us": 8946,
+      "till_lavapipe_us": 1079,
+      "till_message_ns": 176888
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -437,8 +437,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 8,
-      "frame_us_median": 2000,
-      "frame_us_max": 28800
+      "frame_us_median": 2100,
+      "frame_us_max": 30700
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
