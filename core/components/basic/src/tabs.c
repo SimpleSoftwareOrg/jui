@@ -117,6 +117,35 @@ static void paint_bar(SdkNode node, SdkPoint point, uint32_t width, uint32_t cou
     }
 }
 
+static SdkNode shown_child(SdkNode part) {
+    uint32_t index = 0;
+    while (index + 1 < sdk_child_count(part) && sdk_child_size(sdk_child(part, index)) == 0) {
+        index++;
+    }
+    return sdk_child(part, index);
+}
+
+static bool gives_place(SdkNode part) {
+    uint32_t kind = sdk_kind(part);
+    return sdk_child_count(part) > 0 && (kind == jui_basic_card || kind == jui_basic_tabs || kind >= jui_basic_kind_count);
+}
+
+static bool fills_room(SdkNode part) {
+    while (gives_place(part)) {
+        part = shown_child(part);
+    }
+    bool fills = false;
+    for (uint32_t i = 0; sdk_kind(part) == jui_basic_column && i < sdk_child_count(part); i++) {
+        fills = fills || sdk_number(sdk_child(part, i), sdk_slot_weight) > 0;
+    }
+    return fills;
+}
+
+static uint32_t panel_height(SdkNode panel, uint32_t room) {
+    uint32_t natural = sdk_height(sdk_child_size(panel));
+    return natural < room && !fills_room(panel) ? natural : room;
+}
+
 void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t bar = sdk_token(sdk_token_control_height);
     uint32_t count = tab_count(node);
@@ -129,9 +158,8 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t selected = selected_tab(node);
     if (selected < sdk_child_count(node)) {
         SdkNode panel = sdk_child(node, selected);
-        uint32_t natural = sdk_height(sdk_child_size(panel));
         uint32_t room = sdk_height(size) > bar ? sdk_height(size) - bar : 0;
-        sdk_place(panel, sdk_point(sdk_left(point), sdk_top(point) + bar), sdk_size(sdk_width(size), natural < room ? natural : room));
+        sdk_place(panel, sdk_point(sdk_left(point), sdk_top(point) + bar), sdk_size(sdk_width(size), panel_height(panel, room)));
     }
     paint_bar(node, point, width, count);
     sdk_focus(node, point, sdk_size(sdk_width(size), bar));
