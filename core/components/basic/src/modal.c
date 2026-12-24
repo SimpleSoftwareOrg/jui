@@ -134,17 +134,13 @@ static void dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static void trigger_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkNode trigger = sdk_child(node, modal_trigger);
-    bool open = modal_open(node);
-    bool button = sdk_kind(trigger) == jui_basic_button;
-    if (!open && !button) {
-        sdk_focus(node, point, size);
-    }
-    if (!open && !button && sdk_hovered(node) != 0) {
+    sdk_focus(node, point, size);
+    if (sdk_hovered(node) != 0 && sdk_kind(trigger) != jui_basic_button) {
         sdk_rect(point, size, sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
     }
     sdk_place(trigger, point, size);
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
-    sdk_a11y_state(node, sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0), sdk_slot_count);
+    sdk_a11y_state(node, sdk_a11y_has_expanded | (modal_open(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 
 void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {

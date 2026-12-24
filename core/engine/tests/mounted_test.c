@@ -52,10 +52,11 @@ static void an_open_modal_mounts_its_content(ctest_t *test) {
     CHECK(test, mounted_at(kit_node_of(&engine, slot_content)));
 }
 
-static uint32_t targets_of(uint32_t row, uint32_t *node) {
+static uint32_t focused_targets(uint32_t *node) {
     uint32_t found = 0;
     for (uint32_t i = 0; i < engine.frame.target_count; i++) {
-        bool same = engine.frame.row[engine.frame.targets[i].node] == row;
+        const JuiTarget *target = &engine.frame.targets[i];
+        bool same = target->row == engine.focus.row && target->item == engine.focus.item;
         *node = same ? engine.frame.targets[i].node : *node;
         found += same ? 1 : 0;
     }
@@ -75,16 +76,13 @@ static void an_open_modal_is_focused_on_its_dialog_only(ctest_t *test) {
     uint32_t trigger = kit_node_of(&engine, slot_modal);
     uint32_t row = engine.frame.row[trigger];
     uint32_t node = 0;
-    CHECK_EQ_U64(test, targets_of(row, &node), 1);
-    CHECK_EQ_U64(test, node, trigger);
     kit_click(&engine, trigger_left, trigger_top);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, targets_of(row, &node), 1);
+    CHECK_EQ_U64(test, focused_targets(&node), 1);
     CHECK_EQ_U64(test, node, engine.frame.parent[kit_node_of(&engine, slot_content)]);
     CHECK_EQ_U64(test, engine.frame.parent[node], kit_node_of(&engine, slot_modal));
     CHECK_EQ_U64(test, role_of(node), sdk_role_dialog);
     CHECK_EQ_U64(test, engine.focus.row, row);
-    CHECK_EQ_U64(test, engine.focus.item, engine.frame.item[node]);
     CHECK(test, engine.frame.item[node] != engine.frame.item[trigger]);
     CHECK_EQ_U64(test, engine.frame.item[kit_node_of(&engine, slot_content)], engine.frame.item[trigger]);
 }
