@@ -8,13 +8,14 @@ Keypad box colour	wheel	#1501	*	the look of the control under the mouse comes ba
 LineChart box appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
 LineChart shape appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
 LineChart text appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
-LogView box appears	wheel	#1682	*	"Jump to end" appears in one step and takes a line
+LogView box appears	wheel	#1682	*	the arrow to the end comes in one step, over the lines, and takes no room
 LogView box colour	wheel	#1501	*	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
 LogView scroll bar appears	wheel	#1697	*	the first line that is too wide brings the bar at the bottom
 LogView scroll bar size	finger	#1697	*	the bar at the bottom is as long as the widest line in view asks for
 LogView scroll bar size	wheel	#1697	*	the bar at the bottom is as long as the widest line in view asks for
+LogView shadow appears	wheel	#1682	*	the arrow to the end comes in one step, over the lines, and takes no room
 LogView text appears	finger	#1697	packages/log_more,packages/log_sizes	the count under the log loses a digit and its words move over
-LogView text appears	wheel	#1682	*	"Jump to end" appears in one step and takes a line
+LogView text appears	wheel	#1682	*	the arrow to the end comes in one step, over the lines, and takes no room
 LogView text appears	wheel	#1697	packages/log_more,packages/log_sizes	the count under the log loses a digit and its words move over
 Tooltip box appears	mouse	#1501	*	comes and goes in one step, as the mouse goes over the page
 Tooltip text appears	mouse	#1501	*	comes and goes in one step, as the mouse goes over the page
