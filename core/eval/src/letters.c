@@ -21,3 +21,11 @@ bool eval_same_folded(JuiBytes text, const char *word) {
     }
     return same;
 }
+
+uint32_t eval_folded_among(JuiBytes text, const char *words, uint32_t width, uint32_t count) {
+    uint32_t place = 0;
+    while (place < count && !eval_same_folded(text, words + place * width)) {
+        place++;
+    }
+    return place;
+}

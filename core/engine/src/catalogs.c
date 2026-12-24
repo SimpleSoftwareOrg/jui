@@ -110,15 +110,14 @@ JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record
 }
 
 uint32_t jui_engine_wanted_catalog(JuiEngine *engine, JuiBytes *name) {
-    for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
-        if ((engine->catalog_wanted >> slot & 1) != 0) {
-            engine->catalog_wanted &= ~(1u << slot);
-            name->bytes = engine->catalog_name[slot];
-            name->length = engine->catalog_name_length[slot];
-            return slot;
-        }
+    if (engine->catalog_wanted == 0) {
+        return RECORDS_NONE;
     }
-    return RECORDS_NONE;
+    uint32_t slot = (uint32_t)__builtin_ctz(engine->catalog_wanted);
+    engine->catalog_wanted &= ~(1u << slot);
+    name->bytes = engine->catalog_name[slot];
+    name->length = engine->catalog_name_length[slot];
+    return slot;
 }
 
 static bool callable(const SdkPackage *package) {

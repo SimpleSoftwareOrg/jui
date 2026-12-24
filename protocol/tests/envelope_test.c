@@ -48,6 +48,18 @@ static void unknown_extension_keys_are_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
 }
 
+static void surfaces_close_over_a_gap(ctest_t *test) {
+    run_default(false, "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"a\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"b\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"c\",\"catalogId\":\"" BASIC "\"}}\n"
+                       "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"b\"}}\n");
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    harness_reset(&capture);
+    CHECK(test, protocol_close_surfaces(&protocol));
+    harness_drain(&protocol, &capture);
+    CHECK_EQ_STR(test, harness_describe(&capture), "delete 0\ndelete 2\ncommit 4\n");
+}
+
 static void unknown_message_keys_in_relaxed_mode(ctest_t *test) {
     static const char input[] = "{\"version\":\"1.0\",\"com_example_hint\":{\"a\":1},\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" BASIC
                                 "\",\"com_example_x\":[1]}}\n";
@@ -101,5 +113,5 @@ CTEST_SUITE("envelope",
             {"a_surface_that_comes_after_all_is_whole", a_surface_that_comes_after_all_is_whole},
             {"a_new_session_forgets_the_refused_surface", a_new_session_forgets_the_refused_surface},
             {"versions_dispatch_by_major", versions_dispatch_by_major},
-            {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored},
+            {"unknown_extension_keys_are_ignored", unknown_extension_keys_are_ignored}, {"surfaces_close_over_a_gap", surfaces_close_over_a_gap},
             {"unknown_message_keys_in_relaxed_mode", unknown_message_keys_in_relaxed_mode})
