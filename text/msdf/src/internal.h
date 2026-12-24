@@ -127,7 +127,6 @@ void msdf_channel_hits(const struct msdf_shape *shape, const struct msdf_tile *t
 double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hit *hit, struct msdf_point point);
 void msdf_row_crossings(const struct msdf_shape *shape, struct msdf_tile *tile, double row);
 void msdf_correct_errors(const struct msdf_shape *shape, struct msdf_tile *tile);
-void msdf_bilinear_sample(const struct msdf_tile *tile, struct msdf_point point, float sample[msdf_channels]);
 void msdf_find_errors(const struct msdf_shape *shape, struct msdf_tile *tile, bool checks_distance);
 
 #endif

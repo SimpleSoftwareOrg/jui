@@ -44,6 +44,31 @@ struct channel_pick {
 static const struct channel_pick picks[pick_count] = {{channel_red, channel_green}, {channel_green, channel_blue}, {channel_blue, channel_red}};
 static const double whole_ends[end_count] = {0.0, 1.0};
 
+static int32_t clamped_index(double value, int32_t limit) {
+    int32_t index = value > 0.0 ? msdf_whole(value) : 0;
+    return index < limit - 1 ? index : limit - 1;
+}
+
+static double mix_double(double from, double target, double weight) {
+    return from * (1.0 - weight) + target * weight;
+}
+
+static void bilinear_sample(const struct msdf_tile *tile, struct msdf_point point, float sample[msdf_channels]) {
+    double left = msdf_floor(point.horizontal - unit_half);
+    double bottom = msdf_floor(point.vertical - unit_half);
+    double weight_x = point.horizontal - left - unit_half;
+    double weight_y = point.vertical - bottom - unit_half;
+    int32_t low_column = clamped_index(left, tile->width);
+    int32_t high_column = clamped_index(left + 1.0, tile->width);
+    const float *lower = tile->field + clamped_index(bottom, tile->height) * tile->width * msdf_channels;
+    const float *upper = tile->field + clamped_index(bottom + 1.0, tile->height) * tile->width * msdf_channels;
+    for (int32_t channel = 0; channel < msdf_channels; channel++) {
+        double below = mix_double(lower[low_column * msdf_channels + channel], lower[high_column * msdf_channels + channel], weight_x);
+        double above = mix_double(upper[low_column * msdf_channels + channel], upper[high_column * msdf_channels + channel], weight_x);
+        sample[channel] = (float)mix_double(below, above, weight_y);
+    }
+}
+
 static float edge_distance(float value) {
     return __builtin_fabsf(value - field_half);
 }
@@ -94,7 +119,7 @@ static bool distance_improves(const struct artifact_probe *probe, double fractio
     float new_texel[msdf_channels];
     float own_median = median_texel(probe->texel);
     double weight = (1.0 - __builtin_fabs(step.horizontal)) * (1.0 - __builtin_fabs(step.vertical));
-    msdf_bilinear_sample(probe->tile, position, old_texel);
+    bilinear_sample(probe->tile, position, old_texel);
     for (int32_t channel = 0; channel < msdf_channels; channel++) {
         new_texel[channel] = old_texel[channel] + (float)(weight * (double)(own_median - probe->texel[channel]));
     }
