@@ -159,5 +159,8 @@ uint32_t sdk_log_line(SdkNode node, uint32_t index);
 uint32_t sdk_heading_space(SdkNode node);
 uint32_t sdk_heading(SdkNode node, uint32_t slot);
 void sdk_edge(SdkNode node);
+void sdk_unshown(SdkNode node);
+uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format);
+int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index);
 
 #endif

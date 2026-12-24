@@ -3,7 +3,6 @@
 enum {
     speech_base = 10,
     speech_digits = 10,
-    speech_figure_cap = 32,
     utf8_cont_mask = 0xC0u,
     utf8_cont_tag = 0x80u
 };
@@ -46,33 +45,14 @@ void table_speak_slot(SdkNode node, uint32_t slot, uint32_t *room) {
     }
 }
 
-static void speak_digits(uint32_t value, uint32_t point, bool negative, uint32_t *room) {
-    uint8_t text[speech_figure_cap];
-    uint32_t start = speech_figure_cap;
-    uint32_t place = 0;
+void table_speak_number(uint32_t value) {
+    uint8_t text[speech_digits];
+    uint32_t start = speech_digits;
+    uint32_t room = table_text_cap;
     do {
-        if (place == point && point > 0) {
-            start--;
-            text[start] = '.';
-        }
         start--;
         text[start] = ('0' + value % speech_base) & UINT8_MAX;
         value /= speech_base;
-        place++;
-    } while (value > 0 || place <= point);
-    if (negative) {
-        start--;
-        text[start] = '-';
-    }
-    table_speak_fit(text + start, speech_figure_cap - start, room);
-}
-
-void table_speak_number(uint32_t value) {
-    uint32_t room = table_text_cap;
-    speak_digits(value, 0, false, &room);
-}
-
-void table_speak_figure(int32_t value, uint32_t precision, uint32_t *room) {
-    uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
-    speak_digits(magnitude, precision < speech_digits ? precision : speech_digits - 1, value < 0, room);
+    } while (value > 0);
+    table_speak_fit(text + start, speech_digits - start, &room);
 }
