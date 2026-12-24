@@ -146,6 +146,7 @@ typedef struct {
     uint32_t remainder;
     int32_t over;
     uint32_t guessed;
+    uint32_t row;
 } JuiScroll;
 
 typedef struct {
@@ -237,6 +238,7 @@ typedef struct {
     JuiA11yRows a11y_rows;
     JuiScroll scrolls[jui_scroll_cap];
     uint32_t scroll_count;
+    uint32_t rows_count;
     JuiDragAreas drag_areas;
     uint32_t ink_node[jui_ink_cap];
     uint32_t ink_style[jui_ink_cap];

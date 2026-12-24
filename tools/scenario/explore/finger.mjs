@@ -36,12 +36,6 @@ const ways = [{ name: 'down', rule: 'rows', wheel: [1, 0], finger: [0, -1] }, { 
 const pageKey = process.env.JUI_PAGE_KEY ?? 'PageDown';
 const at = (folder, id, names) => names.split(' ').map((name) => `${folder}/${name} ${id}`);
 const known = [
-  { issue: 1395, rule: 'rows', covers: [
-    'demo/issue_picker grid', 'demo/result grid', 'basic/page_fill_grid rows',
-    ...at('packages', 'grid', 'a11y_cell given_row_views table_in_list table_pick table_pick_window table_pressed_moves table_range_kept table_row_kept table_select_single table_window'),
-    ...at('packages', 'root', 'table_range table_text_sort'),
-    ...at('packages', 'out', 'log_more log_sizes'), 'hosts/factory_full_log run_log',
-  ] },
   { issue: 1406, rule: 'page_down', covers: [
     'basic/shared_template_field pick', 'packages/finger_edge orders', 'packages/table grid', 'packages/table_scroll grid',
     'packages/table_grid_pair ascending', 'packages/table_two_sorted ga',

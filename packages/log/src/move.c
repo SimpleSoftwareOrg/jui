@@ -146,6 +146,7 @@ static uint32_t pressed(SdkNode node, SdkPoint point) {
 uint32_t log_view_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
+    case sdk_event_rows: return moved_to(node, log_layout(node, sdk_height(sdk_child_size(node))).low + argument);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_key: return key_moved(node, argument);
     default: return 0;

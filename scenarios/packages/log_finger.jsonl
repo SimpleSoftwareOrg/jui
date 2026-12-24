@@ -1,0 +1,243 @@
+{"scenario": {"noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused", "title": "A finger scrolls the lines of a LogView by whole lines (#1395): away from the end it stops the following, lines that arrive then move nothing, back at the end it follows again, and at the first and the last line the next swipe moves the page", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["title", "out", "go", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19"]}, {"id": "title", "component": "Text", "text": "Build"}, {"id": "out", "component": "LogView", "@catalogId": "io.github.simplesoftwareorg.jui.log.v1", "label": "Build output"}, {"id": "go", "component": "Button", "child": "go_text", "action": {"event": {"name": "go"}}}, {"id": "go_text", "component": "Text", "text": "Go"}, {"id": "t0", "component": "Text", "text": "part 0"}, {"id": "t1", "component": "Text", "text": "part 1"}, {"id": "t2", "component": "Text", "text": "part 2"}, {"id": "t3", "component": "Text", "text": "part 3"}, {"id": "t4", "component": "Text", "text": "part 4"}, {"id": "t5", "component": "Text", "text": "part 5"}, {"id": "t6", "component": "Text", "text": "part 6"}, {"id": "t7", "component": "Text", "text": "part 7"}, {"id": "t8", "component": "Text", "text": "part 8"}, {"id": "t9", "component": "Text", "text": "part 9"}, {"id": "t10", "component": "Text", "text": "part 10"}, {"id": "t11", "component": "Text", "text": "part 11"}, {"id": "t12", "component": "Text", "text": "part 12"}, {"id": "t13", "component": "Text", "text": "part 13"}, {"id": "t14", "component": "Text", "text": "part 14"}, {"id": "t15", "component": "Text", "text": "part 15"}, {"id": "t16", "component": "Text", "text": "part 16"}, {"id": "t17", "component": "Text", "text": "part 17"}, {"id": "t18", "component": "Text", "text": "part 18"}, {"id": "t19", "component": "Text", "text": "part 19"}]}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["line 0", "line 1", "line 2", "line 3", "line 4", "line 5", "line 6", "line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13", "line 14", "line 15", "line 16", "line 17", "line 18", "line 19", "line 20", "line 21", "line 22", "line 23", "line 24", "line 25", "line 26", "line 27", "line 28", "line 29", "line 30", "line 31", "line 32", "line 33", "line 34", "line 35", "line 36", "line 37", "line 38", "line 39"]}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 28, "name": "line 28"}, {"row": 39, "name": "line 39"}], "count": 12}}}}
+{"pointer": ["down", 100, 100], "time": 6000000}
+{"pointer": ["move", 100, 106], "time": 6016000}
+{"pointer": ["move", 100, 112], "time": 6032000}
+{"pointer": ["move", 100, 118], "time": 6048000}
+{"pointer": ["move", 100, 124], "time": 6064000}
+{"pointer": ["move", 100, 130], "time": 6080000}
+{"pointer": ["move", 100, 136], "time": 6096000}
+{"pointer": ["move", 100, 142], "time": 6112000}
+{"pointer": ["move", 100, 148], "time": 6128000}
+{"pointer": ["move", 100, 154], "time": 6144000}
+{"pointer": ["move", 100, 160], "time": 6160000}
+{"pointer": ["move", 100, 166], "time": 6176000}
+{"pointer": ["move", 100, 172], "time": 6192000}
+{"pointer": ["move", 100, 178], "time": 6208000}
+{"pointer": ["move", 100, 184], "time": 6224000}
+{"pointer": ["move", 100, 190], "time": 6240000}
+{"pointer": ["move", 100, 196], "time": 6256000}
+{"pointer": ["up", 100, 196], "time": 6556000}
+{"frame": 1766000006656, "time": 6656000}
+{"frame": 1766000006756, "time": 6756000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 11}}}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["line 40", "line 41", "line 42"]}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 11}}}}
+{"pointer": ["down", 100, 300], "time": 8756000}
+{"pointer": ["move", 100, 294], "time": 8772000}
+{"pointer": ["move", 100, 288], "time": 8788000}
+{"pointer": ["move", 100, 282], "time": 8804000}
+{"pointer": ["move", 100, 276], "time": 8820000}
+{"pointer": ["move", 100, 270], "time": 8836000}
+{"pointer": ["move", 100, 264], "time": 8852000}
+{"pointer": ["move", 100, 258], "time": 8868000}
+{"pointer": ["move", 100, 252], "time": 8884000}
+{"pointer": ["move", 100, 246], "time": 8900000}
+{"pointer": ["move", 100, 240], "time": 8916000}
+{"pointer": ["move", 100, 234], "time": 8932000}
+{"pointer": ["move", 100, 228], "time": 8948000}
+{"pointer": ["move", 100, 222], "time": 8964000}
+{"pointer": ["move", 100, 216], "time": 8980000}
+{"pointer": ["move", 100, 210], "time": 8996000}
+{"pointer": ["move", 100, 204], "time": 9012000}
+{"pointer": ["move", 100, 198], "time": 9028000}
+{"pointer": ["move", 100, 192], "time": 9044000}
+{"pointer": ["move", 100, 186], "time": 9060000}
+{"pointer": ["move", 100, 180], "time": 9076000}
+{"pointer": ["move", 100, 174], "time": 9092000}
+{"pointer": ["move", 100, 168], "time": 9108000}
+{"pointer": ["move", 100, 162], "time": 9124000}
+{"pointer": ["move", 100, 156], "time": 9140000}
+{"pointer": ["move", 100, 150], "time": 9156000}
+{"pointer": ["move", 100, 144], "time": 9172000}
+{"pointer": ["move", 100, 138], "time": 9188000}
+{"pointer": ["move", 100, 132], "time": 9204000}
+{"pointer": ["move", 100, 126], "time": 9220000}
+{"pointer": ["move", 100, 120], "time": 9236000}
+{"pointer": ["move", 100, 114], "time": 9252000}
+{"pointer": ["move", 100, 108], "time": 9268000}
+{"pointer": ["move", 100, 102], "time": 9284000}
+{"pointer": ["up", 100, 102], "time": 9584000}
+{"frame": 1766000009684, "time": 9684000}
+{"frame": 1766000009784, "time": 9784000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 31, "name": "line 31"}, {"row": 42, "name": "line 42"}], "count": 12}}}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["line 43", "line 44"]}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 33, "name": "line 33"}, {"row": 44, "name": "line 44"}], "count": 12}}}}
+{"pointer": ["down", 60, 350], "time": 11784000}
+{"pointer": ["up", 60, 350], "time": 11844000}
+{"expect": {"actions": [{"name": "go"}]}}
+{"pointer": ["down", 100, 300], "time": 13844000}
+{"pointer": ["move", 100, 294], "time": 13860000}
+{"pointer": ["move", 100, 288], "time": 13876000}
+{"pointer": ["move", 100, 281], "time": 13892000}
+{"pointer": ["move", 100, 275], "time": 13908000}
+{"pointer": ["move", 100, 269], "time": 13924000}
+{"pointer": ["move", 100, 262], "time": 13940000}
+{"pointer": ["move", 100, 256], "time": 13956000}
+{"pointer": ["move", 100, 250], "time": 13972000}
+{"pointer": ["move", 100, 244], "time": 13988000}
+{"pointer": ["move", 100, 238], "time": 14004000}
+{"pointer": ["move", 100, 231], "time": 14020000}
+{"pointer": ["move", 100, 225], "time": 14036000}
+{"pointer": ["move", 100, 219], "time": 14052000}
+{"pointer": ["move", 100, 212], "time": 14068000}
+{"pointer": ["move", 100, 206], "time": 14084000}
+{"pointer": ["move", 100, 200], "time": 14100000}
+{"pointer": ["up", 100, 200], "time": 14400000}
+{"frame": 1766000014500, "time": 14500000}
+{"frame": 1766000014600, "time": 14600000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 33, "name": "line 33"}, {"row": 44, "name": "line 44"}], "count": 12}}}}
+{"pointer": ["down", 60, 250], "time": 16600000}
+{"pointer": ["up", 60, 250], "time": 16660000}
+{"expect": {"actions": [{"name": "go"}]}}
+{"pointer": ["down", 100, 200], "time": 18660000}
+{"pointer": ["move", 100, 206], "time": 18676000}
+{"pointer": ["move", 100, 212], "time": 18692000}
+{"pointer": ["move", 100, 219], "time": 18708000}
+{"pointer": ["move", 100, 225], "time": 18724000}
+{"pointer": ["move", 100, 231], "time": 18740000}
+{"pointer": ["move", 100, 238], "time": 18756000}
+{"pointer": ["move", 100, 244], "time": 18772000}
+{"pointer": ["move", 100, 250], "time": 18788000}
+{"pointer": ["move", 100, 256], "time": 18804000}
+{"pointer": ["move", 100, 262], "time": 18820000}
+{"pointer": ["move", 100, 269], "time": 18836000}
+{"pointer": ["move", 100, 275], "time": 18852000}
+{"pointer": ["move", 100, 281], "time": 18868000}
+{"pointer": ["move", 100, 288], "time": 18884000}
+{"pointer": ["move", 100, 294], "time": 18900000}
+{"pointer": ["move", 100, 300], "time": 18916000}
+{"pointer": ["up", 100, 300], "time": 19216000}
+{"frame": 1766000019316, "time": 19316000}
+{"frame": 1766000019416, "time": 19416000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 29, "name": "line 29"}, {"row": 39, "name": "line 39"}], "count": 11}}}}
+{"pointer": ["down", 60, 250], "time": 21416000}
+{"pointer": ["up", 60, 250], "time": 21476000}
+{"expect": {"actions": [{"name": "go"}]}}
+{"pointer": ["down", 100, 60], "time": 23476000}
+{"pointer": ["move", 100, 80], "time": 23492000}
+{"pointer": ["move", 100, 100], "time": 23508000}
+{"pointer": ["move", 100, 120], "time": 23524000}
+{"pointer": ["move", 100, 140], "time": 23540000}
+{"pointer": ["move", 100, 160], "time": 23556000}
+{"pointer": ["up", 100, 160], "time": 23564000}
+{"frame": 1766000023664, "time": 23664000}
+{"frame": 1766000023764, "time": 23764000}
+{"frame": 1766000023864, "time": 23864000}
+{"frame": 1766000023964, "time": 23964000}
+{"frame": 1766000024064, "time": 24064000}
+{"frame": 1766000024164, "time": 24164000}
+{"frame": 1766000024264, "time": 24264000}
+{"frame": 1766000024364, "time": 24364000}
+{"frame": 1766000024464, "time": 24464000}
+{"frame": 1766000024564, "time": 24564000}
+{"frame": 1766000024664, "time": 24664000}
+{"frame": 1766000024764, "time": 24764000}
+{"frame": 1766000024864, "time": 24864000}
+{"frame": 1766000024964, "time": 24964000}
+{"frame": 1766000025064, "time": 25064000}
+{"frame": 1766000025164, "time": 25164000}
+{"frame": 1766000025264, "time": 25264000}
+{"frame": 1766000025364, "time": 25364000}
+{"frame": 1766000025464, "time": 25464000}
+{"frame": 1766000025564, "time": 25564000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 13, "name": "line 13"}, {"row": 23, "name": "line 23"}], "count": 11}}}}
+{"pointer": ["down", 100, 40], "time": 27564000}
+{"pointer": ["move", 100, 46], "time": 27580000}
+{"pointer": ["move", 100, 52], "time": 27596000}
+{"pointer": ["move", 100, 58], "time": 27612000}
+{"pointer": ["move", 100, 64], "time": 27628000}
+{"pointer": ["move", 100, 70], "time": 27644000}
+{"pointer": ["move", 100, 76], "time": 27660000}
+{"pointer": ["move", 100, 82], "time": 27676000}
+{"pointer": ["move", 100, 88], "time": 27692000}
+{"pointer": ["move", 100, 94], "time": 27708000}
+{"pointer": ["move", 100, 100], "time": 27724000}
+{"pointer": ["move", 100, 106], "time": 27740000}
+{"pointer": ["move", 100, 112], "time": 27756000}
+{"pointer": ["move", 100, 118], "time": 27772000}
+{"pointer": ["move", 100, 124], "time": 27788000}
+{"pointer": ["move", 100, 130], "time": 27804000}
+{"pointer": ["move", 100, 136], "time": 27820000}
+{"pointer": ["move", 100, 142], "time": 27836000}
+{"pointer": ["move", 100, 148], "time": 27852000}
+{"pointer": ["move", 100, 154], "time": 27868000}
+{"pointer": ["move", 100, 160], "time": 27884000}
+{"pointer": ["move", 100, 166], "time": 27900000}
+{"pointer": ["move", 100, 172], "time": 27916000}
+{"pointer": ["move", 100, 178], "time": 27932000}
+{"pointer": ["move", 100, 184], "time": 27948000}
+{"pointer": ["move", 100, 190], "time": 27964000}
+{"pointer": ["move", 100, 196], "time": 27980000}
+{"pointer": ["move", 100, 202], "time": 27996000}
+{"pointer": ["move", 100, 208], "time": 28012000}
+{"pointer": ["move", 100, 214], "time": 28028000}
+{"pointer": ["up", 100, 214], "time": 28328000}
+{"frame": 1766000028428, "time": 28428000}
+{"frame": 1766000028528, "time": 28528000}
+{"pointer": ["down", 100, 40], "time": 30528000}
+{"pointer": ["move", 100, 46], "time": 30544000}
+{"pointer": ["move", 100, 52], "time": 30560000}
+{"pointer": ["move", 100, 58], "time": 30576000}
+{"pointer": ["move", 100, 64], "time": 30592000}
+{"pointer": ["move", 100, 70], "time": 30608000}
+{"pointer": ["move", 100, 76], "time": 30624000}
+{"pointer": ["move", 100, 82], "time": 30640000}
+{"pointer": ["move", 100, 88], "time": 30656000}
+{"pointer": ["move", 100, 94], "time": 30672000}
+{"pointer": ["move", 100, 100], "time": 30688000}
+{"pointer": ["move", 100, 106], "time": 30704000}
+{"pointer": ["move", 100, 112], "time": 30720000}
+{"pointer": ["move", 100, 118], "time": 30736000}
+{"pointer": ["move", 100, 124], "time": 30752000}
+{"pointer": ["move", 100, 130], "time": 30768000}
+{"pointer": ["move", 100, 136], "time": 30784000}
+{"pointer": ["move", 100, 142], "time": 30800000}
+{"pointer": ["move", 100, 148], "time": 30816000}
+{"pointer": ["move", 100, 154], "time": 30832000}
+{"pointer": ["move", 100, 160], "time": 30848000}
+{"pointer": ["move", 100, 166], "time": 30864000}
+{"pointer": ["move", 100, 172], "time": 30880000}
+{"pointer": ["move", 100, 178], "time": 30896000}
+{"pointer": ["move", 100, 184], "time": 30912000}
+{"pointer": ["move", 100, 190], "time": 30928000}
+{"pointer": ["move", 100, 196], "time": 30944000}
+{"pointer": ["move", 100, 202], "time": 30960000}
+{"pointer": ["move", 100, 208], "time": 30976000}
+{"pointer": ["move", 100, 214], "time": 30992000}
+{"pointer": ["up", 100, 214], "time": 31292000}
+{"frame": 1766000031392, "time": 31392000}
+{"frame": 1766000031492, "time": 31492000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 11}}}}
+{"pointer": ["down", 60, 250], "time": 33492000}
+{"pointer": ["up", 60, 250], "time": 33552000}
+{"expect": {"actions": [{"name": "go"}]}}
+{"pointer": ["down", 100, 100], "time": 35552000}
+{"pointer": ["move", 100, 106], "time": 35568000}
+{"pointer": ["move", 100, 112], "time": 35584000}
+{"pointer": ["move", 100, 119], "time": 35600000}
+{"pointer": ["move", 100, 125], "time": 35616000}
+{"pointer": ["move", 100, 131], "time": 35632000}
+{"pointer": ["move", 100, 138], "time": 35648000}
+{"pointer": ["move", 100, 144], "time": 35664000}
+{"pointer": ["move", 100, 150], "time": 35680000}
+{"pointer": ["move", 100, 156], "time": 35696000}
+{"pointer": ["move", 100, 162], "time": 35712000}
+{"pointer": ["move", 100, 169], "time": 35728000}
+{"pointer": ["move", 100, 175], "time": 35744000}
+{"pointer": ["move", 100, 181], "time": 35760000}
+{"pointer": ["move", 100, 188], "time": 35776000}
+{"pointer": ["move", 100, 194], "time": 35792000}
+{"pointer": ["move", 100, 200], "time": 35808000}
+{"pointer": ["up", 100, 200], "time": 36108000}
+{"frame": 1766000036208, "time": 36208000}
+{"frame": 1766000036308, "time": 36308000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 0, "name": "line 0"}, {"row": 10, "name": "line 10"}], "count": 11}}}}
+{"pointer": ["down", 60, 350], "time": 38308000}
+{"pointer": ["up", 60, 350], "time": 38368000}
+{"expect": {"actions": [{"name": "go"}]}}

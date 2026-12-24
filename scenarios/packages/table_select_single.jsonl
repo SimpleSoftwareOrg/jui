@@ -12,4 +12,4 @@
 {"expect": {"data": {"/grid/selection/0": "$absent"}}}
 {"pointer": ["down", 200, 100]}
 {"pointer": ["up", 200, 100]}
-{"expect": {"data": {"/grid/selection/0": "r2", "/grid/selection/1": "$absent"}}}
+{"expect": {"data": {"/grid/selection/0": "r3", "/grid/selection/1": "$absent"}}}

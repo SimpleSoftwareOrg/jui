@@ -72,7 +72,7 @@ uint32_t jui_frame_reach(const JuiFrame *frame, uint32_t node, uint32_t axis) {
 }
 
 static bool scroll_room(JuiFrame *frame, uint32_t node) {
-    bool full = frame->scroll_count >= jui_scroll_cap;
+    bool full = frame->scroll_count + frame->rows_count >= jui_scroll_cap;
     if (full && node < frame->nodes) {
         jui_frame_refuse(frame, jui_limit_scrolls, jui_scroll_cap, node);
     }
@@ -89,6 +89,7 @@ JuiScroll *jui_frame_scroll_add(JuiFrame *frame, uint32_t node, JuiRect rect, ui
     scroll->axis = axis == sdk_axis_horizontal ? sdk_axis_horizontal : sdk_axis_vertical;
     scroll->content = 0;
     scroll->remainder = 0;
+    scroll->row = 0;
     frame->scroll_count++;
     return scroll;
 }

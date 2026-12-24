@@ -232,7 +232,8 @@ enum {
     sdk_event_drag = 10,
     sdk_event_route = 11,
     sdk_event_part = 12,
-    sdk_event_count = 13,
+    sdk_event_rows = 13,
+    sdk_event_count = 14,
     sdk_key_enter = 1,
     sdk_key_space = 2,
     sdk_key_backspace = 3,
@@ -310,6 +311,7 @@ typedef struct {
     const char *const *texts;
 } SdkPackage;
 
+typedef struct { uint32_t first; uint32_t shown; uint32_t count; } SdkRows;
 enum {
     sdk_path_unit = 4,
     sdk_path_none = 65535,

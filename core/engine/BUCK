@@ -31,6 +31,7 @@ c_library(
         "src/property.c",
         "src/records.c",
         "src/route.c",
+        "src/rows.c",
         "src/scopes.c",
         "src/scroll.c",
         "src/scroll_keys.c",
@@ -352,6 +353,19 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "row_scroll_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_scroll_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
         "//core/host:text",
     ],
 )
