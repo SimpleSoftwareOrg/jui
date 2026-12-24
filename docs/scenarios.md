@@ -255,7 +255,10 @@ desktop scroll profile, as in `swipe.mjs`), for
 
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
   itself before the lift: it changed data or a state, opened something or selected text.
-- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+- `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed. Each control is
+  tapped once more where the lower and the upper edge of the window cut it in half (#1551). There only a caret that the edge would cover
+  may be brought into view, and only as far as it needs.
+- `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
 

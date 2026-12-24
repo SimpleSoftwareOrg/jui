@@ -327,7 +327,7 @@ typedef struct {
     uint32_t click_row;
     bool selecting;
     bool select_all;
-    bool caret_reveal;
+    uint8_t caret_reveal;
     uint32_t tab_pending;
     uint64_t order;
 } JuiFocus;
