@@ -21,7 +21,7 @@ bool shortage_tell(Protocol *protocol, uint32_t code) {
 
 void shortage_begin(Protocol *protocol, uint32_t code, const char *text) {
     const ProtocolMessage *message = &protocol->message;
-    bool short_of_room = text == limit_components || text == limit_data || text == limit_message;
+    bool short_of_room = text == limit_components || text == limit_properties || text == limit_component || text == limit_data || text == limit_message;
     if (!short_of_room || message->surface >= records_cap_surface || !protocol->surfaces.active[message->surface]) {
         return;
     }

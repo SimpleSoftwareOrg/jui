@@ -249,6 +249,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `hold_acts`: the long press sends the same actions and leaves the same data and states as the tap. It is excused when it did something
   itself before the lift: it changed data or a state, opened something or selected text.
 - `tap_stays`: after the tap the control stands where it stood, unless a component came or went or another one's text changed.
+- `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
+  nothing and change no data. The same for a page that opens with something open.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.

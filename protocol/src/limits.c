@@ -11,10 +11,14 @@ static const char value_message[] = "A property value holds at most 256 values, 
 const char limit_components[] = "All surfaces together hold at most 512 components; show repeated items with a template";
 const char limit_data[] = "The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; "
                           "send a long list in parts with juiWindow";
+const char limit_properties[] = "All surfaces together hold at most 32768 bytes of component properties; show repeated items with a template";
+const char limit_component[] = "One component holds at most 16384 bytes of properties; put a long text in the data model and bind it with @path";
 const char limit_message[] = "One message becomes at most 114688 bytes of records; send less at once, and a long list in parts with juiWindow";
 
 _Static_assert(records_cap_component_row == 512, "limit_components");
 _Static_assert(records_cap_data_node == 2047 && records_cap_data_bytes == 32768, "limit_data");
+_Static_assert(records_cap_property_bytes == 32768, "limit_properties");
+_Static_assert(records_cap_component_bytes == 16384, "limit_component");
 _Static_assert(protocol_record_outbox_bytes - protocol_record_reserve_bytes == 114688, "limit_message");
 _Static_assert(records_cap_program_ops == 256 && records_program_pool_bytes == 16 * 1024, "value_message");
 
@@ -54,4 +58,6 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
                                       "juiWindow length exceeds the window cap"},
     [protocol_limit_pending_calls] = {"pendingAgentCalls", protocol_pending_call_cap, records_code_expression_error,
                                       "Too many pending agent function calls"},
+    [protocol_limit_property_bytes] = {"propertyBytes", records_cap_property_bytes, records_code_validation_failed, limit_properties},
+    [protocol_limit_component_bytes] = {"componentBytes", records_cap_component_bytes, records_code_validation_failed, limit_component},
 };

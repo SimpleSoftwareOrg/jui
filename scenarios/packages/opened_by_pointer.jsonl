@@ -1,0 +1,129 @@
+{"scenario": {"title": "Opened with the pointer, nothing in it is chosen yet (#1473): Enter and Space do nothing, Tab or ArrowDown goes to the first control, Shift+Tab to the last, and so does ArrowUp in a Menu, Escape closes. A Dialog with only a text in it sends nothing from the page behind it, opened with a key too. A text field that gets the focus shows its caret and keeps it. Opened with a key, the first control has the focus and its ring", "matrix": ["ant-light-comfortable", "material-dark-comfortable", "ant-light-touch"]}}
+{"viewport": [400, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false, "ask": false, "write": false, "pop": false, "tell": false, "text": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["menu", "close", "note", "pop", "ask", "write", "tell"]}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["menu_t", "m_void", "m_edit", "m_split"]}, {"id": "menu_t", "component": "Text", "text": "More actions"}, {"id": "m_void", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Void", "action": {"event": {"name": "void"}}, "destructive": true}, {"id": "m_edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}}, {"id": "m_split", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Split", "action": {"event": {"name": "split"}}}, {"id": "close", "component": "Button", "child": "close_t", "action": {"event": {"name": "close"}}}, {"id": "close_t", "component": "Text", "text": "Close the tab"}, {"id": "note", "component": "Button", "child": "note_t", "action": {"event": {"name": "note"}}}, {"id": "note_t", "component": "Text", "text": "Write a note"}, {"id": "ask", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Close the tab?", "open": {"@path": "/ask"}, "children": ["ask_no", "ask_yes"]}, {"id": "ask_no", "component": "Button", "child": "ask_no_t", "action": {"event": {"name": "ask_no"}}}, {"id": "ask_no_t", "component": "Text", "text": "Keep open"}, {"id": "ask_yes", "component": "Button", "child": "ask_yes_t", "action": {"event": {"name": "ask_yes"}}}, {"id": "ask_yes_t", "component": "Text", "text": "Close anyway"}, {"id": "write", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Note", "open": {"@path": "/write"}, "children": ["text", "save"]}, {"id": "text", "component": "TextField", "label": "Note", "value": {"@path": "/text"}}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "pop", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_c", "pop_go"]}, {"id": "pop_c", "component": "Card", "child": "pop_t"}, {"id": "pop_t", "component": "Text", "text": "Details"}, {"id": "pop_go", "component": "Button", "child": "pop_go_t", "action": {"event": {"name": "pop_go"}}}, {"id": "pop_go_t", "component": "Text", "text": "Print"}, {"id": "tell", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Closed", "open": {"@path": "/tell"}, "children": ["tell_t"]}, {"id": "tell_t", "component": "Text", "text": "Table 7 has paid."}]}}
+{"expect": {}}
+{"tap": "menu"}
+{"expect": {"golden": "menu", "data": {"/menu": true}}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Space"}
+{"expect": {"actions": []}}
+{"expect": {"golden": "menu", "data": {"/menu": true}}}
+{"key": "ArrowDown"}
+{"expect": {"golden": "menu-first", "focus": "m_void"}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "edit"}], "data": {"/menu": false}}}
+{"tap": "menu"}
+{"expect": {"data": {"/menu": true}}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "m_split"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "split"}], "data": {"/menu": false}}}
+{"tap": "menu"}
+{"expect": {"data": {"/menu": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "m_void", "data": {"/menu": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "menu", "data": {"/menu": false}}}
+{"tap": "menu"}
+{"expect": {"data": {"/menu": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "m_split", "data": {"/menu": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "menu", "data": {"/menu": false}}}
+{"tap": "menu"}
+{"expect": {"data": {"/menu": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "menu", "data": {"/menu": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "m_void", "data": {"/menu": true}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "void"}], "data": {"/menu": false}}}
+{"tap": "close"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": true}}
+{"expect": {"golden": "dialog"}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Space"}
+{"expect": {"actions": []}}
+{"key": "Tab"}
+{"expect": {"golden": "dialog-first", "focus": "ask_no"}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "ask_yes"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": false}}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": true}}
+{"expect": {"golden": "dialog-first", "focus": "ask_no"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "ask_no"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": false}}
+{"expect": {}}
+{"tap": "close"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": true}}
+{"expect": {}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "ask_yes"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "ask_no"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": false}}
+{"expect": {"focus": "close"}}
+{"tap": "close"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": true}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ask", "value": false}}
+{"expect": {"focus": "close"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"tap": "close"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/tell", "value": true}}
+{"expect": {"focus": "tell"}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Space"}
+{"expect": {"actions": []}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "close", "data": {"/tell": false}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "close"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/tell", "value": true}}
+{"expect": {"focus": "tell"}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Space"}
+{"expect": {"actions": []}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "close", "data": {"/tell": false}}}
+{"tap": "note"}
+{"expect": {"actions": [{"name": "note"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/write", "value": true}}
+{"expect": {"focus": "text"}}
+{"type": "Hi"}
+{"expect": {"data": {"/text": "Hi"}}}
+{"key": "Escape"}
+{"expect": {"data": {"/write": false}}}
+{"tap": "pop"}
+{"expect": {"data": {"/pop": true}}}
+{"key": "Enter"}
+{"expect": {"actions": []}}
+{"key": "Space"}
+{"expect": {"actions": []}}
+{"key": "Tab"}
+{"expect": {"golden": "popover-first", "focus": "pop_go"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "pop_go"}]}}

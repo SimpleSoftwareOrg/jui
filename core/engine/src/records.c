@@ -7,6 +7,8 @@
 
 _Static_assert(jui_row_cap >= records_cap_component_row, "the components told to the agent have a row each");
 _Static_assert(jui_data_node_cap > records_cap_data_node, "a value is written before the one it replaces is freed");
+_Static_assert(jui_row_arena_capacity >= records_cap_property_bytes, "the bytes told to the agent fit the components' store");
+_Static_assert(jui_row_block_cap == records_cap_component_bytes, "the bytes told to the agent are a row's");
 _Static_assert(jui_data_arena_capacity == records_cap_data_bytes, "the bytes told to the agent are the store's");
 
 static const uint8_t root_identifier[] = "root";

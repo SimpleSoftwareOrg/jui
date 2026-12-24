@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "protocol",
     srcs = glob(["src/*.c"]),
-    headers = ["protocol.h", "src/internal.h"],
+    headers = ["protocol.h", "src/held.h", "src/internal.h"],
     exported_deps = ["//records:records", "//protocol/json:json", "//protocol/catalogs:catalogs"],
     visibility = ["PUBLIC"],
 )
