@@ -183,14 +183,14 @@ static uint64_t picture(const char *name, const char *theme) {
 
 static const Golden goldens[] = {
     {"line_area", line_area, 0xb7c0357634df0548u, 0x31afd7c5d8fe454bu},
-    {"line_tooltip", line_tooltip, 0x21f0db5598f10fffu, 0x884fd337fc04928eu},
+    {"line_tooltip", line_tooltip, 0x3986036f1b345979u, 0x884fd337fc04928eu},
     {"bars_grouped", bars_grouped, 0x5d15a82076538b99u, 0x280c00add889bc30u},
     {"bars_stacked", bars_stacked, 0x2f19c61c120922acu, 0x277462f14c6928d3u},
     {"pie", pie_plain, 0x2879237c90e8cd6bu, 0xfca8d33c21ea8408u},
     {"donut", pie_donut, 0xcd54442f9c4cc642u, 0x1f8f334fdd6e3c61u},
     {"scatter", scatter, 0x51600eb3860226f9u, 0x49438328cb39e807u},
     {"heat", heat, 0xd40f476405f917b2u, 0xa6c4a8edcaeed00bu},
-    {"kpi", kpi, 0xb13cea0a41e3345fu, 0x8760479b025b7c07u},
+    {"kpi", kpi, 0x573d5c21e66b2d6fu, 0x8760479b025b7c07u},
 };
 
 static void every_chart_matches_its_golden(ctest_t *test) {

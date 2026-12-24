@@ -86,15 +86,15 @@ typedef struct {
 } KnownCatalog;
 
 static const KnownCatalog known_catalogs[] = {
-    {NAV, &protocol_catalog_nav, 7, 2, 0x765eb70eb1d6c3deu},
-    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x894573672fc7c500u},
-    {TABLE, &protocol_catalog_table, 6, 1, 0xbd93e05267eda94eu},
-    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 0, 0x6a2affd06e583254u},
-    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0xbcea7e9162a8d9b9u},
-    {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 0, 0x5a7e1e49aafa373cu},
-    {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x53dafcdc95355d5bu},
-    {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x8a70c29d09153bbeu},
-    {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0xd9a8b7dc7b1edb36u},
+    {NAV, &protocol_catalog_nav, 7, 2, 0x3f15911fff0a84b9u},
+    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x009ad8b512f3ac55u},
+    {TABLE, &protocol_catalog_table, 6, 1, 0xdfc7c203cca84034u},
+    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 0, 0x4b479453cb732162u},
+    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
+    {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 0, 0x52c62b54e24597c6u},
+    {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0xdb0e920618f3b5c9u},
+    {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x4b5182bb1ebbdabbu},
+    {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0x9df62e8f2b716001u},
 };
 
 static void package_catalogs_are_known(ctest_t *test) {

@@ -5,7 +5,7 @@
   "title": "JUI Edit Catalog",
   "description": "Client-side undo and redo of the user's own edits on a surface (text typed in fields, values set by controls): two functions and a button that is enabled only when there is something to undo or redo. The history lives in the renderer; an agent update to a path clears it.",
   "catalogId": "io.github.simplesoftwareorg.jui.edit.v1",
-  "instructions": "For an Undo and a Redo control, use a HistoryButton with `direction` undo or redo and a Text or Icon child as its label: it is disabled while there is nothing to undo or redo. Or use the functions `undo` and `redo` as the `action` of any Button. Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y do the same from the keyboard, so the buttons are for touch screens and discoverability.",
+  "instructions": "For an Undo and a Redo control, use a HistoryButton with `direction` undo or redo and a Text or Icon child as its label: it is disabled while there is nothing to undo or redo. Or use the functions `undo` and `redo` as the `action` of any Button. Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y do the same from the keyboard, so the buttons are for touch screens and discoverability. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.edit.v1\"`: without it a HistoryButton is an unknown component type.",
   "components": {
     "HistoryButton": {
       "type": "object",
