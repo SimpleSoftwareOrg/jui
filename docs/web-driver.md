@@ -102,8 +102,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js`, `signs.js`, `start_line.js`, `pictures.js` and `tile.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
-second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth. A page without a
+`gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js` and `replay.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
+second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -771,7 +771,9 @@ recording as you treat the data of the page. Of a password (a TextField with `"v
 `url` when there is no URL to send to, `off` when the page records nothing. The driver reads the ring through two core exports,
 `jui_web_replay_size()` and `jui_web_replay_export(offset)` (copies the next slice of the export into the inbox and returns its length);
 only the recording core has them. A `keepalive` POST is limited to 64 KiB by browsers, so a full ring at `pagehide` may not leave;
-`uploadReplay()` while the page lives always can.
+`uploadReplay()` while the page lives always can. The code that sends stands in `js/replay.js`. Only a page with `replay` loads it, at its start,
+as a page that is left can load nothing. When the file does not come, the page works, the host gets one `error` message, and
+`uploadReplay()` asks for it anew: `reason` is `fetch` when it fails again.
 
 CI: the live passes on WebGPU play the recording core. After each scenario (`tests/scenario_live.mjs`) the page uploads its ring to the test
 server, and the ring must be whole, carry the same build and font digests as the native runner's log of the same scenario (so the native
