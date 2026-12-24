@@ -28,10 +28,10 @@ bool capture_at(const JuiFrame *frame, SdkPoint point) {
     return area_at(frame, point) != 0;
 }
 
-static const JuiDragArea *area_of(const JuiFrame *frame, const JuiCapture *capture) {
+static const JuiDragArea *area_of(const JuiFrame *frame, JuiPlace place) {
     for (uint32_t i = frame->drag_areas.count; i > 0; i--) {
         const JuiDragArea *area = &frame->drag_areas.items[i - 1];
-        if (area->row == capture->row && area->item == capture->item) {
+        if (area->row == place.row && area->item == place.item) {
             return area;
         }
     }
@@ -40,10 +40,9 @@ static const JuiDragArea *area_of(const JuiFrame *frame, const JuiCapture *captu
 
 bool capture_press(JuiEngine *engine, SdkPoint point) {
     const JuiDragArea *area = area_at(&engine->frame, point);
-    bool pressed = area != 0 && area->row == engine->focus.pressed_row && area->item == engine->focus.item;
-    JuiCapture capture = {pressed ? area->row : jui_row_none, pressed ? area->item : 0, pressed};
-    engine->capture = capture;
-    return capture.active;
+    JuiPress *press = &engine->press;
+    press->captured = area != 0 && press->active && area->row == press->place.row && area->item == press->place.item;
+    return press->captured;
 }
 
 static SdkPoint from_origin(const JuiFrame *frame, uint32_t node, SdkPoint point) {
@@ -57,10 +56,10 @@ static SdkPoint from_origin(const JuiFrame *frame, uint32_t node, SdkPoint point
 }
 
 bool capture_move(JuiEngine *engine, SdkPoint point) {
-    if (!engine->capture.active) {
+    if (!engine->press.captured) {
         return false;
     }
-    const JuiDragArea *area = area_of(&engine->frame, &engine->capture);
+    const JuiDragArea *area = area_of(&engine->frame, engine->press.place);
     if (area != 0) {
         uint32_t handled = parts_event(engine, area->node, sdk_event_drag, from_origin(&engine->frame, area->node, point));
         (void)handled;
@@ -70,9 +69,9 @@ bool capture_move(JuiEngine *engine, SdkPoint point) {
 
 bool capture_over(const JuiEngine *engine, uint32_t node) {
     const JuiDragArea *area = area_at(&engine->frame, engine->drag.mouse);
-    return engine->capture.active || (area != 0 && area->node == node);
+    return engine->press.captured || (area != 0 && area->node == node);
 }
 
 void capture_release(JuiEngine *engine) {
-    engine->capture.active = false;
+    engine->press.captured = false;
 }

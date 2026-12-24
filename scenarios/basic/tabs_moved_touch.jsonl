@@ -20,6 +20,7 @@
 {"tap": "go_Three"}
 {"expect": {"actions": [{"name": "Three", "sourceComponentId": "go_Three", "context": {}}]}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tabs", "component": "Tabs", "tabs": [{"title": "One", "child": "go_One"}, {"title": "Two", "child": "go_Two"}, {"title": "Four", "child": "go_Four"}], "@accessibility": {"label": "Pages"}}]}}
+{"frame": 1766000009900, "time": 9900000}
 {"tap": "go_Four"}
 {"expect": {"actions": [{"name": "Four", "sourceComponentId": "go_Four", "context": {}}]}}
 {"pointer": ["down", 150, 20], "time": 10240000}

@@ -273,7 +273,55 @@ static void a_slider_that_came_under_the_finger_does_not_take_it(ctest_t *test) 
     CHECK(test, level_after_a_way_across(top, seen_us) < first_level);
 }
 
+static bool said_changed(void) {
+    return engine.notices[engine.surface].said == jui_said_changed;
+}
+
+static uint32_t click(uint32_t top, uint64_t after) {
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){across, top, now + after});
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){across, top, now + after});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){across, top, now + after + tap_us});
+    step(after + tap_us);
+    return picked();
+}
+
+static void a_mouse_waits_for_the_person_to_see_the_news(ctest_t *test) {
+    screen(view_height, 1, 3);
+    uint32_t second = middle(2);
+    rows_from(0, few);
+    step(frame_us);
+    CHECK_EQ_U64(test, click(second, frame_us), 0);
+    CHECK(test, said_changed());
+    CHECK_EQ_U64(test, click(second, settled_us), 1);
+    screen(view_height, 1, 3);
+    rows_from(0, few);
+    step(frame_us);
+    CHECK_EQ_U64(test, click(middle(0), frame_us), head_name);
+    CHECK(test, !said_changed());
+}
+
+static void lifted(uint32_t top, uint32_t left) {
+    screen(view_height, 1, 3);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){across, top, now});
+    rows_from(0, few);
+    step(frame_us);
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){left, top, now + tap_us});
+}
+
+static void a_click_whose_row_went_away_says_so(ctest_t *test) {
+    screen(view_height, 1, 3);
+    uint32_t second = middle(2);
+    lifted(second, across);
+    CHECK_EQ_U64(test, picked(), 0);
+    CHECK(test, said_changed());
+    lifted(second, view_width - 1);
+    CHECK_EQ_U64(test, picked(), 0);
+    CHECK(test, !said_changed());
+}
+
 CTEST_SUITE("seen_press",
+            { "a_mouse_waits_for_the_person_to_see_the_news", a_mouse_waits_for_the_person_to_see_the_news },
+            { "a_click_whose_row_went_away_says_so", a_click_whose_row_went_away_says_so },
             { "a_finger_means_what_was_there_before_the_news", a_finger_means_what_was_there_before_the_news },
             { "what_was_read_is_pressed_as_it_stands", what_was_read_is_pressed_as_it_stands },
             { "a_row_that_went_gives_nothing_to_its_neighbour", a_row_that_went_gives_nothing_to_its_neighbour },

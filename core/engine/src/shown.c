@@ -92,8 +92,14 @@ static void keep(JuiEngine *engine) {
 
 static bool by_person(const RecordsHeader *header) {
     const RecordsPointer *pointer = (const void *)header;
+    bool hovers = header->kind == records_kind_pointer && pointer->phase == records_pointer_move && pointer->buttons == 0;
     bool lands = header->kind == records_kind_pointer && pointer->phase == records_pointer_down;
-    return (settle_user_input(header->kind) && !lands) || header->kind == records_kind_viewport || header->kind == records_kind_preferences;
+    return (settle_user_input(header->kind) && !lands && !hovers) || header->kind == records_kind_viewport || header->kind == records_kind_preferences;
+}
+
+static bool moves_on(const RecordsHeader *header) {
+    const RecordsPointer *pointer = (const void *)header;
+    return header->kind == records_kind_pointer ? pointer->phase == records_pointer_scroll : by_person(header);
 }
 
 static bool by_agent(const RecordsHeader *header) {
@@ -111,6 +117,9 @@ void shown_record(JuiEngine *engine, const RecordsHeader *header) {
 
 void shown_applied(JuiEngine *engine, const RecordsHeader *header) {
     jui_frame_record_applied(engine, header->kind);
+    if (moves_on(header)) {
+        engine->acted.active = false;
+    }
     engine->shown.acted = engine->shown.acted || by_person(header) || jui_engine_gliding(engine);
 }
 
@@ -164,18 +173,20 @@ void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time)
     meant->time = time;
 }
 
-ShownFound shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, JuiShownTarget *found) {
+void shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, JuiShownTarget *found) {
     const JuiShown *shown = &engine->shown;
     uint32_t picture = picture_at(shown, time);
     if (picture == shown->count) {
-        return shown_unknown;
+        return;
     }
     const JuiShownTarget *first = &shown->targets[start_of(shown, picture)];
     for (uint32_t i = 0; i < shown->pictures[picture].count; i++) {
         if (parts_inside(first[i].rect, point)) {
             *found = first[i];
-            return first[i].row != jui_shown_ground ? shown_target : shown_nothing;
+            return;
         }
     }
-    return shown->pictures[picture].cropped ? shown_unknown : shown_nothing;
+    if (!shown->pictures[picture].cropped) {
+        *found = (JuiShownTarget){.row = jui_shown_ground};
+    }
 }

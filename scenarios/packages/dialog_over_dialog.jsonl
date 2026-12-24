@@ -1,0 +1,14 @@
+{"scenario": {"title": "A Dialog over a Dialog with a List: the wheel, a drag and PageDown in the upper one leave the List of the lower one where it is (#1508)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"low": true, "top": false, "guests": [{"id": "g1", "name": "Guest 1"}, {"id": "g2", "name": "Guest 2"}, {"id": "g3", "name": "Guest 3"}, {"id": "g4", "name": "Guest 4"}, {"id": "g5", "name": "Guest 5"}, {"id": "g6", "name": "Guest 6"}, {"id": "g7", "name": "Guest 7"}, {"id": "g8", "name": "Guest 8"}, {"id": "g9", "name": "Guest 9"}, {"id": "g10", "name": "Guest 10"}, {"id": "g11", "name": "Guest 11"}, {"id": "g12", "name": "Guest 12"}, {"id": "g13", "name": "Guest 13"}, {"id": "g14", "name": "Guest 14"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["go", "low"]}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go"}}}, {"id": "go_t", "component": "Text", "text": "Go"}, {"id": "low", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Guests", "open": {"@path": "/low"}, "children": ["guests", "top"]}, {"id": "guests", "component": "List", "children": {"path": "/guests", "componentId": "guest"}}, {"id": "guest", "component": "Button", "child": "guest_t", "action": {"event": {"name": "guest"}}}, {"id": "guest_t", "component": "Text", "text": {"@path": "name"}}, {"id": "top", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Remove the guest?", "open": {"@path": "/top"}, "children": ["yes"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}]}}
+{"expect": {"golden": "low"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": true}}
+{"expect": {}}
+{"scroll": [180, 160, 200]}
+{"scroll": [180, 60, 200]}
+{"key": "PageDown"}
+{"expect": {"golden": "top"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": false}}
+{"expect": {"golden": "after"}}
