@@ -75,6 +75,8 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_popup] = {source_colour, JUI_THEME_COLOUR_BG_POPUP},
     [sdk_token_color_success_text] = {source_colour, JUI_THEME_COLOUR_SUCCESS_TEXT},
     [sdk_token_color_error_text] = {source_colour, JUI_THEME_COLOUR_ERROR_TEXT},
+    [sdk_token_font_size_heading] = {source_metric, JUI_THEME_METRIC_TYPE_TITLE_LARGE_SIZE},
+    [sdk_token_line_height_heading] = {source_metric, JUI_THEME_METRIC_TYPE_TITLE_LARGE_HEIGHT},
 };
 
 enum {

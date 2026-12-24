@@ -66,7 +66,7 @@ static uint32_t paint_icon(struct paint_target *target, const JuiDraw *draw) {
     int32_t side = area.width < area.height ? area.width : area.height;
     uint32_t style = draw->style & sdk_pack_mask;
     struct icons_mark mark = {draw->style >> sdk_pack_shift, area.left + (area.width - side) / half, area.top + (area.height - side) / half, side,
-                              paint_colour(paint_styles[style < sdk_style_count ? style : sdk_style_body].colour)};
+                              paint_colour(paint_words_of(style)->colour)};
     return icons_draw(&target->canvas, target->fonts.icons, mark);
 }
 

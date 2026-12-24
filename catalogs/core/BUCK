@@ -162,6 +162,7 @@ window_module(
         "sdk_log_count",
         "sdk_log_dropped",
         "sdk_log_line",
+        "sdk_heading_space",
     ],
     visibility = ["PUBLIC"],
 )

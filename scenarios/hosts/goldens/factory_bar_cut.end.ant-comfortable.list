@@ -1,6 +1,6 @@
 1 0 0 700 480 1 0 ""
-1 24 64 652 214 1 0 ""
-2 24 286 172 22 2 0 "Run an agent on an issue"
+1 24 64 652 208 1 0 ""
+2 24 296 246 28 11 0 "Run an agent on an issue"
 2 24 332 509 20 1 0 "Two runs are at work. The form and the open issues come back here when one has ended."
 2 24 29 370 22 0 0 "Run 1324, issue #102: Running, 12 s, its log is not shown"
 1 63 99 1 87 2 1 ""

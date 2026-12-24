@@ -3,12 +3,12 @@
 
 enum { half = 2 };
 
-static const struct paint_words *words_of(uint32_t style) {
+const struct paint_words *paint_words_of(uint32_t style) {
     return &paint_styles[style < sdk_style_count ? style : sdk_style_body];
 }
 
 const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t style) {
-    const struct paint_words *words = words_of(style);
+    const struct paint_words *words = paint_words_of(style);
     if (words->code && fonts->code != NULL) {
         return fonts->code;
     }
@@ -16,7 +16,7 @@ const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t 
 }
 
 static struct text_style style_of(const struct paint_target *target, uint32_t style, int32_t scale) {
-    const struct paint_words *words = words_of(style);
+    const struct paint_words *words = paint_words_of(style);
     struct text_style chosen = {paint_font_of(&target->fonts, style), paint_scaled(jui_host_token(words->size), scale),
                                 paint_colour(words->colour)};
     return chosen;
@@ -28,7 +28,7 @@ static int32_t first_baseline(const struct text_style *style, int32_t top, int32
 
 static int32_t line_height(const struct paint_target *target, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
-    uint32_t one = jui_host_token(words_of(draw->style)->line);
+    uint32_t one = jui_host_token(paint_words_of(draw->style)->line);
     uint32_t count = one > 0 ? sdk_height(draw->size) / one : 0;
     return paint_area(&rect, target->scale).height / (int32_t)(count > 0 ? count : 1);
 }
