@@ -454,6 +454,23 @@ records and replay sees only the keys that caused them.
   forgets the whole history, so undo never puts back a value over one the agent set. The history follows one surface: a local change on
   another surface starts a new history.
 
+**A late answer takes no letter away (#1610).** The core remembers what the person has typed over since the last action, in the last 8 fields
+that were typed in. When the agent writes one of these older values to such a field, alone, with its list or with the whole model, the field
+keeps the person's text, its caret and an open composition.
+
+- The value from before the first letter holds until 30 s after the last key in that field, the values in between for 3 s. In a field that
+  sends an action with every letter (AutoComplete) those hold 30 s as well, because the agent was told them.
+- It ends when the agent sends the newest value, when any other component sends an action, and when a surface is deleted. So a chat that
+  clears its field after a send is empty.
+- **A value the field never held shows at once,** and what was typed since is gone with it ("sofia b", and the agent corrects "sofia" to
+  "Sofia"). The caret stays behind the same letter. So do not correct a field while it is typed in; answer on the action.
+- To set a field back to what stood there a moment ago, answer an action, or write another value first and then the old one. A limit belongs into the field's `@checks`, not into a late write.
+- A row of a list is known by its `id`: put `id` before the row's other keys. A row that has moved to another index loses the letters
+  typed since, as before.
+- A late value alone leaves the undo history as it is; a list or a whole model clears it, as every update does.
+- A secret is remembered by its length only. A path of more than 80 bytes, a ninth field, and texts that together are longer than 4.6 KB
+  are not protected.
+
 Press, key and context events that a node does not use (its `event` returns 0) go to its parent, and so on up: a press on a plain
 anchor reaches the Popover around it, Escape in a field reaches the Dialog. With nothing focused, Escape goes to the caller of the
 top overlay that is no toast (#890). The platform's back button arrives as Escape. Overlays stack by layer (modal, toast, anchored) and then in the order they

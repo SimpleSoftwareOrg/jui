@@ -24,6 +24,7 @@
 #include "core/frame/scopes.h"
 #include "core/frame/shown.h"
 #include "core/frame/states.h"
+#include "core/frame/typed.h"
 #include "core/log/log.h"
 #include "core/scroll/scroll.h"
 #include "core/sdk/sdk.h"
@@ -426,6 +427,7 @@ typedef struct {
     uint32_t clip_length;
     JuiHostCalls calls;
     JuiHistory history;
+    JuiTyped typed;
     uint32_t primary_modifier;
     JuiItemStates item_states;
     JuiLocalTexts local_texts;

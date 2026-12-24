@@ -73,6 +73,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +
     LAYOUT_ITEM("change", JuiChange) +
+    LAYOUT_ITEM("typed", JuiTyped) +
     LAYOUT_ITEM("local text", SnapshotLocal) +
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +

@@ -288,6 +288,7 @@ static uint64_t items_hash(void) {
                                  {"item state", 0, sizeof(JuiSnapshotItemState), 0},
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},
                                  {"change", 0, sizeof(JuiChange), 0},
+                                 {"typed", 0, sizeof(JuiTyped), 0},
                                  {"local text", 0, test_local_head_bytes, 0},
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},
