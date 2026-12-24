@@ -310,7 +310,8 @@ every way, and opens nothing there. The mouse has a drag area from the press on.
 - By finger (`records_button_touch`, #677) the press itself does nothing to a text field: a drag that starts on it scrolls the page and
   leaves focus, caret and selection alone, also when it starts on the selection. The lift without a drag is the press: it focuses the
   field and sets the caret, the second selects the word, the third all. A long press focuses the field and selects the word, and
-  dragging on from there extends the selection (`touch_field`).
+  dragging on from there extends the selection (`touch_field`). When the field gets the focus only then, the core builds a frame before it looks
+  for the word: where a field's text begins is known once it was drawn as the editor (#1504, `touch_first_long_press`).
 - After an input record that changed the editor's text, the core sends the editor node `sdk_event_change` (one per record), so a
   package that leaves the editing to the core still learns of every change (an AutoComplete asking the agent for suggestions).
 - Read-only editors select and copy but never change, and draw no caret; disabled ones neither change nor select; a limit refuses what would make the text
