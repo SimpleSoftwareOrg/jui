@@ -1,4 +1,4 @@
-{"scenario": {"title": "TextField selection by pointer: a press places the caret, a drag selects, shift and a press extends, a double press selects a word, a triple press all, a long press a word; a mouse that is held and does not move changes none of it", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "TextField selection by pointer: a press places the caret, a drag selects, shift and a press extends, a double press selects a word, a triple press all, a long press a word; a mouse that is held and does not move changes none of it, nor does one that moves by a pixel after the second or third press (#1287)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 160]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
@@ -57,3 +57,30 @@
 {"pointer": ["up", 60, 44], "time": 12650000}
 {"type": "U"}
 {"expect": {"data": {"/name": "alpha U gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 14000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 61, 44]}
+{"pointer": ["up", 61, 44]}
+{"type": "T"}
+{"expect": {"data": {"/name": "alpha T gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 30, 44], "time": 16000000}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["move", 28, 44]}
+{"pointer": ["up", 28, 44]}
+{"type": "S"}
+{"expect": {"data": {"/name": "S"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 18000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 100, 44]}
+{"pointer": ["move", 62, 44]}
+{"pointer": ["up", 62, 44]}
+{"type": "R"}
+{"expect": {"data": {"/name": "alpha R gamma"}}}
