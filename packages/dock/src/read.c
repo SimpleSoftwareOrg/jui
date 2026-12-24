@@ -60,7 +60,7 @@ static bool read_name(Reader *reader, uint32_t group) {
     if (length == 0 || length > dock_name_most || layout->panel_count == dock_panels_most) {
         return false;
     }
-    DockPanel panel = {start & dock_half_mask, length & dock_byte_mask, group & dock_byte_mask, dock_nothing};
+    DockPanel panel = {.name = start & dock_half_mask, .length = length & dock_byte_mask, .group = group & dock_byte_mask, .tab = dock_nothing};
     if (stands_before(layout, &panel)) {
         return false;
     }
@@ -181,6 +181,8 @@ static void clear(DockLayout *layout) {
     memset(layout->nodes, 0, sizeof layout->nodes);
     layout->node_count = 0;
     layout->panel_count = 0;
+    layout->opened = dock_nothing;
+    layout->stacked = false;
 }
 
 bool dock_read(DockLayout *layout, uint32_t length) {
@@ -201,7 +203,7 @@ void dock_one_group(DockLayout *layout, uint32_t tabs) {
     layout->nodes[0].parts = count & dock_byte_mask;
     layout->panel_count = count & dock_byte_mask;
     for (uint32_t i = 0; i < count; i++) {
-        layout->panels[i] = (DockPanel){0, 0, 0, i & dock_byte_mask};
+        layout->panels[i] = (DockPanel){.tab = i & dock_byte_mask};
     }
 }
 

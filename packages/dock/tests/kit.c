@@ -16,6 +16,12 @@ void kit_know_all(DockLayout *layout, uint32_t left_out) {
     }
 }
 
+void kit_know_letters(DockLayout *layout) {
+    for (uint8_t letter = 'a'; letter < 'a' + dock_panels_most; letter++) {
+        dock_know(layout, letter - (uint32_t)'a', &letter, 1);
+    }
+}
+
 static bool seen(const DockNode *node) {
     return node->kind == dock_group && node->parts > 0;
 }
@@ -65,4 +71,11 @@ bool kit_least(const DockLayout *layout) {
         least = least && (!seen(node) || enough);
     }
     return least;
+}
+
+bool kit_in_group(const DockLayout *layout, const DockPanel *panel) {
+    const DockNode *group = &layout->nodes[panel->group];
+    bool beside = sdk_left(panel->point) >= sdk_left(group->point) && sdk_left(panel->point) + panel->width <= right_of(group);
+    bool within = layout->stacked || sdk_top(panel->point) + layout->bar <= bottom_of(group);
+    return beside && within && sdk_top(panel->point) >= sdk_top(group->point);
 }

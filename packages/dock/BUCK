@@ -3,6 +3,9 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "dock",
     srcs = [
+        "src/choice.c",
+        "src/event.c",
+        "src/flow.c",
         "src/package.c",
         "src/places.c",
         "src/read.c",
@@ -28,6 +31,12 @@ c_test(
         "//core/host:text",
         "//records:records",
     ],
+)
+
+c_test(
+    name = "choice_test",
+    srcs = ["tests/choice_test.c", "tests/kit.c"],
+    deps = [":dock"],
 )
 
 c_fuzz(

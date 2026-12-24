@@ -1,16 +1,16 @@
 # The `dock` catalog
 
-*Ticket #1389 · catalog id `io.github.simplesoftwareorg.jui.dock.v1` · schema [`catalogs/dock/catalog.json`](../../catalogs/dock/catalog.json)
+*Tickets #1389, #1390 · catalog id `io.github.simplesoftwareorg.jui.dock.v1` · schema [`catalogs/dock/catalog.json`](../../catalogs/dock/catalog.json)
 · package [`packages/dock`](../../packages/dock)*
 
 Panels beside each other and behind each other, placed by one short text. The agent writes the text; the package reads it and places the
-panels. Nothing can be dragged and no tab can be chosen yet: the text is the only thing that moves a panel.
+panels. A person opens the tabs. Nothing can be dragged yet: the text is the only thing that moves a panel.
 
 ## Components
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Dock` | `layout` (the text below), `change` (event, not sent yet), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (not sent yet) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of titles and the content of its open tab. Role `group`; every title of the strips is announced as a text |
+| `Dock` | `layout` (the text below), `change` (event, not sent yet), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (not sent yet) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of tabs and the content of its open tab. Role `tablist`, named by `@accessibility`; every tab is a `tab` with its title and its selected state |
 | `DockMark` | none | none | draws nothing: it stands for the mark a dragged tab will show |
 
 Both take `weight`.
@@ -31,12 +31,30 @@ row(600:tabs(runs,alarms*),400:column(300:tabs(log),700:tabs(cost)))
 
 What the package does with a text:
 
-- **Least sizes first.** Every group gets 200 by 120 px, a split what its parts need, and the shares deal out what is left. So a share of
-  50 at 1,280 px still shows a panel one can read. When the least sizes do not fit, all give way in proportion.
+- **Least sizes first.** Every group gets 200 by 120 px (more height where its rows of tabs need it, as with large text), a split what its
+  parts need, and the shares deal out what is left. So a share of 50 at 1,280 px still shows a panel one can read.
+- **One stack** when the Dock is narrower than 600 px or the least sizes do not fit together: all tabs in reading order, wrapped into rows,
+  and one panel below. The text stays as it is; with more room the groups are back.
 - **A name nobody knows is left out**, and so is a group with no name left: its neighbours take its place. A tab that the text does not
   name is hidden.
 - **A text that cannot be read** shows all tabs as one group, so that nothing is lost.
 - A content keeps its state when the text moves it, also while it is hidden: a List is where it was scrolled to.
+
+## Tabs
+
+- **Opening.** A press opens a tab, by mouse, by finger or by assistive technology (`activate` on the tab). A press by a finger means what
+  stood there 200 ms before (#1284), so a text that arrives meanwhile does not put another tab under it.
+- **Keyboard.** The whole Dock is one Tab stop; the next one is in the first panel. Left and Right go through all tabs in reading order, from
+  group to group, and open them. A key that a panel does not use is not taken by the Dock.
+- **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group where
+  nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves out is
+  forgotten. In the stack the tab opened last is in front. The core keeps this with the component; it is not in the data and not sent.
+- **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
+  (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
+  at most half of its height. A screen reader gets the whole title. Showing a cut one in full under the pointer is #873.
+
+Not decided yet (#982, #995): the role `tablist` is on the whole Dock, as Basic's Tabs has it today, so the contents lie inside it, and the
+tabs come after the contents in the accessibility tree.
 
 ## What the agent has to do
 
@@ -45,6 +63,9 @@ What the package does with a text:
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
   and the Dock scrolls nothing. A Column that is higher than its group is cut at the edge of the Dock only, so it would lie on the group
   below.
+- **Give it a name**: `"@accessibility": {"label": "Panels"}`, as every control without a text of its own.
+- **Let `tabs` and `children` only grow, at the end**: the open tab is remembered by its place in `tabs`. To close a panel, leave its name out of
+  the text.
 - Keep the titles short: titles that do not fit are cut to the same width.
 
 ## Scenarios
@@ -52,3 +73,8 @@ What the package does with a text:
 - `scenarios/packages/dock.jsonl`: two groups, a new text that moves a panel and has a name nobody knows, a text that cannot be read.
 - `scenarios/packages/dock_nested.jsonl`: four groups in nested splits with a DataGrid, two Lists and a LogView.
 - `scenarios/packages/dock_scroll.jsonl`: 30 lines in a group 300 px high, scrolled to the end, moved, hidden and shown again.
+- `scenarios/packages/dock_tabs.jsonl`: opening tabs, and which one is open after each new text.
+- `scenarios/packages/dock_keys.jsonl`: 12 tabs, one Tab stop, the arrow keys, and Page Down inside a panel.
+- `scenarios/packages/dock_stack.jsonl`: the stack on a phone, the groups from 600 px on, and back.
+- `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
+- `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.

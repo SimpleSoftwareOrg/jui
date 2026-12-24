@@ -90,7 +90,7 @@ that calls through the table (its depth would be unknown), fails to link. Measur
 | pos | 1,024 | 112 | 256 | 0 | 368 | 656 |
 | chart | 1,024 | 176 | 256 | 128 | 432 | 592 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
-| dock | 2,048 | 1,152 | 256 | 96 | 1,408 | 640 |
+| dock | 2,048 | 1,264 | 256 | 112 | 1,520 | 528 |
 | free pool | 65,536 | | | | | |
 
 The core's deepest stack counts its direct calls only (`+`: it calls the components through the table), so it keeps its 32 KiB. Rules:
@@ -163,7 +163,7 @@ stays the 0.1 exit number; packages are budgeted apart.
 | pos | 2,127 | 14,336 | 368 | 1,024 |
 | chart | 4,723 | 40,960 | 432 | 1,024 |
 | edit | 798 | 6,144 | 352 | 1,024 |
-| dock | 2,752 | 6,144 | 1,408 | 2,048 |
+| dock | 4,989 | 6,144 | 1,520 | 2,048 |
 
 ## Not done yet
 

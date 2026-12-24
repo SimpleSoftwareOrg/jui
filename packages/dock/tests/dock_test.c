@@ -13,7 +13,9 @@ enum {
     dock_components = 2,
     buffer_bytes = 256,
     window_width = 1280,
-    window_height = 800
+    bar = 32,
+    window_height = 800,
+    narrowest = 320
 };
 
 static const char dock_id[] = "io.github.simplesoftwareorg.jui.dock.v1";
@@ -36,7 +38,8 @@ static void announce(uint64_t hash) {
 static bool place(const char *text, SdkSize size) {
     bool good = kit_read(&layout, text, (uint32_t)strlen(text));
     kit_know_all(&layout, 0);
-    dock_places(&layout, 0, size);
+    layout.bar = bar;
+    dock_arrange(&layout, dock_nothing, 0, size);
     return good;
 }
 
@@ -98,18 +101,57 @@ static void nested_splits_fill_the_dock(ctest_t *test) {
     check_box(test, 6, sdk_point(948, 406), sdk_size(332, 394));
 }
 
-static void a_dock_that_is_too_small_shrinks_every_group(ctest_t *test) {
-    CHECK(test, place("row(10:tabs(a),990:column(500:tabs(b),500:tabs(c)))", sdk_size(212, 112)));
-    check_box(test, 1, 0, sdk_size(100, 112));
-    check_box(test, 3, sdk_point(112, 0), sdk_size(100, 50));
-    check_box(test, 4, sdk_point(112, 62), sdk_size(100, 50));
+static void check_stack(ctest_t *test, SdkSize size, bool stacked) {
+    CHECK(test, place("row(500:tabs(a),500:column(500:tabs(b,c*),500:tabs(d)))", size));
+    CHECK_EQ_U64(test, layout.stacked, stacked);
+    CHECK(test, stacked || (kit_inside(&layout) && kit_apart(&layout) && kit_least(&layout)));
+    if (stacked) {
+        CHECK_EQ_U64(test, layout.node_count, 1);
+        CHECK_EQ_U64(test, layout.nodes[0].parts, 4);
+        check_box(test, 0, 0, size);
+    }
+}
+
+static void a_dock_that_is_too_small_is_one_stack(ctest_t *test) {
+    check_stack(test, sdk_size(dock_stack_width, 252), false);
+    check_stack(test, sdk_size(dock_stack_width - 1, window_height), true);
+    check_stack(test, sdk_size(window_width, 251), true);
+    CHECK_EQ_U64(test, dock_open_tab(&layout, 0), 0);
+}
+
+typedef struct {
+    const char *text;
+    uint32_t least;
+} Swept;
+
+static const Swept swept[] = {
+    {"tabs(a,b,c)", 200},
+    {"row(500:tabs(a),500:tabs(b))", 412},
+    {"row(50:tabs(a),50:tabs(b),900:column(1:tabs(c),999:row(1:tabs(d),999:tabs(e,f))))", 836},
+    {"row(125:tabs(a),125:tabs(b),125:tabs(c),125:tabs(d),125:tabs(e),375:tabs(f))", 1260},
+};
+
+static bool swept_well(const Swept *each, uint32_t width) {
+    bool wide = width >= dock_stack_width && width >= each->least;
+    bool good = place(each->text, sdk_size(width, window_height)) && kit_inside(&layout) && kit_apart(&layout);
+    return good && layout.stacked != wide && (layout.stacked ? layout.node_count == 1 : kit_least(&layout));
+}
+
+static void no_width_puts_a_group_under_its_least_size(ctest_t *test) {
+    uint32_t first_wrong = 0;
+    for (uint32_t i = 0; i < sizeof swept / sizeof swept[0]; i++) {
+        for (uint32_t width = narrowest; width <= window_width; width++) {
+            first_wrong = first_wrong == 0 && !swept_well(&swept[i], width) ? width : first_wrong;
+        }
+    }
+    CHECK_EQ_U64(test, first_wrong, 0);
 }
 
 static void a_name_without_a_tab_leaves_no_hole(ctest_t *test) {
     static const char text[] = "row(300:column(500:tabs(a),500:tabs(b)),300:tabs(c,d,e*),400:tabs(f))";
     CHECK(test, kit_read(&layout, text, sizeof text - 1));
     kit_know_all(&layout, 1 << 0 | 1 << 1 | 1 << 4);
-    dock_places(&layout, 0, sdk_size(1012, window_height));
+    dock_arrange(&layout, dock_nothing, 0, sdk_size(1012, window_height));
     CHECK_EQ_U64(test, layout.nodes[1].parts, 0);
     check_box(test, 4, 0, sdk_size(457, window_height));
     check_box(test, 5, sdk_point(469, 0), sdk_size(543, window_height));
@@ -127,7 +169,7 @@ static void the_marked_tab_is_open(ctest_t *test) {
 
 static void one_group_holds_every_tab(ctest_t *test) {
     dock_one_group(&layout, 3);
-    dock_places(&layout, 0, sdk_size(window_width, window_height));
+    dock_arrange(&layout, dock_nothing, 0, sdk_size(window_width, window_height));
     check_box(test, 0, 0, sdk_size(window_width, window_height));
     CHECK_EQ_U64(test, layout.nodes[0].parts, 3);
     CHECK_EQ_U64(test, dock_open_tab(&layout, 0), 0);
@@ -154,7 +196,8 @@ CTEST_SUITE("dock",
             { "the_reader_agrees_with_the_shared_file", the_reader_agrees_with_the_shared_file },
             { "a_small_share_keeps_the_least_size", a_small_share_keeps_the_least_size },
             { "nested_splits_fill_the_dock", nested_splits_fill_the_dock },
-            { "a_dock_that_is_too_small_shrinks_every_group", a_dock_that_is_too_small_shrinks_every_group },
+            { "a_dock_that_is_too_small_is_one_stack", a_dock_that_is_too_small_is_one_stack },
+            { "no_width_puts_a_group_under_its_least_size", no_width_puts_a_group_under_its_least_size },
             { "a_name_without_a_tab_leaves_no_hole", a_name_without_a_tab_leaves_no_hole },
             { "the_marked_tab_is_open", the_marked_tab_is_open },
             { "one_group_holds_every_tab", one_group_holds_every_tab },
