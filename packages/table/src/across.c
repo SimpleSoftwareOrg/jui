@@ -15,6 +15,14 @@ uint32_t table_lead_width(SdkNode grid) {
     return checks ? table_check_column : 0;
 }
 
+uint32_t table_columns_width(SdkNode grid) {
+    uint32_t total = table_lead_width(grid);
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        total += table_column_width(sdk_child(grid, i));
+    }
+    return total;
+}
+
 uint32_t table_side_width(SdkNode grid, uint32_t pin) {
     uint32_t total = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
@@ -30,28 +38,6 @@ static uint32_t middle_room(SdkNode grid) {
     return width > fixed ? width - fixed : 0;
 }
 
-static uint32_t width_after(SdkNode grid, uint32_t skip, uint32_t *count) {
-    uint32_t total = 0;
-    *count = 0;
-    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        SdkNode column = sdk_child(grid, i);
-        bool middle = table_pin_of(column) == table_data_column_pinned_none;
-        total += middle && *count >= skip ? table_column_width(column) : 0;
-        *count += middle ? 1 : 0;
-    }
-    return total;
-}
-
-uint32_t table_skip_limit(SdkNode grid) {
-    uint32_t room = middle_room(grid);
-    uint32_t count = 0;
-    uint32_t skip = 0;
-    while (skip < table_skip_cap && width_after(grid, skip, &count) > room && skip + 1 < count) {
-        skip++;
-    }
-    return skip;
-}
-
 uint32_t table_middle_width(SdkNode grid, uint32_t index) {
     uint32_t seen = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
@@ -65,4 +51,48 @@ uint32_t table_middle_width(SdkNode grid, uint32_t index) {
         seen++;
     }
     return 0;
+}
+
+static uint32_t passed_width(SdkNode grid, uint32_t skip) {
+    uint32_t total = 0;
+    uint32_t seen = 0;
+    for (uint32_t i = 0; i < sdk_child_count(grid) && seen < skip; i++) {
+        SdkNode column = sdk_child(grid, i);
+        bool middle = table_pin_of(column) == table_data_column_pinned_none;
+        total += middle ? table_column_width(column) : 0;
+        seen += middle ? 1 : 0;
+    }
+    return total;
+}
+
+uint32_t table_skip_limit(SdkNode grid) {
+    if (table_columns_width(grid) <= table_rows_width(grid, sdk_child_size(grid))) {
+        return 0;
+    }
+    uint32_t room = middle_room(grid);
+    uint32_t left = passed_width(grid, sdk_child_count(grid));
+    uint32_t skip = 0;
+    while (skip < table_skip_cap && left > room && table_middle_width(grid, skip + 1) > 0) {
+        left -= table_middle_width(grid, skip);
+        skip++;
+    }
+    return skip;
+}
+
+void table_bar_across(SdkNode grid, SdkPoint point, SdkSize size) {
+    if (table_skip_limit(grid) == 0) {
+        return;
+    }
+    uint32_t fixed = table_lead_width(grid) + table_side_width(grid, table_data_column_pinned_start);
+    SdkRows places = {passed_width(grid, table_column_skip(grid)), middle_room(grid), passed_width(grid, sdk_child_count(grid))};
+    sdk_scroll_across(grid, sdk_point(sdk_left(point) + fixed, sdk_top(point)), sdk_size(places.shown, sdk_height(size)), &places);
+}
+
+uint32_t table_skip_at(SdkNode grid, uint32_t place) {
+    uint32_t limit = table_skip_limit(grid);
+    uint32_t skip = 0;
+    while (skip < limit && place >= passed_width(grid, skip) + table_middle_width(grid, skip) / table_halves) {
+        skip++;
+    }
+    return place + middle_room(grid) >= passed_width(grid, sdk_child_count(grid)) ? limit : skip;
 }

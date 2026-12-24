@@ -52,6 +52,7 @@ uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows);
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis);
 void sdk_scroller(SdkNode node, uint32_t axis);
 void sdk_scroll_rows(SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows);
+void sdk_scroll_across(SdkNode node, SdkPoint point, SdkSize size, const SdkRows *places);
 uint32_t sdk_scroll_room(void);
 void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size);
 void sdk_hide(SdkNode child);
