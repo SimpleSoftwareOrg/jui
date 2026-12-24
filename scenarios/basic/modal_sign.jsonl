@@ -2,6 +2,7 @@
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["top", "modal"]}, {"id": "top", "component": "Text", "text": "Page behind"}, {"id": "modal", "component": "Modal", "trigger": "open", "content": "c"}, {"id": "open", "component": "Text", "text": "Open"}, {"id": "c", "component": "Text", "text": "Only words"}]}}
+{"frame": 1766000000000, "time": 0}
 {"expect": {}}
 {"pointer": ["move", 20, 42], "time": 1000000}
 {"expect": {}}
