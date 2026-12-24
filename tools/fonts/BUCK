@@ -116,6 +116,7 @@ c_test(
         "//core/host:host",
         "//core/host:text",
         "//text/atlas:atlas",
+        "//theme:theme",
         "//tools/fonts/chunks:noto_regular_latin",
         "//tools/fonts/chunks:noto_regular_cyrillic",
     ],

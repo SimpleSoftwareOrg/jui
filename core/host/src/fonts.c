@@ -85,6 +85,14 @@ bool jui_fonts_present(uint32_t file) {
     return file < jui_font_file_count && present[file];
 }
 
+uint32_t fonts_number(const struct text_font *font) {
+    uint32_t number = 0;
+    while (number < font_count && &fonts[number] != font) {
+        number++;
+    }
+    return number;
+}
+
 static const struct text_font *pick(uint32_t font) {
     return fonts[font].count > 0 ? &fonts[font] : NULL;
 }
