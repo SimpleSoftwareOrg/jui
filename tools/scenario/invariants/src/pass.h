@@ -57,6 +57,7 @@ void rule_donut(const Pass *pass);
 void rule_centred(const Pass *pass);
 void rule_fixed(const Pass *pass);
 void rule_form_label(const Pass *pass);
+void rule_page_space(const Pass *pass);
 void rule_inside(const Pass *pass);
 void rule_lifted(const Pass *pass);
 void rule_icons(const Pass *pass);

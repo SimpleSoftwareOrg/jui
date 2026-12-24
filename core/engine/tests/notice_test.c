@@ -41,6 +41,9 @@ static uint32_t amount_lowered;
 static uint32_t paints;
 static char last[message_bytes];
 
+static uint32_t long_list;
+static uint32_t acts;
+
 static SdkSize filler_measure(SdkNode node, SdkSize max) {
     return node != sdk_node_none ? max : 0;
 }
@@ -72,6 +75,9 @@ static void put_one(SdkNode node, SdkPoint point, SdkSize size, uint32_t index) 
 static void filler_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t wanted = engine.notice_height > 0 ? amount_lowered : amount;
     paints++;
+    if (long_list > 0) {
+        acts = sdk_acts(node, 0, long_list);
+    }
     for (uint32_t i = 0; i < wanted; i++) {
         put_one(node, point, size, i);
     }
@@ -150,6 +156,22 @@ static void a_limit_is_told_one_past_its_last_place(ctest_t *test) {
         CHECK_EQ_U64(test, errors(), 1);
         CHECK(test, strncmp(last, "At most ", strlen("At most ")) == 0 && strstr(last, told[kind]) != 0);
     }
+}
+
+static void a_list_too_long_to_sort_is_told_to_the_agent_only(ctest_t *test) {
+    static const char want[] = "At most 256 rows without `action` are sorted or filtered";
+    fill(fill_draws, 1);
+    long_list = 256;
+    start();
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, acts, 0);
+    CHECK_EQ_U64(test, errors(), 1);
+    CHECK(test, strcmp((const char *)last, want) == 0);
+    CHECK(test, !line_shown());
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    records_and_frame(1);
+    CHECK_EQ_U64(test, errors(), 0);
+    long_list = 0;
 }
 
 static void the_frame_that_finds_the_loss_shows_the_line(ctest_t *test) {
@@ -374,6 +396,7 @@ static void the_line_goes_with_its_page_under_a_held_finger(ctest_t *test) {
 
 CTEST_SUITE("notice",
             {"a_limit_is_told_one_past_its_last_place", a_limit_is_told_one_past_its_last_place},
+            { "a_list_too_long_to_sort_is_told_to_the_agent_only", a_list_too_long_to_sort_is_told_to_the_agent_only },
             {"the_frame_that_finds_the_loss_shows_the_line", the_frame_that_finds_the_loss_shows_the_line},
             {"a_reader_hears_it_and_tab_passes_it", a_reader_hears_it_and_tab_passes_it},
             {"full_text_bytes_leave_room_for_the_line", full_text_bytes_leave_room_for_the_line},

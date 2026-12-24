@@ -70,6 +70,7 @@ enum {
     jui_round_again = 1,
     jui_round_inside = 2,
     jui_round_narrow = 4,
+    jui_round_edge = 8,
     jui_weight_floor = 3,
     jui_scroll_bar_inset = 2,
     jui_scroll_bar_least = 24,
@@ -225,6 +226,7 @@ typedef struct {
     SdkSize flow[jui_frame_node_cap];
     JuiMarks marks;
     uint32_t current;
+    uint32_t beside;
     uint32_t nodes;
     JuiDraw draws[jui_draw_cap];
     uint32_t draw_count;

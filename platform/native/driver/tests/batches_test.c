@@ -61,7 +61,9 @@ static void page(uint32_t draws) {
     frame->clips[0] = (JuiRect){sdk_point(step, step), sdk_size(side / 2, side / 2)};
     frame->clip_count = 1;
     frame->parent[0] = sdk_node_none;
-    frame->nodes = 1;
+    frame->parent[1] = 0;
+    frame->inner[1] = 1;
+    frame->nodes = 2;
     frame->scrolls[0] = (JuiScroll){.rect = {0, sdk_size(side, side)}, .content = side * 2, .axis = sdk_axis_vertical};
     frame->scrolls[1] = (JuiScroll){.rect = {0, sdk_size(side, side)}, .content = side * 2, .axis = sdk_axis_horizontal};
     frame->scroll_count = 2;

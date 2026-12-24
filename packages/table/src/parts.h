@@ -55,6 +55,8 @@ typedef struct {
     uint32_t followed_mark;
     bool followed;
     bool ordered;
+    bool stuck;
+    bool set;
     uint8_t order[table_sort_cap];
 } TableView;
 
@@ -68,6 +70,9 @@ uint32_t table_column_align(SdkNode column);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+bool table_stuck(SdkNode grid);
+bool table_noted(SdkNode grid);
+uint32_t table_rows_height(SdkNode grid, SdkSize size);
 void table_set_content(SdkNode column, uint32_t width);
 void table_widen(SdkNode column, uint32_t width);
 uint32_t table_content_width(SdkNode column);

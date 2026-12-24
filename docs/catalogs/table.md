@@ -118,12 +118,17 @@ The package builds for the web and natively, registers with the core and runs in
   `sort` text (`price:desc`) through the scratch text and `sdk_write_to`, then the grid sends `action`, if it has one. With Shift
   (once the SDK reports modifiers) it adds, replaces or removes its own clause and keeps the others (`price:desc,name:asc`); the sort
   edit is written and tested (`table_sort_edit`). The header's mark comes from the `sort` text,
-  so a sort the agent writes shows too; an unbound `sort` keeps the mark in the column's state. Over up to 256 rows the grid orders
+  so a sort the agent writes or clears shows too; an unbound `sort` keeps the mark in the column's state, if the grid has an `action`. Over up to 256 rows the grid orders
   the rows itself: it keeps the rows that pass every `filter` clause (`price:ge:2.80,name:contains:t`: `contains` ignores ASCII case,
   `eq`, `ge` and `le` compare money and numbers as fixed point and texts and ISO dates byte by byte, a boolean `eq` takes `true` or
   `false`) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts by
   their first 7 bytes with ASCII case ignored (rows whose texts share those bytes keep their order). Rows the agent already filtered
   and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows are ignored.
+- **More than 256 rows without an `action` (#1148).** The grid cannot order or filter them, so its header shows no mark, whatever `sort`
+  says. When a header is pressed, or `sort` or `filter` is set, a line at the lower edge says "More than 256 rows: not sorted or filtered"
+  (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
+  then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
+  and `filter` are empty.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns

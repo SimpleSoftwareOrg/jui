@@ -41,6 +41,7 @@ uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize nav_item_measure(SdkNode node, SdkSize max);
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument);
+void nav_edge_constrain(SdkNode node, SdkSize max);
 SdkSize nav_bar_measure(SdkNode node, SdkSize max);
 void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize nav_rail_measure(SdkNode node, SdkSize max);

@@ -81,6 +81,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
 | | `sdk_room(node)` | in `measure` and `paint`: the width its parent let the node have, which can be more than the node took. For a choice that must be the same in both, such as the size of a figure (#1364) |
+| | `sdk_edge(node)` | in `constrain`: the node reaches the sides of the window, with everything in it: it and its parts get no space beside the page (#1376), as bars, overlays and a narrow DataGrid or LogView |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |
 | | `sdk_stack_measure(node, max, layout)`, `sdk_stack_place(node, point, size, layout)` | the core's row/column algorithm (justify, align, gap, weights), so packages need no flex code of their own. A child that measures 0×0 without a weight (hidden, a closed Dialog or modal Drawer, an empty List) takes no gap and no share of the free space, like `display: none`. The core breaks a basic `Row` into lines before its place (#1128); a package's own stack stays one line |
 | text | `sdk_text_size(node, slot, style, max_width)` | the size of the slot's text, wrapped at `max_width` |
@@ -151,6 +152,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | host | `sdk_save_begin(node, slot, mime)`, `sdk_save_write(node, slot)`, `sdk_save_end()` | save bytes to a file of the user's (CSV export): `begin` names the file with the slot's text (≤ `jui_save_name_bytes`, 128) and its kind (`sdk_mime_csv`, `text`, `json`, `binary`), 1 when begun, 0 while another save is open or undrained; `write` appends the slot's text (a prop or `sdk_ref_scratch`) and returns the bytes taken, 0 when they do not fit the `jui_save_bytes` (8 KiB) stage, which the host drains once a frame (`jui_request_save`): write the rest on a later frame (`sdk_wake_after`); `end` closes it. Web: a Blob download (docs/web-driver.md, Host calls); the Android and Linux hosts follow |
 | | `sdk_route_changed(node, slot, how)` | the app's route is now the slot's text (≤ `jui_route_bytes`, 256): `sdk_route_push` a new step, `sdk_route_replace` the same step, `sdk_route_back` one step back (a pop; the text is not used). The host records it (`jui_request_route`; web: `history.pushState` / `replaceState`); the way back (web `popstate`, Android back) comes as a `route` record, which the core gives this node as `sdk_event_route` with the route in the scratch (`sdk_write_text(node, target, sdk_ref_scratch)` writes it to the bound route) |
 | action | `sdk_action(node, slot)` | send the action in the slot (A2UI `event` or `functionCall`) with the digest of the frame the user saw |
+| | `sdk_acts(node, slot, rows)` | 1 when the slot holds an action. When it holds none and `rows` is above 0, the agent is told once that at most so many rows are sorted or filtered without one (#1148); nothing is drawn |
 
 ## Package entry
 

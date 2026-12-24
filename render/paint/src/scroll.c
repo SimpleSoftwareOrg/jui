@@ -1,3 +1,4 @@
+#include "core/frame/view.h"
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
 
@@ -18,11 +19,6 @@ struct bar_line {
     int32_t thickness;
 };
 
-static bool owns_clip(const JuiFrame *frame, uint32_t node) {
-    uint32_t own = frame->inner[node];
-    return own != frame->clip[node] && own != 0 && own <= frame->clip_count && own <= jui_clip_cap;
-}
-
 static int32_t scaled_shift(int32_t shift, int32_t scale) {
     int32_t scaled = paint_scaled(jui_unsigned_part(shift < 0 ? -(int64_t)shift : shift), scale);
     return shift < 0 ? -scaled : scaled;
@@ -34,29 +30,11 @@ struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t 
     return area;
 }
 
-static JuiShift outside_of(const JuiFrame *frame, uint32_t node, JuiShift shift) {
-    const JuiScroll *scroll = jui_frame_scroll_of(frame, node);
-    int64_t own = scroll != 0 ? (int64_t)scroll->remainder + scroll->over : 0;
-    bool across = scroll != 0 && scroll->axis == sdk_axis_horizontal;
-    int32_t *part = across ? &shift.across : &shift.down;
-    int64_t rest = (int64_t)*part - own;
-    *part = jui_signed_part(rest);
-    return shift;
-}
-
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
-    uint32_t node = known ? frame->parent[draw->node] : jui_frame_node_cap;
-    JuiShift shift = known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0};
-    struct render_area area = paint_moved(paint_area(&frame->clips[draw->clip - 1], target->scale), shift, target->scale);
-    for (uint32_t level = 0; node < frame->nodes && node < jui_frame_node_cap && level < jui_frame_level_cap; level++) {
-        shift = outside_of(frame, node, shift);
-        if (owns_clip(frame, node)) {
-            struct render_area own = paint_moved(paint_area(&frame->clips[frame->inner[node] - 1], target->scale), shift, target->scale);
-            area = frame->inner[node] == draw->clip ? own : render_area_meet(&area, &own);
-        }
-        node = frame->parent[node];
-    }
+    JuiView view = jui_frame_view(frame, draw->node, draw->clip);
+    int32_t left = scaled_shift(view.across.start, target->scale);
+    int32_t top = scaled_shift(view.down.start, target->scale);
+    struct render_area area = {left, top, scaled_shift(view.across.end, target->scale) - left, scaled_shift(view.down.end, target->scale) - top};
     return area;
 }
 
