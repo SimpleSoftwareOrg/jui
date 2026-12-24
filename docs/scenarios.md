@@ -227,6 +227,11 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 
 ## A list with many entries
 
+`tools/scenario/explore/roots.mjs` (`all_in_reach`, #1611) makes a page of 24 entries for every component that takes children, once with the
+component as the root and once with a weight in a Column, in a window of 320 x 480. The last entry must come into sight whole by the wheel and
+by a finger that swipes, and Tab must reach it where it is a control. The list `fits` in the file names the components that are not meant to
+scroll, each with its reason; `known` names the issue of what is still open.
+
 `tools/scenario/explore/many.mjs` (`many_entries`) gives every list that a page writes out by hand as many entries as an agent may send (40; less
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
@@ -254,6 +259,10 @@ first tap does. Buttons are one part, and a Slider ends where the pointer lifts,
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
 from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
+
+`tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer
+page and swipes up from the middle of a component until the last text is in sight or nothing moves any more. Where the wheel then goes on
+from the same place, the part holds the finger. It judges one of each kind of component in each kind of holder, and with `--all` every one.
 
 `tools/scenario/explore/cut.mjs` (`cut_reads`, #1470) asks whether a text that is cut on a phone, 360 or 390 px wide, can be read whole: by a
 finger that pulls sideways, a tap, a long press or Arrow Right. Cut is what ends in "…" and what goes on past the edge its component cut

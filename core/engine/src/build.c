@@ -167,7 +167,7 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t held = held_listed(engine, node, children, skipped);
     for (uint32_t i = 0; i < count; i++) {
         uint32_t row = listed_row(engine, children, i);
-        bool stays = i < skipped && row != jui_row_none && (row == held || parts_lifts(engine, row));
+        bool stays = i < skipped && row != jui_row_none && (row == held || parts_says(engine, row, sdk_value_lifted));
         if (stays) {
             keep(&engine->frame, engine->frame.nodes);
         }
@@ -321,7 +321,7 @@ uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {
         return jui_row_none;
     }
     while (first < last && is_kept(frame, first)) {
-        if (!parts_lifts(engine, frame->row[first])) {
+        if (!parts_says(engine, frame->row[first], sdk_value_lifted)) {
             return first;
         }
         first++;
