@@ -704,6 +704,11 @@ person wait too. No later picture waits, nor does a page without packages; regul
 share one mark, `waits`: packages are asked for only in a frame, no frame runs while the fonts come, and fonts are asked for once, at the start. So
 a package cannot end the wait for the fonts.
 
+An agent that first says something ("One moment") and names a package later gets no wait: the picture moves when the package comes (#1847). A host that
+knows which packages its agent names makes that shorter: as its page opens it fetches their files itself, by the addresses in the manifest's `packages`,
+and the loader finds them in the browser's cache. The picture then still moves, but some 10 to 30 ms later instead of after the whole way over the
+network. The loader's own `prefetch` is not for hosts: no option of `startJui()` reaches it.
+
 When the core names a catalog (a `createSurface`, or an `@catalogId` in a component) it issues the `host_catalog(id, length)` command (op 10). The
 loader fetches and compiles the package (`prefetch` can start every catalog of a surface at once), instantiates it against the core's exports and the
 shared memory and table, and calls the core's exported `jui_web_package_register(slot, descriptor)`. The core does the checks that need its tables
