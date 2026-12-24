@@ -46,7 +46,7 @@ shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
 first_shard() { [ "$shard_index" = 1 ]; }
 last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
-# unlisted LOG: names what took over 10 s and is not in live_seconds.tsv, which counts it 2 s when the shards are dealt out.
+# unlisted LOG: names what took over 10 s and is not in live_seconds.tsv, by which the shards are dealt out.
 unlisted() {
   awk 'NR == FNR { listed[$1] = 1; next }
     $1 == "time:" && $3 > 10 && !($2 in listed) {
@@ -148,7 +148,6 @@ node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chro
 node --experimental-websocket "$here/out_of_view_test.mjs" "$root" "$stage" "$cache/chrome-profile-out-of-view" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
-JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost" "$icd"
 fi
 if part page; then
@@ -170,17 +169,24 @@ node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chro
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
 node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
 node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 # the shard's share of the lines of the standard input
 # The shards are dealt out by length: the longest first, each to the shard with the least so far. live_seconds.tsv holds the scenarios of
-# 4 s and more (the mean over the passes, from the `time:` lines of a CI run); every other one counts 2 s.
+# 4 s and more (the mean over the passes, from the `time:` lines of a CI run); every other one counts 2 s and a quarter of a second for each
+# `pointer` line, so that a new page of long swipes is not dealt out as a short one (table_finger, 520 lines: 153 s). The order stays, the
+# longest first: a long one taken last keeps one browser busy while the other has nothing left. FIXED: the load a shard has besides, "K:SECONDS ...".
 in_shard() {
-  awk -F '\t' -v top="$root/scenarios/" 'NR == FNR { seconds[$1] = $2; next }
+  awk -F '\t' -v top="$root/scenarios/" 'FILENAME == ARGV[1] { seconds[$1] = $2; next }
+    FILENAME == ARGV[2] { cut = match($0, /:[0-9]+$/); name = substr($0, length(top) + 1, cut - length(top) - 1); sub(/\.jsonl$/, "", name)
+      if (!(name in seconds)) seconds[name] = 2 + int(substr($0, cut + 1) / 4); next }
     { name = substr($1, length(top) + 1); sub(/[^\/]+\/\.\.\//, "", name); sub(/\.jsonl$/, "", name)
-      print (name in seconds ? seconds[name] : 2) "\t" $0 }' "$here/live_seconds.tsv" - \
+      print (name in seconds ? seconds[name] : 2) "\t" $0 }' "$here/live_seconds.tsv" <(grep -c '^{"pointer"' "${all[@]}") - \
     | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,3 \
-    | awk -F '\t' -v k="$shard_index" -v n="$shard_count" '{
+    | awk -F '\t' -v k="$shard_index" -v n="$shard_count" -v fixed="${FIXED:-}" 'BEGIN {
+        for (i = split(fixed, given, " "); i > 0; i--) { split(given[i], one, ":"); load[one[1]] = one[2] } }
+      {
         best = 1
         for (i = 2; i <= n; i++) if (load[i] + 0 < load[best] + 0) best = i
         load[best] += $1
@@ -200,8 +206,8 @@ mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
 mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
 if [ "$only" = live ]; then
   mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | in_shard)
-  mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p' | LC_ALL=C sort)
-  mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p' | LC_ALL=C sort)
+  mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p')
+  mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p')
 else
   mapfile -t mouse < <(printf '%s\n' "${mouse[@]}" | in_shard)
   mapfile -t touch < <(printf '%s\n' "${touch[@]}" | in_shard)
@@ -216,7 +222,8 @@ for name in a11y_activate a11y_focus a11y_long_press a11y_modal a11y_nested a11y
   textfield_state theme_family touch_field touch_keyboard ../demo/gallery ../demo/rows ../demo/till; do
   gl+=("$root/scenarios/basic/$name.jsonl")
 done
-mapfile -t gl < <(printf '%s\n' "${gl[@]}" "$root"/scenarios/packages/*.jsonl | in_shard)
+# what the first and the last shard run besides, alone in one browser (70 s and 60 s), counts for two browsers
+mapfile -t gl < <(printf '%s\n' "${gl[@]}" "$root"/scenarios/packages/*.jsonl | FIXED="1:140 $shard_count:120" in_shard)
 [ -z "${LIVE_ALL:-}" ] || gl=("${live[@]}")
 if part mouse; then
 live_pass chrome-profile-live "${mouse[@]}"
