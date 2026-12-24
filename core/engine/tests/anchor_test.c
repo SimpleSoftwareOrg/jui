@@ -19,6 +19,7 @@ enum {
     first_id = 100,
     uneven_step = 7,
     uneven_parts = 9,
+    row_lines = 3,
     screen_width = 300,
     screen_height = 200,
     wheel = 70,
@@ -200,6 +201,61 @@ static void a_list_across_keeps_the_same_rules(ctest_t *test) {
     put_rows("/rows", first_id, item_total);
     jui_engine_frame(&engine);
     both_ways(test, &(Walked){slot_root, item_total, true});
+}
+
+static void rows_of_buttons(void) {
+    static const uint32_t buttons[] = {slot_part, slot_near, slot_far};
+    static const char *const words[] = {"Part", "Part of a row", "Part of a row that is long"};
+    char path[path_bytes];
+    start();
+    put_list(slot_root, "root", "/rows");
+    kit_component(&engine, slot_item, "item", "Row");
+    kit_children(&engine, slot_item, buttons, row_lines);
+    for (uint32_t i = 0; i < row_lines; i++) {
+        snprintf(path, sizeof path, "button%u", i);
+        kit_component(&engine, buttons[i], path, "Button");
+        kit_child_at(&engine, buttons[i], "child", slot_other);
+    }
+    kit_component(&engine, slot_other, "other", "Text");
+    kit_bound(&engine, slot_other, "text", "name");
+    for (uint32_t i = 0; i < item_total; i++) {
+        snprintf(path, sizeof path, "/rows/%u/id", i);
+        kit_data_number(&engine, path, first_id + i);
+        snprintf(path, sizeof path, "/rows/%u/name", i);
+        kit_data_text(&engine, path, words[i * uneven_step / few_items % row_lines]);
+    }
+    jui_engine_frame(&engine);
+}
+
+static uint32_t most_lines(void) {
+    uint32_t most = 0;
+    for (uint32_t node = 0; node < engine.frame.nodes; node++) {
+        uint32_t line = sdk_height(engine.frame.flow[node]);
+        most = line >= most ? line + 1 : most;
+    }
+    return most;
+}
+
+static void rows_of_one_to_three_lines_come_by(ctest_t *test) {
+    rows_of_buttons();
+    CHECK_EQ_U64(test, most_lines(), row_lines);
+    both_ways(test, &(Walked){slot_root, item_total, false});
+}
+
+static void they_come_by_with_the_focus_out_of_view(ctest_t *test) {
+    rows_of_buttons();
+    kit_click(&engine, 1, 1);
+    jui_engine_frame(&engine);
+    uint32_t focused = engine.focus.item;
+    CHECK(test, focused != jui_row_none);
+    both_ways(test, &(Walked){slot_root, item_total, false});
+    CHECK_EQ_U64(test, engine.focus.item, focused);
+    turn(&(Walked){slot_root, item_total, false}, far_away);
+    kit_click(&engine, 1, screen_height - 1);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.focus.item != focused);
+    turn(&(Walked){slot_root, item_total, false}, -far_away);
+    both_ways(test, &(Walked){slot_root, item_total, false});
 }
 
 static void two_lists_of_one_template_have_their_own_heights(ctest_t *test) {
@@ -401,6 +457,8 @@ static void a_list_that_fits_in_a_page_that_scrolls_keeps_nothing(ctest_t *test)
 CTEST_SUITE("anchor",
             { "every_uneven_item_comes_by", every_uneven_item_comes_by },
             { "a_list_across_keeps_the_same_rules", a_list_across_keeps_the_same_rules },
+            { "rows_of_one_to_three_lines_come_by", rows_of_one_to_three_lines_come_by },
+            { "they_come_by_with_the_focus_out_of_view", they_come_by_with_the_focus_out_of_view },
             { "two_lists_of_one_template_have_their_own_heights", two_lists_of_one_template_have_their_own_heights },
             { "items_put_in_front_leave_the_picture", items_put_in_front_leave_the_picture },
             { "a_low_first_item_does_not_shift_the_offset", a_low_first_item_does_not_shift_the_offset },

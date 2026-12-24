@@ -170,25 +170,49 @@ static void measure_node(JuiEngine *engine, uint32_t node) {
     frame->size[node] = jui_frame_hidden(frame, node) ? 0 : clamped(parts_measure(engine, node, max), max);
 }
 
-static bool gives_way(const JuiEngine *engine, uint32_t node) {
-    const JuiFrame *frame = &engine->frame;
-    uint32_t kind = basic_kind(engine, node);
-    bool fills = sdk_width(frame->size[node]) >= sdk_width(frame->max[node]);
-    return kind != jui_basic_button && (kind != jui_basic_kind_count || fills) && jui_frame_overlay_of(frame, node) == jui_overlay_cap;
+static uint32_t label_width(uint32_t kind, uint32_t node) {
+    if (kind != jui_basic_text_field && kind != jui_basic_date_time) {
+        return 0;
+    }
+    return sdk_width(sdk_text_size(node, kind == jui_basic_date_time ? jui_basic_date_label : jui_basic_field_label, sdk_style_caption, 0));
 }
 
-static uint32_t row_filler(const JuiEngine *engine, uint32_t node) {
+static bool keeps_width(const JuiEngine *engine, uint32_t kind, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t filler = jui_row_none;
-    uint32_t widest = 0;
+    if (kind != jui_basic_kind_count) {
+        return kind == jui_basic_button;
+    }
+    return sdk_width(frame->size[node]) < sdk_width(frame->max[node]) && sdk_number(node, sdk_slot_weight) <= 0;
+}
+
+static uint32_t least_width(const JuiEngine *engine, uint32_t node) {
+    uint32_t kind = basic_kind(engine, node);
+    uint32_t least = sdk_token(sdk_token_control_height) * jui_weight_floor;
+    uint32_t label = label_width(kind, node);
+    if (keeps_width(engine, kind, node)) {
+        return sdk_pack_mask;
+    }
+    return label > least ? label : least;
+}
+
+static void rows_reset(JuiFrame *frame) {
+    memset(frame->again, 0, sizeof frame->again);
+    memset(frame->flow, 0, sizeof frame->flow);
+}
+
+static void row_shares(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    bool fits = jui_frame_row_width(frame, node) <= sdk_width(frame->max[node]);
+    bool shares = !fits;
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
-        uint32_t width = sdk_width(frame->size[child]);
-        if (width > widest && gives_way(engine, child) && sdk_number(child, sdk_slot_weight) <= 0) {
-            filler = child;
-            widest = width;
+        if (!fits || sdk_number(child, sdk_slot_weight) > 0) {
+            frame->flow[child] = sdk_size(least_width(engine, child), 0);
+            shares = true;
         }
     }
-    return filler;
+    if (shares) {
+        jui_frame_row_shares(frame, node, fits);
+    }
 }
 
 static void measure_rows_again(JuiEngine *engine) {
@@ -198,7 +222,7 @@ static void measure_rows_again(JuiEngine *engine) {
             constrain_node(engine, node);
         }
         if (basic_kind(engine, node) == jui_basic_row) {
-            jui_frame_row_shares(frame, node, row_filler(engine, node));
+            row_shares(engine, node);
         }
     }
     for (uint32_t node = frame->nodes - 1; node > 0; node--) {
@@ -307,7 +331,7 @@ void passes_run(JuiEngine *engine) {
         return;
     }
     frame->max[0] = engine->viewport;
-    memset(frame->again, 0, sizeof frame->again);
+    rows_reset(frame);
     constrain_pass(engine);
     measure_pass(engine);
     frame->point[0] = 0;

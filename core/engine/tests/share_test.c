@@ -269,7 +269,8 @@ static void a_part_with_its_own_width_keeps_it(ctest_t *test) {
     children(slot_row, slot_probe, slot_button);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_width(size_of(slot_probe)), own_width);
-    CHECK_EQ_U64(test, engine.frame.scroll_count, 1);
+    CHECK(test, top_of(slot_button) >= top_of(slot_probe) + probe_height);
+    CHECK_EQ_U64(test, engine.frame.scroll_count, 0);
 }
 
 CTEST_SUITE("share",
