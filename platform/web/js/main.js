@@ -270,8 +270,9 @@ export const committed = (batch, time, text) => {
 };
 
 function modifiersOf(event) {
-  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey ? modifier.control : 0)
-    | (event.altKey ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
+  const graph = event.getModifierState?.('AltGraph'); // Windows says Ctrl+Alt for AltGr, the key of @ and € (#1396)
+  return (event.shiftKey ? modifier.shift : 0) | (event.ctrlKey && !graph ? modifier.control : 0)
+    | (event.altKey && !graph ? modifier.alt : 0) | (event.metaKey ? modifier.meta : 0);
 }
 
 const microseconds = (event) => Math.round(event.timeStamp * 1000);
@@ -439,7 +440,7 @@ const pasteRequest = 2;
 function listenKeys(target, input, canvas) {
   const { batch, add } = input;
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
-  const chord = (event) => event.ctrlKey || event.metaKey;
+  const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   const clip = (event) => chord(event) && clipboardLetters.has(event.key.toLowerCase());
   target.addEventListener('keydown', (event) => {

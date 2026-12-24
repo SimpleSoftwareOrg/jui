@@ -43,6 +43,12 @@ const player = `(() => {
     select: (textarea, [start, end]) => textarea.setSelectionRange(start, end),
     type: (textarea, text) => document.execCommand('insertText', false, text),
     back: () => document.execCommand('delete'),
+    // AltGr as Windows gives it: Ctrl and Alt with AltGraph; the browser types the letter unless the page takes the key.
+    altgr: (textarea, key) => {
+      const given = { key, ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true };
+      if (textarea.dispatchEvent(new KeyboardEvent('keydown', given))) document.execCommand('insertText', false, key);
+      textarea.dispatchEvent(new KeyboardEvent('keyup', given));
+    },
     paste: (textarea, text, times = 1) => clip('paste', textarea, 'insertText', text.repeat(times)),
     cut: (textarea) => clip('cut', textarea, 'delete'),
   };
