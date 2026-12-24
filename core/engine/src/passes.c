@@ -473,6 +473,7 @@ void passes_run(JuiEngine *engine) {
     overlays_open(engine);
     paint_layer(engine, jui_overlay_cap);
     paint_overlays(engine);
+    jui_told_line(engine);
     notice_draw(engine);
     jui_frame_name_stops(engine);
 }
