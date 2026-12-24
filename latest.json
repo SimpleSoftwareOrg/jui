@@ -1,5 +1,5 @@
 {
-  "commit": "dac624e7c5a1cc6795063e078ffeeaebfa460188",
+  "commit": "c58590b4f19e8df9cfcd0e605520a4908f2a4d24",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -47,6 +47,15 @@
       "stripped_bytes": 2950,
       "gz_bytes": 1576,
       "br_bytes": 1320
+    },
+    "catalog_dock_wasm32": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//protocol/catalogs:dock",
+      "owned_ram_bytes": 323,
+      "file_bytes": 1306,
+      "stripped_bytes": 1306,
+      "gz_bytes": 709,
+      "br_bytes": 624
     },
     "catalog_edit_wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -121,29 +130,29 @@
     },
     "jui_linux": {
       "artefact": "platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 1111069,
-      "cpu_fallback_owned_ram_bytes": 2159645,
-      "file_bytes": 1164976
+      "owned_ram_bytes": 1112237,
+      "cpu_fallback_owned_ram_bytes": 2160813,
+      "file_bytes": 1178376
     },
     "jui_linux_protocol": {
       "artefact": "platform/linux/build.sh jui-linux, protocol side",
-      "owned_ram_bytes": 943768
+      "owned_ram_bytes": 943960
     },
     "jui_linux_desktop": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, render side",
-      "owned_ram_bytes": 2411645,
-      "cpu_fallback_owned_ram_bytes": 3460221,
-      "file_bytes": 1169072
+      "owned_ram_bytes": 2412813,
+      "cpu_fallback_owned_ram_bytes": 3461389,
+      "file_bytes": 1178376
     },
     "jui_linux_desktop_protocol": {
       "artefact": "JUI_PROFILE=desktop platform/linux/build.sh jui-linux, protocol side",
-      "owned_ram_bytes": 943768
+      "owned_ram_bytes": 943960
     },
     "native_frame": {
       "frames": 203,
       "dropped": 0,
-      "frame_us_median": 3704,
-      "frame_us_max": 51471,
+      "frame_us_median": 3160,
+      "frame_us_max": 48307,
       "scenario": "rows"
     },
     "package_chart": {
@@ -167,6 +176,17 @@
       "br_bytes": 4911,
       "window_bytes": 3072,
       "window_used_bytes": 2608
+    },
+    "package_dock": {
+      "platform": "toolchains//:wasm32_release",
+      "artefact": "//catalogs/dock:wasm",
+      "owned_ram_bytes": 1143,
+      "file_bytes": 5691,
+      "stripped_bytes": 4982,
+      "gz_bytes": 2750,
+      "br_bytes": 2536,
+      "window_bytes": 2048,
+      "window_used_bytes": 1408
     },
     "package_edit": {
       "platform": "toolchains//:wasm32_release",
@@ -248,56 +268,56 @@
     "protocol_wasm32": {
       "platform": "toolchains//:wasm32_release",
       "artefact": "//platform/web/protocol:protocol",
-      "owned_ram_bytes": 891297,
-      "file_bytes": 127217,
-      "stripped_bytes": 121065,
-      "gz_bytes": 49622,
-      "br_bytes": 43745,
+      "owned_ram_bytes": 891624,
+      "file_bytes": 127553,
+      "stripped_bytes": 121401,
+      "gz_bytes": 49716,
+      "br_bytes": 43742,
       "linear_memory_bytes": 1048576,
       "js_bytes": 5143,
       "js_gz_bytes": 2350,
-      "total_gz_bytes": 51972
+      "total_gz_bytes": 52066
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 10053,
-      "form_states_material_input_ns": 155601,
-      "form_states_material_lavapipe_us": 1020,
-      "form_states_material_message_ns": 91288,
+      "form_states_material_cpu_us": 8066,
+      "form_states_material_input_ns": 120397,
+      "form_states_material_lavapipe_us": 992,
+      "form_states_material_message_ns": 89467,
       "gallery_batches": 2,
-      "gallery_cpu_us": 17494,
-      "gallery_input_ns": 458949,
-      "gallery_lavapipe_us": 1550,
-      "gallery_message_ns": 709009,
+      "gallery_cpu_us": 13975,
+      "gallery_input_ns": 841344,
+      "gallery_lavapipe_us": 1480,
+      "gallery_message_ns": 825182,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 8274,
-      "nav_states_input_ns": 91551,
-      "nav_states_lavapipe_us": 785,
-      "nav_states_message_ns": 109935,
+      "nav_states_cpu_us": 6599,
+      "nav_states_input_ns": 92974,
+      "nav_states_lavapipe_us": 916,
+      "nav_states_message_ns": 127675,
       "rows_batches": 1,
-      "rows_cpu_us": 887,
-      "rows_input_ns": 251320,
-      "rows_lavapipe_us": 376,
-      "rows_message_ns": 197381,
+      "rows_cpu_us": 789,
+      "rows_input_ns": 262506,
+      "rows_lavapipe_us": 396,
+      "rows_message_ns": 179476,
       "states_batches": 1,
-      "states_cpu_us": 4009,
-      "states_input_ns": 91992,
-      "states_lavapipe_us": 609,
+      "states_cpu_us": 3216,
+      "states_input_ns": 82891,
+      "states_lavapipe_us": 587,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4758,
-      "states_material_input_ns": 104255,
-      "states_material_lavapipe_us": 640,
-      "states_material_message_ns": 97629,
-      "states_message_ns": 104350,
+      "states_material_cpu_us": 3822,
+      "states_material_input_ns": 87026,
+      "states_material_lavapipe_us": 602,
+      "states_material_message_ns": 102937,
+      "states_message_ns": 107256,
       "table_states_batches": 1,
-      "table_states_cpu_us": 5246,
-      "table_states_input_ns": 94958,
-      "table_states_lavapipe_us": 594,
-      "table_states_message_ns": 66092,
+      "table_states_cpu_us": 4178,
+      "table_states_input_ns": 103234,
+      "table_states_lavapipe_us": 604,
+      "table_states_message_ns": 69166,
       "till_batches": 1,
-      "till_cpu_us": 10738,
-      "till_lavapipe_us": 1111,
-      "till_message_ns": 188778
+      "till_cpu_us": 7136,
+      "till_lavapipe_us": 1032,
+      "till_message_ns": 165493
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -305,12 +325,12 @@
       "owned_ram_bytes": 887671,
       "file_bytes": 340263,
       "stripped_bytes": 316841,
-      "gz_bytes": 140604,
-      "br_bytes": 122109,
+      "gz_bytes": 140606,
+      "br_bytes": 122022,
       "linear_memory_bytes": 1048576,
       "js_bytes": 50784,
       "js_gz_bytes": 21065,
-      "total_gz_bytes": 161669
+      "total_gz_bytes": 161671
     },
     "wasm32_recording": {
       "platform": "toolchains//:wasm32_release",
@@ -318,16 +338,16 @@
       "owned_ram_bytes": 902356,
       "file_bytes": 347708,
       "stripped_bytes": 323650,
-      "gz_bytes": 143856,
-      "br_bytes": 124871,
+      "gz_bytes": 143858,
+      "br_bytes": 124905,
       "linear_memory_bytes": 1048576,
       "over_gz_bytes": 3252
     },
     "web_frame": {
       "scenario": "rows",
       "frames": 3,
-      "frame_us_median": 2700,
-      "frame_us_max": 28200
+      "frame_us_median": 1300,
+      "frame_us_max": 22000
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -371,8 +391,8 @@
       "owned_ram_bytes": 946939,
       "file_bytes": 38962,
       "stripped_bytes": 37282,
-      "gz_bytes": 9686,
-      "br_bytes": 8549,
+      "gz_bytes": 9688,
+      "br_bytes": 8541,
       "cpu_fallback_owned_ram_bytes": 1239719
     }
   }
