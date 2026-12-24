@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "List with listed children: the focused child stays built while the List scrolls away from it (#811): Tab and Shift+Tab from it reach its neighbours", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "List with listed children: the focused child stays built while the List scrolls away from it (#811): Tab and Shift+Tab from it reach its neighbours", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

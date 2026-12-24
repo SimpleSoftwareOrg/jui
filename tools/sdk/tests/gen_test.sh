@@ -12,7 +12,7 @@ check() { # check NAME CONDITION...
   if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failed=1; fi
 }
 abi="$here/../abi.sh"
-hash_of() { "$abi" "$1"; }
+hash_of() { "$abi" "$1" first; "$abi" "$1" rest; }
 printf 'abi\tsdk\t1\ntype\tSdkNode\tuint32_t\nenum\tsdk_role\ttext\t1\nfn\tuint32_t\tsdk_count\tSdkNode node\n' > "$work/base.tsv"
 sed 's/uint32_t\tsdk_count\tSdkNode node/uint32_t\tsdk_count\tSdkNode node, uint32_t slot/' "$work/base.tsv" > "$work/param.tsv"
 sed 's/^fn\tuint32_t/fn\tint32_t/' "$work/base.tsv" > "$work/return.tsv"
@@ -32,9 +32,17 @@ check "a new return type changes the hash" test "$(hash_of "$work/base.tsv")" !=
 printf 'abi\tsdk\t1\ntype\tSdkNode\tuint32_t\nfn\tuint32_t\tsdk_count\tSdkNode node\nenum\tsdk_role\ttext\t1\n' > "$work/order.tsv"
 check "another order changes the hash" test "$(hash_of "$work/base.tsv")" != "$(hash_of "$work/order.tsv")"
 sed 's/^enum\tsdk_role\ttext\t1$/enum\tsdk_role\ttext\t1\nenum\tsdk_role\tbutton\t2/' "$work/base.tsv" > "$work/added.tsv"
-"$abi" "$work/base.tsv" > "$work/base_abi.h"
-"$abi" "$work/added.tsv" > "$work/added_abi.h"
+hash_of "$work/base.tsv" > "$work/base_abi.h"
+hash_of "$work/added.tsv" > "$work/added_abi.h"
 check "a row added changes its own line and the next only" test "$(diff "$work/base_abi.h" "$work/added_abi.h" | grep -c '^[<>]')" -le 4
+printf 'callback\tvoid\tSdkPaint\tSdkNode node\nenum\tsdk_late\tone\t1\n' | cat "$work/base.tsv" - > "$work/cut.tsv"
+printf 'callback\tvoid\tSdkPaint\tSdkNode node\nenum\tsdk_late\tone\t1\n' | cat "$work/added.tsv" - > "$work/cut_added.tsv"
+rows_of() { "$abi" "$1" "$2" | grep -c '^    sdk_abi_.* = .*,$'; }
+check "the first header ends before the first callback" test "$(rows_of "$work/cut.tsv" first)" = 4
+check "the rest holds the other rows, however many stand before them" test "$(rows_of "$work/cut.tsv" rest) $(rows_of "$work/cut_added.tsv" rest)" = "2 2"
+check "the rest goes on with the chain" bash -c '"$1" "$2" rest | grep -q "sdk_abi_callback_SdkPaint = (sdk_abi_fn_sdk_count \* 31ULL"' _ "$abi" "$work/cut.tsv"
+check "the rest includes the first" bash -c '"$1" "$2" | grep -q "^#include \"core/sdk/sdk_abi_first.h\"$"' _ "$abi" "$work/cut.tsv"
+check "an unknown part of the hash fails" bash -c '! "$1" "$2" bogus > /dev/null 2>&1' _ "$abi" "$work/base.tsv"
 check "a function is declared" grep -q '^uint32_t sdk_count(SdkNode node);$' "$work/base.h"
 check "an enumerator is named group_name" grep -q '^    sdk_role_text = 1,$' "$work/types.h"
 printf 'bogus\trow\n' >> "$work/base.tsv"

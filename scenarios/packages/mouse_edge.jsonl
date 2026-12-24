@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "mouse", "knownInVariants": ["under_scroll_bar#1093"], "title": "The mouse on a column's edge sets the width whatever its way (#1082)", "matrix": ["ant-light-touch"]}}
+{"scenario": {"pointer": "mouse", "title": "The mouse on a column's edge sets the width whatever its way (#1082)", "matrix": ["ant-light-touch"]}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sort": "", "rows": [{"id": "a", "name": "Espresso", "price": 250}, {"id": "b", "name": "Water", "price": 180}]}}}

@@ -1,4 +1,4 @@
-{"scenario": {"knownInVariants": ["under_scroll_bar#1093"], "title": "A finger on a column's edge: across it sets the width, up it scrolls the page (#1082)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A finger on a column's edge: across it sets the width, up it scrolls the page (#1082)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sort": "", "rows": [{"id": "a", "name": "Espresso", "price": 250}, {"id": "b", "name": "Water", "price": 180}]}}}

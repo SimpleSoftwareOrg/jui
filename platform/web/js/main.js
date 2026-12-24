@@ -685,6 +685,7 @@ const queries = {
   more: '(prefers-contrast: more)',
   forced: '(forced-colors: active)',
   reduce: '(prefers-reduced-motion: reduce)',
+  fine: '(pointer:fine)',
 };
 
 const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -847,6 +848,7 @@ function hostMessage(session, data) {
     session.input.editor.gliding = data.code > 255;
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
+  else if (data.lost) canvas.addEventListener('pointerdown', session.follow, { once: true });
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'open_url') openLink(window, data.url);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
@@ -915,7 +917,7 @@ export async function startJui(canvas, options = {}) {
   const session = connect(canvas, config, listener);
   const life = new AbortController();
   let helpers = [];
-  const follow = () => {
+  const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
     helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
   };

@@ -20,6 +20,11 @@ bool core_atlas_announce(void);
 bool core_glyphs_fill(uint32_t missing);
 bool core_glyphs_step(uint32_t missing);
 void core_fonts_clear(void);
+void core_blank_reset(void);
+void core_blank_lost(uint32_t time_ms);
+void core_blank_returned(void);
+void core_blank_drawn(void);
+bool core_blank_refuses(JuiEngine *engine, JuiBytes record, uint32_t kind);
 bool core_publish_edit(JuiEngine *engine);
 void core_edit_reset(void);
 

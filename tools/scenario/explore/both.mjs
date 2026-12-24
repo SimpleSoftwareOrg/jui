@@ -66,7 +66,7 @@ const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
-  'basic/scroll_caret', 'basic/tabs', 'basic/weight_fits', 'packages/chart_touch', 'packages/cursor', 'packages/form_reach',
+  'basic/scroll_caret', 'basic/tabs', 'basic/weight_fits', 'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach',
   'packages/hover_parts_table', 'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_menu', 'packages/table_header',
   'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
@@ -191,6 +191,11 @@ export class Both extends Press {
     return logs.length > 0 && this.root(surfaceId) ? logs.map(({ id }) => ({ version, juiAppendLog: { surfaceId, componentId: id, lines: long.split('\n') } })) : null;
   }
 
+  // The page's own wall clock: a Calendar opens on its day, and a jump would show another month (#1418).
+  started() {
+    return this.opening.lines.findLast((line) => line.frame)?.frame ?? wall;
+  }
+
   // The page as it opens, for `grow` with the short text on it. Its picture is kept: the next time its lines are only played with what follows.
   async shown(pointer, page, grows) {
     this.opening = this.openings[pointer];
@@ -213,7 +218,7 @@ export class Both extends Press {
     const point = place ? control.inside.map((at, axis) => at + place[2 + axis]) : control.point;
     if (point.some((at, axis) => at >= viewport[axis])) return null;
     const batch = (at) => (when === at ? messages : []);
-    const drawn = when === 'drawn' ? [this.at({ frame: wall }, restMicroseconds), ...messages, this.at({ frame: wall }, frameMicroseconds), this.check] : [];
+    const drawn = when === 'drawn' ? [this.at({ frame: this.started() }, restMicroseconds), ...messages, this.at({ frame: this.started() }, frameMicroseconds), this.check] : [];
     const down = this.at({ pointer: ['down', ...point] }, when === 'drawn' ? tapMicroseconds : restMicroseconds);
     const up = this.at({ pointer: ['up', ...point] }, tapMicroseconds);
     const results = await this.play([...lines, ...drawn, ...batch('before'), down, this.check, ...batch('between'), this.check, ...batch('lift'), up, this.check]);
@@ -383,7 +388,7 @@ export class Both extends Press {
   }
 
   frame() {
-    const started = this.opening.lines.findLast((line) => line.frame)?.frame ?? wall;
+    const started = this.started();
     return this.at({ frame: started + Math.round((this.time + glideMicroseconds) / 1000) }, glideMicroseconds);
   }
 

@@ -1,4 +1,4 @@
-{"scenario": {"title": "A real page of the factory (SimpleSoftwareOrg/Simple, commit 02fc241b): two runs at work: the second run's row, the card, the earlier runs; the Stop of the second row is pressed. Invented data, the messages as the window received them", "device": "phone", "pointer": "touch", "matrix": ["ant-light-touch"], "knownInVariants": ["under_scroll_bar#1093"], "noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused"}}
+{"scenario": {"title": "A real page of the factory (SimpleSoftwareOrg/Simple, commit 02fc241b): two runs at work: the second run's row, the card, the earlier runs; the Stop of the second row is pressed. Invented data, the messages as the window received them", "device": "phone", "pointer": "touch", "matrix": ["ant-light-touch"], "noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1), so the second LogView's lines are refused"}}
 {"viewport": [390, 844]}
 {"frame": 1766000000000}
 {"version":"1.0","createSurface":{"surfaceId":"run","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

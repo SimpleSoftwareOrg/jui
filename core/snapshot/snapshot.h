@@ -7,6 +7,8 @@
 #include "core/engine/engine.h"
 #include "core/replay/replay.h"
 
+enum { jui_snapshot_gutter_cap = 32 };
+
 typedef struct {
     uint32_t slot;
     uint32_t item;
@@ -74,6 +76,8 @@ typedef struct {
     uint32_t say_next;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
+    uint32_t gutter_count;
+    JuiGutter gutters[jui_snapshot_gutter_cap];
     JuiDrag drag;
     uint64_t clock;
     uint32_t packages;
