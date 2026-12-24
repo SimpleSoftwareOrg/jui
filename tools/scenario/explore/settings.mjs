@@ -41,7 +41,7 @@ function componentsOf(catalogs, root) {
 }
 
 // The page of a component with `x` given: a root Column with it (or its parent) and a line after it, so that weight has room to take.
-function pageOf(all, component, given) {
+function pageOf(all, component, given, state) {
   const base = bases[component.name];
   const x = { ...given, id: 'x', component: component.name };
   const parts = [x, ...(base.also ?? [])];
@@ -53,7 +53,7 @@ function pageOf(all, component, given) {
   });
   const basic = all.find((each) => each.pack === 'basic').catalog;
   return [{ viewport }, { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
-    { version: '1.0', updateDataModel: { surfaceId: 'main', value: { route: '/home', text: 'Words', rows: [], ...base.data } } },
+    { version: '1.0', updateDataModel: { surfaceId: 'main', value: { route: '/home', text: 'Words', rows: [], ...base.data, ...state } } },
     { version: '1.0', updateComponents: { surfaceId: 'main', components: tagged } },
     ...(component.name === 'LogView' ? [{ version: '1.0', juiAppendLog: { surfaceId: 'main', componentId: 'x', lines: ['+ added line', '- removed line', 'a plain line that is long enough to be cut or to wrap'] } }] : []),
     { frame: true, time: step }];
@@ -111,12 +111,13 @@ async function judge(context, all, component, property) {
   delete without[property.name];
   const values = bases[component.name].values?.[property.name] ?? (property.values.length ? property.values : common);
   const tried = [...(property.name in base ? [base[property.name]] : []), ...values];
+  const page = (given) => pageOf(all, component, given, bases[component.name].judgedWith?.[property.name]);
   // A required property has no page without it: the first use that compiles is what the others are held against.
-  let plain = await play(context, pageOf(all, component, without)).catch(() => null);
-  if (!plain) plain = await play(context, pageOf(all, component, { ...without, [property.name]: tried.shift() }));
+  let plain = await play(context, page(without)).catch(() => null);
+  if (!plain) plain = await play(context, page({ ...without, [property.name]: tried.shift() }));
   let taken = 0;
   for (const value of tried) {
-    const other = await play(context, pageOf(all, component, { ...without, [property.name]: value })).catch(() => null);
+    const other = await play(context, page({ ...without, [property.name]: value })).catch(() => null);
     if (!other || other.refused > plain.refused) continue;
     taken += 1;
     if (other.trace !== plain.trace) return { changes: true };

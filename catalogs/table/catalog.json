@@ -51,6 +51,10 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "The accessible name of the header box that selects or clears every row in `multiple` mode, such as `Select all rows`. Give it whenever `selectionMode` is `multiple`: the grid has no built-in text, so without it the box is unnamed."
         },
+        "emptyText": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the body says when the rows are there and there are none. Default: No rows. Nothing is said while the path of `rows` has no value."
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "DataColumn components, in display order."

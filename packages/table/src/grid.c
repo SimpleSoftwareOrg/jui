@@ -13,6 +13,7 @@ typedef struct {
 static const uint32_t header_row = UINT32_MAX;
 static const char word_ascending[] = "ascending";
 static const char word_descending[] = "descending";
+static const char word_no_rows[] = "No rows";
 
 static uint32_t shown_rows(SdkNode grid, SdkSize max) {
     uint32_t rows = table_less(table_row_count(grid), body_window);
@@ -211,6 +212,23 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
     }
 }
 
+static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
+    uint32_t slot = table_data_grid_empty_text;
+    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) == 0) {
+        return;
+    }
+    if (sdk_text_length(grid, slot) == 0) {
+        sdk_scratch_clear();
+        table_speak_bytes(word_no_rows, sizeof word_no_rows - 1);
+        slot = sdk_ref_scratch;
+    }
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t top = sdk_top(body) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
+    uint32_t room = width > padding + padding ? width - padding - padding : 0;
+    sdk_text_draw(grid, slot, sdk_point(sdk_left(body) + padding, top), sdk_style_body | sdk_text_one_line | room << sdk_text_width_shift);
+    sdk_a11y_description(grid, slot);
+}
+
 static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
     uint32_t line = table_row_height();
     uint32_t view = sdk_height(size) > line ? (sdk_height(size) - line) / line : 0;
@@ -226,6 +244,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size) {
         sdk_focus(grid, body, sdk_size(sdk_width(size), line * view));
         sdk_focus(grid, point, sdk_size(sdk_width(size), line * (view + 1)));
     }
+    paint_empty(grid, body, sdk_width(size));
     table_report_view(grid, first, shown);
 }
 
