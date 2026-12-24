@@ -9,14 +9,9 @@ enum {
     sure_screens = 2
 };
 
-static uint32_t basic_kind(const JuiEngine *engine, uint32_t node) {
-    uint32_t row = engine->frame.row[node];
-    return jui_component_catalog(&engine->tables, row) == jui_catalog_basic ? jui_component_kind(&engine->tables, row) : jui_basic_kind_count;
-}
-
 static void list_scroll(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    if (basic_kind(engine, node) != jui_basic_list || jui_frame_scroll_of(frame, node) != 0) {
+    if (page_basic_kind(engine, node) != jui_basic_list || jui_frame_scroll_of(frame, node) != 0) {
         return;
     }
     JuiRect rect = {frame->point[node], frame->size[node]};
@@ -26,15 +21,15 @@ static void list_scroll(JuiEngine *engine, uint32_t node) {
 
 static bool given_height(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t kind = basic_kind(engine, node);
+    uint32_t kind = page_basic_kind(engine, node);
     if (kind != jui_basic_column && kind != jui_basic_row && kind != jui_basic_card) {
         return false;
     }
-    while (node != 0 && basic_kind(engine, frame->parent[node]) == jui_basic_tabs) {
+    while (node != 0 && page_basic_kind(engine, frame->parent[node]) == jui_basic_tabs) {
         node = frame->parent[node];
     }
     uint32_t parent = frame->parent[node];
-    bool weighted = node != 0 && basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
+    bool weighted = node != 0 && page_basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
     return node == 0 || weighted || parts_is_dialog(engine, parent);
 }
 
@@ -53,12 +48,12 @@ static uint32_t room_height(const JuiEngine *engine, uint32_t node) {
 }
 
 static uint32_t least_height(const JuiEngine *engine, uint32_t node) {
-    return basic_kind(engine, node) == jui_basic_column ? room_height(engine, node) : sdk_token(sdk_token_control_height) * jui_weight_floor;
+    return page_basic_kind(engine, node) == jui_basic_column ? room_height(engine, node) : sdk_token(sdk_token_control_height) * jui_weight_floor;
 }
 
 static uint32_t lowered_height(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    uint32_t height = sdk_height(frame->size[node]);
+    uint32_t height = sdk_height(frame->size[node]) - parts_min(page_edges(engine, node), sdk_height(frame->size[node]));
     uint32_t least = least_height(engine, node);
     uint32_t natural = natural_height(engine, node);
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node] && natural > height; child++) {
@@ -81,13 +76,24 @@ static void hold_inside(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static SdkSize whole(JuiEngine *engine, uint32_t node) {
+static SdkSize whole(JuiEngine *engine, uint32_t node, uint32_t *edges) {
     SdkSize box = engine->frame.size[node];
+    *edges = page_edges(engine, node);
     if (sdk_height(box) == 0 || !given_height(engine, node)) {
         return box;
     }
     uint32_t natural = lowered_height(engine, node);
+    if (natural <= sdk_height(box) && natural + *edges > sdk_height(box)) {
+        uint32_t above = page_edge(engine, node, false);
+        *edges = sdk_height(box) - natural > above ? sdk_height(box) - natural : above;
+    }
+    natural += *edges;
     return natural > sdk_height(box) ? sdk_size(sdk_width(box), natural) : box;
+}
+
+static SdkSize full_size(JuiEngine *engine, uint32_t node) {
+    uint32_t edges = 0;
+    return whole(engine, node, &edges);
 }
 
 static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
@@ -102,7 +108,7 @@ static void page_scroll(JuiEngine *engine, uint32_t node, SdkSize full) {
 
 static void row_scroll(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
-    if (basic_kind(engine, node) != jui_basic_row || jui_frame_scroll_of(frame, node) != 0) {
+    if (page_basic_kind(engine, node) != jui_basic_row || jui_frame_scroll_of(frame, node) != 0) {
         return;
     }
     uint32_t content = jui_frame_reach(frame, node, sdk_axis_horizontal);
@@ -143,31 +149,8 @@ static void hide_unbound(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static bool list_along(const JuiEngine *engine, uint32_t node, bool across) {
-    return basic_kind(engine, node) == jui_basic_list && (sdk_number(node, jui_basic_list_direction) == list_across) == across;
-}
-
 static bool part_built(const JuiEngine *engine, uint32_t node) {
     return parts_list_count(engine, node) > engine->frame.count[node];
-}
-
-static bool passes_on(const JuiEngine *engine, uint32_t node) {
-    uint32_t kind = basic_kind(engine, node);
-    return kind == jui_basic_column || kind == jui_basic_tabs || (node == 0 && kind != jui_basic_kind_count) || list_along(engine, node, false);
-}
-
-static uint32_t page_space(const JuiEngine *engine, uint32_t node) {
-    const JuiFrame *frame = &engine->frame;
-    bool page = (engine->viewport_record.device & records_device_window) != 0;
-    if (!page || (frame->again[node] & jui_round_edge) != 0 || passes_on(engine, node)) {
-        return 0;
-    }
-    for (uint32_t outer = frame->parent[node]; outer != jui_row_none; outer = frame->parent[outer]) {
-        if (!passes_on(engine, outer) || basic_kind(engine, outer) == jui_basic_card) {
-            return 0;
-        }
-    }
-    return sdk_token(sdk_token_card_padding) * list_across;
 }
 
 static uint32_t sure_gutter(const JuiEngine *engine, uint32_t node) {
@@ -183,7 +166,7 @@ static void start_round(JuiEngine *engine) {
     }
     gutters_recall(frame);
     for (uint32_t node = 0; node < frame->nodes; node++) {
-        frame->again[node] |= list_along(engine, node, false) && part_built(engine, node) ? jui_round_narrow : 0;
+        frame->again[node] |= page_list_along(engine, node, false) && part_built(engine, node) ? jui_round_narrow : 0;
     }
 }
 
@@ -232,8 +215,8 @@ static SdkSize clamped(SdkSize size, SdkSize max) {
 }
 
 static bool wider(JuiEngine *engine, uint32_t node, uint32_t width) {
-    bool list = list_along(engine, node, true);
-    if (!list && basic_kind(engine, node) != jui_basic_row) {
+    bool list = page_list_along(engine, node, true);
+    if (!list && page_basic_kind(engine, node) != jui_basic_row) {
         return false;
     }
     return (list && part_built(engine, node)) || sdk_width(parts_measure(engine, node, sdk_size(sdk_pack_mask, sdk_height(engine->frame.max[node])))) > width;
@@ -274,7 +257,7 @@ static bool keeps_width(const JuiEngine *engine, uint32_t kind, uint32_t node) {
 }
 
 static uint32_t least_width(const JuiEngine *engine, uint32_t node) {
-    uint32_t kind = basic_kind(engine, node);
+    uint32_t kind = page_basic_kind(engine, node);
     uint32_t least = sdk_token(sdk_token_control_height) * jui_weight_floor;
     uint32_t label = label_width(kind, node);
     if (keeps_width(engine, kind, node)) {
@@ -312,7 +295,7 @@ static void measure_rows_again(JuiEngine *engine, uint32_t first) {
         if ((frame->again[node] & jui_round_again) != 0) {
             constrain_node(engine, node);
         }
-        if (in_round(frame, node) && basic_kind(engine, node) == jui_basic_row) {
+        if (in_round(frame, node) && page_basic_kind(engine, node) == jui_basic_row) {
             row_shares(engine, node);
         }
     }
@@ -353,30 +336,29 @@ static void measure_inside(JuiEngine *engine, uint32_t node, uint32_t width) {
 
 static bool longer(JuiEngine *engine, uint32_t node, SdkSize full) {
     SdkSize box = engine->frame.size[node];
-    bool list = list_along(engine, node, false);
+    bool list = page_list_along(engine, node, false);
     return full != box || (list && (part_built(engine, node) || natural_height(engine, node) > sdk_height(box)));
 }
 
 static uint32_t side_gutter(JuiEngine *engine, uint32_t node, SdkSize full) {
     uint32_t room = jui_scroll_bar_room(engine);
-    uint32_t padding = basic_kind(engine, node) == jui_basic_card ? sdk_token(sdk_token_card_padding) : 0;
+    uint32_t padding = page_basic_kind(engine, node) == jui_basic_card ? sdk_token(sdk_token_card_padding) : 0;
     return room > padding && longer(engine, node, full) ? room - padding : 0;
 }
 
 static uint32_t content_height(JuiEngine *engine, uint32_t node) {
-    SdkSize full = whole(engine, node);
-    return list_along(engine, node, false) ? natural_height(engine, node) : sdk_height(full);
+    return page_list_along(engine, node, false) ? natural_height(engine, node) : sdk_height(full_size(engine, node));
 }
 
 static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t width = sdk_width(frame->size[node]);
-    bool list = list_along(engine, node, false) && part_built(engine, node);
+    bool list = page_list_along(engine, node, false) && part_built(engine, node);
     if (sure_gutter(engine, node) > 0 && !list && !gutters_hold(frame, node, content_height(engine, node))) {
         frame->again[node] &= jui_round_edge;
         measure_inside(engine, node, width);
     }
-    uint32_t side = side_gutter(engine, node, whole(engine, node));
+    uint32_t side = side_gutter(engine, node, full_size(engine, node));
     if (side == 0) {
         return 0;
     }
@@ -413,10 +395,12 @@ static void paint_whole(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     SdkSize box = frame->size[node];
     uint32_t side = settle_width(engine, node);
-    SdkSize full = whole(engine, node);
+    uint32_t edges = 0;
+    SdkSize full = whole(engine, node, &edges);
     uint32_t bottom = bottom_gutter(engine, node, sdk_width(box));
-    SdkSize given = less_wide(sdk_size(sdk_width(full), sdk_height(full) - parts_min(bottom, sdk_height(full))), side);
-    if (!parts_paint(engine, node, frame->point[node], given)) {
+    uint32_t taken = bottom + edges;
+    SdkSize given = less_wide(sdk_size(sdk_width(full), sdk_height(full) - parts_min(taken, sdk_height(full))), side);
+    if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false)), given)) {
         sdk_rect(frame->point[node], box, sdk_box_placeholder);
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
