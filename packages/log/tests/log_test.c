@@ -17,7 +17,7 @@ enum {
     trim_lines = 80,
     trim_line_bytes = 102,
     trim_first_extra = 6,
-    full_page = 41,
+    full_page = 85,
     full_page_first_extra = 50,
     brim_first_bytes = 8,
     brim_line_bytes = 104,
@@ -26,7 +26,11 @@ enum {
     brim_top = 60,
     log_follow_property = 1,
     log_text_limit = 6144,
-    wheel_step = 22
+    wheel_step = 22,
+    long_line_bytes = 102,
+    short_line_bytes = 12,
+    side_steps = 60,
+    full_view = 20
 };
 
 
@@ -217,10 +221,10 @@ static void tall_window_shows_more_lines_that_fit(ctest_t *test) {
     check_more_row(test, "25 more lines below", 85);
 }
 
-static void tall_window_shows_more_lines_when_rows_are_cut(ctest_t *test) {
+static void a_narrow_window_shows_as_many_lines(ctest_t *test) {
     scene_tall_log(tall_narrow, tall_height, patch_lines, patch_line_bytes);
     CHECK_EQ_U64(test, scene_failures, 0);
-    check_more_row(test, "69 more lines below", 41);
+    check_more_row(test, "25 more lines below", 85);
 }
 
 static void no_more_lines_at_end_or_when_area_is_full(ctest_t *test) {
@@ -305,9 +309,16 @@ static void page_keys_reach_every_line_when_trimmed(ctest_t *test) {
     check_walk(test, trim_lines, false);
 }
 
+static void append_empty_lines(void) {
+    for (uint32_t i = 0; i < brim_empty_lines; i++) {
+        scene_failures += scene_append("", 1, 1) != jui_apply_ok ? 1 : 0;
+    }
+}
+
 static void page_up_to_the_first_line_skips_none(ctest_t *test) {
     scene_tall_log(tall_narrow, tall_height, 0, patch_line_bytes);
-    append_numbered_lines(patch_lines, patch_line_bytes, full_page_first_extra);
+    append_numbered_lines(full_page, patch_line_bytes, full_page_first_extra);
+    append_empty_lines();
     jui_engine_frame(&engine);
     scene_key(records_named_home);
     jui_engine_frame(&engine);
@@ -335,9 +346,7 @@ static void page_up_takes_a_full_page_that_only_empty_lines_follow(ctest_t *test
     scene_tall_log(tall_wide, tall_height, 0, brim_line_bytes);
     append_numbered_lines(1, brim_first_bytes, 0);
     append_numbered_lines(brim_lines, brim_line_bytes, 0);
-    for (uint32_t i = 0; i < brim_empty_lines; i++) {
-        scene_failures += scene_append("", 1, 1) != jui_apply_ok ? 1 : 0;
-    }
+    append_empty_lines();
     jui_engine_frame(&engine);
     scene_key(records_named_home);
     jui_engine_frame(&engine);
@@ -357,7 +366,80 @@ static void page_up_takes_a_full_page_that_only_empty_lines_follow(ctest_t *test
     CHECK_EQ_U64(test, first, 0);
 }
 
+static bool all_slid(uint32_t slid) {
+    bool same = true;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        bool line = draw->kind == jui_draw_text && draw->text_length >= short_line_bytes;
+        same = same && (!line || draw->style >> sdk_pack_shift == slid);
+    }
+    return same;
+}
+
+static uint32_t slid_of_first(void) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        if (engine.frame.draws[i].kind == jui_draw_text) {
+            return engine.frame.draws[i].style >> sdk_pack_shift;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static uint32_t widest_draw(void) {
+    uint32_t widest = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        widest = draw->kind == jui_draw_text && sdk_width(draw->size) > widest ? sdk_width(draw->size) : widest;
+    }
+    return widest;
+}
+
+static uint32_t press_sideways(uint32_t key, uint32_t steps) {
+    for (uint32_t i = 0; i < steps; i++) {
+        scene_key(key);
+        jui_engine_frame(&engine);
+    }
+    return slid_of_first();
+}
+
+static void scene_long_lines(void) {
+    scene_tall_log(view_width, view_height, 2, long_line_bytes);
+    append_numbered_lines(1, short_line_bytes, 0);
+    jui_engine_frame(&engine);
+}
+
+static void the_arrow_keys_move_all_lines_to_the_end_of_the_longest(ctest_t *test) {
+    scene_long_lines();
+    CHECK_EQ_U64(test, slid_of_first(), 0);
+    uint32_t step = press_sideways(records_named_arrow_right, 1);
+    CHECK(test, step > 0 && all_slid(step));
+    uint32_t end = press_sideways(records_named_arrow_right, side_steps);
+    CHECK(test, all_slid(end));
+    CHECK_EQ_U64(test, end, widest_draw() - (view_width - sdk_left(engine.frame.draws[1].point) * 2));
+    CHECK_EQ_U64(test, press_sideways(records_named_arrow_right, 1), end);
+    CHECK_EQ_U64(test, press_sideways(records_named_arrow_left, side_steps), 0);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void new_lines_keep_the_side_position(ctest_t *test) {
+    scene_long_lines();
+    (void)press_sideways(records_named_end, 1);
+    uint32_t side = press_sideways(records_named_arrow_right, 2);
+    append_numbered_lines(full_view, long_line_bytes, 0);
+    jui_engine_frame(&engine);
+    CHECK(test, side > 0 && all_slid(side));
+    CHECK(test, slid_of_first() == side);
+}
+
+static void a_log_of_short_lines_stays(ctest_t *test) {
+    scene_tall_log(view_width, view_height, 2, short_line_bytes);
+    CHECK_EQ_U64(test, press_sideways(records_named_arrow_right, 2), 0);
+}
+
 CTEST_SUITE("log",
+            { "the_arrow_keys_move_all_lines_to_the_end_of_the_longest", the_arrow_keys_move_all_lines_to_the_end_of_the_longest },
+            { "new_lines_keep_the_side_position", new_lines_keep_the_side_position },
+            { "a_log_of_short_lines_stays", a_log_of_short_lines_stays },
             { "the_descriptor_has_the_view", the_descriptor_has_the_view },
             { "the_core_binds_log_to_its_catalog", the_core_binds_log_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
@@ -366,7 +448,7 @@ CTEST_SUITE("log",
             { "body_font_with_diff_keeps_the_body_style", body_font_with_diff_keeps_the_body_style },
             { "the_accessible_row_text_keeps_the_sign", the_accessible_row_text_keeps_the_sign },
             { "tall_window_shows_more_lines_that_fit", tall_window_shows_more_lines_that_fit },
-            { "tall_window_shows_more_lines_when_rows_are_cut", tall_window_shows_more_lines_when_rows_are_cut },
+            { "a_narrow_window_shows_as_many_lines", a_narrow_window_shows_as_many_lines },
             { "no_more_lines_at_end_or_when_area_is_full", no_more_lines_at_end_or_when_area_is_full },
             { "more_lines_bytes_count_in_the_limit", more_lines_bytes_count_in_the_limit },
             { "page_and_wheel_reach_every_line", page_and_wheel_reach_every_line },

@@ -9,9 +9,7 @@ enum { edit_space = ' ', edit_control_limit = 0x20 };
 struct edit_cursor {
     struct text_span span;
     uint32_t offset;
-    uint32_t previous;
-    uint32_t codepoint;
-    bool started;
+    struct breaks_cluster cluster;
 };
 
 struct text_line edit_line(const struct text_block *block, uint32_t line);

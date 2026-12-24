@@ -33,7 +33,7 @@ function bundledSwiftshader() {
 // `delay` holds every answer back that many milliseconds, as a slow line does, for the workers too (Chrome's own network emulation is the
 // page's only). `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
 // `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. server.log has
-// each request with the times it came and was answered.
+// each request with the times it came and was answered. A test may set server.absent (what answers 404) and server.before (awaited before a file is answered).
 export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
   const requests = [];
   const log = [];
@@ -55,7 +55,9 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
     const isolated = url.startsWith('/coi/');
     const path = normalize(join(root, decodeURIComponent(url.replace(/^\/(coi|plain)\//, '/'))));
     if (!path.startsWith(normalize(root))) { response.writeHead(403); response.end(); return; }
+    if (server.absent?.test(url)) { response.writeHead(404); response.end(); return; }
     try {
+      await server.before?.(url);
       const body = await readFile(path);
       if (delay) await sleep(delay);
       response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',

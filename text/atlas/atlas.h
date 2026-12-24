@@ -19,6 +19,12 @@ enum text_atlas_limits {
     text_atlas_tallest_thin_tile = text_atlas_tile_bytes / (2 * text_atlas_texel_bytes) - 1,
     text_atlas_staging_bytes = 3 * (text_atlas_tallest_thin_tile + 2) * text_atlas_texel_bytes,
     text_atlas_em_texels = 32,
+    text_atlas_sign_texels = 48,
+    text_atlas_sign_pitch = 51,
+    text_atlas_sign_columns = 10,
+    text_atlas_new_sign_head = 4,
+    text_atlas_new_sign_capacity = 256,
+    text_atlas_sign_capacity = text_atlas_sign_columns * text_atlas_sign_columns,
     text_atlas_range_texels = 4,
     text_atlas_plane_unit = 1024
 };
@@ -51,7 +57,25 @@ struct text_atlas_upload {
     int32_t stride;
 };
 
+enum text_atlas_sign_state { text_atlas_sign_none, text_atlas_sign_waiting, text_atlas_sign_ready };
+
+struct text_atlas_words {
+    const uint8_t *bytes;
+    uint32_t length;
+};
+
+struct text_atlas_sign {
+    uint32_t words;
+    uint32_t used;
+};
+
 struct text_atlas {
+    bool sign_source;
+    bool sign_rows;
+    bool sign_wanted;
+    uint32_t new_sign_bytes;
+    uint8_t new_signs[text_atlas_new_sign_capacity];
+    struct text_atlas_sign signs[text_atlas_sign_capacity];
     uint8_t *texels;
     int32_t side;
     struct text_atlas_upload upload;
@@ -73,6 +97,8 @@ bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
 void text_atlas_forget(struct text_atlas *atlas);
 uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
 const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
+enum text_atlas_sign_state text_atlas_sign(struct text_atlas *atlas, struct text_atlas_words words, struct render_area *texels);
+int32_t text_atlas_height(const struct text_atlas *atlas);
 uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);
 void text_atlas_next_frame(struct text_atlas *atlas);
 bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload);

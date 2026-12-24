@@ -14,6 +14,7 @@ void text_atlas_forget(struct text_atlas *atlas) {
     }
     atlas_rebuild_index(atlas);
     atlas_open_shelves(atlas);
+    atlas_forget_signs(atlas);
     atlas->pending = false;
 }
 

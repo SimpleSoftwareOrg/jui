@@ -23,6 +23,7 @@ window_module(
         "jui_web_digest",
         "jui_web_package_register",
         "jui_web_image_ready",
+        "jui_web_signs_ready",
         "jui_web_font_window",
         "jui_web_font_window_bytes",
         "jui_web_font_reserve",

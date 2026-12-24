@@ -50,6 +50,7 @@ void rule_names(const Pass *pass);
 void rule_boxes(const Pass *pass);
 void rule_focus_tree(const Pass *pass);
 bool pass_words(const JuiDraw *draw);
+JuiRect pass_text_seen(const JuiFrame *frame, const JuiDraw *text);
 uint32_t pass_leading(const JuiDraw *draw);
 void rule_overlap(const Pass *pass);
 void rule_donut(const Pass *pass);

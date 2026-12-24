@@ -16,9 +16,25 @@ struct text_atlas *core_atlas(void) {
     return &atlas;
 }
 
+bool core_signs_send(void) {
+    if (atlas.new_sign_bytes == 0 && !atlas.sign_wanted) {
+        return true;
+    }
+    bool sent = host_sign(atlas.new_signs, atlas.new_sign_bytes);
+    atlas.new_sign_bytes = 0;
+    return sent;
+}
+
+uint32_t jui_web_signs_ready(void) {
+    atlas.sign_rows = true;
+    core_redraw();
+    return (uint32_t)text_atlas_height(&atlas);
+}
+
 bool core_atlas_reset(void) {
     holding = false;
     announced = false;
+    atlas.sign_source = true;
     return text_atlas_reset(&atlas, NULL, jui_core_atlas_side);
 }
 
@@ -32,7 +48,7 @@ bool core_atlas_announce(void) {
     if (announced) {
         return true;
     }
-    announced = host_atlas(NULL, jui_core_atlas_side, jui_core_atlas_side);
+    announced = host_atlas(NULL, jui_core_atlas_side, (uint32_t)text_atlas_height(&atlas));
     return announced;
 }
 
@@ -91,6 +107,8 @@ bool core_glyphs_fill(uint32_t missing) {
 
 bool core_glyphs_step(uint32_t missing) {
     uint32_t sent = upload_round(missing);
+    bool waiting = holding || (missing > 0 && sent > 0) || (atlas.sign_rows && atlas.sign_wanted);
+    atlas.sign_wanted = false;
     text_atlas_next_frame(&atlas);
-    return holding || (missing > 0 && sent > 0);
+    return waiting;
 }

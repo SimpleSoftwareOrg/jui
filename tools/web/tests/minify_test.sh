@@ -13,9 +13,20 @@ bad() { echo "FAIL $1"; failed=1; }
 "$root/tools/web/minify.sh" "$root/platform/web/js" "$work/first"
 "$root/tools/web/minify.sh" "$root/platform/web/js" "$work/second"
 if diff -r "$work/first" "$work/second" > /dev/null; then ok "two runs write the same bytes"; else bad "two runs differ"; fi
-for file in "$root"/platform/web/js/*.js; do
+"$root/tools/web/minify.sh" --readable "$root/platform/web/js" "$work/readable"
+read -r -a parts <<< "$(sed -n 's/^parts="\(.*\)"$/\1/p' "$root/tools/web/minify.sh")"
+[ "${#parts[@]}" -gt 0 ] || bad "minify.sh names no parts"
+for form in first readable; do
+  for name in "${parts[@]}"; do
+    if [ ! -e "$work/$form/$name" ] && [ -e "$root/platform/web/js/$name" ]; then ok "$form: $name is inside main.js"; else bad "$form: $name is a file of its own"; fi
+  done
+  lost=""
+  while read -r name; do [ -e "$work/$form/$name" ] || lost="$lost $name"; done < <(grep -ohE '(from|import)[ (]?"\./[a-z_]+\.js"' "$work/$form"/*.js | grep -oE '[a-z_]+\.js' | sort -u)
+  if [ -z "$lost" ]; then ok "$form: every module that is imported is there"; else bad "$form: imported and not there:$lost"; fi
+done
+for file in "$work"/first/*.js; do
   name="$(basename "$file")"
-  if [ "$(wc -c < "$work/first/$name")" -lt "$(wc -c < "$file")" ]; then ok "$name shrinks"; else bad "$name does not shrink"; fi
+  if [ "$(wc -c < "$file")" -lt "$(wc -c < "$work/readable/$name")" ]; then ok "$name shrinks"; else bad "$name does not shrink"; fi
 done
 exports() { node --input-type=module -e "const m = await import('$1'); console.log(Object.keys(m).sort().join(' '))"; }
 for name in main.js; do

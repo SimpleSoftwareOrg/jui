@@ -289,7 +289,7 @@
         },
         "value": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "The amount as an integer in minor units (cents); typing a digit appends it, Backspace removes the last. No floating point anywhere."
+          "description": "The amount as an integer in minor units (cents), 7500 for 75.00. The person edits it as text with a decimal sign. No floating point anywhere."
         },
         "currency": {
           "type": "string",
@@ -301,16 +301,16 @@
         },
         "min": {
           "type": "integer",
-          "description": "The smallest amount, in minor units.",
+          "description": "The smallest amount, in minor units. A smaller one is written too, and the field says the limit.",
           "default": 0
         },
         "max": {
           "type": "integer",
-          "description": "The largest amount, in minor units."
+          "description": "The largest amount, in minor units. A larger one is written too, and the field says the limit."
         },
         "placeholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Shown while the amount is 0 and the field has no focus."
+          "description": "Shown while the amount is 0 or the field is empty."
         },
         "weight": {
           "$ref": "#/$defs/Weight"

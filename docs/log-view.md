@@ -105,8 +105,8 @@ A surface's logs go with the surface. A `component` record that defines the comp
 ## Drawing
 
 - **One row per line, never wrapped.** The row height is the text style's line height. In a monospaced style every
-  column lines up (`sdk_style_code`, #604, the default). A line wider than the view is cut and ends in "…"
-  (`sdk_text_draw_width`); there is no horizontal scrolling.
+  column lines up (`sdk_style_code`, #604, the default). A line wider than the view is cut at its edge, and
+  the whole log moves sideways (`sdk_text_slid`, #1470). How far it is moved, in px, is in the view's mark (`sdk_mark`).
 - **Diff lines.** With `diff` true, the first byte of a line picks its style: `+` draws in `sdk_style_added` (the
   success colour, `colorSuccessText`) and `-` in `sdk_style_removed` (the error colour, `colorErrorText`), both in the
   monospaced face at the body size; every other line and an empty line keep `sdk_style_code`. The sign stays in the
@@ -114,8 +114,7 @@ A surface's logs go with the surface. A `component` record that defines the comp
   `diff` is true. The two colours reach 4.5:1 on the view's background in every theme and mode.
 - **Only the rows in view are drawn**, and only as many as the frame has text room for. The frame's text is 8,192
   bytes; the view takes at most 6,144 of them (`log_text_most`) and leaves the rest to its neighbours.
-  - A row takes the bytes of its line. A row that is cut takes them twice, since its accessible text is the whole line
-    and its drawn text ends in "…", and 3 more for the "…".
+  - A row takes the bytes of its line, also when it is cut: what is drawn is the whole line, as in its accessible text.
   - When the text limit, not the area, ends the rows and more lines follow, the row directly below the last line reads
     "N more lines below" as accessible text, in the style of the notice at the top; its bytes count in the 6,144.
     At the end of the log, and when the area is full, there is no such row. A page is the rows that are drawn:

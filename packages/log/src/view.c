@@ -66,6 +66,7 @@ void log_view_constrain(SdkNode node, SdkSize max) {
         sdk_edge(node);
     }
     sdk_scroller(node, sdk_axis_vertical);
+    sdk_scroller(node, sdk_axis_horizontal);
 }
 
 SdkSize log_view_measure(SdkNode node, SdkSize max) {
@@ -110,11 +111,11 @@ static void row_a11y(SdkNode node, const LogLayout *layout, uint32_t index, SdkP
 
 static void paint_lines(SdkNode node, SdkPoint point, const LogLayout *layout) {
     uint32_t line = log_line_height();
-    uint32_t flags = sdk_text_one_line | log_text_width(node) << sdk_text_width_shift;
+    uint32_t slid = sdk_text_one_line | sdk_text_uncut | sdk_text_slid | log_side(node, layout) << sdk_text_width_shift;
     for (uint32_t i = 0; i < layout->rows; i++) {
         SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + line * i);
         uint32_t slot = sdk_log_line(node, layout->top + i);
-        sdk_text_draw_width(node, slot, sdk_point(sdk_left(row) + padding(), sdk_top(row)), line_style(node, slot) | flags);
+        sdk_text_draw_width(node, slot, sdk_point(sdk_left(row) + padding(), sdk_top(row)), line_style(node, slot) | slid);
         row_a11y(node, layout, layout->top + i, row);
     }
 }
@@ -153,7 +154,8 @@ static void paint_body(SdkNode node, SdkPoint point, const LogLayout *layout) {
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size) {
     LogLayout layout = log_layout(node, sdk_height(size));
     sdk_rect(point, size, sdk_box_card);
-    sdk_clip(node, point, size);
+    uint32_t bar = log_overflows(node) ? sdk_scroll_room() : 0;
+    sdk_clip(node, point, sdk_size(sdk_width(size) > bar ? sdk_width(size) - bar : 0, sdk_height(size)));
     paint_body(node, point, &layout);
     SdkRows rows = {layout.top - layout.low, layout.kept - layout.last, layout.kept - layout.low};
     SdkPoint first = sdk_point(sdk_left(point), sdk_top(point) + (layout.notice ? log_line_height() : 0));
