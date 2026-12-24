@@ -27,7 +27,8 @@ enum	sdk_style	removed	10
 enum	sdk_style	heading	11
 enum	sdk_style	note	12
 enum	sdk_style	title	13
-enum	sdk_style	count	14
+enum	sdk_style	heading_error	14
+enum	sdk_style	count	15
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
@@ -306,6 +307,7 @@ fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
 fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value
 fn	void	sdk_constrain	SdkNode child, SdkSize max
 fn	SdkSize	sdk_child_size	SdkNode child
+fn	uint32_t	sdk_room	SdkNode node
 fn	void	sdk_place	SdkNode child, SdkPoint point, SdkSize size
 fn	SdkSize	sdk_stack_measure	SdkNode node, SdkSize max, uint32_t layout
 fn	void	sdk_stack_place	SdkNode node, SdkPoint point, SdkSize size, uint32_t layout

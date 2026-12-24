@@ -23,6 +23,7 @@ void sdk_write_number(SdkNode node, uint32_t slot, int32_t value);
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value);
 void sdk_constrain(SdkNode child, SdkSize max);
 SdkSize sdk_child_size(SdkNode child);
+uint32_t sdk_room(SdkNode node);
 void sdk_place(SdkNode child, SdkPoint point, SdkSize size);
 SdkSize sdk_stack_measure(SdkNode node, SdkSize max, uint32_t layout);
 void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout);

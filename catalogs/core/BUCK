@@ -49,6 +49,7 @@ window_module(
         "sdk_write_flag",
         "sdk_constrain",
         "sdk_child_size",
+        "sdk_room",
         "sdk_place",
         "sdk_stack_measure",
         "sdk_stack_place",
