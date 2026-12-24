@@ -58,7 +58,6 @@ export class Scene {
     this.lines = [{ scenario: { title: probe.page, trace: 'paint', ...header } }, { preferences: { motion: reduced ? 'reduced' : 'full' } }, ...linesOf(probe.page)];
     this.time = this.lines.length * frameMs;
     this.wall = wallOf(this.lines);
-    this.look = { expect: {} };
   }
 
   async ask(lines) {
@@ -200,7 +199,7 @@ async function flashed(context, row, theme, change) {
     const pixels = pixelsOf(frames[0], frames.at(-1), scene.lines[2].viewport);
     if (!pixels) return null;
     for (const earlier of row.steps.slice(0, row.steps.indexOf(step))) await scene.pass(earlier);
-    await scene.ask([scene.frame(frameMs), scene.expect]);
+    await scene.ask([scene.frame(frameMs), scene.look]);
     const before = scene.lines.filter((line) => line.expect).length - 1;
     const first = scene.checks.length;
     await scene.change(step);
