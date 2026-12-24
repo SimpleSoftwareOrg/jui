@@ -1,4 +1,4 @@
-{"scenario": {"title": "100,000 rows, the thumb of the scroll bar dragged in 20 steps with an agent that is slow (#1623): one question goes out while it moves, and one more, for the rows in view, when it rests", "agent": "rows", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "100,000 rows, the thumb of the scroll bar dragged in 20 steps with an agent that is slow: a grey line stands for each row that is not there yet (#1623); one question goes out while it moves, and one more, for the rows in view, when it rests", "agent": "rows", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 400]}
 {"preferences": {"scroll": "desktop"}}
 {"frame": 1766000000000}
@@ -44,7 +44,7 @@
 {"pointer": ["move", 355, 234], "time": 1304000}
 {"expect": {"actions": []}}
 {"pointer": ["move", 355, 244], "time": 1320000}
-{"expect": {"actions": []}}
+{"expect": {"golden": "moving", "actions": []}}
 {"frame": 1766000001500, "time": 1500000}
 {"expect": {"actions": [{"name": "jui.visibleRange", "context": {"path": "/rows", "first": 58472, "count": 13, "length": 100000}}]}}
 {"agent": "respond"}

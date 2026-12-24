@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/scroll.h"
 #include "core/frame/window.h"
 
 static const uint8_t range_name[] = "jui.visibleRange";
@@ -11,6 +12,8 @@ static const uint8_t key_length[] = "length";
 
 enum {
     rest_ms = 100,
+    missing_half = 2,
+    missing_quarter = 4,
     range_members = 4,
     action_members = 2,
     windows_all = (1 << jui_window_cap) - 1,
@@ -60,13 +63,35 @@ static uint32_t range_payload(JuiEngine *engine, const JuiVisibleRange *seen, Ju
     return records_program_finish(writer, space.bytes, space.capacity);
 }
 
+static bool missing(const JuiData *data, uint32_t array, uint32_t row) {
+    uint32_t item = jui_data_item(data, array, row);
+    return item == jui_data_none || jui_data_kind(data, item) == jui_kind_absent;
+}
+
 static bool any_hole(const JuiData *data, uint32_t array, uint32_t first, uint32_t count) {
     bool hole = false;
     for (uint32_t i = first; i < first + count && !hole; i++) {
-        uint32_t item = jui_data_item(data, array, i);
-        hole = item == jui_data_none || jui_data_kind(data, item) == jui_kind_absent;
+        hole = missing(data, array, i);
     }
     return hole;
+}
+
+static void draw_missing(const JuiEngine *engine, const JuiVisibleRange *seen) {
+    const JuiScroll *rows = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, seen->node), sdk_axis_vertical);
+    for (uint32_t i = 0; rows != 0 && i < seen->count; i++) {
+        if (missing(&engine->data, seen->array, seen->first + i)) {
+            SdkPoint point = rows->rect.point + sdk_point(sdk_width(rows->rect.size) / missing_quarter, rows->row * i);
+            jui_frame_missing(&engine->frame, point, sdk_size(sdk_width(rows->rect.size), rows->row));
+        }
+    }
+}
+
+void jui_frame_missing(const JuiFrame *frame, SdkPoint point, SdkSize size) {
+    uint32_t line = context_min(sdk_token(sdk_token_font_size_body), sdk_height(size));
+    JuiRect bar = {point + sdk_point(0, (sdk_height(size) - line) / missing_half), sdk_size(sdk_width(size) / missing_half, line)};
+    if (!jui_frame_unseen(frame, frame->current, bar)) {
+        sdk_rect(bar.point, bar.size, sdk_box_placeholder);
+    }
 }
 
 void jui_frame_wake(JuiEngine *engine, uint64_t due) {
@@ -122,9 +147,11 @@ void sdk_visible_range(SdkNode node, uint32_t slot, uint32_t first, uint32_t cou
     }
     seen.array = jui_data_find(&engine->data, engine->frame.context[node], seen.path);
     seen.length = jui_data_declared(&engine->data, seen.array);
-    if (seen.length > 0 && any_hole(&engine->data, seen.array, first, count) && !jui_frame_window_send(engine, &seen)) {
-        engine->frame.refused++;
+    if (seen.length == 0 || !any_hole(&engine->data, seen.array, first, count)) {
+        return;
     }
+    draw_missing(engine, &seen);
+    engine->frame.refused += jui_frame_window_send(engine, &seen) ? 0 : 1;
 }
 
 uint32_t sdk_modifiers(void) {

@@ -218,6 +218,35 @@ static void an_answer_lets_the_next_question_go(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
 }
 
+static uint32_t grey_lines(void) {
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        found += draw->kind == jui_draw_rect && draw->style == sdk_box_placeholder ? 1 : 0;
+    }
+    return found;
+}
+
+static void a_missing_row_is_a_grey_line_without_its_button(ctest_t *test) {
+    rows_screen();
+    kit_component(&engine, slot_item, "item", "Button");
+    kit_child_at(&engine, slot_item, "child", slot_item + 1);
+    kit_component(&engine, slot_item + 1, "label", "Text");
+    kit_text(&engine, slot_item + 1, "text", "Open");
+    send_window(0, 2);
+    pass(step_us);
+    CHECK_EQ_U64(test, grey_lines(), rows_in_view().count - 2);
+    CHECK(test, find_text("Open"));
+    scroll_to(far_row);
+    pass(step_us);
+    CHECK_EQ_U64(test, grey_lines(), rows_in_view().count);
+    CHECK(test, !find_text("Open"));
+    send_window(far_row, window_rows);
+    pass(step_us);
+    CHECK_EQ_U64(test, grey_lines(), 0);
+    CHECK(test, find_text("Open"));
+}
+
 static void a_row_that_shows_at_the_bottom_is_asked_for(ctest_t *test) {
     rows_screen();
     jui_engine_frame(&engine);
@@ -356,6 +385,7 @@ static void engine_init_clears_package_window(ctest_t *test) {
 }
 
 CTEST_SUITE("window",
+           { "a_missing_row_is_a_grey_line_without_its_button", a_missing_row_is_a_grey_line_without_its_button },
            { "a_drag_asks_one_question_and_one_at_rest", a_drag_asks_one_question_and_one_at_rest },
            { "an_agent_that_never_answers_is_asked_at_each_rest", an_agent_that_never_answers_is_asked_at_each_rest },
            { "an_answer_lets_the_next_question_go", an_answer_lets_the_next_question_go },
