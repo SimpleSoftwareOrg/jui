@@ -29,11 +29,12 @@ function vectorOf(fields) {
   return [left, top, width, height, seen(left, width, clipLeft, clipRight), seen(top, height, clipTop, clipBottom), ...colourOf(fields[10]), ...colourOf(fields[11]), ...fields.slice(12, 19).map(Number)];
 }
 
-// The painted items by the component that owns them, their kind and their count among these.
+// The painted items by the component that owns them, their kind and their count among these. The scroll bars come after the last draw and are
+// no component's: smooth.mjs looks after them (docs/smooth.md).
 export function itemsOf(result) {
   const items = new Map();
   const counts = new Map();
-  for (const fields of result.paint ?? []) {
+  for (const fields of (result.paint ?? []).filter(([draw]) => Number(draw) < result.draws.length)) {
     const [slot, item] = result.a11y[result.owners[Number(fields[0])]] ?? [none, none];
     const family = `${slot} ${item} ${fields[1]}`;
     const count = counts.get(family) ?? 0;

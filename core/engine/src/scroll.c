@@ -96,6 +96,7 @@ void scroll_mark(JuiEngine *engine, uint32_t node) {
     bool shown = drag->bar_seen && jui_frame_stands(&engine->frame, node, drag->moved) && jui_scroll_bar_fading(engine);
     drag->shown_at = shown ? drag->shown_at : engine->clock;
     drag->bar_seen = true;
+    drag->told = 0;
     drag->moved = jui_frame_place(&engine->frame, node);
     drag->moved_at = engine->clock;
 }

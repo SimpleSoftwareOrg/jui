@@ -209,6 +209,8 @@ enum {
     sdk_a11y_protected = 4194304,
     sdk_a11y_drawn_order = 8388608,
     sdk_a11y_shortened = 16777216,
+    sdk_a11y_reads_on = 33554432,
+    sdk_a11y_reads_back = 67108864,
     sdk_a11y_row_cap = 192,
     sdk_option_label = 0,
     sdk_option_value = 1,

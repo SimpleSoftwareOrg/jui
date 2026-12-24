@@ -36,6 +36,7 @@ JuiScroll *jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect r
 uint32_t jui_frame_bars(const JuiFrame *frame);
 const JuiScroll *jui_frame_bar(const JuiFrame *frame, uint32_t index);
 JuiScroll *jui_frame_rows(JuiFrame *frame, uint32_t index);
+JuiToldRows jui_frame_told_rows(const JuiFrame *frame, uint32_t node);
 const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
 bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
