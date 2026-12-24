@@ -222,6 +222,11 @@ moves the page, a finger that swipes from that control must move it too, and no 
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
 Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
 
+`tools/scenario/explore/finger.mjs` (`finger_reaches`, #1395) asks the other way round: whatever a wheel moves, a finger must move. It tries
+a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
+from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
+Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
+
 CI runs it on every PR. The last line says from how many controls a finger swiped, on how many pages, and how many long pages were left
 before their end; no control at all fails. Known faults stand with their issue in `known` in the script, and an entry that excuses
 nothing fails. `--pointer mouse` plays a mouse, which must fail on a text field; the self test uses it.
