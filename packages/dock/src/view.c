@@ -20,6 +20,10 @@ uint32_t dock_tab_of(SdkNode node, uint32_t part) {
     return dock_nothing;
 }
 
+uint32_t dock_mark_of(SdkNode node, const DockLayout *layout) {
+    return dock_marked(layout, dock_tab_of(node, sdk_mark(node)), dock_tab_of(node, sdk_anchor(node)));
+}
+
 static void know_tabs(SdkNode node) {
     uint8_t name[dock_name_most];
     SdkTextSpan word = {name, dock_name_most, 0};
@@ -59,9 +63,9 @@ static void flow_tabs(SdkNode node) {
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
     dock_settled(node);
     arranged.bar = sdk_token(sdk_token_control_height) & dock_half_mask;
-    dock_arrange(&arranged, dock_tab_of(node, sdk_mark(node)), point, size);
+    dock_arrange(&arranged, dock_tab_of(node, sdk_anchor(node)), point, size);
     if (arranged.stacked && arranged.opened != dock_nothing) {
-        sdk_set_mark(node, dock_part_of(node, arranged.opened));
+        sdk_set_anchor(node, dock_part_of(node, arranged.opened));
     }
     flow_tabs(node);
     return &arranged;

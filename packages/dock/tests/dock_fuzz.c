@@ -45,6 +45,12 @@ static bool chosen_well(uint32_t state) {
     return (settled & dock_half_mask & ~held) == 0;
 }
 
+static bool marked_well(uint32_t mark, uint32_t opened) {
+    uint32_t marked = dock_marked(&layout, mark, opened);
+    bool none = dock_current(&layout, dock_nothing) == dock_nothing;
+    return none ? marked == dock_nothing : dock_group_with(&layout, marked) != dock_nothing;
+}
+
 static bool flows_well(void) {
     for (uint32_t i = 0; i < layout.node_count; i++) {
         if (layout.nodes[i].kind == dock_group && layout.nodes[i].parts > 0) {
@@ -74,7 +80,7 @@ static void judge(uint32_t length, uint32_t seed) {
     bool chosen = chosen_well(seed * 31);
     dock_arrange(&layout, seed % dock_known_most, sdk_point(seed % 7, seed % 5), size);
     bool placed = kit_inside(&layout) && kit_apart(&layout) && (layout.stacked || kit_least(&layout));
-    if (!chosen || !placed || !flows_well()) {
+    if (!chosen || !placed || !marked_well(seed >> 4 & 31, seed % dock_known_most) || !flows_well()) {
         __builtin_trap();
     }
 }

@@ -77,6 +77,7 @@ uint32_t dock_open_tab(const DockLayout *layout, uint32_t group);
 uint32_t dock_group_of(const DockLayout *layout, uint32_t tab);
 uint32_t dock_group_with(const DockLayout *layout, uint32_t tab);
 uint32_t dock_current(const DockLayout *layout, uint32_t tab);
+uint32_t dock_marked(const DockLayout *layout, uint32_t mark, uint32_t opened);
 uint32_t dock_beside(const DockLayout *layout, uint32_t tab, bool back);
 uint32_t dock_settle(DockLayout *layout, uint32_t state);
 void dock_choose(DockLayout *layout, uint32_t state);

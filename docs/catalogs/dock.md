@@ -10,7 +10,7 @@ panels. A person opens the tabs. Nothing can be dragged yet: the text is the onl
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `Dock` | `layout` (the text below), `change` (event, not sent yet), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (not sent yet) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of tabs and the content of its open tab. Role `tablist`, named by `@accessibility`; every tab is a `tab` with its title and its selected state |
+| `Dock` | `layout` (the text below), `change` (written: what the person has just done), `tabs` (1 to 16 of `value` and `title`), `words` (not read yet), `action` (sent after `change`) | a `DockMark`, then one content per tab, in the order of `tabs` | the groups of the layout, 12 px apart, each with a strip of tabs and the content of its open tab. Role `tablist`, named by `@accessibility`; every tab is a `tab` with its title and its selected state |
 | `DockMark` | none | none | draws nothing: it stands for the mark a dragged tab will show |
 
 Both take `weight`.
@@ -44,11 +44,17 @@ What the package does with a text:
 
 - **Opening.** A press opens a tab, by mouse, by finger or by assistive technology (`activate` on the tab). A press by a finger means what
   stood there 200 ms before (#1284), so a text that arrives meanwhile does not put another tab under it.
-- **Keyboard.** The whole Dock is one Tab stop; the next one is in the first panel. Left and Right go through all tabs in reading order, from
-  group to group, and open them. A key that a panel does not use is not taken by the Dock.
+- **What the program hears.** Opening a tab writes the line `open NAME` into the text bound to `change` and then sends `action`, whichever way it
+  was opened. The panel is shown at once and waits for no answer, so the program learns which panels need contents. Nothing is written or
+  sent for a tab that is open already, for a tab that a new text opens, or when the Dock becomes a stack or groups again.
+- **Keyboard.** The whole Dock is one Tab stop; the next one is in the first panel. Left and Right only move the mark, the focus ring, through
+  all tabs in reading order, from group to group: passing five tabs loads no panel. Enter or Space opens the marked tab. The mark stands on
+  the open tab until an arrow moves it, stays on its tab when a new text moves that tab, and goes back to the open one when the text
+  leaves the tab out or a tab is opened. A key that a panel does not use is not taken by the Dock.
 - **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group where
   nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves out is
-  forgotten. In the stack the tab opened last is in front. The core keeps this with the component; it is not in the data and not sent.
+  forgotten. In the stack the tab opened last is in front. The core keeps this with the component. Moving the mark
+  changes none of it.
 - **Width.** Tabs of a group that do not fit shrink to a common width and their titles are cut; none becomes narrower than a control is high
   (44 px at touch density). Where that is not enough, the strip gets more rows. The rows of a stack keep whole titles as long as they take
   at most half of its height. A screen reader gets the whole title. Showing a cut one in full under the pointer is #873.
@@ -58,6 +64,10 @@ tabs come after the contents in the accessibility tree.
 
 ## What the agent has to do
 
+- **Bind `change` and give `action` its path**, and fill the panel when the action comes:
+  `"change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}`.
+  Leave out of the `context` what changes together with the layout. The core sends no action whose context has changed in the last 200 ms
+  ([sdk.md](../sdk.md), #1334), but the tab is open by then and a second press sends nothing.
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its
   least sizes need.
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
@@ -74,7 +84,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_nested.jsonl`: four groups in nested splits with a DataGrid, two Lists and a LogView.
 - `scenarios/packages/dock_scroll.jsonl`: 30 lines in a group 300 px high, scrolled to the end, moved, hidden and shown again.
 - `scenarios/packages/dock_tabs.jsonl`: opening tabs, and which one is open after each new text.
-- `scenarios/packages/dock_keys.jsonl`: 12 tabs, one Tab stop, the arrow keys, and Page Down inside a panel.
+- `scenarios/packages/dock_keys.jsonl`: 12 tabs, one Tab stop, the arrow keys that move the mark, Enter and Space, and Page Down inside a panel.
+- `scenarios/packages/dock_open.jsonl`: what is written and sent when a tab is opened, and when nothing is.
 - `scenarios/packages/dock_stack.jsonl`: the stack on a phone, the groups from 600 px on, and back.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_narrow_tabs.jsonl`: long titles in narrow strips.

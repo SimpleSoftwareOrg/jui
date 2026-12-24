@@ -58,6 +58,10 @@ uint32_t dock_current(const DockLayout *layout, uint32_t tab) {
     return group != dock_nothing ? dock_open_tab(layout, group) : dock_nothing;
 }
 
+uint32_t dock_marked(const DockLayout *layout, uint32_t mark, uint32_t opened) {
+    return dock_group_with(layout, mark) != dock_nothing ? mark : dock_current(layout, opened);
+}
+
 uint32_t dock_beside(const DockLayout *layout, uint32_t tab, bool back) {
     uint32_t last = dock_nothing;
     for (uint32_t i = 0; i < layout->panel_count; i++) {

@@ -54,7 +54,7 @@ display	TimelineItem	text_changed	jumps	jumps	-	-	-	shown#timeline	data:/title="
 display	QRCode	value_changed	jumps	jumps	-	-	-	shown#code	data:/code="https://example.org/8"*	A half code cannot be scanned
 display	Picture	loaded	none	none	-	-	-	-	-	As Image
 dock	Dock	hovered	jumps	jumps	Tab.js: none	tabs/style: all 300	-	dock#screen@3,5	hover* leave*	Items side by side, as Tabs.hovered
-dock	Dock	tab_opened	jumps	jumps	Tabs.js: the line under the tab, 300 easeInOut	tabs/style: ink bar width, left 300	-	dock#screen	data:/layout=tabs(one,two) tab key:ArrowRight* key:ArrowLeft*	The next tab may stand in another group or another row: a line on its way there would cross panels that have nothing to do with it
+dock	Dock	tab_opened	jumps	jumps	Tabs.js: the line under the tab, 300 easeInOut	tabs/style: ink bar width, left 300	-	dock#screen	data:/layout=tabs(one,two) tab key:ArrowRight key:Enter* key:ArrowLeft key:Enter*	The next tab may stand in another group or another row: a line on its way there would cross panels that have nothing to do with it
 dock	Dock	layout_changed	jumps	jumps	-	-	-	dock#screen	data:/layout=row(300:tabs(two),700:tabs(one))* data:/layout=tabs(one,two)*	Panels hold a whole page each: on their way none could be read or pressed safely
 dock	DockMark	none	none	none	-	-	-	-	-	Draws nothing until a tab can be dragged (#1389)
 edit	HistoryButton	hovered	colour 200 (opacity)	colour 250 (opacity)	as Button	as Button	#1501	history#undo	tab type:x hover* leave*	A Button

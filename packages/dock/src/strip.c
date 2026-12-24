@@ -65,7 +65,7 @@ static uint32_t hovered_tab(SdkNode node, const DockLayout *layout) {
 }
 
 DockLook dock_look(SdkNode node, const DockLayout *layout) {
-    uint32_t current = dock_current(layout, dock_tab_of(node, sdk_mark(node)));
+    uint32_t current = dock_mark_of(node, layout);
     uint32_t hovered = hovered_tab(node, layout);
     uint32_t pressed = sdk_pressed(node) != 0 ? dock_tab_of(node, sdk_pressed_part()) : dock_nothing;
     uint32_t tab = pressed != dock_nothing ? pressed : hovered;

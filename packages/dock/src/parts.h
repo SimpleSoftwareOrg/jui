@@ -22,6 +22,7 @@ const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t dock_title(uint32_t tab);
 uint32_t dock_part_of(SdkNode node, uint32_t tab);
 uint32_t dock_tab_of(SdkNode node, uint32_t part);
+uint32_t dock_mark_of(SdkNode node, const DockLayout *layout);
 DockLook dock_look(SdkNode node, const DockLayout *layout);
 void dock_strip(SdkNode node, const DockLayout *layout, uint32_t group, const DockLook *look);
 void dock_constrain(SdkNode node, SdkSize max);

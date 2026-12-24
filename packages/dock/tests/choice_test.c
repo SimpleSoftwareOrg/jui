@@ -131,6 +131,18 @@ static void the_stack_opens_a_new_panel_that_is_marked(ctest_t *test) {
     CHECK_EQ_U64(test, dock_open_tab(&layout, 0), 3);
 }
 
+static void the_mark_stays_on_its_tab_until_the_tab_goes(ctest_t *test) {
+    begin("row(500:tabs(a,b),500:tabs(c,d))");
+    CHECK_EQ_U64(test, dock_marked(&layout, dock_nothing, dock_nothing), 0);
+    CHECK_EQ_U64(test, dock_marked(&layout, dock_nothing, 3), 2);
+    CHECK_EQ_U64(test, dock_marked(&layout, 1, 3), 1);
+    arrive("row(500:tabs(a),500:tabs(c,d,b))");
+    CHECK_EQ_U64(test, dock_marked(&layout, 1, 3), 1);
+    arrive("row(500:tabs(a),500:tabs(c,d*))");
+    CHECK_EQ_U64(test, dock_marked(&layout, 1, 3), 3);
+    CHECK_EQ_U64(test, open_beside(3), 3);
+}
+
 static void flow(uint32_t width, SdkSize size) {
     for (uint32_t i = 0; i < layout.panel_count; i++) {
         layout.panels[i].width = width & dock_half_mask;
@@ -240,6 +252,7 @@ CTEST_SUITE("choice",
             { "the_arrows_go_through_all_tabs_in_reading_order", the_arrows_go_through_all_tabs_in_reading_order },
             { "the_stack_shows_the_tab_that_was_opened_last", the_stack_shows_the_tab_that_was_opened_last },
             { "the_stack_opens_a_new_panel_that_is_marked", the_stack_opens_a_new_panel_that_is_marked },
+            { "the_mark_stays_on_its_tab_until_the_tab_goes", the_mark_stays_on_its_tab_until_the_tab_goes },
             { "a_strip_shrinks_its_tabs_before_it_wraps", a_strip_shrinks_its_tabs_before_it_wraps },
             { "the_tabs_of_a_stack_wrap_into_rows", the_tabs_of_a_stack_wrap_into_rows },
             { "a_group_has_room_for_its_rows_of_tall_tabs", a_group_has_room_for_its_rows_of_tall_tabs },
