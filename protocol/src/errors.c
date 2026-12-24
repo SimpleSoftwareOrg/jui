@@ -135,15 +135,33 @@ bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
     return !writer.failed;
 }
 
-static ProtocolText said_with(const Protocol *protocol, const char *text, ProtocolWriter *writer) {
-    if (text != limit_properties) {
-        return (ProtocolText){(const uint8_t *)text, text_size(text)};
-    }
-    writer_text(writer, text);
+static void said_entries(const ProtocolComponent *component, ProtocolWriter *writer) {
+    writer_text(writer, "; the list has ");
+    writer_unsigned(writer, component->entries, 1);
+    writer_text(writer, " entries, ");
+    writer_unsigned(writer, component->entries_fit, 1);
+    writer_text(writer, " fit");
+    writer_text(writer, component->binds ? "; put a longer list in the data model and bind it with @path" : "");
+}
+
+static void said_needed(const Protocol *protocol, ProtocolWriter *writer) {
     writer_text(writer, "; this message needs ");
     writer_unsigned(writer, protocol->held.needed, 1);
     writer_text(writer, ", free are ");
     writer_unsigned(writer, protocol->held.free, 1);
+}
+
+static ProtocolText said_with(const Protocol *protocol, const char *text, ProtocolWriter *writer) {
+    bool listed = text == protocol_limits[protocol_limit_value_ops].message && protocol->message.component.entries > 0;
+    if (text != limit_properties && !listed) {
+        return (ProtocolText){(const uint8_t *)text, text_size(text)};
+    }
+    writer_text(writer, text);
+    if (listed) {
+        said_entries(&protocol->message.component, writer);
+    } else {
+        said_needed(protocol, writer);
+    }
     return (ProtocolText){writer->bytes, writer->used};
 }
 

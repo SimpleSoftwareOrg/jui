@@ -106,7 +106,8 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 
 TextField, CheckBox, Slider, DateTimeInput and ChoicePicker write to the path in `value`. A value written in the page (`"value": "Ana"`), or a computed one, leaves them
 nowhere to write, so the input is read-only (#1500): it looks as before and tells a screen reader that it is read-only; one can focus it, select and copy its text; a press, a key or a letter
-changes nothing, no list opens and no keyboard comes up. Under the mouse it does not light up, and only a field for text changes the cursor. To let a person change it, give `value` a path and put the first value into the data model:
+changes nothing, no list opens and no keyboard comes up. Under the mouse it does not light up, and only a field for text changes the cursor. When a person tries it all the same (a press, a letter,
+Enter or Space), the agent gets one `INVALID_ACTION` for that component: "The property this input writes has no path; the input is read-only". To let a person change it, give `value` a path and put the first value into the data model:
 `{"value": {"@path": "/name"}}`. The inputs of the other catalogs do the same: Select, AutoComplete, MoneyInput, Calendar and DateRangePicker ([form.md](form.md)),
 Keypad and CartLine ([pos.md](pos.md)), DataPager ([table.md](table.md)). `scenarios/packages/inputs_fixed.jsonl`.
 
@@ -149,6 +150,8 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
 
 ## ChoicePicker filter and Modal trigger
 
+- `options` is written out in the page and takes no `@path`: at most 51 options of `label` and `value`, or 16 KiB of text; one more refuses the message, and the
+  refusal says how many fit. For a longer list take a `Select` of the form package.
 - A `filterable` ChoicePicker draws a field above its options. Letters typed while it has the focus filter the options by their labels
   (case-insensitive, anywhere in the label), Backspace removes the last letter, and the arrows and Space act on the options left.
   The filter keeps up to 3 letters in the node's state: a longer one needs a local text that is not bound to the data model, from

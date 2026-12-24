@@ -399,6 +399,7 @@ if [ -z "$runner" ]; then
     --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
 fi
 node "$root/tools/scenario/tests/template_test.mjs" "$runner" > "$report" 2>&1 || broken "the runner's compiler writes other programs than the protocol (js/a2ui.mjs, js/template.mjs)"
+node "$root/tools/scenario/tests/catalog_examples_test.mjs" "$runner" > "$report" 2>&1 || broken "an example in a catalog's instructions is refused by the protocol"
 code=0
 node "$root/tools/scenario/js/run.mjs" "$stale" "$runner" "$work/stale.out" "$root/scenarios/packages/pos.jsonl" > "$report" || code=$?
 [ "$code" = 1 ] && grep -q 'built from another version of the catalog io.github.simplesoftwareorg.jui.pos.v1' "$report" \

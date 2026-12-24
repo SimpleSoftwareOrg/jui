@@ -20,5 +20,5 @@ static const char protocol_catalog_log_strings[] =
     "LogView" "\000"
     "";
 const ProtocolCatalog protocol_catalog_log = {"io.github.simplesoftwareorg.jui.log.v1", "1.0", protocol_catalog_log_strings,
-    protocol_catalog_log_names, protocol_catalog_log_types, protocol_catalog_log_properties, NULL, 1, 0, 6, NULL, 0xd9a8b7dc7b1edb36u, NULL, NULL,
+    protocol_catalog_log_names, protocol_catalog_log_types, protocol_catalog_log_properties, NULL, 1, 0, 6, NULL, 0x9df62e8f2b716001u, NULL, NULL,
     NULL, NULL, protocol_catalog_log_bounds, 1};

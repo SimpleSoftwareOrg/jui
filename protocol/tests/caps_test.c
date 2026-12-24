@@ -324,7 +324,9 @@ static const char *message_of(const CapCase *entry) {
     needle_used = 0;
     needle_put("\"message\":\"");
     needle_put(protocol_limits[entry->limit].message);
-    needle_put(entry->limit == protocol_limit_property_bytes ? "; this message needs " : "\"}}\n");
+    bool listed = entry->limit == protocol_limit_value_ops || entry->limit == protocol_limit_value_bytes;
+    const char *end = entry->limit == protocol_limit_property_bytes ? "; this message needs " : "\"}}\n";
+    needle_put(listed ? "; the list has " : end);
     return needle;
 }
 

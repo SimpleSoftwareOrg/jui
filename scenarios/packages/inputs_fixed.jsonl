@@ -3,113 +3,113 @@
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guest": "Eva"}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pad", "name", "number", "agree", "volume", "drinks", "day", "pick", "suggest", "stay", "price", "line", "pager", "greeting", "bound"]}, {"id": "name", "component": "TextField", "label": "Name", "value": "Ana"}, {"id": "number", "component": "TextField", "label": "Table", "variant": "number", "value": "12"}, {"id": "agree", "component": "CheckBox", "label": "Agree", "value": true}, {"id": "volume", "component": "Slider", "label": "Volume", "min": 0, "max": 100, "value": 20}, {"id": "drinks", "component": "ChoicePicker", "label": "Drink", "variant": "mutuallyExclusive", "options": [{"label": "Tea", "value": "tea"}, {"label": "Milk", "value": "milk"}], "value": ["tea"]}, {"id": "day", "component": "DateTimeInput", "label": "Day", "enableDate": true, "value": "2026-12-24"}, {"id": "pick", "component": "Select", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Extra", "children": ["cola", "water"], "value": ["cola"]}, {"id": "cola", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Cola", "value": "cola"}, {"id": "water", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Water", "value": "water"}, {"id": "suggest", "component": "AutoComplete", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Guest", "children": ["anna", "boris"], "value": "a"}, {"id": "anna", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Anna", "value": "anna"}, {"id": "boris", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Boris", "value": "boris"}, {"id": "stay", "component": "DateRangePicker", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Stay", "start": "2026-12-24", "end": "2026-12-27"}, {"id": "price", "component": "MoneyInput", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Price", "currency": "EUR", "value": 1234}, {"id": "pad", "component": "Keypad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "label": "Tendered", "keys": ["1", "2", "3"], "value": 12}, {"id": "line", "component": "CartLine", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "label": "Tea", "price": "2,00", "quantity": 2, "action": {"event": {"name": "line"}}}, {"id": "pager", "component": "DataPager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "page": 1, "pageSize": 25, "total": 100, "action": {"event": {"name": "page"}}}, {"id": "greeting", "component": "TextField", "label": "Greeting", "value": {"@call": "formatString", "args": {"value": "Hello ${/guest}"}}}, {"id": "bound", "component": "TextField", "label": "Guest", "value": {"@path": "/guest"}}]}}
-{"expect": {"golden": "rest", "data": {"/guest": "Eva", "/list": "$absent"}, "a11y": {"name": {"flags": {"readOnly": true}}, "number": {"flags": {"readOnly": true}}, "agree": {"flags": {"readOnly": true}}, "volume": {"flags": {"readOnly": true}}, "drinks": {"flags": {"readOnly": true}}, "day": {"flags": {"readOnly": true}}, "pick": {"flags": {"readOnly": true}}, "suggest": {"flags": {"readOnly": true}}, "stay": {"flags": {"readOnly": true}}, "price": {"flags": {"readOnly": true}}, "pad": {"flags": {"readOnly": true}}, "line": {"flags": {"readOnly": true}}, "pager": {"flags": {"readOnly": true}}, "greeting": {"flags": {"readOnly": true}}, "bound": {"flags": {"readOnly": false}}}}}
+{"expect": {"golden": "rest", "data": {"/guest": "Eva", "/list": "$absent"}, "a11y": {"name": {"flags": {"readOnly": true}}, "number": {"flags": {"readOnly": true}}, "agree": {"flags": {"readOnly": true}}, "volume": {"flags": {"readOnly": true}}, "drinks": {"flags": {"readOnly": true}}, "day": {"flags": {"readOnly": true}}, "pick": {"flags": {"readOnly": true}}, "suggest": {"flags": {"readOnly": true}}, "stay": {"flags": {"readOnly": true}}, "price": {"flags": {"readOnly": true}}, "pad": {"flags": {"readOnly": true}}, "line": {"flags": {"readOnly": true}}, "pager": {"flags": {"readOnly": true}}, "greeting": {"flags": {"readOnly": true}}, "bound": {"flags": {"readOnly": false}}}, "told": []}}
 {"tap": "name"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "name", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "name", "keyboard": "none", "actions": [], "told": [{"componentId": "name", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "number"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "number", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "number", "keyboard": "none", "actions": [], "told": [{"componentId": "number", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "agree"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "agree", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "agree", "keyboard": "none", "actions": [], "told": [{"componentId": "agree", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "volume"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "volume", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "volume", "keyboard": "none", "actions": [], "told": [{"componentId": "volume", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "drinks"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "drinks", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "drinks", "keyboard": "none", "actions": [], "told": [{"componentId": "drinks", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "day"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "day", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "day", "keyboard": "none", "actions": [], "told": [{"componentId": "day", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "pick"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pick", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pick", "keyboard": "none", "actions": [], "told": [{"componentId": "pick", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "suggest"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "suggest", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "suggest", "keyboard": "none", "actions": [], "told": [{"componentId": "suggest", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "stay"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "stay", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "stay", "keyboard": "none", "actions": [], "told": [{"componentId": "stay", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "price"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "price", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "price", "keyboard": "none", "actions": [], "told": [{"componentId": "price", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "pad"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pad", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pad", "keyboard": "none", "actions": [], "told": [{"componentId": "pad", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "line"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "line", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "line", "keyboard": "none", "actions": [], "told": [{"componentId": "line", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "pager"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pager", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "pager", "keyboard": "none", "actions": [], "told": [{"componentId": "pager", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "greeting"}
 {"type": "5"}
 {"key": "ArrowDown"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"key": "Space"}
-{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "greeting", "keyboard": "none", "actions": []}}
+{"expect": {"data": {"/guest": "Eva", "/list": "$absent"}, "focus": "greeting", "keyboard": "none", "actions": [], "told": [{"componentId": "greeting", "message": "The property this input writes has no path; the input is read-only"}]}}
 {"tap": "name"}
 {"key": ["a", "control"]}
-{"expect": {"edit": {"selection": [0, 3]}, "golden": "selected"}}
+{"expect": {"edit": {"selection": [0, 3]}, "golden": "selected", "told": []}}
 {"pointer": ["down", 9, 364]}
 {"pointer": ["move", 80, 364]}
 {"pointer": ["up", 80, 364]}
-{"expect": {"edit": {"selection": [0, 3]}, "data": {"/guest": "Eva"}}}
+{"expect": {"edit": {"selection": [0, 3]}, "data": {"/guest": "Eva"}, "told": []}}
 {"tap": "bound"}
 {"key": "End"}
 {"type": "x"}
-{"expect": {"data": {"/guest": "Evax"}, "keyboard": "text"}}
+{"expect": {"data": {"/guest": "Evax"}, "keyboard": "text", "told": []}}

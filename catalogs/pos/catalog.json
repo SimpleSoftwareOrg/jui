@@ -5,7 +5,7 @@
   "title": "JUI POS Catalog",
   "description": "Touch-first till components: a numeric Keypad, a grid of ProductTiles and CartLines with quantity steppers.",
   "catalogId": "io.github.simplesoftwareorg.jui.pos.v1",
-  "instructions": "Build a till from a ProductGrid of ProductTiles (each tile's action adds the product), a Column of CartLines bound to the cart in the data model, Basic Text for totals (formatCurrency), and a Keypad for amounts tendered or quantities. Keep business rules (prices, totals, stock) in the agent: tiles and lines show the strings it sends.",
+  "instructions": "Build a till from a ProductGrid of ProductTiles (each tile's action adds the product), a Column of CartLines bound to the cart in the data model, Basic Text for totals, and a Keypad for amounts tendered or quantities. Keep business rules (prices, totals, stock) in the agent: tiles and lines show the strings it sends. The Keypad writes an amount as a whole number of minor units (450 for 4.50). `formatCurrency` of the Basic catalog takes major units: for 4.50 EUR it gets 4.5, not the 450 of the Keypad, for example `[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"total\"]},{\"id\":\"total\",\"component\":\"Text\",\"text\":{\"@call\":\"formatCurrency\",\"args\":{\"value\":4.5,\"currency\":\"EUR\"}}}]`. With another catalog as the surface's `catalogId`, give each of these components `\"@catalogId\": \"io.github.simplesoftwareorg.jui.pos.v1\"`: without it a Keypad is an unknown component type.",
   "components": {
     "Keypad": {
       "type": "object",
@@ -94,7 +94,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "An icon above the name.",
+          "description": "An icon above the name. Without one the space above the name stays empty.",
           "enum": [
             "accountCircle",
             "add",
@@ -155,8 +155,7 @@
             "volumeOff",
             "volumeUp",
             "warning"
-          ],
-          "default": "add"
+          ]
         },
         "badge": {
           "$ref": "common_types.json#/$defs/DynamicString",

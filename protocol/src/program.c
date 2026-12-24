@@ -43,7 +43,17 @@ static void member_done(Protocol *protocol, ProtocolFrame *frame) {
     }
 }
 
+static void count_entry(Protocol *protocol, const ProtocolFrame *frame) {
+    ProtocolComponent *component = &protocol->message.component;
+    const RecordsProgramWriter *program = &protocol->program;
+    if (frame->is_array && protocol->message.frames[protocol->message.depth - 1].context == context_component) {
+        component->entries = frame->elements;
+        component->entries_fit = program->failed || program->op_count >= records_cap_program_ops ? component->entries_fit : frame->elements - 1;
+    }
+}
+
 uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
+    count_entry(protocol, frame);
     if (protocol->message.component.listing && list_keeps(protocol, event)) {
         return list_item(protocol, event);
     }

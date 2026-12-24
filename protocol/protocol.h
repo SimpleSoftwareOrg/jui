@@ -237,8 +237,11 @@ typedef struct {
     uint32_t catalog_slot;
     uint32_t key_role;
     uint32_t list_start;
+    uint32_t entries;
+    uint32_t entries_fit;
     bool accessibility;
     bool listing;
+    bool binds;
 } ProtocolComponent;
 
 typedef struct {
