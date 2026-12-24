@@ -236,7 +236,11 @@ finding. A long `Select` that reaches past the window is one.
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
-Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
+
+It also slides, by finger and by mouse, across and down over the first control of each type, on pages that do not scroll too (#1622). Who lifts on
+another part of a control than the one that was pressed has taken the press back. Whether these are two parts the sweep finds out by itself:
+a tap where the slide began and a tap where it ended, each on a fresh page. When they do different things, the slide must not do what the
+first tap does. Buttons are one part, and a Slider ends where the pointer lifts, so both pass. The mouse is played in the first window only.
 
 `tools/scenario/explore/finger.mjs` (`finger_reaches`, #1395) asks the other way round: whatever a wheel moves, a finger must move. It tries
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
