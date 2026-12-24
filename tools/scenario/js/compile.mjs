@@ -72,6 +72,25 @@ export function uncheckedEnd(entries) {
   return last < entries.length - 1 ? `line ${entries[last + 1].line}: nothing checks what comes after the last expect` : null;
 }
 
+// The core judges a press by what the person has seen (#1284), and the runner hands a picture over only at an expect: a frame line moves the
+// clock. An agent that writes, waits for a frame line and writes again means that the first page stood there. Without an expect nobody saw it,
+// and the press after it is judged as on another page.
+export function unseenPage(entries) {
+  let [drawn, changed, ticked, unseen] = [false, false, false, 0];
+  for (const { line, value } of entries) {
+    if (value.expect !== undefined) [changed, ticked, unseen] = [false, false, 0];
+    else if (value.version !== undefined || value.agent !== undefined) {
+      if (ticked) unseen = line;
+      drawn ||= Boolean(value.agent ?? value.updateComponents ?? value.createSurface?.components);
+      [changed, ticked] = [drawn, false];
+    } else if (value.frame !== undefined) ticked = changed;
+    else if (unseen && (value.tap !== undefined || value.pointer?.[0] === 'down')) {
+      return `line ${line}: the page that line ${unseen} replaces was never handed over, so the press is not judged by it: put {"expect": {}} before line ${unseen}`;
+    }
+  }
+  return null;
+}
+
 export function compileScenario(table, entries, createAgent = null, variant = {}) {
   const steps = [];
   const checks = [];
@@ -105,12 +124,13 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   if (header.page) input.device |= table.enums.device_window;
   if (header.browser) input.device |= table.enums.device_browser;
   input.finger = variant.finger || header.pointer === 'touch' || header.device === 'phone';
+  input.pinned = entries.some(({ value }) => value.frame !== undefined && value.time !== undefined);
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
   const options = checkOptions(header) | (input.finger ? option.finger : 0) | cadenceOptions({ cadence: header.cadence, ...variant });
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
-    current = line;
+    current = input.line = line;
     try {
       if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
@@ -119,6 +139,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         for (const message of value.agent === 'start' ? agent.start() : answered.flatMap((action) => agent.act(action))) send(message);
       } else if (value.expect !== undefined) {
         checkKeys(value.expect);
+        input.checkedSinceUp = true;
         lastActions = value.expect.actions ?? [];
         flush();
         steps.push(checkStep(checks.length, value.expect));
@@ -130,7 +151,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         batch = [];
       } else if (value.packages === 'load') {
         flush();
-        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, 0]) });
+        steps.push({ tag: step.packages, payload: words([value.bound ?? 0, value.bound === undefined ? 1 : 0]) });
       } else if (value.tap !== undefined) {
         flush();
         steps.push(tapStep(interner, value.tap, input.now(value)));
@@ -150,13 +171,24 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     }
   }
   flush();
-  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages };
+  return { steps: encodeSteps(steps), checks, names: interner.names(), lines, taps, messages, clickTooSoon: input.tooSoon ?? null };
 }
 
 function cadenceOptions({ cadence, seed = 0, reach = false }) {
   const checks = reach ? option.reach : 0;
   if (cadence === 'checks') return checks | option.checksOnly;
   return cadence === 'extra' ? (checks | option.extraFrames | ((seed & 0xffff) << option.seedShift)) >>> 0 : checks;
+}
+
+// The live page lets its clock go on at every expect, so two clicks that are close here are far apart there, and may be two single ones
+// there and one double one here. A press that states such a "time" needs the clock pinned: a line with both "frame" and "time". Told in run.mjs, not
+// thrown: the sweeps build entries of their own and play them natively only.
+function watchClicks(input, phase, time, stated) {
+  if (phase === 'down' && stated !== undefined && !input.pinned && input.checkedSinceUp && time - input.upAt < 1000000) {
+    const apart = Math.round((time - input.upAt) / 1000);
+    input.tooSoon ??= `line ${input.line}: a click ${apart} ms after the last one with an expect between: add {"frame": 1766000000000, "time": 0} before the first press`;
+  }
+  if (phase === 'up') [input.upAt, input.checkedSinceUp] = [time, false];
 }
 
 // option_painted in src/runner.h: a check also says what is painted, item by item, and when the core wants the next frame.
@@ -195,6 +227,7 @@ function inputRecord(input, entry) {
     record('pointer', { time, phase: table.enums.pointer_cancel, pointer: 0, pos_x: 0, pos_y: 0 });
   } else if (entry.pointer) {
     const [phase, x, y, ...modifiers] = entry.pointer;
+    watchClicks(input, phase, time, entry.time);
     record('pointer', { time, phase: named(table, 'pointer', phase), pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
       buttons: buttonsOf(input, phase, modifiers), modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {

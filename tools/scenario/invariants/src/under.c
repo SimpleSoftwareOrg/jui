@@ -7,7 +7,7 @@ static bool touched(const JuiEngine *engine, const JuiScroll *scroll) {
 }
 
 static JuiRect strip_of(const JuiFrame *frame, const JuiScroll *scroll, uint32_t room) {
-    JuiRect box = pass_shown(frame, scroll->node, scroll->rect);
+    JuiRect box = pass_outer(frame, scroll->node, scroll->rect);
     uint32_t width = sdk_width(box.size);
     uint32_t height = sdk_height(box.size);
     bool sideways = scroll->axis == sdk_axis_horizontal;

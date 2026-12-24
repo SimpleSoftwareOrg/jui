@@ -251,6 +251,7 @@ void catalog_commit(Protocol *protocol);
 void surfaces_open(Protocol *protocol);
 uint32_t surface_find(const Protocol *protocol, const ProtocolName *name);
 uint32_t surface_vacant(const Protocol *protocol);
+uint32_t surface_from(const Protocol *protocol, uint32_t first);
 ProtocolText surface_id(const Protocol *protocol, uint32_t slot);
 void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root);
 void surface_destroy(Protocol *protocol, uint32_t slot);
@@ -308,6 +309,10 @@ uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
 bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
 bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
+extern const char limit_depth[];
+extern const char limit_string[];
+extern const char limit_number[];
+extern const char limit_index[];
 extern const char limit_components[];
 extern const char limit_data[];
 extern const char limit_properties[];
@@ -329,8 +334,8 @@ uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *mess
 uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
 uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
 uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
-void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
 uint32_t protocol_fail_here(Protocol *protocol);
+void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
 void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 bool json_room(Protocol *protocol, uint32_t needed);

@@ -1,0 +1,31 @@
+{"scenario": {"title": "A screen reader activates \"Jump to end\" of a LogView and the two buttons of a CartLine (#1438): each does what a tap does", "matrix": ["ant-light-touch"], "noTwins": "two copies need two logs and the core holds one (JUI_LOG_CAP 1)", "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["title", "out", "go", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19"]}, {"id": "title", "component": "Text", "text": "Build"}, {"id": "out", "component": "LogView", "@catalogId": "io.github.simplesoftwareorg.jui.log.v1", "label": "Build output"}, {"id": "go", "component": "Button", "child": "go_text", "action": {"event": {"name": "go"}}}, {"id": "go_text", "component": "Text", "text": "Go"}, {"id": "t0", "component": "Text", "text": "part 0"}, {"id": "t1", "component": "Text", "text": "part 1"}, {"id": "t2", "component": "Text", "text": "part 2"}, {"id": "t3", "component": "Text", "text": "part 3"}, {"id": "t4", "component": "Text", "text": "part 4"}, {"id": "t5", "component": "Text", "text": "part 5"}, {"id": "t6", "component": "Text", "text": "part 6"}, {"id": "t7", "component": "Text", "text": "part 7"}, {"id": "t8", "component": "Text", "text": "part 8"}, {"id": "t9", "component": "Text", "text": "part 9"}, {"id": "t10", "component": "Text", "text": "part 10"}, {"id": "t11", "component": "Text", "text": "part 11"}, {"id": "t12", "component": "Text", "text": "part 12"}, {"id": "t13", "component": "Text", "text": "part 13"}, {"id": "t14", "component": "Text", "text": "part 14"}, {"id": "t15", "component": "Text", "text": "part 15"}, {"id": "t16", "component": "Text", "text": "part 16"}, {"id": "t17", "component": "Text", "text": "part 17"}, {"id": "t18", "component": "Text", "text": "part 18"}, {"id": "t19", "component": "Text", "text": "part 19"}]}}
+{"version": "1.0", "juiAppendLog": {"surfaceId": "main", "componentId": "out", "lines": ["line 0", "line 1", "line 2", "line 3", "line 4", "line 5", "line 6", "line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13", "line 14", "line 15", "line 16", "line 17", "line 18", "line 19", "line 20", "line 21", "line 22", "line 23", "line 24", "line 25", "line 26", "line 27", "line 28", "line 29", "line 30", "line 31", "line 32", "line 33", "line 34", "line 35", "line 36", "line 37", "line 38", "line 39"]}}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 28, "name": "line 28"}, {"row": 39, "name": "line 39"}], "count": 12}}}}
+{"pointer": ["down", 100, 100], "time": 6000000}
+{"pointer": ["move", 100, 106], "time": 6016000}
+{"pointer": ["move", 100, 112], "time": 6032000}
+{"pointer": ["move", 100, 118], "time": 6048000}
+{"pointer": ["move", 100, 124], "time": 6064000}
+{"pointer": ["move", 100, 130], "time": 6080000}
+{"pointer": ["move", 100, 136], "time": 6096000}
+{"pointer": ["move", 100, 142], "time": 6112000}
+{"pointer": ["move", 100, 148], "time": 6128000}
+{"pointer": ["move", 100, 154], "time": 6144000}
+{"pointer": ["move", 100, 160], "time": 6160000}
+{"pointer": ["move", 100, 166], "time": 6176000}
+{"pointer": ["move", 100, 172], "time": 6192000}
+{"pointer": ["move", 100, 178], "time": 6208000}
+{"pointer": ["move", 100, 184], "time": 6224000}
+{"pointer": ["move", 100, 190], "time": 6240000}
+{"pointer": ["move", 100, 196], "time": 6256000}
+{"pointer": ["up", 100, 196], "time": 6556000}
+{"frame": 1766000006656, "time": 6656000}
+{"frame": 1766000006756, "time": 6756000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 24, "name": "line 24"}, {"row": 34, "name": "line 34"}], "count": 12}}}}
+{"a11y": ["activate", "out", 0, [2147483645, 0]], "time": 7000000}
+{"frame": 1766000007100, "time": 7100000}
+{"expect": {"a11yRows": {"out": {"entries": [{"row": 28, "name": "line 28"}, {"row": 39, "name": "line 39"}], "count": 12}}}}

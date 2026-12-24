@@ -26,4 +26,14 @@ typedef struct {
     uint32_t count;
 } JuiA11yRows;
 
+typedef struct {
+    uint32_t row;
+    uint32_t item;
+    uint32_t first;
+    uint32_t count;
+    uint32_t seen_first;
+    uint32_t seen_count;
+    uint64_t seen_since;
+} JuiWindowReport;
+
 #endif

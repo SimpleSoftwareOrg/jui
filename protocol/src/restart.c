@@ -19,14 +19,6 @@ void protocol_discard(Protocol *protocol) {
     json_open(&protocol->tokenizer);
 }
 
-static uint32_t active_surfaces(const Protocol *protocol) {
-    uint32_t count = 0;
-    for (uint32_t slot = 0; slot < records_cap_surface; slot++) {
-        count += protocol->surfaces.active[slot] ? 1 : 0;
-    }
-    return count;
-}
-
 static bool write_delete(ProtocolOutbox *outbox, uint32_t slot, uint32_t sequence) {
     RecordsSurfaceDelete *record = outbox_start(outbox, records_kind_surface_delete);
     if (record == NULL) {
@@ -50,11 +42,11 @@ static bool write_close_commit(ProtocolOutbox *outbox, uint32_t sequence) {
 static bool write_deletes(Protocol *protocol) {
     ProtocolOutbox *outbox = &protocol->outbox;
     uint32_t sequence = outbox->sequence;
-    for (uint32_t slot = 0; slot < records_cap_surface; slot++) {
-        if (protocol->surfaces.active[slot] && !write_delete(outbox, slot, sequence)) {
+    for (uint32_t slot = surface_from(protocol, 0); slot != RECORDS_NONE; slot = surface_from(protocol, slot + 1)) {
+        if (!write_delete(outbox, slot, sequence)) {
             return false;
         }
-        sequence += protocol->surfaces.active[slot] ? 1 : 0;
+        sequence++;
     }
     if (!write_close_commit(outbox, sequence)) {
         return false;
@@ -64,10 +56,8 @@ static bool write_deletes(Protocol *protocol) {
 }
 
 static void destroy_surfaces(Protocol *protocol) {
-    for (uint32_t slot = 0; slot < records_cap_surface; slot++) {
-        if (protocol->surfaces.active[slot]) {
-            surface_destroy(protocol, slot);
-        }
+    for (uint32_t slot = surface_from(protocol, 0); slot != RECORDS_NONE; slot = surface_from(protocol, slot + 1)) {
+        surface_destroy(protocol, slot);
     }
     slot_commit(protocol);
 }
@@ -113,8 +103,9 @@ bool protocol_act_lost(Protocol *protocol) {
 }
 
 bool protocol_close_surfaces(Protocol *protocol) {
+    protocol->surfaces.lost.present = false;
     protocol_discard(protocol);
-    if (active_surfaces(protocol) == 0) {
+    if (surface_from(protocol, 0) == RECORDS_NONE) {
         return true;
     }
     if (!started(&protocol->outbox) || !finished(&protocol->outbox, write_deletes(protocol))) {

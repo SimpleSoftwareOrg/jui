@@ -312,3 +312,11 @@ void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
     draw->node = frame->current;
     frame->draw_count++;
 }
+
+uint32_t context_package_slot(const SdkPackage *const *packages, uint32_t count, const SdkPackage *package) {
+    uint32_t slot = 0;
+    while (slot < count && packages[slot] != package) {
+        slot++;
+    }
+    return slot;
+}

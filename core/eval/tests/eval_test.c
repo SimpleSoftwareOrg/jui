@@ -190,8 +190,8 @@ static void an_amount_in_minor_units_formats(ctest_t *test) {
 static void an_amount_with_many_decimals_rounds(ctest_t *test) {
     reset_model();
     CHECK(test, minor_is(0.00000000000000001, "EUR", 0, "\xe2\x82\xac" "0"));
-    CHECK(test, minor_is(0.00000000000000001, "KWD", 1, "KWD\xc2\xa0" "0.0"));
-    CHECK(test, minor_is(0.00000000000000001, "EUR", -1, "\xe2\x82\xac" "0.00"));
+    CHECK(test, minor_is(0.00000000000000001, "LYD", 1, "LYD\xc2\xa0" "0.0"));
+    CHECK(test, minor_is(0.00000000000000001, "ILS", -1, "\xe2\x82\xaa" "0.00"));
 }
 
 static uint32_t bit_of(const char *name) {
@@ -354,6 +354,11 @@ static void failures_explain_themselves(ctest_t *test) {
     begin();
     CHECK_EQ_U64(test, call("noSuchFn", 0, &result), jui_expr_unknown_function);
     CHECK(test, reason_has("noSuchFn"));
+    static char long_name[201];
+    memset(long_name, 'x', 200);
+    begin();
+    CHECK_EQ_U64(test, call(long_name, 0, &result), jui_expr_unknown_function);
+    CHECK_EQ_U64(test, jui_eval_reason().length, 192);
     begin();
     records_program_number(&writer, 0);
     records_program_emit(&writer, records_op_index, 0, 0);

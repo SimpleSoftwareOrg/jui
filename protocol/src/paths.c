@@ -151,7 +151,7 @@ uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint3
         return data_error(protocol, "List path has a non-numeric segment");
     }
     if (parsed == index_too_large) {
-        return data_error(protocol, "List index exceeds the list index cap");
+        return data_error(protocol, limit_index);
     }
     return parsed == index_outside ? data_error(protocol, "List index is before the window") : 0;
 }

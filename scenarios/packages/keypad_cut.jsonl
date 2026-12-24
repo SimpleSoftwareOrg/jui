@@ -3,6 +3,7 @@
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sum": 0}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pay", "pad"]}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}}, {"id": "pay_t", "component": "Text", "text": "Pay"}, {"id": "pad", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Amount", "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "Delete"], "value": {"@path": "/sum"}}]}}
+{"frame": 1766000000000, "time": 0}
 {"expect": {"golden": "cut"}}
 {"pointer": ["down", 60, 230], "time": 2000000}
 {"pointer": ["up", 60, 230], "time": 2080000}

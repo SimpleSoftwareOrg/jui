@@ -95,6 +95,9 @@ bool page_list_along(const JuiEngine *engine, uint32_t node, bool across);
 uint32_t page_edge(const JuiEngine *engine, uint32_t node, bool last);
 uint32_t page_edges(const JuiEngine *engine, uint32_t node);
 uint32_t page_space(const JuiEngine *engine, uint32_t node);
+bool page_held(const JuiEngine *engine, uint32_t node);
+void page_free(JuiEngine *engine, uint32_t node, SdkSize max);
+SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box);
 void notice_open(JuiEngine *engine);
 JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);
@@ -144,7 +147,7 @@ uint32_t parts_focused_node(const JuiEngine *engine);
 bool parts_activates_nothing(const JuiEngine *engine, uint32_t key);
 bool parts_holds_focus(const JuiEngine *engine, uint32_t row);
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
-bool parts_lifts(const JuiEngine *engine, uint32_t row);
+bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact);
 bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
@@ -195,6 +198,8 @@ bool parts_reachable(const JuiFrame *frame, uint32_t node);
 void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back);
 void input_tick(JuiEngine *engine);
 bool input_hover_again(JuiEngine *engine);
+void input_scrolled(JuiEngine *engine, uint32_t node);
+uint64_t input_hover_wake(const JuiEngine *engine);
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
 void route_flush(JuiEngine *engine);
 uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
@@ -204,14 +209,35 @@ uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
 bool overlays_modal_above(const JuiEngine *engine, const uint32_t *order, uint32_t from, uint32_t count);
 void overlays_scrim(JuiEngine *engine, uint32_t overlay, bool top);
 void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
-void overlays_dismiss_tab(JuiEngine *engine, uint32_t node);
+void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark);
 uint32_t overlays_top_caller(const JuiEngine *engine);
 uint32_t overlays_top_modal(const JuiEngine *engine);
 SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
+enum {
+    jui_scope_notice = 2,
+    jui_scope_page = 3,
+    jui_scope_back = 4
+};
+
+bool openers_due(const JuiEngine *engine);
+void opener_alone(JuiEngine *engine, uint32_t row, uint32_t item);
+bool openers_settle(JuiEngine *engine, uint32_t index);
+void openers_leave(JuiEngine *engine);
+bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap);
+void scope_drop(JuiEngine *engine, uint32_t index);
+void scope_return(JuiEngine *engine, const JuiScope *scope);
 void scopes_settle(JuiEngine *engine);
 void scopes_notice(JuiEngine *engine, const JuiTarget *target);
 bool scopes_allow(const JuiEngine *engine, uint32_t node);
-uint32_t scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
+typedef struct {
+    uint32_t mark;
+    uint32_t caller;
+    uint32_t opener;
+    bool items;
+} JuiLeft;
+
+bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
+JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);

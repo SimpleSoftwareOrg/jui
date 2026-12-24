@@ -2,6 +2,7 @@
 
 enum {
     glide_cap_ms = 100,
+    first_step_us = 33000,
     android_min_speed = 50,
     android_max_speed = 8000,
     glide_max_speed = 20000,
@@ -130,7 +131,11 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
         scroll_mark(engine, frame->scrolls[index].node);
     }
     while (index != jui_row_none && delta > 0) {
-        delta = move(engine, &frame->scrolls[index], delta, back);
+        uint32_t left = move(engine, &frame->scrolls[index], delta, back);
+        if (left < delta) {
+            input_scrolled(engine, frame->scrolls[index].node);
+        }
+        delta = left;
         index = innermost(frame, point, index, amount);
     }
     return handled;
@@ -216,14 +221,32 @@ static bool past_slop(const JuiDrag *drag, SdkPoint point) {
     return across > jui_scroll_slop || down > jui_scroll_slop;
 }
 
+static bool goes_on(const JuiEngine *engine, const JuiScroll *scroll, bool back) {
+    const JuiDrag *drag = &engine->drag;
+    bool pulled = drag->over != 0 && jui_frame_stands(&engine->frame, scroll->node, drag->place);
+    return pulled || (back ? scroll->offset > 0 : scroll->offset < jui_scroll_limit(scroll));
+}
+
+static const JuiScroll *onward(const JuiEngine *engine, SdkPoint start, uint32_t way, bool back) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t first = innermost(frame, start, frame->scroll_count, way);
+    uint32_t index = first;
+    while (index != jui_row_none && !goes_on(engine, &frame->scrolls[index], back)) {
+        index = innermost(frame, start, index, way);
+    }
+    index = index != jui_row_none ? index : first;
+    return index != jui_row_none ? &frame->scrolls[index] : 0;
+}
+
 static const JuiScroll *chosen(JuiEngine *engine, SdkPoint point, bool across) {
     SdkPoint start = engine->drag.pan.start;
-    const JuiScroll *scroll = under(engine, start, across ? sdk_scroll_sideways : upright);
+    bool back = across ? sdk_left(point) > sdk_left(start) : sdk_top(point) > sdk_top(start);
+    const JuiScroll *scroll = onward(engine, start, across ? sdk_scroll_sideways : upright, back);
     const JuiScroll *rows = rows_under(&engine->frame, start, across ? under(engine, start, any_way) : scroll);
     if (across) {
         return scroll != 0 ? scroll : rows;
     }
-    scroll = rows_open(rows, sdk_top(point) > sdk_top(start)) ? rows : scroll;
+    scroll = rows_open(rows, back) ? rows : scroll;
     return scroll != 0 ? scroll : under(engine, start, any_way);
 }
 
@@ -316,6 +339,13 @@ static void fling_spline(JuiEngine *engine, bool dragged) {
     drag->travelled = 0;
 }
 
+static void glide_to_clock(JuiEngine *engine, uint64_t time) {
+    if (engine->clock > time) {
+        engine->drag.motion_clock = engine->clock - parts_min(jui_unsigned_of(engine->clock - time), first_step_us);
+        scroll_tick(engine, engine->clock);
+    }
+}
+
 bool scroll_release(JuiEngine *engine, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
@@ -333,6 +363,7 @@ bool scroll_release(JuiEngine *engine, uint64_t time) {
     drag->start_pull = 0;
     drag->dragging = false;
     drag->pressed = false;
+    glide_to_clock(engine, time);
     return dragged;
 }
 
@@ -423,7 +454,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time) {
     }
     if (scroll != 0) {
         scroll_mark(engine, scroll->node);
-        drag->hover_again = true;
+        input_scrolled(engine, scroll->node);
     }
 }
 

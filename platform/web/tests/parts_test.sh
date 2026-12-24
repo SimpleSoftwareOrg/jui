@@ -2,7 +2,7 @@
 # platform/web/tests/parts_test.sh: the parts of run.sh (LIVE_PART), which CI runs side by side, play together what a run without LIVE_PART
 # plays, each line once; every scenario is in the nightly's WebGL2 pass, in the touch pass unless it is a page about the mouse, and in the
 # mouse pass unless it is a touch page; ci.yml starts every part and every sweep once;
-# and `ci green` needs every job. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
+# and `ci green` is red unless the wait for the other jobs and the budgets say otherwise. It builds and starts nothing (JUI_WEB_LIST=1). Exit 0: all of it holds.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
@@ -97,40 +97,35 @@ for pass in live mouse touch webgl; do
 done
 
 # The sweeps of job scenarios, each once: two jobs run them.
-for sweep in tools/scenario/{run,variants,changed_variants}.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits,many,rows}.mjs; do
+for sweep in tools/scenario/{run,variants,changed_variants}.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits,many,rows,turn}.mjs; do
   [ "$(grep -v '^ *#' "$ci" | grep -cE "(^| )(node )?$sweep( |$)")" = 1 ] || fail "ci.yml does not run $sweep exactly once"
 done
 
 started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *tests: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; } | grep . | sort)"
 [ "$started" = "$(printf '%s\n' "${parts[@]}" | sort)" ] || fail "ci.yml starts the parts '$(echo $started)', run.sh has '${parts[*]}'"
 
-needs=" $(sed -n '/^  ci-green:$/,$ s/^    needs: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',') "
-jobs="$(sed -n '/^jobs:$/,$ s/^  \([a-z0-9_-]*\):$/\1/p' "$ci")"
-grep -qx web <<< "$jobs" || fail "ci.yml has no job web"
-for job in $jobs; do
-  case "$job" in ci-green | ledger) continue ;; esac
-  [[ "$needs" == *" $job "* ]] || fail "job $job is not in the needs of ci green"
-done
-# `ci green` is the required check: its last step runs whatever happened before and is red for a job that failed, was cancelled or did
-# not run, and for one that ran beside a reused run.
+# `ci green` is the required check. tools/ci/green.sh waits for the other jobs and judges them (tools/ci/tests/green_test.sh, which also
+# holds its job names to ci.yml); here: the job runs it, and its last step runs whatever happened before and is red without its yes.
 last="$(sed -n '/^  ci-green:$/,$ p' "$ci")"
 grep -qx '    name: ci green' <<< "$last" || fail "the job ci-green is not named 'ci green'"
-grep -A1 'name: Every required job succeeded' <<< "$last" | grep -x '        if: always()' > /dev/null || fail "the verdict step of ci green does not always run"
-verdict="$(sed -n '/name: Every required job succeeded/,$ { /^        run: |$/,$ s/^          //p }' <<< "$last")"
+grep -qx '    needs: \[reuse, gate\]' <<< "$last" || fail "ci green does not begin after gate"
+grep -A5 'name: Wait for every other job' <<< "$last" | grep -x '        run: tools/ci/green.sh' > /dev/null || fail "ci green does not run tools/ci/green.sh"
+! grep -q 'continue-on-error' <<< "$last" || fail "a step of ci green may fail without failing it"
+grep -A1 'name: Every job succeeded' <<< "$last" | grep -x '        if: always()' > /dev/null || fail "the verdict step of ci green does not always run"
+grep -qxF '          OK: ${{ steps.wait.outputs.ok }}' <<< "$last" || fail "the verdict of ci green does not read the wait's answer"
+verdict="$(sed -n '/name: Every job succeeded/,$ { /^        run: |$/,$ s/^          //p }' <<< "$last")"
 [ -n "$verdict" ] || fail "parts_test does not find the verdict of ci green"
-# green REUSED BUDGETS NEEDS: the step itself, as the job runs it.
-green() { REUSED="$1" BUDGETS="$2" NEEDS="$3" bash -euo pipefail -c "$verdict" > /dev/null 2>&1; }
-one() { echo "{\"reuse\":{\"result\":\"skipped\"},\"build\":{\"result\":\"success\"},\"web\":{\"result\":\"$1\"}}"; }
-green "" success "$(one success)" || fail "ci green is red when every job succeeded and the budgets held"
-for result in failure cancelled skipped; do
-  ! green "" success "$(one $result)" || fail "ci green is green beside a job with result $result"
+# green OK REUSED BUDGETS: the step itself, as the job runs it.
+green() { OK="$1" REUSED="$2" BUDGETS="$3" bash -euo pipefail -c "$verdict" > /dev/null 2>&1; }
+green true "" success || fail "ci green is red when every job succeeded and the budgets held"
+for ok in false ""; do
+  ! green "$ok" "" success || fail "ci green is green when the wait said '$ok'"
+  ! green "$ok" 7 skipped || fail "ci green is green on a reused run when the wait said '$ok'"
 done
 for outcome in failure skipped ""; do
-  ! green "" "$outcome" "$(one success)" || fail "ci green is green with the budgets '$outcome'"
+  ! green true "" "$outcome" || fail "ci green is green with the budgets '$outcome'"
 done
-reused='{"reuse":{"result":"success"},"build":{"result":"skipped"}}'
-green 7 skipped "$reused" || fail "ci green is red on a reused run"
-! green 7 skipped '{"reuse":{"result":"success"},"build":{"result":"failure"}}' || fail "ci green is green beside a failed job on a reused run"
+green true 7 skipped || fail "ci green is red on a reused run"
 # live_seconds.tsv: what the shards are dealt out by.
 while IFS=$'\t' read -r scenario seconds more; do
   [ -f "$root/scenarios/$scenario.jsonl" ] || fail "live_seconds.tsv: no scenarios/$scenario.jsonl"

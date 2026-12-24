@@ -266,6 +266,15 @@ static void a_page_opens_without_red(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void a_list_without_rows_has_the_focus_itself(ctest_t *test) {
+    focused_scope(sdk_role_group, 0);
+    engine.frame.scope_mark_count = 0;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.focus.keyboard = jui_focus_shown;
+    CHECK(test, broke("focus_in_tree"));
+    engine.focus.keyboard = jui_focus_pointed;
+}
+
 static void unnamed_controls(ctest_t *test) {
     fresh(0);
     entry(first_node, sdk_role_button, 0);
@@ -508,6 +517,16 @@ static void a_scroll_must_run_along_the_cut(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void what_scrolls_whole_reaches_its_own_end(ctest_t *test) {
+    past_the_right_edge(sdk_axis_horizontal);
+    engine.frame.scrolls[0].node = first_node;
+    CHECK(test, broke("target_reachable"));
+    past_the_right_edge(sdk_axis_horizontal);
+    engine.frame.scrolls[0].node = first_node;
+    engine.frame.scrolls[0].whole = 1;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void a_full_frame_is_reported(ctest_t *test) {
     fresh(0);
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
@@ -530,6 +549,7 @@ CTEST_SUITE("invariants",
             { "focus_without_its_node", focus_without_its_node },
             { "a_dialog_has_the_focus_itself", a_dialog_has_the_focus_itself },
             { "a_page_opens_without_red", a_page_opens_without_red },
+            { "a_list_without_rows_has_the_focus_itself", a_list_without_rows_has_the_focus_itself },
             { "unnamed_controls", unnamed_controls },
             { "small_targets", small_targets },
             { "unnamed_focus_stops", unnamed_focus_stops },
@@ -544,4 +564,5 @@ CTEST_SUITE("invariants",
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
             { "small_icons", small_icons },
             { "a_scroll_must_run_along_the_cut", a_scroll_must_run_along_the_cut },
+            { "what_scrolls_whole_reaches_its_own_end", what_scrolls_whole_reaches_its_own_end },
             { "a_full_frame_is_reported", a_full_frame_is_reported })

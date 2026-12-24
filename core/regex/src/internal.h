@@ -158,6 +158,7 @@ uint32_t regex_peek(const RegexScanner *scanner);
 uint32_t regex_peek_second(const RegexScanner *scanner);
 uint32_t regex_next(RegexScanner *scanner);
 void regex_skip(RegexScanner *scanner);
+uint32_t regex_letter(const uint8_t *letters, uint32_t point);
 bool regex_eat(RegexScanner *scanner, uint32_t point);
 
 bool regex_read_escape(RegexScanner *scanner, bool in_class, RegexItem *item);

@@ -145,9 +145,9 @@ static bool draw_chosen(SdkNode node, SdkPoint text, uint32_t limit) {
     return tags.shown + tags.hidden > 0;
 }
 
-static void append_label(SdkNode option) {
+void form_scratch_text(SdkNode node, uint32_t slot) {
     for (uint32_t i = 0;; i++) {
-        uint32_t byte = sdk_text_byte(option, form_select_option_label, i);
+        uint32_t byte = sdk_text_byte(node, slot, i);
         if (byte == sdk_byte_end || sdk_scratch_put(byte) == 0) {
             return;
         }
@@ -164,7 +164,7 @@ static bool speak_chosen(SdkNode node) {
                 (void)sdk_scratch_put(',');
                 (void)sdk_scratch_put(' ');
             }
-            append_label(option);
+            form_scratch_text(option, form_select_option_label);
             any = true;
         }
     }

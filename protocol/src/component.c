@@ -153,11 +153,11 @@ static uint32_t id_value(Protocol *protocol, const JsonEvent *event) {
     if (code != 0) {
         return code;
     }
-    if (!text_identifier(&text)) {
-        return protocol_fail(protocol, records_code_validation_failed, "Component id must be a UAX #31 identifier");
-    }
     if (!name_set(&component->ident, &text)) {
         return protocol_fail(protocol, records_code_validation_failed, "Identifier exceeds the atom caps");
+    }
+    if (!text_identifier(&text)) {
+        return protocol_fail(protocol, records_code_validation_failed, "Component id must begin with a letter or _ and go on with letters, digits or _");
     }
     return component_intern(protocol, &text, &component->slot);
 }

@@ -3,6 +3,7 @@
 #include "core/frame/refuse.h"
 #include "core/frame/panels.h"
 #include "core/frame/scroll.h"
+#include "core/frame/window.h"
 
 static bool lifts(const JuiFrame *frame, const JuiOverlay *lifted, uint32_t node) {
     if (lifted->children == 0) {
@@ -219,8 +220,7 @@ void sdk_wake_after(SdkNode node, uint32_t delay) {
     if (engine == 0) {
         return;
     }
-    uint64_t due = engine->clock + (uint64_t)delay * jui_us_per_ms;
-    engine->wake_at = engine->wake_at == 0 || due < engine->wake_at ? due : engine->wake_at;
+    jui_frame_wake(engine, engine->clock + (uint64_t)delay * jui_us_per_ms);
 }
 
 void sdk_a11y_description(SdkNode node, uint32_t slot) {

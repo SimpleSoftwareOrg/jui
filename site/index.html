@@ -59,7 +59,7 @@
 </section>
 <main id="stage">
   <canvas id="screen" tabindex="0"></canvas>
-  <p id="loading" role="status">Loading…</p>
+  <div id="loading" role="status"><span id="loading-text">Loading…</span><button id="again" type="button" hidden>Reload</button></div>
   <div id="notice" hidden></div>
 </main>
 <pre id="meter" hidden></pre>
@@ -70,5 +70,20 @@
   </details>
   <p class="about"><a href="https://github.com/SimpleSoftwareOrg/jui">SimpleSoftwareOrg/jui</a> <a id="commit" href="https://github.com/SimpleSoftwareOrg/jui"></a> <a id="report" href="https://github.com/SimpleSoftwareOrg/jui/issues/new?title=Site%3A%20&amp;body=What%20I%20did%3A%0A%0AWhat%20I%20expected%3A%0A%0AWhat%20happened%3A%0A%0AAttach%20the%20file%20from%20Save%20session%20(it%20holds%20everything%20you%20typed%20on%20the%20page).">Report a bug</a> <span id="where"></span></p>
 </footer>
-<script type="module" src="site.js"></script>
+<script>
+  // Here and not in site.js, which may be the file that does not come (#1253). From startJui on, main.js speaks.
+  function sayLoading(text, button = false) {
+    document.getElementById('loading').hidden = false;
+    document.getElementById('loading-text').textContent = text;
+    document.getElementById('again').hidden = !button;
+  }
+  const slow = setTimeout(sayLoading, 10000, 'This page is still loading.', true);
+  function endWait(failed) {
+    clearTimeout(slow);
+    if (failed) sayLoading('This page could not start. Reload it.', true);
+    else sayLoading('Loading…');
+  }
+  document.getElementById('again').onclick = () => location.reload();
+</script>
+<script type="module" src="site.js" onerror="endWait(true)"></script>
 </html>
