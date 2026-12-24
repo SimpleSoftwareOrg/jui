@@ -76,8 +76,8 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
     } catch (error) {
       reason = error.reason || 'instantiate';
       message = error.message || String(error);
-      if (!error.reason) console.warn(`jui: package ${catalog} failed to instantiate: ${message}`);
     }
+    if (reason !== 'ok') console.warn(`jui: ${catalog} is not loaded: ${reason} ${message}`);
     const result = { catalog, loaded: reason === 'ok', reason, milliseconds: performance.now() - startedAt };
     if (message) result.message = message;
     report(result);
@@ -383,8 +383,9 @@ export function runCommands(state) {
   }
 }
 
+// A page without packages still loads the core's own late file, its regular expressions, from the release that its layout names.
 function requestCatalog(state, catalog) {
-  if (!state.packages) return;
+  if (!state.packages || (state.partsOnly && catalog !== 'regex')) return;
   state.packages.load(catalog).then((result) => {
     state.post({ type: 'package', ...result });
     wake(state);
@@ -397,7 +398,7 @@ async function openWindows(state, config, manifest) {
   if (!importsMemory(await state.module)) return null;
   if (!manifest) throw new Error('jui: no layout');
   state.windows = createWindows((await manifest).layout);
-  return config.packages ? manifest : null;
+  return manifest;
 }
 
 function startPackages(state, manifest) {
@@ -688,7 +689,7 @@ export async function startRender(message, post, raf) {
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);
-  const layout = config.layout || config.packages;
+  const layout = config.packages || config.layout;
   const fonts = config.fonts && loadFonts(config);
   const windows = layout && load(layout, json);
   const { driver, device, info } = await openDriver(config);
@@ -697,7 +698,8 @@ export async function startRender(message, post, raf) {
   const file = config.shader && new URL(driver.shader || config.shader, config.shader);
   const shader = file && load(file, (response) => response.text());
   const manifest = await openWindows(state, config, windows);
-  state.packagesBase = config.packages;
+  state.packagesBase = layout;
+  state.partsOnly = !config.packages;
   state.shader = await shader;
   state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
   await instantiateCore(state);
