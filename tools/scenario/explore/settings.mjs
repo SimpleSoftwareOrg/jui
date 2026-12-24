@@ -13,6 +13,7 @@ import { loadTable } from '../js/records.mjs';
 import { Stepper } from './stepper.mjs';
 import { matrixIds } from './play.mjs';
 import { bases } from './settings_base.mjs';
+import { tellStale } from './stale.mjs';
 
 const step = 16000;
 const rest = 1000000;
@@ -160,14 +161,16 @@ async function main() {
   writeFileSync(join(out, 'settings.json'), `${JSON.stringify(results, null, 1)}\n`);
   let bad = bare.length;
   for (const name of bare) console.log(`FAIL ${name}: settings: no page in settings_base.mjs`);
+  const cured = [];
   for (const { pack, name, changes, taken, error } of results.sort((a, b) => `${a.pack} ${a.name}`.localeCompare(`${b.pack} ${b.name}`))) {
     let line = null;
     if (error) line = `not judged: ${error}`;
     else if (!changes && !known.has(name)) line = taken ? 'changes nothing' : 'judged nothing: the core refused every value';
-    else if (changes && known.has(name)) line = 'fixed: remove it from settings.tsv';
+    else if (changes && known.has(name)) cured.push(`${pack} ${name}: settings: fixed: remove it from settings.tsv`);
     if (line) console.log(`FAIL ${pack} ${name}: settings: ${line}`);
     bad += line ? 1 : 0;
   }
+  bad += tellStale(cured);
   console.log(`settings: ${results.length} properties of ${all.length} components, ${known.size} known, ${bad} fail, ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(bad > 0 || results.length === 0 ? 1 : 0);
 }

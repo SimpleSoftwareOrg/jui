@@ -173,8 +173,9 @@ draws the rest: no caret, no list that opens (`sdk_writes`). A component that wr
 0 is for components whose work goes on without a path: a Tree with a fixed selection still opens its branches. `tools/scenario/explore/fixed.mjs` goes through all of them
 ([scenarios.md](scenarios.md#an-input-without-a-path)).
 
-Only the low 8 bits of `value` name the property. The bits above are kept for other facts about a component, one bit each; today all are 0, and the core reads the
-field whole, so the first one who adds a bit takes the low 8 bits in `call_part`.
+Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each. `sdk_value_lifted`: the component
+lifts itself out of its place and stands over the page (`sdk_overlay`: Dialog, Sheet, Drawer, Toast). A List builds only the rows from the first one in view on; such a
+row it builds always, so that it opens however far the List is scrolled (#1539).
 
 A component without `measure` or `paint` makes the whole package refused (`jui_package_shape`), at the start and when it is loaded later.
 

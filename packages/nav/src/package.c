@@ -5,7 +5,7 @@ static const SdkComponent nav_components[nav_kind_count] = {
     [nav_nav_item] = {0, nav_item_measure, nav_item_paint, nav_item_event, 0},
     [nav_nav_bar] = {nav_edge_constrain, nav_bar_measure, nav_bar_paint, 0, 0},
     [nav_navigation_rail] = {nav_edge_constrain, nav_rail_measure, nav_rail_paint, 0, 0},
-    [nav_drawer] = {nav_drawer_constrain, nav_drawer_measure, nav_drawer_paint, nav_drawer_event, 0},
+    [nav_drawer] = {nav_drawer_constrain, nav_drawer_measure, nav_drawer_paint, nav_drawer_event, sdk_value_lifted},
     [nav_breadcrumb] = {0, nav_crumbs_measure, nav_crumbs_paint, 0, 0},
     [nav_steps] = {0, nav_steps_measure, nav_steps_paint, 0, 0},
 };
