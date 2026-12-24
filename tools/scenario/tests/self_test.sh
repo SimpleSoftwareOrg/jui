@@ -341,12 +341,12 @@ fixture="$root/tools/scenario/tests/reach/menu.jsonl"
 code=0
 OUT="$reach/tabs" node "$root/tools/scenario/explore/reach.mjs" --themes ant --densities comfortable --scales 100 --arrows off "$fixture" \
   > "$reach/tabs.report" || code=$?
-[ "$code" = 1 ] && grep -q 'control_reachable: m_edit: no Tab, Shift+Tab or arrow key reaches it (every entry)' "$reach/tabs.report" \
+[ "$code" = 1 ] && grep -q 'control_reachable: m_split: no Tab, Shift+Tab or arrow key reaches it (every entry)' "$reach/tabs.report" \
   || broken "control_reachable does not report a Menu's items that only the arrow keys reach when the arrows are left out (exit $code)"
 code=0
 OUT="$reach/whole" node "$root/tools/scenario/explore/reach.mjs" "$fixture" > "$reach/whole.report" || code=$?
 [ "$code" = 1 ] && grep -q 'fixed: remove control_reachable:go#472 from knownReach' "$reach/whole.report" \
-  && ! grep -q 'm_edit' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
+  && ! grep -q 'm_split' "$reach/whole.report" || broken "control_reachable misses the arrow keys or a stale knownReach entry (exit $code)"
 report="$work/hover.report"
 node "$root/tools/scenario/tests/hover_test.mjs" "$work/hover" > "$report" 2>&1 \
   || broken "hover_expected passes a wrong row of catalogs/hover.tsv, or fails it without its message"

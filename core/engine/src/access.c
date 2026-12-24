@@ -202,7 +202,7 @@ JuiApplyStatus access_action(JuiEngine *engine, const RecordsA11yAction *record)
     if (!place_of(&engine->frame, record->node, &place) || !parts_reachable(&engine->frame, place.node)) {
         return jui_apply_ok;
     }
-    engine->focus.keyboard = true;
+    engine->focus.keyboard = jui_focus_shown;
     if (record->action == records_a11y_dismiss) {
         (void)parts_bubble(engine, place.node, sdk_event_key, sdk_key_escape);
     } else if (record->action == records_a11y_scroll_forward || record->action == records_a11y_scroll_backward) {

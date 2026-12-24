@@ -11,6 +11,7 @@
 {"tap": "low"}
 {"expect": {"golden": "corner", "data": {"/low": true}}}
 {"key": "ArrowDown"}
+{"key": "ArrowDown"}
 {"expect": {"golden": "corner-keys"}}
 {"tap": "low_void"}
 {"expect": {"actions": [{"name": "low_void"}], "data": {"/low": false}}}

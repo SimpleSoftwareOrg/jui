@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "protocol/src/held.h"
 #include "protocol/src/internal.h"
 
 enum {
@@ -116,6 +117,7 @@ static uint32_t take_slot(Protocol *protocol) {
 }
 
 static void give_slot(Protocol *protocol, uint32_t slot) {
+    held_keep(protocol, slot, 0);
     protocol->slots.surface[slot] = surface_free;
     protocol->slots.block[slot] = protocol->slots.free_head;
     protocol->slots.free_head = slot;

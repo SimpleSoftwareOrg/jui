@@ -41,7 +41,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
 | One action: its row and its payload, written straight into the free end of the outbox | `jui_outbox_bytes` | 16 KiB: three full text fields. A longer action is not sent: the page says "Not sent: too much text", the agent gets one error, and the texts stay (#1319) | | |
-| One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB | 8,192 | |
+| One property value or list of children while it is put together | `jui_payload_bytes` | 8 KiB of text and its head | 8,224 | |
 | One local write (a text and its path), the text being edited | `jui_local_bytes`, `jui_edit_bytes` | 4,736 B, 4 KiB; a longer paste keeps what fits, up to a whole letter, and the field says "Too long: the rest was left out"; a longer value of the agent is shown and closed, "Too long to edit here" (#611) | 8,832 | |
 | Catalog names | `jui_catalog_name_bytes` × `records_cap_catalog` | 16 × 256 B | 4,096 | 9 (Basic and the eight packages) |
 | Visible ranges last reported (`jui.visibleRange`, [windowing.md](windowing.md)) | `jui_window_cap` | 8 Lists in view with rows missing; more wait until one has its rows, so 8 that the agent never answers hold the others up | 132 | 1 |
@@ -262,7 +262,7 @@ compile-time constant in `protocol/protocol.h`, `protocol/json/json.h` or `recor
 one `Protocol` struct.
 
 A refused message is rolled back as a whole: no table changes, one error line goes back with the code below, and the next
-message is parsed normally. When it was refused for room (`components`, `dataNodes`, `dataBytes`, `messageRecordBytes`) and its surface is on
+message is parsed normally. When it was refused for room (`components`, `propertyBytes`, `componentBytes`, `dataNodes`, `dataBytes`, `messageRecordBytes`) and its surface is on
 the screen, the page keeps what it had and says "Some content is not shown" (an `error` record to the render core, [records.md](records.md)),
 until the same place in the data model, or the components, come in a size that fits. Only the last such refusal is followed: when two places were
 refused, the line goes away with the second, and the agent has an error for each. An agent that gives the refused list up sets its path to `null`;
@@ -304,10 +304,15 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `templateDepth` | 100 levels | `protocol_template_depth_cap` | `VALIDATION_FAILED` | Max recursion depth reached in parse | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 | `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
 | `pendingAgentCalls` | 32 calls | `protocol_pending_call_cap` | `EXPRESSION_ERROR` | Too many pending agent function calls | `callAgentFunction` requests waiting for an `agentFunctionResponse` ([records.md](records.md#agent-function-calls)); a call past it is refused to render with a `function_result`, not to the agent |
+| `propertyBytes` | 32,768 bytes | `records_cap_property_bytes` | `VALIDATION_FAILED` | All surfaces together hold at most 32768 bytes of component properties; show repeated items with a template; this message needs N, free are M | the values of all components alive at once ([below](#who-refuses-what-the-core-holds)) |
+| `componentBytes` | 16,384 bytes | `records_cap_component_bytes` | `VALIDATION_FAILED` | One component holds at most 16384 bytes of properties; put a long text in the data model and bind it with @path | the values of one component |
 
 How the caps meet:
 
 - **Component ids.** Each id costs 8 bytes of arena header plus its length, so ids of up to 136 bytes fit for all 512 components.
+- **Component properties.** A component takes 12 bytes, and each of its values 32 bytes and its text or path: `"text": "Row number 12"` takes
+  45. A call, an action or a list takes 20 bytes more for each name and value in it, and their texts. A page of mixed components, about 130 bytes
+  each, is full at about 245 components, before `components` is. A component that is sent again gives its old bytes back.
 - **Data model.** The protocol holds the old and the new value until the message is applied, 4,096 nodes and 98,304 bytes in all (there a
   number takes the bytes of its text), and refuses what does not fit there with the same message. A string is written beside the one it
   replaces, so both must fit in `dataBytes` for a moment; a list or an object makes its room free first.
@@ -322,6 +327,25 @@ How the caps meet:
   An array with a declared length (`juiWindow`) takes indexes up to its length − 1 instead, from its window's offset on.
 - **Messages.** There is no cap on the size of a message as text: the tokenizer streams, its memory is the depth and the
   longest string. The records a message turns into are bounded by `messageRecordBytes`.
+
+### Who refuses what the core holds
+
+The protocol counts what a message will take in the core's stores, and refuses the whole message before its first record goes out (#1145, #1469):
+
+| Store of the core | Who refuses |
+|---|---|
+| Component rows (`jui_row_cap`), with a handle for each | the protocol, `components` |
+| Property bytes (`jui_row_arena_capacity`), with a surface's metadata | the protocol, `propertyBytes` |
+| One row's block (`jui_row_block_cap`) | the protocol, `componentBytes` |
+| Data nodes, strings and keys | the protocol, `dataNodes` and `dataBytes` |
+| Bindings (`jui_bind_entry_cap`) | nobody: what has no entry is found by a scan |
+| One value while it is put together (`jui_payload_bytes`) | a single text fits (`stringBytes`). The core alone refuses an `@accessibility` whose texts are together longer than about 8,000 bytes, and more than about 2,040 names in one `children` |
+| Logs (`jui_log_cap`) | the core alone ([log-view.md](log-view.md)) |
+
+`propertyBytes` counts a text shorter than 8 bytes as 8, because the core keeps some words of the basic catalog as a number. That makes the count
+at most 1.6 % larger than the store on the pages of the gallery, the club and the factory. Holes in the store do not matter: the core moves its
+blocks together before it says that it is full. The core takes the components one after the other, so a message in which one component grows
+before another shrinks needs the room of both.
 
 ## Fixed sizes that refuse nothing
 
@@ -361,7 +385,7 @@ component's JUI extension properties, the text `protocol_catalog_basic_extension
 
 ## RAM
 
-`sizeof(Protocol)` is 767,120 bytes on x86-64 and 766,984 bytes on wasm32, 8,580 of them the pending agent-call table, 524 the place that was
+`sizeof(Protocol)` is 775,360 bytes on x86-64 and 775,224 bytes on wasm32, 8,580 of them the pending agent-call table, 8,240 the property bytes of each component and surface, 524 the place that was
 refused for room, and 4,352 on x86-64 (4,288 on wasm32) the 16 catalog slots, a 256-byte name each. The protocol's wasm module
 (`protocol_wasm32` in `budgets.json`) also owns the glue's inbox and outbox buffers and the catalog tables; the budget job of CI prints the
 sum against the 1 MiB owned-RAM budget of J19 (`docs/plan.md`). The largest parts of the struct are the data model

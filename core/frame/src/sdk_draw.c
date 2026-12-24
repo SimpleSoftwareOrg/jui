@@ -135,7 +135,7 @@ uint32_t sdk_pressed(SdkNode node) {
 }
 
 uint32_t sdk_focus_visible(SdkNode node) {
-    return context_node(node) && context_engine()->focus.keyboard ? sdk_focused(node) : 0;
+    return context_node(node) && context_engine()->focus.keyboard == jui_focus_shown ? sdk_focused(node) : 0;
 }
 
 uint32_t sdk_focused(SdkNode node) {

@@ -161,7 +161,7 @@ bool collection_key(JuiEngine *engine, const RecordsKey *key) {
     if (container == jui_row_none) {
         return false;
     }
-    engine->focus.keyboard = true;
+    engine->focus.keyboard = jui_focus_shown;
     uint32_t item = engine->frame.index[engine->frame.targets[index].node];
     uint32_t next = destination(engine, container, key->code, item);
     if (next == jui_row_none) {

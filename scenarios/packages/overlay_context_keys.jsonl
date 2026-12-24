@@ -1,4 +1,4 @@
-{"scenario": {"title": "ContextMenu from the mouse and the keyboard: a right press opens it at the pointer, the context-menu key and Shift+F10 open it for the focused target; Enter chooses, Escape closes and the focus returns to the target", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "ContextMenu from the mouse and the keyboard: a right press opens it at the pointer, the context-menu key and Shift+F10 open it for the focused target; opened with the mouse, Enter does nothing until an arrow has chosen (#1473); Enter chooses, Escape closes and the focus returns to the target", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {}}}
@@ -7,6 +7,9 @@
 {"pointer": ["down", 40, 66, "right"]}
 {"pointer": ["up", 40, 66, "right"]}
 {"expect": {"golden": "right", "actions": []}}
+{"key": "Enter"}
+{"expect": {"golden": "right", "actions": []}}
+{"key": "ArrowDown"}
 {"key": "Enter"}
 {"expect": {"actions": [{"name": "move", "sourceComponentId": "c_move"}]}}
 {"tap": "table"}

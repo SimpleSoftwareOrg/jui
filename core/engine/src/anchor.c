@@ -84,7 +84,7 @@ static bool finger_down(const JuiEngine *engine) {
 }
 
 uint32_t anchor_key(const JuiEngine *engine, uint32_t node) {
-    bool in_use = jui_frame_scrolled(engine, node) > 0 || finger_down(engine) || engine->focus.keyboard;
+    bool in_use = jui_frame_scrolled(engine, node) > 0 || finger_down(engine) || engine->focus.keyboard == jui_focus_shown;
     return in_use ? jui_frame_anchor(engine, node).key : 0;
 }
 
@@ -96,7 +96,7 @@ static bool finger_on(const JuiEngine *engine, uint32_t list) {
 }
 
 static bool keyboard_on(const JuiEngine *engine, uint32_t list) {
-    uint32_t focused = engine->focus.keyboard ? parts_focused_node(engine) : jui_row_none;
+    uint32_t focused = engine->focus.keyboard == jui_focus_shown ? parts_focused_node(engine) : jui_row_none;
     return focused != jui_row_none && jui_frame_within(&engine->frame, focused, list);
 }
 
