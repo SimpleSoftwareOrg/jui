@@ -26,6 +26,7 @@ enum {
     sdk_slot_count = 16,
     sdk_value_slot = 1,
     sdk_value_slots = 255,
+    sdk_value_lifted = 256,
     sdk_value_number = 2048,
     sdk_value_wide = 4096,
     sdk_style_body = 0,

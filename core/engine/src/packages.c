@@ -15,11 +15,7 @@ static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
     return basic && kind < jui_basic_kind_count ? kind : jui_basic_kind_count;
 }
 
-static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
-    if (node >= engine->frame.nodes) {
-        return 0;
-    }
-    uint32_t row = engine->frame.row[node];
+static const SdkComponent *row_part(const JuiEngine *engine, uint32_t row) {
     uint32_t catalog = jui_component_catalog(&engine->tables, row);
     uint32_t kind = jui_component_kind(&engine->tables, row);
     if (catalog <= jui_catalog_basic || catalog >= jui_catalog_count) {
@@ -27,6 +23,15 @@ static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
     }
     const SdkPackage *package = engine->packages[catalog - jui_catalog_basic - 1];
     return package != 0 && kind < package->component_count ? &package->components[kind] : 0;
+}
+
+static const SdkComponent *loaded_part(const JuiEngine *engine, uint32_t node) {
+    return node < engine->frame.nodes ? row_part(engine, engine->frame.row[node]) : 0;
+}
+
+bool parts_lifts(const JuiEngine *engine, uint32_t row) {
+    const SdkComponent *part = row_part(engine, row);
+    return part != 0 && (part->value & sdk_value_lifted) != 0;
 }
 
 static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
@@ -45,9 +50,10 @@ static bool holds(uint32_t node, uint32_t value, uint32_t slot) {
 static JuiEngine *call_part(JuiEngine *engine, uint32_t node, const SdkComponent *part) {
     engine->call_catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
     JuiEngine *outer = jui_frame_call_open(engine);
-    uint32_t slot = (part->value & sdk_value_slots) - sdk_value_slot;
+    uint32_t written = part->value & sdk_value_slots;
+    uint32_t slot = written - sdk_value_slot;
     engine->call_unheld = !holds(node, part->value, slot);
-    engine->call_fixed = (part->value & sdk_value_slots) != 0 && sdk_writes(node, slot) == 0;
+    engine->call_fixed = written != 0 && sdk_writes(node, slot) == 0;
     return outer;
 }
 

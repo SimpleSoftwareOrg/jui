@@ -16,7 +16,12 @@ static const char fixed_text[] = "The property this input writes has no path; th
 
 static const char unheld_text[] = "The value is no number this input can hold; the input is read-only";
 
-enum { unheld_bytes = sizeof unheld_text - 1, fixed_bytes = sizeof fixed_text - 1, unknown_bytes = sizeof unknown_text - 1, cyclic_bytes = sizeof cyclic_text - 1 };
+enum {
+    unknown_bytes = sizeof unknown_text - 1,
+    cyclic_bytes = sizeof cyclic_text - 1,
+    fixed_bytes = sizeof fixed_text - 1,
+    unheld_bytes = sizeof unheld_text - 1
+};
 
 static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
 static const Diagnosis cyclic_reference = {records_code_cyclic_reference, jui_note_cyclic, cyclic_text, cyclic_bytes};
