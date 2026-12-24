@@ -186,6 +186,10 @@ static JuiA11y *a11y_of(JuiFrame *frame, SdkNode node) {
     return 0;
 }
 
+const JuiA11y *context_a11y(uint32_t node) {
+    return a11y_of(&context_engine()->frame, node);
+}
+
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
     JuiA11y *entry = context_node(node) ? a11y_of(&context_engine()->frame, node) : 0;
     if (entry == 0) {

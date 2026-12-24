@@ -142,6 +142,7 @@ JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLoca
 bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
 
 uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
+bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
 bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
 void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);

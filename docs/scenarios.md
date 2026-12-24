@@ -873,7 +873,9 @@ RUNNER=... node tools/scenario/explore/editors.mjs [Component ...]
 component all over, types and uses the keys, and sees which paths change. Then it plays the same with fixed values: no data changes, no action goes out and the
 tree says read-only. A component that writes nothing must not say read-only. Three short lists in the file, each red once a line is no longer true: `stays`, what writes and is no input
 (a Dialog's `open`, a Tree's `selection`); `turns`, what is read-only and still sends an action (a Calendar that turns its months); `keeps`, what keeps its state itself and must still
-change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again. On every frame of every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
+change by a press (Tabs, Modal). A number in `needsPath` (`js/inputs.mjs`) is then given a text, a list and 2^53 + 2 by the agent (#1543): read-only and unchanged again.
+Each input is played once more as the field of a FormItem with an error of the agent: the error is drawn until the hands change the value, then no more (#1559). On every frame of
+every scenario the rule `fixed_input_told` asks the same of the inputs it can tell by their role.
 
 ```
 RUNNER=... node tools/scenario/explore/fixed.mjs [Component ...]

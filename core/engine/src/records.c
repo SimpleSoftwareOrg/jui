@@ -218,11 +218,13 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
         const RecordsDataWrite *write = view;
         jui_eval_route_touch(&engine->routing, write->surface);
         jui_frame_history_forget(engine, write->surface);
+        jui_frame_agent_wrote(engine, write->surface, span_of(&write->header, write->path));
         return jui_frame_data_write(engine, write);
     }
     const RecordsDataDelete *erase = view;
     jui_eval_route_touch(&engine->routing, erase->surface);
     jui_frame_history_forget(engine, erase->surface);
+    jui_frame_agent_wrote(engine, erase->surface, span_of(&erase->header, erase->path));
     return jui_frame_data_delete(engine, erase);
 }
 
