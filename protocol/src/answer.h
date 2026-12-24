@@ -30,6 +30,8 @@ typedef struct {
 
 void name_component(Protocol *protocol, uint32_t place);
 void answer_open(Protocol *protocol);
+void json_tell_left_out(Protocol *protocol);
+void error_count(Protocol *protocol, bool written);
 uint32_t answer_close(Protocol *protocol);
 void answer_undrawn(Protocol *protocol);
 bool type_is_undrawn(const char *catalog, const char *type);

@@ -99,7 +99,6 @@ bool android_fonts_step(void) {
     lock();
     fonts.ready = true;
     unlock();
-    android_note("font chunks ready, of", opened, android_chunk_count);
     android_thread_post(lifecycle_redraw, 0, 0);
     return true;
 }
@@ -236,7 +235,6 @@ static uint32_t decide(struct text_atlas *atlas, uint32_t codepoint) {
     bool held = fonts.system_open && drawable(codepoint);
     bool matched = held || android_match(codepoint, fonts.candidate, sizeof fonts.candidate);
     if (held || (matched && !fonts.system_open && adopt(atlas, codepoint))) {
-        android_note_text("font fallback system", (const uint8_t *)fonts.system_path, (uint32_t)strlen(fonts.system_path), codepoint);
         return verdict_system;
     }
     if (matched && fonts.system_open && strcmp(fonts.candidate, fonts.system_path) != 0) {
