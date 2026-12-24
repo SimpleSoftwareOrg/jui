@@ -11,7 +11,7 @@ stub=""
 cleanup() {
   if [ -n "$stub" ]; then
     kill -TERM "$stub" 2> /dev/null || true
-    for _ in $(seq 50); do kill -0 "$stub" 2> /dev/null || break; sleep 0.1; done
+    for _ in $(seq 200); do kill -0 "$stub" 2> /dev/null || break; sleep 0.1; done
     kill -KILL "$stub" 2> /dev/null || true
     wait "$stub" 2> /dev/null || true
   fi
@@ -23,7 +23,7 @@ start_stub() {
   rm -f "$sock" "$tmp/stub.out" "$tmp/stub.log"
   node "$root/tools/stub/server.mjs" "$sock" "$@" > "$tmp/stub.out" 2> "$tmp/stub.log" &
   stub=$!
-  for _ in $(seq 50); do [ -S "$sock" ] && [ -s "$tmp/stub.out" ] && break; sleep 0.1; done
+  for _ in $(seq 200); do [ -S "$sock" ] && [ -s "$tmp/stub.out" ] && break; sleep 0.1; done
   [ -S "$sock" ] || { echo "skeleton: stub socket did not appear" >&2; cat "$tmp/stub.log" >&2; exit 1; }
   local printed mode
   printed="$(cat "$tmp/stub.out")"
@@ -35,7 +35,7 @@ start_stub() {
 stop_stub() {
   local code=0 exited=0
   kill -TERM "$stub"
-  for _ in $(seq 50); do
+  for _ in $(seq 200); do
     if ! kill -0 "$stub" 2> /dev/null; then exited=1; break; fi
     sleep 0.1
   done

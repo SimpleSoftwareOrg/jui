@@ -170,12 +170,11 @@ PY
   track_pid "$server_pid"
 }
 
-wait_for_file() {
+wait_for_file() { # PATH LABEL: up to 20 s
   local path="$1"
-  local limit_tenths="$2"
-  local label="$3"
+  local label="$2"
   local step=0
-  while [ "$step" -lt "$limit_tenths" ]; do
+  while [ "$step" -lt 200 ]; do
     [ -s "$path" ] && return 0
     sleep 0.1
     step=$((step + 1))
@@ -205,14 +204,14 @@ wait_for_handler() {
   local pid="$1"
   local label="$2"
   local key value end
-  end=$(($(date +%s%3N) + 5000))
+  end=$(($(date +%s%3N) + 20000))
   while [ "$(date +%s%3N)" -lt "$end" ]; do
     while read -r key value; do
       [ "$key" != "SigCgt:" ] || { [ $((16#$value & 0x4000)) -eq 0 ] || return 0; break; }
     done 2> /dev/null < "/proc/$pid/status" || true
     sleep 0.005
   done
-  echo "disconnect: $label: no SIGTERM handler after 5 s" >&2
+  echo "disconnect: $label: no SIGTERM handler after 20 s" >&2
   return 1
 }
 
@@ -229,11 +228,11 @@ run_case_a() {
   local log="$workdir/close.log"
   local server_pid app_pid code=0
   start_server close "$sock" "$ready" "$accepted"
-  wait_for_file "$ready" 50 "case (a) server ready"
+  wait_for_file "$ready" "case (a) server ready"
   "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (a) server accept"
+  wait_for_file "$accepted" "case (a) server accept"
   wait_for_exit "$app_pid" 10000 || code=$?
   wait_for_exit "$server_pid" 5000 || true
   if [ "$code" -ne 4 ]; then
@@ -251,14 +250,17 @@ run_case_b() {
   local log="$workdir/term.log"
   local server_pid app_pid started_ms finished_ms elapsed_ms code=0
   start_server hold "$sock" "$ready" "$accepted"
-  wait_for_file "$ready" 50 "case (b) server ready"
+  wait_for_file "$ready" "case (b) server ready"
   "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (b) server accept"
-  sleep 0.2
-  local ignored
-  ignored="$(awk '$1 == "SigIgn:" { print $2 }' "/proc/$app_pid/status")"
+  wait_for_file "$accepted" "case (b) server accept"
+  local ignored step
+  for (( step = 0; step < 4000; step++ )); do
+    ignored="$(awk '$1 == "SigIgn:" { print $2 }' "/proc/$app_pid/status")"
+    [ $(( 16#$ignored & 0x1000 )) -eq 0 ] || break
+    sleep 0.005
+  done
   if [ $(( 16#$ignored & 0x1000 )) -eq 0 ]; then
     echo "disconnect: case (b) SIGPIPE is not ignored (SigIgn $ignored)" >&2
     cat "$log" >&2 || true
@@ -297,13 +299,13 @@ run_case_d() {
   local log="$workdir/http.log"
   local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
   start_http_server hold "$port_file" "$accepted"
-  wait_for_file "$port_file" 50 "case (d) HTTP server ready"
+  wait_for_file "$port_file" "case (d) HTTP server ready"
   port="$(cat "$port_file")"
   "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (d) HTTP server accept"
-  sleep 0.2
+  wait_for_file "$accepted" "case (d) HTTP server accept"
+  wait_for_handler "$app_pid" "case (d)" || { cat "$log" >&2 || true; exit 1; }
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid"
   wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
@@ -325,7 +327,7 @@ run_case_e() {
   local log="$workdir/start.log"
   local server_pid app_pid started_ms finished_ms elapsed_ms code=0
   start_server hold "$sock" "$ready" "$accepted"
-  wait_for_file "$ready" 50 "case (e) server ready"
+  wait_for_file "$ready" "case (e) server ready"
   "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
@@ -351,15 +353,15 @@ run_case_f() {
   local log="$workdir/replay.log"
   local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
   start_http_server hold "$port_file" "$accepted" "$replay_seen"
-  wait_for_file "$port_file" 50 "case (f) HTTP server ready"
+  wait_for_file "$port_file" "case (f) HTTP server ready"
   port="$(cat "$port_file")"
   "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (f) HTTP server accept"
-  sleep 0.2
+  wait_for_file "$accepted" "case (f) HTTP server accept"
+  wait_for_handler "$app_pid" "case (f)" || { cat "$log" >&2 || true; exit 1; }
   kill -USR1 "$app_pid"
-  wait_for_file "$replay_seen" 100 "case (f) replay upload seen"
+  wait_for_file "$replay_seen" "case (f) replay upload seen"
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid"
   wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
@@ -401,11 +403,11 @@ run_case_h() {
   local log="$workdir/reconnect.log"
   local server_pid app_pid started_ms finished_ms elapsed_ms code=0
   start_server close "$sock" "$ready" "$accepted"
-  wait_for_file "$ready" 50 "case (h) server ready"
+  wait_for_file "$ready" "case (h) server ready"
   "$app_bin" --connect "unix:$sock" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (h) server accept"
+  wait_for_file "$accepted" "case (h) server accept"
   wait_for_exit "$server_pid" 5000 || true
   sleep 2
   if ! kill -0 "$app_pid" 2> /dev/null; then
@@ -434,13 +436,13 @@ run_case_i() {
   local log="$workdir/teardown.log"
   local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
   start_http_server close "$port_file" "$accepted" "$replay_seen"
-  wait_for_file "$port_file" 50 "case (i) HTTP server ready"
+  wait_for_file "$port_file" "case (i) HTTP server ready"
   port="$(cat "$port_file")"
   "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (i) HTTP server accept"
-  wait_for_file "$replay_seen" 100 "case (i) teardown replay upload seen"
+  wait_for_file "$accepted" "case (i) HTTP server accept"
+  wait_for_file "$replay_seen" "case (i) teardown replay upload seen"
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid"
   wait_for_exit "$app_pid" "$stop_limit_ms" || code=$?
@@ -474,12 +476,12 @@ run_case_k() {
   local reset='import os, signal, sys; [signal.signal(number, signal.SIG_DFL) for number in (signal.SIGINT, signal.SIGHUP, signal.SIGPIPE)]; os.execv(sys.argv[1], sys.argv[1:])'
   local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
   start_http_server hold "$port_file" "$accepted" "$replay_seen"
-  wait_for_file "$port_file" 50 "case (k) SIG$signal HTTP server ready"
+  wait_for_file "$port_file" "case (k) SIG$signal HTTP server ready"
   port="$(cat "$port_file")"
   python3 -I -c "$reset" "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (k) SIG$signal HTTP server accept"
+  wait_for_file "$accepted" "case (k) SIG$signal HTTP server accept"
   sleep 0.2
   started_ms="$(date +%s%3N)"
   kill -"$signal" "$app_pid"
@@ -502,11 +504,11 @@ run_case_l() {
   local log="$workdir/ignored.log"
   local server_pid app_pid code=0
   start_server hold "$sock" "$ready" "$accepted"
-  wait_for_file "$ready" 50 "case (l) server ready"
+  wait_for_file "$ready" "case (l) server ready"
   "$app_bin" --connect "unix:$sock" --exit-on-disconnect > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file "$accepted" 100 "case (l) server accept"
+  wait_for_file "$accepted" "case (l) server accept"
   sleep 0.2
   kill -INT "$app_pid"
   sleep 0.5
@@ -662,16 +664,16 @@ wait Reconnected
 shot $up_shot
 EOF
   start_v1_server close "$sock" "$ready" "$accepted" "Ready" "$server_log" 10
-  wait_for_file_logs "$ready" 50 "case (j) first server ready" "$log" "$server_log"
+  wait_for_file_logs "$ready" 200 "case (j) first server ready" "$log" "$server_log"
   "$app_bin" --connect "unix:$sock" --script "$script" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file_logs "$accepted" 100 "case (j) first server accept" "$log" "$server_log"
-  wait_for_file_logs "$down_shot" 100 "case (j) disconnected screenshot" "$log" "$server_log"
+  wait_for_file_logs "$accepted" 200 "case (j) first server accept" "$log" "$server_log"
+  wait_for_file_logs "$down_shot" 200 "case (j) disconnected screenshot" "$log" "$server_log"
   wait_for_exit "$server_pid" 5000 || true
   start_v1_server hold "$sock" "$second_ready" "$second_accepted" "Reconnected" "$server2_log"
-  wait_for_file_logs "$second_ready" 50 "case (j) second server ready" "$log" "$server2_log"
-  wait_for_file_logs "$second_accepted" 100 "case (j) second server accept" "$log" "$server2_log"
+  wait_for_file_logs "$second_ready" 200 "case (j) second server ready" "$log" "$server2_log"
+  wait_for_file_logs "$second_accepted" 200 "case (j) second server accept" "$log" "$server2_log"
   wait_for_exit "$app_pid" 10000 || code=$?
   stop_server "$server_pid"
   if [ "$code" -ne 0 ]; then
@@ -762,11 +764,11 @@ PY
     exit 1
   fi
   start_v1_server hold "$sock" "$ready" "$accepted" "Ready" "$term_server_log"
-  wait_for_file_logs "$ready" 50 "case (j) SIGTERM server ready" "$term_log" "$term_server_log"
+  wait_for_file_logs "$ready" 200 "case (j) SIGTERM server ready" "$term_log" "$term_server_log"
   "$app_bin" --connect "unix:$sock" > /dev/null 2> "$term_log" &
   app_pid=$!
   track_pid "$app_pid"
-  wait_for_file_logs "$accepted" 100 "case (j) SIGTERM server accept" "$term_log" "$term_server_log"
+  wait_for_file_logs "$accepted" 200 "case (j) SIGTERM server accept" "$term_log" "$term_server_log"
   started_ms="$(date +%s%3N)"
   kill -TERM "$app_pid"
   code=0

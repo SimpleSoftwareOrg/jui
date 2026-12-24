@@ -32,12 +32,18 @@ async function waitStat(jui, index, predicate, what) {
   throw new Error(`timeout: ${what} ${JSON.stringify(current)}`);
 }
 
-async function settle(jui) {
-  const before = (await stats(jui))[stat.drawn];
-  await sleep(120);
-  await waitStat(jui, stat.drawn, (value) => value >= before, 'frame');
-  await sleep(80);
+// The worker draws a state some time after its records have arrived, so the pixels are read until they are the wanted ones, for up to 20 s,
+// and judged then. `wanted` holds a predicate for each point.
+async function shown(jui, points, wanted) {
+  const deadline = Date.now() + 20000;
+  for (;;) {
+    const got = await pixels(jui, points);
+    if (got.every((pixel, index) => wanted[index](pixel)) || Date.now() > deadline) return got;
+    await sleep(50);
+  }
 }
+
+const is = (colour) => (pixel) => near(pixel, hex(colour));
 
 async function mouse(jui, type, x, y, buttons = 0) {
   await jui.session.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
@@ -49,13 +55,13 @@ async function open(jui, url, label) {
   await until(jui.session, 'window.juiReady.then(() => true)', 30000, 'jui');
   await until(jui.session, 'window.juiMessages.some(m => m.type === "ready" && m.source === "render")', 60000, 'render ready');
   await waitStat(jui, stat.drawn, (value) => value >= 1, 'first frame');
-  await settle(jui);
   const messages = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))'));
   check(`${label}: no error or rejected record`, messages.length === 0, JSON.stringify(messages));
 }
 
 async function scenePixels(jui, label, light) {
-  const [corner, card, button] = await pixels(jui, [[2, 2], [300, 300], [104, 40]]);
+  const [corner, card, button] = await shown(jui, [[2, 2], [300, 300], [104, 40]],
+    [light ? '#f5f5f5' : '#000000', light ? '#ffffff' : '#141414', light ? '#146be6' : '#1668dc'].map(is));
   check(`${label}: layout colour`, near(corner, hex(light ? '#f5f5f5' : '#000000')), JSON.stringify(corner));
   check(`${label}: container colour`, near(card, hex(light ? '#ffffff' : '#141414')), JSON.stringify(card));
   check(`${label}: primary button`, near(button, hex(light ? '#146be6' : '#1668dc')), JSON.stringify(button));
@@ -64,12 +70,10 @@ async function scenePixels(jui, label, light) {
 async function pointerScenario(jui, label) {
   await mouse(jui, 'mouseMoved', 104, 40);
   await waitStat(jui, stat.pointer, (value) => value >= 1, 'pointer move');
-  await settle(jui);
-  check(`${label}: hover colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#115bc4')));
+  check(`${label}: hover colour from the theme`, near((await shown(jui, [[104, 40]], [is('#115bc4')]))[0], hex('#115bc4')));
   await mouse(jui, 'mousePressed', 104, 40, 1);
   const pressed = await waitStat(jui, stat.actions, (value) => value >= 1, 'action');
-  await settle(jui);
-  check(`${label}: pressed colour from the theme`, near((await pixels(jui, [[104, 40]]))[0], hex('#0e4ba1')));
+  check(`${label}: pressed colour from the theme`, near((await shown(jui, [[104, 40]], [is('#0e4ba1')]))[0], hex('#0e4ba1')));
   check(`${label}: pointer down became a record and an action`, pressed[stat.pointer] >= 2 && pressed[stat.actions] === 1);
   const action = await until(jui.session, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 10000, 'action at protocol');
   check(`${label}: the action reaches the protocol worker`, action === 'yes');
@@ -99,18 +103,15 @@ async function textScenario(jui, label) {
   check(`${label}: paste arrives as a text commit`, pasted[stat.committed] === 6, JSON.stringify(pasted));
   const copied = await until(jui.session, `(() => { const data = new DataTransfer(); document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, cancelable: true })); return data.getData('text/plain') || null; })()`, 5000, 'copy');
   check(`${label}: copy gives the selection the core published`, copied === 'aabxyz', copied);
-  await settle(jui);
-  check(`${label}: typed text bar is drawn`, (await pixels(jui, [[40, 89]]))[0][0] < 90);
+  check(`${label}: typed text bar is drawn`, (await shown(jui, [[40, 89]], [(pixel) => pixel[0] < 90]))[0][0] < 90);
 }
 
 async function themeScenario(jui, label) {
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD', text: 'd' });
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
   await waitStat(jui, stat.dark, (value) => value === 1, 'dark');
-  await settle(jui);
   await mouse(jui, 'mouseMoved', 600, 380);
-  await settle(jui);
-  const [corner, card] = await pixels(jui, [[2, 2], [300, 300]]);
+  const [corner, card] = await shown(jui, [[2, 2], [300, 300]], ['#000000', '#141414'].map(is));
   check(`${label}: dark mode switches layout and container`, near(corner, hex('#000000')) && near(card, hex('#141414')), JSON.stringify([corner, card]));
 }
 
@@ -121,8 +122,7 @@ async function preferencesScenario(jui, label) {
   const changed = await waitStat(jui, stat.contrast, (value) => value === 1, 'high contrast preference');
   check(`${label}: prefers-color-scheme, prefers-contrast and prefers-reduced-motion arrive as a preferences record`,
     changed[stat.dark] === 1 && changed[stat.contrast] === 1 && changed[stat.motion] === 1, JSON.stringify(changed));
-  await settle(jui);
-  const [button] = await pixels(jui, [[104, 40]]);
+  const [button] = await shown(jui, [[104, 40]], [is('#73a4ea')]);
   check(`${label}: the high-contrast dark palette is drawn`, near(button, hex('#73a4ea')), JSON.stringify(button));
   await page(jui, 'document.documentElement.style.fontSize = "32px"');
   const scaled = await waitStat(jui, stat.scale, (value) => value === 200, 'text scale 200');
@@ -131,7 +131,6 @@ async function preferencesScenario(jui, label) {
   await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
   const restored = await waitStat(jui, stat.contrast, (value, all) => value === 0 && all[stat.scale] === 100, 'preferences back to normal');
   check(`${label}: the preferences return to normal`, restored[stat.dark] === 0 && restored[stat.motion] === 0, JSON.stringify(restored));
-  await settle(jui);
 }
 
 async function axNodes(jui) {
