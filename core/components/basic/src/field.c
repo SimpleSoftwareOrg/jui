@@ -202,7 +202,7 @@ static void describe(SdkNode node, uint32_t shown) {
     }
 }
 
-static uint32_t shown_slot(SdkNode node) {
+static uint32_t shown_value_slot(SdkNode node) {
     return is_date(node) && sdk_focused(node) == 0 && basic_date_worded(node) ? sdk_ref_scratch : value_slot(node);
 }
 
@@ -213,14 +213,14 @@ static void field_semantics(SdkNode node, uint32_t fault) {
     lines |= field_error(node, fault) != 0 ? sdk_a11y_invalid : 0;
     lines |= locked_text(node, fault) ? sdk_a11y_read_only : 0;
     lines |= kind == jui_basic_field_obscured ? sdk_a11y_protected : 0;
-    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : shown_slot(node));
+    sdk_a11y_state(node, lines, kind == jui_basic_field_obscured ? sdk_slot_count : shown_value_slot(node));
     describe(node, fault);
 }
 
 static void paint_value(SdkNode node, SdkPoint origin) {
     bool empty = sdk_text_length(node, value_slot(node)) == 0;
     if (!empty || sdk_focused(node) != 0) {
-        sdk_text_draw(node, shown_slot(node), origin, value_style(node));
+        sdk_text_draw(node, shown_value_slot(node), origin, value_style(node));
     }
     if (!empty) {
         return;
