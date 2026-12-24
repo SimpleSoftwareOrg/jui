@@ -60,7 +60,6 @@ typedef struct {
     uint32_t cut_slot;
     uint32_t cut_item;
     uint32_t cut_text;
-    uint32_t pressed_slot;
     uint32_t keyboard;
     uint32_t caret_reveal;
     uint32_t hover_slot;
@@ -85,14 +84,13 @@ typedef struct {
     uint32_t packages;
     uint32_t tab_pending;
     uint64_t focus_order;
-    JuiPressShown press;
+    JuiPress press;
+    JuiPress acted;
     JuiMeant meant;
-    JuiCapture capture;
-    JuiLongPress long_press;
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
     uint32_t move_count;
-    JuiMotionKept moves[jui_motion_kept_cap];
+    uint32_t reserved;
 } JuiSnapshotState;
 
 typedef struct {

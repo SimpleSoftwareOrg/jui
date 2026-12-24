@@ -35,7 +35,6 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("cut_slot", cut_slot) +
     LAYOUT_MEMBER("cut_item", cut_item) +
     LAYOUT_MEMBER("cut_text", cut_text) +
-    LAYOUT_MEMBER("pressed_slot", pressed_slot) +
     LAYOUT_MEMBER("keyboard", keyboard) +
     LAYOUT_MEMBER("caret_reveal", caret_reveal) +
     LAYOUT_MEMBER("hover_slot", hover_slot) +
@@ -61,14 +60,14 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("tab_pending", tab_pending) +
     LAYOUT_MEMBER("focus_order", focus_order) +
     LAYOUT_MEMBER("press", press) +
+    LAYOUT_MEMBER("acted", acted) +
     LAYOUT_MEMBER("meant", meant) +
-    LAYOUT_MEMBER("capture", capture) +
-    LAYOUT_MEMBER("long_press", long_press) +
     LAYOUT_MEMBER("history", history) +
     LAYOUT_MEMBER("theme", theme) +
     LAYOUT_MEMBER("move_count", move_count) +
-    LAYOUT_MEMBER("moves", moves) +
+    LAYOUT_MEMBER("reserved", reserved) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
+    LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("scope", JuiScope) +
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +

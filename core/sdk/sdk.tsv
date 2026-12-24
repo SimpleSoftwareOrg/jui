@@ -16,6 +16,8 @@ enum	sdk_slot	count	16
 enum	sdk_value	slot	1
 enum	sdk_value	slots	255
 enum	sdk_value	lifted	256
+enum	sdk_value	number	2048
+enum	sdk_value	wide	4096
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2
@@ -227,7 +229,8 @@ enum	sdk_event	drag	10
 enum	sdk_event	route	11
 enum	sdk_event	part	12
 enum	sdk_event	rows	13
-enum	sdk_event	count	14
+enum	sdk_event	across	14
+enum	sdk_event	count	15
 enum	sdk_key	enter	1
 enum	sdk_key	space	2
 enum	sdk_key	backspace	3
@@ -310,6 +313,8 @@ fn	void	sdk_set_mark	SdkNode node, uint32_t value
 fn	uint64_t	sdk_identity	SdkNode node
 fn	uint32_t	sdk_content_revision	void
 fn	void	sdk_write_number	SdkNode node, uint32_t slot, int32_t value
+fn	int64_t	sdk_number_wide	SdkNode node, uint32_t slot
+fn	void	sdk_write_wide	SdkNode node, uint32_t slot, int64_t value
 fn	void	sdk_write_flag	SdkNode node, uint32_t slot, uint32_t value
 fn	void	sdk_constrain	SdkNode child, SdkSize max
 fn	SdkSize	sdk_child_size	SdkNode child
@@ -341,6 +346,7 @@ fn	void	sdk_scroll	SdkNode node, SdkPoint point, SdkSize size, uint32_t axis
 fn	void	sdk_scroller	SdkNode node, uint32_t axis
 type	SdkRows	struct { uint32_t first; uint32_t shown; uint32_t count; }
 fn	void	sdk_scroll_rows	SdkNode node, SdkPoint point, SdkSize size, const SdkRows *rows
+fn	void	sdk_scroll_across	SdkNode node, SdkPoint point, SdkSize size, const SdkRows *places
 fn	uint32_t	sdk_scroll_room	void
 fn	void	sdk_drag_area	SdkNode node, SdkPoint point, SdkSize size
 fn	void	sdk_hide	SdkNode child
@@ -444,6 +450,7 @@ enum	sdk_editor	limit_shift	16
 enum	sdk_editor	date	32
 enum	sdk_editor	time	64
 enum	sdk_editor	lines	128
+enum	sdk_editor	yields	256
 fn	void	sdk_text_editor	SdkNode node, uint32_t slot, uint32_t flags
 enum	sdk_history	can_undo	1
 enum	sdk_history	can_redo	2
@@ -466,6 +473,7 @@ fn	void	sdk_write_to	SdkNode node, SdkNode owner, uint32_t target, uint32_t sour
 fn	void	sdk_overlay_children	SdkNode node, uint32_t first, uint32_t layer
 fn	void	sdk_overlay_box	SdkNode node, SdkPoint point, SdkSize size, uint32_t box
 fn	uint32_t	sdk_text_byte	SdkNode node, uint32_t slot, uint32_t index
+fn	void	sdk_text_fold	SdkNode node, const SdkTextSpan *text
 fn	void	sdk_scratch_clear	void
 fn	uint32_t	sdk_scratch_put	uint32_t byte
 fn	void	sdk_row_key	SdkNode key_node, uint32_t key_slot
@@ -494,6 +502,7 @@ enum	sdk_rect	eases	65536
 fn	void	sdk_disable	SdkNode node
 fn	uint32_t	sdk_disabled	SdkNode node
 fn	uint32_t	sdk_writes	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_holds	SdkNode node
 fn	void	sdk_a11y_name_from	SdkNode node, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_hint	SdkNode node, uint32_t flags, SdkNode source, uint32_t slot
 fn	void	sdk_a11y_child_state	SdkNode child, uint32_t flags

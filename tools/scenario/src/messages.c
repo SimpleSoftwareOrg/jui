@@ -11,14 +11,15 @@ enum {
 
 static Protocol protocol;
 static uint8_t input[line_capacity];
+static bool raw;
 
 static bool report_told(FILE *out, uint32_t message) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&protocol, &length);
-    bool written = true;
+    bool written = !raw || fwrite(records, 1, length, out) == length;
     for (uint32_t offset = 0; offset < length;) {
         const RecordsError *error = (const void *)(records + offset);
-        if (error->header.kind == records_kind_error) {
+        if (!raw && error->header.kind == records_kind_error) {
             written = fprintf(out, "%u {\"page\":%u}\n", message, error->code) > 0 && written;
         }
         offset += error->header.length;
@@ -33,7 +34,8 @@ static bool report(FILE *out, uint32_t message) {
         return false;
     }
     const uint8_t *json = protocol_json(&protocol, &length);
-    if (length == 0) {
+    if (length == 0 || raw) {
+        protocol_json_drained(&protocol, length);
         return true;
     }
     bool written = fprintf(out, "%u ", message) > 0 && fwrite(json, 1, length, out) == length;
@@ -56,7 +58,8 @@ static bool feed(FILE *out, uint32_t message, uint32_t length) {
     return true;
 }
 
-bool runner_messages(FILE *source, FILE *out) {
+bool runner_messages(FILE *source, FILE *out, bool records_wanted) {
+    raw = records_wanted;
     ProtocolConfig config = {false, protocol_catalog_known, protocol_catalog_known_count};
     protocol_open(&protocol, &config);
     uint32_t message = 0;

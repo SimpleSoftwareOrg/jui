@@ -5,6 +5,9 @@
 enum {
     default_decimals = 3,
     currency_decimals = 2,
+    three_decimals = 3,
+    first_with_three = 17,
+    decimal_base = 10,
     plural_two = 2,
     case_bit = 0x20
 };
@@ -14,10 +17,21 @@ typedef struct {
     const char *symbol;
 } Currency;
 
+typedef struct {
+    uint32_t decimals;
+    uint32_t minor;
+    bool currency;
+} AmountForm;
+
 static const Currency currencies[] = {
     {"USD", "$"},   {"EUR", "\xe2\x82\xac"}, {"GBP", "\xc2\xa3"},     {"JPY", "\xc2\xa5"}, {"CAD", "CA$"},
     {"AUD", "A$"},  {"CNY", "CN\xc2\xa5"},   {"INR", "\xe2\x82\xb9"}, {"KRW", "\xe2\x82\xa9"}, {"BRL", "R$"},
     {"MXN", "MX$"}, {"HKD", "HK$"},          {"NZD", "NZ$"},          {"TWD", "NT$"},      {"ILS", "\xe2\x82\xaa"},
+};
+
+static const char uncommon_codes[][sizeof "jpy"] = {
+    "jpy", "krw", "vnd", "clp", "isk", "ugx", "xaf", "xof", "bif", "djf", "gnf", "kmf", "pyg", "rwf",
+    "uyi", "vuv", "xpf", "bhd", "kwd", "omr", "jod", "tnd", "iqd", "lyd",
 };
 
 static const uint8_t no_break_space[] = "\xc2\xa0";
@@ -69,19 +83,28 @@ static bool put_currency(const EvalCall *call, JuiNumber *number) {
     return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, eval_argument(call, "currency"));
 }
 
-static JuiExprStatus format_amount(const EvalCall *call, uint32_t fallback, bool currency, JuiValue *result) {
+static void move_point(JuiNumber *number, uint32_t places) {
+    number->scale += places;
+    while (number->scale > jui_data_scale_cap) {
+        number->mantissa /= decimal_base;
+        number->scale--;
+    }
+}
+
+static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
     JuiNumber number = {0, 0};
-    JuiNumberStyle style = {fallback, eval_grouping(call), !currency && eval_missing(eval_argument(call, "decimals"))};
+    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing(eval_argument(call, "decimals"))};
     JuiBytes text = {0, 0};
     *result = eval_string("");
-    if (!eval_amount(call, &number) || (currency && number.mantissa == INT64_MIN)) {
+    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
         return jui_expr_ok;
     }
-    if (!eval_decimals(call, fallback, &style.decimals)) {
+    move_point(&number, form.minor);
+    if (!eval_decimals(call, form.decimals, &style.decimals)) {
         return eval_fail("decimals must be a number", text);
     }
     uint32_t start = call->expr->scratch_used;
-    if (currency && !put_currency(call, &number)) {
+    if (form.currency && !put_currency(call, &number)) {
         return jui_expr_full;
     }
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
@@ -90,11 +113,30 @@ static JuiExprStatus format_amount(const EvalCall *call, uint32_t fallback, bool
 }
 
 JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
-    return format_amount(call, default_decimals, false, result);
+    return format_amount(call, (AmountForm){default_decimals, 0, false}, result);
 }
 
 JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
-    return format_amount(call, currency_decimals, true, result);
+    return format_amount(call, (AmountForm){currency_decimals, 0, true}, result);
+}
+
+static uint32_t minor_digits(JuiBytes code) {
+    for (uint32_t i = 0; i < sizeof uncommon_codes / sizeof uncommon_codes[0]; i++) {
+        if (eval_same_folded(code, uncommon_codes[i])) {
+            return i < first_with_three ? 0 : three_decimals;
+        }
+    }
+    return currency_decimals;
+}
+
+JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {
+    JuiValue currency = eval_argument(call, "currency");
+    JuiBytes code = {0, 0};
+    if (!eval_missing(currency) && !eval_text(call, currency, &code)) {
+        return jui_expr_full;
+    }
+    uint32_t digits = minor_digits(code);
+    return format_amount(call, (AmountForm){digits, digits, true}, result);
 }
 
 static uint32_t plural_category(const EvalCall *call) {

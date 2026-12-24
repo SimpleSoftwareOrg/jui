@@ -1,4 +1,4 @@
-// tools/scenario/explore/press.mjs, rules hold_acts, tap_stays (#1230) and unseen_key (#1473): a press that lasts is still a press. Each opening is shown in a
+// tools/scenario/explore/press.mjs, rules hold_acts, tap_stays (#1230), unseen_key (#1473) and named_parts (#1440): a press that lasts is still a press. Each opening is shown in a
 // small phone's window (320 x 480, as in swipe.mjs) and the sweep goes down the page. The first two controls of each type are pressed in
 // their middle by a finger and by a mouse, each time on the page as it opened: a tap of 100 ms, then a press of 700 ms at the same place.
 //   hold_acts  the hold sends the actions of the tap and leaves the same data and states. It is excused when it did something itself
@@ -9,6 +9,9 @@
 //   window_rests  the page that got a lower window for that stands still in the next frame.
 //   unseen_key where the focus stands on another control than the one the press went to, or on one in a page as it opened, nobody sees
 //              it without a ring or a caret: Enter and Space then send nothing and change no data.
+//   named_parts  the first control of each type is also clicked at fifteen points. Where two of them send another action or leave other data,
+//              it draws several things to press, and it must name them to the core (`sdk_event_part`): else a click lands on the part
+//              that has just moved under the pointer. A Slider has places, not parts.
 //
 // RUNNER=... node press.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]   (default: every scenario, one per distinct opening)
 // Known findings stand in `known` below with their issue; an entry that excuses nothing in a run over every scenario fails as stale. The
@@ -33,6 +36,8 @@ const controlsPerType = 2;
 const leastWindow = 48;
 const widestCaret = 4;
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
+const spots = [1, 3, 5].flatMap((down) => [1, 4, 8, 12, 20].map((across) => [across / 24, down / 6]));
+const placed = new Set(['Slider']);
 const known = [
   // the sort brings longer names into view, and the columns are measured anew
   { issue: 1538, covers: ({ id, type }, problem) => type === 'DataColumn' && id === 'c1' && /^tap_stays: .* it moves by -?\d+, 0 px$/.test(problem) },
@@ -43,7 +48,7 @@ const known = [
 export class Press extends Sweep {
   constructor(context, enums, openings) {
     super(context, enums, openings.touch);
-    Object.assign(this, { openings, pressed: 0, types: new Map() });
+    Object.assign(this, { openings, pressed: 0, types: new Map(), partsOf: new Set() });
   }
 
   async fresh(pointer, page) {
@@ -130,6 +135,8 @@ export class Press extends Sweep {
   // One runner plays the presses in turn; a press that changed the page is followed by a fresh opening.
   async presses(controls, page, pointer) {
     const hand = pointers[pointer];
+    const news = controls.filter(({ type }) => pointer === 'mouse' && !placed.has(type) && !this.partsOf.has(type) && this.partsOf.add(type));
+    for (const control of news) await this.parts(control, page);
     for (let left = controls; left.length > 0;) {
       const rest = await this.fresh(pointer, page);
       const results = await this.play(left.flatMap((control) => [...this.linesOf(control, false), ...this.linesOf(control, true)]));
@@ -185,6 +192,25 @@ export class Press extends Sweep {
     return to < from ? bottom >= low - 1 : top <= 1;
   }
 
+  // The outcome of a click at each point, and the part that the core was told of.
+  async parts(control, page) {
+    const [, , left, top, width, height] = (await this.fresh('mouse', page)).places[control.index];
+    const outcomes = new Map();
+    for (const [across, down] of spots) {
+      const point = [Math.floor(left + width * across), Math.floor(top + height * down)];
+      if (point.some((at, axis) => at < 0 || at >= viewport[axis])) continue;
+      const rest = await this.fresh('mouse', page);
+      const [pressed, lifted] = await this.play(this.linesOf({ point }, false));
+      if (pressed.pressed[2] !== 0) return;
+      if (pressed.focus?.[0] !== control.slot) continue;
+      const { action, data } = this.facts(lifted);
+      const draws = lifted.edit ? '' : JSON.stringify(lifted.draws);
+      if (action !== '[]' || data !== this.facts(rest).data || draws !== JSON.stringify(rest.draws)) outcomes.set(`${action} ${data} ${draws}`, point);
+    }
+    this.parted = (this.parted ?? 0) + 1;
+    if (outcomes.size > 1) this.note(control, `does another thing at ${[...outcomes.values()].slice(0, 2).join(' and at ')}, and names no part to the core`, 'named_parts:');
+  }
+
   note(control, problem, how) {
     const entry = known.find(({ covers }) => covers(control, `${how} ${problem}`));
     if (entry) this.known.add(known.indexOf(entry));
@@ -211,7 +237,7 @@ export class Press extends Sweep {
 }
 
 export async function sweep(context, enums, name, file, { matrix }, Kind = Press) {
-  const openings = { touch: phoneOpening(file, matrix), mouse: phoneOpening(file, matrix, 'mouse') };
+  const openings = { touch: phoneOpening(file, matrix, 'touch', 'reduced'), mouse: phoneOpening(file, matrix, 'mouse', 'reduced') };
   const runner = new Kind({ ...context, out: join(context.out, name.replaceAll('/', '_')) }, enums, openings);
   let error = null;
   try {
@@ -222,7 +248,7 @@ export async function sweep(context, enums, name, file, { matrix }, Kind = Press
   await runner.close();
   const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, pressed: runner.pressed, unseen: runner.unseenKeys ?? 0, cuts: runner.cuts ?? 0, fields: runner.fields, glides: runner.glides, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, pressed: runner.pressed, unseen: runner.unseenKeys ?? 0, cuts: runner.cuts ?? 0, fields: runner.fields, glides: runner.glides, doubles: runner.doubles ?? 0, excused: runner.excused, findings, known: [...runner.known] };
 }
 
 async function main() {

@@ -30,11 +30,12 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "over": "//catalogs/core:wasm",
-      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 130 B to move in: what grows only here is seen",
+      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and about 180 B more since a snapshot carries up to seven boxes on their way (#1501), and room to move in: what grows only here is seen",
       "ram_from": ["//core:core", "//core/replay:replay"],
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,600: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 142776,
-        "over_gz_bytes": 3450
+        "gz_bytes": 146376,
+        "over_gz_bytes": 3600
       }
     },
     "webgl2": {
@@ -361,6 +362,9 @@
         "work_table_stream": 6.43,
         "work_table_scroll": 6.66,
         "work_table_move": 6.21,
+        "work_wide_stream": 4.87,
+        "work_wide_across": 6.90,
+        "work_wide_scroll": 4.81,
         "work_club_scroll": 20.00,
         "work_club_up": 11.14,
         "work_club_move": 6.65,

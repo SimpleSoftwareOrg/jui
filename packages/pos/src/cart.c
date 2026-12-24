@@ -125,7 +125,7 @@ void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t step(SdkNode node, int32_t delta) {
     int32_t now = sdk_number(node, pos_cart_line_quantity);
-    int32_t next = now + delta;
+    int32_t next = delta > 0 && now == INT32_MAX ? now : now + delta;
     if (next < lowest(node) || next == now) {
         return 1;
     }
@@ -141,6 +141,9 @@ static uint32_t released(SdkNode node, uint32_t inside) {
 }
 
 uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_part) {
+        return part_at(argument);
+    }
     if (kind == sdk_event_press) {
         sdk_set_state(node, part_at(argument));
         return sdk_state(node) != 0 ? 1 : 0;

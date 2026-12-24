@@ -17,6 +17,7 @@
 #include "core/frame/loss.h"
 #include "core/frame/marks.h"
 #include "core/frame/meant.h"
+#include "core/frame/press.h"
 #include "core/frame/reads.h"
 #include "core/frame/rect.h"
 #include "core/frame/rows.h"
@@ -309,7 +310,6 @@ typedef struct {
     uint32_t index;
     uint32_t caret;
     uint32_t anchor;
-    uint32_t pressed_row;
     uint32_t hover_row;
     uint32_t hover_item;
     SdkPoint hover_at;
@@ -374,17 +374,6 @@ typedef struct {
 } JuiScope;
 
 typedef struct {
-    uint64_t down;
-    SdkPoint point;
-    JuiShift origin;
-    uint32_t row;
-    uint32_t item;
-    uint32_t part;
-    bool armed;
-    bool finger;
-} JuiLongPress;
-
-typedef struct {
     JuiTables tables;
     JuiData data;
     JuiExpr expr;
@@ -414,6 +403,7 @@ typedef struct {
     bool tree_unsettled;
     bool text_refused;
     bool call_fixed;
+    bool call_unheld;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     JuiEditNoted edit_noted;
@@ -443,7 +433,8 @@ typedef struct {
     bool overlay_evicted;
     JuiScope scopes[jui_scope_cap];
     uint32_t scope_count;
-    JuiLongPress long_press;
+    JuiPress press;
+    JuiPress acted;
     uint64_t wake_at;
     uint32_t requests;
     uint8_t clip[jui_edit_bytes];
@@ -452,9 +443,7 @@ typedef struct {
     JuiHistory history;
     uint32_t primary_modifier;
     JuiItemStates item_states;
-    JuiPressShown press_shown;
     JuiLocalTexts local_texts;
-    JuiCapture capture;
     JuiLogs logs;
     JuiShown shown;
     JuiMeant meant;
@@ -465,6 +454,7 @@ void jui_frame_content_changed(JuiEngine *engine);
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind);
 JuiEngine *jui_frame_call_open(JuiEngine *engine);
 void jui_frame_call_close(JuiEngine *outer);
+bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most);
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record);
 JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record);
 uint64_t jui_frame_digest(const JuiFrame *frame);

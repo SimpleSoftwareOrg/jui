@@ -105,6 +105,8 @@ JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue va
 bool jui_expr_composite(const JuiData *data, JuiValue value);
 JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text);
 int32_t jui_expr_integer(JuiValue value);
+int64_t jui_expr_whole(JuiValue value);
+bool jui_expr_held(JuiValue value, int64_t most);
 bool jui_expr_truthy(JuiValue value);
 bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path);
 int32_t jui_expr_scaled(JuiValue value, uint32_t factor);

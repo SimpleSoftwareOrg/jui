@@ -263,11 +263,12 @@ static bool write_rest(const char *directory) {
 }
 
 int main(int count, char **arguments) {
-    if (count == argument_out && strcmp(arguments[argument_steps], "messages") == 0) {
-        return runner_messages(stdin, stdout) ? EXIT_SUCCESS : EXIT_FAILURE;
+    bool records = count == argument_out && strcmp(arguments[argument_steps], "records") == 0;
+    if (records || (count == argument_out && strcmp(arguments[argument_steps], "messages") == 0)) {
+        return runner_messages(stdin, stdout, records) ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     if (count != argument_count) {
-        return fputs("usage: runner STEPS|- OUT THEME MODE DENSITY, or runner messages\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
+        return fputs("usage: runner STEPS|- OUT THEME MODE DENSITY, or runner messages|records\n", stderr) >= 0 ? EXIT_FAILURE : EXIT_FAILURE;
     }
     Theme theme = {runner_number(arguments[argument_theme]), runner_number(arguments[argument_mode]), runner_number(arguments[argument_density])};
     bool themed = runner_fonts() && session_theme(&theme);

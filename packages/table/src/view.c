@@ -25,6 +25,18 @@ TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capaci
     return bytes;
 }
 
+void table_fold(SdkNode node, uint8_t *text, uint32_t length) {
+    read_span.buffer = text;
+    read_span.capacity = length;
+    sdk_text_fold(node, &read_span);
+}
+
+TableBytes table_read_small(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
+    TableBytes bytes = table_read(node, slot, out, capacity);
+    table_fold(node, out, bytes.length);
+    return bytes;
+}
+
 TableBytes table_control_bytes(SdkNode grid, uint32_t slot) {
     return table_read(grid, slot, clause_text, table_text_cap);
 }
@@ -76,7 +88,7 @@ static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
     if (numeric(type)) {
         return sdk_number(grid, field);
     }
-    TableBytes text = table_read(grid, field, cell_text, key_cap);
+    TableBytes text = table_read_small(grid, field, cell_text, key_cap);
     return text_keyed(type) ? table_text_key(text) : table_digits_key(text);
 }
 
@@ -98,7 +110,11 @@ static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes te
         int64_t limit = number_bound(value, type);
         return limit != INT64_MIN && table_number_passes(sdk_number(grid, field), clause.mark, limit);
     }
-    return table_text_passes(table_read(grid, field, cell_text, table_cell_cap), clause.mark, value);
+    if (clause.mark != table_filter_contains) {
+        return table_text_passes(table_read(grid, field, cell_text, table_cell_cap), clause.mark, value);
+    }
+    table_fold(grid, clause_text + clause.value_start, clause.value_length);
+    return table_text_passes(table_read_small(grid, field, cell_text, table_cell_cap), clause.mark, value);
 }
 
 static uint32_t bind(SdkNode grid, TableBytes text, bool filters) {

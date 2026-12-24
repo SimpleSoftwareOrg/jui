@@ -67,7 +67,7 @@ const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place) {
             return &frame->scrolls[i];
         }
     }
-    return jui_frame_rows_at(frame, place);
+    return jui_frame_rows_at(frame, place, sdk_axis_vertical);
 }
 
 static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {

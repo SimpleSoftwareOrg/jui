@@ -15,10 +15,12 @@ static const CatalogProperty protocol_catalog_pos_properties[] = {{0, catalog_ki
     {580, catalog_kind_dynamic_boolean, 0, 0, 0, 4}, {15, catalog_kind_action, 1, 0, 0, 5}, {28, catalog_kind_number, 0, 0, 0, 7},
     {22, catalog_kind_dynamic_string, 1, 0, 0, 0}, {601, catalog_kind_dynamic_number, 1, 0, 0, 1}, {71, catalog_kind_dynamic_string, 0, 0, 0, 2},
     {610, catalog_kind_dynamic_string, 0, 0, 0, 3}, {615, catalog_kind_number, 0, 0, 0, 4}, {15, catalog_kind_action, 0, 0, 0, 5},
-    {28, catalog_kind_number, 0, 0, 0, 7}};
+    {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_number, 1, 0, 0, 0}, {628, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {637, catalog_kind_dynamic_number, 0, 0, 0, 2}, {646, catalog_kind_dynamic_boolean, 0, 0, 0, 3}};
+static const CatalogFunction protocol_catalog_pos_functions[] = {{655, catalog_kind_string, 5, 23, 4}};
 static const CatalogLocation protocol_catalog_pos_locations[] = {{50, catalog_kind_child_list, 1}};
 static const uint16_t protocol_catalog_pos_size_hints[] = {0, 312, 0, 0, 0, 0, 0, 0};
-static const uint16_t protocol_catalog_pos_type_metadata[] = {629, 0, 0, 0};
+static const uint16_t protocol_catalog_pos_type_metadata[] = {673, 0, 0, 0};
 static const CatalogBound protocol_catalog_pos_bounds[] = {{2, 1, 0.0, 0.0}, {6, 1, 1.0, 0.0}, {20, 1, 0.0, 0.0}};
 static const char protocol_catalog_pos_strings[] =
     "value" "\000"
@@ -99,8 +101,13 @@ static const char protocol_catalog_pos_strings[] =
     "note" "\000"
     "min" "\000"
     "CartLine" "\000"
+    "currency" "\000"
+    "decimals" "\000"
+    "grouping" "\000"
+    "formatMinorUnits" "\000"
     "{\"extensions\":{\"juiSizeHint\":{\"width\":0,\"height\":312}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_pos = {"io.github.simplesoftwareorg.jui.pos.v1", "1.0", protocol_catalog_pos_strings,
-    protocol_catalog_pos_names, protocol_catalog_pos_types, protocol_catalog_pos_properties, NULL, 4, 0, 4, protocol_catalog_pos_locations,
-    0x52c62b54e24597c6u, NULL, protocol_catalog_pos_size_hints, NULL, protocol_catalog_pos_type_metadata, protocol_catalog_pos_bounds, 3};
+    protocol_catalog_pos_names, protocol_catalog_pos_types, protocol_catalog_pos_properties, protocol_catalog_pos_functions, 4, 1, 4,
+    protocol_catalog_pos_locations, 0xd1d11d52ee999622u, NULL, protocol_catalog_pos_size_hints, NULL, protocol_catalog_pos_type_metadata,
+    protocol_catalog_pos_bounds, 3};

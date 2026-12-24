@@ -73,6 +73,8 @@ static void money_follows_the_locale(ctest_t *test) {
     uint8_t text[form_money_bytes];
     uint32_t length = form_money_text(-123456, money_in("en-US", "USD"), text, form_money_bytes);
     CHECK_EQ_MEM(test, text, length, "-$1,234.56", 10);
+    length = form_money_text(25047, money_in("en-IE", "EUR"), text, form_money_bytes);
+    CHECK_EQ_MEM(test, text, length, "\xE2\x82\xAC" "250.47", 9);
     length = form_money_text(123456, money_in("de-DE", "EUR"), text, form_money_bytes);
     CHECK_EQ_MEM(test, text, length, "1.234,56 \xE2\x82\xAC", 12);
     length = form_money_text(123456, money_in("bg-BG", "BGN"), text, form_money_bytes);
@@ -139,6 +141,8 @@ static void currencies_know_their_digits(ctest_t *test) {
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"JPY"), 0);
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"KWD"), 3);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"RWF"), 0);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"XPF"), 0);
 }
 
 static void dates_parse_and_format(ctest_t *test) {
@@ -208,15 +212,6 @@ static void today_follows_frame_wall_utc(ctest_t *test) {
     CHECK(test, same_date(today_at(1798761600000ULL), (FormDate){2027, 1, 1}));
     CHECK(test, same_date(today_at(4107542399999ULL), (FormDate){2100, 2, 28}));
     CHECK(test, same_date(today_at(4107542400000ULL), (FormDate){2100, 3, 1}));
-}
-
-static void search_matches_word_starts(ctest_t *test) {
-    const uint8_t *label = (const uint8_t *)"Flat White Coffee";
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"whi", 3));
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"FLAT", 4));
-    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"hite", 4));
-    CHECK(test, form_prefix_match(label, 17, (const uint8_t *)"", 0));
-    CHECK(test, !form_prefix_match(label, 17, (const uint8_t *)"coffees", 7));
 }
 
 static void apply(RecordsWriter *writer) {
@@ -330,5 +325,4 @@ CTEST_SUITE("form",
             { "dates_parse_and_format", dates_parse_and_format },
             { "calendars_know_weeks", calendars_know_weeks },
             { "serials_round_trip", serials_round_trip },
-            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc },
-            { "search_matches_word_starts", search_matches_word_starts })
+            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc })

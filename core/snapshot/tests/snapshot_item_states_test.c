@@ -50,7 +50,6 @@ static StateMember state_members[] = {
     {STATE_NAME(cut_slot), STATE_OFFSET(cut_slot), STATE_SIZE(cut_slot), STATE_ALIGNMENT(cut_slot)},
     {STATE_NAME(cut_item), STATE_OFFSET(cut_item), STATE_SIZE(cut_item), STATE_ALIGNMENT(cut_item)},
     {STATE_NAME(cut_text), STATE_OFFSET(cut_text), STATE_SIZE(cut_text), STATE_ALIGNMENT(cut_text)},
-    {STATE_NAME(pressed_slot), STATE_OFFSET(pressed_slot), STATE_SIZE(pressed_slot), STATE_ALIGNMENT(pressed_slot)},
     {STATE_NAME(keyboard), STATE_OFFSET(keyboard), STATE_SIZE(keyboard), STATE_ALIGNMENT(keyboard)},
     {STATE_NAME(caret_reveal), STATE_OFFSET(caret_reveal), STATE_SIZE(caret_reveal), STATE_ALIGNMENT(caret_reveal)},
     {STATE_NAME(hover_slot), STATE_OFFSET(hover_slot), STATE_SIZE(hover_slot), STATE_ALIGNMENT(hover_slot)},
@@ -76,13 +75,12 @@ static StateMember state_members[] = {
     {STATE_NAME(tab_pending), STATE_OFFSET(tab_pending), STATE_SIZE(tab_pending), STATE_ALIGNMENT(tab_pending)},
     {STATE_NAME(focus_order), STATE_OFFSET(focus_order), STATE_SIZE(focus_order), STATE_ALIGNMENT(focus_order)},
     {STATE_NAME(press), STATE_OFFSET(press), STATE_SIZE(press), STATE_ALIGNMENT(press)},
+    {STATE_NAME(acted), STATE_OFFSET(acted), STATE_SIZE(acted), STATE_ALIGNMENT(acted)},
     {STATE_NAME(meant), STATE_OFFSET(meant), STATE_SIZE(meant), STATE_ALIGNMENT(meant)},
-    {STATE_NAME(capture), STATE_OFFSET(capture), STATE_SIZE(capture), STATE_ALIGNMENT(capture)},
-    {STATE_NAME(long_press), STATE_OFFSET(long_press), STATE_SIZE(long_press), STATE_ALIGNMENT(long_press)},
     {STATE_NAME(history), STATE_OFFSET(history), STATE_SIZE(history), STATE_ALIGNMENT(history)},
     {STATE_NAME(theme), STATE_OFFSET(theme), STATE_SIZE(theme), STATE_ALIGNMENT(theme)},
     {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
-    {STATE_NAME(moves), STATE_OFFSET(moves), STATE_SIZE(moves), STATE_ALIGNMENT(moves)},
+    {STATE_NAME(reserved), STATE_OFFSET(reserved), STATE_SIZE(reserved), STATE_ALIGNMENT(reserved)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
@@ -284,6 +282,7 @@ static uint64_t member_hash(const StateMember *member) {
 
 static uint64_t items_hash(void) {
     const StateMember items[] = {{"state", 0, sizeof(JuiSnapshotState), 0},
+                                 {"move", 0, sizeof(JuiMotionKept), 0},
                                  {"scope", 0, sizeof(JuiScope), 0},
                                  {"item state", 0, sizeof(JuiSnapshotItemState), 0},
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},

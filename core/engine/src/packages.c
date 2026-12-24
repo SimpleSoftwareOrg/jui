@@ -39,11 +39,21 @@ static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
     return kind < jui_basic_kind_count ? &jui_basic_components[kind] : loaded_part(engine, node);
 }
 
+static const int64_t number_most = INT32_MAX;
+static const int64_t wide_most = 9007199254740991;
+
+static bool holds(uint32_t node, uint32_t value, uint32_t slot) {
+    bool wide = (value & sdk_value_wide) != 0;
+    return (value & (sdk_value_number | sdk_value_wide)) == 0 || jui_frame_holds(node, slot, wide ? wide_most : number_most);
+}
+
 static JuiEngine *call_part(JuiEngine *engine, uint32_t node, const SdkComponent *part) {
     engine->call_catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
     JuiEngine *outer = jui_frame_call_open(engine);
     uint32_t written = part->value & sdk_value_slots;
-    engine->call_fixed = written != 0 && sdk_writes(node, written - sdk_value_slot) == 0;
+    uint32_t slot = written - sdk_value_slot;
+    engine->call_unheld = !holds(node, part->value, slot);
+    engine->call_fixed = written != 0 && sdk_writes(node, slot) == 0;
     return outer;
 }
 
@@ -94,6 +104,9 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
         return false;
     }
     JuiEngine *outer = call_part(engine, node, part);
+    if (engine->call_unheld) {
+        diagnose_unheld(engine, node);
+    }
     part->paint(node, point, size);
     jui_frame_call_close(outer);
     return true;
@@ -116,13 +129,16 @@ static bool activates(uint32_t kind, uint32_t argument) {
 static uint32_t refuse_input(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     bool pressed = kind == sdk_event_key && activates(kind, argument);
     bool tried = pressed || kind == sdk_event_press || kind == sdk_event_text;
-    if (tried && engine->call_fixed && !jui_frame_disabled(&engine->frame, node)) {
+    if (tried && engine->call_fixed && !engine->call_unheld && !jui_frame_disabled(&engine->frame, node)) {
         diagnose_fixed(engine, node);
     }
     return 0;
 }
 
-static bool sent_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
+static bool begins_late(JuiEngine *engine, uint32_t node, uint32_t kind) {
+    if (engine->notices[engine->surface].said == jui_said_changed) {
+        jui_frame_say(engine, jui_row_none, jui_said_nothing);
+    }
     bool sends = kind == sdk_event_key || jui_component_event(&engine->tables, engine->frame.row[node]) != 0;
     return sends && jui_act_changed(engine, node);
 }
@@ -157,7 +173,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     bool before = engine->activating;
     bool acts = activates(kind, argument);
     engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && sent_late(engine, node, kind);
+    engine->meant.changed = acts && begins_late(engine, node, kind);
     uint32_t used = part->event(node, kind, argument);
     acted(engine, node, kind, acts);
     engine->activating = before;

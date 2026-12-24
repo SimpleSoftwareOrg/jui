@@ -286,7 +286,7 @@ static void a_leave_or_a_key_ends_the_hover_point(ctest_t *test) {
 static void a_tap_between_frames_shows_its_press_for_one_frame(ctest_t *test) {
     button_screen();
     kit_click(&engine, 10, 10);
-    CHECK(test, engine.focus.pressed_row == jui_row_none);
+    CHECK(test, !engine.press.active);
     CHECK_EQ_U64(test, drawn_pressed(), 1);
     CHECK(test, jui_engine_animating(&engine));
     CHECK_EQ_U64(test, drawn_pressed(), 0);

@@ -92,7 +92,7 @@ static void desktop_thumb_drag_follows_one_to_one(ctest_t *test) {
     uint32_t grab = before.start + 5;
     pointer(records_pointer_down, bar_x, grab);
     CHECK(test, engine.drag.thumb);
-    CHECK_EQ_U64(test, engine.focus.pressed_row, jui_row_none);
+    CHECK(test, !engine.press.active);
     for (uint32_t step = 1; step <= 10; step++) {
         pointer(records_pointer_move, bar_x - step * 7, grab + step * 9);
         JuiThumb now = thumb_now();
@@ -249,7 +249,7 @@ static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
     JuiThumb shown = thumb_now();
     uint32_t glided = offset_now();
     hold_the_indicator(test, shown.start + 3);
-    CHECK_EQ_U64(test, engine.focus.pressed_row, jui_row_none);
+    CHECK(test, !engine.press.active);
     pointer(records_pointer_move, bar_x - 8, shown.start + 63);
     CHECK(test, distance(thumb_now().start, shown.start + 60) <= 1);
     CHECK(test, offset_now() > glided + 60);
