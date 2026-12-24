@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 static const uint8_t no_bytes[1] = {0};
 
@@ -33,6 +33,13 @@ static void session_open(Protocol *protocol) {
     protocol->action_metadata.held = false;
 }
 
+static void json_reset(ProtocolJsonOut *json) {
+    json->drained = 0;
+    json->used = 0;
+    json->answering = false;
+    json->left_out = false;
+}
+
 void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->allowed = config->strict ? 0 : protocol_allow_all;
@@ -49,10 +56,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     nodes_open(protocol);
     records_program_reset(&protocol->program);
     outbox_open(&protocol->outbox);
-    protocol->json.drained = 0;
-    protocol->json.used = 0;
-    protocol->json.answering = false;
-    protocol->json.left_out = false;
+    json_reset(&protocol->json);
     write_hello(protocol);
 }
 

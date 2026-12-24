@@ -72,8 +72,8 @@ void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
 }
 
 static uint32_t unsent_for(const JuiEngine *engine) {
-    static const uint32_t longest = jui_outbox_bytes / 2;
-    return engine->writer.used > longest ? jui_said_waiting : jui_said_too_long;
+    enum { halves = 2 };
+    return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
 }
 
 void sdk_action(SdkNode node, uint32_t slot) {
