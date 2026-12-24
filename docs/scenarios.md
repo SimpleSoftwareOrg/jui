@@ -93,15 +93,6 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 
-A frame that hits a cap (`frame.refused`) fails every check without `notShown`; between checks and in every variant the rule `nothing_refused` finds it (such a scenario lists it as `known`).
-An action or a link that found no room in the outbox counts in `lost_acts`, which no frame clears: the rule `nothing_lost` finds it at every later frame (#1319).
-A frame that is laid out more than twice breaks the rule `layouts_per_frame`; a jump to items nobody has seen may take four, in one frame only. A key that moves the focus, such as Tab to a row that is not built, may add a second such frame, not a third. When the last frame of
-a scenario took more than two, the runner draws one more to see whether the page settles.
-
-The rule `item_identity` judges the messages, not a frame: a List, or any container, over data whose items hold a control has a field
-`id` in every item, and a DataGrid with a selection or an action has one in every row (or names another in `rowKey`). `known` takes it
-with a component id; a host's pages that wait for their host are named in `tools/scenario/js/item_identity.mjs`.
-
 ### Invariants on every frame
 
 *Epic #265 · tickets #264, #267*
@@ -111,22 +102,12 @@ each frame against `tools/scenario/invariants` (a small library other harnesses 
 (component, template item), since node ids are not stable across frames.
 
 Each rule has one file in [`tools/scenario/invariants/rules`](../tools/scenario/invariants/rules), named after it: the comment at its head says what the
-rule asserts, and its export words the detail of a finding. The C source that finds a violation names the rule (`pass_found`). Rules have
+rule asserts and all that is particular to it, and its export words the detail of a finding. Text about one rule goes there, not here. The C source
+that finds a violation names the rule (`pass_found`). Rules have
 no numbers and no shared list; `tools/scenario/tests/rules_test.mjs` checks that every name in C has a file and every file is named in C.
 
-**Text contrast** (#274) is the frame-level companion of the looks lint (`//tools/looks:looks_test`). The runner rasterises with its
-own CPU drawing and glyph atlas, so the goldens never see these extra rasters, and only the rows of text it has not judged yet. It draws
-them in bands of at most 4,194,304 pixels, as it does the picture of a check, so a frame may be of any height; it may be 3,840 pixels
-wide. A text that cannot be drawn fails as `contrast_unchecked`, and a picture that cannot be drawn fails with its size and the reason. A verdict
-is kept per look: the text style, the kind and style of every other draw that meets the text's box, the theme tokens and the scale. A
-look judged once is not rastered again, and a failing look is still reported for each new component that shows it. Not judged: disabled
-text (a disabled box or a11y node at or above it), text over an image or under a modal scrim, and text that leaves no ink in its box
-(clipped or covered). Placeholder text is judged as text, as in the looks lint. The detail names the style and the ratio found.
-
 **Temporal rules** (#273) look across frames. They keep a history per instance (component, item), with gesture boundaries taken from the
-input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip.
-
-They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`. `settles` lets a running clock be: on a copy of the engine it plays up to 60 of the pending wake-ups, and each may change one component's text and value only; a wake-up that changes anything else, the place of a neighbour included, fails.
+input records: pointer down to up or cancel is one gesture, and an action sent to the next agent message is one round trip. They are `gesture_monotone`, `no_ghost_frame`, `input_reflected`, `settles` and `focus_return`.
 
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
