@@ -230,6 +230,13 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
 
+## A component as a row of a scrolled List
+
+`tools/scenario/explore/rows.mjs` (`rows`) takes for each component type the first pages that have it, makes what they hold the rows of a
+short `List`, and tries each component there: cut at the upper and at the lower edge of the List, pressed, opened by the data where its `open`
+is bound, and scrolled out of sight. The invariants judge every frame. Beside them: a press does not move what was pressed, what the data
+opens shows, and opening moves no row of the List.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
