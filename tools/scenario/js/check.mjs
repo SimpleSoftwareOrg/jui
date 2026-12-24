@@ -14,6 +14,27 @@ export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'a
 const rowActive = 2 ** flagNames.indexOf('active');
 const rowLevel = rowPositions.indexOf('level');
 
+function recordDifference(expectedText, actualText) {
+  const expected = expectedText.split('\n');
+  const actual = actualText.split('\n');
+  const first = expected.findIndex((line, index) => line !== actual[index]);
+  const index = first >= 0 ? first : expected.length < actual.length ? expected.length : -1;
+  return index < 0 ? null : `record ${index + 1}:\n    expected: ${expected[index] ?? '(end)'}\n    actual:   ${actual[index] ?? '(end)'}`;
+}
+
+// UPDATE=1 writes one list for every theme of a family, so two themes that draw other parts would overwrite each other unsaid.
+export function keptList(written, path, matrix, list) {
+  const first = written.get(path);
+  if (!first) {
+    written.set(path, { matrix, list });
+    return null;
+  }
+  const difference = recordDifference(first.list, list);
+  return difference && `${matrix} draws other parts than ${first.matrix}, and both write ${basename(path)}: ${difference}`;
+}
+
+const lists = new Map();
+
 export function parseResult(text) {
   const result = { actions: [], records: [], data: {}, draws: [], a11y: [], a11yRows: [], targets: [], places: [], nodes: [], owners: [], shifts: [] };
   for (const line of text.split('\n')) {
@@ -185,7 +206,9 @@ export class Checker {
     }
     if (this.update) {
       mkdirSync(this.goldens, { recursive: true });
-      writeFileSync(listPath, actualList);
+      const other = keptList(lists, listPath, this.matrix, actualList);
+      if (other) this.fail(check, other);
+      else writeFileSync(listPath, actualList);
       writeFileSync(imagePath, encodePng(actualImage));
       return;
     }
@@ -198,13 +221,8 @@ export class Checker {
       this.fail(check, `no golden ${listPath} (run with UPDATE=1 to write it)`);
       return;
     }
-    const expected = readFileSync(listPath, 'utf8').split('\n');
-    const actual = actualList.split('\n');
-    const first = expected.findIndex((line, index) => line !== actual[index]);
-    const index = first >= 0 ? first : expected.length < actual.length ? expected.length : -1;
-    if (index >= 0) {
-      this.fail(check, `display list differs at record ${index + 1}:\n    expected: ${expected[index] ?? '(end)'}\n    actual:   ${actual[index] ?? '(end)'}`);
-    }
+    const difference = recordDifference(readFileSync(listPath, 'utf8'), actualList);
+    if (difference) this.fail(check, `display list differs at ${difference}`);
   }
 
   compareImage(check, imagePath, actualImage, stem) {
