@@ -217,11 +217,11 @@ static void fill_theme(JuiSnapshotTheme *target) {
     target->text_scale_percent = saved.text_scale_percent;
 }
 
-static void fill_told(const JuiEngine *engine, JuiSnapshotState *state) {
-    if (engine->told.count != 0) {
-        state->told = engine->told;
-        state->told.row = slot_of(engine, engine->told.row);
-    }
+static void fill_notice(const JuiEngine *engine, JuiSnapshotState *state) {
+    state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
+    state->say_next = engine->say_next;
+    state->refused = engine->surface < jui_surface_cap && engine->notices[engine->surface].refused ? 1 : 0;
+    state->told = engine->told;
 }
 
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
@@ -236,11 +236,8 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_gutters(engine, state);
     state->scope_count = engine->scope_count;
     state->item_state_dropped = engine->item_states.dropped;
-    state->said = engine->surface < jui_surface_cap ? engine->notices[engine->surface].said : jui_said_nothing;
-    state->say_next = engine->say_next;
-    state->refused = engine->surface < jui_surface_cap && engine->notices[engine->surface].refused ? 1 : 0;
+    fill_notice(engine, state);
     state->rows = kept_rows(engine);
-    fill_told(engine, state);
     fill_pointer(engine, state);
     state->clock = engine->clock;
     fill_theme(&state->theme);
@@ -342,7 +339,6 @@ static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *stat
 
 static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->told = state->told;
-    engine->told.row = state->told.count != 0 ? row_of(engine, state->told.row) : 0;
     engine->say_next = state->say_next;
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];

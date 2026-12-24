@@ -28,7 +28,7 @@ static void add(JuiTold *told, JuiBytes text) {
 
 static void start(JuiTold *told, uint32_t node, const JuiA11y *entry) {
     const JuiEngine *engine = context_engine();
-    *told = (JuiTold){.cause = engine->input_cause, .surface = engine->surface, .row = engine->frame.row[node], .item = engine->frame.item[node]};
+    *told = (JuiTold){.cause = engine->input_cause, .surface = engine->surface};
     bool unread = entry->text_length == jui_name_unread;
     JuiBytes name = unread ? context_text(node, entry->text_offset) : jui_frame_text(&engine->frame, entry->text_offset, entry->text_length);
     add(told, name);
@@ -40,16 +40,15 @@ static void start(JuiTold *told, uint32_t node, const JuiA11y *entry) {
     add(told, context_text(node, sdk_ref_scratch));
 }
 
-static void judge(uint32_t node, const JuiA11y *entry, bool wrong) {
+static void judge(uint32_t node, const JuiA11y *entry, bool wrong, uint32_t flags) {
     JuiEngine *engine = context_engine();
     JuiTold *told = &engine->told;
+    bool was = (flags >> context_flag_wrong & 1) != 0;
     if (!wrong) {
-        bool cured = told->row == engine->frame.row[node] && told->item == engine->frame.item[node];
-        told->count = cured ? 0 : told->count;
+        told->count = was ? 0 : told->count;
         return;
     }
-    uint32_t flags = context_local_flags(node);
-    if ((flags >> context_flag_wrong & 1) != 0 || (flags >> context_flag_hushed & 1) == 0 || sdk_check_notes(node) == 0) {
+    if (was || (flags >> context_flag_hushed & 1) == 0 || sdk_check_notes(node) == 0) {
         return;
     }
     if (told->count == 0 || told->cause != engine->input_cause || told->surface != engine->surface) {
@@ -59,7 +58,7 @@ static void judge(uint32_t node, const JuiA11y *entry, bool wrong) {
 }
 
 void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong) {
-    judge(node, entry, wrong);
+    judge(node, entry, wrong, context_local_flags(node));
     context_set_local_flag(node, context_flag_wrong, wrong);
 }
 
@@ -80,8 +79,6 @@ static void put_count(Line *line, uint32_t count) {
 
 void jui_told_line(JuiEngine *engine) {
     JuiTold *told = &engine->told;
-    bool heard = told->count == 1 && told->cause == engine->input_cause && engine->focus.row == told->row && engine->focus.item == told->item;
-    told->count = heard ? 0 : told->count;
     JuiFrame *frame = &engine->frame;
     if (told->count == 0 || told->surface != engine->surface || frame->a11y_rows.count >= jui_a11y_row_cap) {
         return;

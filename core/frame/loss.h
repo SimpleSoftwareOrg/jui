@@ -55,8 +55,6 @@ enum { jui_told_bytes = 96 };
 typedef struct {
     uint32_t cause;
     uint32_t surface;
-    uint32_t row;
-    uint32_t item;
     uint32_t count;
     uint32_t length;
     uint8_t text[jui_told_bytes];
