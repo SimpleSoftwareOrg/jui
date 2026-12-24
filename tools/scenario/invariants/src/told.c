@@ -10,8 +10,8 @@ enum {
 };
 
 static bool holds(JuiBytes told, JuiBytes words) {
-    for (uint32_t at = 0; at + words.length <= told.length; at++) {
-        if (memcmp(told.bytes + at, words.bytes, words.length) == 0) {
+    for (uint32_t offset = 0; offset + words.length <= told.length; offset++) {
+        if (memcmp(told.bytes + offset, words.bytes, words.length) == 0) {
             return true;
         }
     }
@@ -79,11 +79,11 @@ static JuiBytes uncut(JuiBytes words) {
 static bool masked(JuiBytes words) {
     static const uint8_t bullet[] = {0xE2, 0x80, 0xA2};
     uint32_t length = sizeof bullet;
-    uint32_t at = 0;
-    while (at + length <= words.length && memcmp(words.bytes + at, bullet, length) == 0) {
-        at += length;
+    uint32_t offset = 0;
+    while (offset + length <= words.length && memcmp(words.bytes + offset, bullet, length) == 0) {
+        offset += length;
     }
-    return at == words.length;
+    return offset == words.length;
 }
 
 static uint32_t first_bytes(JuiBytes words) {
