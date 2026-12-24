@@ -19,10 +19,10 @@ uint32_t sdk_scroll_room(void) {
     return jui_scroll_bar_room(context_engine());
 }
 
-const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place) {
+const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place, uint32_t axis) {
     for (uint32_t i = 0; i < frame->rows_count; i++) {
         const JuiScroll *rows = &frame->scrolls[jui_scroll_cap - 1 - i];
-        if (jui_frame_stands(frame, rows->node, place)) {
+        if (rows->axis == axis && jui_frame_stands(frame, rows->node, place)) {
             return rows;
         }
     }
@@ -51,4 +51,17 @@ void sdk_scroll_rows(SdkNode node, SdkPoint point, SdkSize size, const SdkRows *
     uint32_t offset = context_min(rows->first, last) * row;
     uint32_t content = sdk_height(size) + last * row;
     *scroll = (JuiScroll){.node = node, .rect = {point, size}, .content = content, .offset = offset, .axis = sdk_axis_vertical, .row = row};
+}
+
+void sdk_scroll_across(SdkNode node, SdkPoint point, SdkSize size, const SdkRows *places) {
+    if (!context_node(node) || places->shown == 0 || places->count <= places->shown) {
+        return;
+    }
+    JuiScroll *scroll = next_rows(&context_engine()->frame, node);
+    if (scroll == 0) {
+        return;
+    }
+    uint32_t limit = places->count - places->shown;
+    uint32_t offset = context_min(places->first, limit);
+    *scroll = (JuiScroll){.node = node, .rect = {point, size}, .content = sdk_width(size) + limit, .offset = offset, .axis = sdk_axis_horizontal, .row = 1};
 }

@@ -101,11 +101,10 @@ that cannot show a frame (no window, no frame callback yet) says so with `can_sh
 
 ## Replay (#26)
 
-The driver (`platform/native/driver`, shared with Android) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):
+The driver (`platform/native/driver:driver`) keeps the core's replay ring (`core/replay`, [scenarios.md](scenarios.md#replay-logs)):
 every record it applies, a snapshot after each surface or action boundary, every frame's digest, and the digests of the font chunks in the
 order they were handed. With `--replay-upload URL` the window uploads the ring (`jui_replay_export`, header plus at most 64 KiB) there with
-an HTTP POST at the end of the session and on request: `SIGUSR1`, or the test script's `upload`; without it nothing is sent. The Android
-app sends it nowhere either, unless `debug.jui.replay` is `1` (then to `POST /<screen>/replay` of its server). The demo agent takes it at `POST /<screen>/replay` and, with
+an HTTP POST at the end of the session and on request: `SIGUSR1`, or the test script's `upload`; without it nothing is sent. The demo agent takes it at `POST /<screen>/replay` and, with
 `--replays DIR`, keeps it as `DIR/<screen>-<n>.log` next to the session's messages so far, `DIR/<screen>-<n>.jsonl`.
 
 `jui-replay --replay LOG --session FILE.jsonl [--theme ...] [--dark] [--fonts DIR]` (the Buck2 target `//platform/linux:jui-replay`; `build.sh` builds it and copies it beside `jui-linux`) replays
@@ -115,6 +114,17 @@ message it names, lays out a frame for each frame entry and compares the digest.
 newest whole snapshot. It prints `jui: replay same after N frames` and exits 0, or names the first frame whose digest differs and exits 1;
 a log of another build (records layout hash xor SDK ABI hash, and a log profile other than the default,
 [log-view.md](log-view.md)) is refused.
+
+### A recording from a phone
+
+The Android app has no recorder: `//platform/android:jui` links `platform/native/driver:plain`, which leaves out the ring's code, its 68 KB of
+memory and its work in every frame. To take a recording, install `//platform/android:jui_recording_apk`, start
+`node platform/android/serve.mjs --replays DIR`, run `adb shell setprop debug.jui.replay 1` and open the app. The ring goes to `POST /<screen>/replay`
+when the session ends, which `adb shell cmd uimode night yes` brings about (an app that is only left goes on). Then
+`jui-replay --theme material --fonts tools/fonts/chunks --replay DIR/<screen>-1.log --session DIR/<screen>-1.jsonl` plays it. With the
+property set, the app without a recorder says so in logcat. On Android the letters come after the first frames; the ring starts anew with each
+font that arrives (`jui_replay_restart`), as the player has them all from its first frame. `platform/android/tests/replay.sh` checks all of
+this on the nightly emulator.
 
 ## System font fallback (#106)
 

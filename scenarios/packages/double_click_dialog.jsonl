@@ -1,0 +1,21 @@
+{"scenario": {"title": "A double click on the button that opens a Dialog leaves it open (#1557): the second click lands beside the Dialog and says nothing, and so does a third one. A click beside it later closes it", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [360, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["go", "dialog"]}, {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "go"}}}, {"id": "go_t", "component": "Text", "text": "Remove a guest"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Remove Ann?", "open": {"@path": "/open"}, "children": ["yes"]}, {"id": "yes", "component": "Button", "child": "yes_t", "action": {"event": {"name": "yes"}}}, {"id": "yes_t", "component": "Text", "text": "Yes"}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 20, 14], "time": 2000000}
+{"pointer": ["up", 20, 14], "time": 2060000}
+{"expect": {"actions": [{"name": "go"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"data": {"/open": true}}}
+{"pointer": ["down", 20, 14], "time": 2300000}
+{"pointer": ["up", 20, 14], "time": 2360000}
+{"expect": {"data": {"/open": true}, "actions": []}}
+{"pointer": ["down", 20, 14], "time": 2450000}
+{"pointer": ["up", 20, 14], "time": 2500000}
+{"expect": {"data": {"/open": true}, "actions": []}}
+{"pointer": ["down", 20, 14], "time": 4000000}
+{"pointer": ["up", 20, 14], "time": 4060000}
+{"expect": {"data": {"/open": false}}}

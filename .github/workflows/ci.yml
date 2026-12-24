@@ -66,7 +66,7 @@ jobs:
           - target: linux
             measure: x86_64
           - target: wasm32
-            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32
+            measure: wasm32 wasm32_recording protocol_wasm32 package_nav package_overlay package_table catalog_basic_wasm32 package_form package_display package_pos package_chart package_edit catalog_nav_wasm32 catalog_overlay_wasm32 catalog_table_wasm32 catalog_form_wasm32 catalog_display_wasm32 catalog_pos_wasm32 catalog_chart_wasm32 catalog_edit_wasm32 package_log catalog_log_wasm32 package_dock catalog_dock_wasm32
           - target: android
             measure: arm64_android arm64_android_protocol
     name: build ${{ matrix.target }}
@@ -236,13 +236,13 @@ jobs:
           echo "RING_CHECK=$(awk '$1 == "jui//tools/scenario:ring_check" { print $2 }' "$RUNNER_TEMP/scenario.listing")" >> "$GITHUB_ENV"
           [ -z "$BASE" ] || [ "$BASE" = 'HEAD^1' ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           took 'build runner'
-      - name: The cadence, density, textScale, opening, desktop and bound relations (tools/scenario, docs/scenarios.md)
+      - name: The cadence, density, textScale, opening, desktop, bound and script relations (tools/scenario, docs/scenarios.md)
         if: matrix.checks == 'relations'
         run: |
           . .github/ci/took.sh
           reports="$RUNNER_TEMP/out/reports"
           code=0
-          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound,script tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           took 'relations'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
@@ -260,11 +260,14 @@ jobs:
           took 'finger'
           OUT="$RUNNER_TEMP/out/many" node tools/scenario/explore/many.mjs 2>&1 | tee "$reports/many.txt" || code=1
           took 'many'
+          OUT="$RUNNER_TEMP/out/rows" node tools/scenario/explore/rows.mjs 2>&1 | tee "$reports/rows.txt" || code=1
+          took 'rows'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
             "what a wheel moves, a finger moves (finger.mjs)=$reports/finger.txt" \
-            "every list with many entries (many.mjs)=$reports/many.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "every list with many entries (many.mjs)=$reports/many.txt" \
+            "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, twins and the self test
         if: matrix.checks == 'sweeps'

@@ -1,14 +1,19 @@
 // tools/scenario/explore/both.mjs, rule both_at_once (#1222, #1280, #1317): the agent writes while a person acts, and the person's act keeps its
 // meaning. Each opening is shown in a small phone's window (320 x 480, as in swipe.mjs) and the sweep goes down the page.
 //   press    a tap on the first controls of each type, once on a quiet page and then for each thing the agent writes and each moment. The
-//            action and the data are those of the control that stood under the pointer in the last picture. A mouse may also do nothing.
+//            action and the data are those of the control that stood under the pointer in the last picture. A mouse may also do nothing,
+//            when the page then says that it has just changed (#1440).
 //              front  components: a text of three lines in front of the page's children     before   in one batch before the press
 //              grow   data: a text that is there grows to three lines                        between  after the press, and drawn
 //              rows   one more entry in front of every bound list and of all options         lift     in one batch before the lift
 //              other  every row keeps its id and gets other contents; only the action is compared
 //              anew   the surface is deleted and built again; doing nothing is right too
-//              log    three lines for every LogView                                          drawn    a finger only: drawn 60 ms before the
-//                                                                                                     press, too late for the person (#1284)
+//              log    three lines for every LogView                                          drawn    drawn 60 ms before the press, too late
+//                                                                                                     for the person (#1284)
+//   quick    five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers each one with the values
+//            the page has already: what the person changed is no news to them (#1334). Once a click put something else there, quick ones do nothing.
+//   double   the first press on a row's control takes the row away, as Remove does, and the next row comes under the pointer: a second press
+//            180, 300 and 450 ms after it acts on nothing (#1557).
 //   letters  two letters typed into a field; the text of `front` comes between them. Then the agent writes the field's own value with a
 //            word in front: the next letter still lands behind the same letters.
 //   glide    a flick in the middle of the page; the text of `front` comes while it glides. The page glides on as far as it would have.
@@ -29,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { Press, sweep } from './press.mjs';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
-import { drawText, saysNote } from '../js/check.mjs';
+import { dataValue, drawText, saysNote } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
@@ -39,6 +44,9 @@ const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
 const frameMicroseconds = 16000;
 const readStep = 60;
+const quickClicks = 5;
+const quickMicroseconds = 20000;
+const doubleMicroseconds = [180000, 300000, 450000];
 const flickMoves = 5;
 const flickStep = 12;
 const glideFrames = 12;
@@ -69,7 +77,7 @@ const long = 'One line\nand another\nand one more';
 const offWindow = 'out of the window';
 const version = '1.0';
 const whats = ['front', 'grow', 'rows', 'other', 'anew', 'log'];
-const whens = { touch: ['drawn', 'before', 'between', 'lift'], mouse: ['before', 'between', 'lift'] };
+const whens = { touch: ['drawn', 'before', 'between', 'lift'], mouse: ['drawn', 'before', 'between', 'lift'] };
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
@@ -79,9 +87,7 @@ const watched = [
   'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu',
   'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
-const rowsPart = ['ChoicePicker', 'DataGrid'];
 const known = [
-  { issue: 1283, covers: ({ type }, finding) => rowsPart.includes(type) && / rows before: /.test(finding) },
   { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
@@ -102,7 +108,7 @@ const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry
 export class Both extends Press {
   constructor(context, enums, openings) {
     super(context, enums, openings);
-    Object.assign(this, { fields: 0, glides: 0, taps: 0, pictures: new Map(), messages: [] });
+    Object.assign(this, { fields: 0, glides: 0, excused: 0, taps: 0, pictures: new Map(), messages: [], quickOf: new Set() });
   }
 
   surfaceOf({ slot }) {
@@ -171,6 +177,7 @@ export class Both extends Press {
 
   longer(each) {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
+    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs[0]), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
     if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
     return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
   }
@@ -293,6 +300,8 @@ export class Both extends Press {
       const moved = await this.tap(control, pointer, page, 'grow', null);
       const there = moved && this.differing(quiet.lifted, moved.lifted).length === 0;
       for (const what of whats.filter((each) => each !== 'grow' || there)) for (const when of whens[pointer]) await this.judged(control, pointer, page, { what, when, quiet });
+      await this.quick(control, pointer, page, quiet);
+      await this.double(control, pointer, page, quiet);
       if (pointer === 'touch' && control.text) await this.letters(control, page);
       if (pointer === 'touch') await this.later(control, page);
     }
@@ -301,9 +310,67 @@ export class Both extends Press {
     await this.read(page);
   }
 
-  left({ slot, item }, { point, lifted }) {
+  // Five clicks, each followed by its answer.
+  async clicks({ slot, item, inside, point: seen }, pointer, page, gap, answers) {
+    const { rest, lines } = await this.shown(pointer, page, '');
+    const place = rest.places.find(([own, each]) => own === slot && each === item);
+    const point = place ? inside.map((at, axis) => at + place[2 + axis]) : seen;
+    const taps = Array.from({ length: quickClicks }, (_, index) => [
+      this.at({ pointer: ['down', ...point] }, index === 0 ? restMicroseconds : gap), this.check,
+      this.at({ pointer: ['up', ...point] }, quickMicroseconds), this.check, ...(answers?.[index] ?? []),
+    ]);
+    const results = await this.play([...lines, ...taps.flat(), this.check]);
+    this.taps += quickClicks;
+    const [downs, lifts] = [0, 1].map((odd) => results.slice(-2 * quickClicks - 1, -1).filter((_, index) => index % 2 === odd));
+    return { downs, lifts, last: results.at(-1) };
+  }
+
+  async quick(control, pointer, page, quiet) {
+    if (this.quickOf.has(`${pointer} ${control.type}`) || (this.facts(quiet.lifted).action === '[]' && this.differing(quiet.rest, quiet.lifted).length === 0)) return;
+    this.quickOf.add(`${pointer} ${control.type}`);
+    const slow = await this.clicks(control, pointer, page, restMicroseconds);
+    // Once a slow click has put something else at that place, a quick one there does nothing (#1557).
+    const pressed = slow.downs.map((each) => JSON.stringify(each.pressed));
+    const other = pressed.findIndex((each) => each !== pressed[0]);
+    const count = other < 0 ? quickClicks : other;
+    const answers = slow.lifts.slice(0, count).map(({ data }, index) => {
+      const before = index === 0 ? quiet.rest.data : slow.lifts[index - 1].data;
+      const news = Object.keys(data).filter((path) => JSON.stringify(before[path]) !== JSON.stringify(data[path]) && ['bool', 'number', 'string'].includes(data[path].kind));
+      return news.map((path) => ({ version, updateDataModel: { surfaceId: control.surfaceId, path, value: dataValue(data[path]) } }));
+    });
+    const wanted = JSON.stringify([slow.lifts.map((each, index) => (index < count ? this.facts(each).action : '[]')), slow.lifts[count - 1].data]);
+    const sent = ({ lifts, last }) => JSON.stringify([lifts.map((each) => this.facts(each).action), last.data]);
+    for (const [how, each] of [['alone', null], ['answered', answers]]) {
+      const fast = await this.clicks(control, pointer, page, quickMicroseconds, each);
+      if (sent(fast) !== wanted) this.note(control, `leaves or sends something else than ${count} slow ones${saysNote(fast.last, 'pageChanged') ? ', and one was refused' : ''}`, `quick, ${pointers[pointer]}, ${how}: five clicks`);
+    }
+  }
+
+  async double(control, pointer, page, { lifted, point }) {
+    const [action] = JSON.parse(this.facts(lifted).action);
+    if (control.item === noItem || !action) return;
+    const sent = new Set(Object.values(action.context ?? {}));
+    const messages = [];
+    this.shifted = [];
+    this.arrays(control.surfaceId, '', this.model(control.surfaceId), messages, (rows) => {
+      const index = rows.findIndex((row) => Object.values(row).some((value) => sent.has(value)));
+      return index < 0 || index + 1 >= rows.length ? null : rows.toSpliced(index, 1);
+    });
+    if (messages.length === 0) return;
+    for (const gap of doubleMicroseconds) {
+      const { lines } = await this.shown(pointer, page, '');
+      const press = (wait) => [this.at({ pointer: ['down', ...point] }, wait), this.check, this.at({ pointer: ['up', ...point] }, tapMicroseconds), this.check];
+      const last = (await this.play([...lines, ...press(restMicroseconds), ...messages, this.check, ...press(gap - tapMicroseconds)])).at(-1);
+      const [second] = JSON.parse(this.facts(last).action);
+      this.doubles = (this.doubles ?? 0) + 1;
+      if (second && JSON.stringify(second.context) !== JSON.stringify(action.context)) this.note(control, `the second one after ${gap / 1000} ms acts on the next row`, `double, ${pointers[pointer]}:`);
+    }
+  }
+
+  // Whether the point that was pressed, carried with its control, fell off the control's end: a grid that shrinks to fit loses its last row.
+  clipped({ slot, item, inside }, { lifted }) {
     const now = lifted.places.find(([own, each]) => own === slot && each === item);
-    return now === undefined || point.some((at, axis) => at < now[2 + axis] || at >= now[2 + axis] + now[4 + axis]);
+    return now !== undefined && inside.some((at, axis) => at >= now[4 + axis]);
   }
 
   async judged(control, pointer, page, { what, when, quiet }) {
@@ -313,13 +380,18 @@ export class Both extends Press {
     const [silent, unsent] = [quiet, busy].map(({ lifted }) => this.facts(lifted).action === '[]');
     if (['rows', 'other'].includes(what) && !silent && unsent && saysNote(busy.lifted, 'pageChanged')) return;
     const words = this.differing(quiet.lifted, busy.lifted).filter((word) => what !== 'other' || word === 'action');
-    // `other` writes the data itself: there a click may end in silence only when the control has moved away from under the mouse (#1440).
-    const still = what === 'other' ? this.left(control, busy) : this.differing(quiet.rest, busy.lifted).length === 0;
-    const nothing = unsent && still;
+    // `other` writes the data itself.
+    const nothing = unsent && (what === 'other' || this.differing(quiet.rest, busy.lifted).length === 0);
     // The new row is one too many for the grid to sort itself, and the grid answers the press with that line (#1148).
     if (what === 'rows' && nothing && saysUnsorted(busy.lifted)) return;
-    const slipped = pointer === 'mouse' && [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
-    if (words.length === 0 || slipped || (nothing && (pointer === 'mouse' || what === 'anew'))) return;
+    const slipped = [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
+    const told = pointer === 'mouse' && (nothing || slipped) && saysNote(busy.lifted, 'pageChanged');
+    if (words.length === 0 || told || (nothing && what === 'anew')) return;
+    // The page must say so (#1440).
+    if (nothing && this.clipped(control, busy) && saysNote(busy.lifted, 'pageChanged')) {
+      this.excused += 1;
+      return;
+    }
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
     this.note(control, `${nothing ? 'nothing happens' : `another ${words.join(' and ')}`}${where}`, `press, ${pointers[pointer]}, ${what} ${when}:`);
   }
@@ -533,7 +605,7 @@ async function main() {
       red += 1;
     }
   }
-  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`both_at_once: ${sum('pressed')} controls tapped, ${sum('doubles')} double presses on a row that went, ${sum('fields')} fields typed into and ${sum('glides')} glides while the agent writes, ${sum('excused')} presses that did nothing excused because the point fell off a shrunk control, of ${files.length} openings; ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
   process.exit(bad > 0 || red > 0 || sum('pressed') === 0 ? 1 : 0);
 }
 

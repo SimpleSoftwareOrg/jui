@@ -360,6 +360,8 @@ OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse 
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/basic/button.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'swiped from 0 controls' "$report" || broken "swipe_scrolls passes when no page scrolls (exit $code)"
+JUI_SLIDE_STAYS=1 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" "$root/scenarios/packages/keypad_cut.jsonl" > "$report" 2>&1 || true
+grep -qE 'known #1622|pad: .*presses the part where it began' "$report" || broken "swipe_scrolls passes a slide that presses the key where it began"
 code=0
 JUI_CUT_STILL=1 OUT="$work/cut" node "$root/tools/scenario/explore/cut.mjs" "$root/scenarios/packages/log_sideways.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'log_sideways.jsonl: cut_reads: out (LogView): .* stays cut at 360 px' "$report" \
@@ -387,6 +389,7 @@ node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
+node "$root/tools/scenario/tests/script_test.mjs" > /dev/null || fail "script_test: the relation script no longer maps words only, or no longer tells another row"
 stale="$work/stale"
 mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"
 ln -s "$root/records" "$root/theme" "$root/tools" "$stale/"

@@ -208,6 +208,11 @@ static void mouse(uint32_t phase, uint32_t top) {
     kit_pointer_at(&engine, phase, (KitPlace){across, top, now += tap_us});
 }
 
+static void click(void) {
+    mouse(records_pointer_down, second_top);
+    mouse(records_pointer_up, second_top);
+}
+
 static void finger(uint32_t phase, uint32_t top) {
     kit_touch_at(&engine, phase, (KitPlace){across, top, now += tap_us});
 }
@@ -232,20 +237,23 @@ static Told second_told(uint32_t kind) {
     return (Told){slot_second, jui_row_none, kind, sdk_point(across, inside)};
 }
 
-static void a_press_goes_to_what_the_person_saw(ctest_t *test) {
-    pads_screen();
-    push(pushed);
-    mouse(records_pointer_down, second_top);
-    check_told(test, 0, second_told(sdk_event_press));
-    CHECK_EQ_U64(test, told_count, 1);
+static void check_refused(ctest_t *test) {
+    CHECK_EQ_U64(test, told_count, 0);
+    CHECK_EQ_U64(test, engine.notices[engine.surface].said, jui_said_changed);
 }
 
-static void a_move_before_the_press_changes_nothing(ctest_t *test) {
+static void a_mouse_presses_nothing_that_slid_there(ctest_t *test) {
     pads_screen();
     push(pushed);
-    mouse(records_pointer_move, second_top);
+    click();
+    check_refused(test);
+    now += held_us;
     mouse(records_pointer_down, second_top);
-    check_told(test, 0, second_told(sdk_event_press));
+    check_told(test, 0, (Told){slot_first, jui_row_none, sdk_event_press, sdk_point(across, inside)});
+    pads_screen();
+    push(pushed);
+    kit_right_press(&engine, across, second_top);
+    check_refused(test);
 }
 
 static void a_finger_that_taps_goes_there_too(ctest_t *test) {
@@ -273,20 +281,14 @@ static void a_finger_that_slides_goes_there_too(ctest_t *test) {
     check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_drag, sdk_point(across + halves * further, 0)});
 }
 
-static void a_right_press_goes_there_too(ctest_t *test) {
-    pads_screen();
-    push(pushed);
-    kit_right_press(&engine, across, second_top);
-    check_told(test, 0, second_told(sdk_event_context));
-}
-
-static void a_drag_begins_on_what_was_pressed(ctest_t *test) {
+static void a_refused_press_drags_nothing(ctest_t *test) {
     pads_screen();
     slides();
     push(pushed);
+    mouse(records_pointer_move, second_top);
     mouse(records_pointer_down, second_top);
     mouse(records_pointer_move, second_top + pushed + further);
-    check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_drag, sdk_point(across, inside + further)});
+    check_refused(test);
 }
 
 static void a_press_with_no_news_is_as_before(ctest_t *test) {
@@ -303,6 +305,11 @@ static void an_item_with_an_id_is_followed(ctest_t *test) {
     screen(children, 1);
     order(after, 4);
     mouse(records_pointer_down, row_top);
+    check_refused(test);
+    screen(children, 1);
+    order(after, 4);
+    finger(records_pointer_down, row_top);
+    finger(records_pointer_up, row_top);
     check_told(test, 0, (Told){slot_item, 2, sdk_event_press, sdk_point(across, inside)});
 }
 
@@ -321,18 +328,14 @@ static void what_is_gone_is_not_pressed(ctest_t *test) {
     CHECK_EQ_U64(test, told_count, 0);
 }
 
-static void what_is_switched_off_is_not_pressed(ctest_t *test) {
+static void what_is_off_or_covered_is_not_pressed(ctest_t *test) {
     pads_screen();
     kit_data_number(&engine, "/off", 1);
-    mouse(records_pointer_down, second_top);
-    mouse(records_pointer_up, second_top);
+    click();
     CHECK_EQ_U64(test, told_count, 0);
-}
-
-static void what_a_new_panel_covers_is_not_pressed(ctest_t *test) {
     pads_screen();
     kit_data_number(&engine, "/open", pad_height);
-    mouse(records_pointer_down, second_top);
+    click();
     CHECK_EQ_U64(test, told_count, 0);
 }
 
@@ -340,16 +343,17 @@ static void a_press_on_nothing_presses_nothing_new(ctest_t *test) {
     pads_screen();
     kit_data_number(&engine, "/open", more);
     draw();
-    mouse(records_pointer_down, second_top);
-    mouse(records_pointer_up, second_top);
+    click();
     CHECK(test, engine.focus.row != jui_row_none);
     draw();
     told_count = 0;
     push(pushed);
     mouse(records_pointer_down, empty_top);
-    CHECK_EQ_U64(test, times(sdk_event_press), 0);
+    check_refused(test);
+    draw();
+    now += held_us;
+    mouse(records_pointer_down, empty_top);
     CHECK_EQ_U64(test, times(sdk_event_dismiss), 1);
-    CHECK_EQ_U64(test, engine.focus.row, jui_row_none);
 }
 
 static void a_press_on_nothing_still_scrolls(ctest_t *test) {
@@ -369,7 +373,8 @@ static uint32_t caret_after(uint32_t height) {
     screen(children, 2);
     KitPlace place = {across * 3, sdk_top(engine.frame.targets[0].rect.point) + sdk_height(engine.frame.targets[0].rect.size) / halves, 1};
     push(height);
-    kit_pointer_at(&engine, records_pointer_down, place);
+    kit_touch_at(&engine, records_pointer_down, place);
+    kit_touch_at(&engine, records_pointer_up, place);
     return engine.focus.row != jui_row_none ? engine.focus.caret : jui_row_none;
 }
 
@@ -406,8 +411,7 @@ static void a_lift_on_a_new_page_presses_nothing(ctest_t *test) {
 static void a_press_on_a_page_that_went_presses_nothing(ctest_t *test) {
     pads_screen();
     anew(false);
-    mouse(records_pointer_down, second_top);
-    mouse(records_pointer_up, second_top);
+    click();
     CHECK_EQ_U64(test, told_count, 0);
     anew(false);
     finger(records_pointer_down, second_top);
@@ -430,8 +434,7 @@ static void a_press_on_a_page_that_went_closes_nothing(ctest_t *test) {
     mouse(records_pointer_down, second_top);
     CHECK_EQ_U64(test, times(sdk_event_dismiss), 1);
     open_page(false);
-    mouse(records_pointer_down, second_top);
-    mouse(records_pointer_up, second_top);
+    click();
     CHECK_EQ_U64(test, told_count, 0);
     open_page(false);
     finger(records_pointer_down, second_top);
@@ -472,22 +475,18 @@ static void what_a_text_pushed_is_held_by_a_finger(ctest_t *test) {
 }
 
 static void what_a_text_pushed_is_held_by_a_mouse(ctest_t *test) {
-    check_held(test, mouse, true);
     check_held(test, mouse, false);
 }
 
 CTEST_SUITE("shown_press",
             { "a_finger_that_slides_goes_there_too", a_finger_that_slides_goes_there_too },
-            { "a_press_goes_to_what_the_person_saw", a_press_goes_to_what_the_person_saw },
-            { "a_move_before_the_press_changes_nothing", a_move_before_the_press_changes_nothing },
+            { "a_mouse_presses_nothing_that_slid_there", a_mouse_presses_nothing_that_slid_there },
             { "a_finger_that_taps_goes_there_too", a_finger_that_taps_goes_there_too },
-            { "a_right_press_goes_there_too", a_right_press_goes_there_too },
-            { "a_drag_begins_on_what_was_pressed", a_drag_begins_on_what_was_pressed },
+            { "a_refused_press_drags_nothing", a_refused_press_drags_nothing },
             { "a_press_with_no_news_is_as_before", a_press_with_no_news_is_as_before },
             { "an_item_with_an_id_is_followed", an_item_with_an_id_is_followed },
             { "what_is_gone_is_not_pressed", what_is_gone_is_not_pressed },
-            { "what_is_switched_off_is_not_pressed", what_is_switched_off_is_not_pressed },
-            { "what_a_new_panel_covers_is_not_pressed", what_a_new_panel_covers_is_not_pressed },
+            { "what_is_off_or_covered_is_not_pressed", what_is_off_or_covered_is_not_pressed },
             { "a_press_on_nothing_presses_nothing_new", a_press_on_nothing_presses_nothing_new },
             { "a_press_on_nothing_still_scrolls", a_press_on_nothing_still_scrolls },
             { "a_caret_lands_where_it_was_put", a_caret_lands_where_it_was_put },

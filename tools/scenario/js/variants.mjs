@@ -12,6 +12,7 @@ import { loadTable } from './records.mjs';
 import { bindableSettings, loadCatalogs } from './catalogs.mjs';
 import { boundSettings, openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
 import { needsPath } from './inputs.mjs';
+import { inCyrillic, typesOrFilters, wordsDifference } from './script.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
 const none = 4294967295;
@@ -89,6 +90,14 @@ export const relations = {
       { name: 'moves', ids: at(comfortable), variant: {}, transform: splitMoves },
       { name: 'characters', ids: at(comfortable), variant: {}, transform: typeByCharacter },
       { name: 'ime', ids: at(comfortable), variant: {}, transform: typeThroughIme },
+    ],
+  },
+  script: {
+    compare: sameWords,
+    fits: typesOrFilters,
+    variants: [
+      { name: 'written', ids: at(comfortable), variant: {} },
+      { name: 'cyrillic', ids: at(comfortable), variant: {}, transform: inCyrillic },
     ],
   },
 };
@@ -238,6 +247,11 @@ function sameOutcome(label, runs) {
   return related(outcomeDifference, label, runs);
 }
 
+function sameWords(label, runs) {
+  const named = runs.map((run) => ({ ...run, results: run.results.map((each) => ({ ...each, names: run.names })) }));
+  return related(wordsDifference, label, named);
+}
+
 function sameGeometry(label, runs) {
   return related(geometryDifference, label, runs);
 }
@@ -356,8 +370,13 @@ export async function runRelations(context, path, picked) {
   const failures = [];
   const skipped = Object.entries(optedOut).filter(([key]) => picked.includes(key.split('.')[0])).map(([key, reason]) => `${key}: ${reason}`);
   const passed = [];
+  const left = [];
   for (const relation of picked) {
     if (dropped.has(relation)) continue;
+    if (relations[relation].fits && !relations[relation].fits(entries)) {
+      left.push(relation);
+      continue;
+    }
     const found = await runRelation(context, scenario, relation, dropped);
     if (!found.length) passed.push(dirname(outDirectory(context, path, relation, 'any')));
     failures.push(...found);
@@ -367,7 +386,7 @@ export async function runRelations(context, path, picked) {
   if (picked.includes('opening') && !dropped.has('opening')) failures.push(...scenario.opening.stale('knownAtOpening'));
   const every = Object.keys(relations).every((relation) => picked.includes(relation));
   if (every) failures.push(...scenario.known.stale('knownInVariants'));
-  return { failures, skipped };
+  return { failures, skipped, left };
 }
 
 function contextOf(root, runner, out) {
@@ -378,7 +397,7 @@ async function judged(context, path, named) {
   try {
     return { ...await runRelations(context, path, named), path };
   } catch (error) {
-    return { failures: [`${basename(path)}: ${error.message}`], skipped: [], path };
+    return { failures: [`${basename(path)}: ${error.message}`], skipped: [], left: [], path };
   }
 }
 
@@ -387,13 +406,16 @@ async function main() {
   const named = (process.env.RELATIONS ?? Object.keys(relations).join(',')).split(',').filter(Boolean);
   let failed = 0;
   let total = 0;
+  const judgedBy = new Map(named.filter((relation) => relations[relation].fits).map((relation) => [relation, 0]));
   await inOrder(new URL(import.meta.url), { root, runner, out, named }, scenarioFiles(root, rest), (outcome) => {
     total += 1;
     failed += outcome.failures.length ? 1 : 0;
+    for (const relation of judgedBy.keys()) if (!outcome.left.includes(relation) && !outcome.skipped.some((each) => each.startsWith(`${relation}`))) judgedBy.set(relation, judgedBy.get(relation) + 1);
     const skipped = outcome.skipped.length ? ` (opted out: ${outcome.skipped.join('; ')})` : '';
     console.log(`${outcome.failures.length ? 'FAIL' : 'ok  '} ${relative(root, outcome.path)}${skipped}`);
     for (const failure of outcome.failures) console.log(`  ${failure}`);
   });
+  for (const [relation, count] of judgedBy) console.log(`${relation}: judged ${count} of ${total} scenarios; the others hold nothing for it to judge, or opted out with a reason`);
   console.log(`variants (${named.join(', ')}): ${total - failed} of ${total} scenarios keep every relation`);
   process.exit(failed ? 1 : 0);
 }

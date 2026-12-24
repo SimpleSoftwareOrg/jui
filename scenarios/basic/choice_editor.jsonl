@@ -1,0 +1,39 @@
+{"scenario": {"title": "The filter of a ChoicePicker is a text editor as the other fields are (#1513): any script and any length, case-insensitive also beyond ASCII, a caret where one taps, select all; Enter takes the first option that is left and none when none is; ArrowDown goes into the options, ArrowUp from the first one, a letter and Backspace go back to the filter; of three filters the oldest one without the focus gives way, since the core keeps two texts", "matrix": ["ant-light-comfortable"], "variants": {"script": "its options are already in both scripts, and a K typed as the Cyrillic К finds \"Кафе с мляко\" too"}}}
+{"viewport": [360, 560]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"hot": [], "cold": [], "food": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["hot", "cold", "food"]}, {"id": "hot", "component": "ChoicePicker", "label": "Hot", "variant": "multipleSelection", "displayStyle": "chips", "filterable": true, "value": {"@path": "/hot"}, "options": [{"label": "Еспресо", "value": "esp"}, {"label": "Кафе с мляко", "value": "milk"}, {"label": "Мляко с КАКАО", "value": "cocoa"}, {"label": "Käse", "value": "kase"}]}, {"id": "cold", "component": "ChoicePicker", "label": "Cold", "variant": "multipleSelection", "displayStyle": "chips", "filterable": true, "value": {"@path": "/cold"}, "options": [{"label": "Limonade", "value": "lim"}, {"label": "Ayran", "value": "ayr"}]}, {"id": "food", "component": "ChoicePicker", "label": "Food", "variant": "multipleSelection", "displayStyle": "chips", "filterable": true, "value": {"@path": "/food"}, "options": [{"label": "Toast", "value": "toast"}, {"label": "Salad", "value": "salad"}]}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "МЛЯКО"}
+{"expect": {"keyboard": "text", "edit": {"selection": [10, 10]}, "golden": "cyrillic"}}
+{"type": " с"}
+{"key": "Enter"}
+{"expect": {"data": {"/hot/0": "cocoa", "/hot/1": "$absent"}}}
+{"key": "ArrowUp"}
+{"key": ["a", "control"]}
+{"expect": {"edit": {"selection": [0, 13]}}}
+{"type": "KÄ"}
+{"key": "ArrowDown"}
+{"expect": {"keyboard": "none"}}
+{"key": "Space"}
+{"expect": {"data": {"/hot/1": "kase"}}}
+{"key": "ArrowUp"}
+{"expect": {"keyboard": "text", "edit": {"selection": [3, 3]}}}
+{"type": "x"}
+{"key": "Enter"}
+{"expect": {"edit": {"selection": [4, 4]}, "data": {"/hot/2": "$absent"}}}
+{"key": "Backspace"}
+{"key": "ArrowDown"}
+{"key": "Backspace"}
+{"expect": {"keyboard": "text", "edit": {"selection": [1, 1]}}}
+{"pointer": ["down", 14, 44]}
+{"pointer": ["up", 14, 44]}
+{"expect": {"edit": {"selection": [0, 0]}}}
+{"key": "Tab"}
+{"type": "ay"}
+{"key": "Tab"}
+{"type": "sa"}
+{"expect": {"edit": {"selection": [2, 2]}, "golden": "two"}}
+{"type": "0123456789012345678901234567890123"}
+{"expect": {"edit": {"selection": [31, 31]}}}

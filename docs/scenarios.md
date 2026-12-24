@@ -13,7 +13,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 
 | Line | Meaning |
 |---|---|
-| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
+| `{"scenario": {"title": "...", "matrix": ["ant-light-comfortable"], "agent": "till"}}` | optional, first: a title, the theme entries to run (default: every entry of [`theme/matrix.json`](../theme/matrix.json)), and a screen of the demo agent; also `known` (invariant violations with an issue) and `knownLive` (those only a browser ring shows, [ring_check](#browser-rings-under-the-native-invariants)), `"device": "phone"` and `"pointer": "touch"` ([invariants](#invariants-on-every-frame)), `"browser": true` (Tab does not go round but lets go after the last control, as on a web page, #1645; without it the live test asks the driver to go round, as the runner does), `"page": true` (the surface fills the window: the core keeps the space beside the page and the invariant `page_space` judges it; every scenario of `scenarios/hosts` and `scenarios/demo` has it, #1376), `variants` (opt-outs, [variants](#variants)), `"realtime": "reason"` (the browser player sleeps every gap between `time`s in full; without it at most 0.5 s of one while it holds the clock, which the page reads, and nothing is pressed), `cadence` (the cadence variant to run in; a scenario made from a session uses `checks`, [sessions](#sessions-from-the-site)), and `"packages": "late"` (no package binds until a `{"packages": "load"}` line, #116) |
 | `{"agent": "start"}` | the demo agent's first messages for its screen |
 | `{"agent": "respond"}` | the demo agent's answer to the actions the previous `expect` lists (those actions must have been sent, or that check fails); `{"agent": "respond", "actions": [...]}` answers these actions instead (a scenario made from a session lists every action the agent was sent) |
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
@@ -157,6 +157,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead, but for what an input writes (`js/inputs.mjs`): without a path it is read-only by design (#1500) | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
+| `script` (every scenario that types letters or filters with `contains`) | `written`; `cyrillic`: every Latin letter a person reads or types becomes the Cyrillic one of the same place and case; ids, paths, enums, formats and addresses stay | with the letters told back, the same actions, data model, focus, tree of components, accessible rows and drawn words (a field's value only as data) at every `expect`. Pictures are not compared: the letters are wider, so lines break elsewhere. The last line says how many scenarios it judged |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
 A broken relation names both variants and the first difference: an action, a data path, or a display-list record. A scenario may leave
@@ -230,13 +231,24 @@ run (`explore/stale.mjs`, `JUI_STALE=red`): the cure and the removal of the line
 where more is not a real page, with the reason in `lists`), plays the page again and lets the invariants judge: what they find only then is a
 finding. A long `Select` that reaches past the window is one.
 
+## A component as a row of a scrolled List
+
+`tools/scenario/explore/rows.mjs` (`rows`) takes for each component type the first pages that have it, makes what they hold the rows of a
+short `List`, and tries each component there: cut at the upper and at the lower edge of the List, pressed, opened by the data where its `open`
+is bound, and scrolled out of sight. The invariants judge every frame. Beside them: a press does not move what was pressed, what the data
+opens shows, and opening moves no row of the List.
+
 ## A swipe from every control
 
 `tools/scenario/explore/swipe.mjs` (`swipe_scrolls`, #677) asks whether a page can be scrolled wherever the finger lands. It shows the
 opening of every scenario in a small phone's window (320 x 480, touch density) and goes down the page. Where the wheel over a control
 moves the page, a finger that swipes from that control must move it too, and no value, action, selection or focus may change. The
 finger then swipes back and moves sideways: the page stays, and a text field keeps focus and text.
-Another control may take a finger that slides and lifts on it as a tap; the page may then change with what it does.
+
+It also slides, by finger and by mouse, across and down over the first control of each type, on pages that do not scroll too (#1622). Who lifts on
+another part of a control than the one that was pressed has taken the press back. Whether these are two parts the sweep finds out by itself:
+a tap where the slide began and a tap where it ended, each on a fresh page. When they do different things, the slide must not do what the
+first tap does. Buttons are one part, and a Slider ends where the pointer lifts, so both pass. The mouse is played in the first window only.
 
 `tools/scenario/explore/finger.mjs` (`finger_reaches`, #1395) asks the other way round: whatever a wheel moves, a finger must move. It tries
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
@@ -270,6 +282,8 @@ desktop scroll profile, as in `swipe.mjs`), for
 - `window_rests`: the page that got a lower window for this stands still in the next frame.
 - `unseen_key` (#1473): when the focus then stands on another control than the pressed one, without a ring or a caret, Enter and Space send
   nothing and change no data. The same for a page that opens with something open.
+- `named_parts` (#1440): each control is also clicked at fifteen points. When two points do different things or leave another picture, the component must tell the core
+  which part lies under them ([`sdk_event_part`](sdk.md)); without that the core cannot know that the page moved another part under the mouse.
 
 CI runs it on every PR. The last line says how many controls were pressed; none at all fails. Known faults stand with their issue in
 `known` in the script, and an entry that excuses nothing fails.
@@ -286,6 +300,12 @@ values and named children, give every row other contents under the same id, or d
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);
+- a click whose control, row or part is no longer there may do nothing only when the page says "Not sent: the page has just changed" (#1440);
+- `quick`: five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers every click with the values
+  the page already has. What the person changed is no news to them. When a click puts something else at that place, as a Dialog that opens, the
+  quick ones after it do nothing (#1557);
+- `double`: the first press on a row's control takes the row away, and a second press at the same place 180, 300 and 450 ms later acts on
+  nothing (#1557);
 - `letters`: the message comes between two letters typed into a field;
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows

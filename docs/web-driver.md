@@ -274,6 +274,12 @@ has no room for them. `sdk_style_code`, and with it a LogView, draws in the them
 exactly these two chunks. For the live scenarios the native runner leaves them out too (`JUI_WEB_FONT_GAP`), so the digests can be
 compared. Any other chunk the page misses fails the live run, and so does the entry itself once the page loads the chunks.
 
+**The space above and below a page (#1457).** A surface that fills the window and whose root is a `Column` also keeps `card_padding`
+free above its first part and below its last one; the space scrolls with the content. Where the content fits the window without the
+space below, that space gives way instead of making the page scroll. A first or last part that reaches the edges
+(see below) has none on its side, so there is none above a NavBar at the top or under a DataGrid that ends a phone's page. A root
+`List` has no such space yet.
+
 **The space beside a page (#1376).** A surface that fills the window keeps `card_padding` free left and right of what is on the page;
 scroll containers, the NavBar and the rail, overlays, and a DataGrid or LogView narrower than 600 px reach the edges. The driver takes a
 surface for such a page when the document is the top one and the canvas is as wide as it. `startJui(canvas, { page: true | false })`
@@ -333,6 +339,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
+- **Tab and the page around (#1645).** Tab does not go round in a browser. At the last control Tab, at the first Shift+Tab takes the focus from every control
+  (`records_device_browser` tells the core so), and the canvas alone has the browser's focus: it is the stop between the page and the app. The next Tab in the same
+  direction is the browser's and goes on to what stands beside the app, or to the browser's own bars; Tab the other way enters the app again. Whoever comes from the page
+  lands on the canvas, and the next Tab brings the first control in sight, Shift+Tab the last. An open dialog keeps the focus inside. When the focused control goes away
+  Tab enters the app, it does not leave it. Two presses faster than one answer of the core go round once. `startJui(canvas, { tabGoesRound: true })`
+  goes round for ever, for an app in a window of its own.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits
   at `ime_area`; composition input events become preedit records; `compositionend` clears the preedit and commits. With each
@@ -612,7 +624,11 @@ An element sits inside its parent's element, so the innermost one answers an eve
 click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
 or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a slider, `dismiss` for Escape on any node, `scroll_forward`/
-`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page).
+`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page). Every other key
+pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
+box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
+that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
+it stays there until the next key or click.
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value

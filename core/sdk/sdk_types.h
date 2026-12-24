@@ -240,7 +240,8 @@ enum {
     sdk_event_route = 11,
     sdk_event_part = 12,
     sdk_event_rows = 13,
-    sdk_event_count = 14,
+    sdk_event_across = 14,
+    sdk_event_count = 15,
     sdk_key_enter = 1,
     sdk_key_space = 2,
     sdk_key_backspace = 3,
@@ -376,6 +377,7 @@ enum {
     sdk_editor_date = 32,
     sdk_editor_time = 64,
     sdk_editor_lines = 128,
+    sdk_editor_yields = 256,
 };
 
 enum {
