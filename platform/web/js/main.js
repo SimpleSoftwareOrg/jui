@@ -911,7 +911,7 @@ function hostMessage(session, data) {
     session.input.editor.gliding = data.code > 255;
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
-  else if (data.lost) canvas.addEventListener('pointerdown', session.follow, { once: true });
+  else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'open_url') openLink(window, data.url);
   else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
