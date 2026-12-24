@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/components/basic/basic.h"
+#include "core/frame/motion.h"
 #include "core/frame/refuse.h"
 
 enum {
@@ -354,8 +355,8 @@ static void reset_scrolls(JuiFrame *frame) {
 }
 
 void build_reset(JuiFrame *frame) {
+    jui_motion_reset(frame);
     frame->nodes = 0;
-    frame->draw_count = 0;
     frame->point_count = 0;
     frame->text_used = 0;
     frame->clip_count = 0;

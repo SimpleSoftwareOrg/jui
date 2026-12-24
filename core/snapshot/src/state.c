@@ -239,6 +239,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     fill_pointer(engine, state);
     state->clock = engine->clock;
     fill_theme(&state->theme);
+    state->move_count = jui_motion_keep(engine, state->moves);
 }
 
 uint32_t jui_snapshot_bound(const JuiEngine *engine) {
@@ -428,6 +429,7 @@ static void restore_heads(JuiEngine *engine, const JuiSnapshotState *state) {
     restore_windows(engine, state);
     restore_gutters(engine, state);
     restore_pointer(engine, state);
+    jui_motion_restore(engine, state->moves, state->move_count);
 }
 
 static JuiSnapshotStatus snapshot_header(JuiSnapshotState *state, JuiBytes bytes) {

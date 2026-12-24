@@ -283,6 +283,8 @@ typedef struct {
     JuiGutter gutters[jui_scroll_cap];
     uint32_t gutter_count;
     JuiHeading heading;
+    uint32_t drawn;
+    bool moving;
 } JuiFrame;
 
 typedef struct {

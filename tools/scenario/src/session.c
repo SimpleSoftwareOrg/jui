@@ -28,8 +28,10 @@ JuiEngine *session_engine(void) {
 
 static Theme chosen;
 
+static uint32_t reduced = 1;
+
 bool session_theme(const Theme *theme) {
-    bool plain = jui_host_preferences(theme->mode, 0, 0, plain_scale);
+    bool plain = jui_host_preferences(theme->mode, 0, reduced, plain_scale);
     return plain && jui_host_theme(theme->theme, theme->mode, theme->density);
 }
 
@@ -48,6 +50,8 @@ void session_options(uint32_t options) {
     bool sparse = (options & option_checks_only) != 0;
     checks.options = (options & option_check_mask) | (sparse ? invariant_sparse : 0);
     late = (options & option_packages_late) != 0;
+    reduced = (options & option_full_motion) != 0 ? 0 : 1;
+    (void)session_theme(&chosen);
 }
 
 static void load_packages(void) {

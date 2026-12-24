@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "icons/icons.h"
 #include "render/paint/src/internal.h"
 
@@ -45,10 +46,27 @@ void paint_clip_around(struct paint_target *target, const JuiFrame *frame, uint3
     clip_to(target, frame, &own);
 }
 
+static uint8_t blended(uint8_t from, uint8_t to, uint32_t share) {
+    return (uint8_t)((from * (jui_motion_full - share) + to * share) / jui_motion_full);
+}
+
+static struct render_colour mixed(struct render_colour from, struct render_colour to, uint32_t share) {
+    struct render_colour one = from.alpha == 0 ? to : from;
+    struct render_colour other = to.alpha == 0 ? from : to;
+    return (struct render_colour){blended(one.red, other.red, share), blended(one.green, other.green, share), blended(one.blue, other.blue, share),
+                                  blended(from.alpha, to.alpha, share)};
+}
+
 static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
     struct render_box_style style = paint_box_style(draw->style, target->scale);
+    if (draw->text_length != 0) {
+        struct render_box_style from = paint_box_style(draw->text_length >> jui_motion_style_shift, target->scale);
+        style.fill = mixed(from.fill, style.fill, draw->text_length & jui_motion_mask);
+        style.border = mixed(from.border, style.border, draw->text_length & jui_motion_mask);
+        style.border_width = style.border_width > from.border_width ? style.border_width : from.border_width;
+    }
     paint_lift(target->canvas.list, draw->style, target->scale, &area);
     render_list_box(target->canvas.list, &area, &style);
     paint_check_mark(target, draw->style, &area);

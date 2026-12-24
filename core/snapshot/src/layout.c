@@ -66,6 +66,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("long_press", long_press) +
     LAYOUT_MEMBER("history", history) +
     LAYOUT_MEMBER("theme", theme) +
+    LAYOUT_MEMBER("move_count", move_count) +
+    LAYOUT_MEMBER("moves", moves) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("scope", JuiScope) +
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +

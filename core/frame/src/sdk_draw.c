@@ -36,7 +36,12 @@ void sdk_rect(SdkPoint point, SdkSize size, uint32_t box) {
     bool dimmed = jui_frame_disabled(&engine->frame, engine->frame.current);
     bool failed = kind == sdk_box_field && jui_frame_hinted_invalid(&engine->frame, engine->frame.current);
     uint32_t variants = (dimmed ? (uint32_t)sdk_variant_disabled : 0) | (failed ? (uint32_t)sdk_variant_error : 0);
-    context_draw(jui_draw_rect, rect, box | variants << sdk_variant_shift, none);
+    uint32_t how = box & sdk_box_eases;
+    JuiDraw old = engine->frame.draws[count < jui_draw_cap ? count : 0];
+    context_draw(jui_draw_rect, rect, (box & ~(uint32_t)sdk_box_eases) | variants << sdk_variant_shift, none);
+    if (how != 0 && engine->frame.draw_count > count) {
+        context_move(engine, &old);
+    }
     bool caret = kind == sdk_box_caret && engine->frame.current == engine->frame.editor_node;
     engine->frame.caret_rect = caret ? rect : engine->frame.caret_rect;
     if (kind == sdk_box_selection && engine->frame.draw_count > count) {

@@ -219,7 +219,7 @@ static void paint_message(SdkNode node, SdkPoint field, SdkSize box, uint32_t fa
 
 static uint32_t paint_box(SdkNode node, SdkPoint field, SdkSize box, bool focused) {
     uint32_t fault = shown_fault(node);
-    sdk_rect(field, box, box_variant(node, focused, fault));
+    sdk_rect(field, box, box_variant(node, focused, fault) | sdk_box_eases);
     paint_message(node, field, box, fault);
     return fault;
 }

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "core/engine/engine.h"
+#include "core/frame/motion.h"
 #include "core/replay/replay.h"
 
 enum { jui_snapshot_gutter_cap = 32 };
@@ -90,6 +91,8 @@ typedef struct {
     JuiLongPress long_press;
     JuiSnapshotHistory history;
     JuiSnapshotTheme theme;
+    uint32_t move_count;
+    JuiMotionKept moves[jui_motion_kept_cap];
 } JuiSnapshotState;
 
 typedef struct {

@@ -8,6 +8,7 @@
 //   asks       it wants frames after its end; still: it moves without asking for one, so a browser would not show it
 //   waits      a press, the focus or the accessibility tree is not in its end state at the first picture
 //   reduced    with reduced motion a picture still shows it on its way
+//   end        its last picture is not, item by item, the one with reduced motion: scenarios play reduced and would not see it
 //   turned     turned round half way by the row's next step, it does not go back from where it is
 //
 // RUNNER=... node motion.mjs [--table FILE] [--only NAME] [--jobs N] [--out DIR]
@@ -191,12 +192,13 @@ async function rowFindings(context, row, theme) {
   for (const { step, faults } of changes) for (const { kind, text } of faults) if (!gap || !excused.includes(kind)) findings.push(told(step.text, text));
   if (gap && open.length === 0 && findings.length === 0) findings.push(told('', `fixed: remove gap ${gap}: it does what the row says`));
   const movers = changes.filter(({ moved }) => moved.length > 0);
-  if (movers.length > 0) {
-    for (const { step, faults } of await played(context, row, theme, true)) for (const { kind, text } of faults) if (kind === 'reduced') findings.push(told(step.text, text));
-    for (const change of movers) {
-      const fault = await turned(context, row, theme, change);
-      if (fault) findings.push(told(change.step.text, fault));
-    }
+  for (const [index, { step, frames, faults }] of (await played(context, row, theme, true)).entries()) {
+    for (const { kind, text } of faults) if (kind === 'reduced') findings.push(told(step.text, text));
+    if (!sameItems(changes[index].frames.at(-1), frames.at(-1))) findings.push(told(step.text, 'end: its last picture is not the one with reduced motion'));
+  }
+  for (const change of movers) {
+    const fault = await turned(context, row, theme, change);
+    if (fault) findings.push(told(change.step.text, fault));
   }
   return { findings, seen: changes.map(({ step, moved, ms }) => ({ row: nameOf(row), theme, step: step.text, moved, ms })) };
 }

@@ -67,6 +67,7 @@ void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
     if (jui_snapshot_due(engine, replay)) {
         bool written = jui_snapshot_write(engine, replay);
         (void)written;
+        jui_motion_forget(&engine->frame);
     }
     jui_engine_frame(engine);
     bool sent = acted(engine, replay);

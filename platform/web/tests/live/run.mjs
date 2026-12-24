@@ -1,7 +1,7 @@
 // One run of one live scenario from its page's load to its verdict, and what a failed one leaves behind.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { readScenario } from '../../../../tools/scenario/js/compile.mjs';
+import { motionOf, readScenario } from '../../../../tools/scenario/js/compile.mjs';
 import { consoleEvents, consoleLines, evaluate, until, webgl } from '../browser.mjs';
 import { watchedPage } from '../rest.mjs';
 import { root, stage, offsite, sharedImageWarnings, webkit, browserName, touch } from './config.mjs';
@@ -57,6 +57,7 @@ export async function runOne(session, server, path) {
   running = live;
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+  live.motion = motionOf(header);
   live.phone = header.device === 'phone';
   if (live.phone || header.pointer === 'touch') live.touch = true;
   await session.send('Page.navigate', { url: 'about:blank' });
