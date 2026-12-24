@@ -46,7 +46,7 @@ static Place walked(JuiBytes text, uint32_t most) {
 }
 
 uint32_t jui_bytes_points(JuiBytes text) {
-    return walked(text, UINT32_MAX).points;
+    return walked(text, text.length).points;
 }
 
 uint32_t jui_bytes_points_before(JuiBytes text, uint32_t end) {

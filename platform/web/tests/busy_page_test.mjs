@@ -20,6 +20,7 @@ const rowCount = 400;
 const finger = 400;
 const glideLeast = 200;
 const pauseMost = 36;
+const movesLeast = 3;
 const triesEach = 4;
 const slowMs = 5000;
 const idleMs = 1000;
@@ -79,7 +80,8 @@ async function flick(session, upward) {
   return { way, from, moves, merged, pause: Math.round(await evaluate(session, pause)) };
 }
 
-// A busy machine lets the finger itself pause: after 40 ms without a move the core rightly takes it for resting. Such a flick is done again.
+// A busy machine lets the finger itself pause: after 40 ms without a move the core rightly takes it for resting. It also sends a whole flick as
+// one move and a lift of the same time, which has no speed to take (#1705). Both are done again.
 async function flicks(session, name) {
   const ways = [];
   let merged = 0;
@@ -88,7 +90,8 @@ async function flicks(session, name) {
     // Says of a list that stood still whether the page got the finger at all.
     if (seen.way === 0) results.push(`note ${name}: flick ${tries + 1} did not move the list from ${seen.from} px; the page got ${seen.moves} moves, ${seen.merged} of them merged`);
     merged += seen.merged;
-    if (seen.pause < pauseMost) ways.push(seen.way);
+    if (seen.moves < movesLeast) results.push(`note ${name}: the page got the flick as ${seen.moves} events (${seen.way} px), not judged`);
+    else if (seen.pause < pauseMost) ways.push(seen.way);
     else results.push(`note ${name}: the finger paused for ${seen.pause} ms (${seen.way} px), not judged`);
   }
   return { ways, merged };
@@ -139,6 +142,9 @@ async function main() {
     await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
     await until(session, `${rows}.length > 1 ? "x" : null`, 60000, 'the rows');
     await evaluate(session, watch);
+    // a command that fails is answered too: without a reply the promise, and the test, stood for good (#1705)
+    const refused = await evaluate(session, 'Promise.race([jui.debug({ command: "pixels" }).then(({ error }) => error ? String(error) : "no error"), new Promise((resolve) => setTimeout(resolve, 5000, "no answer"))])');
+    check('a debug command that fails is answered with its error', refused.includes('Error'), refused);
     await judge(session);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await evaluate(session, 'delete PointerEvent.prototype.getCoalescedEvents');
