@@ -168,6 +168,7 @@ _exports = [
     "sdk_today",
     "sdk_token",
     "sdk_undo",
+    "sdk_unshown",
     "sdk_value_draw",
     "sdk_value_size",
     "sdk_visible_range",

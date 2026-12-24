@@ -119,6 +119,13 @@ uint32_t sdk_figure(uint32_t slot, uint32_t item, uint32_t format) {
     return sdk_ref_figure | (format & sdk_format_decimals_mask) << sdk_option_field_shift | flags << figure_flags_shift | place;
 }
 
+void sdk_unshown(SdkNode node) {
+    JuiEngine *engine = context_engine();
+    if (context_node(node) && !engine->call_unheld) {
+        jui_component_note(&engine->tables, engine->frame.row[node], jui_note_unshown);
+    }
+}
+
 JuiValue context_figure(uint32_t node, uint32_t reference) {
     static ValueText kept;
     uint32_t item = reference >> figure_item_shift;
@@ -126,9 +133,8 @@ JuiValue context_figure(uint32_t node, uint32_t reference) {
     uint32_t format = reference >> sdk_option_field_shift & (sdk_format_decimals_mask | figure_flags_mask << figure_decimals_bits);
     JuiValue value = item == 0 ? context_slot_value(node, slot) : items_value(node, slot, item - 1);
     bool shown = value.type == jui_type_number && jui_expr_held(value, figure_most);
-    JuiEngine *engine = context_engine();
     if (!shown && value.type > jui_type_null) {
-        jui_component_note(&engine->tables, engine->frame.row[node], jui_note_unshown);
+        sdk_unshown(node);
     }
     int64_t whole = jui_expr_whole(value);
     memset(&value, 0, sizeof value);

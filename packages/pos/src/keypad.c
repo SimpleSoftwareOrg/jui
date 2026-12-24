@@ -28,15 +28,25 @@ SdkSize pos_keypad_measure(SdkNode node, SdkSize max) {
     return sdk_size(pos_fill(max, pad_width), readout_height() + key_rows_total * key_height() + (key_rows_total - 1) * gap);
 }
 
+static uint32_t readout_text(SdkNode node) {
+    if (sdk_holds(node) == 0 || sdk_text_length(node, pos_keypad_value) > 0) {
+        return sdk_figure(pos_keypad_value, 0, 0);
+    }
+    sdk_scratch_clear();
+    pos_put_text("0");
+    return sdk_ref_scratch;
+}
+
 static void readout(SdkNode node, SdkPoint point, uint32_t width) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t height = sdk_token(sdk_token_control_height);
     sdk_rect(point, sdk_size(width, height), sdk_box_field);
-    int32_t value = sdk_number(node, pos_keypad_value);
-    SdkSize digits = sdk_value_size(value, 0, sdk_style_strong);
+    uint32_t value = readout_text(node);
+    SdkSize digits = sdk_text_size(node, value, sdk_style_strong, sdk_pack_mask);
     uint32_t right = sdk_left(point) + width - padding;
     uint32_t left = right > sdk_width(digits) ? right - sdk_width(digits) : sdk_left(point);
-    sdk_value_draw(value, 0, sdk_point(left, sdk_top(point) + pos_centered(height, sdk_height(digits))), sdk_style_strong);
+    SdkPoint first = sdk_point(left, sdk_top(point) + pos_centered(height, sdk_height(digits)));
+    sdk_text_draw_width(node, value, first, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
     SdkPoint start = sdk_point(sdk_left(point) + padding, sdk_top(point) + pos_centered(height, sdk_token(sdk_token_line_height_caption)));
     uint32_t room = left > sdk_left(start) ? left - sdk_left(start) : 0;
     sdk_text_draw_width(node, pos_keypad_label, start, sdk_style_caption | sdk_text_one_line | room << sdk_text_width_shift);
@@ -116,9 +126,7 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_key_editor(node, sdk_editor_number | sdk_editor_own_keys);
     }
     sdk_a11y(node, sdk_role_group, pos_keypad_label);
-    sdk_scratch_clear();
-    pos_put_number((uint32_t)sdk_number(node, pos_keypad_value));
-    sdk_a11y_state(node, 0, sdk_ref_scratch);
+    sdk_a11y_state(node, 0, readout_text(node));
 }
 
 static uint32_t press_key(SdkNode node, uint32_t key) {
