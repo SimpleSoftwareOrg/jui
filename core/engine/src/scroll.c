@@ -146,6 +146,16 @@ static void catch_motion(JuiEngine *engine) {
     drag->gliding = false;
 }
 
+uint32_t scroll_shifted(JuiDrag *drag, uint32_t offset) {
+    int64_t seen = (int64_t)offset + (drag->over < 0 ? drag->over : 0);
+    uint32_t place = jui_unsigned_part(seen);
+    drag->over = drag->over < 0 ? jui_signed_part(seen - place) : drag->over;
+    drag->start = drag->last;
+    drag->start_offset = place;
+    drag->start_pull = unrubber(drag->over, drag->extent);
+    return place;
+}
+
 static void grab(JuiEngine *engine, const JuiScroll *scroll) {
     JuiDrag *drag = &engine->drag;
     drag->over = jui_frame_stands(&engine->frame, scroll->node, drag->place) ? drag->over : 0;
@@ -191,6 +201,7 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger)
     drag->pressed = scroll != 0;
     drag->undecided = finger;
     drag->motion_clock = time;
+    anchor_hold(engine);
     if (scroll == 0) {
         drag->gliding = false;
         return;
