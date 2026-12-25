@@ -102,6 +102,8 @@ colour controlItemBgHover spare
 colour controlItemBgActive
 colour colorMarkSign
 colour colorMarkText
+colour colorPageActive
+colour colorPageActiveBorder
 colour controlItemBgActiveHover spare
 colour controlItemBgActiveDisabled spare
 colour controlTmpOutline spare

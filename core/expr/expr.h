@@ -92,28 +92,104 @@ typedef struct {
 static const uint32_t jui_expr_no_item = UINT32_MAX;
 
 uint32_t jui_expr_room(const JuiExpr *expr);
-JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input);
-JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result);
-void jui_expr_keep(JuiExpr *expr, JuiBytes program, JuiValue list);
-uint32_t jui_expr_flat_count(JuiBytes program);
+JuiExprStatus jui_expr_start_raw(JuiExpr *expr, const JuiExprInput *input);
+JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result);
+void jui_expr_keep_raw(JuiExpr *expr, const uint8_t *program, uint32_t length, const JuiValue *list);
+uint32_t jui_expr_flat_count_raw(const uint8_t *program, uint32_t length);
 bool jui_expr_flat_item(JuiExpr *expr, const JuiExprInput *input, uint32_t index, JuiValue *item);
-bool jui_expr_kept(JuiExpr *expr, JuiBytes program, JuiValue *list);
+bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *program, JuiValue *list);
 bool jui_expr_forget(JuiExpr *expr);
-JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value);
-JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text);
-JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text);
-bool jui_expr_composite(const JuiData *data, JuiValue value);
+JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value);
+JuiExprStatus jui_expr_text_raw(JuiExpr *expr, const JuiValue *value, JuiBytes *text);
+JuiExprStatus jui_expr_stringify_raw(JuiExpr *expr, const JuiData *data, const JuiValue *value, JuiBytes *text);
+bool jui_expr_composite_raw(const JuiData *data, const JuiValue *value);
 JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text);
-int32_t jui_expr_integer(JuiValue value);
-int64_t jui_expr_whole(JuiValue value);
-bool jui_expr_held(JuiValue value, int64_t most);
-bool jui_expr_truthy(JuiValue value);
-bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path);
-int32_t jui_expr_scaled(JuiValue value, uint32_t factor);
-uint32_t jui_expr_length(const JuiData *data, JuiValue list);
-JuiValue jui_expr_item(const JuiExpr *expr, const JuiData *data, JuiValue list, uint32_t index);
+int32_t jui_expr_integer_raw(const JuiValue *value);
+int64_t jui_expr_whole_raw(const JuiValue *value);
+bool jui_expr_held_raw(const JuiValue *value, int64_t most);
+bool jui_expr_truthy_raw(const JuiValue *value);
+bool jui_expr_next_path_raw(const uint8_t *program, uint32_t length, uint32_t *position, JuiBytes *path);
+int32_t jui_expr_scaled_raw(const JuiValue *value, uint32_t factor);
+uint32_t jui_expr_length_raw(const JuiData *data, const JuiValue *list);
+JuiValue jui_expr_item_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *list, uint32_t index);
 JuiValue jui_expr_at(const JuiData *data, uint32_t node);
-JuiValue jui_expr_key(const JuiExpr *expr, const JuiData *data, JuiValue object, JuiBytes key);
-uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out);
+JuiValue jui_expr_key_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *object, const JuiBytes *key);
+uint32_t jui_expr_constant_raw(JuiExpr *expr, const JuiData *data, const JuiValue *value, const JuiSpace *out);
+
+static inline JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input) {
+    return jui_expr_start_raw(expr, &input);
+}
+
+static inline JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    return jui_expr_resume_raw(expr, &input, result);
+}
+
+static inline void jui_expr_keep(JuiExpr *expr, JuiBytes program, JuiValue list) {
+    jui_expr_keep_raw(expr, program.bytes, program.length, &list);
+}
+
+static inline uint32_t jui_expr_flat_count(JuiBytes program) {
+    return jui_expr_flat_count_raw(program.bytes, program.length);
+}
+
+static inline bool jui_expr_kept(JuiExpr *expr, JuiBytes program, JuiValue *list) {
+    return jui_expr_kept_raw(expr, program.bytes, list);
+}
+
+static inline JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {
+    return jui_expr_answer_raw(expr, &value);
+}
+
+static inline JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text) {
+    return jui_expr_text_raw(expr, &value, text);
+}
+
+static inline JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text) {
+    return jui_expr_stringify_raw(expr, data, &value, text);
+}
+
+static inline bool jui_expr_composite(const JuiData *data, JuiValue value) {
+    return jui_expr_composite_raw(data, &value);
+}
+
+static inline int32_t jui_expr_integer(JuiValue value) {
+    return jui_expr_integer_raw(&value);
+}
+
+static inline int64_t jui_expr_whole(JuiValue value) {
+    return jui_expr_whole_raw(&value);
+}
+
+static inline bool jui_expr_held(JuiValue value, int64_t most) {
+    return jui_expr_held_raw(&value, most);
+}
+
+static inline bool jui_expr_truthy(JuiValue value) {
+    return jui_expr_truthy_raw(&value);
+}
+
+static inline bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path) {
+    return jui_expr_next_path_raw(program.bytes, program.length, position, path);
+}
+
+static inline int32_t jui_expr_scaled(JuiValue value, uint32_t factor) {
+    return jui_expr_scaled_raw(&value, factor);
+}
+
+static inline uint32_t jui_expr_length(const JuiData *data, JuiValue list) {
+    return jui_expr_length_raw(data, &list);
+}
+
+static inline JuiValue jui_expr_item(const JuiExpr *expr, const JuiData *data, JuiValue list, uint32_t index) {
+    return jui_expr_item_raw(expr, data, &list, index);
+}
+
+static inline JuiValue jui_expr_key(const JuiExpr *expr, const JuiData *data, JuiValue object, JuiBytes key) {
+    return jui_expr_key_raw(expr, data, &object, &key);
+}
+
+static inline uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out) {
+    return jui_expr_constant_raw(expr, data, &value, &out);
+}
 
 #endif

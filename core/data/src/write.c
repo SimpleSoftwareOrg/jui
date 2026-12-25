@@ -198,7 +198,8 @@ static JuiDataStatus place(Writer *writer, uint32_t surface, JuiBytes path, uint
     return write_path(writer, writer->data->roots[surface], path, fresh);
 }
 
-JuiDataStatus jui_data_remove(JuiData *data, uint32_t surface, JuiBytes path) {
+JuiDataStatus jui_data_remove_raw(JuiData *data, uint32_t surface, const uint8_t *bytes, uint32_t length) {
+    JuiBytes path = {bytes, length};
     if (jui_data_root(data, surface) == jui_data_none) {
         return jui_data_invalid;
     }

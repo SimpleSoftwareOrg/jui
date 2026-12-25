@@ -66,7 +66,7 @@ static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless", "code",
-                                                         "added", "removed", "heading", "note", "title", "heading_error", "chosen", "chosen_caption", "badge", "quiet"};
+                                                         "added", "removed", "heading", "note", "title", "heading_error", "chosen", "chosen_caption", "badge", "quiet", "page"};
 static const char *const tone_names[sdk_tone_count] = {"plain", "quiet", "accent", "success", "warning", "error", "on_error"};
 
 static const Control controls[] = {
@@ -97,6 +97,7 @@ static const Ground grounds[] = {
     {"button_primary_red", sdk_box_button_primary | red, 0, 1 << sdk_tone_on_error, true},
     {"mark", sdk_box_mark, text_on_mark, 0, false},
     {"mark_sign", sdk_box_mark_sign, text_on_mark, 0, false},
+    {"page", sdk_box_page, 1 << sdk_style_page, 0, false},
     {"item", sdk_box_item, text_on_button | text_on_mark, 0, true},
 };
 
@@ -225,10 +226,12 @@ static void looks_differ(ctest_t *test, const char *where, const uint32_t *boxes
 }
 
 static void selection_differs(ctest_t *test, const char *where) {
-    static const uint32_t pairs[][2] = {{sdk_box_button_borderless, sdk_box_selection}, {sdk_box_item, sdk_box_mark}, {sdk_box_check_off, sdk_box_check_on}};
+    static const uint32_t pairs[][2] = {{sdk_box_button_borderless, sdk_box_selection}, {sdk_box_item, sdk_box_mark}, {sdk_box_check_off, sdk_box_check_on}, {sdk_box_surface, sdk_box_page}};
     looks_differ(test, where, pairs[0], "selection: selected looks like unselected");
     looks_differ(test, where, pairs[1], "mark: the current item looks like the others");
     looks_differ(test, where, pairs[2], "check: on looks like off");
+    looks_differ(test, where, pairs[3], "page: the current page looks like the others");
+    CHECK(test, paint_box_style(sdk_box_page, look_scale).radii[0] == paint_box_style(sdk_box_field, look_scale).radii[0]);
 }
 
 static void text_button_stands_out(ctest_t *test, const char *where) {

@@ -33,6 +33,17 @@ uint32_t table_row_part(SdkNode grid, uint32_t row) {
     return key != table_hash_basis ? key | 1 : (row + 1) * table_halves;
 }
 
+uint32_t table_cell_name(SdkNode grid, uint32_t row, SdkNode column) {
+    if (row >= sdk_list_count(grid, table_data_grid_rows)) {
+        return 0;
+    }
+    uint32_t name = table_row_part(grid, row);
+    if (!table_part_is_key(name)) {
+        name += sdk_text_hash(grid, table_figure_text(sdk_number_wide(grid, table_row_ref(grid, row, column)), table_type(column))) * table_halves;
+    }
+    return name;
+}
+
 bool table_part_is_key(uint32_t part) {
     return part % table_halves == 1;
 }

@@ -29,12 +29,12 @@ JuiValue eval_string(const char *text) {
     return value;
 }
 
-bool eval_missing(JuiValue value) {
-    return value.type == jui_type_absent || value.type == jui_type_null;
+bool eval_missing_raw(const JuiValue *value) {
+    return value->type == jui_type_absent || value->type == jui_type_null;
 }
 
-bool eval_listed(const EvalCall *call, JuiValue value) {
-    return value.type == jui_type_list || (value.type == jui_type_node && jui_data_kind(call->data, value.node) == jui_kind_array);
+bool eval_listed_raw(const EvalCall *call, const JuiValue *value) {
+    return value->type == jui_type_list || (value->type == jui_type_node && jui_data_kind(call->data, value->node) == jui_kind_array);
 }
 
 JuiValue eval_argument(const EvalCall *call, const char *key) {
@@ -97,44 +97,44 @@ JuiValue eval_since(const JuiExpr *expr, uint32_t start) {
     return value;
 }
 
-bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text) {
+bool eval_text_raw(const EvalCall *call, const JuiValue *value, JuiBytes *text) {
     text->bytes = word_false;
     text->length = 0;
-    if (value.type == jui_type_bool) {
-        text->bytes = value.flag ? word_true : word_false;
-        text->length = value.flag ? sizeof word_true - 1 : sizeof word_false - 1;
+    if (value->type == jui_type_bool) {
+        text->bytes = value->flag ? word_true : word_false;
+        text->length = value->flag ? sizeof word_true - 1 : sizeof word_false - 1;
         return true;
     }
-    if (value.type == jui_type_string || value.type == jui_type_number) {
-        return jui_expr_text(call->expr, value, text) == jui_expr_ok;
+    if (value->type == jui_type_string || value->type == jui_type_number) {
+        return jui_expr_text_raw(call->expr, value, text) == jui_expr_ok;
     }
-    return !jui_expr_composite(call->data, value) || jui_expr_stringify(call->expr, call->data, value, text) == jui_expr_ok;
+    return !jui_expr_composite_raw(call->data, value) || jui_expr_stringify_raw(call->expr, call->data, value, text) == jui_expr_ok;
 }
 
-bool eval_number(JuiValue value, JuiNumber *number) {
+bool eval_number_raw(const JuiValue *value, JuiNumber *number) {
     number->mantissa = 0;
     number->scale = 0;
-    if (value.type == jui_type_number) {
-        *number = value.number;
-        return value.number.scale <= jui_data_scale_cap;
+    if (value->type == jui_type_number) {
+        *number = value->number;
+        return value->number.scale <= jui_data_scale_cap;
     }
-    if (value.type == jui_type_bool) {
-        number->mantissa = value.flag ? 1 : 0;
+    if (value->type == jui_type_bool) {
+        number->mantissa = value->flag ? 1 : 0;
         return true;
     }
-    return value.type == jui_type_string && eval_parse_number(value.text, number);
+    return value->type == jui_type_string && eval_parse_number(value->text, number);
 }
 
-static bool validity(const JuiExpr *expr, const JuiData *data, JuiValue value) {
-    JuiValue valid = jui_expr_key(expr, data, value, jui_bytes_of("valid"));
+static bool validity(const JuiExpr *expr, const JuiData *data, const JuiValue *value) {
+    JuiValue valid = jui_expr_key(expr, data, *value, jui_bytes_of("valid"));
     return valid.type == jui_type_bool && valid.flag;
 }
 
-bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {
-    switch (value.type) {
-    case jui_type_bool: return value.flag;
-    case jui_type_number: return value.number.mantissa != 0;
-    case jui_type_string: return eval_same_folded(value.text, "true");
+bool jui_eval_boolean_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *value) {
+    switch (value->type) {
+    case jui_type_bool: return value->flag;
+    case jui_type_number: return value->number.mantissa != 0;
+    case jui_type_string: return eval_same_folded(value->text, "true");
     case jui_type_object:
     case jui_type_node: return validity(expr, data, value);
     default: return false;

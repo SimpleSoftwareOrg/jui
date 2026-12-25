@@ -43,8 +43,8 @@ JuiPlace jui_frame_place(const JuiFrame *frame, uint32_t node) {
     return (JuiPlace){frame->row[node], frame->item[node]};
 }
 
-bool jui_frame_stands(const JuiFrame *frame, uint32_t node, JuiPlace place) {
-    return frame->row[node] == place.row && frame->item[node] == place.item;
+bool jui_frame_stands_raw(const JuiFrame *frame, uint32_t node, uint32_t row, uint32_t item) {
+    return frame->row[node] == row && frame->item[node] == item;
 }
 
 uint32_t jui_scroll_limit(const JuiScroll *scroll) {
@@ -205,7 +205,8 @@ static bool passed(JuiRect view, JuiRect rect, const uint32_t *moved) {
            apart(top, sdk_height(rect.size), sdk_top(view.point), sdk_height(view.size));
 }
 
-bool jui_frame_unseen(const JuiFrame *frame, uint32_t node, JuiRect rect) {
+bool jui_frame_unseen_raw(const JuiFrame *frame, uint32_t node, SdkPoint point, SdkSize size) {
+    JuiRect rect = {point, size};
     uint32_t moved[both_axes] = {0, 0};
     bool unseen = false;
     for (uint32_t depth = 0; depth < jui_frame_level_cap && !unseen && jui_frame_overlay_of(frame, node) >= jui_overlay_cap; depth++) {

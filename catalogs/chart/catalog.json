@@ -67,6 +67,8 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "min": {
@@ -120,6 +122,8 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "max": {
@@ -173,11 +177,13 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "height": {
           "type": "number",
-          "description": "The height of the chart in pixels.",
+          "description": "The height of the pie in pixels. Where the legend would cut a name beside the pie it goes under it, and the chart is higher by the legend.",
           "default": 200
         },
         "weight": {
@@ -206,6 +212,8 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "height": {
@@ -260,6 +268,8 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "height": {
@@ -302,6 +312,8 @@
         "decimals": {
           "type": "number",
           "description": "Values are integers in units of 10^-decimals (cents with 2): 1250 with 2 decimals shows as 12.50. Every value a chart reads is rounded to an integer, so send the smallest unit.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "delta": {

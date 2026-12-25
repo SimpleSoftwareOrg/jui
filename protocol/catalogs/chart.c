@@ -25,6 +25,8 @@ static const CatalogLocation protocol_catalog_chart_locations[] = {{123, catalog
     {123, catalog_kind_child_list, 2}};
 static const uint16_t protocol_catalog_chart_size_hints[] = {0, 0, 0, 200, 0, 200, 0, 200, 0, 200, 0, 200, 0, 0};
 static const uint16_t protocol_catalog_chart_type_metadata[] = {0, 278, 278, 278, 278, 278, 0};
+static const CatalogBound protocol_catalog_chart_bounds[] = {{7, 3, 0.0, 15.0}, {15, 3, 0.0, 15.0}, {23, 3, 0.0, 15.0}, {26, 3, 0.0, 15.0},
+    {34, 3, 0.0, 15.0}, {39, 3, 0.0, 15.0}};
 static const char protocol_catalog_chart_strings[] =
     "values" "\000"
     "label" "\000"
@@ -70,4 +72,4 @@ static const char protocol_catalog_chart_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_chart = {"io.github.simplesoftwareorg.jui.chart.v1", "1.0", protocol_catalog_chart_strings,
     protocol_catalog_chart_names, protocol_catalog_chart_types, protocol_catalog_chart_properties, NULL, 7, 0, 4, protocol_catalog_chart_locations,
-    0x86a71ca431c09ab9u, NULL, protocol_catalog_chart_size_hints, NULL, protocol_catalog_chart_type_metadata, NULL, 0};
+    0x6657ce333a62b6f7u, NULL, protocol_catalog_chart_size_hints, NULL, protocol_catalog_chart_type_metadata, protocol_catalog_chart_bounds, 6};

@@ -40,14 +40,14 @@ typedef struct {
     JuiBytes text;
 } PropertyInput;
 
-uint32_t parts_catalog_named(JuiBytes name);
+uint32_t parts_catalog_named_raw(const uint8_t *bytes, uint32_t length);
 SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind);
 JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record);
 void catalogs_reset(JuiEngine *engine);
-uint32_t parts_kind_named(JuiBytes name);
-uint32_t parts_slot_named(uint32_t kind, JuiBytes key);
+uint32_t parts_kind_named_raw(const uint8_t *bytes, uint32_t length);
+uint32_t parts_slot_named_raw(uint32_t kind, const uint8_t *bytes, uint32_t length);
 JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
-bool parts_attribute_record(JuiBytes key);
+bool parts_attribute_record_raw(const uint8_t *bytes, uint32_t length);
 JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const PropertyInput *input);
 JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
@@ -140,7 +140,7 @@ bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
 bool select_near(SdkPoint first, SdkPoint second);
 bool select_same_place(SdkPoint first, SdkPoint second);
 bool parts_edits_text(const JuiFrame *frame, uint32_t node);
-bool parts_inside(JuiRect rect, SdkPoint point);
+bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
 bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
@@ -155,7 +155,7 @@ bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact);
 bool settle_user_input(uint32_t kind);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent);
-uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index);
+uint32_t parts_listed_row_raw(const JuiEngine *engine, const uint8_t *bytes, uint32_t length, uint32_t index);
 uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
 uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
 uint32_t parts_item_key(const JuiEngine *engine, uint32_t child);
@@ -191,7 +191,7 @@ bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
 bool scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
-void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect);
+void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
 bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
 bool scroll_reveal_caret(JuiEngine *engine);
 void input_key(JuiEngine *engine, uint32_t key);
@@ -253,8 +253,40 @@ bool collection_hold(JuiEngine *engine, const JuiTarget *target);
 bool collection_key(JuiEngine *engine, const RecordsKey *key);
 bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 void shortcut_register(JuiEngine *engine, uint32_t node);
-bool parts_accessibility_key(JuiBytes key);
+bool parts_accessibility_key_raw(const uint8_t *bytes, uint32_t length);
 bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
+
+static inline uint32_t parts_catalog_named(JuiBytes name) {
+    return parts_catalog_named_raw(name.bytes, name.length);
+}
+
+static inline uint32_t parts_kind_named(JuiBytes name) {
+    return parts_kind_named_raw(name.bytes, name.length);
+}
+
+static inline uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
+    return parts_slot_named_raw(kind, key.bytes, key.length);
+}
+
+static inline bool parts_attribute_record(JuiBytes key) {
+    return parts_attribute_record_raw(key.bytes, key.length);
+}
+
+static inline bool parts_inside(JuiRect rect, SdkPoint point) {
+    return parts_inside_raw(rect.point, rect.size, point);
+}
+
+static inline uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
+    return parts_listed_row_raw(engine, children.bytes, children.length, index);
+}
+
+static inline void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect) {
+    scroll_reveal_rect_raw(engine, node, rect.point, rect.size);
+}
+
+static inline bool parts_accessibility_key(JuiBytes key) {
+    return parts_accessibility_key_raw(key.bytes, key.length);
+}
 
 #ifdef JUI_FRAME_COST
 #include "frame_cost.h"

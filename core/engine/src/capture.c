@@ -1,10 +1,9 @@
 #include "parts.h"
 
-bool parts_inside(JuiRect rect, SdkPoint point) {
+bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point) {
     uint32_t left = sdk_left(point);
     uint32_t top = sdk_top(point);
-    return left >= sdk_left(rect.point) && top >= sdk_top(rect.point) && left - sdk_left(rect.point) < sdk_width(rect.size) &&
-           top - sdk_top(rect.point) < sdk_height(rect.size);
+    return left >= sdk_left(origin) && top >= sdk_top(origin) && left - sdk_left(origin) < sdk_width(size) && top - sdk_top(origin) < sdk_height(size);
 }
 
 static bool area_holds(const JuiFrame *frame, const JuiDragArea *area, SdkPoint point) {

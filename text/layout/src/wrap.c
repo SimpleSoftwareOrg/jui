@@ -17,9 +17,9 @@ struct wrap_places {
     struct text_line here;
 };
 
-bool text_breaks_softly(struct text_span span, uint32_t end) {
+bool text_breaks_softly_raw(const uint8_t *bytes, uint32_t length, uint32_t end) {
     static const uint8_t soft[] = {0xC2, walk_soft_hyphen};
-    return end >= sizeof soft && end < span.length && memcmp(span.bytes + end - sizeof soft, soft, sizeof soft) == 0;
+    return end >= sizeof soft && end < length && memcmp(bytes + end - sizeof soft, soft, sizeof soft) == 0;
 }
 
 static void note_chance(struct wrap_places *places, const struct text_walk *walk, int32_t width) {

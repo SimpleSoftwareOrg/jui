@@ -70,7 +70,8 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     }
 }
 
-void context_box(JuiEngine *engine, JuiRect rect, uint32_t box) {
+void context_box_raw(JuiEngine *engine, SdkPoint point, SdkSize size, uint32_t box) {
+    JuiRect rect = {point, size};
     JuiFrame *frame = &engine->frame;
     uint32_t count = frame->draw_count;
     JuiDraw old = frame->draws[count < jui_draw_cap ? count : 0];

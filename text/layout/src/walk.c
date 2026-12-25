@@ -38,8 +38,8 @@ static uint32_t sequence_length(uint32_t lead) {
     return lead < lead_three ? twice : (lead < lead_four ? twice + 1 : twice + twice);
 }
 
-uint32_t text_decode(struct text_span span, uint32_t *offset) {
-    uint32_t lead = span.bytes[*offset];
+uint32_t text_decode_raw(const uint8_t *bytes, uint32_t length, uint32_t *offset) {
+    uint32_t lead = bytes[*offset];
     uint32_t count = sequence_length(lead);
     if (count == 0) {
         *offset += 1;
@@ -47,7 +47,7 @@ uint32_t text_decode(struct text_span span, uint32_t *offset) {
     }
     uint32_t value = lead & lead_masks[count];
     for (uint32_t index = 1; index < count; index++) {
-        uint32_t tail = span.length - *offset > index ? span.bytes[*offset + index] : 0;
+        uint32_t tail = length - *offset > index ? bytes[*offset + index] : 0;
         if ((tail & ~(uint32_t)tail_mask) != tail_tag) {
             *offset += index;
             return text_replacement;

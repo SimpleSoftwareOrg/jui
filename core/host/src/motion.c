@@ -12,7 +12,8 @@ static uint32_t moved(struct text_span span, uint32_t byte, JuiMotion motion) {
     }
 }
 
-uint32_t jui_host_text_move(JuiBytes text, uint32_t index, JuiMotion motion) {
-    struct text_span span = {text.bytes, text.length};
+uint32_t jui_host_text_move_raw(const uint8_t *bytes, uint32_t length, uint32_t index, JuiMotion motion) {
+    JuiBytes text = {bytes, length};
+    struct text_span span = {bytes, length};
     return jui_bytes_points_before(text, moved(span, jui_bytes_point_at(text, index), motion));
 }

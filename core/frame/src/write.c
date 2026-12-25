@@ -11,17 +11,17 @@ enum {
 static uint8_t resolved[resolved_cap][resolved_bytes];
 static uint32_t resolved_next;
 
-bool context_whole_path(uint32_t node, JuiBytes relative, JuiBytes *path) {
+bool context_whole_path_raw(uint32_t node, const uint8_t *bytes, uint32_t length_in, JuiBytes *path) {
     const JuiEngine *engine = context_engine();
     uint8_t *out = resolved[resolved_next];
     resolved_next = (resolved_next + 1) % resolved_cap;
     uint32_t length = resolved_bytes;
-    if (!jui_data_pointer(&engine->data, engine->frame.context[node], out, &length) || length + 1 + relative.length > resolved_bytes) {
+    if (!jui_data_pointer(&engine->data, engine->frame.context[node], out, &length) || length + 1 + length_in > resolved_bytes) {
         return false;
     }
     out[length] = '/';
-    memcpy(out + length + 1, relative.bytes, relative.length);
-    *path = (JuiBytes){out, length + 1 + relative.length};
+    memcpy(out + length + 1, bytes, length_in);
+    *path = (JuiBytes){out, length + 1 + length_in};
     return true;
 }
 
@@ -60,7 +60,7 @@ void context_batch_open(LocalBatch *batch, uint32_t node) {
     batch->node = node;
 }
 
-void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value) {
+void context_batch_put_raw(LocalBatch *batch, const uint8_t *path, uint32_t path_length, const LocalValue *value) {
     uint32_t cause = context_engine()->input_cause;
     RecordsDataWrite *record = records_writer_start(&batch->writer, records_kind_data_write, cause);
     if (record == 0) {
@@ -71,7 +71,7 @@ void context_batch_put(LocalBatch *batch, JuiBytes path, const LocalValue *value
     record->surface = batch->surface;
     record->value = value->kind;
     record->number = value->number;
-    record->path = records_writer_tail(&batch->writer, path.bytes, path.length);
+    record->path = records_writer_tail(&batch->writer, path, path_length);
     record->text = records_writer_tail(&batch->writer, value->text.bytes, value->text.length);
     uint32_t length = records_writer_finish(&batch->writer);
     (void)length;
@@ -115,10 +115,10 @@ void context_batch_apply(const LocalBatch *batch) {
     }
 }
 
-void context_write(uint32_t node, JuiBytes path, const LocalValue *value) {
+void context_write_raw(uint32_t node, const uint8_t *path, uint32_t length, const LocalValue *value) {
     LocalBatch batch;
     context_batch_open(&batch, node);
-    context_batch_put(&batch, path, value);
+    context_batch_put_raw(&batch, path, length, value);
     context_batch_apply(&batch);
 }
 
