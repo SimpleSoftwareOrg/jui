@@ -22,6 +22,7 @@ enum {
     slot_slider,
     start_time = 1000000,
     wave_spread_us = 400000,
+    wave_calm_us = 65536,
     wave_end_us = 1500000,
     ripple_duration = 250000
 };
@@ -103,7 +104,8 @@ static void check_wave_at(ctest_t *test, uint64_t time, uint32_t progress, uint3
     CHECK_EQ_U64(test, engine.frame.ways.effect.kind, jui_way_effect_wave);
     CHECK_EQ_U64(test, engine.frame.ways.effect.progress, progress);
     CHECK_EQ_U64(test, engine.frame.ways.effect.alpha, alpha);
-    CHECK(test, engine.frame.ways.moving);
+    uint64_t next = jui_engine_wake_at(&engine) - engine.clock;
+    CHECK(test, progress < jui_motion_full ? next == 0 : next > 0 && next <= wave_calm_us);
 }
 
 static void ant_ring_starts_on_release_and_rests(ctest_t *test) {
@@ -114,10 +116,10 @@ static void ant_ring_starts_on_release_and_rests(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.ways.effect.kind, jui_way_effect_none);
     CHECK(test, !engine.frame.ways.moving);
     kit_pointer_at(&engine, records_pointer_up, (KitPlace){sdk_left(spot), sdk_top(spot), start_time + 60000});
-    check_wave_at(test, start_time + 120000, 134, 195);
-    check_wave_at(test, start_time + 185000, 185, 167);
+    check_wave_at(test, start_time + 120000, 122, 200);
+    check_wave_at(test, start_time + 185000, 179, 172);
     check_wave_at(test, start_time + 60000 + wave_spread_us, jui_motion_full, 103);
-    check_wave_at(test, start_time + 60000 + 1400000, jui_motion_full, 12);
+    check_wave_at(test, start_time + 60000 + 1400000, jui_motion_full, 13);
     advance(start_time + 60000 + wave_end_us);
     CHECK_EQ_U64(test, engine.frame.ways.effect.kind, jui_way_effect_none);
     CHECK(test, !engine.frame.ways.moving);
@@ -356,7 +358,7 @@ static void material_quick_tap_survives_word_change(ctest_t *test) {
 static void ant_quick_tap_survives_word_change(ctest_t *test) {
     setup_primary_bound(JUI_THEME_ID_ANT);
     quick_tap(75000, "Paid");
-    check_wave_at(test, start_time + 135000, 134, 195);
+    check_wave_at(test, start_time + 135000, 122, 200);
     check_wave_at(test, start_time + 75000 + wave_spread_us, jui_motion_full, 103);
     advance(start_time + 75000 + wave_end_us);
     CHECK_EQ_U64(test, engine.frame.ways.effect.kind, jui_way_effect_none);

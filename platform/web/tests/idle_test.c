@@ -26,6 +26,7 @@ enum {
     note_y = 110,
     empty_y = 290,
     most_eased = 20,
+    most_pressed = 45,
     ease_frames = 14,
     ease_begins = 17,
     cursor_kinds = 255,
@@ -269,12 +270,21 @@ static void a_press_a_held_move_and_a_release_draw_what_changed(ctest_t *test) {
     CHECK_EQ_U64(test, pointer_to(records_pointer_up, 50, note_y), 0);
 }
 
+static uint32_t run_to_rest(void) {
+    uint32_t draws = run();
+    for (uint32_t i = 0; i < call_limit && jui_web_wake_ms() != 0; i++) {
+        kit_tick_at(kit_time() + (uint64_t)jui_web_wake_ms() * 1000);
+        draws += run();
+    }
+    return draws;
+}
+
 static void tap_eases_then_rests(ctest_t *test, uint32_t theme) {
     themed_screen(theme, records_motion_full);
     uint32_t pressed = pointer_to(records_pointer_down, 50, first_y);
-    uint32_t released = pointer_to(records_pointer_up, 50, first_y);
+    uint32_t released = pointer_to(records_pointer_up, 50, first_y) + run_to_rest();
     CHECK(test, drew(pressed) && pressed <= most_eased);
-    CHECK(test, released > 1 && released <= most_eased);
+    CHECK(test, released > 1 && released <= most_pressed);
     CHECK_EQ_U64(test, run(), 0);
     CHECK_EQ_U64(test, jui_web_wake_ms(), 0);
 }
@@ -321,7 +331,7 @@ static void an_ease_is_the_same_at_any_time(ctest_t *test) {
 static void a_fast_screen_draws_an_ease_no_more_often(ctest_t *test) {
     uint32_t usual = release_drawn_every(16667);
     uint32_t fast = release_drawn_every(8333);
-    CHECK(test, usual > 1 && usual <= most_eased);
+    CHECK(test, usual > 1 && usual <= most_pressed);
     CHECK(test, fast <= usual + 1);
 }
 

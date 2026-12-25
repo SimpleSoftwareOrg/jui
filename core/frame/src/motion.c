@@ -1,6 +1,7 @@
 #include "context.h"
 
 #include "core/frame/motion.h"
+#include "core/frame/window.h"
 #include "core/host/host.h"
 #include "core/scroll/scroll.h"
 #include "theme/theme_axes.h"
@@ -11,6 +12,7 @@ enum {
     step_us = 16384,
     wave_spread_us = 400000,
     wave_fade_us = 2000000,
+    wave_calm_us = 65536,
     wave_min_alpha = 2,
     ripple_us = 250000,
     circ_unit = 1024
@@ -125,13 +127,18 @@ static void effect_wave(JuiEngine *engine, uint32_t index, uint32_t now) {
         return;
     }
     uint32_t age = now - effect->lifted;
-    uint32_t alpha = jui_motion_full - ease_out_circ(age, wave_fade_us);
+    uint32_t past = age < wave_spread_us ? age % step_us : (age - wave_spread_us) % wave_calm_us;
+    uint32_t alpha = jui_motion_full - ease_out_circ(age - past, wave_fade_us);
     if ((effect->flags & jui_effect_counted) == 0 || age >= wave_fade_us || jui_wave_alpha * alpha < wave_min_alpha * jui_motion_full) {
         effect->flags = 0;
         return;
     }
-    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out_circ(age, wave_spread_us), alpha, jui_way_effect_wave};
-    engine->frame.ways.moving = true;
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out_circ(age - past, wave_spread_us), alpha, jui_way_effect_wave};
+    if (age < wave_spread_us) {
+        engine->frame.ways.moving = true;
+    } else {
+        jui_frame_wake(engine, engine->clock + wave_calm_us - past);
+    }
 }
 
 static void effect_ripple(JuiEngine *engine, uint32_t index, uint32_t now) {
@@ -143,13 +150,13 @@ static void effect_ripple(JuiEngine *engine, uint32_t index, uint32_t now) {
     uint32_t alpha = jui_motion_full;
     if (!held && (int32_t)(now - fade_start) >= 0) {
         uint32_t fade_age = now - fade_start;
-        alpha = jui_motion_full - ease_out(fade_age, ripple_us);
+        alpha = jui_motion_full - ease_out(fade_age - fade_age % step_us, ripple_us);
         if (fade_age >= ripple_us || jui_ripple_alpha * alpha < jui_motion_full) {
             effect->flags = 0;
             return;
         }
     }
-    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out(grow_age, ripple_us), alpha, jui_way_effect_ripple};
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out(grow_age < ripple_us ? grow_age - grow_age % step_us : grow_age, ripple_us), alpha, jui_way_effect_ripple};
     engine->frame.ways.moving = engine->frame.ways.moving || grow_age < ripple_us || !held;
 }
 
