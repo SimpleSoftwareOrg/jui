@@ -310,18 +310,34 @@ static uint32_t ink_of(const JuiFrame *frame, uint32_t node) {
     return sdk_style_body;
 }
 
+static bool step_ink(const JuiEngine *engine, uint32_t node, uint32_t style, uint32_t *out) {
+    uint32_t ink = ink_of(&engine->frame, node);
+    if (ink != sdk_style_body) {
+        *out = ink | (style & sdk_text_strong);
+        return true;
+    }
+    if ((style & sdk_text_tones) != 0 && jui_frame_selection_chosen(engine, node)) {
+        *out = (style & (sdk_text_masked - 1)) | (style & sdk_text_strong);
+        return true;
+    }
+    return false;
+}
+
 uint32_t jui_frame_inked(const JuiEngine *engine, uint32_t node, uint32_t style) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t strong = style & sdk_text_strong;
     uint32_t kind = style & (sdk_text_masked - 1);
-    bool toned = (style & sdk_text_tones) != 0;
-    uint32_t current = toned || kind == sdk_style_body ? node : frame->nodes;
-    for (uint32_t depth = 0; depth < jui_frame_level_cap && current < frame->nodes; depth++) {
-        uint32_t ink = ink_of(frame, current);
-        if (ink != sdk_style_body || (toned && jui_frame_selection_chosen(engine, current))) {
-            return (kind == sdk_style_body ? ink : kind) | strong;
+    if (kind == sdk_style_badge) {
+        return jui_frame_disabled(frame, node) ? sdk_style_placeholder : style;
+    }
+    if ((style & sdk_text_tones) == 0 && kind != sdk_style_body) {
+        return style;
+    }
+    uint32_t found = style;
+    for (uint32_t depth = 0, current = node; depth < jui_frame_level_cap && current < frame->nodes; depth++) {
+        if (step_ink(engine, current, style, &found)) {
+            return found;
         }
         current = frame->parent[current] != current ? frame->parent[current] : frame->nodes;
     }
-    return style;
+    return found;
 }
