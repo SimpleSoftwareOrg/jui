@@ -72,6 +72,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("open overlay", JuiOpenOverlay) +
+    LAYOUT_ITEM("press effect", JuiPressEffect) +
     LAYOUT_ITEM("scope", JuiScope) +
     LAYOUT_ITEM("item state", JuiSnapshotItemState) +
     LAYOUT_ITEM("row", JuiSnapshotRow) +

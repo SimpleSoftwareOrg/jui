@@ -298,10 +298,18 @@ static uint64_t palette_of(const JuiEngine *engine) {
     return key;
 }
 
+static uint64_t mix_effect(uint64_t key, const JuiWayEffect *effect) {
+    if (effect->kind == jui_way_effect_none) {
+        return key;
+    }
+    key = mixed(mixed(key, effect->kind), effect->alpha);
+    return mixed(mixed(mixed(key, effect->draw), effect->progress), effect->point);
+}
+
 static uint64_t key_of(const JuiFrame *frame, uint32_t index, uint64_t palette) {
     const JuiDraw *text = &frame->draws[index];
     JuiRect shown = shown_of(frame, text);
-    uint64_t key = mixed(palette, text->style);
+    uint64_t key = mix_effect(mixed(palette, text->style), &frame->ways.effect);
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         bool ground = i != index && draw->kind != jui_draw_text && pass_node(frame, draw->node);

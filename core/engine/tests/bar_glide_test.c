@@ -444,7 +444,24 @@ static void a_mouse_catches_only_the_bar_itself(ctest_t *test) {
     CHECK(test, engine.drag.thumb);
 }
 
+static void catching_the_bar_ends_the_ripple_under_the_finger(ctest_t *test) {
+    show_bar_at_rest(records_scroll_android);
+    tick(300000);
+    uint32_t top = thumb_now().start;
+    while (jui_engine_target_at(&engine, sdk_point(bar_x, top)) == jui_row_none) {
+        top++;
+    }
+    touch(records_pointer_down, bar_x, top, 0);
+    tick(120000);
+    CHECK(test, engine.drag.bar_hold && (engine.effect.flags & jui_effect_held) != 0);
+    tick(40000);
+    CHECK(test, engine.drag.thumb && (engine.effect.flags & jui_effect_held) == 0);
+    tick(1000000);
+    CHECK(test, (engine.effect.flags & jui_effect_live) == 0);
+}
+
 CTEST_SUITE("bar_glide",
+            { "catching_the_bar_ends_the_ripple_under_the_finger", catching_the_bar_ends_the_ripple_under_the_finger },
             { "a_mouse_catches_only_the_bar_itself", a_mouse_catches_only_the_bar_itself },
             { "caught_during_glide_with_tremble", caught_during_glide_with_tremble },
             { "caught_during_spring_with_tremble", caught_during_spring_with_tremble },
