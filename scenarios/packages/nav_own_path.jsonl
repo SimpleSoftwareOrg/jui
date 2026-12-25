@@ -1,0 +1,13 @@
+{"scenario": {"title": "A bar whose route is bound to another path than /nav/route (#1197): a tap writes the path the bar reads, so the bar moves; /nav/route and its back stack belong to the NavHost and stay as they are, even when both name the same route. The bar beside it, bound to /nav/route, keeps its history", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home", "stack": ["staff"]}, "tabs": {"current": "home"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pages", "tabs"]}, {"id": "pages", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["page_home", "page_staff"]}, {"id": "page_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "page_staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff"}, {"id": "tabs", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/tabs/current"}, "children": ["tab_home", "tab_orders"]}, {"id": "tab_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "tab_orders", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Orders", "icon": "shoppingCart", "route": "orders"}]}}
+{"tap": "tab_orders"}
+{"expect": {"data": {"/tabs/current": "orders", "/nav/route": "home", "/nav/stack": {"$count": 1}, "/nav/stack/0": "staff"}}}
+{"tap": "tab_orders"}
+{"expect": {"data": {"/tabs/current": "orders", "/nav/route": "home", "/nav/stack": {"$count": 1}}}}
+{"tap": "page_staff"}
+{"expect": {"data": {"/tabs/current": "orders", "/nav/route": "staff", "/nav/stack": {"$count": 2}, "/nav/stack/1": "home"}}}
+{"tap": "tab_home"}
+{"expect": {"data": {"/tabs/current": "home", "/nav/route": "staff", "/nav/stack": {"$count": 2}}}}
