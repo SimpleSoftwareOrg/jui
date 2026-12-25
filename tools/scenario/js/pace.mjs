@@ -3,6 +3,8 @@
 export const stepMicroseconds = 16000;
 // A person looks at what the agent sent before a finger comes down: the core judges a finger by the picture of 200 ms before it (#1284).
 export const readMicroseconds = 250000;
+// Those 200 ms (jui_shown_us in core/frame/shown.h).
+export const seenMicroseconds = 200000;
 
 export class Pace {
   news = false;
