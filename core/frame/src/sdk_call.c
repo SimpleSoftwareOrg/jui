@@ -14,7 +14,7 @@ static JuiValue argument_value(JuiBytes key) {
     JuiValue whole = context_slot_value(engine->call_node, engine->call_slot);
     engine->expr.capture = false;
     JuiValue arguments = engine->expr.called.length > 0 ? engine->expr.arguments : whole;
-    return jui_expr_key(&engine->expr, &engine->data, arguments, key);
+    return jui_expr_key_raw(&engine->expr, &engine->data, &arguments, &key);
 }
 
 static bool pointed_path(uint32_t node, uint32_t reference, JuiBytes *path) {

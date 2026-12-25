@@ -4,20 +4,21 @@
 
 _Static_assert(sdk_slot_count <= context_flag_emptied, "the slots' flags end below the flags of the checks");
 
-static JuiBytes result_text(JuiValue result, const char *key) {
+static JuiBytes result_text(const JuiValue *result, const char *key) {
     JuiEngine *engine = context_engine();
     JuiBytes text = {0, 0};
-    if (result.type != jui_type_object && result.type != jui_type_node) {
+    if (result->type != jui_type_object && result->type != jui_type_node) {
         return text;
     }
-    JuiValue value = jui_expr_key(&engine->expr, &engine->data, result, jui_bytes_of(key));
-    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
+    JuiBytes field = jui_bytes_of(key);
+    JuiValue value = jui_expr_key_raw(&engine->expr, &engine->data, result, &field);
+    if (value.type == jui_type_absent || jui_expr_text_raw(&engine->expr, &value, &text) != jui_expr_ok) {
         text.length = 0;
     }
     return text;
 }
 
-static uint32_t severity_of(JuiValue result) {
+static uint32_t severity_of(const JuiValue *result) {
     JuiBytes word = result_text(result, "severity");
     if (jui_bytes_is(word, "warning")) {
         return jui_severity_warning;
@@ -25,10 +26,10 @@ static uint32_t severity_of(JuiValue result) {
     return jui_bytes_is(word, "info") ? jui_severity_info : jui_severity_error;
 }
 
-static JuiBytes message_of(SdkNode node, uint32_t slot, uint32_t index, JuiValue result) {
+static JuiBytes message_of(SdkNode node, uint32_t slot, uint32_t index, const JuiValue *result) {
     JuiBytes own = result_text(result, "message");
     JuiBytes rule = context_text(node, sdk_option(slot, index, sdk_option_message));
-    bool bound = result.type == jui_type_node && own.length > 0;
+    bool bound = result->type == jui_type_node && own.length > 0;
     return bound || rule.length == 0 ? own : rule;
 }
 
@@ -115,9 +116,9 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
         if (passes(&result)) {
             continue;
         }
-        uint32_t severity = severity_of(result);
+        uint32_t severity = severity_of(&result);
         if (!known) {
-            note(node, severity, message_of(node, slot, i, result));
+            note(node, severity, message_of(node, slot, i, &result));
         }
         failed = failed == 0 && severity == jui_severity_error ? i + 1 : failed;
     }

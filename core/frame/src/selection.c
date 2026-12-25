@@ -69,18 +69,18 @@ static void keep_key(JuiBytes text) {
     }
 }
 
-static bool scalar(JuiValue value) {
-    return value.type == jui_type_string || value.type == jui_type_number || value.type == jui_type_bool;
+static bool scalar(const JuiValue *value) {
+    return value->type == jui_type_string || value->type == jui_type_number || value->type == jui_type_bool;
 }
 
 static bool find_key(JuiEngine *engine, uint32_t list, uint32_t index) {
     uint32_t item = jui_data_item(&engine->data, list, index);
     JuiValue value = jui_expr_at(&engine->data, item);
     JuiBytes key = {id_field, sizeof id_field};
-    value = value.type == jui_type_node ? jui_expr_key(&engine->expr, &engine->data, value, key) : value;
+    value = value.type == jui_type_node ? jui_expr_key_raw(&engine->expr, &engine->data, &value, &key) : value;
     uint32_t mark = engine->expr.scratch_used;
     JuiBytes text = {0, 0};
-    bool found = scalar(value) && jui_expr_text(&engine->expr, value, &text) == jui_expr_ok && text.length > 0;
+    bool found = scalar(&value) && jui_expr_text_raw(&engine->expr, &value, &text) == jui_expr_ok && text.length > 0;
     if (found) {
         keep_key(text);
     } else {
@@ -113,7 +113,8 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     if (list == jui_data_none || item >= jui_data_count(&engine->data, list) || !find_key(engine, list, item)) {
         return 0;
     }
-    return items_find(context_eval(node, mark->slot), key_bytes()) != jui_row_none ? 1 : 0;
+    JuiValue selected = context_eval(node, mark->slot);
+    return items_find(&selected, key_bytes()) != jui_row_none ? 1 : 0;
 }
 
 static void stage(Staged *staged, JuiBytes text) {
@@ -139,11 +140,11 @@ static void stage_range(Staged *staged, uint32_t list, uint32_t first, uint32_t 
 
 static void stage_toggle(Staged *staged, const JuiSelectionMark *mark) {
     JuiValue list = context_eval(mark->node, mark->slot);
-    uint32_t found = items_find(list, key_bytes());
-    uint32_t count = jui_expr_length(&context_engine()->data, list);
+    uint32_t found = items_find(&list, key_bytes());
+    uint32_t count = jui_expr_length_raw(&context_engine()->data, &list);
     for (uint32_t i = 0; i < count; i++) {
         JuiBytes text = {0, 0};
-        if (i != found && items_text(list, i, &text)) {
+        if (i != found && items_text(&list, i, &text)) {
             stage(staged, text);
         }
     }

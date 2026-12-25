@@ -156,11 +156,12 @@ static JuiValue row_value(uint32_t reference) {
         return value;
     }
     JuiValue list = context_slot_value(field->node, field->slot);
-    JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, field->row);
+    JuiValue item = jui_expr_item_raw(&engine->expr, &engine->data, &list, field->row);
     JuiBytes key = {0, 0};
-    bool named = jui_expr_text(&engine->expr, key_value(field), &key) == jui_expr_ok;
+    JuiValue key_val = key_value(field);
+    bool named = jui_expr_text_raw(&engine->expr, &key_val, &key) == jui_expr_ok;
     bool keyed = item.type == jui_type_object || item.type == jui_type_node;
-    return named && keyed && key.length > 0 ? jui_expr_key(&engine->expr, &engine->data, item, key) : value;
+    return named && keyed && key.length > 0 ? jui_expr_key_raw(&engine->expr, &engine->data, &item, &key) : value;
 }
 
 static uint32_t put_bytes(uint8_t *out, uint32_t used, JuiBytes bytes) {
