@@ -146,7 +146,7 @@ The package builds for the web and natively, registers with the core and runs in
   `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
   neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
   good when the row leaves the view or is gone, the column goes out at the side, an arrow key moves to another row, another place is pressed (the header too) or the grid
-  loses the focus. In a grid without keys it also closes when another number stands in its place. A screen reader always reads the whole number
+  loses the focus. It never reaches out of the grid: beside the left edge it opens to the right, and when the whole number is wider than the grid there is none and the cell keeps its short form. In a grid without keys it also closes when another number stands in its place. A screen reader always reads the whole number
   (#1812). `scenarios/packages/grid_narrow_numbers.jsonl`, `grid_whole_number.jsonl`.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
