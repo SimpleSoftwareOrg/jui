@@ -9,7 +9,7 @@ data, not by sending the chart again.
 
 ## Numbers
 
-Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
+Values are integers. `decimals`, 0 to 15, says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents); any other is refused (#1896). Axes pick
 ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. A figure (a Kpi, the
 tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543). Axes, bars, lines, dots, slices, shades and the
 trend of a Kpi read the same 64 bits (#1778): a bar of 3,000,000,000 ends beside `3G`. Only a value past ±(2^53 − 1), whose figure is "–", is drawn at that bound; the sum of a
@@ -76,8 +76,11 @@ The eight colours of the series stand in each theme's `light.tokens.json` and `d
 Two that stand beside each other in this order, the eighth and the first too, differ by at least 8 (CIEDE2000) for people without red, green
 or blue cones, as Machado, Oliveira and Fernandes (2009) simulate them (#1701); the smallest difference is 8.9. A pie closes, so its last slice
 touches its first: with 7 slices (or 15, 23, …) it leaves out the green and ends in purple and red, and with 9 (or 17, 25, …) its last slice is
-cyan instead of a second blue. So the promise holds for a pie of any number of slices. It does not hold across a gap: a slice of zero is not
-drawn but keeps its colour, and the two slices on its sides may look alike. In high contrast a colour that
+cyan instead of a second blue. So the promise holds for a pie of any number of slices.
+Only the slices that are drawn take a colour and count for that ending (#1785): a value of zero, or one too small for 1/4,096 of the turn, is not in
+the ring and its mark in the legend and the tooltip is grey, the secondary text colour. When a live value becomes zero, the slices after it therefore
+take the colour before theirs, and take their own again when it comes back; that is accepted, because the legend and the tooltip change with the ring in
+the same frame, while two like colours side by side would stay as long as the zero does. In high contrast a colour that
 does not reach 4.5:1 against the container goes on until it does: in Ant toward the text colour, in Material to another tone of its hue.
 
 The heat map and the diverging colours come from the two hue seeds of `seed.tokens.json` (`color.chart.cool`, `color.chart.warm`): Ant takes

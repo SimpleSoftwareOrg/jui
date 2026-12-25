@@ -113,6 +113,7 @@ pos	ProductTile	badge_changed	jumps	jumps	Badge.js scale 225 in, 195 out	badge/s
 pos	CartLine	quantity_changed	jumps	jumps	-	-	-	cart#beer	data:/count=3*	As Keypad.typed
 table	DataGrid	row_hovered	jumps	jumps	TableRow.js: none	table/style: background 200	-	grid#grid@50,50	hover* leave*	A list, as Tabs.hovered
 table	DataGrid	row_selected	jumps	jumps	TableRow.js: none	table/style: background 200	-	grid#grid@50,50	data:/picked=["1"]* data:/picked=[]*	The answer to a press in a list
+table	DataGrid	cell_pressed	jumps	jumps	-	-	-	grid_narrow#grid@90,80	hover down*	The answer to a press: a number too long for its column stands there whole, over the row
 table	DataGrid	sorted	jumps	jumps	-	-	-	grid#grid	data:/sort=price:asc*	Ten thousand rows change their places
 table	DataGrid	rows_loaded	jumps	jumps	-	spin/style: opacity 300	-	grid_empty#grid	data:/rows=[{"id":"1","name":"Tea","price":3}]*	What was waited for is shown at once
 table	DataColumn	hovered	jumps	jumps	TableSortLabel.js arrow opacity 200	table/style/sorter: background 300	-	grid#name	hover* leave*	A row of heads, as Tabs.hovered
