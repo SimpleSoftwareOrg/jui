@@ -107,8 +107,8 @@ void context_set_local_flags(uint32_t node, uint32_t mask, bool value) {
 void context_set_late(uint32_t node, uint32_t owner) {
     JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
-    uint32_t key = owner != node ? jui_component_slot_id(&engine->tables, frame->row[owner]) + 1 : 0;
-    JuiAnchor anchor = {0, key, flags_mark.place, owner != node ? frame->item[owner] : 0};
+    uint32_t key = jui_component_slot_id(&engine->tables, frame->row[owner]) + 1;
+    JuiAnchor anchor = {0, key, flags_mark.place, frame->item[owner]};
     keep_with(engine, &(JuiItemState){frame->row[node], frame->item[node] ^ local_flag_bit, 1u << context_flag_late}, anchor, 0);
 }
 
@@ -197,10 +197,6 @@ static uint32_t judge_entry(JuiEngine *engine, uint32_t index) {
     JuiAnchor owner = states->anchors[index];
     uint32_t left = states->items[index].value & ~(1u << context_flag_late);
     states->items[index].value = left;
-    if (owner.key == 0) {
-        states->items[index].value = left | (1u << context_flag_changed);
-        return index + 1;
-    }
     states->anchors[index] = flags_mark;
     if (left == 0) {
         context_state_drop(states, index);
