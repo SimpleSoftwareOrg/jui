@@ -34,7 +34,7 @@ export function splitOpenUrls(bytes) {
 }
 
 // Package windows and the package loader (docs/web-driver.md, Packages).
-export const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
+const registerStatus = ['ok', 'slot', 'abi', 'catalog', 'bounds', 'shape'];
 
 export function createWindows({ memoryPages, tableSlots }) {
   const memory = new WebAssembly.Memory({ initial: memoryPages, maximum: memoryPages });
@@ -59,7 +59,7 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
   const prefetch = (catalog) => {
     const entry = manifest.catalogs[catalog];
     if (!entry || !manifest.packages[entry.package] || compiled.has(catalog)) return;
-    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package], cache);
+    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256?.[entry.package], cache);
     module.catch(({ passes }) => passes && whenBack(() => { cache = 'default'; compiled.delete(catalog); loaded.delete(catalog); anew(catalog); }));
     compiled.set(catalog, module);
   };
@@ -120,11 +120,11 @@ export async function requestDevice(options) {
 export function configure(canvas, device, options) {
   const format = navigator.gpu.getPreferredCanvasFormat();
   const context = canvas.getContext('webgpu');
-  const usage = GPUTextureUsage.RENDER_ATTACHMENT | (options.readback ? GPUTextureUsage.COPY_SRC : 0);
+  const usage = GPUTextureUsage.RENDER_ATTACHMENT | (options.readback && GPUTextureUsage.COPY_SRC);
   context.configure({ device, format, alphaMode: 'opaque', usage });
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const viewport = device.createBuffer({ size: viewportBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  return { device, lost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [], pipeline: null, bindGroup: null, instances: null, count: 0, clear: 0 };
+  return { device, lost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [] };
 }
 
 // Gives the promise of what is wrong with the shader: WebGPU says it only to those who ask.
@@ -170,7 +170,7 @@ export function writePicture(gpu, number, { bitmap, left, top, width, height }) 
   gpu.pictures.set(number, { texture, group: groupOf(gpu, texture) });
 }
 
-export function forgetPicture(gpu, number) {
+function forgetPicture(gpu, number) {
   gpu.pictures.get(number)?.texture.destroy();
   gpu.pictures.delete(number);
 }
@@ -323,7 +323,7 @@ let asks = 0;
 // A file that only some pages need. One that does not come is told once for all that wait for it; the next time it is asked for by a name that
 // has not failed yet.
 const late = (name, bring) => {
-  let file = null;
+  let file;
   return (state) => file ??= again(name, () => bring(query(asks++))).catch((error) => {
     file = null;
     state.post({ type: 'error', error: error.message });
@@ -356,8 +356,7 @@ export function runCommands(state) {
   const words = new Uint32Array(state.memory.buffer, state.exports.jui_web_commands(), count * commandWords);
   for (let row = 0; row < count; row++) {
     const at = row * commandWords;
-    const handler = commandTable[words[at]];
-    if (handler) handler(state, words.subarray(at + 1, at + commandWords));
+    commandTable[words[at]]?.(state, words.subarray(at + 1, at + commandWords));
   }
 }
 
@@ -397,9 +396,8 @@ function startPackages(state, manifest, base) {
 }
 
 async function instantiateCore(state) {
-  const instance = await WebAssembly.instantiate(await state.module, state.windows ? state.windows.imports : {});
-  state.exports = instance.exports;
-  state.memory = state.windows ? state.windows.memory : instance.exports.memory;
+  state.exports = (await WebAssembly.instantiate(await state.module, state.windows?.imports ?? {})).exports;
+  state.memory = (state.windows ?? state.exports).memory;
 }
 
 const sourceOf = (reader, capacity) => ({ reader, buffer: new Uint8Array(capacity), used: 0 });
@@ -565,7 +563,7 @@ function handOne(state, file, bytes) {
   const exports = state.exports;
   const address = exports.jui_web_font_reserve(file, bytes.length);
   if (!address) return { file, status: refused };
-  new Uint8Array(state.memory.buffer, address, bytes.length).set(bytes);
+  bytesOf(state, address, bytes.length).set(bytes);
   return { file, status: exports.jui_web_font_commit(file) };
 }
 
@@ -771,14 +769,14 @@ async function startProtocol(message) {
   const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
   wire.capabilities = wire.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.catalogs } });
   wire.actions.reader.arm(answerActions);
-  postMessage({ type: 'ready', at: now(), json: wire.exports !== undefined });
+  postMessage({ type: 'ready', at: now(), json: !!wire.exports });
   if (message.config.stream) stream(message.config.stream, 'initial');
 }
 
 // The render worker (main.js starts this module as one): probe, start, resize, debug and replay messages. On the main thread
 // (renderIn 'main') the module is imported for startRender only.
-let start = null;
-let canvas = null;
+let start;
+let canvas;
 const asked = {};
 
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
