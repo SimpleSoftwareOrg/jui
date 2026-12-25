@@ -81,6 +81,8 @@ c_test(
     srcs = ["tests/invariants_test.c"],
     deps = [
         ":invariants",
+        "//core/host:host",
+        "//theme:theme",
         "//tools/looks:contrast",
     ],
 )
