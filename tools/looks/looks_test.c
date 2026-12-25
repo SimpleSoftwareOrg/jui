@@ -20,10 +20,11 @@ enum {
     state_disabled = 4,
     text_on_page = 1 << sdk_style_body | 1 << sdk_style_caption | 1 << sdk_style_strong | 1 << sdk_style_link | 1 << sdk_style_error |
                    1 << sdk_style_code | 1 << sdk_style_added | 1 << sdk_style_removed | 1 << sdk_style_heading | 1 << sdk_style_note |
-                   1 << sdk_style_title | 1 << sdk_style_heading_error,
+                   1 << sdk_style_title | 1 << sdk_style_heading_error | 1 << sdk_style_quiet,
     text_on_button = 1 << sdk_style_body | 1 << sdk_style_strong,
     text_on_item = text_on_button | 1 << sdk_style_caption | 1 << sdk_style_error | 1 << sdk_style_note,
-    text_on_borderless = text_on_item | 1 << sdk_style_borderless,
+    text_on_borderless = text_on_item | 1 << sdk_style_borderless | 1 << sdk_style_quiet,
+    text_on_mark = 1 << sdk_style_chosen | 1 << sdk_style_chosen_caption,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,
     red = sdk_variant_error << sdk_variant_shift,
@@ -65,7 +66,7 @@ static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless", "code",
-                                                         "added", "removed", "heading", "note", "title", "heading_error"};
+                                                         "added", "removed", "heading", "note", "title", "heading_error", "chosen", "chosen_caption", "badge", "quiet"};
 static const char *const tone_names[sdk_tone_count] = {"plain", "quiet", "accent", "success", "warning", "error", "on_error"};
 
 static const Control controls[] = {
@@ -83,7 +84,7 @@ static const Control controls[] = {
 };
 
 static const Ground grounds[] = {
-    {"surface", sdk_box_surface, text_on_page, every_tone, false},
+    {"surface", sdk_box_surface, text_on_page | text_on_mark, every_tone, false},
     {"card", sdk_box_card, text_on_page, every_tone, false},
     {"popup", sdk_box_popup, text_on_item, every_tone, false},
     {"button", sdk_box_button, text_on_button | 1 << sdk_style_link, 0, true},
@@ -94,6 +95,9 @@ static const Ground grounds[] = {
     {"button_red", sdk_box_button | red, 0, 1 << sdk_tone_error, true},
     {"button_borderless_red", sdk_box_button_borderless | red, 0, 1 << sdk_tone_error, true},
     {"button_primary_red", sdk_box_button_primary | red, 0, 1 << sdk_tone_on_error, true},
+    {"mark", sdk_box_mark, text_on_mark, 0, false},
+    {"mark_sign", sdk_box_mark_sign, text_on_mark, 0, false},
+    {"item", sdk_box_item, text_on_button | text_on_mark, 0, true},
 };
 
 static Known known[known_cap] = {
@@ -210,19 +214,21 @@ static void states_differ(ctest_t *test, const char *where, const Control *contr
     }
 }
 
+static void looks_differ(ctest_t *test, const char *where, const uint32_t *boxes, const char *said) {
+    static Look looks[2];
+    looks[0] = look_of(boxes[0], 0);
+    looks[1] = look_of(boxes[1], 0);
+    if (same_look(looks[0], looks[1])) {
+        int written = snprintf(name, sizeof name, "%s %s", where, said);
+        report(test, written > 0 ? name : "?");
+    }
+}
+
 static void selection_differs(ctest_t *test, const char *where) {
-    Look plain = look_of(sdk_box_button_borderless, 0);
-    Look chosen = look_of(sdk_box_selection, 0);
-    Look unchecked = look_of(sdk_box_check_off, 0);
-    Look checked = look_of(sdk_box_check_on, 0);
-    if (same_look(plain, chosen)) {
-        int written = snprintf(name, sizeof name, "%s selection: selected looks like unselected", where);
-        report(test, written > 0 ? name : "?");
-    }
-    if (same_look(unchecked, checked)) {
-        int written = snprintf(name, sizeof name, "%s check: on looks like off", where);
-        report(test, written > 0 ? name : "?");
-    }
+    static const uint32_t pairs[][2] = {{sdk_box_button_borderless, sdk_box_selection}, {sdk_box_item, sdk_box_mark}, {sdk_box_check_off, sdk_box_check_on}};
+    looks_differ(test, where, pairs[0], "selection: selected looks like unselected");
+    looks_differ(test, where, pairs[1], "mark: the current item looks like the others");
+    looks_differ(test, where, pairs[2], "check: on looks like off");
 }
 
 static void text_button_stands_out(ctest_t *test, const char *where) {

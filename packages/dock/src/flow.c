@@ -67,7 +67,9 @@ uint32_t dock_strips_height(const DockLayout *layout) {
 }
 
 bool dock_inside(SdkPoint point, SdkPoint corner, SdkSize size) {
-    return sdk_left(point) - sdk_left(corner) < sdk_width(size) && sdk_top(point) - sdk_top(corner) < sdk_height(size);
+    uint32_t across = sdk_left(point) - sdk_left(corner);
+    uint32_t down = sdk_top(point) - sdk_top(corner);
+    return across < sdk_width(size) && down < sdk_height(size);
 }
 
 uint32_t dock_tab_at(const DockLayout *layout, SdkPoint point) {

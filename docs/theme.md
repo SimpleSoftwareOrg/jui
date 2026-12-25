@@ -198,6 +198,7 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorErrorHover`, `colorErrorActive` | lighter and darker palette steps | 15 % and 30 % of the way from `colorError` away from the text on it, as for the primary | the filled red Button keeps 4.5:1 under its words (#1484) |
 | `colorErrorOnSolid` | white (`colorTextLightSolid`) | white while it reaches 4.5:1 on `colorError`, otherwise black (dark) | words on the filled red Button (#1484) |
 | `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
+| `colorMarkText` | the link colour, `#1677ff` light | the link colour, mixed toward the text colour to 4.5:1 on `controlItemBgActive` and on the hover fill over the page | the words of the current destination stand on that ground (#1474) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 **Ant's exact blue (owner decision, #525).** In normal contrast Ant keeps its own primary and link tokens, so white text on a light

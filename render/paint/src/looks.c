@@ -17,27 +17,32 @@ enum {
     selection = sdk_token_color_selection,
     popup = sdk_token_color_popup,
     line = sdk_token_border_width,
-    ring = sdk_token_focus_width
+    ring = sdk_token_focus_width,
+    round = sdk_token_radius,
+    pill = sdk_token_mark_radius
 };
 
 const struct paint_look paint_looks[sdk_box_count] = {
-    [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, true},
-    [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, true},
-    [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, true},
-    [sdk_box_button_borderless] = {none, none, fill, keep, fill, keep, keep, line, true},
-    [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, true},
-    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, true},
-    [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, true},
-    [sdk_box_check_mark] = {primary, primary, hover, hover, active, active, keep, line, true},
-    [sdk_box_check_mixed] = {primary, primary, hover, hover, active, active, keep, line, true},
-    [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, true},
-    [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, false},
-    [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, true},
-    [sdk_box_popup] = {popup, none, keep, keep, keep, keep, keep, line, true},
-    [sdk_box_ink] = {black, none, keep, keep, keep, keep, keep, line, false},
+    [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, 0},
+    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, round},
+    [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, 0},
+    [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, round},
+    [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, round},
+    [sdk_box_button_borderless] = {none, none, fill, keep, fill, keep, keep, line, round},
+    [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, round},
+    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, round},
+    [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, round},
+    [sdk_box_check_mark] = {primary, primary, hover, hover, active, active, keep, line, round},
+    [sdk_box_check_mixed] = {primary, primary, hover, hover, active, active, keep, line, round},
+    [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, round},
+    [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, 0},
+    [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, 0},
+    [sdk_box_placeholder] = {fill, none, keep, keep, keep, keep, keep, line, round},
+    [sdk_box_popup] = {popup, none, keep, keep, keep, keep, keep, line, round},
+    [sdk_box_mark] = {sdk_token_color_mark, none, keep, keep, keep, keep, keep, line, pill},
+    [sdk_box_mark_sign] = {sdk_token_color_mark_sign, none, keep, keep, keep, keep, keep, line, pill},
+    [sdk_box_item] = {none, none, fill, keep, fill, keep, keep, line, pill},
+    [sdk_box_ink] = {black, none, keep, keep, keep, keep, keep, line, 0},
 };
 
 const struct paint_words paint_styles[sdk_style_count] = {
@@ -55,6 +60,10 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_heading] = {text, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
     [sdk_style_note] = {sdk_token_color_error, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
     [sdk_style_title] = {text, sdk_token_font_size_title, sdk_token_line_height_title, true, false},
+    [sdk_style_chosen] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
+    [sdk_style_chosen_caption] = {sdk_token_color_mark_text, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
+    [sdk_style_badge] = {sdk_token_color_text_inverse, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
+    [sdk_style_quiet] = {sdk_token_color_text_secondary, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
 };
 

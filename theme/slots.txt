@@ -99,7 +99,9 @@ colour colorIconHover spare
 colour colorErrorOutline spare
 colour colorWarningOutline spare
 colour controlItemBgHover spare
-colour controlItemBgActive spare
+colour controlItemBgActive
+colour colorMarkSign
+colour colorMarkText
 colour controlItemBgActiveHover spare
 colour controlItemBgActiveDisabled spare
 colour controlTmpOutline spare
@@ -295,6 +297,7 @@ metric menuPadding 1 spare
 metric menuItemHeight 1 spare
 metric menuItemRadius 1 spare
 metric menuItemPaddingInline 1 spare
+metric markRadius 1
 metric tableRowHeight 1 spare
 metric tableHeaderHeight 1 spare
 metric tableCellPaddingInline 1 spare

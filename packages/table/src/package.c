@@ -3,7 +3,7 @@
 static const SdkComponent table_components[table_kind_count] = {
     [table_data_grid] = {table_grid_constrain, table_grid_measure, table_grid_paint, table_grid_event, sdk_value_scrolls},
     [table_data_column] = {0, table_column_measure, table_column_paint, table_column_event, 0},
-    [table_data_pager] = {0, table_pager_measure, table_pager_paint, table_pager_event, sdk_value_number + sdk_value_slot + table_data_pager_page},
+    [table_data_pager] = {0, table_pager_measure, table_pager_paint, table_pager_event, sdk_value_wide + sdk_value_slot + table_data_pager_page},
     [table_descriptions] = {0, table_details_measure, table_details_paint, 0, 0},
     [table_description_item] = {0, table_item_measure, table_item_paint, 0, 0},
     [table_statistic] = {0, table_figure_measure, table_figure_paint, 0, 0},

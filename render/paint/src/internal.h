@@ -14,7 +14,7 @@ struct paint_look {
     uint8_t pressed_border;
     uint8_t focus_border;
     uint8_t width;
-    bool rounded;
+    uint8_t radius;
 };
 
 extern const struct paint_look paint_looks[sdk_box_count];
