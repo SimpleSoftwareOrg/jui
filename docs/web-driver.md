@@ -412,7 +412,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (`records_device_browser` tells the core so), and the canvas alone has the browser's focus: it is the stop between the page and the app. The next Tab in the same
   direction is the browser's and goes on to what stands beside the app, or to the browser's own bars; Tab the other way enters the app again. Whoever comes from the page
   lands on the canvas, and the next Tab brings the first control in sight, Shift+Tab the last. An open dialog keeps the focus inside. When the focused control goes away
-  Tab enters the app, it does not leave it. Two presses faster than one answer of the core go round once. `startJui(canvas, { tabGoesRound: true })`
+  Tab enters the app, it does not leave it. While the core has not answered the Tab before, a Tab is the core's as well (#1924): on a slow page two quick
+  Tabs from the canvas go to the second control and not out of the app, and at the end two go round once. After each key the render side answers
+  with an `ime` message, also on a page without a field. This also holds before the mirror has a control, and on a page without one, where the
+  first Tab after an answer goes on. It waits for 5 s at most, counted from the first Tab without an answer: a core that gives none in that time, or
+  never starts, does not keep the keyboard, and the second Tab of two leaves the app whatever had the focus. `startJui(canvas, { tabGoesRound: true })`
   goes round for ever, for an app in a window of its own.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits

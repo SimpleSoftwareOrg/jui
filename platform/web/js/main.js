@@ -268,6 +268,7 @@ const barReach = 24;
 const lateMs = 20;
 const graceMs = 300;
 const graceTries = 3;
+const answerMs = 5000;
 const slop = 8;
 const rests = (press, event) => Math.abs(event.clientX - press.clientX) <= slop && Math.abs(event.clientY - press.clientY) <= slop;
 const scaleUnit = 1024;
@@ -342,6 +343,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     },
     imeArea: (x, y, width, height, edit, seen) => {
       if (seen < editor.tabbed) return;
+      editor.waits = 0;
       follow(canvas, editor, edit);
       editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
       editor.place();
@@ -475,14 +477,19 @@ function listenKeys(target, input, canvas) {
     const { editor } = input;
     if (event.isComposing || editor.text.composing() || own(event)) return;
     // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
-    // the focused element is gone: then Tab enters the app again.
+    // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
+    // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
     const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
-    const leaves = tab && tab === editor.tab && !editor.focused?.();
+    const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
     editor.tab = leaves ? 0 : tab;
     if (leaves) return canvas.focus(still);
     if (!typed(event) || plain) event.preventDefault();
     send(keyPhase.down, event);
-    if (tab) editor.ahead?.(tab, batch.sequence);
+    if (tab) {
+      editor.tabbed = batch.sequence;
+      editor.waits ||= event.timeStamp + answerMs;
+      editor.ahead?.(tab);
+    }
     if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
@@ -623,8 +630,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
   // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
   // something else, it puts the element right.
-  editor.ahead = (tab, sequence) => {
-    editor.tabbed = sequence;
+  editor.ahead = (tab) => {
     const stops = [...host.querySelectorAll('[tabindex]')];
     state.next = stops.at((stops.indexOf(state.next) + 3 - 2 * tab) % stops.length);
     if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
