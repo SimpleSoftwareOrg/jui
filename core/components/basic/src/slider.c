@@ -68,15 +68,26 @@ static uint32_t set_value(SdkNode node, int32_t value) {
     return 1;
 }
 
-static uint32_t pressed_at(SdkNode node, SdkPoint where) {
+static int32_t value_at(SdkNode node, uint32_t left, uint32_t usable) {
     BasicRange range = basic_slider_range(node);
+    uint32_t halves = basic_ratio(left, usable, (uint32_t)(range.high - range.low) * basic_halves);
+    bool half_is_whole = sdk_number(node, jui_basic_slider_steps) > 0 && range.step % basic_halves == 0;
+    return range.low + (int32_t)((halves + (half_is_whole ? 0 : 1)) / basic_halves);
+}
+
+static uint32_t pressed_at(SdkNode node, uint32_t kind, SdkPoint where) {
     uint32_t thumb = sdk_token(sdk_token_check_size);
     uint32_t width = sdk_width(sdk_child_size(node));
     uint32_t usable = width > thumb ? width - thumb : 1;
-    uint32_t left = sdk_left(where) > thumb / basic_halves ? sdk_left(where) - thumb / basic_halves : 0;
-    uint32_t offset = basic_ratio(left < usable ? left : usable, usable, (uint32_t)(range.high - range.low));
-    sdk_set_state(node, 1);
-    return set_value(node, range.low + (int32_t)offset);
+    uint32_t start = thumb_left(node, usable);
+    if (kind == sdk_event_press || sdk_state(node) == 0) {
+        uint32_t within = sdk_left(where) - start;
+        sdk_set_state(node, 1 + (within < thumb ? within : thumb / basic_halves));
+    }
+    uint32_t held = sdk_state(node) - 1;
+    uint32_t left = sdk_left(where) > held ? sdk_left(where) - held : 0;
+    left = left < usable ? left : usable;
+    return left == start ? 1 : set_value(node, value_at(node, left, usable));
 }
 
 static uint32_t key_value(SdkNode node, uint32_t key) {
@@ -93,7 +104,7 @@ static uint32_t key_value(SdkNode node, uint32_t key) {
 
 uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_press || kind == sdk_event_drag) {
-        return pressed_at(node, argument);
+        return pressed_at(node, kind, argument);
     }
     if (kind == sdk_event_release) {
         sdk_set_state(node, 0);

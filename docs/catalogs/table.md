@@ -15,7 +15,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits (0 to 15, any other is refused, #1896) after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615) |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits (0 to 15, any other is refused, #1896) after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615); `trend` is a triangle that points up in the green of a success or down in the red of an error (#1489), beside the figure or, where the width does not hold both, under it (#1432), and a screen reader hears "up" or "down" as the description |
 
 **Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
 or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
@@ -24,10 +24,10 @@ window ([basic.md](basic.md#list)).
 **Assistive tech.** The DataGrid is a `grid` and each DataColumn header a `columnheader`. Every visible row is an a11y row entry
 (`sdk_a11y_row`, core #457) keyed by its data row: its row index counts the header (the first body row is 2) out of the view's rows
 plus one, it is `selected` when chosen and `active` (the active descendant) at the cursor, and its cells follow with their column
-index and the text the cell shows (a formatted figure; booleans are `checked` instead of named). A row is
+index and the text the cell shows (a formatted figure; "yes" or "no" for a boolean). A row is
 told whole or not at all (#1405): 16 rows of 9 columns or 26 of 5 fit. When there are more, the grid tells whole rows around the one the
 cursor is on and hides the others; the row index says which are missing. In `multiple` mode one more entry is the header's select-all box: a
-`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid's only built-in text is "No rows",
+`checkbox` named by `selectAllLabel`, `checked` when every row is selected and `mixed` when some are. The grid's only built-in texts are "yes" and "no" for a boolean, and "No rows",
 so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
 
 The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
@@ -61,7 +61,7 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 | `number` | grouped digits, end-aligned; right up to 2^53 - 1 either side of 0, "–" for anything else (#1543) | value | `eq`, `ge`, `le` |
 | `money` | minor units with two decimals, end-aligned | value | `eq`, `ge`, `le` |
 | `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` |
-| `boolean` | a check mark | false first | `eq` |
+| `boolean` | yes is a tick in the colour of the text, no is empty, and assistive tech hears "yes" or "no" (#1477). A value that is not there is empty too, and assistive tech hears nothing | false first | `eq` |
 | `enum` | as is | text | `eq` |
 
 ### State in the data model
@@ -119,8 +119,12 @@ The package builds for the web and natively, registers with the core and runs in
   is past the end. The state word keeps its old value until the next move, which stores the clamped one.
 - **Typed cells (#49).** Each cell reads field `field` of its row through a row reference (`sdk_row_key`, `sdk_row_field`): `text`,
   `enum` and `date` as they are; `number` and `money` as grouped digits made by the package (`table_format_fixed`, money with two
-  decimals from minor units) and drawn from the scratch text, end-aligned; `boolean` as a check box. `align` overrides the side. An
+  decimals from minor units) and drawn from the scratch text, end-aligned; `boolean` as a tick, which is no control and takes no press. `align` overrides the side. An
   absent value (a row not loaded yet) draws nothing.
+- **A column whose `field` no row has (#1688)** stays empty under its title, and the agent is told once, for the column (of the first 31). All rows are
+  read; with more than 256 rows, those in view when data comes, and a column found in one of them once is not told later. A row counts as there when it
+  has the `rowKey`, or without a `rowKey` the `field` of some column, so rows that have not come yet tell nothing. A field that is null or an empty text
+  is there. `scenarios/packages/grid_field_no_row.jsonl`.
 - **Sort and filter (#50).** A header tap, Enter or Space cycles its column's sort (none, ascending, descending) and writes the grid's
   `sort` text (`price:desc`) through the scratch text and `sdk_write_to`, then the grid sends `action`, if it has one. With Shift
   (once the SDK reports modifiers) it adds, replaces or removes its own clause and keeps the others (`price:desc,name:asc`); the sort

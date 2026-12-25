@@ -474,7 +474,7 @@ static void capabilities_list_basic_extensions(ctest_t *test) {
     line[length] = 0;
     CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\"],"
                                            "\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
-                                           "\"Button\":[\"juiShortcut\",\"juiBusy\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
+                                           "\"Button\":[\"juiShortcut\",\"juiBusy\",\"juiBusyOnPress\"],\"List\":[\"juiSelection\",\"juiSelectionMode\"],"
                                            "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
                                            "\"DateTimeInput\":[\"disabled\"]}}\n") != NULL);
     config.catalog_count = 0;

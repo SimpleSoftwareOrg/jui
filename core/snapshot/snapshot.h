@@ -94,7 +94,8 @@ typedef struct {
     uint32_t move_count;
     uint32_t open_count;
     uint32_t kept_lengths;
-    uint32_t sent_surfaces;
+    uint32_t await_count;
+    uint64_t sent_surfaces;
 } JuiSnapshotState;
 
 typedef struct {

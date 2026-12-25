@@ -2,6 +2,7 @@
 
 enum {
     view_cache_cap = 2,
+    columns_judged = 31,
     hash_word_bits = 32,
     hash_byte_bits = 8,
     hash_byte_mask = 255
@@ -132,6 +133,7 @@ static uint32_t view_index(uint64_t identity) {
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     slot->sized = false;
+    slot->found = 0;
     slot->texts = 0;
     slot->identity = sdk_identity(grid);
     slot->key = key;
@@ -155,6 +157,60 @@ static void note_stuck(TableView *slot, SdkNode grid) {
     slot->set = slot->stuck && sdk_text_length(grid, table_data_grid_sort) + sdk_text_length(grid, table_data_grid_filter) > 0;
 }
 
+static bool holds(SdkNode grid, uint32_t row, SdkNode key, uint32_t slot) {
+    sdk_row_key(key, slot);
+    return sdk_list_known(grid, sdk_row_field(grid, table_data_grid_rows, row)) != 0;
+}
+
+static bool row_here(SdkNode grid, uint32_t row, uint32_t columns) {
+    bool here = holds(grid, row, grid, table_data_grid_row_key);
+    for (uint32_t i = 0; !here && i < columns; i++) {
+        here = holds(grid, row, sdk_child(grid, i), table_data_column_field);
+    }
+    return here;
+}
+
+static TableRows rows_read(SdkNode grid) {
+    uint32_t total = sdk_list_count(grid, table_data_grid_rows);
+    uint32_t first = total <= table_sort_cap ? 0 : table_kept_first(grid);
+    TableRows rows = {first, total <= table_sort_cap ? total : table_less(total, first + table_content_window)};
+    uint32_t columns = sdk_text_length(grid, table_data_grid_row_key) > 0 ? 0 : sdk_child_count(grid);
+    while (rows.first < rows.last && !row_here(grid, rows.first, columns)) {
+        rows.first++;
+    }
+    return rows;
+}
+
+static bool any_holds(SdkNode grid, TableRows rows, SdkNode column) {
+    while (rows.first < rows.last && !holds(grid, rows.first, column, table_data_column_field)) {
+        rows.first++;
+    }
+    return rows.first < rows.last;
+}
+
+static void note_absent(TableView *slot, SdkNode grid) {
+    uint32_t count = table_less(sdk_child_count(grid), columns_judged);
+    if (slot->found == (1u << count) - 1) {
+        return;
+    }
+    TableRows rows = rows_read(grid);
+    for (uint32_t i = 0; rows.first < rows.last && i < count; i++) {
+        if ((slot->found >> i & 1) != 0) {
+            continue;
+        }
+        if (any_holds(grid, rows, sdk_child(grid, i))) {
+            slot->found |= 1u << i;
+        } else {
+            sdk_unshown(sdk_child(grid, i));
+        }
+    }
+}
+
+static void note(TableView *slot, SdkNode grid) {
+    note_stuck(slot, grid);
+    note_absent(slot, grid);
+}
+
 void table_build_view(SdkNode grid) {
     uint64_t identity = sdk_identity(grid);
     uint32_t index = view_index(identity);
@@ -173,7 +229,7 @@ void table_build_view(SdkNode grid) {
         table_rebuild_view(slot, grid, key);
         view_builds++;
     }
-    note_stuck(slot, grid);
+    note(slot, grid);
 }
 
 static void viewed(SdkNode grid) {

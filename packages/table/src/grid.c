@@ -271,7 +271,7 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
 
 static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
     uint32_t slot = table_data_grid_empty_text;
-    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) == 0) {
+    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) != 1) {
         return;
     }
     if (sdk_text_length(grid, slot) == 0) {
@@ -387,7 +387,7 @@ static void paint_sort(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t half = mark_half();
     uint32_t centre = sdk_left(point) + sdk_width(size) - table_less(sdk_width(size), padding + half);
     SdkPoint middle = sdk_point(centre, sdk_top(point) + sdk_height(size) / table_halves);
-    table_triangle(middle, half, table_sort_mark(node) == table_sort_up, sdk_token(sdk_token_color_primary));
+    table_triangle(middle, sdk_size(half, half / table_halves), table_sort_mark(node) == table_sort_up, sdk_token(sdk_token_color_primary));
 }
 
 static uint32_t title_left(SdkNode node, SdkSize size, uint32_t *style) {

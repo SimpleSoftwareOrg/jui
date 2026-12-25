@@ -8,6 +8,7 @@
 #include "core/data/data.h"
 #include "core/eval/eval.h"
 #include "core/expr/expr.h"
+#include "core/frame/await.h"
 #include "core/frame/calls.h"
 #include "core/frame/hints.h"
 #include "core/frame/history.h"
@@ -436,11 +437,15 @@ typedef struct {
     JuiLogs logs;
     JuiShown shown;
     JuiMeant meant;
+    JuiAwaits awaits;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);
 void jui_frame_content_changed(JuiEngine *engine);
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind);
+void jui_frame_awaits_written(JuiEngine *engine, const void *view, uint32_t kind);
+void jui_frame_awaits_forget(JuiEngine *engine, uint32_t surface, uint32_t component);
+void jui_frame_awaits_moved(JuiEngine *engine, const JuiDefinition *definition);
 JuiEngine *jui_frame_call_open(JuiEngine *engine);
 void jui_frame_call_close(JuiEngine *outer);
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most);

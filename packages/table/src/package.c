@@ -77,11 +77,11 @@ static uint32_t corner(uint32_t left, uint32_t top) {
     return sdk_path_point(sdk_point(left * sdk_path_unit, top * sdk_path_unit));
 }
 
-void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour) {
-    uint32_t left = sdk_left(centre) > half ? sdk_left(centre) - half : 0;
-    uint32_t right = sdk_left(centre) + half;
-    uint32_t high = sdk_top(centre) > half / table_halves ? sdk_top(centre) - half / table_halves : 0;
-    uint32_t low = sdk_top(centre) + half / table_halves;
+void table_triangle(SdkPoint centre, SdkSize half, bool upward, uint32_t colour) {
+    uint32_t left = sdk_left(centre) > sdk_width(half) ? sdk_left(centre) - sdk_width(half) : 0;
+    uint32_t right = sdk_left(centre) + sdk_width(half);
+    uint32_t high = sdk_top(centre) > sdk_height(half) ? sdk_top(centre) - sdk_height(half) : 0;
+    uint32_t low = sdk_top(centre) + sdk_height(half);
     uint32_t base = upward ? low : high;
     uint32_t tip = upward ? high : low;
     uint32_t first = corner(left, base);

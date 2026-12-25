@@ -36,3 +36,12 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "snapshot_awaits_test",
+    srcs = ["tests/snapshot_awaits_test.c"],
+    deps = [
+        ":snapshot",
+        "//core/host:text",
+    ],
+)

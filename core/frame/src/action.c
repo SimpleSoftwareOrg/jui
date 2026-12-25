@@ -83,6 +83,7 @@ static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool
         context_judge_anew(engine);
     }
     jui_frame_typed_end(engine, node);
+    engine->awaits.sent_node = sent ? node + 1 : 0;
     engine->frame.refused += sent ? 0 : 1;
     if (dispatched) {
         engine->lost_acts += sent ? 0 : 1;
@@ -92,10 +93,12 @@ static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool
 
 uint32_t sdk_action(SdkNode node, uint32_t slot) {
     JuiEngine *engine = context_engine();
+    engine->awaits.sent_node = 0;
     if (engine->focus.keyboard == jui_focus_unseen) {
         return 0;
     }
     if (!context_node(node) || context_call(node, slot)) {
+        engine->awaits.sent_node = 0;
         return 1;
     }
     if (jui_act_refused(engine, node, true)) {

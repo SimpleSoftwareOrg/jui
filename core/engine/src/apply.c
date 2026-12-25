@@ -56,8 +56,7 @@ static void tries_settle(JuiEngine *engine) {
 }
 
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
-    uint32_t length = record_aligned(record.bytes) ? records_check(record.bytes, record.length) : 0;
-    if (length == 0 || length != record.length) {
+    if (record.length == 0 || !record_aligned(record.bytes) || records_check(record.bytes, record.length) != record.length) {
         return jui_apply_malformed;
     }
     const void *view = record.bytes;
@@ -70,6 +69,9 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     JuiApplyStatus status = record_applied(engine, view, header->kind);
     tries_settle(engine);
     shown_applied(engine, header);
+    if (status == jui_apply_ok && engine->awaits.count != 0) {
+        jui_frame_awaits_written(engine, view, header->kind);
+    }
     notice_incomplete(engine, header, status);
     return status;
 }
@@ -87,6 +89,7 @@ static void host_records_reset(JuiEngine *engine) {
 static void clear_pointer(JuiEngine *engine) {
     memset(&engine->item_states, 0, sizeof engine->item_states);
     memset(&engine->typed, 0, sizeof engine->typed);
+    memset(&engine->awaits, 0, sizeof engine->awaits);
     engine->press = (JuiPress){.place = parts_nowhere};
     engine->acted = engine->press;
     memset(&engine->shown, 0, sizeof engine->shown);
