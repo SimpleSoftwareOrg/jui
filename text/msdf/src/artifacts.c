@@ -1,7 +1,7 @@
 #include "internal.h"
 
 enum { flag_candidate = 1, flag_found = 2, neighbour_count = 4, pick_count = 3, square_corner = 0, square_across = 1, square_along = 2, square_opposite = 3 };
-enum { value_start = 0, value_end = 1, value_middle = 2, value_count = 3, end_low = 0, end_high = 1, end_count = 2, falling_orders = 7 };
+enum { value_start = 0, value_end = 1, value_middle = 2, value_count = 3, end_low = 0, end_high = 1, end_count = 2, extreme_count = 2, falling_orders = 7 };
 
 static const double deviation_ratio = 1.1111111111111112;
 static const double improve_ratio = 1.1111111111111112;
@@ -172,21 +172,24 @@ static float curve_median(const struct diagonal_terms *terms, float weight) {
     return median_of(values[channel_red], values[channel_green], values[channel_blue]);
 }
 
-static int32_t extreme_flag(const struct artifact_probe *probe, const struct diagonal_terms *terms, float weight, float extreme) {
-    if (!(extreme > 0.0f && extreme < 1.0f)) {
-        return 0;
+static int32_t diagonal_flags(const struct artifact_probe *probe, const struct diagonal_terms *terms, float weight, struct channel_pick pick) {
+    const float extremes[extreme_count] = {terms->extremes[pick.first], terms->extremes[pick.second]};
+    double middle = curve_median(terms, weight);
+    int32_t flags = 0;
+    for (int32_t index = 0; index <= extreme_count; index++) {
+        double ends[end_count] = {0.0, 1.0};
+        double values[value_count] = {terms->corner_median, terms->opposite_median, middle};
+        if (index < extreme_count) {
+            if (!(extremes[index] > 0.0f && extremes[index] < 1.0f)) {
+                continue;
+            }
+            int32_t side = extremes[index] > weight ? end_high : end_low;
+            ends[side] = extremes[index];
+            values[side] = curve_median(terms, extremes[index]);
+        }
+        flags |= range_test(probe, ends, weight, values);
     }
-    bool upper = extreme > weight;
-    float extreme_median = curve_median(terms, extreme);
-    double ends[end_count] = {upper ? 0.0 : (double)extreme, upper ? (double)extreme : 1.0};
-    double start = upper ? (double)terms->corner_median : (double)extreme_median;
-    double end = upper ? (double)extreme_median : (double)terms->opposite_median;
-    double values[value_count] = {start, end, curve_median(terms, weight)};
-    return range_test(probe, ends, weight, values);
-}
-
-static int32_t extreme_flags(const struct artifact_probe *probe, const struct diagonal_terms *terms, float weight, struct channel_pick pick) {
-    return extreme_flag(probe, terms, weight, terms->extremes[pick.first]) | extreme_flag(probe, terms, weight, terms->extremes[pick.second]);
+    return flags;
 }
 
 static bool diagonal_root(const struct artifact_probe *probe, const struct diagonal_terms *terms, double root, struct channel_pick pick) {
@@ -194,9 +197,7 @@ static bool diagonal_root(const struct artifact_probe *probe, const struct diago
     if (!inside_margin(weight)) {
         return false;
     }
-    double values[value_count] = {terms->corner_median, terms->opposite_median, curve_median(terms, weight)};
-    int32_t flags = range_test(probe, whole_ends, weight, values) | extreme_flags(probe, terms, weight, pick);
-    return evaluate(probe, weight, flags);
+    return evaluate(probe, weight, diagonal_flags(probe, terms, weight, pick));
 }
 
 static bool diagonal_crossing(const struct artifact_probe *probe, const struct diagonal_terms *terms, const float *opposite, struct channel_pick pick) {
