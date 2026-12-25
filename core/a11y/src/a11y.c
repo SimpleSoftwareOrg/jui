@@ -28,7 +28,9 @@ enum {
     field_value = 10,
     field_description = 11,
     field_positions = 12,
-    word_cap = jui_a11y_node_words + jui_a11y_row_positions
+    word_cap = jui_a11y_node_words + jui_a11y_row_positions,
+    joint_bytes = 2,
+    item_text_bytes = jui_a11y_update_bytes - (1 + word_cap) * word_bytes
 };
 
 typedef struct {
@@ -175,6 +177,18 @@ static void place_item(const JuiFrame *frame, uint32_t node, uint32_t parent, No
     out->word_count = word_cap;
 }
 
+static void join_item(Node *out) {
+    static const uint8_t joint[joint_bytes] = {',', ' '};
+    uint32_t length = out->name.length + joint_bytes + out->description.length;
+    bool item = out->words[field_role] == sdk_role_listitem && (out->words[field_flags] & sdk_a11y_positioned) != 0;
+    if (!item || out->description.length == 0 || out->value.length > 0 || length > item_text_bytes) {
+        return;
+    }
+    out->value = (JuiBytes){joint, joint_bytes};
+    out->words[field_name] = length;
+    out->words[field_description] = 0;
+}
+
 static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, Node *out) {
     const JuiFrame *frame = &engine->frame;
     const JuiA11y *entry = &frame->a11y[index];
@@ -190,6 +204,7 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     place_item(frame, node, parent, out);
     fill_box(out->words, seen_box(mirror, frame, (Box){node, frame->clip[node], jui_frame_visible_box(frame, node)}), scale);
     fill_text(engine, entry, out);
+    join_item(out);
 }
 
 static uint32_t reading_flags(const JuiFrame *frame, uint32_t node) {
