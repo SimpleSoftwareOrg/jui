@@ -56,8 +56,9 @@ static void note(SdkNode node, uint32_t severity, JuiBytes message) {
     frame->marks.check_count++;
 }
 
-static bool passes(JuiValue result) {
-    return jui_eval_boolean(&context_engine()->expr, &context_engine()->data, result);
+static bool passes(const JuiValue *result) {
+    const JuiEngine *engine = context_engine();
+    return jui_eval_boolean_raw(&engine->expr, &engine->data, result);
 }
 
 bool context_empty(uint32_t node, uint32_t slot, bool number_counts) {
@@ -69,7 +70,7 @@ bool context_empty(uint32_t node, uint32_t slot, bool number_counts) {
     if (value.type == jui_type_string) {
         return value.text.length == 0;
     }
-    return !jui_eval_boolean(&engine->expr, &engine->data, value) && jui_expr_length(&engine->data, value) == 0;
+    return !jui_eval_boolean_raw(&engine->expr, &engine->data, &value) && jui_expr_length_raw(&engine->data, &value) == 0;
 }
 
 bool context_in_hand(uint32_t node) {
@@ -77,19 +78,21 @@ bool context_in_hand(uint32_t node) {
 }
 
 bool context_quiet(uint32_t node, bool empty) {
+    JuiEngine *engine = context_engine();
     uint32_t flags = context_local_flags(node);
-    bool early = context_in_hand(node) && (flags >> context_flag_wrong & 1) == 0;
-    bool untouched = empty && (flags >> context_flag_emptied & 1) == 0;
+    bool focused = sdk_focused(node) != 0;
+    bool early = (focused || engine->press.active) && (flags >> context_flag_wrong & 1) == 0;
+    bool quiet = early || (empty && (flags >> context_flag_emptied & 1) == 0);
     if (!empty) {
         context_set_local_flag(node, context_flag_emptied, false);
     }
-    if (early) {
-        context_set_local_flag(node, context_flag_hushed, sdk_focused(node) != 0 || (flags >> context_flag_hushed & 1) != 0);
+    if (early && focused) {
+        context_set_local_flag(node, context_flag_hushed, true);
     }
-    if (early || untouched) {
-        context_engine()->frame.marks.asks[node] |= jui_asks_quiet;
+    if (quiet) {
+        engine->frame.marks.asks[node] |= jui_asks_quiet;
     }
-    return early || untouched;
+    return quiet;
 }
 
 uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
@@ -109,7 +112,7 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     uint32_t count = sdk_option_count(node, slot);
     for (uint32_t i = 0; i < count && !(known && failed != 0); i++) {
         JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
-        if (passes(result)) {
+        if (passes(&result)) {
             continue;
         }
         uint32_t severity = severity_of(result);
