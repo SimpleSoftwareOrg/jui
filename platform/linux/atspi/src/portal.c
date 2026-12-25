@@ -8,13 +8,24 @@
 #include "dbus.h"
 #include "shared.h"
 
-enum portal_sizes { portal_inbox_bytes = 1024, portal_handle_bytes = 192, portal_token_bytes = 16, portal_succeeded = 0, portal_cancelled = 1 };
+enum portal_sizes {
+    portal_inbox_bytes = 1024,
+    portal_handle_bytes = 192,
+    portal_token_bytes = 16,
+    portal_succeeded = 0,
+    portal_cancelled = 1,
+    portal_https_letters = 5,
+    portal_scheme_end_bytes = 3,
+    portal_https_prefix_bytes = portal_https_letters + portal_scheme_end_bytes,
+    portal_case_bit = 0x20
+};
 
 enum portal_stage { portal_idle, portal_opening, portal_sending, portal_calling, portal_waiting };
 
 enum portal_part { portal_match, portal_uri };
 
 static const char portal_name[] = "org.freedesktop.portal.Desktop";
+static const char https_prefix[] = "https://";
 static const char request_interface[] = "org.freedesktop.portal.Request";
 static const char response_rule[] =
     "type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response'";
@@ -229,7 +240,23 @@ static bool connect_for(uint64_t now) {
     return false;
 }
 
+static bool is_https(JuiBytes link) {
+    if (link.length <= portal_https_prefix_bytes) {
+        return false;
+    }
+    for (uint32_t i = 0; i < portal_https_letters; i++) {
+        if ((link.bytes[i] | portal_case_bit) != (uint8_t)https_prefix[i]) {
+            return false;
+        }
+    }
+    return memcmp(link.bytes + portal_https_letters, https_prefix + portal_https_letters, portal_scheme_end_bytes) == 0;
+}
+
 static bool take_link(uint64_t now, JuiBytes link) {
+    if (!is_https(link)) {
+        say("only https links are opened");
+        return true;
+    }
     if (portal.bus.socket < 0) {
         return connect_for(now);
     }
