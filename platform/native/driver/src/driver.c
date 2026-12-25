@@ -2,6 +2,7 @@
 
 #include "core/components/basic/basic.h"
 #include "core/frame/editing.h"
+#include "core/frame/identity.h"
 #include "core/host/host.h"
 #include "platform/native/driver/src/internal.h"
 #include "platform/native/keys/keys.h"
@@ -301,6 +302,35 @@ bool driver_tiles_done(void) {
 
 bool driver_access_reaches(uint32_t identity) {
     return jui_engine_a11y_reaches(&driver.engine, identity);
+}
+
+static uint32_t css_of(int32_t device) {
+    return device > 0 && driver.engine.scale > 0 ? (uint32_t)((uint64_t)(uint32_t)device * jui_scale_unit / driver.engine.scale) : 0;
+}
+
+static uint32_t node_of(const JuiFrame *frame, uint32_t identity) {
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        if (jui_frame_identity(frame, frame->a11y[i].node) == identity) {
+            return frame->a11y[i].node;
+        }
+    }
+    for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
+        if (jui_frame_row_identity(frame, &frame->a11y_rows.rows[i]) == identity) {
+            return frame->a11y_rows.rows[i].node;
+        }
+    }
+    return frame->nodes;
+}
+
+bool driver_access_pressed(uint32_t identity, int32_t across, int32_t down) {
+    const JuiFrame *frame = &driver.engine.frame;
+    uint32_t node = node_of(frame, identity);
+    uint32_t index = jui_engine_target_at(&driver.engine, sdk_point(css_of(across), css_of(down)));
+    if (node >= frame->nodes || index >= frame->target_count) {
+        return false;
+    }
+    uint32_t target = frame->targets[index].node;
+    return jui_frame_within(frame, node, target) || jui_frame_within(frame, target, node);
 }
 
 const uint8_t *driver_access(uint32_t *length) {

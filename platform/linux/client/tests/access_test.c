@@ -30,6 +30,22 @@ static const char modal_body[] =
     "{\"id\":\"pay\",\"component\":\"Button\",\"child\":\"pay_t\",\"action\":{\"event\":{\"name\":\"pay\"}}},"
     "{\"id\":\"pay_t\",\"component\":\"Text\",\"text\":\"Pay\"}]}}\n";
 
+static const char popover_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"pop\":true}}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"pop\",\"send\"]},"
+    "{\"id\":\"pop\",\"component\":\"Popover\",\"open\":{\"@path\":\"/pop\"},\"children\":[\"more\",\"card\"],"
+    "\"@catalogId\":\"io.github.simplesoftwareorg.jui.overlay.v1\"},"
+    "{\"id\":\"more\",\"component\":\"Button\",\"child\":\"more_t\",\"action\":{\"event\":{\"name\":\"more\"}}},"
+    "{\"id\":\"more_t\",\"component\":\"Text\",\"text\":\"More\"},"
+    "{\"id\":\"card\",\"component\":\"Column\",\"children\":[\"first\",\"second\",\"third\"]},"
+    "{\"id\":\"first\",\"component\":\"Text\",\"text\":\"Table 7, two guests\"},"
+    "{\"id\":\"second\",\"component\":\"Text\",\"text\":\"One birthday cake at nine, two chairs from the terrace, no nuts, the window seat\"},"
+    "{\"id\":\"third\",\"component\":\"Text\",\"text\":\"Booked by Maria\"},"
+    "{\"id\":\"send\",\"component\":\"Button\",\"child\":\"send_t\",\"action\":{\"event\":{\"name\":\"send\"}}},"
+    "{\"id\":\"send_t\",\"component\":\"Text\",\"text\":\"Send\"}]}}\n";
+
 static const char grid_body[] =
     "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
     "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"g\",\"value\":{\"rows\":["
@@ -180,6 +196,11 @@ static void close_session(void) {
     close(server.listener);
 }
 
+static bool pressed_in(const char *place, uint32_t identity) {
+    const AccessNode *node = access_named(&tree, place, false);
+    return node != NULL && client_access_pressed(identity, node->left + node->width / 2, node->top + node->height / 2);
+}
+
 static void modal_blocks_covered_button(ctest_t *test) {
     CHECK(test, server_open() && open_session(modal_body));
     const AccessNode *save = wait_for("Save");
@@ -191,6 +212,7 @@ static void modal_blocks_covered_button(ctest_t *test) {
     }
     uint32_t save_id = save->identity;
     CHECK(test, client_access_reaches(save_id) && !client_access_reaches(missing_id));
+    CHECK(test, pressed_in("Save", save_id) && !pressed_in("Open", save_id) && !pressed_in("Save", missing_id));
     send_a11y(open->identity, records_a11y_activate);
     const AccessNode *pay = wait_for("Pay");
     CHECK(test, pay != NULL);
@@ -200,6 +222,7 @@ static void modal_blocks_covered_button(ctest_t *test) {
     }
     uint32_t pay_id = pay->identity;
     CHECK(test, !client_access_reaches(save_id) && client_access_reaches(pay_id));
+    CHECK(test, !pressed_in("Save", save_id) && pressed_in("Pay", pay_id));
     uint32_t before = client_report().transport.actions_sent;
     send_a11y(save_id, records_a11y_activate);
     CHECK_EQ_U64(test, client_report().transport.actions_sent, before);
@@ -214,6 +237,18 @@ static void modal_blocks_covered_button(ctest_t *test) {
     close_session();
 }
 
+static void a_popover_takes_the_press_of_the_button_under_it(ctest_t *test) {
+    CHECK(test, server_open() && open_session(popover_body));
+    const AccessNode *send = wait_for("Send");
+    const AccessNode *more = access_named(&tree, "More", false);
+    CHECK(test, send != NULL && more != NULL && wait_for("Booked by Maria") != NULL);
+    if (send != NULL && more != NULL) {
+        CHECK(test, client_access_reaches(send->identity) && !pressed_in("Send", send->identity));
+        CHECK(test, pressed_in("More", more->identity));
+    }
+    close_session();
+}
+
 static void datagrid_cell_is_reachable_and_selectable(ctest_t *test) {
     CHECK(test, server_open() && open_session(grid_body));
     const AccessNode *cell = wait_for("Item 1");
@@ -224,7 +259,7 @@ static void datagrid_cell_is_reachable_and_selectable(ctest_t *test) {
     }
     uint32_t cell_id = cell->identity;
     uint32_t row_id = cell->parent;
-    CHECK(test, client_access_reaches(cell_id));
+    CHECK(test, client_access_reaches(cell_id) && pressed_in("Item 1", cell_id));
     send_a11y(cell_id, records_a11y_activate);
     const AccessNode *row = access_node(&tree, row_id);
     CHECK(test, row != NULL && (row->flags & sdk_a11y_selected) != 0);
@@ -240,7 +275,7 @@ static void logview_line_is_reachable_and_accepted(ctest_t *test) {
         close_session();
         return;
     }
-    CHECK(test, client_access_reaches(line->identity));
+    CHECK(test, client_access_reaches(line->identity) && pressed_in("line 1", line->identity));
     send_a11y(line->identity, records_a11y_activate);
     CHECK_EQ_U64(test, client_report().driver.refused, 0);
     close_session();
@@ -248,5 +283,6 @@ static void logview_line_is_reachable_and_accepted(ctest_t *test) {
 
 CTEST_SUITE("linux_client_access",
             {"modal_blocks_covered_button", modal_blocks_covered_button},
+            {"a_popover_takes_the_press_of_the_button_under_it", a_popover_takes_the_press_of_the_button_under_it},
             {"datagrid_cell_is_reachable_and_selectable", datagrid_cell_is_reachable_and_selectable},
             {"logview_line_is_reachable_and_accepted", logview_line_is_reachable_and_accepted})

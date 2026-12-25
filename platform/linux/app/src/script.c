@@ -6,10 +6,11 @@
 
 #include "app.h"
 #include "core/sdk/sdk.h"
+#include "platform/linux/app/src/reach.h"
 #include "platform/linux/app/src/script_text.h"
 #include "platform/linux/app/src/wheel.h"
 
-enum { deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20 };
+enum { deadline_micros = 30000000, key_pair = 2, keysym_space = 0x20, tap_why_bytes = 64 };
 
 struct script_state {
     struct script_text text;
@@ -24,6 +25,7 @@ struct script_state {
     char command[app_line_bytes];
     char argument[app_line_bytes];
     struct wayland_size before;
+    AppReachRest rest;
 };
 
 static struct script_state script;
@@ -155,12 +157,33 @@ static bool value_matches(const struct app_state *app) {
     return same;
 }
 
+static enum app_reach tap_reach(const struct app_state *app) {
+    static const AppReachAsk ask = {client_access_reaches, client_access_pressed};
+    return app_reach_of(&app->access, script.argument, &ask);
+}
+
+static bool tap_ready(const struct app_state *app) {
+    const AccessNode *node = access_named(&app->access, script.argument, false);
+    return app_reach_rested(&script.rest, node, tap_reach(app), app->now) && !app->dirty;
+}
+
+static void fail_late(const struct app_state *app) {
+    char why[app_line_bytes + tap_why_bytes];
+    if (strcmp(script.command, "tap") != 0) {
+        fail(app, "timed out");
+        return;
+    }
+    const char *reason = client_disconnected() ? "cannot be pressed, the agent is not connected" : app_reach_why(tap_reach(app));
+    int length = snprintf(why, sizeof why, "timed out, %s %s", script.argument, reason);
+    fail(app, length > 0 ? why : "timed out");
+}
+
 static bool waiting(const struct app_state *app) {
     if (strcmp(script.command, "wait") == 0) {
         return access_named(&app->access, script.argument, true) == NULL;
     }
     if (strcmp(script.command, "tap") == 0) {
-        return access_named(&app->access, script.argument, false) == NULL;
+        return !tap_ready(app);
     }
     if (strcmp(script.command, "value") == 0) {
         return !value_matches(app);
@@ -217,6 +240,7 @@ static bool begin_next(struct app_state *app) {
     script.deadline = app->now + deadline_micros;
     script.shot_taken = false;
     script.marked_frames = app->frames;
+    script.rest = (AppReachRest){0};
     return true;
 }
 
@@ -227,7 +251,7 @@ bool app_script_step(struct app_state *app) {
     while (!script.done) {
         if (waiting(app)) {
             if (app->now > script.deadline) {
-                fail(app, "timed out");
+                fail_late(app);
             }
             return strcmp(script.command, "shot") == 0;
         }
