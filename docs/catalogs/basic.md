@@ -222,6 +222,14 @@ A Button that starts a long operation (Start, Stop) shows that it waits for the 
   usual; the agent's `updateDataModel` sets the path to true once it has started, and the Button draws disabled with a progress
   mark (the `refresh` icon) before its label and is announced as busy and disabled; a later update sets it back. The client
   never sets it by itself, so between the press and that update the Button looks and acts as before.
+- `"juiBusyOnPress": true` closes that gap (#1336): the Button is busy from its own press on, with the look, the block and the
+  words for a screen reader of `juiBusy`, so a second press sends nothing. It ends:
+  - `juiBusy` bound to a path: at a write of the agent to that path (or above or under it), and no other, so a page with a clock or a
+    stream does not end it at once;
+  - no such path: at any write of the agent for the surface (data or components), but not before 1 s, so that on a page with a stream a
+    double press is still caught;
+  - in every case after 10 s, so a lost answer leaves no dead Button.
+  Use it for an action that must not go out twice.
 - The mark does not move: it needs no frames, respects reduced motion and keeps replay and the `settles` invariant.
 
 `scenarios/basic/button_busy.jsonl` shows a Start Button disabled by a check (no mark) and a Stop Button made busy by the agent,

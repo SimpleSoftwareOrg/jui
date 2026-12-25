@@ -576,3 +576,5 @@ enum	sdk_format	unsigned	64
 fn	void	sdk_unshown	SdkNode node
 fn	uint32_t	sdk_figure	SdkNode node, uint32_t slot, uint32_t item, uint32_t format
 fn	int64_t	sdk_list_wide	SdkNode node, uint32_t slot, uint32_t index
+fn	void	sdk_await	SdkNode node, uint32_t slot
+fn	uint32_t	sdk_awaiting	SdkNode node

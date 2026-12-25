@@ -205,6 +205,7 @@ sources=(
   core/expr/src/stringify.c
   core/frame/src/accessibility.c
   core/frame/src/action.c
+  core/frame/src/await.c
   core/frame/src/checks.c
   core/frame/src/context.c
   core/frame/src/edit.c
