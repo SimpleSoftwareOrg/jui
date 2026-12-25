@@ -15,23 +15,17 @@ const keeps = (before, value, from, to) => value.length >= from + before.length 
 const splits = (text, at) => at > 0 && at < text.length && text.codePointAt(at - 1) > 0xffff;
 const whole = (text, head, tail) => [head - splits(text, head), text.length - tail + splits(text, text.length - tail)];
 
-function changedRegion(before, value, start, end) {
+// The one piece in which `value` differs from `before`: what lies between the longest equal beginning and the longest equal end, and no less
+// than from `start` to `end`.
+function changedRegion(before, value, start = Math.min(before.length, value.length), end = 0) {
   let [head, tail] = [0, 0];
   while (head < start && before[head] === value[head]) head++;
-  while (tail < before.length - end && tail < value.length - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
+  while (tail < Math.min(before.length - Math.max(end, head), value.length - head) && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
   return whole(before, head, tail);
 }
 
-// The one piece in which `value` differs from `before`: the selection, where the text around it stayed, else what lies between the longest
-// equal beginning and the longest equal end.
-function difference(before, value, start, end) {
-  if (keeps(before, value, start, end)) return [start, end];
-  const most = Math.min(before.length, value.length);
-  let [head, tail] = [0, 0];
-  while (head < most && before[head] === value[head]) head++;
-  while (tail < most - head && before.at(-1 - tail) === value.at(-1 - tail)) tail++;
-  return whole(before, head, tail);
-}
+// The same, or the selection, where the text around it stayed.
+const difference = (before, value, start, end) => (keeps(before, value, start, end) ? [start, end] : changedRegion(before, value));
 
 // The textarea leads (#1199): what the keyboard left in it stays there, and the core gets the piece that differs. Until the core has seen the
 // last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
@@ -93,8 +87,10 @@ export function createTextInput(textarea, batch, add, life) {
   const replace = (from, to, piece) => {
     const { start, end } = state;
     const selected = from === start && to === end;
-    if (!selected && piece) text(to > from ? textPhase.compose_region : textPhase.selection, at(from), at(to));
-    if (piece) return commit(piece);
+    if (piece) {
+      if (!selected) text(to > from ? textPhase.compose_region : textPhase.selection, at(from), at(to));
+      return commit(piece);
+    }
     if (start === end && from <= start && to >= end) return text(textPhase.delete_surrounding, at(start) - at(from), at(to) - at(end));
     if (!selected) text(textPhase.selection, at(from), at(to));
     return erase();
@@ -142,7 +138,7 @@ export function createTextInput(textarea, batch, add, life) {
   textarea.addEventListener('beforeinput', (event) => part || besideCaret(event) || select());
   textarea.addEventListener('compositionstart', (event) => {
     select();
-    part = { before: textarea.value, word: event.data || '', update: null, caret: [textarea.selectionStart, textarea.selectionEnd], base: null, tail: 0 };
+    part = { before: textarea.value, word: event.data || '', caret: [textarea.selectionStart, textarea.selectionEnd], base: null, tail: 0 };
   });
   textarea.addEventListener('compositionupdate', (event) => {
     if (part?.base === null) [part.word, part.update] = [part.update ?? part.word, event.data];

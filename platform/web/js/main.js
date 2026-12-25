@@ -358,7 +358,7 @@ function follow(canvas, editor, edit) {
   const [from, to] = edit ? [canvas, element] : [element, canvas];
   editor.editing = !!edit;
   element.readOnly = !edit;
-  const mode = !edit ? 'text' : edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
+  const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
   const reopens = edit && element.inputMode !== mode && document.activeElement === element;
   element.inputMode = mode;
   if (reopens) element.blur();
@@ -1050,14 +1050,13 @@ export async function startJui(canvas, options = {}) {
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};
   let mainState = null;
-  const waiting = new Map();
-  let debugId = 0;
+  const waiting = [];
   const [width, height] = sizeOf(canvas);
   canvas.width = width;
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
@@ -1074,7 +1073,7 @@ export async function startJui(canvas, options = {}) {
   const preferences = watchPreferences(session.input.preferences, life);
   const observer = watchSize(canvas, session, resize);
   watchKeyboard(session);
-  const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
+  const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
     return (await import('./debug.js')).run(await mainState, message);
