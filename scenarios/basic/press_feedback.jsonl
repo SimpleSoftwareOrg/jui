@@ -49,7 +49,7 @@
 {"pointer": ["down", 190, 80], "time": 8000000}
 {"frame": 1766000008060, "time": 8060000}
 {"expect": {}}
-{"pointer": ["move", 470, 160], "time": 8080000}
+{"pointer": ["move", 470, 160], "time": 8060000}
 {"pointer": ["up", 470, 160], "time": 8100000}
 {"frame": 1766000008160, "time": 8160000}
 {"expect": {"golden": "outside-60"}}

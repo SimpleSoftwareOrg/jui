@@ -133,7 +133,8 @@ static void effect_wave(JuiEngine *engine, uint32_t index, uint32_t now) {
         effect->flags = 0;
         return;
     }
-    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out_circ(age - past, wave_spread_us), alpha, jui_way_effect_wave};
+    uint32_t spread = ease_out_circ(age - past, wave_spread_us);
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, spread, alpha, spread > 0 ? jui_way_effect_wave : jui_way_effect_none};
     if (age < wave_spread_us) {
         engine->frame.ways.moving = true;
     } else {
