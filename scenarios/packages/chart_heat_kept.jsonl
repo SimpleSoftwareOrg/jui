@@ -1,0 +1,39 @@
+{"scenario": {"title": "HeatMap: a pinned cell stays with its row's label and its column when a row comes in front, also under a press that is held, and its card closes when the row is gone (#1493). Without row labels the place counts", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 460]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu"], "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["heat", "bare"]}, {"id": "heat", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "values": {"@path": "/cells"}, "columns": 4, "rowLabels": {"@path": "/days"}, "columnLabels": ["10", "11", "12", "13"], "height": 200}, {"id": "bare", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "values": {"@path": "/cells"}, "columns": 4, "height": 200}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 260, 270], "time": 20000000}
+{"expect": {}}
+{"pointer": ["up", 260, 270], "time": 20100000}
+{"expect": {}}
+{"pointer": ["down", 260, 60], "time": 21000000}
+{"expect": {}}
+{"pointer": ["up", 260, 60], "time": 21100000}
+{"expect": {"a11y": {"heat": {"value": "Tue, 12: 7"}, "bare": {"value": "2, 3: 7"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Sun", "Mon", "Tue", "Wed", "Thu"], "cells": [21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"expect": {"a11y": {"heat": {"value": "Tue, 12: 7"}, "bare": {"value": "2, 3: 3"}}}}
+{"key": "ArrowRight"}
+{"expect": {"a11y": {"heat": {"value": "Tue, 13: 8"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"], "cells": [31, 32, 33, 34, 21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"expect": {"a11y": {"heat": {"value": "Tue, 13: 8"}}}}
+{"key": "ArrowDown"}
+{"expect": {"a11y": {"heat": {"value": "Wed, 13: 12"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue"], "cells": [1, 2, 3, 4, 5, 6, 7, 8]}}}
+{"expect": {"a11y": {"heat": {"value": "1 to 8"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed", "Thu"], "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"expect": {}}
+{"pointer": ["down", 260, 60], "time": 30000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Sun", "Mon", "Tue", "Wed", "Thu"], "cells": [21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"expect": {}}
+{"pointer": ["up", 260, 60], "time": 30100000}
+{"expect": {"a11y": {"heat": {"value": "Tue, 12: 7"}}}}
+{"pointer": ["down", 260, 20], "time": 31000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Tue", "Wed", "Thu"], "cells": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}}
+{"expect": {}}
+{"pointer": ["up", 260, 20], "time": 31100000}
+{"expect": {"a11y": {"heat": {"value": "Tue, 12: 7"}}}}
