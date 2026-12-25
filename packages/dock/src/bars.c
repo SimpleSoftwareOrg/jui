@@ -64,6 +64,10 @@ DockSpot dock_bar_spot(const DockLayout *layout, uint32_t bar, uint32_t reach) {
                       dock_sized(dock_gap + reach * dock_halves, dock_along(after->size, !row), row)};
 }
 
+uint32_t dock_bar_start(const DockLayout *layout, uint32_t bar) {
+    return dock_along(layout->nodes[bar].point, dock_bar_row(layout, bar)) - dock_gap;
+}
+
 uint32_t dock_bar_at(const DockLayout *layout, SdkPoint point, uint32_t reach) {
     for (uint32_t bar = 1; bar < layout->node_count; bar++) {
         DockSpot spot = dock_bar_spot(layout, bar, reach);
@@ -83,6 +87,10 @@ static uint32_t thousandths(uint32_t part, uint32_t whole) {
     return (part * dock_whole + whole - 1) / whole;
 }
 
+static uint32_t kept_share(uint32_t part, uint32_t whole) {
+    return dock_less(dock_more(thousandths(part, whole), dock_share_least), dock_share_most);
+}
+
 uint32_t dock_bar_share(const DockLayout *layout, uint32_t bar) {
     uint32_t first = layout->nodes[dock_before(layout, bar)].share;
     return thousandths(first, first + layout->nodes[bar].share);
@@ -92,21 +100,19 @@ uint32_t dock_share_beside(const DockLayout *layout, uint32_t bar, bool back) {
     uint32_t first = layout->nodes[dock_before(layout, bar)].share;
     uint32_t both = first + layout->nodes[bar].share;
     uint32_t step = dock_more((both + dock_steps / dock_halves) / dock_steps, 1);
-    uint32_t share = thousandths(back ? first - dock_less(step, first) : first + step, both);
-    return dock_less(dock_more(share, dock_share_least), dock_share_most);
+    return kept_share(back ? first - dock_less(step, first) : first + step, both);
 }
 
 uint32_t dock_share_at(const DockLayout *layout, uint32_t bar, uint32_t start) {
     bool row = dock_bar_row(layout, bar);
-    if (start == dock_along(dock_bar_spot(layout, bar, 0).point, row)) {
+    if (start == dock_bar_start(layout, bar)) {
         return dock_bar_share(layout, bar);
     }
     const DockNode *first = &layout->nodes[dock_before(layout, bar)];
     const DockNode *second = &layout->nodes[bar];
     uint32_t room = dock_along(first->size + second->size - first->least - second->least, row);
     uint32_t edge = dock_along(first->point + first->least, row);
-    uint32_t share = room > 0 ? thousandths(dock_less(start - dock_less(edge, start), room), room) : dock_bar_share(layout, bar);
-    return dock_less(dock_more(share, dock_share_least), dock_share_most);
+    return room > 0 ? kept_share(dock_less(start - dock_less(edge, start), room), room) : kept_share(dock_bar_share(layout, bar), dock_whole);
 }
 
 void dock_hold_bar(DockLayout *layout) {
