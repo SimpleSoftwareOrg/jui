@@ -12,10 +12,10 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 |---|---|---|---|
 | `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
-| `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776) |
+| `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615) |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits (0 to 15, any other is refused, #1896) after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615) |
 
 **Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
 or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
@@ -145,6 +145,12 @@ The package builds for the web and natively, registers with the core and runs in
   down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
   A column of numbers has room for the longest number of all rows (with more than 256 rows, of those in view so far) and never gets narrower
   again, so it stands still while the grid is scrolled, sorted or filtered. `scenarios/packages/grid_columns_stay.jsonl`.
+- **Columns with a `width`,** the agent's or one a person dragged, may be too narrow for a number. Then the cell shows it short with its unit (`4G`, `40M`), or
+  `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
+  neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
+  good when the row leaves the view or is gone, the column goes out at the side, an arrow key moves to another row, another place is pressed (the header too) or the grid
+  loses the focus. It never reaches out of the grid: beside the left edge it opens to the right, and when the whole number is wider than the grid there is none and the cell keeps its short form. In a grid without keys it also closes when another number stands in its place. A screen reader always reads the whole number
+  (#1812). `scenarios/packages/grid_narrow_numbers.jsonl`, `grid_whole_number.jsonl`.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns
@@ -168,7 +174,7 @@ The package builds for the web and natively, registers with the core and runs in
 - **A Descriptions with a title and no children is a heading (#1364).** It is drawn in the `heading` size, its role is `heading`, and the space
   it needs stands above it, not below. When it is the first part of the page or of a Card, there is no extra space. With children the title
   keeps the size of the text. A Descriptions whose children come from the data is a heading while there are none.
-- **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_value_draw`: an int32 with `precision`
+- **Descriptions and Statistic (#54).** The Statistic's figure is drawn by the core (`sdk_figure`: an integer up to ±(2^53 − 1) with `precision`
   decimals, no floating point) with its prefix, suffix and a trend triangle.
 - **A running clock (#612).** With `since` the Statistic shows the time from that Unix-ms start to the frame record's `wall`
   (`sdk_elapsed_ms`, never a system clock) as `H:MM:SS`, and asks for a frame at the next whole second (`sdk_wake_after`), so

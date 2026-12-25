@@ -1,0 +1,60 @@
+{"scenario": {"title": "The same by finger: a press that becomes a drag gives no focus (#677), so after the glide the first Tab stands on row 0 and the sixth on row 5; by mouse the press itself gives it to row 8 (scroll)", "matrix": ["ant-light-comfortable"], "pointer": "touch", "motion": "full"}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"id": "Item 0", "name": "Item 0"}, {"id": "Item 1", "name": "Item 1"}, {"id": "Item 2", "name": "Item 2"}, {"id": "Item 3", "name": "Item 3"}, {"id": "Item 4", "name": "Item 4"}, {"id": "Item 5", "name": "Item 5"}, {"id": "Item 6", "name": "Item 6"}, {"id": "Item 7", "name": "Item 7"}, {"id": "Item 8", "name": "Item 8"}, {"id": "Item 9", "name": "Item 9"}, {"id": "Item 10", "name": "Item 10"}, {"id": "Item 11", "name": "Item 11"}, {"id": "Item 12", "name": "Item 12"}, {"id": "Item 13", "name": "Item 13"}, {"id": "Item 14", "name": "Item 14"}, {"id": "Item 15", "name": "Item 15"}, {"id": "Item 16", "name": "Item 16"}, {"id": "Item 17", "name": "Item 17"}, {"id": "Item 18", "name": "Item 18"}, {"id": "Item 19", "name": "Item 19"}, {"id": "Item 20", "name": "Item 20"}, {"id": "Item 21", "name": "Item 21"}, {"id": "Item 22", "name": "Item 22"}, {"id": "Item 23", "name": "Item 23"}, {"id": "Item 24", "name": "Item 24"}, {"id": "Item 25", "name": "Item 25"}, {"id": "Item 26", "name": "Item 26"}, {"id": "Item 27", "name": "Item 27"}, {"id": "Item 28", "name": "Item 28"}, {"id": "Item 29", "name": "Item 29"}, {"id": "Item 30", "name": "Item 30"}, {"id": "Item 31", "name": "Item 31"}, {"id": "Item 32", "name": "Item 32"}, {"id": "Item 33", "name": "Item 33"}, {"id": "Item 34", "name": "Item 34"}, {"id": "Item 35", "name": "Item 35"}, {"id": "Item 36", "name": "Item 36"}, {"id": "Item 37", "name": "Item 37"}, {"id": "Item 38", "name": "Item 38"}, {"id": "Item 39", "name": "Item 39"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"expect": {}}
+{"scroll": [100, 80, -500]}
+{"expect": {}}
+{"scroll": [100, 80, 200]}
+{"expect": {}}
+{"frame": 1766000000008, "time": 1000000}
+{"expect": {}}
+{"pointer": ["down", 100, 140], "time": 2000000}
+{"pointer": ["move", 100, 136], "time": 2004000}
+{"expect": {}}
+{"pointer": ["move", 100, 124], "time": 2016000}
+{"pointer": ["move", 100, 108], "time": 2032000}
+{"pointer": ["up", 100, 108], "time": 2040000}
+{"expect": {"actions": []}}
+{"frame": 1766000000016, "time": 2056000}
+{"frame": 1766000000032, "time": 2072000}
+{"frame": 1766000000048, "time": 2088000}
+{"frame": 1766000000064, "time": 2104000}
+{"frame": 1766000000080, "time": 2120000}
+{"frame": 1766000000096, "time": 2136000}
+{"frame": 1766000000112, "time": 2152000}
+{"frame": 1766000000128, "time": 2168000}
+{"frame": 1766000000144, "time": 2184000}
+{"frame": 1766000000160, "time": 2200000}
+{"expect": {}}
+{"key": "Home"}
+{"expect": {}}
+{"key": "PageDown"}
+{"expect": {}}
+{"key": "End"}
+{"expect": {}}
+{"key": "Home"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {}}
+{"expect": {}}
+{"hover": [120, 60]}
+{"expect": {}}
+{"frame": 1766000000560, "time": 2600000}
+{"expect": {}}
+{"leave": true}
+{"key": "Enter"}
+// Row 5, not 14 as by mouse: a finger that swipes gives no focus (#677), so the first Tab stood on row 0.
+{"expect": {"actions": [{"name": "pick", "context": {"index": 5}}]}}

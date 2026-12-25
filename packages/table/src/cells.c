@@ -5,6 +5,7 @@ enum {
     dash_lead = 0xE2
 };
 
+static const char no_room[] = "###";
 static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
@@ -88,10 +89,41 @@ static uint32_t cell_text(SdkNode grid, uint32_t field, uint32_t type) {
     return figure ? figure_text(grid, field, type) : field;
 }
 
+static uint32_t text_width(SdkNode grid, uint32_t text) {
+    return sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
+}
+
+static uint32_t short_text(SdkNode grid, uint32_t field, uint32_t type, uint32_t room) {
+    uint32_t decimals = type == table_data_column_type_money ? money_decimals : 0;
+    uint32_t text = sdk_figure(grid, field, 0, sdk_format_compact | decimals);
+    uint32_t last = sdk_text_byte(grid, text, sdk_text_length(grid, text) - 1);
+    if (last > '9' && text_width(grid, text) <= room) {
+        return text;
+    }
+    sdk_scratch_clear();
+    table_speak_bytes(no_room, sizeof no_room - 1);
+    return sdk_ref_scratch;
+}
+
 static uint32_t told_text(SdkNode grid, uint32_t field, uint32_t type, uint32_t entry) {
     uint32_t text = cell_text(grid, field, type);
     sdk_a11y_row_text(entry, text);
     return text;
+}
+
+typedef struct {
+    SdkPoint point;
+    uint32_t width;
+    uint32_t align;
+    uint32_t text;
+    uint32_t inner;
+} Cell;
+
+static void draw_text(SdkNode grid, const Cell *cell) {
+    uint32_t left = sdk_left(cell->point) + table_aligned(cell->align, cell->width, cell->inner);
+    uint32_t top = sdk_top(cell->point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
+    uint32_t style = sdk_style_body | sdk_text_one_line | cell_span(cell->width) << sdk_text_width_shift;
+    sdk_text_draw_width(grid, cell->text, sdk_point(left, top), style);
 }
 
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
@@ -106,13 +138,33 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
         sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
         return;
     }
-    uint32_t text = told_text(grid, field, type, entry);
+    Cell cell = {point, sdk_width(sdk_child_size(column)), align_of(column, type), told_text(grid, field, type, entry), 0};
+    cell.inner = text_width(grid, cell.text);
+    if (figures(type) && cell.inner > cell_span(cell.width)) {
+        cell.text = short_text(grid, field, type, cell_span(cell.width));
+        cell.inner = text_width(grid, cell.text);
+    }
+    draw_text(grid, &cell);
+}
+
+void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPoint point) {
+    SdkNode grid = side->grid;
+    uint32_t field = table_row_ref(grid, row, column);
     uint32_t width = sdk_width(sdk_child_size(column));
-    uint32_t inner = sdk_width(sdk_text_size(grid, text, sdk_style_body, 0));
-    uint32_t left = sdk_left(point) + table_aligned(align_of(column, type), width, inner);
-    uint32_t top = sdk_top(point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
-    uint32_t style = sdk_style_body | sdk_text_one_line | cell_span(width) << sdk_text_width_shift;
-    sdk_text_draw_width(grid, text, sdk_point(left, top), style);
+    if (sdk_text_length(grid, field) == 0) {
+        return;
+    }
+    uint32_t text = figure_text(grid, field, table_type(column));
+    SdkSize inner = sdk_text_size(grid, text, sdk_style_body, 0);
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = sdk_width(inner) + padding * table_halves;
+    if (sdk_width(inner) <= cell_span(width) || room > side->width) {
+        return;
+    }
+    uint32_t left = table_more(sdk_left(point) + width, side->left + room) - room;
+    sdk_rect(sdk_point(left, sdk_top(point)), sdk_size(room, table_row_height()), sdk_box_card);
+    SdkPoint place = sdk_point(left + padding, sdk_top(point) + table_centered(table_row_height(), sdk_height(inner)));
+    sdk_text_draw_width(grid, text, place, sdk_style_body | sdk_text_one_line | sdk_width(inner) << sdk_text_width_shift);
 }
 
 uint32_t table_cell_width(SdkNode grid, SdkNode column) {
