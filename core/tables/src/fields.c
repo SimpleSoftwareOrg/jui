@@ -41,7 +41,8 @@ static bool listed(JuiBytes children) {
     return children.length >= 1 && children.bytes[0] == jui_children_tag_list;
 }
 
-uint32_t jui_children_count(JuiBytes children) {
+uint32_t jui_children_count_raw(const uint8_t *bytes, uint32_t length) {
+    JuiBytes children = {bytes, length};
     uint32_t total = 0;
     uint32_t key = 0;
     uint32_t count = 0;
@@ -51,12 +52,13 @@ uint32_t jui_children_count(JuiBytes children) {
     return total;
 }
 
-bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot) {
+bool jui_children_at_raw(const uint8_t *bytes, uint32_t length, uint32_t position, uint32_t *slot) {
+    JuiBytes children = {bytes, length};
     uint32_t key = 0;
     uint32_t count = 0;
     for (uint32_t offset = 1; listed(children) && segment_at(children, offset, &key, &count); offset = segment_end(offset, count)) {
         if (position < count) {
-            *slot = block_word_at(children.bytes + offset + segment_head + position * block_word);
+            *slot = block_word_at(bytes + offset + segment_head + position * block_word);
             return true;
         }
         position -= count;
@@ -176,12 +178,12 @@ JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLoca
     return jui_component_set(tables, row, jui_field_children, bytes);
 }
 
-bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path) {
-    if (children.length < 1 + block_word || children.bytes[0] != jui_children_tag_template) {
+bool jui_children_template_raw(const uint8_t *bytes, uint32_t length, uint32_t *slot, JuiBytes *path) {
+    if (length < 1 + block_word || bytes[0] != jui_children_tag_template) {
         return false;
     }
-    *slot = block_word_at(children.bytes + 1);
-    path->bytes = children.bytes + 1 + block_word;
-    path->length = children.length - 1 - block_word;
+    *slot = block_word_at(bytes + 1);
+    path->bytes = bytes + 1 + block_word;
+    path->length = length - 1 - block_word;
     return true;
 }

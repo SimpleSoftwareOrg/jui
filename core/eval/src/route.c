@@ -192,29 +192,29 @@ static JuiExprStatus called(RouteCall *call, JuiExpr *expr, const JuiData *data)
     return captured(call, expr) ? jui_eval_answer(expr, data) : route_answer(call, expr, data);
 }
 
-static JuiExprStatus route_run(RouteCall *call, JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = eval_start(expr, input, result);
+static JuiExprStatus route_run(RouteCall *call, JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
+    JuiExprStatus status = eval_start_raw(expr, input, result);
     bool calling = status == jui_expr_ok;
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
-        status = jui_expr_resume(expr, input, result);
+        status = jui_expr_resume_raw(expr, input, result);
         calling = status == jui_expr_call;
-        status = calling ? called(call, expr, input.data) : status;
+        status = calling ? called(call, expr, input->data) : status;
         calling = calling && status == jui_expr_ok;
     }
     return eval_explained(status);
 }
 
-JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result) {
+JuiRouted jui_eval_route_raw(JuiExpr *expr, const JuiExprInput *input, const JuiRoute *route, JuiValue *result) {
     JuiRouted routed = {jui_routed_value, jui_expr_ok, false, false};
     RouteCall call = {route, false, false};
-    route_map_templates(&route->routing->scratch, input.program);
+    route_map_templates(&route->routing->scratch, input->program);
     routed.status = route_run(&call, expr, input, result);
     if (routed.status == jui_expr_full && jui_expr_forget(expr)) {
         routed.status = route_run(&call, expr, input, result);
     }
     routed.noted = call.noted;
     routed.unread = call.unread;
-    uint32_t marker = routed.status == jui_expr_ok ? route_marker_in(&route->routing->scratch, expr, *result) : route_none;
+    uint32_t marker = routed.status == jui_expr_ok ? route_marker_in_raw(&route->routing->scratch, expr, result) : route_none;
     routed.state = state_of(routed.status, marker);
     if (routed.state != jui_routed_value) {
         *result = eval_blank(jui_type_null);
@@ -328,12 +328,12 @@ static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const Records
     memcpy(error->ident, ident.bytes, error->ident_length);
 }
 
-void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message) {
+void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     if (routing->collect_open) {
         routing->open.state = jui_open_refused;
         uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;
         if (!routing->mute_refusal) {
-            (void)route_keep_error(&routing->book, known, message);
+            (void)route_keep_error_raw(&routing->book, known, bytes, length);
         }
     }
 }

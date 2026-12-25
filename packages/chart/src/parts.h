@@ -100,6 +100,7 @@ uint32_t chart_less(uint32_t first, uint32_t second);
 uint32_t chart_more(uint32_t first, uint32_t second);
 uint32_t chart_format(SdkNode node, uint32_t slot);
 SdkSize chart_measure(SdkNode node, SdkSize max);
+SdkSize chart_pie_measure(SdkNode node, SdkSize max);
 ChartFrame chart_frame_of(SdkNode node, SdkPoint point, SdkSize size);
 void chart_nothing(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize chart_none(SdkNode node, SdkSize max);

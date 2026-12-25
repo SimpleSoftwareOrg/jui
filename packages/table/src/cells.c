@@ -1,11 +1,14 @@
 #include "parts.h"
 
 enum {
+    icon_check = 8,
     money_decimals = 2,
     dash_lead = 0xE2
 };
 
 static const char no_room[] = "###";
+static const char word_yes[] = "yes";
+static const char word_no[] = "no";
 static const int64_t figure_most = 9007199254740991;
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
@@ -76,12 +79,15 @@ uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner) {
     return align == table_data_column_align_center ? padding + table_centered(room, inner) : padding;
 }
 
-static void draw_check(SdkNode grid, uint32_t field, SdkNode column, SdkPoint point) {
-    uint32_t mark = sdk_token(sdk_token_check_size);
-    uint32_t width = sdk_width(sdk_child_size(column));
-    uint32_t left = sdk_left(point) + table_aligned(align_of(column, table_data_column_type_boolean), width, mark);
-    SdkPoint box = sdk_point(left, sdk_top(point) + table_centered(table_row_height(), mark));
-    table_check_box(box, sdk_number(grid, field) != 0 ? table_check_on : table_check_off, 0);
+static void draw_answer(uint32_t entry, SdkNode column, SdkPoint point, bool yes) {
+    sdk_scratch_clear();
+    table_speak_bytes(yes ? word_yes : word_no, yes ? sizeof word_yes - 1 : sizeof word_no - 1);
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
+    if (yes) {
+        uint32_t tick = sdk_token(sdk_token_icon_size);
+        uint32_t left = table_aligned(align_of(column, table_data_column_type_boolean), sdk_width(sdk_child_size(column)), tick);
+        sdk_icon(point + sdk_point(left, table_centered(table_row_height(), tick)), sdk_size(tick, tick), icon_check, sdk_style_body);
+    }
 }
 
 static uint32_t cell_text(SdkNode grid, uint32_t field, uint32_t type) {
@@ -134,8 +140,7 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
         return;
     }
     if (type == table_data_column_type_boolean) {
-        draw_check(grid, field, column, point);
-        sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
+        draw_answer(entry, column, point, sdk_number(grid, field) != 0);
         return;
     }
     Cell cell = {point, sdk_width(sdk_child_size(column)), align_of(column, type), told_text(grid, field, type, entry), 0};
@@ -167,14 +172,11 @@ void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPo
     sdk_text_draw_width(grid, text, place, sdk_style_body | sdk_text_one_line | sdk_width(inner) << sdk_text_width_shift);
 }
 
-uint32_t table_cell_width(SdkNode grid, SdkNode column) {
+uint32_t table_cell_width(SdkNode grid, SdkNode column, TableRows rows) {
     uint32_t type = table_type(column);
-    uint32_t first = table_first_row(grid);
-    uint32_t count = table_row_count(grid);
-    uint32_t last = first + table_less(count > first ? count - first : 0, table_content_window);
     uint32_t widest = 0;
-    for (uint32_t index = first; type != table_data_column_type_boolean && index < last; index++) {
-        uint32_t field = table_row_ref(grid, table_data_row(grid, index), column);
+    for (uint32_t row = rows.first; type != table_data_column_type_boolean && row < rows.last; row++) {
+        uint32_t field = table_row_ref(grid, row, column);
         if (sdk_text_length(grid, field) > 0) {
             widest = table_more(widest, sdk_width(sdk_text_size(grid, cell_text(grid, field, type), sdk_style_body, 0)));
         }

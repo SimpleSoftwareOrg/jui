@@ -19,7 +19,8 @@ static const char unheld_text[] = "The value is no number this input can hold; t
 
 static const char unread_text[] = "A regex here is not supported (for example lookbehind, backreference, overlapping repeats, too long); its check is off";
 
-static const char unshown_text[] = "A value here is not shown: it is no number the component can use (up to 9007199254740991), or no date (YYYY-MM-DD)";
+static const char unshown_text[] = "A value here is not shown: it is no number the component can use (up to 9007199254740991), "
+                                   "no date (YYYY-MM-DD), or no row read has its `field`";
 
 enum {
     unknown_bytes = sizeof unknown_text - 1,

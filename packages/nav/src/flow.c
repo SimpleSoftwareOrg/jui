@@ -22,9 +22,13 @@ uint32_t nav_flow_next(TrailFlow *flow, uint32_t width) {
     return left;
 }
 
+uint32_t nav_icon_side(void) {
+    uint32_t grown = sdk_token(sdk_token_font_size_caption) * nav_icon_letters / nav_icon_parts;
+    return nav_more(grown / nav_icon_step * nav_icon_step, sdk_token(sdk_token_icon_size));
+}
+
 uint32_t nav_marker_side(void) {
-    uint32_t digits = sdk_height(sdk_value_size(0, 0, sdk_style_body));
-    return nav_more(sdk_token(sdk_token_icon_size), digits + sdk_token(sdk_token_gap));
+    return sdk_height(sdk_value_size(0, 0, sdk_style_body)) + sdk_token(sdk_token_gap);
 }
 
 uint32_t nav_step_width(SdkSize title) {

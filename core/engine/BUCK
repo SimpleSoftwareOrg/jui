@@ -909,6 +909,19 @@ c_test(
 )
 
 c_test(
+    name = "slider_test",
+    srcs = [
+        "tests/slider_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "drag_test",
     srcs = [
         "tests/drag_test.c",
@@ -1003,6 +1016,32 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/log_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "busy_on_press_test",
+    srcs = [
+        "tests/busy_on_press_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "busy_on_press_guards_test",
+    srcs = [
+        "tests/busy_on_press_guards_test.c",
+        "tests/kit.c",
     ],
     deps = [
         ":engine",

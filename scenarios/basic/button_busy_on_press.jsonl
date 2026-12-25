@@ -1,0 +1,130 @@
+{"scenario": {"title": "juiBusyOnPress (#1336): a Button is busy from its own press on, so a second press sends nothing. With a juiBusy path only a write to that path ends it; without one any write of the agent does, but not before 1 s; 10 s at most. The stream writes /clock every 100 ms", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"clock": "0", "run": {"busy": false}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["clock", "pay", "send"]}, {"id": "clock", "component": "Text", "text": {"@path": "/clock"}}, {"id": "pay", "component": "Button", "child": "pay_t", "action": {"event": {"name": "pay"}}, "juiBusyOnPress": true, "juiBusy": {"@path": "/run/busy"}}, {"id": "pay_t", "component": "Text", "text": "pay"}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send"}}, "juiBusyOnPress": true}, {"id": "send_t", "component": "Text", "text": "send"}]}}
+{"tap": "pay", "time": 1010000}
+{"expect": {"actions": [{"name": "pay"}], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "11"}}
+{"frame": 1, "time": 1110000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "12"}}
+{"frame": 1, "time": 1210000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "13"}}
+{"frame": 1, "time": 1310000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "14"}}
+{"frame": 1, "time": 1410000}
+{"expect": {}}
+{"tap": "pay", "time": 1420000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "15"}}
+{"frame": 1, "time": 1520000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "16"}}
+{"frame": 1, "time": 1620000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "17"}}
+{"frame": 1, "time": 1720000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "18"}}
+{"frame": 1, "time": 1820000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "19"}}
+{"frame": 1, "time": 1920000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "20"}}
+{"frame": 1, "time": 2020000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "21"}}
+{"frame": 1, "time": 2120000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "22"}}
+{"frame": 1, "time": 2220000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/run/busy", "value": false}}
+{"frame": 1, "time": 2236000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": false, "disabled": false}}}}}
+{"tap": "pay", "time": 2446000}
+{"expect": {"actions": [{"name": "pay"}], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "23"}}
+{"frame": 1, "time": 2546000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "24"}}
+{"frame": 1, "time": 2646000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "25"}}
+{"frame": 1, "time": 2746000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "26"}}
+{"frame": 1, "time": 2846000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "27"}}
+{"frame": 1, "time": 2946000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "28"}}
+{"frame": 1, "time": 3046000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "29"}}
+{"frame": 1, "time": 3146000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "30"}}
+{"frame": 1, "time": 3246000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "31"}}
+{"frame": 1, "time": 3346000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "32"}}
+{"frame": 1, "time": 3446000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "33"}}
+{"frame": 1, "time": 3546000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/run/busy", "value": false}}
+{"frame": 1, "time": 3562000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": false, "disabled": false}}}}}
+{"tap": "send", "time": 3572000}
+{"expect": {"actions": [{"name": "send"}], "a11y": {"send": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "34"}}
+{"frame": 1, "time": 3672000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "35"}}
+{"frame": 1, "time": 3772000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "36"}}
+{"frame": 1, "time": 3872000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "37"}}
+{"frame": 1, "time": 3972000}
+{"expect": {}}
+{"tap": "send", "time": 3982000}
+{"expect": {"actions": [], "a11y": {"send": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "38"}}
+{"frame": 1, "time": 4082000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "39"}}
+{"frame": 1, "time": 4182000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "40"}}
+{"frame": 1, "time": 4282000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "41"}}
+{"frame": 1, "time": 4382000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "42"}}
+{"frame": 1, "time": 4482000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "43"}}
+{"frame": 1, "time": 4582000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "44"}}
+{"frame": 1, "time": 4682000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "45"}}
+{"frame": 1, "time": 4782000}
+{"expect": {"actions": [], "a11y": {"send": {"flags": {"busy": false, "disabled": false}}}}}
+{"tap": "send", "time": 4992000}
+{"expect": {"actions": [{"name": "send"}], "a11y": {"send": {"flags": {"busy": true, "disabled": true}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "46"}}
+{"frame": 1, "time": 5092000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "47"}}
+{"frame": 1, "time": 5192000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "48"}}
+{"frame": 1, "time": 5292000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "49"}}
+{"frame": 1, "time": 5392000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "50"}}
+{"frame": 1, "time": 5492000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "51"}}
+{"frame": 1, "time": 5592000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "52"}}
+{"frame": 1, "time": 5692000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "53"}}
+{"frame": 1, "time": 5792000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "54"}}
+{"frame": 1, "time": 5892000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "55"}}
+{"frame": 1, "time": 5992000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/clock", "value": "56"}}
+{"frame": 1, "time": 6092000}
+{"expect": {"actions": [], "a11y": {"send": {"flags": {"busy": false, "disabled": false}}}}}
+{"tap": "pay", "time": 6102000}
+{"expect": {"actions": [{"name": "pay"}], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"frame": 1, "time": 10002000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": true, "disabled": true}}}}}
+{"frame": 1, "time": 16202000}
+{"expect": {"actions": [], "a11y": {"pay": {"flags": {"busy": false, "disabled": false}}}}}
+{"tap": "send", "time": 16212000}
+{"expect": {"actions": [{"name": "send"}], "a11y": {"send": {"flags": {"busy": true, "disabled": true}}}}}
+{"frame": 1, "time": 26312000}
+{"expect": {"actions": [], "a11y": {"send": {"flags": {"busy": false, "disabled": false}}}}}

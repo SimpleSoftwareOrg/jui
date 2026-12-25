@@ -64,6 +64,18 @@ c_test(
 )
 
 c_test(
+    name = "kpi_test",
+    srcs = ["tests/kpi_test.c", "tests/kit.c", "tests/screens.c"],
+    deps = [
+        ":chart",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//core/host:host",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "wide_test",
     srcs = ["tests/wide_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
@@ -78,6 +90,18 @@ c_test(
 c_test(
     name = "slices_test",
     srcs = ["tests/slices_test.c", "tests/kit.c", "tests/screens.c"],
+    deps = [
+        ":chart",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//core/host:host",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "legend_test",
+    srcs = ["tests/legend_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
         "//core/engine:engine",

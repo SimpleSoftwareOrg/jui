@@ -20,25 +20,34 @@ static uint32_t wider(uint32_t left, uint32_t right) {
     return table_more(left & digits_mask, right & digits_mask) | ((left | right) & minus_bit);
 }
 
-static void size_column(SdkNode grid, SdkNode column, uint32_t first, uint32_t last) {
+static void size_figures(SdkNode grid, SdkNode column, TableRows rows) {
     uint32_t shape = table_figure_shape(column);
-    for (uint32_t row = first; row < last; row++) {
+    for (uint32_t row = rows.first; row < rows.last; row++) {
         shape = wider(shape, shape_of(sdk_number_wide(grid, table_row_ref(grid, row, column))));
     }
     table_set_figure_shape(column, shape);
 }
 
-void table_size_figures(SdkNode grid) {
-    if (table_figures_known(grid)) {
-        return;
-    }
+static void size_column(SdkNode grid, SdkNode column, bool numbers_known, bool texts_known) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     uint32_t first = total <= table_sort_cap ? 0 : table_first_row(grid);
-    uint32_t last = total <= table_sort_cap ? total : first + table_less(total > first ? total - first : 0, table_content_window);
+    TableRows rows = {first, total <= table_sort_cap ? total : first + table_less(total > first ? total - first : 0, table_content_window)};
+    bool figures = table_holds_figures(column);
+    if (figures && !numbers_known) {
+        size_figures(grid, column, rows);
+    }
+    if (!figures && (!texts_known || table_kept_width(column) == 0)) {
+        table_keep_width(column, table_cell_width(grid, column, rows));
+    }
+}
+
+void table_size_columns(SdkNode grid) {
+    bool known = table_figures_known(grid);
+    bool texts_known = known || table_texts_known(grid);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
-        if (table_free_column(column) && table_holds_figures(column)) {
-            size_column(grid, column, first, last);
+        if (table_free_column(column)) {
+            size_column(grid, column, known, texts_known);
         }
     }
 }

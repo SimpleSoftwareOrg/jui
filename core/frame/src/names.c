@@ -2,10 +2,10 @@
 
 #include "core/frame/names.h"
 
-uint32_t context_share_name(JuiBytes name, uint32_t *offset, uint32_t *length) {
-    *offset = context_share_text(name);
+uint32_t context_share_name_raw(const uint8_t *bytes, uint32_t name_length, uint32_t *offset, uint32_t *length) {
+    *offset = context_share_text_raw(bytes, name_length);
     *length = context_engine()->frame.text_used - *offset;
-    return *length < name.length ? sdk_a11y_shortened : 0;
+    return *length < name_length ? sdk_a11y_shortened : 0;
 }
 
 uint32_t context_keep_name(uint32_t node, uint32_t slot, uint32_t *offset, uint32_t *length) {

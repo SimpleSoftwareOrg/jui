@@ -1,6 +1,8 @@
 #include <string.h>
 
+#include "core/host/host.h"
 #include "ctest/ctest.h"
+#include "theme/theme_axes.h"
 #include "tools/looks/contrast.h"
 #include "tools/scenario/invariants/invariants.h"
 
@@ -23,7 +25,8 @@ enum {
     ink_columns = 4,
     channel_top = 255,
     overlap_shift = 16,
-    icon_floor = 12
+    icon_floor = 12,
+    large_text = 200
 };
 
 static const double top_level = 255.0;
@@ -525,6 +528,19 @@ static void small_icons(ctest_t *test) {
     CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
 }
 
+static void an_icon_is_no_smaller_than_the_letters_of_its_badge(ctest_t *test) {
+    JuiHostTheme saved = jui_host_theme_state();
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, large_text));
+    fresh(0);
+    rect(first_node, 0);
+    engine.frame.draws[0].kind = jui_draw_icon;
+    engine.frame.draws[0].size = sdk_size(icon_floor, icon_floor);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    text(first_node, sdk_style_badge);
+    CHECK(test, broke("icon_readable"));
+    CHECK(test, jui_host_theme_restore(&saved));
+}
+
 static void past_the_right_edge(uint32_t axis) {
     fresh(invariant_reach);
     JuiFrame *frame = &engine.frame;
@@ -589,6 +605,7 @@ CTEST_SUITE("invariants",
             { "anchored_panels_lift", anchored_panels_lift },
             { "one_picture_digest_with_two_pictures", one_picture_digest_with_two_pictures },
             { "small_icons", small_icons },
+            { "an_icon_is_no_smaller_than_the_letters_of_its_badge", an_icon_is_no_smaller_than_the_letters_of_its_badge },
             { "a_scroll_must_run_along_the_cut", a_scroll_must_run_along_the_cut },
             { "what_scrolls_whole_reaches_its_own_end", what_scrolls_whole_reaches_its_own_end },
             { "a_full_frame_is_reported", a_full_frame_is_reported })

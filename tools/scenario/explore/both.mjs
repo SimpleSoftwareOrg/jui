@@ -39,6 +39,7 @@ import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
 import { tellStale } from './stale.mjs';
+import { belowNew, madeRoom, moved, standing, under } from './steady.mjs';
 
 const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
@@ -66,6 +67,7 @@ const turns = [
 ];
 // What a card says without the place of its value and its share of the whole: both move with a new entry.
 const said = (text) => text.replace(/^\d+: /, '').replace(/, [\d.]+%$/, '');
+const drawn = /Chart$|^HeatMap$/;
 const shows = /^Tabs$|Chart$|^HeatMap$/;
 const marks = ['checked', 'selected', 'current', 'active'].reduce((sum, name) => sum + 2 ** flagNames.indexOf(name), 0);
 const unsorted = JSON.stringify('More than 256 rows: not sorted or filtered');
@@ -86,22 +88,39 @@ const watched = [
   'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
   'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
   'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/slide_off',
-  'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
+  'packages/table_grid_pair', 'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
+  { issue: 1927, covers: ({ id }, finding) => /^read: a finger (is on "(3|row6|Product A…)"|tapped "row6") /.test(finding)
+    || (id === 'root' && finding === 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px') },
   { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
-// A copy of an entry that is another one: its names and texts are its own.
-const fresh = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => [key, names.has(key) && typeof value === 'string' ? `${newer}${value}` : value]));
+const keys = new Set(['id', 'key']);
+
+// A key no other entry has, of the same kind: a grid keeps to the row with the key it knows, so a copy with that key is the old row.
+const freeKey = (value, taken) => {
+  let next = typeof value === 'number' ? 0 : `${newer}${value}`;
+  while (taken.has(String(next))) next = typeof next === 'number' ? next + 1 : `${newer}${next}`;
+  return next;
+};
+
+// A copy of the first entry that is another one: its keys, names and texts are its own.
+export const fresh = (entries, own = keys) => Object.fromEntries(Object.entries(entries[0]).map(([key, value]) => {
+  if (own.has(key)) return [key, freeKey(value, new Set(entries.map((each) => String(each[key]))))];
+  return [key, names.has(key) && typeof value === 'string' ? `${newer}${value}` : value];
+}));
 
 // The same entry with other contents.
-const changed = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => {
-  if (key === 'id' || key === 'key') return [key, value];
+export const changed = (entry, own = keys) => Object.fromEntries(Object.entries(entry).map(([key, value]) => {
+  if (own.has(key)) return [key, value];
   return [key, typeof value === 'string' ? `${newer}${value}` : typeof value === 'number' ? value + 1 : value];
 }));
+
+// What `rows` brings says so, but for the text of `longer`.
+const isNew = (text) => text.startsWith(newer) || text === short;
 
 const plotted = ['labels', 'values', 'rowLabels', 'columnLabels'];
 const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry);
@@ -114,6 +133,11 @@ export class Both extends Press {
 
   surfaceOf({ slot }) {
     return this.stepper.names.components[slot]?.surfaceId;
+  }
+
+  typeOf(slot) {
+    const { surfaceId, componentId } = this.stepper.names.components[slot] ?? {};
+    return this.components(surfaceId).get(componentId)?.component;
   }
 
   sent(surfaceId) {
@@ -151,7 +175,7 @@ export class Both extends Press {
     const all = [...this.components(surfaceId).values()];
     const model = this.model(surfaceId);
     const fixed = this.fixed(surfaceId, all);
-    this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows[0]), ...rows]));
+    this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows, this.keysOf(surfaceId, path)), ...rows]));
     // A HeatMap gets a whole row: its columns are what they were.
     const wide = new Map(all.filter((each) => each.component === 'HeatMap').flatMap((each) => [[each.values?.['@path'], each.columns ?? 1], [each.columnLabels?.['@path'], 0]]));
     for (const path of new Set(all.flatMap((each) => plotted.map((name) => each[name]?.['@path'])).filter((each) => each?.startsWith('/')))) {
@@ -174,6 +198,12 @@ export class Both extends Press {
     return (path) => windows.some((each) => `${each}/`.startsWith(`${path}/`)) || paths.some((each) => each.startsWith(`${path}/`) && /^\d/.test(each.slice(path.length + 1)));
   }
 
+  // The fields that name the entries of the array at `path`: `id` and `key`, and the `rowKey` of a grid that shows it.
+  keysOf(surfaceId, path) {
+    const grids = [...this.components(surfaceId).values()].filter(({ component, rows }) => component === 'DataGrid' && rows?.['@path'] === path);
+    return new Set([...keys, ...grids.map(({ rowKey }) => rowKey).filter(Boolean)]);
+  }
+
   // A grid whose rows have no key counts by the place (docs/catalogs/table.md), so a row in front is another row there; so does a HeatMap
   // without row labels (docs/catalogs/chart.md).
   keyed({ surfaceId, id, type }) {
@@ -186,9 +216,9 @@ export class Both extends Press {
 
   longer(each) {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
-    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs[0]), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
-    if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
-    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
+    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
+    if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs), child: olderId }, ...each.tabs] };
+    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options), ...each.options] } : null;
   }
 
   // The data model as the page's messages leave it.
@@ -218,7 +248,7 @@ export class Both extends Press {
   // Every row keeps its id and says something else.
   other(surfaceId) {
     const messages = [];
-    this.arrays(surfaceId, '', this.model(surfaceId), messages, (rows) => rows.map(changed));
+    this.arrays(surfaceId, '', this.model(surfaceId), messages, (rows, path) => rows.map((row) => changed(row, this.keysOf(surfaceId, path))));
     return messages.length > 0 ? messages : null;
   }
 
@@ -483,7 +513,8 @@ export class Both extends Press {
   }
 
   // A wheel turns, then one more entry comes in front. The rule is for each part that scrolls by itself, the page or a grid: away from its
-  // top, what is read stays where it is; at its very top the new entry shows and the others go down.
+  // top, what is read stays where it is; at its very top the new entry shows and the others go down. An entry that comes into the window, as
+  // in a sorted grid, has to move something: then what is below it stays, or what a finger is on or pressed last (steady.mjs, #1912).
   async read(page) {
     const surfaceId = this.stepper.names.surfaces[0];
     const scrolls = [...this.components(surfaceId).values()].filter(({ component, children }) => component === 'DataGrid' || (component === 'List' && Array.isArray(children)));
@@ -498,10 +529,42 @@ export class Both extends Press {
     const [step] = this.travels([before, after]);
     const [{ id, component: type }] = scrolls;
     const how = 'read: a page scrolled by the wheel, rows:';
-    if (paged && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
+    const lower = belowNew(before, after, isNew);
+    if (paged && lower === null && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
+    if (paged && lower) this.note({ id, type }, `what is below the new entry moves by ${lower} px`, how);
     const [was, now] = [before, after].map((result) => this.firstRow(result));
     if (turned && was !== now) this.note({ id, type }, `${now} is the first row instead of ${was}`, how);
+    await this.touched(page, { id, type }, messages, before);
     if (paged || turned) await this.held(page, { id, type }, messages, { paged, turned });
+  }
+
+  // The same with a finger on the first and on the last text in the window, and after a tap there that sent an action, whose answer this may be:
+  // it stays. In a grid that is the row, elsewhere the component. Not in a chart: it sets its labels anew, and none of them has a place.
+  async touched(page, list, messages, rest) {
+    const once = ({ text }, index, all) => all.filter((each) => each.text === text).length === 1;
+    const texts = standing(rest).filter(once).filter(({ owner }) => !drawn.test(this.typeOf(rest.a11y[owner]?.[0]))).sort((one, other) => one.top - other.top);
+    for (const at of new Set([texts[0], texts.at(-1)])) for (const lifts of at ? [false, true] : []) {
+      const point = [at.left + Math.min(at.width, short.length) / 2, at.top + at.height / 2].map(Math.floor);
+      await this.fresh('touch', page);
+      await this.play(this.wheel({ point: middle }, readStep));
+      const up = lifts ? [this.at({ pointer: ['up', ...point] }, tapMicroseconds)] : [];
+      const [before] = await this.play([this.at({ pointer: ['down', ...point] }, restMicroseconds), ...up, this.check]);
+      const text = under(before, point); // a tap on a header changes its words, a tap that opens something puts others there
+      if (!text || text.top !== at.top || (lifts && JSON.parse(this.facts(before).action).length === 0)) continue;
+      const [after] = await this.play([...messages, this.check]);
+      if (lifts && madeRoom(text, before, after, isNew)) continue;
+      const way = moved(text, before, after);
+      const how = `read: a finger ${lifts ? 'tapped' : 'is on'} ${JSON.stringify(text.text)} of a page scrolled by the wheel, rows:`;
+      if (way !== 0 && !this.rests(point, before, after)) this.note(list, way === null ? 'it is gone' : `it moves by ${way} px`, how);
+    }
+  }
+
+  // Whether the smallest component at a point stands there still. The rows of a grid are no components.
+  rests([left, top], before, after) {
+    const around = before.places.filter(([, , x, y, width, height]) => left >= x && left < x + width && top >= y && top < y + height);
+    if (around.length === 0) return false;
+    const [slot, item, ...place] = around.reduce((least, each) => (each[4] * each[5] <= least[4] * least[5] ? each : least));
+    return this.typeOf(slot) !== 'DataGrid' && after.places.some(([own, each, x, y]) => own === slot && each === item && x === place[0] && y === place[1]);
   }
 
   // At the very top too nothing moves under a finger that is down. A page that has no room to scroll cannot do that.
