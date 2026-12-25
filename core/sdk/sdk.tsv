@@ -40,7 +40,8 @@ enum	sdk_style	heading_error	14
 enum	sdk_style	chosen	15
 enum	sdk_style	chosen_caption	16
 enum	sdk_style	badge	17
-enum	sdk_style	count	18
+enum	sdk_style	quiet	18
+enum	sdk_style	count	19
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
