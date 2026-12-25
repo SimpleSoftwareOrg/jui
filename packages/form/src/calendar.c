@@ -34,18 +34,18 @@ static uint32_t cursor(SdkNode node) {
 static FormDayMarks marks_of(SdkNode node) {
     uint32_t cursor_day = cursor(node);
     uint32_t first = form_serial_in(node, form_calendar_value);
-    uint32_t last = ranged(node) ? form_serial_in(node, form_calendar_range_end) : 0;
-    last = (sdk_state(node) & picking_end) != 0 ? cursor_day : last;
+    uint32_t end = ranged(node) ? form_serial_in(node, form_calendar_range_end) : 0;
+    bool picking = (sdk_state(node) & picking_end) != 0;
+    uint32_t chosen_end = end != 0 && first != 0 ? end : first;
+    uint32_t last = picking ? cursor_day : end;
     last = last != 0 && first != 0 ? last : first;
-    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, false,
-                          false, form_week_start(node, form_calendar_first_day_of_week), 0, 0, 0};
+    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, picking,
+                          weekly(node), form_week_start(node, form_calendar_first_day_of_week), 0, cursor_day, 0,
+                          form_less(first, chosen_end), form_more(first, chosen_end)};
     marks.least = form_serial_in(node, form_calendar_min);
     marks.most = form_serial_in(node, form_calendar_max);
     marks.ring = sdk_focus_visible(node) != 0;
-    marks.preview = (sdk_state(node) & picking_end) != 0;
-    marks.week = weekly(node);
     marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
-    marks.end = cursor_day;
     return marks;
 }
 
@@ -69,7 +69,7 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     form_month_paint(node, sdk_point(sdk_left(point) + form_month_inset(node), sdk_top(point)), &marks);
     sdk_focus(node, point, size);
-    form_month_a11y(node, &marks, form_calendar_value);
+    form_month_a11y(node, &marks, sdk_slot_count, sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only);
 }
 
 static void finish(SdkNode node, uint32_t state) {

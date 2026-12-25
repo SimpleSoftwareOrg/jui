@@ -235,7 +235,7 @@ static uint32_t leading(const FormDayMarks *marks, FormDate month) {
 }
 
 static uint32_t day_flags(uint32_t serial, const FormDayMarks *marks) {
-    bool inside = marks->first != 0 && serial >= marks->first && serial <= marks->last;
+    bool inside = marks->chosen_first != 0 && serial >= marks->chosen_first && serial <= marks->chosen_last;
     uint32_t flags = sdk_a11y_has_selected | (inside ? sdk_a11y_selected : 0);
     flags |= form_allowed(marks, serial) ? 0 : sdk_a11y_disabled;
     return flags | (serial == marks->cursor ? sdk_a11y_active : 0);
@@ -263,6 +263,7 @@ static void day_a11y(SdkNode node, uint32_t serial, SdkPoint cell, const FormDay
         return;
     }
     sdk_a11y_row_box(entry, cell, sdk_size(marks->column, row_height()));
+    sdk_a11y_row_position(entry, sdk_axis_vertical, week + 1, 0);
     sdk_a11y_row_position(entry, sdk_axis_horizontal, column + 1, form_week_days);
     form_scratch_date(serial);
     sdk_a11y_row_text(entry, sdk_ref_scratch);
@@ -285,13 +286,14 @@ void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
     }
 }
 
-void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t value_slot) {
-    uint32_t chosen = marks->cursor >= marks->first && marks->cursor <= marks->last && marks->first != 0 ? sdk_a11y_selected : 0;
-    title_text(marks->shown);
-    sdk_a11y(node, sdk_role_grid, sdk_ref_scratch);
+void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags) {
+    if (label == sdk_slot_count) {
+        title_text(marks->shown);
+        label = sdk_ref_scratch;
+    }
+    sdk_a11y(node, sdk_role_grid, label);
     form_scratch_date(marks->cursor);
-    uint32_t locked = sdk_writes(node, value_slot) != 0 ? 0 : sdk_a11y_read_only;
-    sdk_a11y_state(node, sdk_a11y_has_selected | chosen | locked, sdk_ref_scratch);
+    sdk_a11y_state(node, flags, sdk_ref_scratch);
 }
 
 static uint32_t week_edge(uint32_t serial, uint32_t key, uint32_t start) {

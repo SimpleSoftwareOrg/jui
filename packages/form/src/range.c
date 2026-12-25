@@ -28,16 +28,18 @@ static uint32_t cursor(SdkNode node) {
 static FormDayMarks marks_of(SdkNode node) {
     uint32_t cursor_day = cursor(node);
     uint32_t first = form_serial_in(node, form_date_range_picker_start);
-    uint32_t last = (sdk_state(node) & picking_end) != 0 ? cursor_day : form_serial_in(node, form_date_range_picker_end);
+    uint32_t end = form_serial_in(node, form_date_range_picker_end);
+    bool picking = (sdk_state(node) & picking_end) != 0;
+    uint32_t chosen_end = end != 0 && first != 0 ? end : first;
+    uint32_t last = picking ? cursor_day : end;
     last = last != 0 && first != 0 ? last : first;
-    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, false,
-                          false, form_week_start(node, form_date_range_picker_first_day_of_week), 0, 0, 0};
+    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, picking,
+                          false, form_week_start(node, form_date_range_picker_first_day_of_week), 0, cursor_day, 0,
+                          form_less(first, chosen_end), form_more(first, chosen_end)};
     marks.least = form_serial_in(node, form_date_range_picker_min);
     marks.most = form_serial_in(node, form_date_range_picker_max);
     marks.ring = sdk_focus_visible(node) != 0;
-    marks.preview = (sdk_state(node) & picking_end) != 0;
     marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
-    marks.end = cursor_day;
     return marks;
 }
 
@@ -107,7 +109,9 @@ static uint32_t grid_hit(SdkNode node, SdkPoint where) {
 static void paint_grid(SdkNode node, SdkPoint point, uint32_t width, FormDayMarks *marks) {
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node, width));
     SdkPoint where = sdk_hover_point(node);
-    if (where != sdk_hover_none && sdk_top(where) >= field_height(node, width)) {
+    if (where != sdk_hover_none && sdk_top(where) < field_height(node, width)) {
+        sdk_hover_takes(node, 1);
+    } else if (where != sdk_hover_none) {
         form_month_point(node, marks, grid_hit(node, where));
     }
     sdk_rect(corner, form_month_size(width), sdk_box_card);
@@ -137,7 +141,8 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
         FormDayMarks marks = marks_of(node);
         paint_grid(node, point, sdk_width(size), &marks);
         sdk_focus(node, point, size);
-        form_month_a11y(node, &marks, form_date_range_picker_end);
+        uint32_t locked = sdk_writes(node, form_date_range_picker_end) != 0 ? 0 : sdk_a11y_read_only;
+        form_month_a11y(node, &marks, form_date_range_picker_label, sdk_a11y_has_expanded | sdk_a11y_expanded | locked);
         return;
     }
     sdk_focus(node, point, size);
