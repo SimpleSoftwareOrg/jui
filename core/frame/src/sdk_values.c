@@ -120,7 +120,12 @@ JuiBytes context_figure(void) {
 }
 
 uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format) {
-    JuiValue value = item == 0 ? context_eval(node, slot) : items_value(node, slot, item - 1);
+    JuiValue value;
+    if (item == 0) {
+        context_eval(node, slot, &value);
+    } else {
+        items_value(node, slot, item - 1, &value);
+    }
     if (value.type == jui_type_number && jui_expr_held_raw(&value, figure_most)) {
         (void)formatted(&figure, jui_expr_whole_raw(&value), format);
         return sdk_ref_figure;

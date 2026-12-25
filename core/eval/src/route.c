@@ -72,12 +72,13 @@ static bool fill(JuiRouteEntry *entry, JuiExpr *expr, const JuiRoute *route, uin
 }
 
 static JuiExprStatus push_state(JuiRouteScratch *scratch, JuiExpr *expr, const JuiRouteEntry *entry) {
+    JuiValue value;
     if (entry->state == entry_answered) {
-        JuiValue value;
         JuiBytes program = {entry->value, entry->value_length};
-        return route_decode(scratch, expr, program, &value) ? jui_expr_answer(expr, value) : jui_expr_full;
+        return route_decode(scratch, expr, program, &value) ? jui_expr_answer_raw(expr, &value) : jui_expr_full;
     }
-    return jui_expr_answer(expr, route_marker(entry->state == entry_failed ? route_failed : route_pending));
+    route_marker(entry->state == entry_failed ? route_failed : route_pending, &value);
+    return jui_expr_answer_raw(expr, &value);
 }
 
 static uint32_t called_slot(const JuiExpr *expr, const JuiRoute *route) {
@@ -126,7 +127,9 @@ static JuiExprStatus soft(RouteCall *call, JuiExpr *expr, JuiExprStatus status) 
         return status;
     }
     call->noted = true;
-    return jui_expr_answer(expr, eval_blank(jui_type_string));
+    JuiValue value;
+    eval_blank(jui_type_string, &value);
+    return jui_expr_answer_raw(expr, &value);
 }
 
 static JuiExprStatus elsewhere(const RouteCall *call, JuiExpr *expr, const JuiData *data) {
@@ -157,9 +160,11 @@ static JuiExprStatus local_call(RouteCall *call, JuiExpr *expr, const JuiData *d
 
 static JuiExprStatus route_answer(RouteCall *call, JuiExpr *expr, const JuiData *data) {
     EvalFunction function = eval_function_of(expr->called);
-    uint32_t marker = route_marker_in(&call->route->routing->scratch, expr, expr->arguments);
+    uint32_t marker = route_marker_in_raw(&call->route->routing->scratch, expr, &expr->arguments);
     if (marker != route_none) {
-        return jui_expr_answer(expr, route_marker(marker));
+        JuiValue value;
+        route_marker(marker, &value);
+        return jui_expr_answer_raw(expr, &value);
     }
     bool part = expr->position > 0 && route_in_template(&call->route->routing->scratch, expr->position - 1);
     if (local_here(call, expr, function)) {
@@ -217,7 +222,7 @@ JuiRouted jui_eval_route_raw(JuiExpr *expr, const JuiExprInput *input, const Jui
     uint32_t marker = routed.status == jui_expr_ok ? route_marker_in_raw(&route->routing->scratch, expr, result) : route_none;
     routed.state = state_of(routed.status, marker);
     if (routed.state != jui_routed_value) {
-        *result = eval_blank(jui_type_null);
+        eval_blank(jui_type_null, result);
     }
     return routed;
 }

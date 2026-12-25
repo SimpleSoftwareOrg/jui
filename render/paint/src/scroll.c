@@ -32,7 +32,8 @@ struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t 
 }
 
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    JuiView view = jui_frame_view(frame, draw->node, draw->clip);
+    JuiView view;
+    jui_frame_view(frame, draw->node, draw->clip, &view);
     int32_t left = scaled_shift(view.across.start, target->scale);
     int32_t top = scaled_shift(view.down.start, target->scale);
     struct render_area area = {left, top, scaled_shift(view.across.end, target->scale) - left, scaled_shift(view.down.end, target->scale) - top};

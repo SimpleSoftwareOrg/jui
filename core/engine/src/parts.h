@@ -64,7 +64,7 @@ typedef struct {
     uint32_t total;
 } PartsBuilt;
 
-PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis);
+void parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis, PartsBuilt *built);
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset);
 void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
@@ -249,7 +249,7 @@ typedef struct {
 } JuiLeft;
 
 bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
-JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
+void scopes_left_by_tab(const JuiEngine *engine, uint32_t node, JuiLeft *left);
 uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);

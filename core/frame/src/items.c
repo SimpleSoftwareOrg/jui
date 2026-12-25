@@ -37,7 +37,9 @@ JuiBytes items_path(ItemPath *path, uint32_t index) {
 
 bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
     JuiEngine *engine = context_engine();
-    JuiValue item = jui_expr_item_raw(&engine->expr, &engine->data, list, index);
+    JuiValue item;
+    JuiExprStore store = {&engine->expr, &engine->data};
+    jui_expr_item_raw(&store, list, index, &item);
     return jui_expr_text_raw(&engine->expr, &item, text) == jui_expr_ok;
 }
 
@@ -54,7 +56,8 @@ uint32_t items_find(const JuiValue *list, JuiBytes wanted) {
 }
 
 bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
-    JuiValue value = context_eval(node, option);
+    JuiValue value;
+    context_eval(node, option, &value);
     JuiBytes text = {0, 0};
     bool plain = value.type == jui_type_string || value.type == jui_type_number || value.type == jui_type_bool;
     if (!plain || jui_expr_text_raw(&context_engine()->expr, &value, &text) != jui_expr_ok || text.length > sizeof chosen->bytes) {
@@ -68,7 +71,8 @@ bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
 }
 
 uint32_t items_place(SdkNode node, uint32_t slot, const ItemText *chosen) {
-    JuiValue list = context_eval(node, slot);
+    JuiValue list;
+    context_eval(node, slot, &list);
     return items_find(&list, (JuiBytes){chosen->bytes, chosen->length});
 }
 

@@ -11,7 +11,9 @@ static JuiBytes result_text(const JuiValue *result, const char *key) {
         return text;
     }
     JuiBytes field = jui_bytes_of(key);
-    JuiValue value = jui_expr_key_raw(&engine->expr, &engine->data, result, &field);
+    JuiValue value;
+    JuiExprStore store = {&engine->expr, &engine->data};
+    jui_expr_key_raw(&store, result, &field, &value);
     if (value.type == jui_type_absent || jui_expr_text_raw(&engine->expr, &value, &text) != jui_expr_ok) {
         text.length = 0;
     }
@@ -64,7 +66,8 @@ static bool passes(const JuiValue *result) {
 
 bool context_empty(uint32_t node, uint32_t slot, bool number_counts) {
     const JuiEngine *engine = context_engine();
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     if (number_counts && value.type == jui_type_number) {
         return false;
     }
@@ -104,6 +107,19 @@ uint32_t sdk_changed(SdkNode node) {
     return context_node(node) && (context_local_flags(node) & context_changed_flags) != 0 ? 1 : 0;
 }
 
+static uint32_t check_one(SdkNode node, uint32_t slot, uint32_t index, bool known) {
+    JuiValue result;
+    context_eval(node, sdk_option(slot, index, sdk_option_condition), &result);
+    if (passes(&result)) {
+        return 0;
+    }
+    uint32_t severity = severity_of(&result);
+    if (!known) {
+        note(node, severity, message_of(node, slot, index, &result));
+    }
+    return severity == jui_severity_error ? index + 1 : 0;
+}
+
 uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     if (!context_node(node)) {
         return 0;
@@ -112,15 +128,8 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     uint32_t failed = 0;
     uint32_t count = sdk_option_count(node, slot);
     for (uint32_t i = 0; i < count && !(known && failed != 0); i++) {
-        JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
-        if (passes(&result)) {
-            continue;
-        }
-        uint32_t severity = severity_of(&result);
-        if (!known) {
-            note(node, severity, message_of(node, slot, i, &result));
-        }
-        failed = failed == 0 && severity == jui_severity_error ? i + 1 : failed;
+        uint32_t hit = check_one(node, slot, i, known);
+        failed = failed == 0 ? hit : failed;
     }
     return failed;
 }

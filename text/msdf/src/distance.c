@@ -24,29 +24,26 @@ static struct msdf_point quad_direction(const struct msdf_segment *segment, doub
     return point_add(first, point_scale(curvature(segment), unit_twice * parameter));
 }
 
-static struct nearest_point linear_nearest(const struct msdf_segment *segment, struct msdf_point point) {
-    struct nearest_point nearest;
-    nearest.parameter = point_dot(point_sub(point, segment->points[point_first]), segment->offset) / point_dot(segment->offset, segment->offset);
-    nearest.point = point_add(segment->points[point_first], point_scale(segment->offset, clamp_unit(nearest.parameter)));
-    nearest.squared = point_dot(point_sub(point, nearest.point), point_sub(point, nearest.point));
-    return nearest;
+static void linear_nearest(const struct msdf_segment *segment, struct msdf_point point, struct nearest_point *nearest) {
+    nearest->parameter = point_dot(point_sub(point, segment->points[point_first]), segment->offset) / point_dot(segment->offset, segment->offset);
+    nearest->point = point_add(segment->points[point_first], point_scale(segment->offset, clamp_unit(nearest->parameter)));
+    struct msdf_point offset = point_sub(point, nearest->point);
+    nearest->squared = point_dot(offset, offset);
 }
 
-static struct nearest_point quad_endpoints(const struct msdf_segment *segment, struct msdf_point point) {
-    struct nearest_point nearest;
+static void quad_endpoints(const struct msdf_segment *segment, struct msdf_point point, struct nearest_point *nearest) {
     struct msdf_point toward = point_sub(point, segment->points[point_first]);
     struct msdf_point lead = point_sub(segment->points[point_second], segment->points[point_first]);
     struct msdf_point tail = point_sub(segment->points[point_third], segment->points[point_second]);
     struct msdf_point back = point_sub(segment->points[point_third], point);
     double end_squared = point_dot(back, back);
-    nearest.squared = point_dot(toward, toward);
-    nearest.parameter = point_dot(toward, lead) / point_dot(lead, lead);
-    if (end_squared < nearest.squared) {
-        nearest.squared = end_squared;
-        nearest.parameter = point_dot(point_sub(point, segment->points[point_second]), tail) / point_dot(tail, tail);
+    nearest->squared = point_dot(toward, toward);
+    nearest->parameter = point_dot(toward, lead) / point_dot(lead, lead);
+    if (end_squared < nearest->squared) {
+        nearest->squared = end_squared;
+        nearest->parameter = point_dot(point_sub(point, segment->points[point_second]), tail) / point_dot(tail, tail);
     }
-    nearest.point = quad_at(segment, clamp_unit(nearest.parameter));
-    return nearest;
+    nearest->point = quad_at(segment, clamp_unit(nearest->parameter));
 }
 
 static void quad_candidates(const struct msdf_segment *segment, struct msdf_point point, double roots[cubic_roots]) {
@@ -61,8 +58,8 @@ static void quad_candidates(const struct msdf_segment *segment, struct msdf_poin
     msdf_solve_cubic(factors, roots);
 }
 
-static struct nearest_point quad_nearest(const struct msdf_segment *segment, struct msdf_point point) {
-    struct nearest_point nearest = quad_endpoints(segment, point);
+static void quad_nearest(const struct msdf_segment *segment, struct msdf_point point, struct nearest_point *nearest) {
+    quad_endpoints(segment, point, nearest);
     double roots[cubic_roots];
     quad_candidates(segment, point, roots);
     for (int32_t index = 0; index < cubic_roots; index++) {
@@ -72,26 +69,28 @@ static struct nearest_point quad_nearest(const struct msdf_segment *segment, str
         struct msdf_point candidate = quad_at(segment, roots[index]);
         struct msdf_point offset = point_sub(candidate, point);
         double squared = point_dot(offset, offset);
-        if (is_nan(nearest.squared) || squared < nearest.squared) {
-            nearest.squared = squared;
-            nearest.parameter = roots[index];
-            nearest.point = candidate;
+        if (is_nan(nearest->squared) || squared < nearest->squared) {
+            nearest->squared = squared;
+            nearest->parameter = roots[index];
+            nearest->point = candidate;
         }
     }
-    return nearest;
 }
 
-static struct msdf_hit segment_hit(const struct msdf_shape *shape, int32_t index, struct msdf_point point) {
+static void segment_hit(const struct msdf_shape *shape, int32_t index, struct msdf_point point, struct msdf_hit *hit) {
     const struct msdf_segment *segment = &shape->segments[index];
-    struct nearest_point nearest = segment->linear ? linear_nearest(segment, point) : quad_nearest(segment, point);
+    struct nearest_point nearest;
+    if (segment->linear) {
+        linear_nearest(segment, point, &nearest);
+    } else {
+        quad_nearest(segment, point, &nearest);
+    }
     struct msdf_point direction = segment->linear ? segment->offset : quad_direction(segment, clamp_unit(nearest.parameter));
     double cross = point_cross(point_unit(direction), point_unit(point_sub(nearest.point, point)));
-    struct msdf_hit hit;
-    hit.squared = nearest.squared * (cross < 0.0 ? -1.0 : 1.0);
-    hit.parameter = nearest.parameter;
-    hit.orthogonality = __builtin_fabs(cross);
-    hit.segment = index;
-    return hit;
+    hit->squared = nearest.squared * (cross < 0.0 ? -1.0 : 1.0);
+    hit->parameter = nearest.parameter;
+    hit->orthogonality = __builtin_fabs(cross);
+    hit->segment = index;
 }
 
 static bool is_closer(const struct msdf_hit *candidate, const struct msdf_hit *current) {
@@ -106,9 +105,8 @@ static bool is_closer(const struct msdf_hit *candidate, const struct msdf_hit *c
     return current->orthogonality < candidate->orthogonality;
 }
 
-static struct msdf_hit no_hit(void) {
-    struct msdf_hit hit = {__builtin_inf(), __builtin_nan(""), 0.0, -1};
-    return hit;
+static void no_hit(struct msdf_hit *hit) {
+    *hit = (struct msdf_hit){__builtin_inf(), __builtin_nan(""), 0.0, -1};
 }
 
 static double outside_by(double low, double high, double value) {
@@ -134,13 +132,14 @@ static void class_hit(struct msdf_probe *probe, int32_t colour_class) {
     struct msdf_hit *best = &probe->found[colour_class];
     double reach = __builtin_elementwise_sqrt(__builtin_fabs(best->squared)) + 1.0;
     double bound = bound_of(reach * reach);
-    *best = no_hit();
+    no_hit(best);
     int32_t first = colour_class == 0 ? 0 : tile->class_ends[colour_class - 1];
     for (int32_t index = first; index < tile->class_ends[colour_class]; index++) {
         if (cannot_be_closer(&probe->shape->segments[tile->order[index]], probe->point, bound)) {
             continue;
         }
-        struct msdf_hit candidate = segment_hit(probe->shape, tile->order[index], probe->point);
+        struct msdf_hit candidate;
+        segment_hit(probe->shape, tile->order[index], probe->point, &candidate);
         if (is_closer(&candidate, best)) {
             *best = candidate;
             double nearer = bound_of(__builtin_fabs(candidate.squared));
@@ -166,7 +165,7 @@ void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, c
     probe->shape = shape;
     probe->tile = tile;
     for (int32_t index = 0; index < msdf_colour_classes; index++) {
-        probe->found[index] = no_hit();
+        no_hit(&probe->found[index]);
     }
 }
 

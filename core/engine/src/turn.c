@@ -38,7 +38,7 @@ void turn_keep(JuiEngine *engine, bool anew) {
     const JuiFrame *frame = &engine->frame;
     for (const JuiScroll *scroll = frame->scrolls; scroll < frame->scrolls + frame->scroll_count; scroll++) {
         bool page = scroll->axis == sdk_axis_vertical && !parts_is_list(engine, frame->row[scroll->node]);
-        if (page && (!anew || scroll->offset > 0) && (anew || jui_frame_anchor(engine, scroll->node).key == 0)) {
+        if (page && (!anew || scroll->offset > 0) && (anew || jui_frame_anchor(engine, scroll->node)->key == 0)) {
             uint32_t part = part_in_sight(engine, scroll);
             uint32_t name = jui_component_slot_id(&engine->tables, frame->row[part]) + 1;
             uint32_t offset = jui_frame_scrolled(engine, scroll->node);
@@ -51,7 +51,7 @@ void turn_keep(JuiEngine *engine, bool anew) {
 
 bool turn_settle(JuiEngine *engine, const JuiScroll *scroll) {
     const JuiFrame *frame = &engine->frame;
-    JuiAnchor anchor = jui_frame_anchor(engine, scroll->node);
+    JuiAnchor anchor = *jui_frame_anchor(engine, scroll->node);
     if (anchor.key == 0 || anchor.index == sdk_width(scroll->rect.size)) {
         return false;
     }

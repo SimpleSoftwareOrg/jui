@@ -16,8 +16,8 @@ static uint32_t opened_at(const JuiFrame *frame, uint32_t pane, uint32_t height)
 
 static void cut(JuiEngine *engine, uint32_t node, const JuiOverlay *lifted) {
     JuiFrame *frame = &engine->frame;
-    JuiAnchor kept = jui_frame_anchor(engine, node);
-    if (kept.key == 0 && kept.mean == 0) {
+    const JuiAnchor *kept = jui_frame_anchor(engine, node);
+    if (kept->key == 0 && kept->mean == 0) {
         JuiAnchor opened = {0, 0, 0, 1};
         jui_frame_keep_scroll(engine, node, opened_at(frame, node, sdk_height(lifted->box.size)), &opened);
     }

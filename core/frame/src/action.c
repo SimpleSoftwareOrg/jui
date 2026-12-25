@@ -6,7 +6,9 @@
 static bool named_action(JuiEngine *engine, const JuiValue *value) {
     static const uint8_t name[] = "name";
     JuiBytes field = {name, sizeof name - 1};
-    JuiValue named = jui_expr_key_raw(&engine->expr, &engine->data, value, &field);
+    JuiValue named;
+    JuiExprStore store = {&engine->expr, &engine->data};
+    jui_expr_key_raw(&store, value, &field, &named);
     return named.type == jui_type_string;
 }
 
@@ -18,7 +20,8 @@ JuiSpace jui_frame_payload(const JuiEngine *engine) {
 static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool *dispatched) {
     engine->routing.collect_open = true;
     engine->routing.mute_refusal = engine->key_repeated;
-    JuiValue value = context_action_value(node, slot);
+    JuiValue value;
+    context_action_value(node, slot, &value);
     engine->routing.collect_open = false;
     *dispatched = value.type == jui_type_object && named_action(engine, &value);
     if (value.type != jui_type_object) {
@@ -117,7 +120,9 @@ uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {
     if (!context_node(node)) {
         return 0;
     }
-    bool acts = context_eval(node, slot).type == jui_type_object;
+    JuiValue value;
+    context_eval(node, slot, &value);
+    bool acts = value.type == jui_type_object;
     if (!acts && rows > 0) {
         jui_frame_refuse(&context_engine()->frame, jui_limit_rows, rows, node);
     }

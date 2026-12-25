@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "context.h"
 #include "core/frame/refuse.h"
 #include "core/frame/scroll.h"
@@ -29,8 +31,8 @@ const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place, uint32
     return 0;
 }
 
-JuiToldRows jui_frame_told_rows(const JuiFrame *frame, uint32_t node) {
-    JuiToldRows told = {0};
+void jui_frame_told_rows(const JuiFrame *frame, uint32_t node, JuiToldRows *told) {
+    memset(told, 0, sizeof *told);
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
         uint32_t index = entry->node == node && entry->column == 0 ? entry->down[0] : 0;
@@ -38,13 +40,12 @@ JuiToldRows jui_frame_told_rows(const JuiFrame *frame, uint32_t node) {
             continue;
         }
         bool heard = (entry->flags & sdk_a11y_hidden) == 0;
-        told.top = told.top == 0 ? index : told.top;
-        told.first = heard && told.first == 0 ? index : told.first;
-        told.last = heard ? index : told.last;
-        told.bottom = index;
-        told.total = entry->down[1];
+        told->top = told->top == 0 ? index : told->top;
+        told->first = heard && told->first == 0 ? index : told->first;
+        told->last = heard ? index : told->last;
+        told->bottom = index;
+        told->total = entry->down[1];
     }
-    return told;
 }
 
 static JuiScroll *next_rows(JuiFrame *frame, uint32_t node) {

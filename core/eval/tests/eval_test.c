@@ -440,12 +440,18 @@ static JuiExprStatus evaluate(uint32_t length, JuiValue *result) {
 
 static void answers_and_waiting_values_share_the_room(ctest_t *test) {
     JuiValue result;
+    JuiValue entry;
+    JuiExprStore store = {&expr, &data};
     JuiBytes name = {(const uint8_t *)"code", 4};
     reset_model();
     CHECK_EQ_U64(test, evaluate(emails_after(most_numbers), &result), jui_expr_ok);
-    CHECK_EQ_U64(test, jui_expr_integer(jui_expr_item(&expr, &data, result, most_numbers - 1)), most_numbers - 1);
-    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers), name), "INVALID_EMAIL"));
-    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers + emails - 1), name), "INVALID_EMAIL"));
+    jui_expr_item_raw(&store, &result, most_numbers - 1, &entry);
+    CHECK_EQ_U64(test, jui_expr_integer_raw(&entry), most_numbers - 1);
+    for (uint32_t i = 0; i < 2; i++) {
+        jui_expr_item_raw(&store, &result, i ? most_numbers + emails - 1 : most_numbers, &entry);
+        jui_expr_key_raw(&store, &entry, &name, &entry);
+        CHECK(test, text_is(entry, "INVALID_EMAIL"));
+    }
     CHECK_EQ_U64(test, evaluate(emails_after(most_numbers + 1), &result), jui_expr_full);
 }
 
@@ -476,22 +482,13 @@ static void a_kept_list_gives_way(ctest_t *test) {
 }
 
 CTEST_SUITE("eval",
-            { "checks_return_validation_results", checks_return_validation_results },
-            { "email_reports_a_code", email_reports_a_code },
-            { "numbers_and_currency_format", numbers_and_currency_format },
-            { "an_amount_with_many_decimals_rounds", an_amount_with_many_decimals_rounds },
-            { "every_function_is_local_by_default", every_function_is_local_by_default },
-            { "an_amount_in_minor_units_formats", an_amount_in_minor_units_formats },
-            { "numbers_round_group_and_trim", numbers_round_group_and_trim },
-            { "small_numbers_format", small_numbers_format },
-            { "text_is_no_number", text_is_no_number },
-            { "required_reads_bindings", required_reads_bindings },
-            { "format_string_joins_text_and_calls", format_string_joins_text_and_calls },
-            { "dates_format", dates_format },
-            { "a_pattern_repeats_and_mixes_its_letters", a_pattern_repeats_and_mixes_its_letters },
-            { "pluralize_picks_a_category", pluralize_picks_a_category },
-            { "logic_coerces_validation_results", logic_coerces_validation_results },
-            { "failures_explain_themselves", failures_explain_themselves },
-            { "format_string_writes_json", format_string_writes_json },
-            { "answers_and_waiting_values_share_the_room", answers_and_waiting_values_share_the_room },
-            { "a_kept_list_gives_way", a_kept_list_gives_way })
+            { "checks_return_validation_results", checks_return_validation_results }, { "email_reports_a_code", email_reports_a_code },
+            { "numbers_and_currency_format", numbers_and_currency_format }, { "text_is_no_number", text_is_no_number },
+            { "an_amount_with_many_decimals_rounds", an_amount_with_many_decimals_rounds }, { "dates_format", dates_format },
+            { "every_function_is_local_by_default", every_function_is_local_by_default }, { "required_reads_bindings", required_reads_bindings },
+            { "an_amount_in_minor_units_formats", an_amount_in_minor_units_formats }, { "small_numbers_format", small_numbers_format },
+            { "numbers_round_group_and_trim", numbers_round_group_and_trim }, { "pluralize_picks_a_category", pluralize_picks_a_category },
+            { "format_string_joins_text_and_calls", format_string_joins_text_and_calls }, { "format_string_writes_json", format_string_writes_json },
+            { "a_pattern_repeats_and_mixes_its_letters", a_pattern_repeats_and_mixes_its_letters }, { "a_kept_list_gives_way", a_kept_list_gives_way },
+            { "logic_coerces_validation_results", logic_coerces_validation_results }, { "failures_explain_themselves", failures_explain_themselves },
+            { "answers_and_waiting_values_share_the_room", answers_and_waiting_values_share_the_room })

@@ -16,8 +16,9 @@ SdkSize basic_slider_measure(SdkNode node, SdkSize max) {
 }
 
 static uint32_t thumb_left(SdkNode node, uint32_t usable) {
-    BasicRange range = basic_slider_range(node);
-    int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value)) - range.low;
+    BasicRange range;
+    basic_slider_range(node, &range);
+    int32_t value = basic_slider_snapped(node, &range, sdk_number(node, jui_basic_slider_value)) - range.low;
     return basic_ratio((uint32_t)value, (uint32_t)(range.high - range.low), usable);
 }
 
@@ -64,12 +65,15 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t set_value(SdkNode node, int32_t value) {
-    sdk_write_number(node, jui_basic_slider_value, basic_slider_snapped(node, basic_slider_range(node), value));
+    BasicRange range;
+    basic_slider_range(node, &range);
+    sdk_write_number(node, jui_basic_slider_value, basic_slider_snapped(node, &range, value));
     return 1;
 }
 
 static int32_t value_at(SdkNode node, uint32_t left, uint32_t usable) {
-    BasicRange range = basic_slider_range(node);
+    BasicRange range;
+    basic_slider_range(node, &range);
     uint32_t halves = basic_ratio(left, usable, (uint32_t)(range.high - range.low) * basic_halves);
     bool half_is_whole = sdk_number(node, jui_basic_slider_steps) > 0 && range.step % basic_halves == 0;
     return range.low + (int32_t)((halves + (half_is_whole ? 0 : 1)) / basic_halves);
@@ -91,8 +95,9 @@ static uint32_t pressed_at(SdkNode node, uint32_t kind, SdkPoint where) {
 }
 
 static uint32_t key_value(SdkNode node, uint32_t key) {
-    BasicRange range = basic_slider_range(node);
-    int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value));
+    BasicRange range;
+    basic_slider_range(node, &range);
+    int32_t value = basic_slider_snapped(node, &range, sdk_number(node, jui_basic_slider_value));
     switch (key) {
     case sdk_key_left: return set_value(node, value - range.step);
     case sdk_key_right: return set_value(node, value + range.step);

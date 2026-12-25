@@ -31,12 +31,10 @@ uint32_t sdk_log_line(SdkNode node, uint32_t index) {
     return sdk_ref_log | kept << sdk_option_index_shift;
 }
 
-JuiValue context_log_text(uint32_t node, uint32_t slot) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
+void context_log_text(uint32_t node, uint32_t slot, JuiValue *value) {
+    memset(value, 0, sizeof *value);
     JuiBytes line = jui_log_line(node_log(node), slot >> sdk_option_index_shift);
-    value.type = jui_type_string;
-    value.text.bytes = line.length > 0 ? line.bytes : no_bytes;
-    value.text.length = line.length;
-    return value;
+    value->type = jui_type_string;
+    value->text.bytes = line.length > 0 ? line.bytes : no_bytes;
+    value->text.length = line.length;
 }

@@ -129,39 +129,52 @@ uint32_t sdk_row_field(SdkNode node, uint32_t slot, uint32_t row) {
     return sdk_ref_row | (index + 1) << sdk_option_index_shift;
 }
 
-static JuiValue scratch_text(void) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
+static void scratch_text(JuiValue *value) {
+    memset(value, 0, sizeof *value);
     JuiFrame *frame = &context_engine()->frame;
-    value.type = jui_type_string;
-    value.text.bytes = frame->reads.scratch;
-    value.text.length = frame->reads.scratch_used;
-    return value;
+    value->type = jui_type_string;
+    value->text.bytes = frame->reads.scratch;
+    value->text.length = frame->reads.scratch_used;
 }
 
-static JuiValue key_value(const JuiRowField *field) {
-    return field->key_slot == sdk_ref_scratch ? scratch_text() : context_slot_value(field->key_node, field->key_slot);
+static void key_value(const JuiRowField *field, JuiValue *value) {
+    if (field->key_slot == sdk_ref_scratch) {
+        scratch_text(value);
+    } else {
+        context_slot_value(field->key_node, field->key_slot, value);
+    }
 }
 
-static JuiValue row_value(uint32_t reference) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
+static void read_row_key(const JuiRowField *field, const JuiValue *item, JuiValue *value) {
+    JuiEngine *engine = context_engine();
+    JuiExprStore store = {&engine->expr, &engine->data};
+    JuiBytes key = {0, 0};
+    JuiValue key_val;
+    key_value(field, &key_val);
+    bool named = jui_expr_text_raw(&engine->expr, &key_val, &key) == jui_expr_ok;
+    bool keyed = item->type == jui_type_object || item->type == jui_type_node;
+    if (named && keyed && key.length > 0) {
+        jui_expr_key_raw(&store, item, &key, value);
+    }
+}
+
+static void row_value(uint32_t reference, JuiValue *value) {
+    memset(value, 0, sizeof *value);
     uint32_t index = reference >> sdk_option_index_shift;
     JuiEngine *engine = context_engine();
     if (index == 0 || index > jui_row_field_cap) {
-        return value;
+        return;
     }
     const JuiRowField *field = &engine->frame.reads.row_fields[index - 1];
     if (!context_node(field->node) || !context_node(field->key_node)) {
-        return value;
+        return;
     }
-    JuiValue list = context_slot_value(field->node, field->slot);
-    JuiValue item = jui_expr_item_raw(&engine->expr, &engine->data, &list, field->row);
-    JuiBytes key = {0, 0};
-    JuiValue key_val = key_value(field);
-    bool named = jui_expr_text_raw(&engine->expr, &key_val, &key) == jui_expr_ok;
-    bool keyed = item.type == jui_type_object || item.type == jui_type_node;
-    return named && keyed && key.length > 0 ? jui_expr_key_raw(&engine->expr, &engine->data, &item, &key) : value;
+    JuiExprStore store = {&engine->expr, &engine->data};
+    JuiValue list;
+    JuiValue item;
+    context_slot_value(field->node, field->slot, &list);
+    jui_expr_item_raw(&store, &list, field->row, &item);
+    read_row_key(field, &item, value);
 }
 
 static uint32_t put_bytes(uint8_t *out, uint32_t used, JuiBytes bytes) {
@@ -193,16 +206,16 @@ bool context_row_path(uint32_t reference, JuiBytes *path) {
     return used <= row_path_bytes;
 }
 
-JuiValue context_package_text(uint32_t reference) {
+void context_package_text(uint32_t reference, JuiValue *text) {
     uint32_t base = reference & sdk_option_slot_mask;
     if (base == sdk_ref_row) {
-        return row_value(reference);
+        row_value(reference, text);
+        return;
     }
-    JuiValue text = scratch_text();
+    scratch_text(text);
     if (base == sdk_ref_figure) {
-        text.text = context_figure();
+        text->text = context_figure();
     } else if (base == sdk_ref_required) {
-        text.text = jui_bytes_of("This field is required");
+        text->text = jui_bytes_of("This field is required");
     }
-    return text;
 }

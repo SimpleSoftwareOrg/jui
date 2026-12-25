@@ -241,19 +241,21 @@ static bool put_pattern(JuiExpr *expr, JuiBytes format, const Moment *moment) {
 }
 
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result) {
-    JuiValue value = eval_argument(call, "value");
-    JuiValue format = eval_argument(call, "format");
+    JuiValue value;
+    JuiValue format;
+    eval_argument(call, "value", &value);
+    eval_argument(call, "format", &format);
     JuiBytes pattern = {(const uint8_t *)"yyyy-MM-dd", sizeof "yyyy-MM-dd" - 1};
     Moment moment;
     uint32_t start = call->expr->scratch_used;
-    *result = eval_string("");
+    eval_string("", result);
     if (value.type != jui_type_string || !parse_moment(value.text, &moment)) {
         return jui_expr_ok;
     }
-    if (!eval_missing(format) && !eval_text(call, format, &pattern)) {
+    if (!eval_missing_raw(&format) && !eval_text_raw(call, &format, &pattern)) {
         return jui_expr_full;
     }
     bool fine = jui_bytes_is(pattern, "ISO") ? put_iso(call->expr, moment) : put_pattern(call->expr, pattern, &moment);
-    *result = eval_since(call->expr, start);
+    eval_since(call->expr, start, result);
     return fine ? jui_expr_ok : jui_expr_full;
 }

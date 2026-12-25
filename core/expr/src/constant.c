@@ -30,38 +30,38 @@ static void emit_text(Walk *walk, JuiBytes text) {
     records_program_text(&walk->expr->writer, records_op_string, text.bytes, text.length);
 }
 
-static void emit_scalar(Walk *walk, JuiValue value) {
+static void emit_scalar(Walk *walk, const JuiValue *value) {
     RecordsProgramWriter *writer = &walk->expr->writer;
-    if (value.type == jui_type_bool) {
-        records_program_emit(writer, value.flag ? records_op_true : records_op_false, 0, 0);
-    } else if (value.type == jui_type_number) {
-        records_program_number(writer, jui_number_to_double(value.number));
-    } else if (value.type == jui_type_string) {
-        emit_text(walk, value.text);
+    if (value->type == jui_type_bool) {
+        records_program_emit(writer, value->flag ? records_op_true : records_op_false, 0, 0);
+    } else if (value->type == jui_type_number) {
+        records_program_number(writer, jui_number_to_double(value->number));
+    } else if (value->type == jui_type_string) {
+        emit_text(walk, value->text);
     } else {
         records_program_emit(writer, records_op_null, 0, 0);
     }
 }
 
-static void expand_member(Walk *walk, JuiValue value, uint32_t ref) {
+static void expand_member(Walk *walk, const JuiValue *value, uint32_t ref) {
     push_entry(walk, walk_member | walk_expanded, ref);
-    for (uint32_t i = value.count; i > 0; i--) {
-        push_entry(walk, walk_member, value.first + i - 1);
+    for (uint32_t i = value->count; i > 0; i--) {
+        push_entry(walk, walk_member, value->first + i - 1);
     }
 }
 
 static void visit_member(Walk *walk, uint32_t tag, uint32_t ref) {
-    JuiValue value = walk->expr->members[ref];
-    bool composite = value.type == jui_type_list || value.type == jui_type_object;
-    if (value.type == jui_type_node) {
-        push_entry(walk, walk_node, value.node);
+    const JuiValue *value = &walk->expr->members[ref];
+    bool composite = value->type == jui_type_list || value->type == jui_type_object;
+    if (value->type == jui_type_node) {
+        push_entry(walk, walk_node, value->node);
     } else if (!composite) {
         emit_scalar(walk, value);
     } else if (tag == walk_member) {
         expand_member(walk, value, ref);
     } else {
-        uint32_t count = value.type == jui_type_object ? value.count / walk_entry : value.count;
-        records_program_emit(&walk->expr->writer, value.type == jui_type_object ? records_op_object : records_op_list, count, 0);
+        uint32_t count = value->type == jui_type_object ? value->count / walk_entry : value->count;
+        records_program_emit(&walk->expr->writer, value->type == jui_type_object ? records_op_object : records_op_list, count, 0);
     }
 }
 
@@ -81,7 +81,9 @@ static void expand_node(Walk *walk, uint32_t node) {
 static void visit_node(Walk *walk, uint32_t tag, uint32_t node) {
     JuiKind kind = jui_data_kind(walk->data, node);
     if (kind != jui_kind_object && kind != jui_kind_array) {
-        emit_scalar(walk, value_of_node(walk->data, node));
+        JuiValue scalar;
+        value_of_node(walk->data, node, &scalar);
+        emit_scalar(walk, &scalar);
     } else if (tag == walk_node) {
         expand_node(walk, node);
     } else {

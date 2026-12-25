@@ -75,9 +75,13 @@ static bool scalar(const JuiValue *value) {
 
 static bool find_key(JuiEngine *engine, uint32_t list, uint32_t index) {
     uint32_t item = jui_data_item(&engine->data, list, index);
-    JuiValue value = jui_expr_at(&engine->data, item);
+    JuiValue value;
+    jui_expr_at(&engine->data, item, &value);
     JuiBytes key = {id_field, sizeof id_field};
-    value = value.type == jui_type_node ? jui_expr_key_raw(&engine->expr, &engine->data, &value, &key) : value;
+    if (value.type == jui_type_node) {
+        JuiExprStore store = {&engine->expr, &engine->data};
+        jui_expr_key_raw(&store, &value, &key, &value);
+    }
     uint32_t mark = engine->expr.scratch_used;
     JuiBytes text = {0, 0};
     bool found = scalar(&value) && jui_expr_text_raw(&engine->expr, &value, &text) == jui_expr_ok && text.length > 0;
@@ -113,7 +117,8 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     if (list == jui_data_none || item >= jui_data_count(&engine->data, list) || !find_key(engine, list, item)) {
         return 0;
     }
-    JuiValue selected = context_eval(node, mark->slot);
+    JuiValue selected;
+    context_eval(node, mark->slot, &selected);
     return items_find(&selected, key_bytes()) != jui_row_none ? 1 : 0;
 }
 
@@ -139,7 +144,8 @@ static void stage_range(Staged *staged, uint32_t list, uint32_t first, uint32_t 
 }
 
 static void stage_toggle(Staged *staged, const JuiSelectionMark *mark) {
-    JuiValue list = context_eval(mark->node, mark->slot);
+    JuiValue list;
+    context_eval(mark->node, mark->slot, &list);
     uint32_t found = items_find(&list, key_bytes());
     uint32_t count = jui_expr_length_raw(&context_engine()->data, &list);
     for (uint32_t i = 0; i < count; i++) {
@@ -277,25 +283,17 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static JuiA11y *entry_of(JuiFrame *frame, uint32_t node) {
-    for (uint32_t i = frame->a11y_count; i > 0; i--) {
-        if (frame->a11y[i - 1].node == node) {
-            return &frame->a11y[i - 1];
-        }
-    }
-    return 0;
-}
-
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t container = jui_frame_selection_container(engine, node);
     if (container == jui_row_none) {
         return;
     }
-    if (entry_of(frame, node) == 0) {
+    JuiA11y *entry = context_a11y_entry(frame, node, false);
+    if (entry == 0) {
         sdk_a11y(node, sdk_role_listitem, sdk_slot_count);
+        entry = context_a11y_entry(frame, node, false);
     }
-    JuiA11y *entry = entry_of(frame, node);
     if (entry != 0) {
         entry->role = sdk_role_listitem;
         entry->flags |= sdk_a11y_has_selected | (sdk_selected(container, frame->index[node]) != 0 ? sdk_a11y_selected : 0);

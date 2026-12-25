@@ -194,7 +194,8 @@ uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot) {
     if (engine == 0) {
         return 0;
     }
-    JuiValue since = context_eval(node, slot);
+    JuiValue since;
+    context_eval(node, slot, &since);
     uint64_t elapsed = elapsed_since(engine, &since);
     return jui_unsigned_of(elapsed);
 }
@@ -208,24 +209,12 @@ void sdk_wake_after(SdkNode node, uint32_t delay) {
 }
 
 void sdk_a11y_description(SdkNode node, uint32_t slot) {
-    JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
-    if (frame == 0) {
+    if (!context_node(node)) {
         return;
     }
-    if (frame->description_count >= jui_description_cap) {
-        jui_frame_refuse(frame, jui_limit_descriptions, jui_description_cap, node);
-        context_mark_shortened(node);
-        return;
-    }
-    JuiBytes text = context_text(node, slot);
-    JuiDescription *description = &frame->descriptions[frame->description_count];
-    description->node = node;
-    description->offset = context_keep_text(text);
-    description->length = frame->text_used - description->offset;
-    if (description->length < text.length) {
-        context_mark_shortened(node);
-    }
-    frame->description_count++;
+    bool full = context_engine()->frame.description_count >= jui_description_cap;
+    JuiBytes text = full ? (JuiBytes){0, 0} : context_text(node, slot);
+    context_describe(node, text, true);
 }
 
 void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing) {

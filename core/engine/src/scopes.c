@@ -141,18 +141,21 @@ static JuiLeft left_scope(const JuiFrame *frame, const JuiScope *scope, uint32_t
     return (JuiLeft){mark, frame->overlays[owner].caller, opener, frame->overlays[owner].node != mark};
 }
 
-JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node) {
+void scopes_left_by_tab(const JuiEngine *engine, uint32_t node, JuiLeft *left) {
     const JuiFrame *frame = &engine->frame;
     JuiLeft none = {jui_row_none, jui_row_none, jui_row_none, false};
+    *left = none;
     for (uint32_t i = node < frame->nodes ? engine->scope_count : 0; i > 0; i--) {
         const JuiScope *scope = &engine->scopes[i - 1];
         uint32_t mark = mark_of(frame, scope->row, scope->item);
         uint32_t marked = mark < jui_scope_cap ? frame->scope_marks[mark].node : jui_row_none;
         if (marked != jui_row_none && (scopes_beside(frame, node, marked) || (scope->trap == 0 && around_text(engine, node, marked)))) {
-            return scope->trap == 0 ? left_scope(frame, scope, marked) : none;
+            if (scope->trap == 0) {
+                *left = left_scope(frame, scope, marked);
+            }
+            return;
         }
     }
-    return none;
 }
 
 bool scopes_allow(const JuiEngine *engine, uint32_t node) {

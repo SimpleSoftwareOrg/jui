@@ -20,7 +20,7 @@ bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *bytes, JuiValue *list) {
     for (uint32_t i = 0; i < expr->kept_used; i++) {
         const JuiKeptList *kept = &expr->kept[i];
         if (kept->program == bytes) {
-            *list = value_blank(jui_type_list);
+            value_blank(jui_type_list, list);
             list->first = kept->first;
             list->count = kept->count;
             expr->scratch_used = 0;

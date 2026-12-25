@@ -117,12 +117,12 @@ bool eval_parse_number_raw(const uint8_t *bytes, uint32_t length, JuiNumber *num
     return shaped && normalized(&reader, negative, number);
 }
 
-static bool bound_holds(JuiValue bound, double number, bool lower) {
+static bool bound_holds(const JuiValue *bound, double number, bool lower) {
     JuiNumber limit = {0, 0};
-    if (eval_missing(bound)) {
+    if (eval_missing_raw(bound)) {
         return true;
     }
-    if (!eval_number(bound, &limit)) {
+    if (!eval_number_raw(bound, &limit)) {
         return false;
     }
     double edge = jui_number_to_double(limit);
@@ -133,19 +133,23 @@ bool eval_bounds_hold(const EvalCall *call, double number) {
     static const char *const names[] = {"min", "max"};
     bool valid = true;
     for (uint32_t i = 0; valid && i < sizeof names / sizeof names[0]; i++) {
-        valid = bound_holds(eval_argument(call, names[i]), number, i == 0);
+        JuiValue bound;
+        eval_argument(call, names[i], &bound);
+        valid = bound_holds(&bound, number, i == 0);
     }
     return valid;
 }
 
 bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals) {
-    JuiValue given = eval_argument(call, "decimals");
-    JuiValue whole = eval_blank(jui_type_number);
+    JuiValue given;
+    JuiValue whole;
+    eval_argument(call, "decimals", &given);
+    eval_blank(jui_type_number, &whole);
     *decimals = fallback;
-    if (eval_missing(given)) {
+    if (eval_missing_raw(&given)) {
         return true;
     }
-    if (!eval_number(given, &whole.number)) {
+    if (!eval_number_raw(&given, &whole.number)) {
         return false;
     }
     int32_t count = jui_expr_integer_raw(&whole);
@@ -157,16 +161,18 @@ bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals) 
 }
 
 bool eval_grouping(const EvalCall *call) {
-    JuiValue grouping = eval_argument(call, "grouping");
+    JuiValue grouping;
+    eval_argument(call, "grouping", &grouping);
     return eval_missing_raw(&grouping) || jui_eval_boolean_raw(call->expr, call->data, &grouping);
 }
 
 bool eval_amount(const EvalCall *call, JuiNumber *number) {
-    JuiValue value = eval_argument(call, "value");
+    JuiValue value;
+    eval_argument(call, "value", &value);
     if (value.type == jui_type_absent) {
         number->mantissa = 0;
         number->scale = 0;
         return true;
     }
-    return eval_number(value, number);
+    return eval_number_raw(&value, number);
 }

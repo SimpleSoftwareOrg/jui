@@ -29,19 +29,13 @@ bool jui_expr_truthy_raw(const JuiValue *value) {
     }
 }
 
-static JuiValue text_value(JuiBytes text) {
-    JuiValue value = value_blank(jui_type_string);
-    value.text = text;
-    return value;
-}
-
-static JuiExprStatus append(JuiExpr *expr, const JuiData *data, JuiValue part) {
+static JuiExprStatus append(JuiExpr *expr, const JuiData *data, const JuiValue *part) {
     JuiBytes text = {0, 0};
-    if (jui_expr_composite(data, part)) {
-        return jui_expr_stringify(expr, data, part, &text);
+    if (jui_expr_composite_raw(data, part)) {
+        return jui_expr_stringify_raw(expr, data, part, &text);
     }
-    JuiExprStatus status = jui_expr_text_raw(expr, &part, &text);
-    if (status != jui_expr_ok || part.type == jui_type_number || text.length == 0) {
+    JuiExprStatus status = jui_expr_text_raw(expr, part, &text);
+    if (status != jui_expr_ok || part->type == jui_type_number || text.length == 0) {
         return status;
     }
     return scratch_put(expr, text.bytes, text.length) ? jui_expr_ok : jui_expr_full;
@@ -55,10 +49,11 @@ JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t coun
     uint32_t first = jui_expr_member_cap - 1 - (expr->stack_used - count);
     JuiExprStatus status = jui_expr_ok;
     for (uint32_t i = 0; i < count && status == jui_expr_ok; i++) {
-        status = append(expr, data, expr->members[first - i]);
+        status = append(expr, data, &expr->members[first - i]);
     }
     expr->stack_used -= count;
     JuiBytes joined = {expr->scratch + start, expr->scratch_used - start};
-    *result = text_value(joined);
+    value_blank(jui_type_string, result);
+    result->text = joined;
     return status;
 }

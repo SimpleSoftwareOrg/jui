@@ -30,7 +30,11 @@ bool jui_eval_regex_missed(void) {
 JuiExprStatus eval_regex_call(const EvalCall *call, JuiValue *result) {
     JuiBytes pattern = {0, 0};
     JuiBytes value = {0, 0};
-    if (!eval_text(call, eval_argument(call, "pattern"), &pattern) || !eval_text(call, eval_argument(call, "value"), &value)) {
+    JuiValue first;
+    JuiValue second;
+    eval_argument(call, "pattern", &first);
+    eval_argument(call, "value", &second);
+    if (!eval_text_raw(call, &first, &pattern) || !eval_text_raw(call, &second, &value)) {
         return jui_expr_full;
     }
     if (regex == NULL) {

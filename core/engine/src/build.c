@@ -110,7 +110,7 @@ static uint32_t listed_key(JuiBytes children, uint32_t index) {
 }
 
 static uint32_t listed_found(const JuiEngine *engine, uint32_t node, JuiBytes children, uint32_t count) {
-    uint32_t index = jui_frame_anchor(engine, node).index;
+    uint32_t index = jui_frame_anchor(engine, node)->index;
     uint32_t key = anchor_key(engine, node);
     if (key == 0 || listed_key(children, index) == key) {
         return index;
@@ -139,19 +139,21 @@ typedef struct {
     uint32_t own;
 } Listed;
 
-static Listed listed_part(const JuiEngine *engine, uint32_t node, JuiBytes children) {
+static void listed_part(const JuiEngine *engine, uint32_t node, JuiBytes children, Listed *part) {
     uint32_t own = engine->frame.row[node];
     if (is_kind(engine, own, jui_basic_modal)) {
         uint32_t first = parts_is_dialog(engine, node) ? 1 : 0;
         bool opens = first == 0 && parts_listed_row(engine, children, 0) != jui_row_none && parts_listed_row(engine, children, 1) != jui_row_none;
-        return (Listed){first, first + 1, opens ? own : jui_row_none};
+        *part = (Listed){first, first + 1, opens ? own : jui_row_none};
+        return;
     }
     uint32_t scrolls = parts_scrolls(engine, node);
     uint32_t apart = scrolls == sdk_value_scrolls_rest ? 1 : 0;
     if (scrolls != 0 && !jui_frame_is_pane(&engine->frame, node)) {
-        return (Listed){0, apart, own};
+        *part = (Listed){0, apart, own};
+    } else {
+        *part = (Listed){apart, jui_children_count(children), jui_row_none};
     }
-    return (Listed){apart, jui_children_count(children), jui_row_none};
 }
 
 static void mark_own(JuiEngine *engine, uint32_t node) {
@@ -173,7 +175,8 @@ static bool stays(const JuiEngine *engine, uint32_t row, uint32_t held) {
 }
 
 static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
-    Listed part = listed_part(engine, node, children);
+    Listed part;
+    listed_part(engine, node, children, &part);
     bool list = parts_is_list(engine, engine->frame.row[node]);
     uint32_t skipped = list ? anchor_start(engine, node, part.end, listed_found(engine, node, children, part.end)) : 0;
     uint32_t held = held_listed(engine, node, children, skipped);
@@ -215,7 +218,7 @@ static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source,
 }
 
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
-    uint32_t anchor = jui_frame_anchor(engine, node).index;
+    uint32_t anchor = jui_frame_anchor(engine, node)->index;
     uint32_t ahead = engine->frame.ahead && anchor > first ? parts_min(anchor - first, items_ahead) : 0;
     uint32_t wanted = parts_min(source->count - first, jui_list_window + ahead);
     return first + crowd_items(engine, node, wanted);
@@ -238,7 +241,7 @@ static void add_items(JuiEngine *engine, uint32_t node, const ItemSource *source
 }
 
 static uint32_t template_found(const JuiEngine *engine, uint32_t node, const ItemSource *source) {
-    uint32_t index = jui_frame_anchor(engine, node).index;
+    uint32_t index = jui_frame_anchor(engine, node)->index;
     uint32_t key = anchor_key(engine, node);
     return key != 0 ? item_found(engine, source, index, key) : index;
 }
@@ -312,7 +315,7 @@ uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {
     return is_kept(frame, last) ? last : jui_row_none;
 }
 
-PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis) {
+void parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis, PartsBuilt *built) {
     const JuiFrame *frame = &engine->frame;
     uint32_t first = frame->first[list];
     uint32_t last = first + frame->count[list] - 1;
@@ -323,7 +326,7 @@ PartsBuilt parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis) {
         last--;
     }
     uint32_t index = parts_list_position(engine, first);
-    return (PartsBuilt){list, axis, first, last, index, index + last - first, parts_list_count(engine, list)};
+    *built = (PartsBuilt){list, axis, first, last, index, index + last - first, parts_list_count(engine, list)};
 }
 
 static bool expand_template(JuiEngine *engine, uint32_t node, JuiBytes children) {

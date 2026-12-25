@@ -105,7 +105,8 @@ static struct msdf_point curve_at(const struct msdf_segment *segment, double par
     return point_add(point_add(base, point_scale(first, unit_twice * parameter)), point_scale(second, parameter * parameter));
 }
 
-static void split_in_thirds(struct msdf_segment source, struct msdf_segment *pieces) {
+static void split_in_thirds(const struct msdf_segment *whole, struct msdf_segment *pieces) {
+    const struct msdf_segment source = *whole;
     const struct msdf_point *points = source.points;
     const struct msdf_point cuts[thirds + 1] = {points[point_first], curve_at(&source, one_third), curve_at(&source, two_thirds), points[source.order]};
     for (int32_t index = 0; index < thirds; index++) {
@@ -129,7 +130,7 @@ static int32_t split_teardrop(struct msdf_shape *shape, int32_t count) {
         return 0;
     }
     for (int32_t index = count - 1; index >= 0; index--) {
-        split_in_thirds(shape->segments[first + index], &shape->segments[first + index * thirds]);
+        split_in_thirds(&shape->segments[first + index], &shape->segments[first + index * thirds]);
     }
     shape->segment_count = first + total;
     return total;

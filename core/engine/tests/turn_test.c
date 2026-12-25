@@ -122,7 +122,7 @@ static void a_change_of_the_height_alone_keeps_nothing(ctest_t *test) {
     uint32_t shorter = offset();
     hold(short_side, long_side);
     CHECK_EQ_U64(test, offset(), shorter);
-    CHECK_EQ_U64(test, jui_frame_anchor(&engine, engine.frame.scrolls[0].node).key, 0);
+    CHECK_EQ_U64(test, jui_frame_anchor(&engine, engine.frame.scrolls[0].node)->key, 0);
 }
 
 static void a_part_that_is_gone_is_not_waited_for(ctest_t *test) {

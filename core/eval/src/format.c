@@ -35,12 +35,12 @@ static const char uncommon_codes[] =
 static const uint8_t no_break_space[] = "\xc2\xa0";
 static const char *const plural_names[] = {"zero", "one", "two", "other"};
 
-static JuiExprStatus text_result(const EvalCall *call, JuiValue value, JuiValue *result) {
+static JuiExprStatus text_result(const EvalCall *call, const JuiValue *value, JuiValue *result) {
     JuiBytes text = {0, 0};
-    if (!eval_text(call, value, &text)) {
+    if (!eval_text_raw(call, value, &text)) {
         return jui_expr_full;
     }
-    *result = eval_blank(jui_type_string);
+    eval_blank(jui_type_string, result);
     result->text = text;
     return jui_expr_ok;
 }
@@ -67,9 +67,9 @@ static const char *symbol_of(JuiBytes code) {
     return symbol;
 }
 
-static bool put_symbol(const EvalCall *call, JuiValue currency) {
+static bool put_symbol(const EvalCall *call, const JuiValue *currency) {
     JuiBytes code = {(const uint8_t *)"USD", sizeof "USD" - 1};
-    if (!eval_missing(currency) && !eval_text(call, currency, &code)) {
+    if (!eval_missing_raw(currency) && !eval_text_raw(call, currency, &code)) {
         return false;
     }
     uint32_t start = call->expr->scratch_used;
@@ -84,7 +84,9 @@ static bool put_symbol(const EvalCall *call, JuiValue currency) {
 static bool put_currency(const EvalCall *call, JuiNumber *number) {
     bool negative = number->mantissa < 0;
     number->mantissa = negative ? -number->mantissa : number->mantissa;
-    return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, eval_argument(call, "currency"));
+    JuiValue currency;
+    eval_argument(call, "currency", &currency);
+    return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, &currency);
 }
 
 static void move_point(JuiNumber *number, uint32_t places) {
@@ -95,25 +97,31 @@ static void move_point(JuiNumber *number, uint32_t places) {
     }
 }
 
-static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
-    JuiNumber number = {0, 0};
-    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing(eval_argument(call, "decimals"))};
-    JuiBytes text = {0, 0};
-    *result = eval_string("");
-    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
-        return jui_expr_ok;
-    }
-    move_point(&number, form.minor);
+static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumber number, JuiValue *result) {
+    JuiValue decimals;
+    eval_argument(call, "decimals", &decimals);
+    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing_raw(&decimals)};
     if (!eval_decimals(call, form.decimals, &style.decimals)) {
-        return eval_fail("decimals must be a number", text);
+        return eval_fail("decimals must be a number", (JuiBytes){0, 0});
     }
     uint32_t start = call->expr->scratch_used;
     if (form.currency && !put_currency(call, &number)) {
         return jui_expr_full;
     }
+    JuiBytes text = {0, 0};
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
-    *result = eval_since(call->expr, start);
+    eval_since(call->expr, start, result);
     return status == jui_expr_type_error ? eval_fail("decimals out of range", (JuiBytes){0, 0}) : status;
+}
+
+static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
+    JuiNumber number = {0, 0};
+    eval_string("", result);
+    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
+        return jui_expr_ok;
+    }
+    move_point(&number, form.minor);
+    return emit_amount(call, form, number, result);
 }
 
 JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
@@ -133,9 +141,10 @@ static uint32_t minor_digits(JuiBytes code) {
 }
 
 JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {
-    JuiValue currency = eval_argument(call, "currency");
+    JuiValue currency;
+    eval_argument(call, "currency", &currency);
     JuiBytes code = {0, 0};
-    if (!eval_missing(currency) && !eval_text(call, currency, &code)) {
+    if (!eval_missing_raw(&currency) && !eval_text_raw(call, &currency, &code)) {
         return jui_expr_full;
     }
     uint32_t digits = minor_digits(code);
@@ -144,8 +153,9 @@ JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *resul
 
 static uint32_t plural_category(const EvalCall *call) {
     JuiNumber number = {0, 0};
-    JuiValue value = eval_argument(call, "value");
-    bool known = value.type == jui_type_absent || eval_number(value, &number);
+    JuiValue value;
+    eval_argument(call, "value", &value);
+    bool known = value.type == jui_type_absent || eval_number_raw(&value, &number);
     double amount = jui_number_to_double(number);
     uint32_t category = known ? 0 : plural_other;
     while (category < plural_other && amount != category) {
@@ -155,9 +165,12 @@ static uint32_t plural_category(const EvalCall *call) {
 }
 
 JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result) {
-    JuiValue chosen = eval_argument(call, plural_names[plural_category(call)]);
-    chosen = eval_missing(chosen) ? eval_argument(call, plural_names[plural_other]) : chosen;
-    return text_result(call, chosen, result);
+    JuiValue chosen;
+    eval_argument(call, plural_names[plural_category(call)], &chosen);
+    if (eval_missing_raw(&chosen)) {
+        eval_argument(call, plural_names[plural_other], &chosen);
+    }
+    return text_result(call, &chosen, result);
 }
 
 static bool scheme_byte(uint8_t byte) {
@@ -187,8 +200,9 @@ static JuiExprStatus open_url_error(const EvalCall *call, const char *message, J
 }
 
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
-    JuiValue url = eval_argument(call, "url");
-    *result = eval_blank(jui_type_null);
+    JuiValue url;
+    eval_argument(call, "url", &url);
+    eval_blank(jui_type_null, result);
     if (url.type != jui_type_string) {
         return jui_expr_ok;
     }
@@ -205,5 +219,7 @@ JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result) {
 }
 
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result) {
-    return text_result(call, eval_argument(call, "value"), result);
+    JuiValue value;
+    eval_argument(call, "value", &value);
+    return text_result(call, &value, result);
 }
