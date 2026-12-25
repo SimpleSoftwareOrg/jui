@@ -12,8 +12,14 @@ enum {
     changer_total = 50,
     changer_cells = 2,
     size_choices = 4,
-    count_shift = 16
+    count_shift = 16,
+    wide_half = 32,
+    high_bit_shift = 31,
+    small_count = 0x7FFF
 };
+
+static const uint32_t fnv_prime = 16777619u;
+static const uint32_t high_bit = 1u << high_bit_shift;
 
 static const uint64_t pager_gap = UINT64_MAX;
 static const uint8_t sizes[size_choices] = {10, 20, 50, 100};
@@ -364,9 +370,27 @@ static uint32_t released(SdkNode node, uint32_t inside) {
     return inside != 0 && box > 0 ? pressed_at(node, box - 1) : 1;
 }
 
+static uint32_t mix_part(uint32_t hash, uint64_t value) {
+    uint32_t high = (value >> wide_half) & UINT32_MAX;
+    uint32_t low = value & UINT32_MAX;
+    hash = (hash ^ high) * fnv_prime;
+    return (hash ^ low) * fnv_prime;
+}
+
+static uint32_t parts_word(SdkNode node) {
+    uint64_t count = page_count(node);
+    uint64_t page = current_page(node);
+    if (count <= small_count) {
+        uint32_t low_count = count & UINT32_MAX;
+        uint32_t low_page = page & UINT32_MAX;
+        return low_count << count_shift | low_page;
+    }
+    return mix_part(mix_part(table_hash_basis, count), page) | high_bit;
+}
+
 uint32_t table_pager_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_parts) {
-        return (page_count(node) << count_shift | (current_page(node) + 1)) & UINT32_MAX;
+        return parts_word(node);
     }
     if (kind == sdk_event_key) {
         return keyed(node, argument);

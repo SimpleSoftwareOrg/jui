@@ -9,6 +9,10 @@
 enum {
     table_slot = 1,
     table_components = 6,
+    pager_kind = 2,
+    pager_page_slot = 0,
+    pager_size_slot = 1,
+    pager_total_slot = 2,
     buffer_bytes = 256
 };
 
@@ -338,6 +342,89 @@ static void text_compare_handles_code_point_256_and_cyrillic_pairs(ctest_t *test
     CHECK(test, table_text_compare(small("Ӏ"), small("ӏ")) == 0);
 }
 
+static uint32_t pager_sequence;
+
+static void pager_apply(ctest_t *test, RecordsWriter *writer) {
+    uint32_t length = records_writer_finish(writer);
+    JuiBytes bytes = {buffer, length > 0 ? length : 0};
+    CHECK_EQ_U64(test, jui_engine_apply(&engine, bytes), jui_apply_ok);
+}
+
+static void pager_set(ctest_t *test, uint32_t slot, double value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, pager_sequence++);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->surface = 0;
+    record->component = 0;
+    record->key = slot;
+    record->value = records_value_number;
+    record->number = value;
+    pager_apply(test, &writer);
+}
+
+static void open_pager(ctest_t *test) {
+    RecordsWriter writer;
+    pager_sequence = 2;
+    announce(table_package()->catalog_hash);
+    CHECK_EQ_U64(test, jui_engine_register(&engine, table_package()), jui_package_ok);
+    records_writer_open(&writer, buffer, buffer_bytes, pager_sequence++);
+    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    surface->surface = 0;
+    surface->catalog = table_slot;
+    surface->surface_id = records_writer_tail(&writer, "main", 4);
+    pager_apply(test, &writer);
+    records_writer_open(&writer, buffer, buffer_bytes, pager_sequence++);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = 0;
+    component->catalog = table_slot;
+    component->type = pager_kind;
+    component->component_id = records_writer_tail(&writer, "root", 4);
+    pager_apply(test, &writer);
+}
+
+static uint32_t pager_parts_at(ctest_t *test, double total, double size, double page) {
+    pager_set(test, pager_total_slot, total);
+    pager_set(test, pager_size_slot, size);
+    pager_set(test, pager_page_slot, page);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.nodes, 1);
+    jui_frame_enter(&engine);
+    uint32_t word = table_package()->components[pager_kind].event(0, sdk_event_parts, 0);
+    jui_frame_enter(0);
+    return word;
+}
+
+static void pager_parts_word_separates_large_pages_and_counts(ctest_t *test) {
+    open_pager(test);
+    uint32_t wrapped_page = pager_parts_at(test, 1000000, 10, 65536);
+    uint32_t next_count = pager_parts_at(test, 1000010, 10, 0);
+    uint32_t first_wrap = pager_parts_at(test, 655360, 10, 0);
+    uint32_t second_wrap = pager_parts_at(test, 1310720, 10, 0);
+    uint32_t same_count_start = pager_parts_at(test, 1000000, 10, 0);
+    uint32_t before_boundary = pager_parts_at(test, 1000000, 10, 65535);
+    CHECK(test, wrapped_page != 0);
+    CHECK(test, next_count != 0);
+    CHECK(test, first_wrap != 0);
+    CHECK(test, second_wrap != 0);
+    CHECK(test, wrapped_page != next_count);
+    CHECK(test, first_wrap != second_wrap);
+    CHECK(test, same_count_start != wrapped_page);
+    CHECK(test, before_boundary != wrapped_page);
+}
+
+static void pager_parts_word_separates_small_boundary(ctest_t *test) {
+    open_pager(test);
+    uint32_t small_start = pager_parts_at(test, 327670, 10, 0);
+    uint32_t small_last = pager_parts_at(test, 327670, 10, 32766);
+    uint32_t first_large = pager_parts_at(test, 327680, 10, 0);
+    CHECK(test, small_start != 0);
+    CHECK(test, first_large != 0);
+    CHECK(test, small_start != small_last);
+    CHECK(test, small_last != first_large);
+    CHECK(test, small_start != first_large);
+}
+
 CTEST_SUITE("table",
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_table_to_its_catalog", the_core_binds_table_to_its_catalog },
@@ -361,4 +448,6 @@ CTEST_SUITE("table",
             { "text_sort_folds_cyrillic_and_keeps_order", text_sort_folds_cyrillic_and_keeps_order },
             { "text_sort_orders_256_prefixed_rows", text_sort_orders_256_prefixed_rows },
             { "text_compare_folds_latin_one_and_greek", text_compare_folds_latin_one_and_greek },
-            { "text_compare_handles_code_point_256_and_cyrillic_pairs", text_compare_handles_code_point_256_and_cyrillic_pairs })
+            { "text_compare_handles_code_point_256_and_cyrillic_pairs", text_compare_handles_code_point_256_and_cyrillic_pairs },
+            { "pager_parts_word_separates_large_pages_and_counts", pager_parts_word_separates_large_pages_and_counts },
+            { "pager_parts_word_separates_small_boundary", pager_parts_word_separates_small_boundary })
