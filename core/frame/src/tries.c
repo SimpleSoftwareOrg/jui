@@ -1,18 +1,18 @@
 #include "context.h"
 #include "core/frame/names.h"
 
-static bool paired(const JuiFrame *frame, uint32_t node, uint32_t slot) {
+static bool slot_pair(const JuiFrame *frame, uint32_t node, uint32_t slot) {
     return (frame->marks.asks[node] & jui_asks_pair) != 0 && slot > 0;
 }
 
 static bool check_missing(const JuiFrame *frame, uint32_t node, uint32_t slot) {
-    uint32_t count = paired(frame, node, slot) ? 2 : 1;
-    for (uint32_t i = 0; i < count; i++) {
+    uint32_t last = slot_pair(frame, node, slot) ? slot - 1 : slot;
+    for (uint32_t current = slot; current != last - 1; current--) {
         JuiBytes path = {0, 0};
-        if (!context_slot_path(node, slot - i, &path)) {
+        if (!context_slot_path(node, current, &path)) {
             return true;
         }
-        if (context_empty(node, slot - i, true)) {
+        if (context_empty(node, current, true)) {
             return false;
         }
     }
@@ -55,10 +55,10 @@ static bool read_by(const JuiEngine *engine, uint32_t node, uint32_t reader) {
         return false;
     }
     uint32_t slot = noted - sdk_value_slot;
-    uint32_t count = paired(frame, node, slot) ? 2 : 1;
-    for (uint32_t i = 0; i < count; i++) {
+    uint32_t last = slot_pair(frame, node, slot) ? slot - 1 : slot;
+    for (uint32_t current = slot; current != last - 1; current--) {
         JuiBytes path = {0, 0};
-        if (context_slot_path(node, slot - i, &path) && jui_component_reads(&engine->tables, reader, path)) {
+        if (context_slot_path(node, current, &path) && jui_component_reads(&engine->tables, reader, path)) {
             return true;
         }
     }
@@ -73,27 +73,35 @@ static uint32_t asked(const JuiFrame *frame, uint32_t node) {
     return jui_frame_disabled(frame, node) ? 0 : frame->marks.asks[node] & (jui_asks_quiet | jui_asks_missing);
 }
 
-static bool area_blocked(const JuiEngine *engine, uint32_t area, uint32_t how) {
-    const JuiFrame *frame = &engine->frame;
-    uint32_t senders = how;
-    uint32_t asks = 0;
-    for (uint32_t node = area; node < frame->nodes && senders <= 1; node++) {
-        if (jui_frame_within(frame, node, area)) {
-            asks |= asked(frame, node);
-            senders += how == jui_try_plain && sends(engine, node) ? 1 : 0;
-        }
+static void mark_node(const JuiEngine *engine, uint32_t node, uint32_t reader, uint32_t what) {
+    if (what != 0 && read_by(engine, node, reader)) {
+        context_set_local_flags(node, (1u << context_flag_wrong) | (1u << context_flag_emptied), true);
     }
-    return senders == 1 && (asks & jui_asks_missing) != 0;
+}
+
+static uint32_t scan_senders(const JuiEngine *engine, uint32_t node, uint32_t how) {
+    return how == jui_try_plain && sends(engine, node) ? 1 : 0;
 }
 
 static bool walk_area(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
     const JuiFrame *frame = &engine->frame;
-    if (how != jui_try_held && !area_blocked(engine, area, how)) {
-        return false;
-    }
-    for (uint32_t node = area; node < frame->nodes; node++) {
-        if (jui_frame_within(frame, node, area) && asked(frame, node) != 0 && read_by(engine, node, reader)) {
-            context_set_local_flags(node, (1u << context_flag_wrong) | (1u << context_flag_emptied), true);
+    uint32_t senders = how;
+    uint32_t asks = 0;
+    for (uint32_t pass = how == jui_try_held ? 1 : 0; pass < 2; pass++) {
+        for (uint32_t node = area; node < frame->nodes; node++) {
+            if (!jui_frame_within(frame, node, area)) {
+                continue;
+            }
+            uint32_t what = asked(frame, node);
+            if (pass != 0) {
+                mark_node(engine, node, reader, what);
+                continue;
+            }
+            asks |= what;
+            senders += scan_senders(engine, node, how);
+        }
+        if (pass == 0 && (senders != 1 || (asks & jui_asks_missing) == 0)) {
+            return false;
         }
     }
     return true;
