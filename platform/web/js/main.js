@@ -60,7 +60,8 @@ export function RecordBatch(capacity) {
   const batch = {
     get length() { return length; },
     get sequence() { return sequence; },
-    record,
+    begin,
+    spanned,
     take: () => {
       const taken = bytes.slice(0, length);
       length = 0;
@@ -272,7 +273,13 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const batch = new RecordBatch(batchCapacity);
   let scheduled = false;
   let selection = '';
-  const pointerState = { buttons: 0, press: null, last: null };
+  let buttons = 0;
+  let press = null;
+  let last = null;
+  let editing = false;
+  let finger;
+  let tabbed;
+  let activeText;
   const flush = () => {
     scheduled = false;
     if (batch.length) send(batch.take());
@@ -286,25 +293,159 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     if (!write()) { flush(); write(); }
     schedule();
   };
-  const input = { batch, state: pointerState, add, flush, selection: () => selection };
   const life = new AbortController();
-  const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
-  const editor = input.editor = createEditor(canvas, (element) => {
-    element.addEventListener('mousedown', () => editor.editing && element.focus(still));
+  const listenPointer = (target) => {
+    const byTouch = (event) => event.pointerType === 'touch';
+    const sendPointer = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
+      const box = canvas.getBoundingClientRect();
+      add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+        buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
+      if (phase === pointerPhase.down) press = last = event;
+      else if (phase !== pointerPhase.scroll) last = phase === pointerPhase.move && last && rests(press, event) ? event : null;
+    };
+    // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
+    // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
+    // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
+    // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
+    // A finger that rests on the field being edited is the browser's (#290): it answers with its own word and its own edit menu, and an answer of
+    // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
+    const stillDown = (down, due, tries, phase) => {
+      const now = performance.now();
+      if (press !== down || !last || now < due - lateMs) return;
+      if (now - due < lateMs || tries === 0) sendPointer(phase, last, 0, 0, clock());
+      else setTimeout(stillDown, graceMs, down, now + graceMs, tries - 1, phase);
+    };
+    target.addEventListener('pointerdown', (event) => {
+      target.setPointerCapture(event.pointerId);
+      buttons = event.buttons;
+      editor.caught = editor.word & 256;
+      sendPointer(pointerPhase.down, event);
+      finger = event.pointerType !== 'mouse';
+      const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
+      times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
+    });
+    target.addEventListener('pointerup', (event) => { buttons = event.buttons; sendPointer(pointerPhase.up, event); });
+    // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
+    target.addEventListener('pointermove', (event) => {
+      const merged = byTouch(event) && event.getCoalescedEvents?.();
+      (merged?.length ? merged : [event]).forEach((each) => sendPointer(pointerPhase.move, each));
+    });
+    const cancel = (event) => sendPointer(pointerPhase.cancel, event);
+    target.addEventListener('pointercancel', cancel);
+    target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
+    target.addEventListener('wheel', (event) => {
+      if (event.ctrlKey || editor.passes) return; // the browser's zoom, a pinch on a touchpad too (#1396)
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? wheelLineScale : 1;
+      sendPointer(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
+    }, { passive: false });
+    target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
+  };
+  const listenKeys = (target) => {
+    const plain = !('value' in target); // nothing of the browser's takes the letters
+    const sendKey = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
+    const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
+    const typed = (event) => !chord(event) && [...event.key].length === 1;
+    // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
+    // text box everything but Tab.
+    const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
+      || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
+    target.addEventListener('keydown', (event) => {
+      if (event.isComposing || activeText.composing() || own(event)) return;
+      // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
+      // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
+      // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
+      const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
+      const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
+      editor.tab = leaves ? 0 : tab;
+      if (leaves) return canvas.focus(still);
+      if (!typed(event) || plain) event.preventDefault();
+      sendKey(keyPhase.down, event);
+      if (tab) {
+        tabbed = batch.sequence;
+        editor.ahead?.(tab);
+        editor.waits ||= event.timeStamp + answerMs;
+      }
+      if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
+    });
+    target.addEventListener('keyup', (event) => {
+      if (event.isComposing || activeText.composing() || own(event)) return;
+      sendKey(keyPhase.up, event);
+    });
+  };
+  const listenClipboard = (target) => {
+    // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
+    // there too, or the next key would meet the text from before the paste (#1199).
+    const leads = () => target !== canvas && activeText.mirrors();
+    const answer = (event) => {
+      if (leads()) return '';
+      event.clipboardData.setData('text/plain', selection);
+      event.preventDefault();
+      return selection;
+    };
+    target.addEventListener('copy', answer);
+    target.addEventListener('cut', (event) => {
+      const text = answer(event);
+      if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+    });
+    target.addEventListener('paste', (event) => {
+      if (leads()) return;
+      event.preventDefault();
+      const text = event.clipboardData.getData('text/plain').slice(0, longestText);
+      if (text) add(() => committed(batch, microseconds(event), text));
+    });
+  };
+  const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target));
+  // The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
+  // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}[data-jui-a11y]{position:fixed}[data-jui-a11y] *{position:absolute;color:transparent;white-space:pre}[data-jui-a11y],[data-jui-a11y] *{margin:0;padding:0;border:0;overflow:clip;pointer-events:none}' }));
+  const made = (element) => {
+    element.addEventListener('mousedown', () => editing && element.focus(still));
     listen(element);
-    return createTextInput(element, batch, add, life);
-  });
-  editor.round = tabGoesRound;
+    return [element, createTextInput(element, batch, add, life)];
+  };
+  const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
+  let secret = null;
+  activeText = plain[1];
+  const editor = {
+    element: plain[0],
+    round: tabGoesRound,
+    take: (masked) => {
+      if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
+      const [prior, next] = [editor.element, masked ? secret : plain];
+      if (next[0] === prior) return;
+      const focused = document.activeElement === prior;
+      [editor.element, activeText] = next;
+      next[0].readOnly = prior.readOnly;
+      next[0].setAttribute('aria-label', prior.getAttribute('aria-label') ?? '');
+      editor.place?.();
+      if (focused) next[0].focus(still);
+      if (masked) plain[1].forget();
+      prior.readOnly = true;
+      Object.assign(prior.style, { pointerEvents: 'none', zIndex: '-1' });
+    },
+  };
+  const follow = (edit) => {
+    if (edit) editor.take(edit.flags & maskedEdit);
+    const { element } = editor;
+    editing = !!edit;
+    element.readOnly = !edit;
+    const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
+    const reopens = edit && element.inputMode !== mode && document.activeElement === element;
+    element.inputMode = mode;
+    if (reopens) element.blur();
+    if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
+  };
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
     if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
+  canvas.addEventListener('focus', () => editing && editor.element.focus(still));
   return {
     editor,
     fills,
-    keys: (target) => listenKeys(target, input, canvas),
+    keys: listenKeys,
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
     viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
@@ -317,28 +458,16 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
     imeArea: (x, y, width, height, edit, seen) => {
-      if (seen < editor.tabbed) return;
+      if (seen < tabbed) return;
       editor.waits = 0;
-      follow(canvas, editor, edit);
-      editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
+      follow(edit);
+      editor.place = () => placeEditor(editor.element, editing, finger, editor.field, canvas, dpr(), x, y, width, height);
       editor.place();
-      if (edit.text !== undefined) editor.text.show(edit, seen);
+      if (edit.text !== undefined) activeText.show(edit, seen);
     },
     route: (text) => add(() => batch.route(clock(), text)),
-    destroy: () => { life.abort(); editor.remove(); },
+    destroy: () => { life.abort(); [plain, secret].forEach((each) => each?.[0].remove()); },
   };
-}
-
-function follow(canvas, editor, edit) {
-  if (edit) editor.take(edit.flags & maskedEdit);
-  const { element } = editor;
-  editor.editing = !!edit;
-  element.readOnly = !edit;
-  const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
-  const reopens = edit && element.inputMode !== mode && document.activeElement === element;
-  element.inputMode = mode;
-  if (reopens) element.blur();
-  if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
 }
 
 function createHidden(canvas, tag, more) {
@@ -348,32 +477,7 @@ function createHidden(canvas, tag, more) {
   return element;
 }
 
-// The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
-// keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
-function createEditor(canvas, listen) {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}[data-jui-a11y]{position:fixed}[data-jui-a11y] *{position:absolute;color:transparent;white-space:pre}[data-jui-a11y],[data-jui-a11y] *{margin:0;padding:0;border:0;overflow:clip;pointer-events:none}' }));
-  const made = (element) => ({ element, text: listen(element) });
-  const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
-  let secret = null;
-  const editor = { ...plain, editing: false, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
-  editor.take = (masked) => {
-    if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
-    const [last, next] = [editor.element, masked ? secret : plain];
-    if (next.element === last) return;
-    const focused = document.activeElement === last;
-    Object.assign(editor, next);
-    next.element.readOnly = last.readOnly;
-    next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
-    editor.place?.();
-    if (focused) next.element.focus(still);
-    if (masked) plain.text.forget();
-    last.readOnly = true;
-    Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
-  };
-  return editor;
-}
-
-function placeEditor({ element, editing, finger, field: over }, canvas, scale, x, y, width, height) {
+function placeEditor(element, editing, finger, over, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
@@ -383,117 +487,8 @@ function placeEditor({ element, editing, finger, field: over }, canvas, scale, x
     zIndex: field ? '1' : '-1' });
 }
 
-function listenPointer(target, input, canvas) {
-  const { batch, add, state } = input;
-  const byTouch = (event) => event.pointerType === 'touch';
-  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
-    const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      state.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
-    if (phase === pointerPhase.down) state.press = state.last = event;
-    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
-  };
-  // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
-  // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
-  // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
-  // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
-  // A finger that rests on the field being edited is the browser's (#290): it answers with its own word and its own edit menu, and an answer of
-  // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
-  const stillDown = (press, due, tries, phase) => {
-    const now = performance.now();
-    if (state.press !== press || !state.last || now < due - lateMs) return;
-    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock());
-    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
-  };
-  target.addEventListener('pointerdown', (event) => {
-    target.setPointerCapture(event.pointerId);
-    state.buttons = event.buttons;
-    input.editor.caught = input.editor.word & 256;
-    send(pointerPhase.down, event);
-    const finger = input.editor.finger = event.pointerType !== 'mouse';
-    const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
-    times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
-  });
-  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event); });
-  // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
-  target.addEventListener('pointermove', (event) => {
-    const merged = byTouch(event) && event.getCoalescedEvents?.();
-    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each));
-  });
-  const cancel = (event) => send(pointerPhase.cancel, event);
-  target.addEventListener('pointercancel', cancel);
-  target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
-  target.addEventListener('wheel', (event) => {
-    if (event.ctrlKey || input.editor.passes) return; // the browser's zoom, a pinch on a touchpad too (#1396)
-    event.preventDefault();
-    const unit = event.deltaMode === 1 ? wheelLineScale : 1;
-    send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
-  }, { passive: false });
-  target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
-}
-
 const copyRequest = 1;
 const pasteRequest = 2;
-
-function listenKeys(target, input, canvas) {
-  const { batch, add } = input;
-  const plain = !('value' in target); // nothing of the browser's takes the letters
-  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
-  const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
-  const typed = (event) => !chord(event) && [...event.key].length === 1;
-  // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
-  // text box everything but Tab.
-  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
-    || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
-  target.addEventListener('keydown', (event) => {
-    const { editor } = input;
-    if (event.isComposing || editor.text.composing() || own(event)) return;
-    // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
-    // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
-    // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
-    const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
-    const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
-    editor.tab = leaves ? 0 : tab;
-    if (leaves) return canvas.focus(still);
-    if (!typed(event) || plain) event.preventDefault();
-    send(keyPhase.down, event);
-    if (tab) {
-      editor.tabbed = batch.sequence;
-      editor.ahead?.(tab);
-      editor.waits ||= event.timeStamp + answerMs;
-    }
-    if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
-  });
-  target.addEventListener('keyup', (event) => {
-    if (event.isComposing || input.editor.text.composing() || own(event)) return;
-    send(keyPhase.up, event);
-  });
-}
-
-function listenClipboard(target, input, canvas) {
-  const { batch, add } = input;
-  // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
-  // there too, or the next key would meet the text from before the paste (#1199).
-  const leads = () => target !== canvas && input.editor.text.mirrors();
-  const answer = (event) => {
-    if (leads()) return '';
-    const selection = input.selection();
-    event.clipboardData.setData('text/plain', selection);
-    event.preventDefault();
-    return selection;
-  };
-  target.addEventListener('copy', answer);
-  target.addEventListener('cut', (event) => {
-    const text = answer(event);
-    if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
-  });
-  target.addEventListener('paste', (event) => {
-    if (leads()) return;
-    event.preventDefault();
-    const text = event.clipboardData.getData('text/plain').slice(0, longestText);
-    if (text) add(() => committed(batch, microseconds(event), text));
-  });
-}
 
 const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected drawnOrder shortened'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
@@ -837,17 +832,6 @@ async function worker() {
 // Another canvas to draw on, over the page's own, which keeps the input, the focus and the place (#1370).
 let covers = 0;
 
-function coverCanvas(session, render) {
-  const { canvas } = session;
-  const name = canvas.style.anchorName ||= `--jui${covers++}`;
-  session.cover?.remove();
-  session.cover = document.createElement('canvas');
-  session.cover.style = `position:absolute;pointer-events:none;z-index:${getComputedStyle(canvas).zIndex};position-anchor:${name};left:anchor(left);top:anchor(top);width:anchor-size(width,0px);height:anchor-size(height,0px)`;
-  canvas.after(session.cover);
-  const drawn = session.cover.transferControlToOffscreen();
-  render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
-}
-
 function chooseRenderer(render) {
   return new Promise((resolve) => {
     render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu === true); };
@@ -886,15 +870,6 @@ function startLine(canvas, signal) {
   };
 }
 
-function connect(canvas, config, listener) {
-  const shared = canShare();
-  const [inputOut, inputIn] = link(shared);
-  const [recordsOut, recordsIn] = link(shared);
-  const [actionsOut, actionsIn] = link(shared);
-  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
-  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
-}
-
 export function openLink(host, url) {
   try {
     host.open(url, '_blank', 'noopener,noreferrer');
@@ -906,60 +881,6 @@ export function openLink(host, url) {
 // Asked for until it comes: five times, and five times more whenever the person comes back, each time by a name that has not failed yet.
 let asks = 0;
 const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(asks++)}`, import.meta.url))).catch(() => new Promise(whenBack).then(bringTile));
-
-function hostMessage(session, data) {
-  const { canvas, input, listener } = session;
-  const { type } = data;
-  if (type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
-  else if (type === 'selection') input.selection(data.text);
-  else if (type === 'clipboard') input.clipboard(data.requests, data.text);
-  else if (type === 'cursor') {
-    canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
-    input.editor.word = data.code;
-    // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-    if (data.code > 1023) (session.tile ??= bringTile()).then(({ tile }) => tile(session));
-  }
-  else if (type === 'a11y') session.a11y?.apply(data.bytes);
-  else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
-  else if (type === 'save') save(session, data);
-  else if (type === 'open_url') openLink(window, data.url);
-  else if (type === 'route') {
-    if (data.how > 1) { session.popping = true; history.back(); }
-    else history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
-  }
-  listener('render', data);
-}
-
-// Host calls (docs/web-driver.md): a save's chunks become one Blob, downloaded under its name; a route change is a history entry, and
-// the way back (popstate) a route record.
-const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
-
-function save(session, { mime, name, bytes, end }) {
-  if (name !== undefined) session.saving = { name, type: mimes[mime], parts: [] };
-  const saving = session.saving;
-  if (bytes) saving?.parts.push(bytes);
-  if (!end || !saving) return;
-  session.saving = null;
-  const link = Object.assign(document.createElement('a'), { download: saving.name, href: URL.createObjectURL(new Blob(saving.parts, { type: saving.type })) });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-}
-
-function startProtocol(session, protocol) {
-  const { recordsOut, actionsIn } = session.ends;
-  protocol.onmessage = ({ data }) => session.listener('protocol', data);
-  protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
-    transferables(recordsOut, actionsIn));
-  return protocol;
-}
-
-async function startOnMainThread(session, canvas) {
-  const { startRender, uploadReplay } = await import('./render_host.js');
-  const { inputIn, recordsIn, actionsOut } = session.ends;
-  const state = await startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
-    (data) => hostMessage(session, data), (callback) => requestAnimationFrame(callback));
-  return Object.assign(state, { upload: uploadReplay });
-}
 
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
 // moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
@@ -1002,6 +923,10 @@ function watchKeyboard({ canvas, input, a11y, life }) {
   fit();
 }
 
+// Host calls (docs/web-driver.md): a save's chunks become one Blob, downloaded under its name; a route change is a history entry, and
+// the way back (popstate) a route record.
+const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
+
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
   const config = { ...defaults, ...rest, origin: performance.timeOrigin };
@@ -1016,21 +941,76 @@ export async function startJui(canvas, options = {}) {
     onMessage?.(source, data);
   };
   const failed = (error) => listener('render', { type: 'error', start: true, error: String(error.stack || error) });
-  const session = connect(canvas, config, listener);
+  const shared = canShare();
+  const [inputOut, inputIn] = link(shared);
+  const [recordsOut, recordsIn] = link(shared);
+  const [actionsOut, actionsIn] = link(shared);
+  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
+  const session = { canvas, config, life, input };
   let helpers = [];
-  const follow = session.follow = () => {
+  let saving = null;
+  let popping = false;
+  let tiled;
+  let cover;
+  const follow = () => {
     setAway(document.hidden || !navigator.onLine);
     helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
   };
-  session.life = life;
+  const coverCanvas = (render) => {
+    const name = canvas.style.anchorName ||= `--jui${covers++}`;
+    cover?.remove();
+    cover = document.createElement('canvas');
+    cover.style = `position:absolute;pointer-events:none;z-index:${getComputedStyle(canvas).zIndex};position-anchor:${name};left:anchor(left);top:anchor(top);width:anchor-size(width,0px);height:anchor-size(height,0px)`;
+    canvas.after(cover);
+    const drawn = cover.transferControlToOffscreen();
+    render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
+  };
+  const save = ({ mime, name, bytes, end }) => {
+    if (name !== undefined) saving = [name, mimes[mime], []];
+    if (bytes) saving?.[2].push(bytes);
+    if (!end || !saving) return;
+    const [file, type, parts] = saving;
+    saving = null;
+    const link = Object.assign(document.createElement('a'), { download: file, href: URL.createObjectURL(new Blob(parts, { type })) });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
+  const hostMessage = (data) => {
+    const { type } = data;
+    if (type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
+    else if (type === 'selection') input.selection(data.text);
+    else if (type === 'clipboard') input.clipboard(data.requests, data.text);
+    else if (type === 'cursor') {
+      canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
+      input.editor.word = data.code;
+      // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
+      if (data.code > 1023) (tiled ??= bringTile()).then(({ tile }) => tile(session));
+    }
+    else if (type === 'a11y') session.a11y?.apply(data.bytes);
+    else if (data.lost) addEventListener('pointerdown', follow, { once: true });
+    else if (type === 'save') save(data);
+    else if (type === 'open_url') openLink(window, data.url);
+    else if (type === 'route') {
+      if (data.how > 1) { popping = true; history.back(); }
+      else history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
+    }
+    listener('render', data);
+  };
+  const startOnMainThread = async () => {
+    const { startRender, uploadReplay } = await import('./render_host.js');
+    const state = await startRender({ canvas, config, records: recordsIn, input: inputIn, actions: actionsOut },
+      hostMessage, (callback) => requestAnimationFrame(callback));
+    return Object.assign(state, { upload: uploadReplay });
+  };
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
   follow();
   helpers = await Promise.all([worker(), worker()]).catch((error) => { failed(error); throw error; });
   follow();
   const [protocol, render] = helpers;
-  startProtocol(session, protocol);
+  protocol.onmessage = ({ data }) => listener('protocol', data);
+  protocol.postMessage({ type: 'protocol', config, records: recordsOut, actions: actionsIn },
+    transferables(recordsOut, actionsIn));
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
-  const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};
   let mainState = null;
   const waiting = [];
@@ -1039,21 +1019,21 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
-    mainState = startOnMainThread(session, canvas);
+    mainState = startOnMainThread();
     mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
-  session.input.hello();
-  session.input.viewport(width, height);
-  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
+  input.hello();
+  input.viewport(width, height);
+  session.a11y = createA11y(canvas, input.a11yAction, input.editor, input.setValue, input.keys);
   session.a11y.scale(dpr());
-  const preferences = watchPreferences(session.input.preferences, life);
+  const preferences = watchPreferences(input.preferences, life);
   const observer = watchSize(canvas, session, resize);
   watchKeyboard(session);
   const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
@@ -1066,8 +1046,8 @@ export async function startJui(canvas, options = {}) {
     return mainState.then((state) => state.upload(state, url, keepalive));
   };
   if (config.replay) addEventListener('pagehide', () => { uploadReplay(true); }, life);
-  const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
+  const back = (event) => popping ? (popping = false) : input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
-  return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
+  return { debug, inject: input.inject, uploadReplay, shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); input.destroy(); cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
