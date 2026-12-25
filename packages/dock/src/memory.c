@@ -43,8 +43,7 @@ uint32_t dock_state(SdkNode node, const DockLayout *layout) {
         kept.words[i] = sdk_word(node, i);
     }
     uint32_t state = dock_recall(layout, &kept);
-    uint32_t last = dock_place_of(node, sdk_anchor(node));
-    return state != 0 || last == dock_nothing ? state : 1u << last;
+    return state != 0 ? state : dock_bit_of(dock_place_of(node, sdk_anchor(node)));
 }
 
 void dock_set_state(SdkNode node, const DockLayout *layout, uint32_t state) {
