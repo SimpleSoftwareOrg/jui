@@ -26,7 +26,7 @@ enum {
     text_on_borderless = text_on_item | 1 << sdk_style_borderless | 1 << sdk_style_quiet,
     text_on_mark = 1 << sdk_style_chosen | 1 << sdk_style_chosen_caption,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
-    text_on_primary = 1 << sdk_style_inverse | 1 << sdk_style_badge,
+    text_on_primary = 1 << sdk_style_inverse,
     plain_text = 100,
     ink_tenths = 70,
     alpha_mask = 255
@@ -86,6 +86,7 @@ static const Ground grounds[] = {
     {"field", sdk_box_field, text_in_field, true},
     {"selection", sdk_box_selection, text_on_button, true},
     {"button_primary", sdk_box_button_primary, text_on_primary, true},
+    {"badge", sdk_box_button_primary, 1 << sdk_style_badge, false},
     {"mark", sdk_box_mark, text_on_mark, false},
     {"mark_sign", sdk_box_mark_sign, text_on_mark, false},
     {"item", sdk_box_item, text_on_button | text_on_mark, true},
@@ -98,6 +99,7 @@ static Known known[known_cap] = {
     {"ant light normal text inverse on button_primary: *", 525, false},
     {"ant * normal text inverse on button_primary hover: *", 525, false},
     {"ant * normal text link on *: *", 525, false},
+    {"ant light normal text badge on badge: *", 525, false},
     {0, 0, false},
 };
 
