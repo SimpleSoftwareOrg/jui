@@ -2,7 +2,15 @@
 #include "icons/icons.h"
 #include "render/paint/src/internal.h"
 
-enum { half = 2 };
+enum {
+    half = 2,
+    wave_spread = 6,
+    wave_alpha = 51,
+    ripple_alpha = 26,
+    ripple_borderless_alpha = 24,
+    ripple_primary_alpha = 14,
+    ripple_start_share = 5
+};
 
 struct render_area paint_area(const JuiRect *rect, int32_t scale) {
     struct render_area area = {paint_scaled(sdk_left(rect->point), scale), paint_scaled(sdk_top(rect->point), scale),
@@ -57,7 +65,79 @@ static struct render_colour mixed(struct render_colour before, struct render_col
                                   blended(before.alpha, after.alpha, share)};
 }
 
-static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
+static int32_t clamped_axis(int32_t value, int32_t low, int32_t span) {
+    int32_t high = low + span;
+    return value < low ? low : (value > high ? high : value);
+}
+
+static struct render_colour scaled_colour(uint32_t token, uint32_t base, uint32_t share) {
+    struct render_colour colour = paint_colour(token);
+    uint32_t alpha = base * share / jui_motion_full;
+    colour.alpha = (uint8_t)(colour.alpha * alpha / UINT8_MAX);
+    return colour;
+}
+
+static int32_t ripple_axis(int32_t origin, int32_t span, uint32_t point, int32_t scale) {
+    return point == UINT32_MAX ? origin + span / half : clamped_axis(origin + paint_scaled(point, scale), origin, span);
+}
+
+static uint32_t ripple_token(uint32_t box, uint32_t *base) {
+    uint32_t kind = box & UINT8_MAX;
+    bool error = (box & (uint32_t)sdk_variant_error << sdk_variant_shift) != 0;
+    bool primary = kind == sdk_box_button_primary || kind == sdk_box_check_mark || kind == sdk_box_check_mixed;
+    bool borderless = kind == sdk_box_button_borderless;
+    *base = primary ? ripple_primary_alpha : (borderless ? ripple_borderless_alpha : ripple_alpha);
+    if (primary) {
+        return error ? sdk_token_color_text_on_error : sdk_token_color_text_inverse;
+    }
+    return error ? sdk_token_color_error : (borderless ? sdk_token_color_text_button : sdk_token_color_text);
+}
+
+static float ripple_radius(const struct render_area *area, struct render_point centre, uint32_t progress) {
+    int32_t far_across = centre.left - area->left > area->left + area->width - centre.left ? centre.left - area->left : area->left + area->width - centre.left;
+    int32_t far_down = centre.top - area->top > area->top + area->height - centre.top ? centre.top - area->top : area->top + area->height - centre.top;
+    float reach = __builtin_sqrtf((float)far_across * (float)far_across + (float)far_down * (float)far_down);
+    float start = reach / (float)ripple_start_share;
+    float radius = (start + (reach - start) * (float)progress / (float)jui_motion_full) / (float)render_subpixels;
+    return radius > 1.0f ? radius : 1.0f;
+}
+
+struct effect_box {
+    struct render_area area;
+    struct render_box_style style;
+    uint32_t box;
+};
+
+static uint32_t effect_colour_token(const JuiWayEffect *effect, uint32_t box, uint32_t *base) {
+    if (effect->kind == jui_way_effect_ripple) {
+        return ripple_token(box, base);
+    }
+    *base = wave_alpha;
+    return (box & (uint32_t)sdk_variant_error << sdk_variant_shift) != 0 ? sdk_token_color_error : sdk_token_color_primary;
+}
+
+static void paint_effect(struct paint_target *target, const JuiWayEffect *effect, const struct effect_box *box) {
+    uint32_t base = wave_alpha;
+    struct render_colour colour = scaled_colour(effect_colour_token(effect, box->box, &base), base, effect->alpha);
+    bool ripple = effect->kind == jui_way_effect_ripple;
+    int32_t grow = ripple ? 0 : paint_scaled(wave_spread, target->scale) * (int32_t)effect->progress / jui_motion_full;
+    int32_t corner = box->style.radii[0] + grow;
+    struct render_area area = {box->area.left - grow, box->area.top - grow, box->area.width + grow + grow, box->area.height + grow + grow};
+    struct render_box_style style = {{corner, corner, corner, corner}, grow, ripple ? colour : (struct render_colour){0}, colour};
+    struct render_list *list = target->canvas.list;
+    uint32_t before = list->count;
+    if ((ripple || grow > 0) && colour.alpha > 0 && render_list_box(list, &area, &style) && ripple && list->count > before) {
+        struct render_point centre = {
+            ripple_axis(area.left, area.width, effect->point == UINT32_MAX ? UINT32_MAX : sdk_left(effect->point), target->scale),
+            ripple_axis(area.top, area.height, effect->point == UINT32_MAX ? UINT32_MAX : sdk_top(effect->point), target->scale)};
+        struct render_instance *item = &list->items[list->count - 1];
+        item->extra[render_left] = (float)(centre.left + list->shift_left) / (float)render_subpixels;
+        item->extra[render_top] = (float)(centre.top + list->shift_top) / (float)render_subpixels;
+        item->extra[render_right] = ripple_radius(&area, centre, effect->progress);
+    }
+}
+
+static void paint_rect(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
     struct render_box_style style = paint_box_style(draw->style, target->scale);
@@ -69,6 +149,10 @@ static void paint_rect(struct paint_target *target, const JuiDraw *draw) {
     }
     paint_lift(target->canvas.list, draw->style, target->scale, &area);
     render_list_box(target->canvas.list, &area, &style);
+    if (frame->ways.effect.kind != jui_way_effect_none && frame->ways.effect.draw == index) {
+        struct effect_box box = {area, style, draw->style};
+        paint_effect(target, &frame->ways.effect, &box);
+    }
     paint_check_mark(target, draw->style, &area);
     if (paint_outline(draw->style, target->scale, &area, &style)) {
         render_list_box(target->canvas.list, &area, &style);
@@ -91,7 +175,7 @@ static uint32_t paint_icon(struct paint_target *target, const JuiDraw *draw) {
 static void paint_plain(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
     uint32_t kind = draw->kind;
     if (kind == jui_draw_rect) {
-        paint_rect(target, draw);
+        paint_rect(target, frame, draw, index);
     } else if (kind == jui_draw_image) {
         paint_picture(target, draw, index);
     } else if (kind == jui_draw_scrim) {

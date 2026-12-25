@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { loadTable } from '../js/records.mjs';
 import { componentsOf } from './hover_table.mjs';
-import { frameMs, frameOf, judge, middleOf, sameItems, turnFault } from './motion_judge.mjs';
+import { frameMs, frameOf, judge, middleOf, sameItems, turnFault, withoutRipple } from './motion_judge.mjs';
 import { dataLine, linesOf } from './motion_pages.mjs';
 import { readWays } from './motion_course.mjs';
 import { flashOf, pixelsOf } from './motion_pictures.mjs';
@@ -220,7 +220,8 @@ async function rowFindings(context, row, theme) {
   const movers = changes.filter(({ moved }) => moved.length > 0);
   for (const [index, { step, frames, faults }] of (await played(context, row, theme, true)).entries()) {
     for (const { kind, text } of faults) if (kind === 'reduced') findings.push(told(step.text, text));
-    if (!sameItems(changes[index].frames.at(-1), frames.at(-1))) findings.push(told(step.text, 'end: its last picture is not the one with reduced motion'));
+    const endOf = (frame) => (step.word === 'down' && row.verdicts[theme].moves.includes('effect') ? withoutRipple(frame) : frame);
+    if (!sameItems(endOf(changes[index].frames.at(-1)), frames.at(-1))) findings.push(told(step.text, 'end: its last picture is not the one with reduced motion'));
   }
   for (const change of movers) {
     const fault = await turned(context, row, theme, change);

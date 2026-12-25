@@ -7,6 +7,20 @@
 #include "core/frame/rect.h"
 #include "core/frame/states.h"
 
+typedef enum {
+    jui_effect_live = 1,
+    jui_effect_held = 2,
+    jui_effect_counted = 4
+} JuiEffectFlags;
+
+typedef struct {
+    JuiPlace place;
+    SdkPoint point;
+    uint32_t down;
+    uint32_t lifted;
+    uint8_t flags;
+} JuiPressEffect;
+
 typedef struct {
     uint64_t down;
     JuiPlace place;

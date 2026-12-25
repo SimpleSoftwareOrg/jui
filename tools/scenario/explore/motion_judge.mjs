@@ -5,6 +5,7 @@ import { courseFaults } from './motion_course.mjs';
 
 export const frameMs = 16;
 const none = 4294967295;
+const boxKind = '0';
 const wordKind = '2';
 const asksWithinMs = 25;
 const graceFrames = 2;
@@ -32,7 +33,7 @@ function vectorOf(fields) {
   const [left, top, width, height, clipLeft, clipTop, clipRight, clipBottom] = fields.slice(2, 10).map(Number);
   const seen = (start, length, from, to) => Math.max(0, Math.min(start + length, to) - Math.max(start, from));
   const vector = [left, top, width, height, seen(left, width, clipLeft, clipRight), seen(top, height, clipTop, clipBottom), ...colourOf(fields[10]), ...colourOf(fields[11]), ...fields.slice(12, 19).map(Number)];
-  return Object.assign(vector, { word: fields[1] === wordKind, clip: [clipLeft, clipTop, clipRight, clipBottom] });
+  return Object.assign(vector, { word: fields[1] === wordKind, ripple: fields[1] === boxKind && Number(fields[15]) > 0, clip: [clipLeft, clipTop, clipRight, clipBottom] });
 }
 
 const ownerOf = (result, draw) => (result.a11y[result.owners[draw]] ?? [none, none]).slice(0, 2).join(' ');
@@ -71,6 +72,7 @@ export function frameOf(result, at) {
 const far = (one, other, channel) => one !== null && other !== null && Math.abs(one - other) > tolerance[channel];
 const differ = (one, other) => (one === undefined || other === undefined ? one !== other : one.some((value, channel) => far(value, other[channel], channel)));
 export const sameItems = (one, other) => one.items.size === other.items.size && [...one.items].every(([key, vector]) => !differ(vector, other.items.get(key)));
+export const withoutRipple = (frame) => ({ ...frame, items: new Map([...frame.items].filter(([, vector]) => !vector.ripple)) });
 
 // Of a word only the letters in the window are painted. While some are missing, the word stands where its edge in the window says, as long as at the end.
 function wholeWord(now, end) {
@@ -95,6 +97,7 @@ function betweenOf(before, now, after) {
   if (now === undefined) return [];
   if (before === undefined && after === undefined) return ['effect'];
   const hit = channels.map((name, channel) => channel).filter((channel) => (before === undefined || far(now[channel], before[channel], channel)) && (after === undefined || far(now[channel], after[channel], channel)));
+  if (now.ripple && hit.length) return ['effect'];
   const found = new Set(hit.map((channel) => wordsOf[channel]));
   if (found.has('place') || found.has('size')) for (const word of ['shape', 'text']) found.delete(word);
   return [...found];

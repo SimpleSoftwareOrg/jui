@@ -3,13 +3,17 @@
 #include <string.h>
 
 uint32_t snapshot_ways_size(const JuiSnapshotState *state) {
-    return state->move_count * sizeof(JuiMotionKept) + state->open_count * sizeof(JuiOpenOverlay) + state->await_count * sizeof(JuiAwait);
+    uint32_t awaited = state->await_count * sizeof(JuiAwait);
+    return state->move_count * sizeof(JuiMotionKept) + state->open_count * sizeof(JuiOpenOverlay) + awaited + sizeof(JuiPressEffect);
 }
 
 void snapshot_ways(Sink *sink, const JuiEngine *engine, const JuiSnapshotState *state, const JuiMotionKept *moves) {
+    JuiPressEffect effect = engine->effect;
+    effect.place.row = jui_component_slot_id(&engine->tables, effect.place.row);
     jui_replay_put(sink->replay, moves, state->move_count * sizeof *moves);
     jui_replay_put(sink->replay, engine->open, state->open_count * sizeof *engine->open);
     jui_replay_put(sink->replay, engine->awaits.entries, state->await_count * sizeof *engine->awaits.entries);
+    jui_replay_put(sink->replay, &effect, sizeof effect);
 }
 
 void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, const uint8_t *bytes) {
@@ -30,4 +34,6 @@ void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, con
         }
     }
     engine->awaits.count = kept;
+    memcpy(&engine->effect, bytes + moves_end + open_bytes + state->await_count * sizeof *engine->awaits.entries, sizeof engine->effect);
+    engine->effect.place.row = jui_component_row(&engine->tables, engine->effect.place.row);
 }

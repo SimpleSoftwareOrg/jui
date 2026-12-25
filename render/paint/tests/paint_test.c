@@ -295,7 +295,39 @@ static void scrollbar_track_and_fade_come_from_the_theme(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
 }
 
+static void press_wave_spreads_outside_and_turns_red_on_error(ctest_t *test) {
+    frame.draw_count = 0;
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(20, 20), sdk_size(80, 32)}, sdk_box_button | sdk_variant_error << sdk_variant_shift, 0);
+    frame.ways.effect = (JuiWayEffect){0, UINT32_MAX, 128, 128, jui_way_effect_wave};
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK_EQ_U64(test, list.count, 2);
+    CHECK(test, storage[1].rect[0] == 17.0f && storage[1].rect[2] == 86.0f);
+    CHECK(test, storage[1].params[render_param_border] == 3.0f);
+    CHECK_EQ_U64(test, storage[1].fill[render_alpha], 0);
+    CHECK_EQ_U64(test, storage[1].edge[render_red], 0xbf);
+    frame.ways.effect.kind = jui_way_effect_none;
+}
+
+static void press_ripple_respects_contrast_and_shift(ctest_t *test) {
+    CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    scrolled_tree();
+    add_draw(jui_draw_rect, (JuiRect){sdk_point(10, 20), sdk_size(80, 32)}, sdk_box_button_primary, 0);
+    frame.draws[0].node = 1;
+    frame.ways.effect = (JuiWayEffect){0, sdk_point(20, 16), 128, 256, jui_way_effect_ripple};
+    CHECK_EQ_U64(test, paint_boxes(unit), 0);
+    CHECK_EQ_U64(test, list.count, 2);
+    CHECK_EQ_U64(test, storage[1].fill[render_alpha], 14);
+    CHECK(test, storage[1].extra[0] == 30.0f && storage[1].extra[1] == 26.0f && storage[1].extra[2] > 1.0f);
+    frame.ways.effect.kind = jui_way_effect_none;
+    frame.nodes = 0;
+    frame.clip_count = 0;
+    frame.scroll_count = 0;
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 CTEST_SUITE("paint",
+            {"press_wave_spreads_outside_and_turns_red_on_error", press_wave_spreads_outside_and_turns_red_on_error},
+            {"press_ripple_respects_contrast_and_shift", press_ripple_respects_contrast_and_shift},
             {"a_bar_is_cut_by_the_views_around_it", a_bar_is_cut_by_the_views_around_it},
             {"scrollbar_track_and_fade_come_from_the_theme", scrollbar_track_and_fade_come_from_the_theme},
             {"colours_come_from_the_host_tokens", colours_come_from_the_host_tokens},

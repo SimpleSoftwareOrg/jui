@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "parts.h"
 
 enum {
@@ -305,6 +306,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     if (engine->press.active) {
         parts_cancel_press(engine);
     }
+    jui_effect_end(engine, false);
     drag->dragging = true;
     follow(engine, scroll, position);
     return true;

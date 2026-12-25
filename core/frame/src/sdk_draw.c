@@ -247,8 +247,16 @@ static uint64_t mix_draws(uint64_t hash, const JuiFrame *frame) {
     return hash;
 }
 
+static uint64_t mix_effect(uint64_t hash, const JuiWayEffect *effect) {
+    if (effect->kind == jui_way_effect_none) {
+        return hash;
+    }
+    const uint32_t words[] = {effect->draw, effect->kind, effect->progress, effect->alpha};
+    return mix(hash, words, sizeof words / sizeof words[0]);
+}
+
 uint64_t jui_frame_digest(const JuiFrame *frame) {
-    uint64_t hash = mix_draws(digest_basis, frame);
+    uint64_t hash = mix_effect(mix_draws(digest_basis, frame), &frame->ways.effect);
     hash = (hash ^ frame->unread) * digest_prime;
     hash = jui_bytes_mix(hash, (JuiBytes){frame->text, frame->text_used});
     for (uint32_t i = 0; i < frame->target_count; i++) {

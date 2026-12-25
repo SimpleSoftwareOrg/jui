@@ -302,6 +302,7 @@ static uint64_t key_of(const JuiFrame *frame, uint32_t index, uint64_t palette) 
     const JuiDraw *text = &frame->draws[index];
     JuiRect shown = shown_of(frame, text);
     uint64_t key = mixed(palette, text->style);
+    key = frame->ways.effect.kind != jui_way_effect_none ? mixed(mixed(key, frame->ways.effect.kind), frame->ways.effect.alpha) : key;
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         bool ground = i != index && draw->kind != jui_draw_text && pass_node(frame, draw->node);

@@ -1049,3 +1049,19 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "press_effect_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/press_effect_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
+    ],
+)

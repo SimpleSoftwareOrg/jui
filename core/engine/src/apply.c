@@ -76,6 +76,7 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->awaits, 0, sizeof engine->awaits);
     engine->press = (JuiPress){.place = parts_nowhere};
     engine->acted = engine->press;
+    engine->effect = (JuiPressEffect){.place = parts_nowhere};
     memset(&engine->shown, 0, sizeof engine->shown);
     engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
 }

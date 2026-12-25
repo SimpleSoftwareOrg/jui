@@ -423,6 +423,7 @@ typedef struct {
     uint32_t scope_count;
     JuiPress press;
     JuiPress acted;
+    JuiPressEffect effect;
     uint64_t wake_at;
     uint32_t requests;
     uint8_t clip[jui_edit_bytes];

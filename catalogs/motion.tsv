@@ -16,9 +16,9 @@ basic	AudioPlayer	none	none	none	-	-	-	-	-	As Video
 basic	Button	hovered	colour 200 (opacity)	colour 150 (opacity)	Button.js background, shadow, edge, colour 250 easeInOut	button/style colour, background, edge, shadow 200 easeInOut	-	button#pay	hover* leave*	The change a mouse user meets most; both systems move here
 basic	Button	hovered_primary	colour 200 (opacity)	colour 150 (opacity)	as hovered	as hovered	-	primary#pay	hover* leave*	As hovered
 basic	Button	hovered_borderless	opacity 200 (colour)	opacity 150 (colour)	as hovered	as hovered	-	borderless#pay	hover* leave*	As hovered: the fill comes out of nothing
-basic	Button	pressed	jumps	effect 250 (colour)	TouchRipple.js grows 550 easeInOut; material-web ripple 450	button/style: the active colour 200	material:#299	button#pay	hover down*	The answer to a press stands in the first picture; in Material the ripple grows from the finger on top of it
-basic	Button	released	colour 200	colour 150	TouchRipple.js fades 550	_util/wave/style: ring 0 to 6 px 400, opacity 2 s easeOutCirc	-	button#pay	down up*	The pressed colour stands under the finger at once and leaves with the ease: the first motion a phone shows
-basic	Button	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js fades 550	_util/wave/style: ring 0 to 6 px 400, opacity 2 s easeOutCirc	#299	button#pay	hover down up*	Ant's ring says that the press has counted; Material's ripple fades
+basic	Button	pressed	jumps	effect 250 (colour)	TouchRipple.js grows 550 easeInOut; material-web ripple 450	button/style: the active colour 200	-	button#pay	hover down*	The answer to a press stands in the first picture; in Material the ripple grows from the finger on top of it
+basic	Button	released	effect 400 (colour)	effect 250 (colour)	TouchRipple.js fades 550	_util/wave/style: ring 0 to 6 px 400, opacity 2 s easeOutCirc	-	button#pay	down up*	The pressed colour stands under the finger at once and leaves with the ease while the ring or ripple ends
+basic	Button	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js fades 550	_util/wave/style: ring 0 to 6 px 400, opacity 2 s easeOutCirc	-	button#pay	hover down up*	Ant's ring says that the press has counted; Material's ripple fades
 basic	Button	focused	jumps	jumps	ButtonBase.js: a pulsating ripple, 2,500 without end	select-input.ts: outline 0 s; the focus outline has no transition	-	button#pay	tab* tab*	Who uses the keys looks for the ring: it must stand at once. Material UI's pulse never ends and would cost frames for as long as the focus stays
 basic	Button	busy	jumps	jumps	Button.js loading: CircularProgress 1,400 without end	button/style: loading icon 300, then turns without end	-	busy#pay	data:/busy=true* data:/busy=false*	Standing still is the cheapest sign: one sign that turns costs a picture 60 times a second
 basic	TextField	hovered	colour 200	colour 150	OutlinedInput.js: the edge has no transition	input/style: all 200	-	field#guest@50,70	hover* leave*	One list for both themes: Material UI jumps here, but moves its Button, and a second list would be a second set of rules
@@ -27,8 +27,8 @@ basic	TextField	typed	jumps	jumps	-	-	-	field#guest@50,70	tab type:x*	A letter s
 basic	TextField	error_shown	jumps	jumps	FormHelperText.js: none	form/style/explain: height, opacity 100	-	field#guest@50,70	data:/good=false* data:/good=true*	The message moves what stands below it; a jump of one line is over before a slow one is understood
 basic	CheckBox	hovered	colour 200	colour 150	SwitchBase.js: none	checkbox/style: all 300	-	check#on@5,50	hover* leave*	As TextField.hovered
 basic	CheckBox	checked	colour 200 (opacity)	colour 150 (opacity)	Checkbox.js: the icon changes at once	checkbox/style: box 300, tick 200 easeOutBack	-	check#on	data:/on=true* data:/on=false*	The box fills with its colour; the tick stands at once, for it is the answer
-basic	CheckBox	released	colour 200	colour 150	TouchRipple.js as Button	checkbox/Checkbox.tsx: Wave	-	check#on@5,50	down up*	As Button
-basic	CheckBox	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	checkbox/Checkbox.tsx: Wave	#299	check#on@5,50	hover down up*	As Button
+basic	CheckBox	released	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	checkbox/Checkbox.tsx: Wave	-	check#on@5,50	down up*	As Button
+basic	CheckBox	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	checkbox/Checkbox.tsx: Wave	-	check#on@5,50	hover down up*	As Button
 basic	Slider	set	place,size 200	place,size 250	Slider.js thumb and track 150	slider/style: place of the handle 200	#1501	slider#volume	data:/volume=80* data:/volume=20*	A value set by a key, a press on the track or the agent: the eye follows the thumb to its new place
 basic	Slider	dragged	jumps	jumps	Slider.js: none while dragging	-	-	slider#volume@20,80	hover down drag:60,0*	The thumb is under the finger
 basic	DateTimeInput	hovered	colour 200	colour 150	as TextField	date-picker/style: edge 200	-	date#day@50,70	hover* leave*	As TextField.hovered
@@ -107,8 +107,8 @@ pos	Keypad	pressed	jumps	jumps	as Button	as Button	-	keypad#pad@16,40	hover down
 pos	Keypad	typed	jumps	jumps	-	-	-	keypad#pad@16,40	hover down up*	The figure is read at once
 pos	ProductGrid	none	none	none	-	-	-	-	-	Layout only
 pos	ProductTile	hovered	colour 200	colour 150	CardActionArea.js opacity 250	card/style 200	-	tiles#beer	hover* leave*	As Button: both systems ease a card under the pointer
-pos	ProductTile	released	colour 200	colour 150	TouchRipple.js as Button	-	-	tiles#beer	down up*	As Button
-pos	ProductTile	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	-	#299	tiles#beer	hover down up*	The tap adds to an order: the ring or ripple says that it has counted
+pos	ProductTile	released	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	-	-	tiles#beer	down up*	As Button
+pos	ProductTile	confirmed	effect 400 (colour)	effect 250 (colour)	TouchRipple.js as Button	-	-	tiles#beer	hover down up*	The tap adds to an order: the ring or ripple says that it has counted
 pos	ProductTile	badge_changed	jumps	jumps	Badge.js scale 225 in, 195 out	badge/style 200 easeOutBack	-	tiles#beer	data:/count="2"* data:/count="3"*	The number is what counts
 pos	CartLine	quantity_changed	jumps	jumps	-	-	-	cart#beer	data:/count=3*	As Keypad.typed
 table	DataGrid	row_hovered	jumps	jumps	TableRow.js: none	table/style: background 200	-	grid#grid@50,50	hover* leave*	A list, as Tabs.hovered
