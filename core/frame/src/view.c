@@ -16,9 +16,8 @@ static JuiSpan span_cut(JuiSpan span, JuiSpan bounds) {
     return (JuiSpan){within(span.start, bounds), within(span.end, bounds)};
 }
 
-JuiView jui_view_of(JuiRect rect, JuiShift shift) {
-    return (JuiView){span_of(sdk_left(rect.point), sdk_width(rect.size), shift.across),
-                     span_of(sdk_top(rect.point), sdk_height(rect.size), shift.down)};
+JuiView jui_view_of_raw(SdkPoint point, SdkSize size, int32_t across, int32_t down) {
+    return (JuiView){span_of(sdk_left(point), sdk_width(size), across), span_of(sdk_top(point), sdk_height(size), down)};
 }
 
 JuiView jui_view_cut(JuiView view, JuiView bounds) {

@@ -48,34 +48,34 @@ static void close_contour(struct msdf_shape *shape) {
     shape->open = false;
 }
 
-void msdf_shape_reset(struct msdf_shape *shape, double scale, struct msdf_point translation) {
+void msdf_shape_reset_raw(struct msdf_shape *shape, double scale, const struct msdf_point *translation) {
     shape->scale = scale;
-    shape->translation = translation;
+    shape->translation = *translation;
     shape->segment_count = 0;
     shape->contour_first = 0;
     shape->open = false;
     shape->overflow = false;
 }
 
-void msdf_shape_move(struct msdf_shape *shape, struct msdf_point point) {
+void msdf_shape_move_raw(struct msdf_shape *shape, double horizontal, double vertical) {
     close_contour(shape);
-    shape->start = transformed(shape, point);
+    shape->start = transformed(shape, point_make(horizontal, vertical));
     shape->last = shape->start;
     shape->open = true;
 }
 
-void msdf_shape_line(struct msdf_shape *shape, struct msdf_point point) {
-    struct msdf_point target = transformed(shape, point);
+void msdf_shape_line_raw(struct msdf_shape *shape, double horizontal, double vertical) {
+    struct msdf_point target = transformed(shape, point_make(horizontal, vertical));
     append_line(shape, shape->last, target);
     shape->last = target;
 }
 
-void msdf_shape_quad(struct msdf_shape *shape, struct msdf_point control, struct msdf_point point) {
-    struct msdf_point target = transformed(shape, point);
+void msdf_shape_quad_raw(struct msdf_shape *shape, const struct msdf_point *control, const struct msdf_point *point) {
+    struct msdf_point target = transformed(shape, *point);
     struct msdf_segment *segment = append_segment(shape, order_quad);
     if (segment != NULL) {
         segment->points[point_first] = shape->last;
-        segment->points[point_second] = transformed(shape, control);
+        segment->points[point_second] = transformed(shape, *control);
         segment->points[point_third] = target;
     }
     shape->last = target;

@@ -187,9 +187,9 @@ static void paint_page(SdkNode node, PagerBox box, uint64_t page) {
     }
     bool current = page == current_page(node);
     if (current) {
-        sdk_rect(box.point, box.size, sdk_box_selection);
+        sdk_rect(box.point, box.size, sdk_box_page);
     }
-    uint32_t style = current ? sdk_style_strong : sdk_style_body;
+    uint32_t style = current ? sdk_style_page : sdk_style_body;
     SdkSize label = sdk_value_size((int64_t)(page + 1), 0, style);
     sdk_value_draw((int64_t)(page + 1), 0, centred(box.point, box.size, label), style);
 }

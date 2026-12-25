@@ -117,20 +117,20 @@ static void spell_visit(SpellWalk *walk, uint32_t tag, uint32_t ref) {
     }
 }
 
-bool jui_expr_composite(const JuiData *data, JuiValue value) {
+bool jui_expr_composite_raw(const JuiData *data, const JuiValue *value) {
     if (data == NULL) {
         return false;
     }
-    JuiKind kind = value.type == jui_type_node ? jui_data_kind(data, value.node) : jui_kind_absent;
+    JuiKind kind = value->type == jui_type_node ? jui_data_kind(data, value->node) : jui_kind_absent;
     bool node = kind == jui_kind_object || kind == jui_kind_array;
-    return node || value.type == jui_type_list || value.type == jui_type_object;
+    return node || value->type == jui_type_list || value->type == jui_type_object;
 }
 
-JuiExprStatus jui_expr_stringify(JuiExpr *expr, const JuiData *data, JuiValue value, JuiBytes *text) {
+JuiExprStatus jui_expr_stringify_raw(JuiExpr *expr, const JuiData *data, const JuiValue *value, JuiBytes *text) {
     SpellWalk walk = {expr, data, 0, jui_expr_room(expr) > 0};
     uint32_t start = expr->scratch_used;
     if (walk.fine) {
-        expr->members[expr->member_used] = value;
+        expr->members[expr->member_used] = *value;
         spell_push(&walk, spell_member, expr->member_used);
     }
     while (walk.used > 0 && walk.fine) {

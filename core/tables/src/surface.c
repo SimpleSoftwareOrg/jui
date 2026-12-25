@@ -45,16 +45,16 @@ uint32_t jui_surface_root(const JuiTables *tables, uint32_t surface) {
     return jui_surface_live(tables, surface) ? tables->surface_root[surface] : jui_row_none;
 }
 
-JuiTablesStatus jui_surface_set_metadata(JuiTables *tables, uint32_t surface, JuiBytes metadata) {
+JuiTablesStatus jui_surface_set_metadata_raw(JuiTables *tables, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     if (!jui_surface_live(tables, surface)) {
         return jui_tables_missing;
     }
-    uint8_t *target = jui_arena_reserve(&tables->arena, jui_row_cap + surface, metadata.length);
+    uint8_t *target = jui_arena_reserve(&tables->arena, jui_row_cap + surface, length);
     if (target == NULL) {
         return jui_tables_full;
     }
-    if (metadata.length > 0) {
-        memcpy(target, metadata.bytes, metadata.length);
+    if (length > 0) {
+        memcpy(target, bytes, length);
     }
     return jui_tables_ok;
 }

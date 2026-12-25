@@ -59,15 +59,35 @@ struct text_canvas {
     uint32_t owner;
 };
 
-uint32_t text_decode(struct text_span span, uint32_t *offset);
+uint32_t text_decode_raw(const uint8_t *bytes, uint32_t length, uint32_t *offset);
 int32_t text_ascent(const struct text_style *style);
 int32_t text_line_height(const struct text_style *style);
-int32_t text_width(const struct text_style *style, struct text_span span);
-int32_t text_caret(const struct text_style *style, struct text_span span, uint32_t index);
-uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t offset);
-bool text_breaks_softly(struct text_span span, uint32_t end);
+int32_t text_width_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length);
+int32_t text_caret_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length, uint32_t index);
+uint32_t text_hit_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length, int32_t offset);
+bool text_breaks_softly_raw(const uint8_t *bytes, uint32_t length, uint32_t end);
 struct text_line text_next_line(const struct text_style *style, struct text_span span, uint32_t start, int32_t width);
 bool text_wrap(const struct text_style *style, struct text_span span, int32_t width, struct text_lines *lines);
 uint32_t text_draw(struct text_canvas *canvas, const struct text_style *style, struct text_span span, struct text_pen pen);
+
+static inline uint32_t text_decode(struct text_span span, uint32_t *offset) {
+    return text_decode_raw(span.bytes, span.length, offset);
+}
+
+static inline int32_t text_width(const struct text_style *style, struct text_span span) {
+    return text_width_raw(style, span.bytes, span.length);
+}
+
+static inline int32_t text_caret(const struct text_style *style, struct text_span span, uint32_t index) {
+    return text_caret_raw(style, span.bytes, span.length, index);
+}
+
+static inline uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t offset) {
+    return text_hit_raw(style, span.bytes, span.length, offset);
+}
+
+static inline bool text_breaks_softly(struct text_span span, uint32_t end) {
+    return text_breaks_softly_raw(span.bytes, span.length, end);
+}
 
 #endif
