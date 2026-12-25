@@ -83,24 +83,31 @@ static uint32_t scan_senders(const JuiEngine *engine, uint32_t node, uint32_t ho
     return how == jui_try_plain && sends(engine, node) ? 1 : 0;
 }
 
-static bool walk_area(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
+enum { area_passes = 2 };
+
+static bool scan_pass(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
     const JuiFrame *frame = &engine->frame;
     uint32_t senders = how;
     uint32_t asks = 0;
-    for (uint32_t pass = how == jui_try_held ? 1 : 0; pass < 2; pass++) {
-        for (uint32_t node = area; node < frame->nodes; node++) {
-            if (!jui_frame_within(frame, node, area)) {
-                continue;
-            }
-            uint32_t what = asked(frame, node);
-            if (pass != 0) {
-                mark_node(engine, node, reader, what);
-                continue;
-            }
-            asks |= what;
-            senders += scan_senders(engine, node, how);
+    bool mark = how == jui_try_held;
+    for (uint32_t node = area; node < frame->nodes; node++) {
+        if (!jui_frame_within(frame, node, area)) {
+            continue;
         }
-        if (pass == 0 && (senders != 1 || (asks & jui_asks_missing) == 0)) {
+        uint32_t what = asked(frame, node);
+        if (mark) {
+            mark_node(engine, node, reader, what);
+            continue;
+        }
+        asks |= what;
+        senders += scan_senders(engine, node, how);
+    }
+    return mark || (senders == 1 && (asks & jui_asks_missing) != 0);
+}
+
+static bool walk_area(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
+    for (uint32_t pass = how == jui_try_held ? 1 : 0; pass < area_passes; pass++) {
+        if (!scan_pass(engine, area, reader, pass == 0 ? how : jui_try_held)) {
             return false;
         }
     }

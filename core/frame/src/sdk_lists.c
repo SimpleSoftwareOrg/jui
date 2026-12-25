@@ -80,6 +80,19 @@ static JuiBytes text_of(const JuiValue *item) {
     return text;
 }
 
+static JuiBytes list_text(JuiEngine *engine, const JuiValue *list, uint32_t index) {
+    JuiBytes text = {0, 0};
+    if (list->type == jui_type_node) {
+        uint32_t element = jui_data_item(&engine->data, list->node, index);
+        return jui_data_kind(&engine->data, element) == jui_kind_string ? jui_data_text(&engine->data, element) : text;
+    }
+    if (list->type != jui_type_list) {
+        return text;
+    }
+    JuiValue value = jui_expr_item_raw(&engine->expr, &engine->data, list, index);
+    return text_of(&value);
+}
+
 static JuiBytes item_text(SdkNode node, uint32_t item) {
     JuiBytes text = {0, 0};
     JuiValue value;
@@ -91,17 +104,8 @@ static JuiBytes item_text(SdkNode node, uint32_t item) {
     if (flat_item(node, slot, index, &value)) {
         return text_of(&value);
     }
-    JuiEngine *engine = context_engine();
     JuiValue list = context_eval(node, slot);
-    if (list.type == jui_type_node) {
-        uint32_t element = jui_data_item(&engine->data, list.node, index);
-        return jui_data_kind(&engine->data, element) == jui_kind_string ? jui_data_text(&engine->data, element) : text;
-    }
-    if (list.type != jui_type_list) {
-        return text;
-    }
-    value = jui_expr_item_raw(&engine->expr, &engine->data, &list, index);
-    return text_of(&value);
+    return list_text(context_engine(), &list, index);
 }
 
 static uint32_t text_style(uint32_t style) {
