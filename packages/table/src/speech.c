@@ -2,7 +2,7 @@
 
 enum {
     speech_base = 10,
-    speech_digits = 10,
+    speech_digits = 20,
     utf8_cont_mask = 0xC0u,
     utf8_cont_tag = 0x80u
 };
@@ -45,7 +45,7 @@ void table_speak_slot(SdkNode node, uint32_t slot, uint32_t *room) {
     }
 }
 
-void table_speak_number(uint32_t value) {
+void table_speak_number(uint64_t value) {
     uint8_t text[speech_digits];
     uint32_t start = speech_digits;
     uint32_t room = table_text_cap;

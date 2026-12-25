@@ -309,6 +309,13 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     return 1;
 }
 
+static uint32_t noted(SdkNode grid, SdkPoint point) {
+    uint32_t handled = pressed(grid, point);
+    bool cell = sdk_pressed_part() != 0 && sdk_pressed_part() == name_at(grid, table_cursor_row(grid));
+    table_note_pressed(grid, cell ? sdk_left(point) : table_hidden);
+    return handled;
+}
+
 static uint32_t picked(SdkNode grid) {
     if (table_row_count(grid) == 0) {
         return 0;
@@ -326,7 +333,7 @@ uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_rows: return shown_from(node, argument);
     case sdk_event_across: return shown_across(node, argument);
-    case sdk_event_press: return pressed(node, argument);
+    case sdk_event_press: return noted(node, argument);
     case sdk_event_part: return part_of(node, argument);
     case sdk_event_release: return released(node, argument);
     case sdk_event_key: return argument == sdk_key_enter ? picked(node) : key_pressed(node, argument);

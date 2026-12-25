@@ -52,7 +52,7 @@ static uint32_t legend_at(const ChartPie *pie, SdkPoint point) {
 }
 
 static uint32_t slice_at(const ChartPie *pie, uint32_t turn) {
-    ChartSlice slice = {0, 0, 0};
+    ChartSlice slice = {0};
     for (uint32_t index = 0; index < pie->count; index++) {
         chart_next_slice(pie, index, &slice);
         if (turn >= slice.start * fine && turn < (slice.start + slice.sweep) * fine) {
@@ -107,12 +107,14 @@ int32_t chart_share(int64_t value, int64_t total) {
 
 ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
     ChartTipRow row = {.node = node, .name = sdk_slot_count, .present = true};
+    ChartPie pie = chart_pie_shares(node);
     if (order > 0) {
-        row.share = chart_share(sdk_list_wide(node, chart_pie_chart_values, mark), chart_pie_total(node));
+        row.share = chart_share(sdk_list_wide(node, chart_pie_chart_values, mark), pie.total);
         return row;
     }
+    ChartSlice slice = chart_slice_of(&pie, mark);
     row.name = chart_named(node, chart_pie_chart_labels, mark) ? chart_label(chart_pie_chart_labels, mark) : sdk_slot_count;
-    row.colour = chart_slice_colour(mark, chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap));
+    row.colour = chart_pie_colour(&pie, &slice);
     row.slot = chart_pie_chart_values;
     row.item = mark + 1;
     row.format = chart_format(node, chart_pie_chart_decimals);
