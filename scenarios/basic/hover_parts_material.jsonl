@@ -34,7 +34,7 @@
 {"pointer": ["down", 270, 15]}
 {"expect": {"golden": "tab-pressed", "cursor": "pointer"}}
 {"pointer": ["move", 90, 15]}
-{"expect": {"golden": "tab-held"}}
+{"expect": {"golden": "tab-held", "sameLook": "the pointer that is down went to another tab: the pressed one stays pressed"}}
 {"pointer": ["cancel", 90, 15]}
 {"preferences": {"scheme": "dark", "contrast": "high"}}
 {"pointer": ["move", 90, 15]}

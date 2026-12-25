@@ -10,11 +10,11 @@
 {"expect": {"golden": "tile-pressed"}}
 {"pointer": ["cancel", 316, 58]}
 {"pointer": ["move", 1, 759]}
-{"pointer": ["move", 67, 326]}
+{"pointer": ["move", 67, 374]}
 {"expect": {"golden": "key-hover"}}
-{"pointer": ["down", 67, 326]}
+{"pointer": ["down", 67, 374]}
 {"expect": {"golden": "key-pressed"}}
-{"pointer": ["cancel", 67, 326]}
+{"pointer": ["cancel", 67, 374]}
 {"pointer": ["move", 1, 759]}
 {"key": "Tab"}
 {"expect": {"golden": "tab1"}}

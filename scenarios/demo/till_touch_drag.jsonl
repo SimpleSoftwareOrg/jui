@@ -8,6 +8,6 @@
 {"pointer": ["move", 242, 600], "time": 2032000}
 {"expect": {"golden": "over_clear"}}
 {"pointer": ["move", 308, 600], "time": 2048000}
-{"expect": {"golden": "over_pay"}}
+{"expect": {"golden": "over_pay", "sameLook": "a finger that drags hovers nothing"}}
 {"pointer": ["up", 308, 600], "time": 2064000}
-{"expect": {"golden": "lifted", "actions": []}}
+{"expect": {"golden": "lifted", "sameLook": "a finger that lifts beside what it pressed does nothing", "actions": []}}

@@ -113,21 +113,22 @@ enum {
 };
 
 typedef struct {
-    const char *name;
-    uint32_t slot;
-    const char *const *values;
-    uint32_t value_count;
+    uint16_t name;
+    uint8_t slot;
+    uint8_t value_count;
+    uint16_t values;
 } JuiBasicProperty;
 
 typedef struct {
-    const char *name;
-    const JuiBasicProperty *properties;
-    uint32_t property_count;
+    uint16_t name;
+    uint8_t first;
+    uint8_t count;
 } JuiBasicType;
 
 enum { jui_basic_icon_name_count = 59 };
-extern const char *const jui_basic_icon_names[jui_basic_icon_name_count];
+extern const char jui_basic_names_text[];
 extern const char jui_basic_catalog_id[];
+extern const JuiBasicProperty jui_basic_properties[];
 extern const JuiBasicType jui_basic_types[jui_basic_kind_count];
 extern const SdkComponent jui_basic_components[jui_basic_kind_count];
 extern const SdkPackage jui_basic_package;

@@ -5,8 +5,10 @@ import { isMainThread, workerData } from 'node:worker_threads';
 import { inOrder, serveJobs } from './pool.mjs';
 import { Checker, parseResult } from './check.mjs';
 import { compileScenario, readScenario, uncheckedEnd, unseenPage } from './compile.mjs';
+import { unreadKeys } from './forms.mjs';
 import { lateChange } from './late_change.mjs';
 import { KnownViolations, invariantFailures, readFindings, savePictures } from './invariants.mjs';
+import { SameLook } from './same_look.mjs';
 import { itemFailures } from './item_identity.mjs';
 import { Rest, screenScenarios } from './rest.mjs';
 import { refusalFailures } from './refusals.mjs';
@@ -40,7 +42,8 @@ function scenarioFiles(root, picked) {
 
 function runOne(context, path) {
   const name = basename(path, '.jsonl');
-  const unchecked = uncheckedEnd(readScenario(path)) ?? unseenPage(readScenario(path)) ?? lateChange(readScenario(path));
+  const read = readScenario(path);
+  const unchecked = uncheckedEnd(read) ?? unreadKeys(read) ?? unseenPage(read) ?? lateChange(read);
   if (unchecked) return { name, checks: 0, failures: [`${name}: ${unchecked}`] };
   const compiled = compileScenario(context.table, readScenario(path), createAgent);
   if (compiled.unpinned) return { name, checks: compiled.checks.length, failures: [`${name}: ${compiled.unpinned}`] };
@@ -49,6 +52,7 @@ function runOne(context, path) {
   if (refused.length) return { name, checks: compiled.checks.length, failures: refused.map((text) => `${name}: ${text}`) };
   const failures = [];
   const known = new KnownViolations(header);
+  const looks = new SameLook(compiled.checks);
   const entries = context.matrix.filter((item) => (header.matrix ? header.matrix.includes(item.name) : item.usual));
   if (!entries.length) failures.push(`${name}: its matrix names no entry of theme/matrix.json, so nothing ran`);
   for (const entry of entries) {
@@ -70,12 +74,14 @@ function runOne(context, path) {
       else checker.fail(item, 'the runner wrote no result (it stopped before this check)');
     });
     failures.push(...checker.failures);
+    looks.judge(out);
     const findings = readFindings(out);
     if (findings.length) savePictures(out);
     failures.push(...invariantFailures({ compiled, known, out, label: `${name} [${entry.name}]`, findings }));
     failures.push(...context.rest.judge(relative(join(context.root, 'scenarios'), path).replace(/\.jsonl$/, ''), out).map((text) => `${name} [${entry.name}]: ${text}`));
   }
   failures.push(...itemFailures(relative(join(context.root, 'scenarios'), path).replace(/\.jsonl$/, ''), compiled.messages, known));
+  failures.push(...looks.failures().map((text) => `${name}: ${text}`));
   failures.push(...known.stale().map((stale) => `${name}: ${stale}`));
   return { name, checks: compiled.checks.length, failures };
 }

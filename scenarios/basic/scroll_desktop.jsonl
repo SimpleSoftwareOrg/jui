@@ -10,7 +10,7 @@
 {"pointer": ["move", 100, 52], "time": 2008000}
 {"pointer": ["move", 100, 140], "time": 2016000}
 {"pointer": ["move", 100, 140], "time": 2032000}
-{"expect": {"golden": "pulled", "actions": []}}
+{"expect": {"golden": "pulled", "sameLook": "a mouse does not pull a list on a desktop", "actions": []}}
 {"pointer": ["up", 100, 140], "time": 2040000}
 {"frame": 1766000001056, "time": 2056000}
 {"frame": 1766000001120, "time": 2120000}

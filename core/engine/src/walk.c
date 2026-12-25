@@ -43,10 +43,11 @@ bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out) {
 
 static const JuiBasicProperty *basic_property(uint32_t kind, JuiBytes name) {
     const JuiBasicType *type = kind < jui_basic_kind_count ? &jui_basic_types[kind] : 0;
-    for (uint32_t i = 0; type != 0 && i < type->property_count; i++) {
-        const char *text = type->properties[i].name;
+    for (uint32_t i = 0; type != 0 && i < type->count; i++) {
+        const JuiBasicProperty *property = &jui_basic_properties[type->first + i];
+        const char *text = jui_basic_names_text + property->name;
         if (strncmp(text, (const char *)name.bytes, name.length) == 0 && text[name.length] == 0) {
-            return &type->properties[i];
+            return property;
         }
     }
     return 0;
@@ -107,7 +108,10 @@ static void choice_name(const JuiEngine *engine, uint32_t node, JuiBytes name, J
     if (choice == 0) {
         return;
     }
-    const char *text = property->values[choice - 1];
+    const char *text = jui_basic_names_text + property->values;
+    for (uint32_t i = 1; i < choice; i++) {
+        text += text_length(text) + 1;
+    }
     memset(value, 0, sizeof *value);
     value->type = jui_type_string;
     value->text.bytes = (const uint8_t *)text;

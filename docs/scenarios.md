@@ -74,7 +74,8 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
 scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
-without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour). A step fails whose value does not
+have the form of the table above, and so does a line with a second step or a key beside its step that nothing reads (`js/forms.mjs`, #1762).
 
 | Key | Checks |
 |---|---|
@@ -93,6 +94,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `told` | the errors the agent is told about the page since the last check, in order, each matched as a subset of `{componentId, message}`. Missing means that nothing is asked, but for one thing: a text with signs no font has is a failure ("Signs no font has: ...", [limits.md](limits.md)). Native only |
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+| `sameLook` | why the picture of this `golden` is, byte for byte, that of the golden of another name before it. Without it such a golden fails, for the steps between the two changed nothing a person sees: a hover that misses its button, a Tab that went elsewhere (#1762). It fails too once an entry of the matrix changes. The same name used again needs no reason |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `pageChanged` | `true`: what the person pressed had just changed, nothing was sent and the page draws the line "Not sent: the page has just changed" ([sdk.md](sdk.md#package-entry)); without the key the line fails the check |

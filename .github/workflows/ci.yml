@@ -613,12 +613,18 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      # Read only: the job `fonts` of nightly.yml fetches the files and saves them, on main. tools/fonts/fetch.sh holds each one to its SHA-256,
+      # also a kept one; a copy from before a change of the pins still gives the files that stayed (#1876).
+      - name: The pinned files as the nightly kept them
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/fonts/src
+          key: fonts-${{ hashFiles('tools/fonts/cut.sh') }}
+          restore-keys: fonts-
       - name: The font chunks, the icon font, the break table and the icon names are the pinned cut (tools/fonts/cut.sh --check)
         env:
           JUI_FONTS_CACHE: ${{ runner.temp }}/fonts
-        run: |
-          pipx install -q uv==0.14.0 > /dev/null
-          tools/fonts/cut.sh --check
+        run: tools/fonts/cut.sh --check
       - name: Budget numbers of the fonts (tools/fonts/measure.py)
         run: |
           mkdir -p "$RUNNER_TEMP/budget"
