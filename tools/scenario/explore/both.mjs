@@ -20,7 +20,7 @@
 //   then     two actions, the first keys and the second ones of `turns`; `rows` comes between them and is drawn. What is chosen, where the
 //            keyboard stands and what a tab or a card shows are those of a quiet page, and the second action leaves the same.
 //   read     a wheel scrolls the page, then `rows` comes: what stands in the window, and the first row of a grid away from its top, stay.
-//   held     a finger comes down on the page at its very top, then `rows` comes: what stands in the window stays under the finger.
+//   held     a finger comes down on the page at its very top, then `rows` comes: what the finger is on stays under it.
 //
 // RUNNER=... node both.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [--since REV] [SCENARIO.jsonl ...]   (default: every scenario, one
 // per distinct opening, as at night; --since REV: the openings in `watched` and the scenarios that changed since REV, as on a pull request)
@@ -39,7 +39,7 @@ import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
 import { tellStale } from './stale.mjs';
-import { belowNew, madeRoom, moved, standing, under } from './steady.mjs';
+import { belowNew, holds, madeRoom, moved, standing, under } from './steady.mjs';
 
 const restMicroseconds = 2000000;
 const tapMicroseconds = 60000;
@@ -88,11 +88,17 @@ const watched = [
   'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
   'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
   'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/slide_off',
-  'packages/table_grid_pair', 'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
+  'packages/finger_edge', 'packages/finger_rows', 'packages/grid_text_columns_stay', 'packages/table_grid_pair',
+  'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
-  { issue: 1927, covers: ({ id }, finding) => /^read: a finger (is on "(3|row6|Product A…)"|tapped "row6") /.test(finding)
-    || (id === 'root' && finding === 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px') },
+  // A List keeps the item its upper edge cuts: not what is below the new row of a grid there, nor what was tapped, which may be the item that went.
+  { issue: 1927, covers: ({ id }, finding) => id === 'root' && (finding === 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px'
+    || finding.startsWith('read: a finger tapped "row6" of a page scrolled by the wheel, rows: ')) },
+  // The core does not know which row of a grid a finger is on: one above the new row goes up on a scrolled page.
+  { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
+  // One digit more in a number column: the row stays, the column gets the few pixels it needs, so the number stands elsewhere across.
+  { issue: 1977, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
   { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
@@ -542,7 +548,7 @@ export class Both extends Press {
   // it stays. In a grid that is the row, elsewhere the component. Not in a chart: it sets its labels anew, and none of them has a place.
   async touched(page, list, messages, rest) {
     const once = ({ text }, index, all) => all.filter((each) => each.text === text).length === 1;
-    const texts = standing(rest).filter(once).filter(({ owner }) => !drawn.test(this.typeOf(rest.a11y[owner]?.[0]))).sort((one, other) => one.top - other.top);
+    const texts = this.plain(rest).filter(once).sort((one, other) => one.top - other.top);
     for (const at of new Set([texts[0], texts.at(-1)])) for (const lifts of at ? [false, true] : []) {
       const point = [at.left + Math.min(at.width, short.length) / 2, at.top + at.height / 2].map(Math.floor);
       await this.fresh('touch', page);
@@ -559,6 +565,11 @@ export class Both extends Press {
     }
   }
 
+  // The texts in the window that no chart drew.
+  plain(result) {
+    return standing(result).filter(({ owner }) => !drawn.test(this.typeOf(result.a11y[owner]?.[0])));
+  }
+
   // Whether the smallest component at a point stands there still. The rows of a grid are no components.
   rests([left, top], before, after) {
     const around = before.places.filter(([, , x, y, width, height]) => left >= x && left < x + width && top >= y && top < y + height);
@@ -567,14 +578,18 @@ export class Both extends Press {
     return this.typeOf(slot) !== 'DataGrid' && after.places.some(([own, each, x, y]) => own === slot && each === item && x === place[0] && y === place[1]);
   }
 
-  // At the very top too nothing moves under a finger that is down. A page that has no room to scroll cannot do that.
+  // At the very top too what a finger is on stays, and the top of the page goes up for it. Where it is on no text, the smallest component there
+  // stays, or the page as a whole. A page that has no room to scroll cannot do that.
   async held(page, list, messages, { paged, turned }) {
     await this.fresh('touch', page);
     const [before] = await this.play([this.at({ pointer: ['down', ...middle] }, restMicroseconds), this.check]);
     const [after] = await this.play([...messages, this.check]);
     const [step] = this.travels([before, after]);
     const how = 'held: a finger is down at the top of the page, rows:';
-    if (paged && step) this.note(list, `what stands there moves by ${-step} px`, how);
+    const text = this.plain(before).findLast((each) => holds(each, middle));
+    const way = text ? moved(text, before, after) : -step;
+    const on = text ? JSON.stringify(text.text) : 'what stands there';
+    if (paged && way !== 0 && !this.rests(middle, before, after)) this.note(list, way === null ? `${on} is gone` : `${on} moves by ${way} px`, how);
     const [was, now] = [before, after].map((result) => this.firstRow(result));
     if (turned && was !== now) this.note(list, `${now} is the first row instead of ${was}`, how);
   }
