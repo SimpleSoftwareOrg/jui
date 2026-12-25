@@ -12,7 +12,7 @@ basic	Card	box	none		default	-	-	none	-	gallery#texts@99,50	A surface, not a con
 basic	Divider	line	none		default	-	-	none	-	gallery#divider_h@50,50	Decoration
 basic	Button	enabled	feedback		pointer	press	focus	none	-	gallery#button_default@50,50	A press acts
 basic	Button	icon_only	feedback+hint	its accessible name	pointer	long_press	focus	none	#873	basic/icon_names.jsonl#pay@50,50	An icon alone does not say what it does; a sighted user gets the name a screen reader already has
-basic	Button	check_failed	hint	the failed check's message	default	long_press	name	none	#873	basic/states.jsonl#off@50,50	A press tries to send and leads to the first wrong field (#1559); the reason exists as data and is shown nowhere at the button (#873)
+basic	Button	check_failed	hint	the failed check's message	pointer	long_press	name	none	#873	basic/states.jsonl#off@50,50	A press tries to send and leads to the first wrong field (#1559); the reason exists as data and is shown nowhere at the button (#873)
 basic	Button	busy	none		default	-	-	none	-	basic/button_busy.jsonl:busy#stop@50,50	The progress mark already says why it waits
 basic	TextField	box	feedback		text	tap	focus	text	-	gallery#field_filled@50,80	A press edits
 basic	TextField	read_only	none		text	-	-	none	-	gallery#field_read@50,80 basic/textfield_too_long.jsonl:told#history@50,50 packages/inputs_fixed.jsonl#name@50,80	A press does not edit; the text cursor says that the text can be selected

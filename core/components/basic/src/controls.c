@@ -156,6 +156,9 @@ static uint32_t button_ink(SdkNode node, bool off) {
 static void button_access(SdkNode node, SdkPoint point, SdkSize size, bool off) {
     if (!button_busy(node)) {
         sdk_focus(node, point, size);
+        if (off) {
+            sdk_hover_takes(node, 1);
+        }
     }
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
     uint32_t busy = button_busy(node) ? sdk_a11y_busy : 0;

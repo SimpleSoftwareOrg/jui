@@ -232,7 +232,7 @@ Every control draws hover, pressed and keyboard focus through the paint variants
     Button itself reads, in its `checks` or its action, do so: a Button in one card leaves the empty fields of the next card alone (`checks_try_cards.jsonl`);
   - the first wrong field comes into view and gets the focus, and the Button itself says nothing more;
   - when no field is wrong the focus stays on the Button. A screen reader has its message, nothing is drawn (#1605).
-  So Tab stops on it. A busy Button, and one that is off for any other reason, stays closed: no press, no Tab stop. `scenarios/basic/checks_try.jsonl`.
+  So Tab stops on it, and the mouse has the hand over it. A busy Button, and one that is off for any other reason, stays closed: no press, no Tab stop. `scenarios/basic/checks_try.jsonl`.
 
 The state scenarios show each control at rest, hovered and pressed (held, then cancelled), then each keyboard focus stop. Every package has the same pair of files:
 - `scenarios/basic/states.jsonl`, in Ant light;
