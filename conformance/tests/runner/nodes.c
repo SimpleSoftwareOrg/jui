@@ -230,15 +230,15 @@ static uint32_t judge_removed(uint32_t spec) {
     return empty ? judge_gone(member(spec, "gone")) : runner_fail("the deleted surface still has mounted nodes", "");
 }
 
-static bool attr_matches(uint32_t actual, uint32_t wanted) {
+static bool attr_matches(uint32_t node, uint32_t actual, uint32_t wanted) {
     uint32_t path = member(actual, "@path");
     if (path == 0) {
         return vtree_equal(tree_of(), actual, wanted);
     }
-    uint32_t node = 0;
-    bool same = nodes_data(vtree_text(tree_of(), path), &node) == outcome_pass && vtree_equal(tree_of(), node, wanted);
-    if (node != 0) {
-        vtree_release(tree_of(), node);
+    uint32_t value = 0;
+    bool same = nodes_data_at(node, vtree_text(tree_of(), path), &value) == outcome_pass && vtree_equal(tree_of(), value, wanted);
+    if (value != 0) {
+        vtree_release(tree_of(), value);
     }
     return same;
 }
@@ -247,7 +247,7 @@ static uint32_t judge_declared(uint32_t node, uint32_t wanted) {
     uint32_t held = member(nodes_model(node), "@accessibility");
     for (uint32_t pair = wanted == 0 ? 0 : tree_of()->first[wanted]; pair != 0; pair = tree_of()->next[pair]) {
         uint32_t actual = held == 0 ? 0 : vtree_member(tree_of(), held, vtree_key(tree_of(), pair));
-        if (actual == 0 || !attr_matches(actual, pair)) {
+        if (actual == 0 || !attr_matches(node, actual, pair)) {
             return node_fail("accessibility attribute differs: ", node, vtree_key(tree_of(), pair));
         }
     }

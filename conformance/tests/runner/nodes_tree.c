@@ -195,13 +195,23 @@ uint32_t nodes_value(uint32_t node, VText name, uint32_t *value) {
     return *value != 0 ? outcome_pass : outcome_fail;
 }
 
-uint32_t nodes_data(VText pointer, uint32_t *node) {
+static uint32_t data_at(uint32_t base, VText pointer, uint32_t *node) {
     JuiBytes path = {pointer.bytes, pointer.length};
-    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, engine.surface), path);
+    uint32_t found = jui_data_find(&engine.data, base, path);
     JuiSpace space = {constant, sizeof constant};
     uint32_t size = found != jui_data_none ? jui_expr_constant(&engine.expr, &engine.data, jui_expr_at(&engine.data, found), space) : 0;
     *node = size == 0 ? 0 : model_program_bytes(&runner.model, constant, size);
     return *node != 0 ? outcome_pass : outcome_fail;
+}
+
+uint32_t nodes_data(VText pointer, uint32_t *node) {
+    return data_at(jui_data_root(&engine.data, engine.surface), pointer, node);
+}
+
+uint32_t nodes_data_at(uint32_t node, VText pointer, uint32_t *value) {
+    JuiWalkNode walked;
+    uint32_t base = jui_walk_node(&engine, nodes_raw(node), &walked) ? walked.data : jui_data_none;
+    return data_at(base, pointer, value);
 }
 
 bool nodes_binding(uint32_t node, VText name, VText *path) {

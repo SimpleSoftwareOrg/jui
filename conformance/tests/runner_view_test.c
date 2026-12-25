@@ -6,12 +6,13 @@
 static ConformanceVerdict verdict;
 
 static const char strings[] =
-    "Text\000Column\000text\000Button\000child\000action\000Modal\000trigger\000content";
+    "Text\000Column\000text\000Button\000child\000action\000Modal\000trigger\000content\000List";
 static const CatalogLocation locations[] = {{43, catalog_kind_component_id, 0}, {51, catalog_kind_component_id, 1}};
 static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0},
                                     {5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
                                     {17, catalog_type_declared, 1, 2, 0, 0, 0, 0, 0, 0},
-                                    {37, catalog_type_declared, 3, 2, 0, 0, 0, 0, 0, 2}};
+                                    {37, catalog_type_declared, 3, 2, 0, 0, 0, 0, 0, 2},
+                                    {59, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0, 0},
                                               {24, catalog_kind_component_id, catalog_property_required, 0, 0, 0},
                                               {30, catalog_kind_action, catalog_property_required, 0, 0, 0},
@@ -23,7 +24,7 @@ static const ProtocolCatalog view_basic = {
     .strings = strings,
     .types = types,
     .properties = properties,
-    .type_count = 4,
+    .type_count = 5,
     .flags = catalog_open_functions,
     .locations = locations,
     .hash = 0x5eed,
@@ -166,8 +167,29 @@ static void view_modal_preserves_shifted_sibling_identity(ctest_t *test) {
                                "\"sourceComponentId\":\"open\",\"context\":{}}],\"same\":[0,1,2,3,5,6],\"fresh\":[4]}]}"));
 }
 
+static const char *const relative_create[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\","
+    "\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\","
+    "\"dataModel\":{\"desc\":\"Root\",\"items\":[{\"desc\":\"Item\"}]},\"components\":["
+    "{\"id\":\"root\",\"component\":\"List\",\"children\":{\"componentId\":\"row\",\"path\":\"/items\"}},"
+    "{\"id\":\"row\",\"component\":\"Text\",\"text\":{\"@path\":\"desc\"},"
+    "\"@accessibility\":{\"description\":{\"@path\":\"desc\"},\"label\":{\"@path\":\"/desc\"}}}]}}",
+    NULL};
+static const ConformanceStep relative_steps[] = {{relative_create, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0}};
+
+static void view_a11y_relative_path_uses_item_context(ctest_t *test) {
+    check_pass(test, make_case(relative_steps, 1,
+                               "{\"surface\":\"s\",\"booleans\":{},\"steps\":["
+                               "{\"a11y\":[{\"id\":\"row\",\"model\":{\"description\":\"Item\",\"label\":\"Root\"}}]}]}"));
+    check_fail(test, make_case(relative_steps, 1,
+                               "{\"surface\":\"s\",\"booleans\":{},\"steps\":["
+                               "{\"a11y\":[{\"id\":\"row\",\"model\":{\"description\":\"Root\"}}]}]}"),
+               "accessibility attribute differs: description");
+}
+
 CTEST_SUITE("conformance_runner_view",
             {"view_a11y_path_reads_mutated_data", view_a11y_path_reads_mutated_data},
+            {"view_a11y_relative_path_uses_item_context", view_a11y_relative_path_uses_item_context},
             {"view_increment_amount_and_default", view_increment_amount_and_default},
             {"view_modal_preserves_trigger_child_identity", view_modal_preserves_trigger_child_identity},
             {"view_modal_preserves_shifted_sibling_identity", view_modal_preserves_shifted_sibling_identity})
