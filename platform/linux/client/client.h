@@ -40,6 +40,7 @@ const struct render_list *client_frame_whole(uint64_t now, uint64_t wall, Driver
 bool client_tile(struct text_atlas_upload *tile);
 bool client_tiles_done(void);
 const uint8_t *client_access(uint32_t *length);
+bool client_access_reaches(uint32_t identity);
 JuiBytes client_link(void);
 void client_link_taken(void);
 bool client_disconnected(void);

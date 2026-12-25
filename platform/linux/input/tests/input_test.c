@@ -212,7 +212,23 @@ static void a_press_a_tab_and_enter_may_move_the_focus(ctest_t *test) {
     CHECK(test, !linux_input_moves_focus(&event));
 }
 
+static void a11y_actions_keep_their_identity_and_sequence(ctest_t *test) {
+    linux_input_open(&input);
+    uint32_t length = linux_input_a11y_action(&input, 42, records_a11y_activate, 777);
+    const RecordsA11yAction *first_record = (const RecordsA11yAction *)(const void *)first(length);
+    CHECK(test, first_record != NULL && first_record->header.kind == records_kind_a11y_action);
+    CHECK_EQ_U64(test, first_record->node, 42);
+    CHECK_EQ_U64(test, first_record->action, records_a11y_activate);
+    CHECK_EQ_U64(test, first_record->argument, 0);
+    CHECK_EQ_U64(test, first_record->time, 777);
+    uint32_t before = first_record->header.sequence;
+    length = linux_input_a11y_action(&input, 43, records_a11y_focus, 888);
+    const RecordsHeader *next = first(length);
+    CHECK(test, next != NULL && next->sequence == before + 1);
+}
+
 CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_follow_the_shared_table},
+            {"a11y_actions_keep_their_identity_and_sequence", a11y_actions_keep_their_identity_and_sequence},
             {"pointer_times_are_the_events_own_on_our_clock", pointer_times_are_the_events_own_on_our_clock},
             {"pointer_times_survive_the_wrap_and_a_clock_that_jumps", pointer_times_survive_the_wrap_and_a_clock_that_jumps},
             {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},

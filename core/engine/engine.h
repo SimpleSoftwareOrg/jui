@@ -34,6 +34,7 @@ uint32_t jui_engine_cursor(const JuiEngine *engine);
 bool jui_engine_gliding(const JuiEngine *engine);
 uint32_t jui_engine_ways(const JuiEngine *engine);
 uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point);
+bool jui_engine_a11y_reaches(const JuiEngine *engine, uint32_t identity);
 
 typedef enum {
     jui_package_ok,
