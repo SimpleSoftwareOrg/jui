@@ -128,7 +128,7 @@ uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);
 void table_follow_rows(SdkNode grid);
 uint32_t table_states(SdkNode node);
-void table_triangle(SdkPoint centre, uint32_t half, bool upward, uint32_t colour);
+void table_triangle(SdkPoint centre, SdkSize half, bool upward, uint32_t colour);
 void table_check_box(SdkPoint box, uint32_t check, uint32_t states);
 uint32_t table_select_state(SdkNode grid);
 void table_select_every(SdkNode grid, bool chosen);
