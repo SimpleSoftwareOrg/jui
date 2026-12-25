@@ -148,9 +148,7 @@ static void leave(JuiEngine *engine) {
 }
 
 void input_tick(JuiEngine *engine) {
-    if (engine->wake_at != 0 && engine->clock >= engine->wake_at) {
-        engine->wake_at = 0;
-    }
+    engine->wake_at = 0;
     const JuiDrag *drag = &engine->drag;
     if (hover_waits(drag) && drag->hover_due != 0 && engine->clock >= drag->hover_due && !engine->tree_unsettled) {
         hover(engine, drag->mouse);
