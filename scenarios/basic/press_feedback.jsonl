@@ -26,10 +26,10 @@
 {"expect": {"golden": "mouse-up-600"}}
 {"frame": 1766000004000, "time": 4000000}
 {"expect": {}}
-{"record": "pointer", "time": 4000000, "values": {"phase": 1, "pointer": 1, "buttons": 256, "pos_x": 7680, "pos_y": 5120}}
+{"pointer": ["down", 120, 80], "time": 4000000}
 {"frame": 1766000004030, "time": 4030000}
 {"expect": {}}
-{"record": "pointer", "time": 4030000, "values": {"phase": 2, "pointer": 1, "buttons": 256, "pos_x": 7680, "pos_y": 5120}}
+{"pointer": ["up", 120, 80], "time": 4030000}
 {"frame": 1766000004030, "time": 4030000}
 {"expect": {"actions": [{"name": "pay"}]}}
 {"frame": 1766000004090, "time": 4090000}
