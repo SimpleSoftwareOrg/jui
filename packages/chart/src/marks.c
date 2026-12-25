@@ -9,13 +9,23 @@ uint32_t chart_selected(SdkNode node, uint32_t count) {
     return pinned <= count ? pinned : 0;
 }
 
+uint32_t chart_places(SdkNode node) {
+    return sdk_kind(node) == chart_heat_map ? chart_heat_columns(node) : 1;
+}
+
 static uint32_t place_name(SdkNode node, uint32_t slot, uint32_t place) {
-    return place > 0 && chart_named(node, slot, place - 1) ? sdk_text_hash(node, chart_label(slot, place - 1)) | 1 : 0;
+    uint32_t index = place - 1;
+    uint32_t each = chart_places(node);
+    if (index >= chart_mark_cap || !chart_named(node, slot, index / each)) {
+        return 0;
+    }
+    return (sdk_text_hash(node, chart_label(slot, index / each)) + index % each * chart_halves) | 1;
 }
 
 static uint32_t place_named(SdkNode node, uint32_t slot, uint32_t name, uint32_t place) {
-    uint32_t count = sdk_list_count(node, slot);
-    for (uint32_t step = 0; step <= chart_more(place, count); step++) {
+    uint32_t each = chart_places(node);
+    uint32_t last = chart_less(chart_more(place, sdk_list_count(node, slot) * each), chart_mark_cap);
+    for (uint32_t step = 0; step <= last; step += each) {
         if (step < place && place_name(node, slot, place - step) == name) {
             return place - step;
         }
