@@ -327,4 +327,5 @@ function resolve() {
   T["colorPrimaryBgHover"] = legible(T["colorPrimaryBgHover"], T["colorBgContainer"], T["colorText"], 4.5)
   T["controlItemBgActive"] = legible(T["controlItemBgActive"], T["colorBgContainer"], T["colorText"], 4.5)
   T["colorMarkSign"] = T["controlItemBgActive"]; T["colorMarkText"] = T["colorText"]
+  T["colorPageActive"] = T["controlItemBgActive"]; T["colorPageActiveBorder"] = T["controlItemBgActive"]
 }
