@@ -305,7 +305,8 @@ bool driver_access_reaches(uint32_t identity) {
 }
 
 static uint32_t css_of(int32_t device) {
-    return device > 0 && driver.engine.scale > 0 ? (uint32_t)((uint64_t)(uint32_t)device * jui_scale_unit / driver.engine.scale) : 0;
+    uint32_t scale = driver.engine.scale > 0 ? driver.engine.scale : jui_scale_unit;
+    return device > 0 ? (uint32_t)((uint64_t)(uint32_t)device * jui_scale_unit / scale) : 0;
 }
 
 static uint32_t node_of(const JuiFrame *frame, uint32_t identity) {
