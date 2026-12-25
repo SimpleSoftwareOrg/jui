@@ -65,6 +65,7 @@ typedef struct {
     uint32_t key;
     uint32_t count;
     uint32_t recent;
+    uint32_t found;
     uint32_t revision;
     uint32_t texts;
     uint32_t followed_state;
@@ -123,6 +124,7 @@ bool table_selected(SdkNode grid, uint32_t row);
 void table_select(SdkNode grid, uint32_t row, bool toggles);
 void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor);
 uint32_t table_row_count(SdkNode grid);
+uint32_t table_kept_first(SdkNode grid);
 uint32_t table_first_row(SdkNode grid);
 uint32_t table_cursor_row(SdkNode grid);
 void table_follow_rows(SdkNode grid);

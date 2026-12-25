@@ -25,4 +25,4 @@
 {"key": "ArrowRight"}
 {"expect": {"data": {"/g/page": 65535}, "a11y": {"g": {"value": "Page 65536 of 70000, per page 10"}}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/h/total", "value": 9007199254740992}}
-{"expect": {"told": [{"componentId": "h", "message": "A value here is not shown: it is no number the component can use (up to 9007199254740991), or no date (YYYY-MM-DD)"}]}}
+{"expect": {"told": [{"componentId": "h", "message": "A value here is not shown: it is no number the component can use (up to 9007199254740991), no date (YYYY-MM-DD), or no row read has its `field`"}]}}

@@ -99,12 +99,13 @@ static bool normalized(Reader *reader, bool negative, JuiNumber *number) {
     return true;
 }
 
-bool eval_parse_number(JuiBytes text, JuiNumber *number) {
-    Reader reader = {text, 0, text.length, 0, 0, 0};
-    while (reader.spot < reader.end && blank_byte(text.bytes[reader.spot])) {
+bool eval_parse_number_raw(const uint8_t *bytes, uint32_t length, JuiNumber *number) {
+    JuiBytes text = {bytes, length};
+    Reader reader = {text, 0, length, 0, 0, 0};
+    while (reader.spot < reader.end && blank_byte(bytes[reader.spot])) {
         reader.spot++;
     }
-    while (reader.end > reader.spot && blank_byte(text.bytes[reader.end - 1])) {
+    while (reader.end > reader.spot && blank_byte(bytes[reader.end - 1])) {
         reader.end--;
     }
     bool negative = read_sign(&reader);

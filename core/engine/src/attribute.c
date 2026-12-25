@@ -14,8 +14,8 @@ static bool starts_with(JuiBytes text, const char *prefix) {
     return text.length > length && memcmp(text.bytes, prefix, length) == 0;
 }
 
-bool parts_attribute_record(JuiBytes key) {
-    return starts_with(key, "@accessibility/");
+bool parts_attribute_record_raw(const uint8_t *bytes, uint32_t length) {
+    return starts_with((JuiBytes){bytes, length}, "@accessibility/");
 }
 
 static void copy_op(RecordsProgramWriter *writer, const uint8_t *program, const RecordsOp *instruction) {

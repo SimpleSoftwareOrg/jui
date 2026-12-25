@@ -75,7 +75,7 @@ void nav_side_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 SdkSize nav_rail_measure(SdkNode node, SdkSize max) {
     (void)max;
-    return nav_side_measure(node, nav_rail_width);
+    return nav_side_measure(node, nav_more(sdk_token(sdk_token_font_size_caption) * nav_rail_letters, nav_rail_width));
 }
 
 void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size) {

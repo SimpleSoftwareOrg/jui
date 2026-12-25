@@ -137,9 +137,9 @@ uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_
     return node;
 }
 
-uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
+uint32_t parts_listed_row_raw(const JuiEngine *engine, const uint8_t *bytes, uint32_t length, uint32_t index) {
     uint32_t slot = 0;
-    if (!jui_children_at(children, index, &slot)) {
+    if (!jui_children_at((JuiBytes){bytes, length}, index, &slot)) {
         return jui_row_none;
     }
     uint32_t row = jui_component_row(&engine->tables, slot);
