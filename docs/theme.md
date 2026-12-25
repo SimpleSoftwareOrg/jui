@@ -187,15 +187,22 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 
 | Slot | Ant's value | JUI | Why |
 |---|---|---|---|
-| `colorPrimary` | `#1677ff` light, `#1668dc` dark | mixed toward the text colour until it reaches 4.5:1 (7:1 in high contrast) on both the page (`colorBgLayout`) and the container: `#146be6` light, `#387ee2` dark | the link style is drawn in the primary colour (3.7:1 on the light page, 3.5:1 on a dark card) |
-| `colorLink` | the same blue as the primary | mixed on until it also reaches 4.5:1 (7:1 in high contrast) on the hover fill (`colorFillTertiary`) over the container: unchanged in light, `#5691e6` dark | a link keeps its contrast while the pointer or a finger is on it: 3.7:1 on a Toast's action in dark (#1073) |
-| `colorTextLightSolid` | white | white while it reaches 4.5:1 on the primary; otherwise black (Ant dark: black on `#387ee2`) | in dark mode a primary that is legible as a link is too light for white text (#386) |
-| `colorPrimaryHover`, `colorPrimaryActive` | lighter and darker palette steps | 15 % and 30 % of the way from the primary away from the text on it (darker in light, lighter in dark) | Ant's lighter hover fails 4.5:1 under white text; high contrast had one colour for all three states (#384) |
-| `colorFocusRing` | `colorPrimaryBorder` (`#91caff`) | `colorPrimary` | the light outline has 1.5:1 to the page; the primary has at least 4.5:1 (#385) |
+| `colorPrimary` | `#1677ff` light, `#1668dc` dark | Ant's own in normal contrast (#525); in high contrast mixed toward the text colour until it reaches 7:1 on both the page (`colorBgLayout`) and the container | the link style is drawn in the primary colour |
+| `colorLink` | the same blue as the primary | Ant's own in normal contrast (#525); in high contrast mixed on until it also reaches 7:1 on the hover fill (`colorFillTertiary`) over the container (`#0e4faa` light, `#8fb6ee` dark) | a link keeps its contrast while the pointer or a finger is on it in high contrast (#1073) |
+| `colorTextLightSolid` | white | Ant's white in normal contrast (#525); in high contrast white while it reaches 7:1 on the primary, otherwise black | the high-contrast primary is legible as a link, so too light for white text |
+| `colorPrimaryHover`, `colorPrimaryActive` | lighter and darker palette steps | Ant's own in normal contrast (#525); in high contrast 15 % and 30 % of the way from the primary away from the text on it | high contrast had one colour for all three states (#384) |
+| `colorFocusRing` | `colorPrimaryBorder` (`#91caff`) | the primary mixed toward the text colour to 4.5:1 (7:1 in high contrast) on page and container: `#146be6` light, `#387ee2` dark | the light outline has 1.5:1 to the page (#385) |
 | `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
 | `colorSuccessText` | `#52c41a` light, `#49aa19` dark | mixed toward the text colour to 4.5:1 on page and container: `#357f11` light, `#49aa19` dark | 2.3:1 on the light container (#1031) |
 | `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
+
+**Ant's exact blue (owner decision, #525).** In normal contrast Ant keeps its own primary and link tokens, so white text on a light
+primary button is about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark card, all under AA. The owner chose
+fidelity to Ant over AA, for Ant only. `tools/scenario/invariants/src/contrast.c` (`excused_525`) excuses only those exact token pairs
+for Ant in normal contrast, and `tools/looks/looks_test.c` lists only those exact entries under `#525`, so any other text under 4.5:1
+still fails. High contrast still reaches AAA, and the focus ring, error, success text, error text and placeholder keep the adjustments
+in this table. Material stays AA.
 
 Material keeps its roles. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until
 body text has 4.5:1 on it, because the high-contrast primary container is dark and the text on a selected row is body text (#386).

@@ -61,19 +61,19 @@ async function open(jui, url, label) {
 
 async function scenePixels(jui, label, light) {
   const [corner, card, button] = await shown(jui, [[2, 2], [300, 300], [104, 40]],
-    [light ? '#f5f5f5' : '#000000', light ? '#ffffff' : '#141414', light ? '#146be6' : '#1668dc'].map(is));
+    [light ? '#f5f5f5' : '#000000', light ? '#ffffff' : '#141414', light ? '#1677ff' : '#1668dc'].map(is));
   check(`${label}: layout colour`, near(corner, hex(light ? '#f5f5f5' : '#000000')), JSON.stringify(corner));
   check(`${label}: container colour`, near(card, hex(light ? '#ffffff' : '#141414')), JSON.stringify(card));
-  check(`${label}: primary button`, near(button, hex(light ? '#146be6' : '#1668dc')), JSON.stringify(button));
+  check(`${label}: primary button`, near(button, hex(light ? '#1677ff' : '#1668dc')), JSON.stringify(button));
 }
 
 async function pointerScenario(jui, label) {
   await mouse(jui, 'mouseMoved', 104, 40);
   await waitStat(jui, stat.pointer, (value) => value >= 1, 'pointer move');
-  check(`${label}: hover colour from the theme`, near((await shown(jui, [[104, 40]], [is('#115bc4')]))[0], hex('#115bc4')));
+  check(`${label}: hover colour from the theme`, near((await shown(jui, [[104, 40]], [is('#4096ff')]))[0], hex('#4096ff')));
   await mouse(jui, 'mousePressed', 104, 40, 1);
   const pressed = await waitStat(jui, stat.actions, (value) => value >= 1, 'action');
-  check(`${label}: pressed colour from the theme`, near((await shown(jui, [[104, 40]], [is('#0e4ba1')]))[0], hex('#0e4ba1')));
+  check(`${label}: pressed colour from the theme`, near((await shown(jui, [[104, 40]], [is('#0958d9')]))[0], hex('#0958d9')));
   check(`${label}: pointer down became a record and an action`, pressed[stat.pointer] >= 2 && pressed[stat.actions] === 1);
   const action = await until(jui.session, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 10000, 'action at protocol');
   check(`${label}: the action reaches the protocol worker`, action === 'yes');
