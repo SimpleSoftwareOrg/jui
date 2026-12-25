@@ -28,7 +28,7 @@ labels the one above. The focus ring stays round the plot.
 | `Series` | `values`, `label`, `x`, `color` | — | nothing itself: one line, bar colour or point colour of its chart |
 | `LineChart` | `labels`, `area`, `decimals`, `min`, `max`, `height` | Series | a line per series, optionally with the area under it fading toward the axis |
 | `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
-| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right (when the height has no room for every entry, its last line is a plus and the number of the entries left out, which the slices still show on hover, tap and by key); a donut shows the total in the hole |
+| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right, or under the pie where a name would be cut beside it (#1524), one entry a line; the chart is then higher than `height` by the legend, which takes no more than `height` itself. In a place too low for that (a Dock's panel) the legend stays beside the pie and its long names end in an ellipsis. When the legend has no room for every entry, its last line is a plus and the number of the entries left out, which the slices still show on hover, tap and by key. Pies side by side in a Row stay side by side, each with its own legend: what stands under what is the page's choice; a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
 | `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end, with a colour key under it (the ramp between the lowest and the highest value, `decimals` applied); row labels that would run into each other are left out, as on a category axis |
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
@@ -94,7 +94,9 @@ differences (`neighbours_stay_apart`, `apart_probe.awk`) for every theme and mod
 `packages/chart/tests/chart_test.c` builds each chart through the engine with the package registered, paints it and rasterises it
 on the CPU, and pins a frame digest and a pixel digest per chart in Ant light and Material dark (`CHART_PICTURES=dir` writes the
 pictures). `scale_test.c` pins the ticks, including the widest range. `wide_test.c` reads each axis as a person does and finds the end of a bar,
-the point of a line and a dot beside the label of its own size, for values from 1 to 2^53 − 1 on both sides of 0 (#1778). `axis_test.c` checks that
+the point of a line and a dot beside the label of its own size, for values from 1 to 2^53 − 1 on both sides of 0 (#1778). `slices_test.c` draws
+every pie of 3 to 9 values with every choice of zeros and holds ring, legend and tooltip to one colour a value (#1785); `legend_test.c` draws a pie at
+every width from 120 to 400 px and allows no cut name (#1524). `axis_test.c` checks that
 no axis label touches another or leaves the chart at any of some 6,000 sizes. The web window is 2 KiB (1 KiB of stack); the package is
 about 4.8 KB gzipped.
 
