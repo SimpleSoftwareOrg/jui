@@ -11,9 +11,6 @@ enum {
     word_bytes = 4,
     continuation_mask = 0xc0,
     continuation_mark = 0x80,
-    byte_bits = 8,
-    byte_mask = 255,
-    word_bits = 32,
     id_mask = 0x7fffffff,
     field_id = 0,
     field_parent = 1,
@@ -46,28 +43,14 @@ typedef struct {
 } Box;
 
 static const uint64_t hash_basis = 14695981039346656037u;
-static const uint64_t hash_prime = 1099511628211u;
-
-static uint64_t mix_word(uint64_t hash, uint32_t word) {
-    for (uint32_t shift = 0; shift < word_bits; shift += byte_bits) {
-        hash = (hash ^ (word >> shift & byte_mask)) * hash_prime;
-    }
-    return hash;
-}
-
-static uint64_t mix_bytes(uint64_t hash, JuiBytes bytes) {
-    for (uint32_t i = 0; i < bytes.length; i++) {
-        hash = (hash ^ bytes.bytes[i]) * hash_prime;
-    }
-    return hash;
-}
 
 static uint64_t hash_node(const Node *node) {
-    uint64_t hash = hash_basis;
-    for (uint32_t i = 0; i < node->word_count && i < word_cap; i++) {
-        hash = mix_word(hash, node->words[i]);
-    }
-    return mix_bytes(mix_bytes(mix_bytes(hash, node->name), node->value), node->description);
+    uint32_t count = node->word_count < word_cap ? node->word_count : word_cap;
+    const void *words = node->words;
+    uint64_t hash = jui_bytes_mix_raw(hash_basis, words, count * word_bytes);
+    hash = jui_bytes_mix(hash, node->name);
+    hash = jui_bytes_mix(hash, node->value);
+    return jui_bytes_mix(hash, node->description);
 }
 
 static uint32_t device(uint32_t value, uint32_t scale) {

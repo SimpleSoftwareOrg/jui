@@ -12,8 +12,6 @@ _Static_assert(jui_row_block_cap == records_cap_component_bytes, "the bytes told
 _Static_assert(jui_data_arena_capacity == records_cap_data_bytes, "the bytes told to the agent are the store's");
 
 static const uint8_t root_identifier[] = "root";
-static const uint32_t location_basis = 2166136261u;
-static const uint32_t location_prime = 16777619u;
 
 static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     JuiBytes bytes = {records_span_bytes(header, span), span.length};
@@ -152,11 +150,7 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
 
 static uint32_t location_key(const RecordsChildren *record) {
     JuiBytes name = span_of(&record->header, record->key_name);
-    uint32_t hash = name.length > 0 ? location_basis : record->key;
-    for (uint32_t i = 0; i < name.length; i++) {
-        hash = (hash ^ name.bytes[i]) * location_prime;
-    }
-    return hash;
+    return name.length > 0 ? jui_bytes_hash(name) : record->key;
 }
 
 static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const RecordsChildren *record) {
