@@ -92,6 +92,8 @@ float shade_coverage(float distance) {
 
 uint8_t shade_byte(float unit) {
     float bounded = unit < 0.0f ? 0.0f : (unit > 1.0f ? 1.0f : unit);
-    int32_t value = shade_floor(bounded * byte_maximum + half);
-    return (uint8_t)((uint32_t)value & byte_mask);
+    uint32_t masked = (uint32_t)shade_floor(bounded * byte_maximum + half) & byte_mask;
+    uint8_t byte = 0;
+    memcpy(&byte, &masked, sizeof byte);
+    return byte;
 }

@@ -65,7 +65,7 @@ static enum breaks_kind after_hard(struct breaks_line *state, uint32_t line) {
 }
 
 static enum breaks_kind by_pair(struct breaks_line *state, uint32_t line) {
-    uint32_t action = (uint32_t)((breaks_pairs[state->before] >> (line * breaks_pair_bits)) & breaks_pair_mask);
+    uint64_t action = (breaks_pairs[state->before] >> (line * breaks_pair_bits)) & breaks_pair_mask;
     bool allowed = !state->joined && (action == breaks_direct || (action == breaks_indirect && state->spaces));
     return settle(state, line, allowed ? breaks_allowed : breaks_none);
 }

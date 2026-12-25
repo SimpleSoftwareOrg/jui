@@ -69,10 +69,7 @@ static int32_t ease_metric(const jui_theme_mode *mode, uint32_t slot) {
     return jui_theme_ease_table[mode->theme][slot - JUI_THEME_METRIC_MOTION_EASE_X1];
 }
 
-int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot) {
-    if (mode == NULL || mode->metrics == NULL || slot >= JUI_THEME_METRIC_COUNT) {
-        return 0;
-    }
+static int32_t stored_metric(const jui_theme_mode *mode, uint32_t slot) {
     if (slot == JUI_THEME_METRIC_MOTION_DURATION_MID && mode->motion == JUI_THEME_MOTION_REDUCED) {
         return 0;
     }
@@ -81,6 +78,13 @@ int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot) {
     }
     uint32_t index = slot > JUI_THEME_METRIC_MOTION_EASE_Y2 ? slot - JUI_THEME_MOTION_EASE_COUNT : slot;
     return mode->metrics->metric[index];
+}
+
+int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot) {
+    if (mode == NULL || mode->metrics == NULL || slot >= JUI_THEME_METRIC_COUNT) {
+        return 0;
+    }
+    return stored_metric(mode, slot);
 }
 
 const jui_theme_shadow *jui_theme_shadow_of(const jui_theme_mode *mode, uint32_t slot) {

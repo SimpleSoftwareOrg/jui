@@ -87,15 +87,10 @@ def ranges(points, line, cluster):
 
 
 def source(rows):
-    lines = [
-        '#include "internal.h"',
-        "",
-        "#define BREAKS_RANGE(code, line, cluster) ((uint32_t)(code) | ((uint32_t)(line) << breaks_line_shift) | ((uint32_t)(cluster) << breaks_cluster_shift))",
-        "",
-        "const uint32_t breaks_ranges[] = {",
-    ]
+    lines = ['#include "internal.h"', "", "const uint32_t breaks_ranges[] = {"]
     for first, (line, cluster) in rows:
-        lines.append(f"    BREAKS_RANGE(0x{first:04X}, breaks_line_{line.lower()}, breaks_cluster_{cluster.lower()}),")
+        packed = first | (LINE.index(line) << 21) | (CLUSTER.index(cluster) << 26)
+        lines.append(f"    0x{packed:08X}u,")
     lines += ["};", "", f"const uint32_t breaks_range_count = {len(rows)};", "",
               "const uint64_t breaks_pairs[breaks_line_count] = {"]
     for before in LINE:
