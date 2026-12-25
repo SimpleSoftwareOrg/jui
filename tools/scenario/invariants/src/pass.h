@@ -77,6 +77,7 @@ void rule_refused(const Pass *pass);
 void rule_layouts(const Pass *pass);
 void rule_timeline(const Pass *pass);
 void rule_told(const Pass *pass);
+bool pass_shortens(JuiBytes told, JuiBytes words);
 void rule_row_once(const Pass *pass);
 void timeline_states(const Pass *pass);
 void timeline_scopes(const Pass *pass);
