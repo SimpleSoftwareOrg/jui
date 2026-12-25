@@ -41,6 +41,8 @@ typedef struct {
     uint32_t column;
     uint32_t end;
     uint32_t pointed;
+    uint32_t chosen_first;
+    uint32_t chosen_last;
 } FormDayMarks;
 
 uint32_t form_less(uint32_t first, uint32_t second);
@@ -93,7 +95,7 @@ void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t le
 bool form_allowed(const FormDayMarks *marks, uint32_t serial);
 uint32_t form_month_inset(SdkNode node);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
-void form_month_a11y(SdkNode node, const FormDayMarks *marks);
+void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);

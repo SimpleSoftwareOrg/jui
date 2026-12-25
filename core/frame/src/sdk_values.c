@@ -94,12 +94,12 @@ static uint32_t style_of(uint32_t style) {
     return style < sdk_style_count ? style : sdk_style_body;
 }
 
-SdkSize sdk_value_size(int32_t value, uint32_t format, uint32_t style) {
+SdkSize sdk_value_size(int64_t value, uint32_t format, uint32_t style) {
     ValueText out;
     return context_engine() != 0 ? jui_host_text_size(formatted(&out, value, format), style_of(style), sdk_pack_mask) : 0;
 }
 
-void sdk_value_draw(int32_t value, uint32_t format, SdkPoint point, uint32_t style) {
+void sdk_value_draw(int64_t value, uint32_t format, SdkPoint point, uint32_t style) {
     if (context_engine() == 0) {
         return;
     }

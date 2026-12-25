@@ -5,8 +5,8 @@ static const uint32_t bar_gap = 2;
 typedef struct {
     uint32_t left;
     uint32_t right;
-    int32_t from;
-    int32_t upto;
+    int64_t from;
+    int64_t upto;
 } BarSpan;
 
 static BarSpan bar_span(SdkNode node, uint32_t index, uint32_t series, const ChartPlot *plot) {
@@ -14,10 +14,10 @@ static BarSpan bar_span(SdkNode node, uint32_t index, uint32_t series, const Cha
     uint32_t band = plot->width * chart_quarter / chart_more(plot->count, 1);
     uint32_t inner = band * chart_band_share / chart_percent;
     uint32_t left = chart_band_centre(plot, index) - inner / chart_halves;
-    int32_t value = chart_bounded(sdk_list_value(sdk_child(node, series), chart_series_values, index));
+    int64_t value = sdk_list_wide(sdk_child(node, series), chart_series_values, index);
     if (sdk_number(node, chart_bar_chart_stacked) != 0) {
-        int32_t below = chart_stack(node, index, series);
-        BarSpan span = {left, left + inner, below, chart_bounded(below + value)};
+        int64_t below = chart_stack(node, index, series);
+        BarSpan span = {left, left + inner, below, chart_sum(below, value)};
         return span;
     }
     uint32_t share = inner / chart_more(count, 1);

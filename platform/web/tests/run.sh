@@ -145,6 +145,7 @@ fi
 fi
 if part core; then
 node "$here/unit.mjs"
+node "$here/live_unit.mjs" "$root"
 node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"

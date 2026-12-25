@@ -6,8 +6,9 @@
 typedef struct {
     SdkNode node;
     uint32_t count;
+    uint32_t drawn;
     uint32_t listed;
-    uint32_t total;
+    int64_t total;
     SdkPoint middle;
     uint32_t radius;
     uint32_t inner;
@@ -21,12 +22,15 @@ typedef struct {
 } ChartPie;
 
 typedef struct {
-    uint32_t done;
+    int64_t done;
     uint32_t start;
     uint32_t sweep;
+    uint32_t order;
 } ChartSlice;
 
+ChartPie chart_pie_shares(SdkNode node);
 ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t chart_pie_colour(const ChartPie *pie, const ChartSlice *slice);
 void chart_next_slice(const ChartPie *pie, uint32_t index, ChartSlice *slice);
 ChartSlice chart_slice_of(const ChartPie *pie, uint32_t index);
 uint32_t chart_pie_at(const ChartPie *pie, SdkPoint point);
