@@ -27,6 +27,11 @@ mapfile -t built < "$cache/stage.paths"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
 node "$here/watch_1976_stage.mjs" "$root/platform/web/js" "$cache/stage/js"
+google-chrome --version || true
+curl -fsSL --retry 3 -o "$cache/chrome159.zip" https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip
+rm -rf "$cache/chrome159" && mkdir "$cache/chrome159" && unzip -q "$cache/chrome159.zip" -d "$cache/chrome159"
+export CHROME="$cache/chrome159/chrome-linux64/chrome" CHROME_DEVEL_SANDBOX=/opt/google/chrome/chrome-sandbox
+echo "watch: plays with $("$CHROME" --version)"
 red=0
 for play in $(seq "$times"); do
   node --experimental-websocket "$here/watch_1976.mjs" "$root" "$cache/stage" "$cache/chrome-profile-watch" "$icd" > "$cache/watch.log" 2>&1 && by=ok || by=red
