@@ -186,7 +186,8 @@ the options step.
 
 Every night all relations run on every scenario. A pull request gets cadence, density, textScale, opening, desktop and bound on every scenario, and all
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
-pull request and an excuse in it that nothing needs is reported there.
+pull request and an excuse in it that nothing needs is reported there. One that changes how typed text is handled (the script names the four files) also gets
+`coalescing` on every scenario with a `type` or an `ime` line (#1859).
 
 ## At rest nothing runs
 
