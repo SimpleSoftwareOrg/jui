@@ -102,7 +102,8 @@ export class LiveChecks extends LiveInput {
     if (!wanted.length) return;
     const own = "(box) => [...box.childNodes].filter((child) => child.nodeType === 3).map((child) => child.data).join('')";
     const read = '{ name: (box) => [(' + named + ')(box), box.getAttribute("role") === "textbox" ? null : box.textContent, own(box)], '
-      + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description")] }';
+      + 'value: (box) => [box.getAttribute("aria-valuetext"), box.getAttribute("role") === "textbox" ? box.textContent : null], description: (box) => [box.getAttribute("aria-description"), '
+      + 'box.matches("[role=listitem][aria-posinset]") ? box.textContent.split(", ").slice(1).join(", ") : null] }';
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
       return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ((own) => (${read}))(${own}))`;
     const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);

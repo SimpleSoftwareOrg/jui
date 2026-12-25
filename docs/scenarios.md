@@ -903,11 +903,18 @@ the refusals: a session whose digests are not its replay's, and a finding whose 
 
 ## Every setting changes something
 
-`tools/scenario/explore/settings.mjs` (`settings`, #1158) asks of every property of every component in every catalog whether it does anything. It plays a page of the
-component (`settings_base.mjs`: one use in which the settings have something to act on) without the property and with each of a set of values, by the same hands, and
-compares what is drawn, what assistive technology reads, what is sent and what is written. A property that changes nothing is red unless `tools/scenario/settings.tsv`
-names it with an issue, and such a line is red once the property does something. A component without a page is red too. It does not say whether a setting does the
-right thing: a slot read as another setting also changes something.
+`tools/scenario/explore/settings.mjs` (`settings`, #1158) asks of every property of every component in every catalog whether it does anything, and of every field of
+a list it takes (`tabs.title`). It plays a page of the component (`settings_base.mjs`: one use in which the settings have something to act on) with each of a set of
+values, by the same hands, and compares what is drawn, what assistive technology reads, what is sent and what is written. The values are only such as the catalog
+accepts (`settings_values.mjs`): a number where a date stands, read as another setting, does not count. Two of them must differ; that leaving the setting out differs
+is not enough. In a closed list each word must differ from every other but `auto`, which stands for one of them. What changes nothing is red unless
+`tools/scenario/settings.tsv` names it with its issue: `searchable`, `steps.wait` for a field, `layout=inline` for a word. Such a line is red once it does something
+(a warning in a pull request, red at night: `stale.mjs`), and red at once when no catalog has the setting. While a list as a whole is named, its fields are not
+judged. A component without a page is red too.
+
+It does not say whether a setting does the right thing, and it judges one page of each component: a word that differs only on another page needs that page
+(`values`, `judgedWith`, `judgedBeside`). Not judged: `@accessibility` and `@checks`, the arguments of functions, the theme of a surface, and the fields of rows
+whose catalog names none (a DataGrid's).
 
 Then the same run asks whether a number that is read is the number that was sent (`tools/scenario/explore/figures.mjs`, #1543). Every property that takes a path
 (and the cells of a DataGrid) gets 37 through it; where 37 stands on the page, or in what assistive technology reads, ten values follow: 0, -37, 2^31 - 1, 2^31, 3e9, 1e15, 2^53, a fraction, a
@@ -916,7 +923,7 @@ component writes is the empty field. A text in a date's place stands there or is
 such a line is red once it is. It does not judge the length of a bar, a slice or a colour, nor a number the component counts from others (a sum, a share).
 
 ```
-RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property] ...]
+RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property[.field]] ...]
 ```
 
 ## Every field that takes text is the same editor

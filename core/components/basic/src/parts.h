@@ -72,7 +72,7 @@ SdkPoint basic_editor_marked(SdkNode node, uint32_t slot, uint32_t style, SdkPoi
 void basic_editor_caret(SdkPoint caret);
 uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoint where);
 uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument);
-const char *basic_date_format(SdkNode node);
+uint32_t basic_date_shape(SdkNode node);
 uint32_t basic_date_keyboard(SdkNode node);
 uint32_t basic_date_fault(SdkNode node);
 void basic_date_from_typed(SdkNode node);

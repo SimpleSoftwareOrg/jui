@@ -1,7 +1,6 @@
 #include "internal.h"
 
 enum {
-    halves = 2,
     ascii_limit = 0x80,
     latin_symbols_last = 0xBF,
     multiplication = 0xD7,
@@ -15,28 +14,12 @@ enum {
     flag_count = 26
 };
 
-static const uint32_t outside = ((uint32_t)breaks_line_al << breaks_line_shift) | ((uint32_t)breaks_cluster_other << breaks_cluster_shift);
-
-static uint32_t range_of(uint32_t codepoint) {
-    uint32_t low = 0;
-    uint32_t high = breaks_range_count;
-    while (low < high) {
-        uint32_t middle = low + (high - low) / halves;
-        if ((breaks_ranges[middle] & breaks_point_mask) <= codepoint) {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low == 0 ? outside : breaks_ranges[low - 1];
-}
-
 static uint32_t line_of(uint32_t codepoint) {
-    return (range_of(codepoint) >> breaks_line_shift) & breaks_line_mask;
+    return (breaks_range_of(codepoint) >> breaks_line_shift) & breaks_line_mask;
 }
 
 static uint32_t cluster_of(uint32_t codepoint) {
-    return range_of(codepoint) >> breaks_cluster_shift;
+    return breaks_range_of(codepoint) >> breaks_cluster_shift;
 }
 
 void breaks_line_reset(struct breaks_line *state) {

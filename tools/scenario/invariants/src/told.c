@@ -16,7 +16,7 @@ static bool holds(JuiBytes told, JuiBytes words) {
             return true;
         }
     }
-    return false;
+    return pass_shortens(told, words);
 }
 
 static bool tells_for(const JuiFrame *frame, uint32_t node, uint32_t teller) {
