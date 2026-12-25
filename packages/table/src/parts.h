@@ -49,6 +49,12 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length);
 uint32_t table_middle_width(SdkNode grid, uint32_t index);
 
 typedef struct {
+    SdkNode grid;
+    uint32_t left;
+    uint32_t width;
+} TableSide;
+
+typedef struct {
     uint64_t identity;
     uint32_t key;
     uint32_t count;
@@ -103,6 +109,7 @@ uint32_t table_sort_mark(SdkNode column);
 bool table_shift_held(void);
 bool table_row_known(SdkNode grid, uint32_t row);
 uint32_t table_row_part(SdkNode grid, uint32_t row);
+uint32_t table_cell_name(SdkNode grid, uint32_t row, SdkNode column);
 bool table_part_is_key(uint32_t part);
 bool table_selected(SdkNode grid, uint32_t row);
 void table_select(SdkNode grid, uint32_t row, bool toggles);
@@ -118,6 +125,8 @@ uint32_t table_select_state(SdkNode grid);
 void table_select_every(SdkNode grid, bool chosen);
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument);
 void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point);
+void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPoint point);
+void table_note_pressed(SdkNode grid, uint32_t place);
 void table_speak_bytes(const char *text, uint32_t length);
 void table_speak_fit(const uint8_t *bytes, uint32_t length, uint32_t *room);
 void table_speak_slot(SdkNode node, uint32_t slot, uint32_t *room);
