@@ -97,8 +97,8 @@ const known = [
     || finding.startsWith('read: a finger tapped "row6" of a page scrolled by the wheel, rows: ')) },
   // The core does not know which row of a grid a finger is on: one above the new row goes up on a scrolled page.
   { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
-  // One digit more in a number column: the row stays, its columns are shared out anew, so the number stands elsewhere across.
-  { issue: 1943, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
+  // One digit more in a number column: the row stays, the column gets the few pixels it needs, so the number stands elsewhere across.
+  { issue: 1977, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
   { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
