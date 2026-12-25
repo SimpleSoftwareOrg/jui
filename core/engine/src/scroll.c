@@ -299,16 +299,20 @@ static void start_drag(JuiDrag *drag, uint32_t position) {
     drag->dragging = true;
 }
 
+static bool moved_past_slop(const JuiDrag *drag, uint32_t position) {
+    uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
+    return distance > jui_scroll_slop;
+}
+
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     decide(engine, point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
     uint32_t position = scroll_along(point, drag->axis);
-    uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
     if (scroll != 0) {
         jui_velocity_add(&engine->drag_samples, time, position);
     }
-    if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
+    if (scroll == 0 || drag->undecided || (!drag->dragging && !moved_past_slop(drag, position))) {
         return false;
     }
     if (engine->press.active) {
