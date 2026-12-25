@@ -19,7 +19,7 @@ static const uint8_t label_slots[chart_kind_count] = {
     [chart_bar_chart] = chart_bar_chart_labels,
     [chart_pie_chart] = chart_pie_chart_labels,
     [chart_scatter_chart] = sdk_slot_count,
-    [chart_heat_map] = chart_heat_map_column_labels,
+    [chart_heat_map] = chart_heat_map_row_labels,
     [chart_kpi] = sdk_slot_count,
 };
 

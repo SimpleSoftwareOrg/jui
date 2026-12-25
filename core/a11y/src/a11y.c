@@ -162,6 +162,19 @@ static void fill_text(JuiEngine *engine, const JuiA11y *entry, Node *out) {
     out->words[field_description] = out->description.length;
 }
 
+static void place_item(const JuiFrame *frame, uint32_t node, uint32_t parent, Node *out) {
+    out->words[field_flags] &= ~(uint32_t)sdk_a11y_positioned;
+    bool numbered = parent != jui_a11y_none && (frame->a11y[parent].flags & sdk_a11y_positioned) != 0;
+    if (!numbered || frame->parent[node] != frame->a11y[parent].node || out->words[field_role] != sdk_role_text) {
+        return;
+    }
+    out->words[field_role] = sdk_role_listitem;
+    out->words[field_flags] |= sdk_a11y_positioned;
+    out->words[field_positions] = node - frame->first[frame->parent[node]] + 1;
+    out->words[field_positions + 1] = frame->count[frame->parent[node]];
+    out->word_count = word_cap;
+}
+
 static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, Node *out) {
     const JuiFrame *frame = &engine->frame;
     const JuiA11y *entry = &frame->a11y[index];
@@ -174,6 +187,7 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     out->words[field_parent] = parent != jui_a11y_none ? jui_frame_identity(frame, frame->a11y[parent].node) : 0;
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags;
+    place_item(frame, node, parent, out);
     fill_box(out->words, seen_box(mirror, frame, (Box){node, frame->clip[node], jui_frame_visible_box(frame, node)}), scale);
     fill_text(engine, entry, out);
 }

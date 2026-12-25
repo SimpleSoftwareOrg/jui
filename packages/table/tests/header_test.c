@@ -179,8 +179,18 @@ static void paint_grid_width(uint32_t node, uint32_t width) {
     table_package()->components[table_data_grid].paint(node, sdk_point(0, 0), sdk_size(width, 300));
 }
 
+static void scene_window(uint32_t width) {
+    RecordsWriter writer;
+    RecordsViewport *record = scene_start(&writer, records_kind_viewport);
+    record->width = width;
+    record->height = 300;
+    record->scale = jui_scale_unit;
+    scene_apply(&writer);
+}
+
 static void header_scene(const char *title, double width, double type, double align) {
     scene_single_grid();
+    scene_window(400);
     scene_property_text(1, table_data_column_title, title);
     scene_property_number(1, table_data_column_width, width);
     if (type > 0) {
@@ -195,6 +205,7 @@ static void hidden_column_scene(void) {
     static const uint32_t children[] = {1, 2};
     scene_open();
     scene_rows();
+    scene_window(160);
     scene_grid(0, "root", "name:asc");
     scene_column(1, "first");
     scene_column(2, "second");
@@ -289,7 +300,7 @@ static uint32_t draws_sorted_by(const char *sort) {
     scene_property_text(0, table_data_grid_sort, sort);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
-    paint_grid_width(0, 100);
+    paint_grid_width(0, 160);
     return engine.frame.draw_count;
 }
 

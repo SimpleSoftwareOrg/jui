@@ -162,6 +162,7 @@ node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chro
 node --experimental-websocket "$here/out_of_view_test.mjs" "$root" "$stage" "$cache/chrome-profile-out-of-view" "$icd"
 node --experimental-websocket "$here/long_press_test.mjs" "$stage" "$cache/chrome-profile-long-press" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
+node --experimental-websocket "$here/tab_password_test.mjs" "$stage" "$cache/chrome-profile-tab-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"
 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost" "$icd"
 fi
@@ -280,6 +281,7 @@ fi
 LIVE_CORE=plain JUI_WEBGL=1 live_pass chrome-profile-live-gl "${gl[@]}"
 # rest_test.mjs, one renderer in each shard: in the base part its two runs made the longest job longer.
 if first_shard; then
+JUI_WEBGL=1 node --experimental-websocket "$here/tab_password_test.mjs" "$stage" "$cache/chrome-profile-tab-password-gl" "$icd"
 node --experimental-websocket "$here/rest_test.mjs" "$root" "$stage" "$cache/chrome-profile-rest" "$icd"
 fi
 if last_shard; then

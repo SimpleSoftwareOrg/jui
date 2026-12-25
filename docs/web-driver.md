@@ -400,7 +400,12 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (#1225): only that keeps a phone's keyboard from showing the letters in its suggestions and learning them. Its `autocomplete` is
   `one-time-code`, because Chrome puts a saved password into a field with `off` by itself. It is made when the first obscured field is edited,
   has the same listeners, and is empty after each input, when it is left and when the page goes into the background; what is put into it
-  while nobody edits it is thrown away (`tests/password_test.mjs`). In the rest of this text "the textarea" is the one of the two that edits. The live scenarios check all of this (below, the driver invariants).
+  while nobody edits it is thrown away (`tests/password_test.mjs`). A press says at once which field is next, but after a Tab only the core
+  knows it, a frame later or more (#1916). So at a Tab `main.js` looks which control follows in the mirror, and if that is an obscured field,
+  the password input takes the keys at once. It counts from the control that has the core's focus, and while a Tab waits for its answer from the one
+  expected last; past the last control nothing follows, or the first one with `tabGoesRound`. Letters that are typed before the core's answer do not go into the textarea. `ime` answers from
+  before the Tab are left alone, and the first one after it puts the element right where the mirror's order was not the core's. When the
+  password input takes over, the textarea is emptied, so nothing typed in between stays there (`tests/tab_password_test.mjs`). In the rest of this text "the textarea" is the one of the two that edits. The live scenarios check all of this (below, the driver invariants).
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus
   the index of a named key in `main.js` (Enter, Backspace, arrows, ...), the same table as `platform/native/keys/keys.h` (checked by `unit.mjs`). Printable keys also arrive as a **text** commit through the
   browser (so dead keys, layouts and soft keyboards work); every other key is cancelled so the page does not scroll or tab away.
@@ -408,7 +413,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (`records_device_browser` tells the core so), and the canvas alone has the browser's focus: it is the stop between the page and the app. The next Tab in the same
   direction is the browser's and goes on to what stands beside the app, or to the browser's own bars; Tab the other way enters the app again. Whoever comes from the page
   lands on the canvas, and the next Tab brings the first control in sight, Shift+Tab the last. An open dialog keeps the focus inside. When the focused control goes away
-  Tab enters the app, it does not leave it. Two presses faster than one answer of the core go round once. `startJui(canvas, { tabGoesRound: true })`
+  Tab enters the app, it does not leave it. While the core has not answered the Tab before, a Tab is the core's as well (#1924): on a slow page two quick
+  Tabs from the canvas go to the second control and not out of the app, and at the end two go round once. After each key the render side answers
+  with an `ime` message, also on a page without a field. This also holds before the mirror has a control, and on a page without one, where the
+  first Tab after an answer goes on. It waits for 5 s at most, counted from the first Tab without an answer: a core that gives none in that time, or
+  never starts, does not keep the keyboard, and the second Tab of two leaves the app whatever had the focus. `startJui(canvas, { tabGoesRound: true })`
   goes round for ever, for an app in a window of its own.
 - **text**: `commit` (typed text, IME result, paste) and `preedit` (the composition so far, cursor start and end as UTF-8 byte
   offsets into it). IME: the textarea sits

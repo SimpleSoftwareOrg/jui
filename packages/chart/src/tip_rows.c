@@ -30,11 +30,7 @@ uint32_t chart_tip_rows(SdkNode node) {
 uint32_t chart_tip_heading(SdkNode node, uint32_t mark) {
     uint32_t kind = sdk_kind(node);
     uint32_t slot = chart_frame_of(node, 0, 0).labels;
-    uint32_t index = mark;
-    if (kind == chart_heat_map) {
-        slot = chart_heat_map_row_labels;
-        index = mark / chart_heat_columns(node);
-    }
+    uint32_t index = mark / chart_places(node);
     return kind != chart_pie_chart && chart_named(node, slot, index) ? chart_label(slot, index) : sdk_slot_count;
 }
 
