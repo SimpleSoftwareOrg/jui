@@ -37,11 +37,11 @@
 {"frame": 1766000000000, "time": 2000000}
 {"pointer": ["down", 230, 10], "time": 2100000}
 {"pointer": ["up", 230, 10], "time": 2150000}
-{"expect": {"golden": "touch-rest", "actions": [{"name": "pick"}]}, "time": 2200000}
+{"expect": {"golden": "touch-rest", "actions": [{"name": "pick"}]}}
 {"frame": 1766000001000, "time": 3000000}
 {"scroll": [120, 80, 1], "time": 3000000}
 {"frame": 1766000001200, "time": 3200000}
-{"expect": {"golden": "touch-shown"}, "time": 3200000}
+{"expect": {"golden": "touch-shown"}}
 {"pointer": ["down", 230, 10]}
 {"pointer": ["move", 230, 30]}
 {"pointer": ["move", 230, 50]}

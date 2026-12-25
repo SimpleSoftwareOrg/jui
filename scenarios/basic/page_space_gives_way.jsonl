@@ -6,4 +6,4 @@
 {"expect": {"golden": "top"}}
 {"scroll": [195, 100, 300]}
 {"frame": 1766000001000}
-{"expect": {"golden": "end"}}
+{"expect": {"golden": "end", "sameLook": "the space below gives way, so nothing scrolls"}}
