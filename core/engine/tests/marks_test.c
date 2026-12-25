@@ -8,6 +8,7 @@ enum {
     slot_field,
     slot_open,
     slot_send,
+    slot_other_root,
     slot_dummy_first = 10,
     marks_catalog = 1,
     marks_hash = 0x5eed0001,
@@ -292,10 +293,73 @@ static void late_error_is_judged_anew_past_name_cap(ctest_t *test) {
     CHECK_EQ_U64(test, error_shown, 1);
 }
 
+static void late_error_survives_root_replacement(ctest_t *test) {
+    static const uint32_t shown[] = {slot_send, slot_group};
+    late_screen(0);
+    uint32_t first_root = engine.frame.row[0];
+    click_node(slot_send);
+    CHECK_EQ_U64(test, engine.action_count, 1);
+    kit_component(&engine, slot_other_root, "root", "Column");
+    kit_children(&engine, slot_other_root, shown, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, kit_node_of(&engine, slot_other_root), 0);
+    CHECK(test, engine.frame.row[0] != first_root);
+    edit_field();
+    kit_data_text(&engine, "/errors/name", "Late");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, error_shown, 0);
+    click_node(slot_send);
+    CHECK_EQ_U64(test, engine.action_count, 2);
+    kit_data_text(&engine, "/errors/name", "Fresh");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, error_shown, 1);
+}
+
+static void create_surface(uint32_t surface, const char *name) {
+    _Alignas(8) uint8_t buffer[128];
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, sizeof buffer, 100 + surface);
+    RecordsSurfaceCreate *record = records_writer_start(&writer, records_kind_surface_create, 0);
+    record->surface = surface;
+    record->catalog = 0;
+    record->surface_id = records_writer_tail(&writer, name, 6);
+    uint32_t length = records_writer_finish(&writer);
+    kit_raw(&engine, buffer, length);
+}
+
+static void sent_flag_is_per_surface(ctest_t *test) {
+    static const uint32_t shown[] = {slot_send, slot_group};
+    late_screen(0);
+    click_node(slot_send);
+    CHECK(test, engine.notices[0].sent);
+    create_surface(1, "second");
+    CHECK(test, !engine.notices[1].sent);
+    engine.notices[1].sent = true;
+    kit_delete(&engine);
+    CHECK(test, !engine.notices[0].sent);
+    CHECK(test, engine.notices[1].sent);
+    create_surface(0, "reborn");
+    CHECK(test, !engine.notices[0].sent);
+    kit_component(&engine, slot_other_root, "root", "Column");
+    add_late_nodes();
+    kit_children(&engine, slot_other_root, shown, 2);
+    kit_data_text(&engine, "/label", "Name");
+    kit_data_text(&engine, "/form/name", "Ana");
+    kit_data_text(&engine, "/errors/name", "");
+    kit_data_number(&engine, "/off", 0);
+    jui_engine_frame(&engine);
+    edit_field();
+    kit_data_text(&engine, "/errors/name", "Before send");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, error_shown, 1);
+}
+
 CTEST_SUITE("marks",
            { "a_disabled_node_takes_no_focus_or_press", a_disabled_node_takes_no_focus_or_press },
            { "an_enabled_node_takes_presses", an_enabled_node_takes_presses },
            { "a_container_names_its_field", a_container_names_its_field },
            { "a_container_flags_and_describes_its_field", a_container_flags_and_describes_its_field },
            { "late_error_is_judged_anew_when_field_is_hidden", late_error_is_judged_anew_when_field_is_hidden },
-           { "late_error_is_judged_anew_past_name_cap", late_error_is_judged_anew_past_name_cap })
+           { "late_error_is_judged_anew_past_name_cap", late_error_is_judged_anew_past_name_cap },
+           { "late_error_survives_root_replacement", late_error_survives_root_replacement },
+           { "sent_flag_is_per_surface", sent_flag_is_per_surface })

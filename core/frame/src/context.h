@@ -11,8 +11,7 @@ enum {
     context_flag_wrong = 17,
     context_flag_changed = 18,
     context_flag_hushed = 19,
-    context_flag_late = 20,
-    context_flag_sent = 21
+    context_flag_late = 20
 };
 
 static const uint32_t context_changed_flags = (1u << context_flag_changed) | (1u << context_flag_late);

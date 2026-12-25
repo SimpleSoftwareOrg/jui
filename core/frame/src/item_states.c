@@ -153,6 +153,9 @@ void sdk_set_mark(SdkNode node, uint32_t value) {
 }
 
 void jui_frame_item_states_forget(JuiEngine *engine, uint32_t surface) {
+    if (surface < jui_surface_cap) {
+        engine->notices[surface].sent = false;
+    }
     context_states_drop(engine, surface, jui_row_none);
 }
 
@@ -217,7 +220,9 @@ void context_judge_anew(JuiEngine *engine) {
         bool is_late = states->anchors[i].place == flags_mark.place && (states->items[i].value >> context_flag_late & 1) != 0;
         i = is_late && on_surface(engine, states->items[i].row, engine->surface) ? judge_entry(engine, i) : i + 1;
     }
-    context_set_local_flag(0, context_flag_sent, true);
+    if (engine->surface < jui_surface_cap) {
+        engine->notices[engine->surface].sent = true;
+    }
 }
 
 void jui_frame_agent_wrote(JuiEngine *engine, uint32_t surface, JuiBytes path) {
