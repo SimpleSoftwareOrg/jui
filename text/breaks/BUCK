@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "breaks",
     small_wasm = True,
-    srcs = ["src/breaks.c", "src/table.c"],
+    srcs = ["src/breaks.c", "src/find.c", "src/table.c"],
     headers = ["breaks.h", "src/internal.h"],
     visibility = ["PUBLIC"],
 )

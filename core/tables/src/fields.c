@@ -121,16 +121,17 @@ static bool put_segment(Writer *out, uint32_t key, JuiBytes slots) {
     return true;
 }
 
-static bool copy_segments(Writer *out, JuiBytes kept, JuiChildLocation location, bool *placed) {
+static bool put_segments(Writer *out, JuiBytes kept, JuiChildLocation location) {
     uint32_t key = 0;
     uint32_t count = 0;
+    bool placed = false;
     bool fits = true;
     for (uint32_t offset = 1; fits && listed(kept) && segment_at(kept, offset, &key, &count); offset = segment_end(offset, count)) {
         JuiBytes old = {kept.bytes + offset + segment_head, count * block_word};
         fits = put_segment(out, key, key == location.key ? location.slots : old);
-        *placed = *placed || key == location.key;
+        placed = placed || key == location.key;
     }
-    return fits;
+    return fits && (placed || put_segment(out, location.key, location.slots));
 }
 
 static bool fits_tables(const JuiTables *tables, uint32_t row, uint32_t needed, uint32_t merged_length) {
@@ -155,9 +156,7 @@ JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChild
     memset(buffer.bytes, 0, seen_bytes);
     SlotScan scan = {tables, buffer.bytes, 0, jui_tables_ok};
     Writer out = {0, buffer.capacity, 1, &scan};
-    bool placed = false;
-    bool fits = copy_segments(&out, jui_component_field(tables, row, jui_field_children), location, &placed);
-    fits = fits && (placed || put_segment(&out, location.key, location.slots));
+    bool fits = put_segments(&out, jui_component_field(tables, row, jui_field_children), location);
     if (scan.status != jui_tables_ok) {
         return scan.status;
     }
@@ -167,10 +166,7 @@ JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChild
 JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
     JuiBytes kept = jui_component_field(tables, row, jui_field_children);
     Writer out = {buffer.bytes, buffer.capacity, 1, 0};
-    bool placed = false;
-    bool fits = buffer.capacity > 0 && copy_segments(&out, kept, location, &placed);
-    fits = fits && (placed || put_segment(&out, location.key, location.slots));
-    if (!fits) {
+    if (buffer.capacity == 0 || !put_segments(&out, kept, location)) {
         return jui_tables_full;
     }
     out.bytes[0] = jui_children_tag_list;

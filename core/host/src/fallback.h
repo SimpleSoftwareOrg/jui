@@ -12,5 +12,8 @@ uint32_t fallback_text_point(JuiBytes text, uint32_t style, uint32_t max_width, 
 uint32_t fallback_text_hit(JuiBytes text, uint32_t style, uint32_t max_width, uint32_t point);
 void text_forget(void);
 uint32_t fonts_number(const struct text_font *font);
+int32_t fonts_subpixels(uint32_t pixels_wide);
+struct text_style fonts_style(uint32_t style);
+uint32_t fonts_line(uint32_t style);
 
 #endif
