@@ -1,0 +1,10 @@
+{"scenario": {"title": "Kpi tiles 84 px wide at 130, 150 and 200 % text (#892): every text stays inside its card (text_inside_card). A figure that is wider than the card first takes the space at the sides, then loses the decimal of the short form (128k), then has the size of the caption; the change loses its decimal (12%), then has a sign instead of its arrow (-112%). No figure is cut, and a screen reader hears the whole one", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [84, 760]}
+{"preferences": {"textScale": 130}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["revenue", "loss", "guests", "most"]}, {"id": "revenue", "component": "Kpi", "label": "Revenue", "value": 1234567, "decimals": 2, "delta": -1125, "trend": [3, 5, 4, 6], "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1"}, {"id": "loss", "component": "Kpi", "label": "Loss", "value": -128400, "delta": 125, "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1"}, {"id": "guests", "component": "Kpi", "label": "Guests", "value": 128400, "format": "compact", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1"}, {"id": "most", "component": "Kpi", "label": "Most", "value": 9007199254740991, "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1"}]}}
+{"expect": {}}
+{"preferences": {"textScale": 150}}
+{"expect": {}}
+{"preferences": {"textScale": 200}}
+{"expect": {"golden": "largest"}}
