@@ -168,6 +168,7 @@ static void heat_marks(const ChartFrame *frame, const Heat *heat) {
     SdkPoint hover = sdk_hover_point(node);
     uint32_t shown = chart_mark_shown(node, count, hover == sdk_hover_none ? 0 : cell_at(heat, hover));
     chart_target(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
+    sdk_drag_area(node, sdk_point(plot->left, plot->top), sdk_size(plot->width, plot->height));
     mark_cell(node, heat, chart_mark_aside(node, count, shown));
     mark_cell(node, heat, shown);
     if (shown > 0) {
@@ -219,6 +220,7 @@ uint32_t chart_heat_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     uint32_t chosen = chart_selected(node, chart_less(heat.count, chart_mark_cap));
-    uint32_t wanted = kind != sdk_event_key ? cell_at(&heat, argument) : moved_cell(&heat, chosen, argument);
+    SdkPoint point = chart_event_point(&heat.plot, kind, argument);
+    uint32_t wanted = kind != sdk_event_key ? cell_at(&heat, point) : moved_cell(&heat, chosen, argument);
     return chart_label_event(node, kind, argument, (ChartPick){chosen, wanted});
 }
