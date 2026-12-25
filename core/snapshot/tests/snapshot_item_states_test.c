@@ -462,8 +462,7 @@ static void what_was_not_sent_is_said_after_a_restore(ctest_t *test) {
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
     const JuiNotice *notice = &twin.notices[twin.surface];
     CHECK_EQ_U64(test, notice->said, jui_said_too_long);
-    CHECK_EQ_U64(test, twin.say_next, jui_said_lost);
-    CHECK(test, notice->refused);
+    CHECK(test, notice->refused && twin.say_next == jui_said_lost);
     CHECK(test, twin.notices[0].sent && twin.notices[1].sent && !twin.notices[2].sent);
     CHECK_EQ_U64(test, notice->told, 1u << jui_limit_action);
     jui_frame_say(&engine, 0, jui_said_changed);
