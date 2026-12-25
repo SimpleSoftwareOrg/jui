@@ -7,7 +7,6 @@
 enum {
     value_bytes = 32,
     decimal_base = 10,
-    decimals_largest = 6,
     compact_steps = 4,
     digits_most = 20,
     symbol_minus = 0,
@@ -62,9 +61,9 @@ static void put_whole(ValueText *out, uint64_t whole, bool compact) {
     }
 }
 
-static uint32_t unit_of(uint32_t decimals) {
-    uint32_t unit = 1;
-    for (uint32_t i = 0; i < decimals && i < decimals_largest; i++) {
+static uint64_t unit_of(uint32_t decimals) {
+    uint64_t unit = 1;
+    for (uint32_t i = 0; i < decimals; i++) {
         unit *= decimal_base;
     }
     return unit;
@@ -72,7 +71,7 @@ static uint32_t unit_of(uint32_t decimals) {
 
 static JuiBytes formatted(ValueText *out, int64_t value, uint32_t format) {
     uint32_t decimals = format & sdk_format_decimals_mask;
-    uint32_t unit = unit_of(decimals);
+    uint64_t unit = unit_of(decimals);
     uint64_t magnitude = value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
     out->used = 0;
     if (value < 0 && (format & sdk_format_unsigned) == 0) {

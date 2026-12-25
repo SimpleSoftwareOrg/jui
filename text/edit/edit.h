@@ -33,13 +33,33 @@ uint32_t text_edit_hit(const struct text_block *block, int32_t across, int32_t d
 void text_edit_selection(const struct text_block *block, struct text_range range, struct text_areas *areas);
 void text_edit_underline(const struct text_block *block, struct text_range range, struct text_areas *areas);
 
-uint32_t text_edit_next_cluster(struct text_span span, uint32_t index);
-uint32_t text_edit_previous_cluster(struct text_span span, uint32_t index);
-uint32_t text_edit_next_word(struct text_span span, uint32_t index);
-uint32_t text_edit_previous_word(struct text_span span, uint32_t index);
-struct text_range text_edit_word_at(struct text_span span, uint32_t index);
+uint32_t text_edit_next_cluster_raw(const uint8_t *bytes, uint32_t length, uint32_t index);
+uint32_t text_edit_previous_cluster_raw(const uint8_t *bytes, uint32_t length, uint32_t index);
+uint32_t text_edit_next_word_raw(const uint8_t *bytes, uint32_t length, uint32_t index);
+uint32_t text_edit_previous_word_raw(const uint8_t *bytes, uint32_t length, uint32_t index);
+struct text_range text_edit_word_at_raw(const uint8_t *bytes, uint32_t length, uint32_t index);
 uint32_t text_edit_line_start(const struct text_block *block, uint32_t index);
 uint32_t text_edit_line_end(const struct text_block *block, uint32_t index);
 uint32_t text_edit_vertical(const struct text_block *block, uint32_t index, int32_t across, int32_t step);
+
+static inline uint32_t text_edit_next_cluster(struct text_span span, uint32_t index) {
+    return text_edit_next_cluster_raw(span.bytes, span.length, index);
+}
+
+static inline uint32_t text_edit_previous_cluster(struct text_span span, uint32_t index) {
+    return text_edit_previous_cluster_raw(span.bytes, span.length, index);
+}
+
+static inline uint32_t text_edit_next_word(struct text_span span, uint32_t index) {
+    return text_edit_next_word_raw(span.bytes, span.length, index);
+}
+
+static inline uint32_t text_edit_previous_word(struct text_span span, uint32_t index) {
+    return text_edit_previous_word_raw(span.bytes, span.length, index);
+}
+
+static inline struct text_range text_edit_word_at(struct text_span span, uint32_t index) {
+    return text_edit_word_at_raw(span.bytes, span.length, index);
+}
 
 #endif

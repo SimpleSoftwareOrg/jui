@@ -208,11 +208,12 @@ static bool named(JuiBytes text, const char *name) {
     return text.length == length && memcmp(text.bytes, name, length) == 0;
 }
 
-uint32_t parts_catalog_named(JuiBytes name) {
-    return name.length == 0 || named(name, jui_basic_catalog_id) ? jui_catalog_basic : jui_catalog_count;
+uint32_t parts_catalog_named_raw(const uint8_t *bytes, uint32_t length) {
+    return length == 0 || named((JuiBytes){bytes, length}, jui_basic_catalog_id) ? jui_catalog_basic : jui_catalog_count;
 }
 
-uint32_t parts_kind_named(JuiBytes name) {
+uint32_t parts_kind_named_raw(const uint8_t *bytes, uint32_t length) {
+    JuiBytes name = {bytes, length};
     for (uint32_t kind = 0; kind < jui_basic_kind_count; kind++) {
         if (named(name, jui_basic_names_text + jui_basic_types[kind].name)) {
             return kind;
@@ -268,11 +269,12 @@ static bool parts_property(uint32_t kind, JuiBytes key, FoundProperty *out) {
 
 static const char accessibility_name[] = "@accessibility";
 
-bool parts_accessibility_key(JuiBytes key) {
-    return named(key, accessibility_name);
+bool parts_accessibility_key_raw(const uint8_t *bytes, uint32_t length) {
+    return named((JuiBytes){bytes, length}, accessibility_name);
 }
 
-uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
+uint32_t parts_slot_named_raw(uint32_t kind, const uint8_t *bytes, uint32_t length) {
+    JuiBytes key = {bytes, length};
     FoundProperty property;
     if (parts_property(kind, key, &property)) {
         return property.slot;

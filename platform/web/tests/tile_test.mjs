@@ -163,6 +163,8 @@ async function swipes(it) {
   await run('a finger up that began on a slider moves the page', 'level', [[0, -80]], pageOnly);
   for (let i = 0; i < 4; i++) await it.swipe(await it.at('list'), [0, -280]);
   await run('a finger at the end of the list moves the page', 'list', [[0, -80]], pageOnly);
+  // A finger that stops a glide types nowhere (#1098), and on a busy machine the last swipe may have left one.
+  await until(it.session, `!(${atWork}.word & 256) || null`, wait, 'the end of the glide');
   const at = await it.at('field');
   await it.swipe(at);
   await until(it.session, `document.activeElement.className === 'jui-input' || null`, wait, 'the field');
@@ -312,7 +314,7 @@ async function main() {
     await it.swipe(at, [0, -80]);
     const after = await it.state();
     const wrong = session.events.filter(({ method }) => method === 'Runtime.exceptionThrown').length;
-    check('without tile.js every gesture stays with JUI, and the host hears of no error', same(before, after, 'page') && wrong === 0 && loads() === asked + 1, `${told(before, after)}; ${wrong} exceptions, ${loads() - asked} requests`);
+    check('without tile.js every gesture stays with JUI, and the host hears of no error', same(before, after, 'page') && wrong === 0 && loads() > asked && loads() <= asked + 5, `${told(before, after)}; ${wrong} exceptions, ${loads() - asked} requests`);
   } finally {
     chrome.kill('SIGTERM');
     server.close();

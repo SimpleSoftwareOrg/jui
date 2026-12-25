@@ -37,10 +37,10 @@ export class Live extends LiveChecks {
   }
 
   // How much of a gap in the scenario passes in real time. While the clock is held the page reads the scenario's time, in the worker
-  // too, and a gap is a jump of it at its end, as before: the sleep draws nothing either way. Under a finger or a button that is down,
-  // on a released clock and on a page that says why ("realtime") all of the gap passes.
+  // too, and a gap is a jump of it at its end, as before: the sleep draws nothing either way. Under a finger or a button that is down
+  // and on a released clock all of the gap passes.
   slept(microseconds) {
-    if (this.heldFrom === undefined || this.buttons || this.realtime) return microseconds;
+    if (this.heldFrom === undefined || this.buttons) return microseconds;
     return Math.min(microseconds, longestUnpressed);
   }
 

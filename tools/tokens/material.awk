@@ -254,7 +254,7 @@ function surfaceparts() {
   T["cardRadius"] = T["shapeMedium"]; T["cardPadding"] = 16
   T["dialogRadius"] = T["shapeExtraLarge"]; T["dialogPaddingInline"] = 24; T["dialogPaddingBlock"] = 24
   T["dialogTitleSize"] = T["typeHeadlineSmallSize"]; T["dialogTitleHeight"] = T["typeHeadlineSmallHeight"]; T["dialogTitleWeight"] = 400
-  T["menuRadius"] = T["shapeExtraSmall"]; T["menuPadding"] = 8; T["menuItemHeight"] = grown(48); T["menuItemRadius"] = 0
+  T["menuRadius"] = T["shapeExtraSmall"]; T["menuPadding"] = 8; T["menuItemHeight"] = grown(48); T["menuItemRadius"] = 0; T["markRadius"] = 255
   T["menuItemPaddingInline"] = 12; T["tableRowHeight"] = grown(52); T["tableHeaderHeight"] = grown(56); T["tableCellPaddingInline"] = 16
 }
 
@@ -325,4 +325,7 @@ function resolve() {
   controlparts()
   surfaceparts()
   T["colorPrimaryBgHover"] = legible(T["colorPrimaryBgHover"], T["colorBgContainer"], T["colorText"], 4.5)
+  T["controlItemBgActive"] = legible(T["controlItemBgActive"], T["colorBgContainer"], T["colorText"], 4.5)
+  T["colorMarkSign"] = T["controlItemBgActive"]; T["colorMarkText"] = T["colorText"]
+  T["colorPageActive"] = T["controlItemBgActive"]; T["colorPageActiveBorder"] = T["controlItemBgActive"]
 }

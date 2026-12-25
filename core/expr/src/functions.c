@@ -3,26 +3,26 @@
 static const uint8_t word_true[] = "true";
 static const uint8_t word_false[] = "false";
 
-JuiExprStatus jui_expr_text(JuiExpr *expr, JuiValue value, JuiBytes *text) {
+JuiExprStatus jui_expr_text_raw(JuiExpr *expr, const JuiValue *value, JuiBytes *text) {
     JuiBytes empty = {expr->scratch, 0};
     *text = empty;
-    if (value.type == jui_type_string) {
-        *text = value.text;
-    } else if (value.type == jui_type_bool) {
-        text->bytes = value.flag ? word_true : word_false;
-        text->length = value.flag ? sizeof word_true - 1 : sizeof word_false - 1;
-    } else if (value.type == jui_type_number) {
-        NumberStyle style = {value.number.scale, false, true};
-        return format_number(expr, value.number, style, text);
+    if (value->type == jui_type_string) {
+        *text = value->text;
+    } else if (value->type == jui_type_bool) {
+        text->bytes = value->flag ? word_true : word_false;
+        text->length = value->flag ? sizeof word_true - 1 : sizeof word_false - 1;
+    } else if (value->type == jui_type_number) {
+        NumberStyle style = {value->number.scale, false, true};
+        return format_number(expr, value->number, style, text);
     }
     return jui_expr_ok;
 }
 
-bool jui_expr_truthy(JuiValue value) {
-    switch (value.type) {
-    case jui_type_bool: return value.flag;
-    case jui_type_number: return value.number.mantissa != 0;
-    case jui_type_string: return value.text.length > 0;
+bool jui_expr_truthy_raw(const JuiValue *value) {
+    switch (value->type) {
+    case jui_type_bool: return value->flag;
+    case jui_type_number: return value->number.mantissa != 0;
+    case jui_type_string: return value->text.length > 0;
     case jui_type_absent:
     case jui_type_null: return false;
     default: return true;

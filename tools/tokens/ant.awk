@@ -318,7 +318,7 @@ function surfaceparts() {
   T["dialogRadius"] = T["borderRadiusLG"]; T["dialogPaddingInline"] = T["paddingContentHorizontalLG"]; T["dialogPaddingBlock"] = T["paddingMD"]
   T["dialogTitleSize"] = T["fontSizeLG"]; T["dialogTitleHeight"] = T["fontHeightLG"]; T["dialogTitleWeight"] = T["fontWeightStrong"]
   T["menuRadius"] = T["borderRadiusLG"]; T["menuPadding"] = T["paddingXXS"]; T["menuItemHeight"] = T["controlHeight"]
-  T["menuItemRadius"] = T["borderRadiusSM"]; T["menuItemPaddingInline"] = T["controlPaddingHorizontal"]
+  T["menuItemRadius"] = T["borderRadiusSM"]; T["markRadius"] = T["borderRadiusLG"]; T["menuItemPaddingInline"] = T["controlPaddingHorizontal"]
   T["tableRowHeight"] = atleast(T["padding"] * 2 + T["fontHeight"] + T["lineWidth"], T["controlHeight"]); T["tableHeaderHeight"] = T["tableRowHeight"]
   T["tableCellPaddingInline"] = T["padding"]
 }
@@ -395,6 +395,10 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateFocus"], T["colorBgElevated"]), ratio)
   back = T["colorBgContainer"]
   T["colorSuccessText"] = legible(legible(T["colorSuccessText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
+  T["colorMarkSign"] = mk(0, 0, 0, 0)
+  T["colorPageActive"] = back; T["colorPageActiveBorder"] = T["colorPrimary"]
+  T["colorMarkText"] = legible(T["colorLink"], setalpha(T["colorTextBase"], 1), T["controlItemBgActive"], ratio)
+  T["colorMarkText"] = legible(T["colorMarkText"], setalpha(T["colorTextBase"], 1), overlaid(T["colorFillTertiary"], T["colorBgLayout"]), ratio)
   T["colorErrorText"] = legible(legible(T["colorErrorText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
 }

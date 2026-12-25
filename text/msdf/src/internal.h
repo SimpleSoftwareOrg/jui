@@ -131,9 +131,21 @@ void msdf_solve_cubic(const double factors[cubic_roots], double roots[cubic_root
 struct msdf_point msdf_segment_end(const struct msdf_segment *segment);
 void msdf_colour_contour(struct msdf_shape *shape);
 void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile);
-void msdf_channel_hits(struct msdf_probe *probe, struct msdf_point point, const struct msdf_hit *hits[hit_count]);
-double msdf_nearest_distance(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point);
-double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hit *hit, struct msdf_point point);
+void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double vertical, const struct msdf_hit *hits[hit_count]);
+double msdf_nearest_distance_raw(const struct msdf_shape *shape, const struct msdf_tile *tile, double horizontal, double vertical);
+double msdf_pseudo_distance_raw(const struct msdf_shape *shape, const struct msdf_hit *hit, double horizontal, double vertical);
+
+static inline void msdf_channel_hits(struct msdf_probe *probe, struct msdf_point point, const struct msdf_hit *hits[hit_count]) {
+    msdf_channel_hits_raw(probe, point.horizontal, point.vertical, hits);
+}
+
+static inline double msdf_nearest_distance(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point) {
+    return msdf_nearest_distance_raw(shape, tile, point.horizontal, point.vertical);
+}
+
+static inline double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hit *hit, struct msdf_point point) {
+    return msdf_pseudo_distance_raw(shape, hit, point.horizontal, point.vertical);
+}
 void msdf_row_crossings(const struct msdf_shape *shape, struct msdf_tile *tile, double row);
 void msdf_correct_errors(const struct msdf_shape *shape, struct msdf_tile *tile);
 void msdf_decide_plain(struct msdf_tile *tile);

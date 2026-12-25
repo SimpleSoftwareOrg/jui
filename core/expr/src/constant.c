@@ -104,17 +104,17 @@ static void visit(Walk *walk, uint32_t tag, uint32_t ref) {
     }
 }
 
-uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, JuiValue value, JuiSpace out) {
+uint32_t jui_expr_constant_raw(JuiExpr *expr, const JuiData *data, const JuiValue *value, const JuiSpace *out) {
     Walk walk = {expr, data, 0, false};
     if (jui_expr_room(expr) == 0) {
         return 0;
     }
-    expr->members[expr->member_used] = value;
+    expr->members[expr->member_used] = *value;
     records_program_reset(&expr->writer);
     push_entry(&walk, walk_member, expr->member_used);
     while (walk.used > 0 && !walk.full) {
         walk.used -= walk_entry;
         visit(&walk, expr->walk[walk.used], expr->walk[walk.used + 1]);
     }
-    return walk.full ? 0 : records_program_finish(&expr->writer, out.bytes, out.capacity);
+    return walk.full ? 0 : records_program_finish(&expr->writer, out->bytes, out->capacity);
 }

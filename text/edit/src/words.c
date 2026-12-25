@@ -10,19 +10,21 @@ static bool word_before(struct text_span span, uint32_t index) {
     return index > 0 && breaks_word_part(text_decode(span, &offset));
 }
 
-uint32_t text_edit_next_word(struct text_span span, uint32_t index) {
-    uint32_t cursor = index < span.length ? index : span.length;
-    while (cursor < span.length && !word_after(span, cursor)) {
+uint32_t text_edit_next_word_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
+    uint32_t cursor = index < length ? index : length;
+    while (cursor < length && !word_after(span, cursor)) {
         cursor = text_edit_next_cluster(span, cursor);
     }
-    while (cursor < span.length && word_after(span, cursor)) {
+    while (cursor < length && word_after(span, cursor)) {
         cursor = text_edit_next_cluster(span, cursor);
     }
     return cursor;
 }
 
-uint32_t text_edit_previous_word(struct text_span span, uint32_t index) {
-    uint32_t cursor = index < span.length ? index : span.length;
+uint32_t text_edit_previous_word_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
+    uint32_t cursor = index < length ? index : length;
     while (cursor > 0 && !word_before(span, cursor)) {
         cursor = text_edit_previous_cluster(span, cursor);
     }
@@ -32,8 +34,9 @@ uint32_t text_edit_previous_word(struct text_span span, uint32_t index) {
     return cursor;
 }
 
-struct text_range text_edit_word_at(struct text_span span, uint32_t index) {
-    uint32_t cursor = index < span.length ? index : span.length;
+struct text_range text_edit_word_at_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
+    uint32_t cursor = index < length ? index : length;
     bool inside = word_after(span, cursor) || word_before(span, cursor);
     if (!inside) {
         struct text_range single = {cursor, text_edit_next_cluster(span, cursor)};
@@ -44,7 +47,7 @@ struct text_range text_edit_word_at(struct text_span span, uint32_t index) {
         start = text_edit_previous_cluster(span, start);
     }
     uint32_t end = cursor;
-    while (end < span.length && word_after(span, end)) {
+    while (end < length && word_after(span, end)) {
         end = text_edit_next_cluster(span, end);
     }
     struct text_range word = {start, end};

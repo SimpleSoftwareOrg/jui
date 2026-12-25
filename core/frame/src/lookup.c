@@ -5,9 +5,9 @@ enum {
     package_text_cap = 256
 };
 
-uint32_t context_state_index(const JuiItemStates *states, JuiPlace place) {
+uint32_t context_state_index_raw(const JuiItemStates *states, uint32_t row, uint32_t item) {
     for (uint32_t i = 0; i < states->count; i++) {
-        if (states->items[i].row == place.row && states->items[i].item == place.item) {
+        if (states->items[i].row == row && states->items[i].item == item) {
             return i;
         }
     }
