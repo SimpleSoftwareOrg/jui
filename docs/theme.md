@@ -199,7 +199,8 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 **Ant's exact blue (owner decision, #525).** In normal contrast Ant keeps its own primary and link tokens, so white text on a light
-primary button is about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark card, all under AA. The owner chose
+primary button and the figure of a NavItem's badge are about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark
+card, all under AA. The owner chose
 fidelity to Ant over AA, for Ant only. `tools/scenario/invariants/src/contrast.c` (`excused_525`) excuses only those exact token pairs
 for Ant in normal contrast, and `tools/looks/looks_test.c` lists only those exact entries under `#525`, so any other text under 4.5:1
 still fails. High contrast still reaches AAA, and the focus ring, error, success text, error text and placeholder keep the adjustments
