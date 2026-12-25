@@ -250,11 +250,13 @@ static bool excused_525(uint32_t style, struct render_colour ink, uint32_t groun
         return false;
     }
     bool light = theme.mode == JUI_THEME_MODE_LIGHT;
-    if (style == sdk_style_inverse) {
+    uint32_t tone = (style & sdk_text_tones) >> sdk_text_tone_shift;
+    uint32_t words = style & (sdk_text_masked - 1);
+    if (words == sdk_style_inverse && tone == sdk_tone_plain) {
         return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
     }
     uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
-    bool links = style == sdk_style_link || style >> sdk_text_tone_shift == sdk_tone_accent;
+    bool links = tone == sdk_tone_accent || (words == sdk_style_link && tone == sdk_tone_plain);
     return links && ink_is_525(ink, link) && link_ground_525(light, ground);
 }
 
