@@ -1,7 +1,7 @@
 // The input of a live scenario: what a mouse, a finger, keys and the accessibility tree send to the page.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from '../browser.mjs';
-import { pointerUnit, stepMicroseconds, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen, webkit } from './config.mjs';
+import { pointerUnit, stepMicroseconds, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen, webkit, digestWait } from './config.mjs';
 
 export class LiveInput {
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -72,6 +72,20 @@ export class LiveInput {
     if (webkit || this.scale !== 1) return this.wheel(at, modifiers);
     const names = Object.keys(recordModifier).filter((name) => modifiers & recordModifier[name]);
     return this.mouse('mouseWheel', at[0], at[1], names, { button: 'none', deltaX: at[3], deltaY: at[2] });
+  }
+
+  // The `route` record is the way back: the person goes back in the browser, to an entry that the page made
+  // (docs/web-driver.md, Host calls).
+  async back(route, line) {
+    const came = await evaluate(this.session, `new Promise((resolve) => {
+      const own = window.navigation ? navigation.entries()[navigation.currentEntry.index - 1]?.sameDocument : history.state !== null;
+      if (!own) return resolve(null);
+      addEventListener('popstate', (event) => resolve(event.state ?? decodeURIComponent(location.hash.slice(1))), { once: true });
+      setTimeout(resolve, ${digestWait}, false);
+      return history.back();
+    })`);
+    if (came === null) this.fail(`line ${line}: the page made no history entry to go back to`);
+    else if (came !== route) this.fail(`line ${line}: the way back led to ${JSON.stringify(came)}, expected ${JSON.stringify(route)}`);
   }
 
   cancel() {

@@ -129,6 +129,7 @@ export class Live extends LiveChecks {
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
     if (step.frame !== undefined) return this.frame(step.frame, line);
+    if (step.record === 'route') return this.back(step.values.route, line);
     if (step.record === 'pointer' && step.values.phase === pointerPhase.scroll) return this.turn(step.values);
     throw new Error(`line ${line}: unknown step ${JSON.stringify(step)}`);
   }

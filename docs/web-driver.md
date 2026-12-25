@@ -531,7 +531,7 @@ transfer with the same code and about 25 microseconds more per batch (spike #92)
 
 ## Tests
 
-`platform/web/tests/run.sh` builds the stub, then runs `unit.mjs` (record layout, key codes, whole-record prefix), `live_unit.mjs` (the live player's excuses, fingers and bursts) and `web_test.mjs` in
+`platform/web/tests/run.sh` builds the stub, then runs `unit.mjs` (record layout, key codes, whole-record prefix), `live_unit.mjs` (the live player's excuses, fingers, bursts and the way back) and `web_test.mjs` in
 headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and

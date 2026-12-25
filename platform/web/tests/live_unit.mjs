@@ -113,9 +113,18 @@ assert.deepEqual((await burst(keys, ['frame', 'key'])).failures, ['1 records of 
 await assert.rejects(burst([{ record: 'key', values: {} }], []), /line 7: unknown step/);
 console.log('ok   a burst comes in with no frame between, and all of it with the next one');
 
+async function returning(came, route) {
+  const live = new Live({ send: async () => ({ result: { result: { value: came } } }) }, null, 'planted');
+  await live.act({ record: 'route', values: { route } }, 7);
+  return live.failures.map((failure) => failure.replace(/^.*line 7: /, ''));
+}
+assert.deepEqual(await returning('orders', 'orders'), []);
+assert.deepEqual(await returning('staff', 'orders'), ['the way back led to "staff", expected "orders"']);
+assert.deepEqual(await returning(false, 'orders'), ['the way back led to false, expected "orders"'], 'no answer in time');
+assert.deepEqual(await returning(null, 'orders'), ['the page made no history entry to go back to']);
 const turned = [];
 const wheel = new Live({ send: async (method, event) => { turned.push([method, event.type, event.x, event.y, event.deltaX, event.deltaY, event.modifiers]); } }, null, 'planted');
 await wheel.act({ record: 'pointer', values: { phase: 5, pos_x: 6208, pos_y: 23168, delta_y: 3840, modifiers: 1 } }, 7);
 assert.deepEqual(turned, [['Input.dispatchMouseEvent', 'mouseWheel', 97, 362, 0, 60, 8]], 'Shift and the wheel');
 await assert.rejects(wheel.act({ record: 'pointer', values: { phase: 1 } }, 7), /line 7: unknown step/);
-console.log('ok   a raw record is played as what makes it: a wheel with a modifier');
+console.log('ok   a raw record is played as what makes it: the way back, and a wheel with a modifier');
