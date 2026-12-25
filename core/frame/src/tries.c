@@ -73,8 +73,7 @@ static uint32_t asked(const JuiFrame *frame, uint32_t node) {
 static void mark_kept(const uint32_t *kept, uint32_t nodes) {
     for (uint32_t node = 0; node < nodes; node++) {
         if ((kept[node / jui_mark_bits] >> (node % jui_mark_bits) & 1) != 0) {
-            context_set_local_flag(node, context_flag_wrong, true);
-            context_set_local_flag(node, context_flag_emptied, true);
+            context_set_local_flags(node, (1u << context_flag_wrong) | (1u << context_flag_emptied), true);
         }
     }
 }

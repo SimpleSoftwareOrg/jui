@@ -40,22 +40,34 @@ static uint32_t added(JuiEngine *engine) {
     return states->count - 1;
 }
 
-static void keep_with(JuiEngine *engine, const JuiItemState *state, JuiAnchor anchor) {
+static JuiAnchor flag_anchor(const JuiItemStates *states, uint32_t index, JuiAnchor anchor, uint32_t value) {
+    JuiAnchor kept = index < jui_item_state_cap ? states->anchors[index] : flags_mark;
+    anchor = anchor.place != 0 ? anchor : kept;
+    return value != 0 ? anchor : (JuiAnchor){0, 0, 0, 0};
+}
+
+static void keep_with(JuiEngine *engine, const JuiItemState *state, JuiAnchor anchor, uint32_t clear) {
     JuiItemStates *states = &engine->item_states;
     uint32_t index = context_state_index(states, (JuiPlace){state->row, state->item});
-    bool empty = (state->value | anchor.index | anchor.key | anchor.place | anchor.mean) == 0;
-    if (empty && index < jui_item_state_cap) {
+    bool present = index < jui_item_state_cap;
+    uint32_t value = state->value;
+    if (clear != UINT32_MAX) {
+        value |= (present ? states->items[index].value : 0) & ~clear;
+        anchor = flag_anchor(states, index, anchor, value);
+    }
+    bool empty = (value | anchor.index | anchor.key | anchor.place | anchor.mean) == 0;
+    if (empty && present) {
         context_state_drop(states, index);
     }
-    index = !empty && index == jui_item_state_cap ? added(engine) : index;
+    index = !empty && !present ? added(engine) : index;
     if (!empty && index < jui_item_state_cap) {
-        states->items[index] = *state;
+        states->items[index] = (JuiItemState){state->row, state->item, value};
         states->anchors[index] = anchor;
     }
 }
 
 static void keep(JuiEngine *engine, const JuiItemState *state) {
-    keep_with(engine, state, (JuiAnchor){0, 0, 0, 0});
+    keep_with(engine, state, (JuiAnchor){0, 0, 0, 0}, UINT32_MAX);
 }
 
 static void keep_word(uint32_t node, uint32_t bit, uint32_t value) {
@@ -73,7 +85,7 @@ JuiAnchor jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
 }
 
 void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, const JuiAnchor *anchor) {
-    keep_with(engine, &(JuiItemState){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit, offset}, *anchor);
+    keep_with(engine, &(JuiItemState){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit, offset}, *anchor, UINT32_MAX);
 }
 
 void jui_frame_scroll_to(JuiEngine *engine, uint32_t node, uint32_t offset) {
@@ -86,25 +98,18 @@ uint32_t context_local_flags(uint32_t node) {
     return engine->item_states.count == 0 ? 0 : context_state_kept(engine, node, local_flag_bit);
 }
 
-void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
-    uint32_t mask = (uint32_t)1 << slot;
-    uint32_t flags = context_local_flags(node);
-    if (((flags & mask) != 0) != value) {
-        JuiEngine *engine = context_engine();
-        JuiItemState state = {engine->frame.row[node], engine->frame.item[node] ^ local_flag_bit, flags ^ mask};
-        uint32_t index = context_state_index(&engine->item_states, (JuiPlace){state.row, state.item});
-        JuiAnchor anchor = index < jui_item_state_cap ? engine->item_states.anchors[index] : flags_mark;
-        keep_with(engine, &state, state.value != 0 ? anchor : (JuiAnchor){0, 0, 0, 0});
-    }
+void context_set_local_flags(uint32_t node, uint32_t mask, bool value) {
+    JuiEngine *engine = context_engine();
+    JuiItemState state = {engine->frame.row[node], engine->frame.item[node] ^ local_flag_bit, value ? mask : 0};
+    keep_with(engine, &state, (JuiAnchor){0, 0, 0, 0}, mask);
 }
 
 void context_set_late(uint32_t node, uint32_t owner) {
     JuiEngine *engine = context_engine();
     const JuiFrame *frame = &engine->frame;
-    uint32_t flags = context_local_flags(node) | (1u << context_flag_late);
     uint32_t key = owner != node ? jui_component_slot_id(&engine->tables, frame->row[owner]) + 1 : 0;
     JuiAnchor anchor = {0, key, flags_mark.place, owner != node ? frame->item[owner] : 0};
-    keep_with(engine, &(JuiItemState){frame->row[node], frame->item[node] ^ local_flag_bit, flags}, anchor);
+    keep_with(engine, &(JuiItemState){frame->row[node], frame->item[node] ^ local_flag_bit, 1u << context_flag_late}, anchor, 0);
 }
 
 uint32_t sdk_state(SdkNode node) {
@@ -182,29 +187,21 @@ static bool on_surface(const JuiEngine *engine, uint32_t row, uint32_t surface) 
 
 static void mark_owner(JuiEngine *engine, uint32_t slot_id, uint32_t item) {
     uint32_t row = jui_component_row(&engine->tables, slot_id);
-    if (row == jui_row_none || !on_surface(engine, row, engine->surface)) {
-        return;
+    if (row != jui_row_none && on_surface(engine, row, engine->surface)) {
+        keep_with(engine, &(JuiItemState){row, item ^ local_flag_bit, 1u << context_flag_changed}, (JuiAnchor){0, 0, 0, 0}, 0);
     }
-    JuiItemStates *states = &engine->item_states;
-    JuiPlace place = {row, item ^ local_flag_bit};
-    uint32_t index = context_state_index(states, place);
-    if (index < jui_item_state_cap) {
-        states->items[index].value |= 1u << context_flag_changed;
-        return;
-    }
-    keep_with(engine, &(JuiItemState){place.row, place.item, 1u << context_flag_changed}, flags_mark);
 }
 
 static uint32_t judge_entry(JuiEngine *engine, uint32_t index) {
     JuiItemStates *states = &engine->item_states;
     JuiAnchor owner = states->anchors[index];
-    states->items[index].value &= ~(1u << context_flag_late);
+    uint32_t left = states->items[index].value & ~(1u << context_flag_late);
+    states->items[index].value = left;
     if (owner.key == 0) {
-        states->items[index].value |= 1u << context_flag_changed;
+        states->items[index].value = left | (1u << context_flag_changed);
         return index + 1;
     }
     states->anchors[index] = flags_mark;
-    uint32_t left = states->items[index].value;
     if (left == 0) {
         context_state_drop(states, index);
     }

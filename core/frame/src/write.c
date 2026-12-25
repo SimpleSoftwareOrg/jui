@@ -84,7 +84,7 @@ static void note_change(const LocalBatch *batch) {
     if (batch->turned && (entry == 0 || (entry->flags & sdk_a11y_has_checked) == 0)) {
         return;
     }
-    context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
+    context_set_local_flags(batch->node, 1u << context_flag_emptied, batch->emptied);
     if (batch->surface < jui_surface_cap && engine->notices[batch->surface].sent) {
         context_set_late(batch->node, jui_frame_hinted_by(frame, batch->node));
     }
@@ -94,7 +94,7 @@ static void note_change(const LocalBatch *batch) {
     }
     uint32_t item = context_node(node) ? frame->parent[node] : jui_row_none;
     if (context_node(item)) {
-        context_set_local_flag(item, context_flag_changed, true);
+        context_set_local_flags(item, 1u << context_flag_changed, true);
     }
 }
 
@@ -148,7 +148,7 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
         LocalValue local = {records_value_boolean, value != 0 ? 1 : 0, {0, 0}};
         context_write(node, path, &local);
     } else if (context_slot_unbound(node, slot)) {
-        context_set_local_flag(node, slot, value != 0);
+        context_set_local_flags(node, 1u << slot, value != 0);
     }
 }
 

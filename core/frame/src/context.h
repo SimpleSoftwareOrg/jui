@@ -50,7 +50,7 @@ JuiValue context_slot_value(uint32_t node, uint32_t slot);
 JuiValue context_action_value(uint32_t node, uint32_t slot);
 bool context_slot_unbound(uint32_t node, uint32_t slot);
 uint32_t context_local_flags(uint32_t node);
-void context_set_local_flag(uint32_t node, uint32_t slot, bool value);
+void context_set_local_flags(uint32_t node, uint32_t mask, bool value);
 void context_set_late(uint32_t node, uint32_t owner);
 void context_judge_anew(JuiEngine *engine);
 JuiValue context_eval(uint32_t node, uint32_t slot);

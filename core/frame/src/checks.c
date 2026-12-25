@@ -84,10 +84,10 @@ bool context_quiet(uint32_t node, bool empty) {
     bool early = (focused || engine->press.active) && (flags >> context_flag_wrong & 1) == 0;
     bool quiet = early || (empty && (flags >> context_flag_emptied & 1) == 0);
     if (!empty) {
-        context_set_local_flag(node, context_flag_emptied, false);
+        context_set_local_flags(node, 1u << context_flag_emptied, false);
     }
     if (early && focused) {
-        context_set_local_flag(node, context_flag_hushed, true);
+        context_set_local_flags(node, 1u << context_flag_hushed, true);
     }
     if (quiet) {
         engine->frame.marks.asks[node] |= jui_asks_quiet;

@@ -64,7 +64,7 @@ static void judge(uint32_t node, const JuiA11y *entry, bool wrong, uint32_t flag
 
 void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong) {
     judge(node, entry, wrong, context_local_flags(node));
-    context_set_local_flag(node, context_flag_wrong, wrong);
+    context_set_local_flags(node, 1u << context_flag_wrong, wrong);
 }
 
 static void put(Line *line, const void *bytes, uint32_t length) {
