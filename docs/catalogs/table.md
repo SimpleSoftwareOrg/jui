@@ -71,6 +71,8 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 - `rowKey`: the field that names a row, `id` when it is not set. A grid whose rows may come in front or go while the person uses it needs
   it: a press stays with the row that has the key, wherever new rows push it, and does nothing when that row is gone. A row without a key
   counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.
+  A check box, also the one in the header, changes at the lift, and only when the press began in the check column and lifts there, on the
+  same row; with Shift held the range is chosen at the lift too (#1656).
   The keyboard's row, the start of a range and the rows in view stay with their keys too, between two actions as well: rows that arrive in
   front do not change which row Enter or Space takes, and a grid that is scrolled shows the same rows as before. At its first row it shows
   the new ones, except while a finger or button is down on it, and while it glides: then it too shows the
@@ -140,6 +142,12 @@ The package builds for the web and natively, registers with the core and runs in
   (#1538). When the grid has not that much room, the columns of text give way,
   down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
   A column of numbers has room for the longest number. `scenarios/packages/grid_columns_stay.jsonl`, `grid_text_columns_stay.jsonl`.
+- **Columns with a `width`,** the agent's or one a person dragged, may be too narrow for a number. Then the cell shows it short with its unit (`4G`, `40M`), or
+  `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
+  neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
+  good when the row leaves the view or is gone, the column goes out at the side, an arrow key moves to another row, another place is pressed (the header too) or the grid
+  loses the focus. In a grid without keys it also closes when another number stands in its place. A screen reader always reads the whole number
+  (#1812). `scenarios/packages/grid_narrow_numbers.jsonl`, `grid_whole_number.jsonl`.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns

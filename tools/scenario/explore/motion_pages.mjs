@@ -84,6 +84,7 @@ export const pages = {
   cart: page(['beer'], [pos('beer', 'CartLine', { label: 'Beer', quantity: bound('/count'), price: '9,00', action: event('count') })], { count: 2 }),
   grid: page(['grid'], [table('grid', 'DataGrid', { rows: bound('/rows'), rowKey: 'id', sort: bound('/sort'), selection: bound('/picked'), selectionMode: 'multiple', children: ['name', 'price'] }), columns], { rows: rows(4), picked: [], sort: '' }),
   grid_empty: page(['grid'], [table('grid', 'DataGrid', { rows: bound('/rows'), rowKey: 'id', children: ['name', 'price'] }), columns]),
+  grid_narrow: page(['grid'], [table('grid', 'DataGrid', { rows: bound('/rows'), rowKey: 'id', children: ['name', 'price'] }), columns[0], { ...columns[1], width: 60 }], { rows: [{ id: '1', name: 'Tea', price: 4000000000 }] }),
   pager: page(['pager'], [table('pager', 'DataPager', { page: bound('/page'), pageSize: bound('/size'), total: 60 })], { page: 1, size: 10 }),
   facts: page(['order', 'guests'], [table('order', 'Descriptions', { title: 'Order 7', children: ['who'] }), table('who', 'DescriptionItem', { label: 'Guest', child: 'who_name' }), text('who_name', bound('/who')), table('guests', 'Statistic', { title: 'Guests', value: bound('/guests') })], { who: 'Ann', guests: 12 }),
   log: page(['out'], [log('out', 'LogView', { label: 'Output', weight: 1 })]),
