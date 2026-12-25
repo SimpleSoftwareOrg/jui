@@ -51,12 +51,17 @@ static void figures_paint(SdkNode node, SdkPoint point) {
     }
 }
 
+static uint32_t count_past_the_slots(SdkNode node) {
+    uint32_t counted = 0;
+    for (uint32_t base = sdk_slot_count; base <= sdk_option_slot_mask; base++) {
+        counted += sdk_list_count(node, base) + sdk_list_count(node, base | ~(uint32_t)sdk_option_slot_mask) + sdk_list_count(sdk_node_none, base);
+    }
+    return counted;
+}
+
 static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     listed = sdk_list_count(node, 0) + sdk_list_count(node, 1) + sdk_list_count(node, sdk_slot_count);
-    unlisted = 0;
-    for (uint32_t base = sdk_slot_count; base <= sdk_option_slot_mask; base++) {
-        unlisted += sdk_list_count(node, base) + sdk_list_count(node, base | ~(uint32_t)sdk_option_slot_mask) + sdk_list_count(sdk_node_none, base);
-    }
+    unlisted = count_past_the_slots(node);
     for (uint32_t index = 0; index < 4; index++) {
         values[index] = sdk_list_value(node, 0, index);
     }
