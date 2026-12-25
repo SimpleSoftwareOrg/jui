@@ -51,6 +51,7 @@ The package builds for the web and natively, registers with the core, and runs i
 (`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- `NavigationRail` is 80 px wide, and four times the caption's size when the text is larger (104 px in Ant at 200 %, #972); a label that is still too long ends in "…";
 - A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
 - `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (`aria-current`; #1474, after antd's Menu and Material 3's navigation bar, rail and drawer: in a bar or rail
   the icon and word in the primary colour in Ant, a pill around the icon and the word in the text colour in Material; in a Drawer a rounded ground) and report the
