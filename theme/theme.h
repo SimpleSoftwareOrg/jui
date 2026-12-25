@@ -8,7 +8,9 @@
 
 enum {
     JUI_THEME_SHADOW_LAYER_COUNT = 3,
-    JUI_THEME_SCALE_PERCENT_MIN = 100
+    JUI_THEME_SCALE_PERCENT_MIN = 100,
+    JUI_THEME_MOTION_EASE_COUNT = JUI_THEME_METRIC_MOTION_EASE_Y2 - JUI_THEME_METRIC_MOTION_EASE_X1 + 1,
+    JUI_THEME_METRIC_ROW_COUNT = JUI_THEME_METRIC_COUNT - JUI_THEME_MOTION_EASE_COUNT
 };
 
 typedef struct {
@@ -29,7 +31,7 @@ typedef struct {
 } jui_theme_palette;
 
 typedef struct {
-    int16_t metric[JUI_THEME_METRIC_COUNT];
+    uint8_t metric[JUI_THEME_METRIC_ROW_COUNT];
 } jui_theme_metrics;
 
 typedef struct {

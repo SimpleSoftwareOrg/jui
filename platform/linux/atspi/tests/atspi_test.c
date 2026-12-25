@@ -16,6 +16,7 @@ static DbusOut call;
 static DbusOut answer;
 static DbusHeader header;
 static ServeContext context;
+static bool is_covered;
 static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text];
 
 static void add_value(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags, const char *name, const char *value) {
@@ -47,7 +48,7 @@ static void screen(void) {
     add(pay, top, sdk_role_button, sdk_a11y_focusable | sdk_a11y_focused);
     add(mail, top, sdk_role_textbox, sdk_a11y_focusable);
     add(hidden, top, sdk_role_text, sdk_a11y_hidden);
-    context = (ServeContext){&tree, {0, 72, 240, "Demo"}, ":1.7", ":1.2", 100, {0, 0, NULL, 0, 0}, {0}};
+    context = (ServeContext){&tree, {0, 72, 240, "Demo"}, ":1.7", ":1.2", 100, {0, 0, NULL, 0, 0}, {0}, NULL};
 }
 
 static void begin_call(const char *path, const char *interface, const char *member, const char *signature) {
@@ -180,6 +181,25 @@ static void actions_become_requests(ctest_t *test) {
     dbus_u32(&call, UINT32_MAX);
     reader = serve();
     CHECK(test, dbus_equal(dbus_in_text(&reader), "@\xc3\xa9z") && !reader.bad);
+}
+
+static bool reaches_unless_covered(uint32_t identity) {
+    return identity == pay && !is_covered;
+}
+
+static void a_covered_element_is_not_pressed(ctest_t *test) {
+    screen();
+    context.reaches = reaches_unless_covered;
+    is_covered = true;
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    DbusIn reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    is_covered = false;
+    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate && context.request.identity == pay);
 }
 
 static void unknown_objects_are_errors(ctest_t *test) {
@@ -414,7 +434,8 @@ static void grab_focus_answers_false_without_request(ctest_t *test) {
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
-            {"actions_become_requests", actions_become_requests}, {"unknown_objects_are_errors", unknown_objects_are_errors},
+            {"actions_become_requests", actions_become_requests}, {"a_covered_element_is_not_pressed", a_covered_element_is_not_pressed},
+            {"unknown_objects_are_errors", unknown_objects_are_errors},
             {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes},
             {"protected_fields_are_password_text", protected_fields_are_password_text},
             {"single_line_fields_offer_editable_text", single_line_fields_offer_editable_text},

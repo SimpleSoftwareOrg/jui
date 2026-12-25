@@ -5,7 +5,7 @@ enum {
     cursor_none = 0,
     label_bytes = 256,
     query_bytes = 128,
-    query_points = 31,
+    query_points = 32,
     query_style = sdk_style_body | sdk_text_one_line
 };
 

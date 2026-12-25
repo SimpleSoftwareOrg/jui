@@ -244,6 +244,10 @@ const uint8_t *client_access(uint32_t *length) {
     return driver_access(length);
 }
 
+bool client_access_reaches(uint32_t identity) {
+    return !input_blocked() && driver_access_reaches(identity);
+}
+
 bool client_disconnected(void) {
     const TransportStatus *status = transport_status(&client.transport);
     bool retrying = status->state == transport_state_waiting || status->state == transport_state_connecting;

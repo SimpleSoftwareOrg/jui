@@ -18,26 +18,21 @@ enum {
     word_cap = 16
 };
 
-typedef struct {
-    const char *name;
-    uint32_t value;
-} Word;
-
-static const Word modifier_words[] = {
-    {"ctrl", records_modifier_control}, {"control", records_modifier_control}, {"shift", records_modifier_shift},
-    {"alt", records_modifier_alt},      {"option", records_modifier_alt},      {"meta", records_modifier_meta},
-    {"cmd", records_modifier_meta},     {"command", records_modifier_meta},    {"super", records_modifier_meta},
-    {"mod", jui_shortcut_primary},      {"primary", jui_shortcut_primary},
+static const char modifier_names[] = "ctrl\0control\0shift\0alt\0option\0meta\0cmd\0command\0super\0mod\0primary\0";
+static const uint16_t modifier_values[] = {
+    records_modifier_control, records_modifier_control, records_modifier_shift, records_modifier_alt, records_modifier_alt,
+    records_modifier_meta,    records_modifier_meta,    records_modifier_meta,  records_modifier_meta, jui_shortcut_primary,
+    jui_shortcut_primary,
 };
 
-static const Word key_words[] = {
-    {"enter", records_named_enter},         {"escape", records_named_escape},       {"esc", records_named_escape},
-    {"delete", records_named_delete},       {"del", records_named_delete},          {"backspace", records_named_backspace},
-    {"insert", records_named_insert},       {"home", records_named_home},           {"end", records_named_end},
-    {"pageup", records_named_page_up},      {"pagedown", records_named_page_down},  {"arrowup", records_named_arrow_up},
-    {"up", records_named_arrow_up},         {"arrowdown", records_named_arrow_down}, {"down", records_named_arrow_down},
-    {"arrowleft", records_named_arrow_left}, {"left", records_named_arrow_left},    {"arrowright", records_named_arrow_right},
-    {"right", records_named_arrow_right},
+static const char key_names[] =
+    "enter\0escape\0esc\0delete\0del\0backspace\0insert\0home\0end\0pageup\0pagedown\0arrowup\0up\0arrowdown\0down\0"
+    "arrowleft\0left\0arrowright\0right\0";
+static const uint16_t key_values[] = {
+    records_named_enter,      records_named_escape,     records_named_escape,     records_named_delete,     records_named_delete,
+    records_named_backspace,  records_named_insert,     records_named_home,       records_named_end,        records_named_page_up,
+    records_named_page_down,  records_named_arrow_up,   records_named_arrow_up,   records_named_arrow_down, records_named_arrow_down,
+    records_named_arrow_left, records_named_arrow_left, records_named_arrow_right, records_named_arrow_right,
 };
 
 static uint32_t lower(uint32_t code) {
@@ -59,11 +54,13 @@ static bool word_is(JuiBytes token, const char *name) {
     return true;
 }
 
-static uint32_t lookup(JuiBytes token, const Word *words, uint32_t count) {
+static uint32_t lookup(JuiBytes token, const char *names, const uint16_t *values, uint32_t count) {
+    const char *word = names;
     for (uint32_t i = 0; i < count; i++) {
-        if (word_is(token, words[i].name)) {
-            return words[i].value;
+        if (word_is(token, word)) {
+            return values[i];
         }
+        word += strlen(word) + 1;
     }
     return jui_row_none;
 }
@@ -83,7 +80,7 @@ static uint32_t function_key(JuiBytes token) {
 
 
 static uint32_t key_code(JuiBytes token) {
-    uint32_t named = lookup(token, key_words, sizeof key_words / sizeof key_words[0]);
+    uint32_t named = lookup(token, key_names, key_values, sizeof key_values / sizeof key_values[0]);
     named = named != jui_row_none ? named : function_key(token);
     if (named != jui_row_none) {
         return records_key_named_base + named;
@@ -110,7 +107,7 @@ static bool parse(JuiBytes text, JuiShortcut *shortcut) {
     shortcut->modifiers = 0;
     JuiBytes token = next_token(text, &offset);
     while (offset < text.length) {
-        uint32_t modifier = lookup(token, modifier_words, sizeof modifier_words / sizeof modifier_words[0]);
+        uint32_t modifier = lookup(token, modifier_names, modifier_values, sizeof modifier_values / sizeof modifier_values[0]);
         if (modifier == jui_row_none) {
             return false;
         }
