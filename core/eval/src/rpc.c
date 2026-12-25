@@ -36,7 +36,7 @@ uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionC
     JuiValue value;
     JuiExprStatus status = jui_eval(expr, input, &value);
     JuiSpace space = {answer, sizeof answer};
-    JuiBytes constant = {answer, status == jui_expr_ok ? jui_expr_constant(expr, data, value, space) : 0};
+    JuiBytes constant = {answer, status == jui_expr_ok ? jui_expr_constant_raw(expr, data, &value, &space) : 0};
     if (status == jui_expr_ok && constant.length == 0) {
         eval_note_reset("The function result is too large", constant);
         status = jui_expr_full;

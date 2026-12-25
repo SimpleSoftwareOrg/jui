@@ -135,11 +135,13 @@ void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale
 }
 
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
-    return jui_expr_held(context_eval(node, slot), most);
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_held_raw(&value, most);
 }
 
 int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
-    return jui_expr_scaled(context_eval(node, slot), scale);
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_scaled_raw(&value, scale);
 }
 
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {

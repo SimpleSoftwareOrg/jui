@@ -8,14 +8,15 @@ enum {
 
 static JuiExprStatus joined(const EvalCall *call, bool every, JuiValue *result) {
     JuiValue values = eval_argument(call, "values");
-    uint32_t count = eval_listed(call, values) ? jui_expr_length(call->data, values) : 0;
+    uint32_t count = eval_listed_raw(call, &values) ? jui_expr_length_raw(call->data, &values) : 0;
     JuiBytes none = {0, 0};
     if (count < least_values) {
         return eval_fail(every ? "AndFunction requires at least 2 values" : "OrFunction requires at least 2 values", none);
     }
     bool found = every;
     for (uint32_t i = 0; i < count && found == every; i++) {
-        found = jui_eval_boolean(call->expr, call->data, jui_expr_item(call->expr, call->data, values, i));
+        JuiValue item = jui_expr_item_raw(call->expr, call->data, &values, i);
+        found = jui_eval_boolean_raw(call->expr, call->data, &item);
     }
     *result = eval_flag(found);
     return jui_expr_ok;
@@ -23,7 +24,8 @@ static JuiExprStatus joined(const EvalCall *call, bool every, JuiValue *result) 
 
 JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result) {
     if (function == eval_not) {
-        *result = eval_flag(!jui_eval_boolean(call->expr, call->data, eval_argument(call, "value")));
+        JuiValue value = eval_argument(call, "value");
+        *result = eval_flag(!jui_eval_boolean_raw(call->expr, call->data, &value));
         return jui_expr_ok;
     }
     return joined(call, function == eval_and, result);

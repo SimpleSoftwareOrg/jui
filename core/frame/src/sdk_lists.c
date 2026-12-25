@@ -63,11 +63,13 @@ JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index) {
 }
 
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
-    return jui_expr_integer(items_value(node, slot, index));
+    JuiValue value = items_value(node, slot, index);
+    return jui_expr_integer_raw(&value);
 }
 
 int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index) {
-    return jui_expr_whole(items_value(node, slot, index));
+    JuiValue value = items_value(node, slot, index);
+    return jui_expr_whole_raw(&value);
 }
 
 static JuiBytes text_of(const JuiValue *item) {

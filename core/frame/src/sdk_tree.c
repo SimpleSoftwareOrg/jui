@@ -74,11 +74,13 @@ uint32_t sdk_kind(SdkNode node) {
 }
 
 int32_t sdk_number(SdkNode node, uint32_t slot) {
-    return jui_expr_integer(context_eval(node, slot));
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_integer_raw(&value);
 }
 
 int64_t sdk_number_wide(SdkNode node, uint32_t slot) {
-    return jui_expr_whole(context_eval(node, slot));
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_whole_raw(&value);
 }
 
 uint64_t sdk_identity(SdkNode node) {
@@ -118,7 +120,7 @@ int32_t sdk_data_value(SdkNode node, uint32_t index) {
     memset(&value, 0, sizeof value);
     value.type = jui_data_kind(&engine->data, item) == jui_kind_number ? jui_type_number : jui_type_absent;
     value.number = jui_data_number(&engine->data, item);
-    return jui_expr_integer(value);
+    return jui_expr_integer_raw(&value);
 }
 
 bool jui_frame_hidden(const JuiFrame *frame, uint32_t node) {

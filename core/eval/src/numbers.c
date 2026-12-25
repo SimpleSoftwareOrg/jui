@@ -148,7 +148,7 @@ bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals) 
     if (!eval_number(given, &whole.number)) {
         return false;
     }
-    int32_t count = jui_expr_integer(whole);
+    int32_t count = jui_expr_integer_raw(&whole);
     *decimals = 0;
     for (int32_t i = 0; i < count && *decimals <= jui_data_scale_cap; i++) {
         *decimals += 1;
@@ -158,7 +158,7 @@ bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals) 
 
 bool eval_grouping(const EvalCall *call) {
     JuiValue grouping = eval_argument(call, "grouping");
-    return eval_missing(grouping) || jui_eval_boolean(call->expr, call->data, grouping);
+    return eval_missing_raw(&grouping) || jui_eval_boolean_raw(call->expr, call->data, &grouping);
 }
 
 bool eval_amount(const EvalCall *call, JuiNumber *number) {

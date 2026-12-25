@@ -134,7 +134,7 @@ static JuiExprStatus index_step(const Step *step) {
     JuiValue offset = pop(step->expr);
     JuiValue value = value_blank(jui_type_number);
     int64_t position = step->input->index;
-    value.number.mantissa = position + jui_expr_integer(offset);
+    value.number.mantissa = position + jui_expr_integer_raw(&offset);
     return push(step->expr, value);
 }
 
