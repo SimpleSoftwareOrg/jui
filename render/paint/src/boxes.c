@@ -90,7 +90,7 @@ struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
     uint8_t fill = 0;
     uint8_t border = 0;
     pick(look, (box >> sdk_variant_shift) & variant_mask, &fill, &border);
-    int32_t radius = look->rounded ? paint_scaled(jui_host_token(sdk_token_radius), scale) : 0;
+    int32_t radius = look->radius != 0 ? paint_scaled(jui_host_token(look->radius), scale) : 0;
     struct render_box_style style = {{radius, radius, radius, radius}, 0, paint_colour(fill), paint_colour(border)};
     style.border_width = border == paint_none ? 0 : paint_scaled(jui_host_token(look->width), scale);
     return style;
