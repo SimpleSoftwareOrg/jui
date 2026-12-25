@@ -30,15 +30,17 @@ enum {
     field_positions = 12,
     word_cap = jui_a11y_node_words + jui_a11y_row_positions,
     joint_bytes = 2,
-    item_text_bytes = jui_a11y_update_bytes - (1 + word_cap) * word_bytes
+    item_text_bytes = jui_a11y_update_bytes - (1 + word_cap) * word_bytes,
+    text_name = 0,
+    text_value = 1,
+    text_description = 2,
+    text_count = 3
 };
 
 typedef struct {
     uint32_t words[word_cap];
     uint32_t word_count;
-    JuiBytes name;
-    JuiBytes value;
-    JuiBytes description;
+    JuiBytes texts[text_count];
 } Node;
 
 typedef struct {
@@ -57,19 +59,17 @@ static uint64_t mix_word(uint64_t hash, uint32_t word) {
     return hash;
 }
 
-static uint64_t mix_bytes(uint64_t hash, JuiBytes bytes) {
-    for (uint32_t i = 0; i < bytes.length; i++) {
-        hash = (hash ^ bytes.bytes[i]) * hash_prime;
-    }
-    return hash;
-}
-
 static uint64_t hash_node(const Node *node) {
     uint64_t hash = hash_basis;
     for (uint32_t i = 0; i < node->word_count && i < word_cap; i++) {
         hash = mix_word(hash, node->words[i]);
     }
-    return mix_bytes(mix_bytes(mix_bytes(hash, node->name), node->value), node->description);
+    for (uint32_t text = 0; text < text_count; text++) {
+        for (uint32_t i = 0; i < node->texts[text].length; i++) {
+            hash = (hash ^ node->texts[text].bytes[i]) * hash_prime;
+        }
+    }
+    return hash;
 }
 
 static uint32_t device(uint32_t value, uint32_t scale) {
@@ -85,19 +85,21 @@ static uint32_t length_of(JuiSpan span) {
     return jui_unsigned_part((int64_t)span.end - span.start);
 }
 
-static void fill_box(uint32_t *words, JuiView box, uint32_t scale) {
-    words[field_x] = device_at(box.across.start, scale);
-    words[field_y] = device_at(box.down.start, scale);
-    words[field_width] = device(length_of(box.across), scale);
-    words[field_height] = device(length_of(box.down), scale);
-}
-
 static JuiView seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, Box box) {
     if (mirror->view_clip != box.clip) {
         mirror->view_clip = box.clip;
         mirror->view = jui_frame_view(frame, box.node, box.clip);
     }
     return jui_view_cut(jui_view_of(box.rect, jui_frame_outer_shift(frame, box.node)), mirror->view);
+}
+
+static void fill_box(JuiA11yMirror *mirror, const JuiEngine *engine, Box place, uint32_t *words) {
+    JuiView box = seen_box(mirror, &engine->frame, place);
+    uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
+    words[field_x] = device_at(box.across.start, scale);
+    words[field_y] = device_at(box.down.start, scale);
+    words[field_width] = device(length_of(box.across), scale);
+    words[field_height] = device(length_of(box.down), scale);
 }
 
 void jui_a11y_reset(JuiA11yMirror *mirror) {
@@ -156,12 +158,12 @@ static JuiBytes description_of(const JuiFrame *frame, uint32_t node) {
 
 static void fill_text(JuiEngine *engine, const JuiA11y *entry, Node *out) {
     const JuiFrame *frame = &engine->frame;
-    out->name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
-    out->value = jui_frame_text(frame, entry->value_offset, entry->value_length);
-    out->description = description_of(frame, entry->node);
-    out->words[field_name] = out->name.length;
+    out->texts[text_name] = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
+    out->texts[text_value] = jui_frame_text(frame, entry->value_offset, entry->value_length);
+    out->texts[text_description] = description_of(frame, entry->node);
+    out->words[field_name] = out->texts[text_name].length;
     out->words[field_value] = entry->value_length;
-    out->words[field_description] = out->description.length;
+    out->words[field_description] = out->texts[text_description].length;
 }
 
 static void place_item(const JuiFrame *frame, uint32_t node, uint32_t parent, Node *out) {
@@ -179,12 +181,13 @@ static void place_item(const JuiFrame *frame, uint32_t node, uint32_t parent, No
 
 static void join_item(Node *out) {
     static const uint8_t joint[joint_bytes] = {',', ' '};
-    uint32_t length = out->name.length + joint_bytes + out->description.length;
+    uint32_t described = out->texts[text_description].length;
+    uint32_t length = out->texts[text_name].length + joint_bytes + described;
     bool item = out->words[field_role] == sdk_role_listitem && (out->words[field_flags] & sdk_a11y_positioned) != 0;
-    if (!item || out->description.length == 0 || out->value.length > 0 || length > item_text_bytes) {
+    if (!item || described == 0 || out->texts[text_value].length > 0 || length > item_text_bytes) {
         return;
     }
-    out->value = (JuiBytes){joint, joint_bytes};
+    out->texts[text_value] = (JuiBytes){joint, joint_bytes};
     out->words[field_name] = length;
     out->words[field_description] = 0;
 }
@@ -194,7 +197,6 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     const JuiA11y *entry = &frame->a11y[index];
     uint32_t node = entry->node;
     uint32_t parent = mirror->parent_of[index];
-    uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
     memset(out->words, 0, sizeof out->words);
     out->word_count = jui_a11y_node_words;
     out->words[field_id] = jui_frame_identity(frame, node);
@@ -202,7 +204,7 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags;
     place_item(frame, node, parent, out);
-    fill_box(out->words, seen_box(mirror, frame, (Box){node, frame->clip[node], jui_frame_visible_box(frame, node)}), scale);
+    fill_box(mirror, engine, (Box){node, frame->clip[node], jui_frame_visible_box(frame, node)}, out->words);
     fill_text(engine, entry, out);
     join_item(out);
 }
@@ -250,15 +252,18 @@ static void count_one(JuiA11yMirror *mirror) {
     memcpy(mirror->bytes, &count, sizeof count);
 }
 
-static void put_text(uint8_t *out, uint32_t offset, JuiBytes text) {
-    if (text.length > 0) {
-        memcpy(out + offset, text.bytes, text.length);
+static void put_texts(uint8_t *out, const Node *node) {
+    for (uint32_t text = 0; text < text_count; text++) {
+        if (node->texts[text].length > 0) {
+            memcpy(out, node->texts[text].bytes, node->texts[text].length);
+            out += node->texts[text].length;
+        }
     }
 }
 
 static bool emit(JuiA11yMirror *mirror, const Node *node) {
     uint32_t head = node->word_count * word_bytes;
-    uint32_t size = head + padded(node->name.length + node->value.length + node->description.length);
+    uint32_t size = head + padded(node->texts[text_name].length + node->texts[text_value].length + node->texts[text_description].length);
     if (mirror->length + size > sizeof mirror->bytes) {
         mirror->pending = true;
         return false;
@@ -266,9 +271,7 @@ static bool emit(JuiA11yMirror *mirror, const Node *node) {
     uint8_t *out = mirror->bytes + mirror->length;
     memset(out, 0, size);
     memcpy(out, node->words, head);
-    put_text(out, head, node->name);
-    put_text(out, head + node->name.length, node->value);
-    put_text(out, head + node->name.length + node->value.length, node->description);
+    put_texts(out + head, node);
     mirror->length += size;
     count_one(mirror);
     return true;
@@ -294,23 +297,24 @@ static void remember(JuiA11yMirror *mirror, uint32_t identity, uint32_t hash) {
     }
 }
 
-static uint32_t cut(Node *node, uint32_t field, JuiBytes *text, uint32_t room) {
-    if (text->length > room) {
-        text->length = room;
-        while (text->length > 0 && (text->bytes[text->length] & continuation_mask) == continuation_mark) {
-            text->length--;
+static void cut(Node *node, uint32_t room) {
+    static const uint8_t order[text_count] = {text_name, text_description, text_value};
+    for (uint32_t i = 0; i < text_count; i++) {
+        JuiBytes *text = &node->texts[order[i]];
+        if (text->length > room) {
+            text->length = room;
+            while (text->length > 0 && (text->bytes[text->length] & continuation_mask) == continuation_mark) {
+                text->length--;
+            }
+            node->words[field_name + order[i]] = text->length;
+            node->words[field_flags] |= sdk_a11y_shortened;
         }
-        node->words[field] = text->length;
-        node->words[field_flags] |= sdk_a11y_shortened;
+        room -= text->length;
     }
-    return room - text->length;
 }
 
 static void send(JuiA11yMirror *mirror, Node *node, uint32_t hint) {
-    uint32_t room = sizeof mirror->bytes - (1 + node->word_count) * word_bytes;
-    room = cut(node, field_name, &node->name, room);
-    room = cut(node, field_description, &node->description, room);
-    (void)cut(node, field_value, &node->value, room);
+    cut(node, sizeof mirror->bytes - (1 + node->word_count) * word_bytes);
     uint32_t hash = jui_low_half(hash_node(node));
     uint32_t old = old_index(mirror, node->words[field_id], hint);
     bool known = old < jui_a11y_entry_cap;
@@ -392,15 +396,14 @@ static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11
 
 static void fill_row(JuiA11yMirror *mirror, JuiEngine *engine, const JuiA11yRow *entry, Node *out) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t scale = engine->scale > 0 ? engine->scale : jui_scale_unit;
     memset(out, 0, sizeof *out);
     out->word_count = word_cap;
     out->words[field_id] = jui_frame_row_identity(frame, entry);
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags | sdk_a11y_positioned;
-    fill_box(out->words, seen_box(mirror, frame, (Box){entry->node, frame->inner[entry->node], {entry->point, entry->size}}), scale);
-    out->name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
-    out->words[field_name] = out->name.length;
+    fill_box(mirror, engine, (Box){entry->node, frame->inner[entry->node], {entry->point, entry->size}}, out->words);
+    out->texts[text_name] = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
+    out->words[field_name] = out->texts[text_name].length;
     const uint32_t positions[jui_a11y_row_positions] = {entry->down[0], entry->down[1], entry->across[0], entry->across[1], entry->level};
     memcpy(out->words + field_positions, positions, sizeof positions);
 }
