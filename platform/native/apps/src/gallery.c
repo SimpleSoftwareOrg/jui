@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "packages/nav/nav.h"
 #include "platform/native/apps/apps.h"
 #include "protocol/catalogs/catalogs.h"

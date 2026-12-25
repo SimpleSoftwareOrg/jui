@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "packages/chart/chart.h"
 #include "packages/code/code.h"
 #include "packages/display/display.h"

@@ -28,9 +28,6 @@ const PackagesEntry *packages_find(const PackagesList *list, JuiBytes name) {
 }
 
 static const char *type_name(const PackagesEntry *entry, uint32_t type) {
-    if (entry->type_names != NULL) {
-        return entry->type_names[type];
-    }
     if (entry->catalog != NULL && type < entry->catalog->type_count) {
         return entry->catalog->strings + entry->catalog->types[type].name;
     }
@@ -45,8 +42,8 @@ static bool add_names(const PackagesEntry *entry, PackagesProtocol *out, uint32_
         return false;
     }
     for (uint32_t type = 0; type < entry->type_count; type++) {
-        const char *name = type_name(entry, type);
-        if (name == NULL) {
+        const char *name = entry->type_names != NULL ? entry->type_names[type] : type_name(entry, type);
+        if (entry->type_names == NULL && name == NULL) {
             return false;
         }
         out->names[*used + type] = name;
