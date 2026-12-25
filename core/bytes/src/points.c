@@ -24,18 +24,18 @@ static uint32_t word_starts(const uint8_t *bytes) {
     return starts(word, each_byte);
 }
 
-static Place walked(JuiBytes text, uint32_t most) {
+static Place walked(const uint8_t *bytes, uint32_t length, uint32_t most) {
     Place place = {0, 0};
-    while (text.length - place.byte >= word_bytes) {
-        uint32_t found = word_starts(text.bytes + place.byte);
+    while (length - place.byte >= word_bytes) {
+        uint32_t found = word_starts(bytes + place.byte);
         if (place.points + found > most) {
             break;
         }
         place.points += found;
         place.byte += word_bytes;
     }
-    while (place.byte < text.length) {
-        uint32_t found = starts(text.bytes[place.byte], 1);
+    while (place.byte < length) {
+        uint32_t found = starts(bytes[place.byte], 1);
         if (place.points + found > most) {
             break;
         }
@@ -45,15 +45,14 @@ static Place walked(JuiBytes text, uint32_t most) {
     return place;
 }
 
-uint32_t jui_bytes_points(JuiBytes text) {
-    return walked(text, text.length).points;
+uint32_t jui_bytes_points_raw(const uint8_t *bytes, uint32_t length) {
+    return walked(bytes, length, length).points;
 }
 
-uint32_t jui_bytes_points_before(JuiBytes text, uint32_t end) {
-    JuiBytes head = {text.bytes, end < text.length ? end : text.length};
-    return jui_bytes_points(head);
+uint32_t jui_bytes_points_before_raw(const uint8_t *bytes, uint32_t length, uint32_t end) {
+    return jui_bytes_points_raw(bytes, end < length ? end : length);
 }
 
-uint32_t jui_bytes_point_at(JuiBytes text, uint32_t index) {
-    return walked(text, index).byte;
+uint32_t jui_bytes_point_at_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    return walked(bytes, length, index).byte;
 }

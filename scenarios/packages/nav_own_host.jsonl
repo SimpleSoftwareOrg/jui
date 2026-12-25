@@ -1,0 +1,9 @@
+{"scenario": {"title": "A NavHost whose route is bound to another path than /nav/route (#1197): its bar moves it, and the way back of the platform (a route record) writes the path the host reads", "matrix": ["ant-light-comfortable"], "notLive": {"mouse,touch,webgl,webkit": "#1163 the live player does not send its route record, the way back of the host"}}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shown": "home"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["host", "bar"]}, {"id": "host", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "route": {"@path": "/shown"}, "routes": ["home", "orders"], "children": ["page_home", "page_orders"]}, {"id": "page_home", "component": "Text", "text": "Welcome back"}, {"id": "page_orders", "component": "Text", "text": "Three open orders"}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/shown"}, "children": ["home", "orders"]}, {"id": "home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "orders", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Orders", "icon": "shoppingCart", "route": "orders"}]}}
+{"tap": "orders"}
+{"expect": {"data": {"/shown": "orders"}}}
+{"record": "route", "values": {"route": "home"}}
+{"expect": {"data": {"/shown": "home"}}}

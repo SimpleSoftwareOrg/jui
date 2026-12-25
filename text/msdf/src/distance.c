@@ -161,9 +161,9 @@ void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, c
     }
 }
 
-void msdf_channel_hits(struct msdf_probe *probe, struct msdf_point point, const struct msdf_hit *hits[hit_count]) {
+void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double vertical, const struct msdf_hit *hits[hit_count]) {
     const struct msdf_hit *found = probe->found;
-    probe->point = point;
+    probe->point = point_make(horizontal, vertical);
     for (int32_t index = 0; index < msdf_colour_classes; index++) {
         class_hit(probe, index);
     }
@@ -199,10 +199,11 @@ static bool beyond_end(const struct msdf_segment *segment, bool at_end, struct m
     return true;
 }
 
-double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hit *hit, struct msdf_point point) {
+double msdf_pseudo_distance_raw(const struct msdf_shape *shape, const struct msdf_hit *hit, double horizontal, double vertical) {
     if (hit->segment < 0) {
         return __builtin_inf();
     }
+    struct msdf_point point = point_make(horizontal, vertical);
     double pseudo = 0.0;
     bool outside = hit->parameter < 0.0 || hit->parameter > 1.0;
     if (outside && beyond_end(&shape->segments[hit->segment], hit->parameter > 1.0, point, &pseudo) && pseudo * pseudo <= __builtin_fabs(hit->squared)) {
@@ -211,9 +212,10 @@ double msdf_pseudo_distance(const struct msdf_shape *shape, const struct msdf_hi
     return hit->squared >= 0.0 ? __builtin_elementwise_sqrt(hit->squared) : -__builtin_elementwise_sqrt(-hit->squared);
 }
 
-double msdf_nearest_distance(const struct msdf_shape *shape, const struct msdf_tile *tile, struct msdf_point point) {
+double msdf_nearest_distance_raw(const struct msdf_shape *shape, const struct msdf_tile *tile, double horizontal, double vertical) {
     const struct msdf_hit *hits[hit_count];
     struct msdf_probe probe;
+    struct msdf_point point = point_make(horizontal, vertical);
     msdf_probe_open(&probe, shape, tile);
     msdf_channel_hits(&probe, point, hits);
     return msdf_pseudo_distance(shape, hits[hit_nearest], point);

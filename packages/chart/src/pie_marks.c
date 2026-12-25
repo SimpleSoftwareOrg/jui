@@ -92,7 +92,10 @@ void chart_pie_tip(const ChartPie *pie, uint32_t mark, SdkPoint point, SdkSize s
     uint32_t middle = sdk_top(anchor) / chart_quarter;
     ChartTipPlace place = {sdk_left(point), sdk_top(point), sdk_width(size), sdk_height(size), sdk_left(anchor) / chart_quarter, 0, middle};
     SdkPoint hover = sdk_hover_point(pie->node);
-    if (hover != sdk_hover_none && sdk_left(point) + sdk_left(hover) >= sdk_left(pie->legend)) {
+    bool hovers = hover != sdk_hover_none;
+    if (hovers && pie->under && sdk_top(point + hover) >= sdk_top(pie->legend)) {
+        place.height = sdk_top(pie->legend) - sdk_top(point);
+    } else if (hovers && !pie->under && sdk_left(point + hover) >= sdk_left(pie->legend)) {
         place.width = pie->radius * chart_halves;
         place.centre = place.left;
         place.middle = middle > sdk_top(pie->middle) ? place.top : place.top + place.height;

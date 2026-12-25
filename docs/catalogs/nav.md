@@ -51,11 +51,14 @@ The package builds for the web and natively, registers with the core, and runs i
 (`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- `NavigationRail` is 80 px wide, and four times the caption's size when the text is larger (104 px in Ant at 200 %, #972); a label that is still too long ends in "…";
 - A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
 - `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (`aria-current`; #1474, after antd's Menu and Material 3's navigation bar, rail and drawer: in a bar or rail
   the icon and word in the primary colour in Ant, a pill around the icon and the word in the text colour in Material; in a Drawer a rounded ground) and report the
   navigation role; a closed modal `Drawer` leaves its items out;
-- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
+- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`.
+  It writes the path its NavBar, NavigationRail or Drawer reads: bound to another path than `/nav/route`, that path alone changes, without a
+  back stack (#1197; `scenarios/packages/nav_own_path.jsonl`). The functions `navigate` and `back` always work on `/nav/route` and `/nav/stack`;
 - `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
   "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
 - system back: the platform's back button arrives as Escape; an Escape that bubbles out of the shown page reaches the `NavHost`, which
