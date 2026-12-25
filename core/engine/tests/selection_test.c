@@ -195,11 +195,11 @@ static void put_toned_button(uint32_t strong) {
     jui_engine_frame(&engine);
 }
 
-static void toned_caption_in_primary_button_takes_button_ink(ctest_t *test) {
+static void toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size(ctest_t *test) {
     put_toned_button(0);
-    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_inverse);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge);
     put_toned_button(1);
-    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_inverse | sdk_text_strong);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge | sdk_text_strong);
 }
 
 static void toned_caption_in_chosen_row_drops_only_its_tone(ctest_t *test) {
@@ -243,7 +243,7 @@ static void badge_keeps_its_tone_in_chosen_row(ctest_t *test) {
     CHECK_EQ_U64(test, text_style_of(first), want);
 }
 
-static void badge_keeps_its_tone_under_ink_unless_disabled(ctest_t *test) {
+static void badge_keeps_its_tone_and_size_under_ink(ctest_t *test) {
     uint32_t want = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
     uint32_t child[] = {slot_item};
     uint32_t root[] = {slot_list};
@@ -269,7 +269,7 @@ static void badge_keeps_its_tone_under_ink_unless_disabled(ctest_t *test) {
     kit_typed(&engine, slot_item, ink_catalog, 0);
     jui_engine_register(&engine, &ink_package);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_placeholder);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
 }
 
 CTEST_SUITE("selection",
@@ -279,7 +279,7 @@ CTEST_SUITE("selection",
             { "items_announce_their_selection", items_announce_their_selection },
             { "single_mode_keeps_one", single_mode_keeps_one },
             { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history },
-            { "toned_caption_in_primary_button_takes_button_ink", toned_caption_in_primary_button_takes_button_ink },
+            { "toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size", toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size },
             { "toned_caption_in_chosen_row_drops_only_its_tone", toned_caption_in_chosen_row_drops_only_its_tone },
             { "badge_keeps_its_tone_in_chosen_row", badge_keeps_its_tone_in_chosen_row },
-            { "badge_keeps_its_tone_under_ink_unless_disabled", badge_keeps_its_tone_under_ink_unless_disabled })
+            { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink })

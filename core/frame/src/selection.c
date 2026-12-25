@@ -310,10 +310,17 @@ static uint32_t ink_of(const JuiFrame *frame, uint32_t node) {
     return sdk_style_body;
 }
 
+static uint32_t ink_kept_size(uint32_t kind, uint32_t ink) {
+    if (kind == sdk_style_body) {
+        return ink;
+    }
+    return kind == sdk_style_caption && ink == sdk_style_inverse ? sdk_style_badge : kind;
+}
+
 static bool step_ink(const JuiEngine *engine, uint32_t node, uint32_t style, uint32_t *out) {
     uint32_t ink = ink_of(&engine->frame, node);
     if (ink != sdk_style_body) {
-        *out = ink | (style & sdk_text_strong);
+        *out = ink_kept_size(style & (sdk_text_masked - 1), ink) | (style & sdk_text_strong);
         return true;
     }
     if ((style & sdk_text_tones) != 0 && jui_frame_selection_chosen(engine, node)) {
@@ -326,10 +333,7 @@ static bool step_ink(const JuiEngine *engine, uint32_t node, uint32_t style, uin
 uint32_t jui_frame_inked(const JuiEngine *engine, uint32_t node, uint32_t style) {
     const JuiFrame *frame = &engine->frame;
     uint32_t kind = style & (sdk_text_masked - 1);
-    if (kind == sdk_style_badge) {
-        return jui_frame_disabled(frame, node) ? sdk_style_placeholder : style;
-    }
-    if ((style & sdk_text_tones) == 0 && kind != sdk_style_body) {
+    if (kind == sdk_style_badge || ((style & sdk_text_tones) == 0 && kind != sdk_style_body)) {
         return style;
     }
     uint32_t found = style;
