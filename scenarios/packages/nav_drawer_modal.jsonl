@@ -17,4 +17,4 @@
 {"expect": {"data": {"/drawer": true}}}
 {"key": "Tab"}
 {"key": "Enter"}
-{"expect": {"golden": "chosen", "data": {"/nav/route": "staff", "/drawer": false}}}
+{"expect": {"golden": "chosen", "sameLook": "the page does not show its route, and the drawer is closed again", "data": {"/nav/route": "staff", "/drawer": false}}}

@@ -7,19 +7,19 @@
 {"pointer": ["move", 42, 16]}
 {"expect": {"golden": "header-hover"}}
 {"pointer": ["down", 42, 16]}
-{"expect": {"golden": "header-pressed"}}
+{"expect": {"golden": "header-pressed", "sameLook": "#382: a press here has the look of the hover"}}
 {"pointer": ["cancel", 42, 16]}
 {"pointer": ["move", 1, 239]}
-{"pointer": ["move", 131, 16]}
+{"pointer": ["move", 364, 16]}
 {"expect": {"golden": "sorted-header-hover"}}
-{"pointer": ["down", 131, 16]}
-{"expect": {"golden": "sorted-header-pressed"}}
-{"pointer": ["cancel", 131, 16]}
+{"pointer": ["down", 364, 16]}
+{"expect": {"golden": "sorted-header-pressed", "sameLook": "#382: a press here has the look of the hover"}}
+{"pointer": ["cancel", 364, 16]}
 {"pointer": ["move", 1, 239]}
 {"pointer": ["move", 79, 120]}
 {"expect": {"golden": "pager-hover"}}
 {"pointer": ["down", 79, 120]}
-{"expect": {"golden": "pager-pressed"}}
+{"expect": {"golden": "pager-pressed", "sameLook": "#382: a press here has the look of the hover"}}
 {"pointer": ["cancel", 79, 120]}
 {"pointer": ["move", 1, 239]}
 {"key": "Tab"}

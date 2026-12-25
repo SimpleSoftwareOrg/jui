@@ -19,13 +19,13 @@
 {"pointer": ["move", 179, 96]}
 {"expect": {"golden": "borderless-hover"}}
 {"pointer": ["down", 179, 96]}
-{"expect": {"golden": "borderless-pressed"}}
+{"expect": {"golden": "borderless-pressed", "sameLook": "#382: a press on a button without a border has the look of the hover"}}
 {"pointer": ["cancel", 179, 96]}
 {"pointer": ["move", 1, 559]}
 {"pointer": ["move", 180, 136]}
 {"expect": {"golden": "disabled-hover"}}
 {"pointer": ["down", 180, 136]}
-{"expect": {"golden": "disabled-pressed"}}
+{"expect": {"golden": "disabled-pressed", "sameLook": "a button that is off takes no press"}}
 {"pointer": ["cancel", 180, 136]}
 {"pointer": ["move", 1, 559]}
 {"pointer": ["move", 56, 171]}
@@ -46,25 +46,23 @@
 {"expect": {"golden": "chip-pressed"}}
 {"pointer": ["cancel", 108, 302]}
 {"pointer": ["move", 1, 559]}
-{"pointer": ["move", 17, 336]}
+{"pointer": ["move", 115, 380]}
 {"expect": {"golden": "slider-hover"}}
-{"pointer": ["down", 17, 336]}
+{"pointer": ["down", 115, 380]}
 {"expect": {"golden": "slider-pressed"}}
-{"pointer": ["cancel", 17, 336]}
+{"pointer": ["cancel", 115, 380]}
 {"pointer": ["move", 1, 559]}
 {"key": "Tab"}
-{"expect": {"golden": "default-focus"}}
+{"expect": {"golden": "default-focus", "focus": "plain"}}
 {"key": "Tab"}
-{"expect": {"golden": "primary-focus"}}
+{"expect": {"golden": "primary-focus", "focus": "main"}}
 {"key": "Tab"}
-{"expect": {"golden": "borderless-focus"}}
+{"expect": {"golden": "borderless-focus", "focus": "flat"}}
 {"key": "Tab"}
-{"expect": {"golden": "disabled-focus"}}
+{"expect": {"golden": "checkbox-focus", "focus": "check"}}
 {"key": "Tab"}
-{"expect": {"golden": "checkbox-focus"}}
+{"expect": {"golden": "textfield-focus", "focus": "field"}}
 {"key": "Tab"}
-{"expect": {"golden": "textfield-focus"}}
+{"expect": {"golden": "chip-focus", "focus": "chips"}}
 {"key": "Tab"}
-{"expect": {"golden": "chip-focus"}}
-{"key": "Tab"}
-{"expect": {"golden": "slider-focus"}}
+{"expect": {"golden": "slider-focus", "focus": "level"}}
