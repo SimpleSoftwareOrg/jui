@@ -247,7 +247,7 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index
 
 static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
     uint32_t slot = table_data_grid_empty_text;
-    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) == 0) {
+    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) != 1) {
         return;
     }
     if (sdk_text_length(grid, slot) == 0) {
