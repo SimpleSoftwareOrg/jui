@@ -90,7 +90,7 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 | form | 3 | 997376..998400 | 1024 | 353..385 | 256 |
 | display | 4 | 998400..1001472 | 3072 | 385..417 | 256 |
 | pos | 5 | 1001472..1002496 | 1024 | 417..449 | 256 |
-| chart | 6 | 1002496..1003520 | 1024 | 449..481 | 320 |
+| chart | 6 | 1002496..1003520 | 1024 | 449..481 | 384 |
 | edit | 7 | 1003520..1004544 | 1024 | 481..513 | 256 |
 | log | 8 | 1004544..1005568 | 1024 | 513..545 | 256 |
 | dock | 9 | 1005568..1007616 | 2048 | 545..577 | 256 |
@@ -106,8 +106,8 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 A window holds the module's data and then its stack (wasm-ld places the stack after the data). The stack a package reserves is sized
 from the deepest stack its own code can reach: `tools/packages/stack.awk` reads the module's disassembly, takes each function's frame
 (its `__stack_pointer` prologue) and follows the direct calls; an SDK call runs on the core's stack. Packages keep almost everything in
-wasm locals: the deepest is 208 bytes (table's sort edit), so a package reserves 256; the chart's is 304 since its scales hold
-64 bits (#1778), and it reserves 320. The link checks it
+wasm locals: the deepest is 208 bytes (table's sort edit), so a package reserves 256; the chart's is 368, a pie with its
+tooltip (#1785), and it reserves 384. The link checks it
 (`tools/packages/link.sh` with the pinned `llvm-objdump` and `llvm-nm`): a package whose deepest stack passes its `stack_bytes`, or
 that calls through the table (its depth would be unknown), fails to link. Measured on 2026-12-19 with the SDK text reading, the core evaluator and the DataGrid's view (`tools/packages/headroom.sh`):
 
@@ -120,7 +120,7 @@ that calls through the table (its depth would be unknown), fails to link. Measur
 | form | 1,024 | 208 | 256 | 128 | 464 | 560 |
 | display | 3,072 | 2,304 | 256 | 32 | 2,560 | 512 |
 | pos | 1,024 | 112 | 256 | 0 | 368 | 656 |
-| chart | 1,024 | 320 | 320 | 304 | 640 | 384 |
+| chart | 1,024 | 320 | 384 | 368 | 704 | 320 |
 | edit | 1,024 | 96 | 256 | 0 | 352 | 672 |
 | dock | 2,048 | 1,536 | 256 | 176 | 1,792 | 256 |
 | work (stubs) | 1,024 | 176 | 256 | 0 | 432 | 592 |
