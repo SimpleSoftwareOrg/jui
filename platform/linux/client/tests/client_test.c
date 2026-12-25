@@ -46,6 +46,11 @@ static const char link_body[] =
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
     "\"action\":{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"https://example.org/pull/614\"}}}},"
     "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Open it\"}]}}\n";
+static const char bad_link_body[] =
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"g\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"}}\n"
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"g\",\"components\":[{\"id\":\"root\",\"component\":\"Button\",\"child\":\"label\","
+    "\"action\":{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"http://example.org/plain\"}}}},"
+    "{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Open bad\"}]}}\n";
 static const char link_url[] = "https://example.org/pull/614";
 
 struct server {
@@ -453,6 +458,31 @@ static void a_press_keeps_its_link_for_the_window(ctest_t *test) {
     close(server.listener);
 }
 
+static void a_refused_scheme_emits_an_error_and_queues_no_link(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_for(bad_link_body));
+    const AccessNode *button = wait_for("Open bad");
+    CHECK(test, button != NULL);
+    if (button == NULL) {
+        return;
+    }
+    static AccessNode pressed;
+    pressed = *button;
+    uint32_t served = server.served;
+    server.last[0] = 0;
+    pointer(records_pointer_down, &pressed);
+    pointer(records_pointer_up, &pressed);
+    for (uint32_t round = 0; round < rounds && server.served == served; round++) {
+        round_trip();
+    }
+    CHECK_EQ_U64(test, client_link().length, 0);
+    CHECK(test, server.served > served);
+    CHECK(test, strstr(server.last, "EXPRESSION_ERROR") != NULL);
+    CHECK(test, strstr(server.last, "Unsupported URL scheme") != NULL);
+    client_close();
+    close(server.listener);
+}
+
 CTEST_SUITE("linux_client",
             {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
@@ -460,4 +490,5 @@ CTEST_SUITE("linux_client",
             {"long_press_fires_at_its_wake_without_input", long_press_fires_at_its_wake_without_input},
             {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},
             {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame},
-            {"a_press_keeps_its_link_for_the_window", a_press_keeps_its_link_for_the_window})
+            {"a_press_keeps_its_link_for_the_window", a_press_keeps_its_link_for_the_window},
+            {"a_refused_scheme_emits_an_error_and_queues_no_link", a_refused_scheme_emits_an_error_and_queues_no_link})
