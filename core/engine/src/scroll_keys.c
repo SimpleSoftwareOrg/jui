@@ -49,7 +49,8 @@ static uint32_t rows_after(const JuiToldRows *told, uint32_t from) {
 
 static bool pages_told(JuiEngine *engine, uint32_t node, uint32_t count, bool back) {
     const JuiScroll *scroll = jui_frame_rows_at(&engine->frame, jui_frame_place(&engine->frame, node), sdk_axis_vertical);
-    JuiToldRows told = jui_frame_told_rows(&engine->frame, node);
+    JuiToldRows told;
+    jui_frame_told_rows(&engine->frame, node, &told);
     if (told.first == 0 || (scroll == 0 && told.first == told.top && told.last == told.bottom)) {
         return false;
     }

@@ -234,7 +234,8 @@ static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, 
     if (span.high == 0) {
         return;
     }
-    PartsBuilt built = parts_built(engine, node, sdk_axis_vertical);
+    PartsBuilt built;
+    parts_built(engine, node, sdk_axis_vertical, &built);
     if (built.index > 0) {
         Gap leading = {{span.low, side_before}, node, leap->backward ? built.index - 1 : 0};
         consider(leap, &leading, best);
@@ -339,7 +340,8 @@ static bool tab_leaves(JuiEngine *engine, const JuiLeft *left, uint32_t *index, 
 
 static bool tab_through(JuiEngine *engine, uint32_t *index, uint32_t *skip, Leap *leap) {
     uint32_t node = parts_focused_node(engine);
-    JuiLeft left = scopes_left_by_tab(engine, node);
+    JuiLeft left;
+    scopes_left_by_tab(engine, node, &left);
     for (uint32_t depth = 0; left.mark != jui_row_none && depth < jui_scope_cap; depth++) {
         leap->inside = left.mark;
         bool inside = jui_frame_within(&engine->frame, node, left.mark);
@@ -348,7 +350,7 @@ static bool tab_through(JuiEngine *engine, uint32_t *index, uint32_t *skip, Leap
         }
         *skip = left.mark;
         node = *index != jui_row_none ? engine->frame.targets[*index].node : jui_row_none;
-        left = scopes_left_by_tab(engine, node);
+        scopes_left_by_tab(engine, node, &left);
     }
     return false;
 }

@@ -28,7 +28,7 @@ uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted) {
     if (crowd == 0 || !parts_is_list(engine, engine->frame.row[node]) || in_an_item(engine, node)) {
         return wanted;
     }
-    uint32_t least = parts_min(needed(engine, sdk_left(jui_frame_anchor(engine, node).mean)), wanted);
+    uint32_t least = parts_min(needed(engine, sdk_left(jui_frame_anchor(engine, node)->mean)), wanted);
     if (crowd >= crowd_steps) {
         return parts_min(least, crowd_end - crowd);
     }

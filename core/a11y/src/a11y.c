@@ -178,7 +178,8 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
 static uint32_t reading_flags(const JuiFrame *frame, uint32_t node) {
     const JuiScroll *rows = jui_frame_rows_at(frame, jui_frame_place(frame, node), sdk_axis_vertical);
     const JuiScroll *scroll = rows != 0 ? rows : jui_frame_scroll_of(frame, node);
-    JuiToldRows told = jui_frame_told_rows(frame, node);
+    JuiToldRows told;
+    jui_frame_told_rows(frame, node, &told);
     bool back = told.first > told.top || (scroll != 0 && scroll->offset > 0);
     bool onward = told.last < told.bottom || (scroll != 0 && scroll->offset < jui_scroll_limit(scroll));
     return (back ? sdk_a11y_reads_back : 0) | (onward ? sdk_a11y_reads_on : 0);

@@ -82,9 +82,11 @@ uint32_t jui_frame_scrolled(const JuiEngine *engine, uint32_t node) {
     return context_state_kept(engine, node, scroll_bit);
 }
 
-JuiAnchor jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
+static const JuiAnchor empty_anchor = {0, 0, 0, 0};
+
+const JuiAnchor *jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
     uint32_t index = context_state_index(&engine->item_states, (JuiPlace){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit});
-    return index < jui_item_state_cap ? engine->item_states.anchors[index] : (JuiAnchor){0, 0, 0, 0};
+    return index < jui_item_state_cap ? &engine->item_states.anchors[index] : &empty_anchor;
 }
 
 void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, const JuiAnchor *anchor) {
@@ -92,8 +94,7 @@ void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, co
 }
 
 void jui_frame_scroll_to(JuiEngine *engine, uint32_t node, uint32_t offset) {
-    JuiAnchor anchor = jui_frame_anchor(engine, node);
-    jui_frame_keep_scroll(engine, node, offset, &anchor);
+    jui_frame_keep_scroll(engine, node, offset, jui_frame_anchor(engine, node));
 }
 
 uint32_t context_local_flags(uint32_t node) {
