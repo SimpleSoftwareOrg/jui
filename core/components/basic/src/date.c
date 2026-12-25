@@ -67,7 +67,7 @@ static bool digit(uint8_t byte) {
     return byte >= '0' && byte <= '9';
 }
 
-static uint32_t held(const DateText *text, const char *format, uint32_t length) {
+static uint32_t held(const DateText *text, const char *format, size_t length) {
     uint32_t i = 0;
     for (; i < length && i < text->length; i++) {
         bool number = format[i] == 'Y' || format[i] == 'M' || format[i] == 'D' || format[i] == 'H';
@@ -100,7 +100,7 @@ static bool real_clock(const DateText *text, uint32_t first) {
     return number_at(text, first, date_pair) < date_hour_limit && number_at(text, first + date_clock_minutes, date_pair) < date_minute_limit;
 }
 
-static bool zone_tail(const DateText *text, uint32_t place) {
+static bool zone_tail(const DateText *text, size_t place) {
     if (place < text->length && text->bytes[place] != ':' && text->bytes[place] != 'Z' && text->bytes[place] != '+' && text->bytes[place] != '-') {
         return false;
     }
@@ -111,7 +111,7 @@ static bool zone_tail(const DateText *text, uint32_t place) {
 }
 
 static bool well_formed(const DateText *text, const char *format) {
-    uint32_t length = (uint32_t)strlen(format);
+    size_t length = strlen(format);
     if (text->length > sizeof text->bytes || held(text, format, length) != length) {
         return false;
     }
@@ -127,8 +127,9 @@ static bool exists(const DateText *text, const char *format) {
 
 static uint32_t bound_length(SdkNode node, uint32_t slot, const char *format, DateText *bound) {
     read_text(node, slot, bound);
-    uint32_t length = format == date_moment && bound->length == date_day_length ? date_day_length : (uint32_t)strlen(format);
-    return held(bound, format, length) == length ? length : 0;
+    size_t length = format == date_moment && bound->length == date_day_length ? date_day_length : strlen(format);
+    uint32_t matched = held(bound, format, length);
+    return matched == length ? matched : 0;
 }
 
 static bool outside_bounds(SdkNode node, const DateText *value, const char *format) {
@@ -160,7 +161,7 @@ uint32_t basic_date_fault(SdkNode node) {
 
 bool basic_date_judged(SdkNode node) {
     const char *format = basic_date_format(node);
-    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= (uint32_t)strlen(format));
+    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= strlen(format));
 }
 
 void basic_put_text(const char *text) {

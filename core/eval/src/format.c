@@ -97,27 +97,31 @@ static void move_point(JuiNumber *number, uint32_t places) {
     }
 }
 
-static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
-    JuiNumber number = {0, 0};
+static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumber number, JuiValue *result) {
     JuiValue decimals;
     eval_argument(call, "decimals", &decimals);
     JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing_raw(&decimals)};
-    JuiBytes text = {0, 0};
-    eval_string("", result);
-    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
-        return jui_expr_ok;
-    }
-    move_point(&number, form.minor);
     if (!eval_decimals(call, form.decimals, &style.decimals)) {
-        return eval_fail("decimals must be a number", text);
+        return eval_fail("decimals must be a number", (JuiBytes){0, 0});
     }
     uint32_t start = call->expr->scratch_used;
     if (form.currency && !put_currency(call, &number)) {
         return jui_expr_full;
     }
+    JuiBytes text = {0, 0};
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
     eval_since(call->expr, start, result);
     return status == jui_expr_type_error ? eval_fail("decimals out of range", (JuiBytes){0, 0}) : status;
+}
+
+static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
+    JuiNumber number = {0, 0};
+    eval_string("", result);
+    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
+        return jui_expr_ok;
+    }
+    move_point(&number, form.minor);
+    return emit_amount(call, form, number, result);
 }
 
 JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {

@@ -79,7 +79,8 @@ static bool find_key(JuiEngine *engine, uint32_t list, uint32_t index) {
     jui_expr_at(&engine->data, item, &value);
     JuiBytes key = {id_field, sizeof id_field};
     if (value.type == jui_type_node) {
-        jui_expr_key_raw(&engine->expr, &engine->data, &value, &key, &value);
+        JuiExprStore store = {&engine->expr, &engine->data};
+        jui_expr_key_raw(&store, &value, &key, &value);
     }
     uint32_t mark = engine->expr.scratch_used;
     JuiBytes text = {0, 0};

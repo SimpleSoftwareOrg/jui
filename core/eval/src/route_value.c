@@ -168,24 +168,36 @@ static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const Recor
     return true;
 }
 
+typedef struct {
+    JuiValue *decoded;
+    JuiExpr *expr;
+    uint32_t used;
+} Decoder;
+
+static bool decode_op(Decoder *decoder, JuiBytes program, const RecordsOp *instruction) {
+    bool compound = instruction->code == records_op_list || instruction->code == records_op_object;
+    if (compound) {
+        return gather(decoder->decoded, decoder->expr, &decoder->used, instruction);
+    }
+    if (decoder->used >= depth_cap) {
+        return false;
+    }
+    scalar_value(program, instruction, &decoder->decoded[decoder->used]);
+    decoder->used += 1;
+    return true;
+}
+
 bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
-    uint32_t used = 0;
+    Decoder decoder = {scratch->decoded, expr, 0};
     bool fits = true;
     for (uint32_t i = 0; fits && records_program_op(program.bytes, program.length, i, &instruction); i++) {
-        bool compound = instruction.code == records_op_list || instruction.code == records_op_object;
-        if (compound) {
-            fits = gather(scratch->decoded, expr, &used, &instruction);
-        } else {
-            fits = used < depth_cap;
-            scalar_value(program, &instruction, &scratch->decoded[used < depth_cap ? used : 0]);
-            used += fits ? 1 : 0;
-        }
+        fits = decode_op(&decoder, program, &instruction);
     }
-    if (used == 1 && fits) {
+    if (decoder.used == 1 && fits) {
         *value = scratch->decoded[0];
     } else {
         eval_blank(jui_type_null, value);
     }
-    return used == 1 && fits;
+    return decoder.used == 1 && fits;
 }

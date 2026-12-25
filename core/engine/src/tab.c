@@ -178,13 +178,19 @@ static bool tab_stop(const JuiEngine *engine, uint32_t index) {
     return scopes_allow(engine, engine->frame.targets[index].node) && collection_tab_stop(engine, index);
 }
 
-static void list_span(const JuiEngine *engine, const uint32_t *layer_rank, uint32_t node, uint32_t held, Span *span) {
+typedef struct {
+    uint32_t node;
+    uint32_t held;
+} SpanNodes;
+
+static void list_span(const JuiEngine *engine, const uint32_t *layer_rank, SpanNodes nodes, Span *span) {
     const JuiFrame *frame = &engine->frame;
     *span = (Span){UINT64_MAX, 0};
     for (uint32_t i = 0; i < frame->target_count; i++) {
         uint32_t target = frame->targets[i].node;
-        bool apart = (held == jui_row_none || !jui_frame_within(frame, target, held)) && jui_frame_owner(frame, target) == jui_frame_owner(frame, node);
-        if (apart && jui_frame_within(frame, target, node) && tab_stop(engine, i)) {
+        bool apart = (nodes.held == jui_row_none || !jui_frame_within(frame, target, nodes.held)) &&
+                     jui_frame_owner(frame, target) == jui_frame_owner(frame, nodes.node);
+        if (apart && jui_frame_within(frame, target, nodes.node) && tab_stop(engine, i)) {
             uint64_t key = order_key(frame, layer_rank, i);
             span->low = key < span->low ? key : span->low;
             span->high = key > span->high ? key : span->high;
@@ -208,7 +214,7 @@ static void consider(const Leap *leap, const Gap *gap, Gap *best) {
 static void held_gaps(const JuiEngine *engine, uint32_t held, const Leap *leap, Gap *best) {
     Span span = {UINT64_MAX, 0};
     if (held != jui_row_none) {
-        list_span(engine, leap->layer_rank, held, jui_row_none, &span);
+        list_span(engine, leap->layer_rank, (SpanNodes){held, jui_row_none}, &span);
     }
     if (span.high == 0) {
         return;
@@ -230,7 +236,7 @@ static void list_gaps(const JuiEngine *engine, uint32_t node, const Leap *leap, 
     uint32_t held = parts_list_held(engine, node);
     held_gaps(engine, held, leap, best);
     Span span;
-    list_span(engine, leap->layer_rank, node, held, &span);
+    list_span(engine, leap->layer_rank, (SpanNodes){node, held}, &span);
     if (span.high == 0) {
         return;
     }

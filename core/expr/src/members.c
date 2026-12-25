@@ -14,11 +14,11 @@ uint32_t jui_expr_length_raw(const JuiData *data, const JuiValue *list) {
     return array ? jui_data_count(data, list->node) : 0;
 }
 
-void jui_expr_item_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *list, uint32_t index, JuiValue *item) {
+void jui_expr_item_raw(const JuiExprStore *store, const JuiValue *list, uint32_t index, JuiValue *item) {
     if (list->type == jui_type_list && index < list->count) {
-        *item = expr->members[list->first + index];
-    } else if (list->type == jui_type_node && jui_data_kind(data, list->node) == jui_kind_array) {
-        value_of_node(data, jui_data_item(data, list->node, index), item);
+        *item = store->expr->members[list->first + index];
+    } else if (list->type == jui_type_node && jui_data_kind(store->data, list->node) == jui_kind_array) {
+        value_of_node(store->data, jui_data_item(store->data, list->node, index), item);
     } else {
         value_blank(jui_type_absent, item);
     }
@@ -36,20 +36,20 @@ void jui_expr_at(const JuiData *data, uint32_t node, JuiValue *value) {
     }
 }
 
-void jui_expr_key_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *object, const JuiBytes *key, JuiValue *value) {
+void jui_expr_key_raw(const JuiExprStore *store, const JuiValue *object, const JuiBytes *key, JuiValue *value) {
     JuiType type = object->type;
     uint32_t first = object->first;
     uint32_t count = object->count;
     uint32_t node = object->node;
     for (uint32_t i = 0; type == jui_type_object && i + 1 < count; i += pair_width) {
-        const JuiValue *name = &expr->members[first + i];
+        const JuiValue *name = &store->expr->members[first + i];
         if (name->type == jui_type_string && same_key(name->text, *key)) {
-            *value = expr->members[first + i + 1];
+            *value = store->expr->members[first + i + 1];
             return;
         }
     }
-    if (type == jui_type_node && jui_data_kind(data, node) == jui_kind_object) {
-        value_of_node(data, jui_data_find(data, node, *key), value);
+    if (type == jui_type_node && jui_data_kind(store->data, node) == jui_kind_object) {
+        value_of_node(store->data, jui_data_find(store->data, node, *key), value);
     } else {
         value_blank(jui_type_absent, value);
     }

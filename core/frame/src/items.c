@@ -38,7 +38,8 @@ JuiBytes items_path(ItemPath *path, uint32_t index) {
 bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
     JuiEngine *engine = context_engine();
     JuiValue item;
-    jui_expr_item_raw(&engine->expr, &engine->data, list, index, &item);
+    JuiExprStore store = {&engine->expr, &engine->data};
+    jui_expr_item_raw(&store, list, index, &item);
     return jui_expr_text_raw(&engine->expr, &item, text) == jui_expr_ok;
 }
 

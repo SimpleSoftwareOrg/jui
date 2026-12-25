@@ -29,13 +29,15 @@ static uint32_t noted(Place *place, uint32_t found, const Place *next) {
     return found + 1;
 }
 
-static void place_on(const JuiFrame *frame, uint32_t node, uint32_t role, uint32_t flags, Place *place) {
+static void place_on(const JuiFrame *frame, uint32_t node, Place *place) {
     JuiRect rect = {frame->point[node], frame->size[node]};
-    *place = (Place){node, frame->row[node], frame->item[node], jui_row_none, jui_row_none, role, flags, rect};
+    *place = (Place){node, frame->row[node], frame->item[node], jui_row_none, jui_row_none, place->role, place->flags, rect};
 }
 
 static void place_in_row(const JuiFrame *frame, const JuiA11yRow *entry, Place *place) {
-    place_on(frame, entry->node, entry->role, entry->flags, place);
+    place->role = entry->role;
+    place->flags = entry->flags;
+    place_on(frame, entry->node, place);
     place->line = entry->row;
     place->column = entry->column;
     place->rect = (JuiRect){entry->point, entry->size};
@@ -46,8 +48,8 @@ static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
         if (jui_frame_identity(frame, entry->node) == identity) {
-            Place next;
-            place_on(frame, entry->node, entry->role, entry->flags, &next);
+            Place next = {.role = entry->role, .flags = entry->flags};
+            place_on(frame, entry->node, &next);
             found = noted(place, found, &next);
         }
     }

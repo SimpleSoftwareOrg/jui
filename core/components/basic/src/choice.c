@@ -179,6 +179,11 @@ static void place_cursor(SdkNode node) {
     }
 }
 
+static bool inside_option(SdkPoint where, SdkPoint corner, uint32_t width, uint32_t height) {
+    return sdk_top(where) >= sdk_top(corner) && sdk_top(where) < sdk_top(corner) + height &&
+           sdk_left(where) >= sdk_left(corner) && sdk_left(where) < sdk_left(corner) + width;
+}
+
 static uint32_t index_at(SdkNode node, SdkPoint where) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
     uint32_t width = sdk_width(sdk_child_size(node));
@@ -191,11 +196,8 @@ static uint32_t index_at(SdkNode node, SdkPoint where) {
         }
         uint32_t span = place.chips ? option_width(node, i, width) : 0;
         SdkPoint corner = basic_place_next(&place, span);
-        if (sdk_top(where) >= sdk_top(corner) && sdk_top(where) < sdk_top(corner) + height) {
-            uint32_t hit = place.chips ? span : option_width(node, i, width);
-            if (sdk_left(where) >= sdk_left(corner) && sdk_left(where) < sdk_left(corner) + hit) {
-                return i;
-            }
+        if (inside_option(where, corner, place.chips ? span : option_width(node, i, width), height)) {
+            return i;
         }
     }
     return count;

@@ -383,6 +383,15 @@ static void place_line(SdkNode node, SdkPoint point, SdkSize size, const Stack *
     }
 }
 
+static uint32_t stack_cross(SdkNode node, const Stack *line, uint32_t last, uint32_t room) {
+    Content content;
+    if (last == 0) {
+        return room;
+    }
+    content_of(node, line, &content);
+    return content.cross + room;
+}
+
 void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout) {
     Stack stack;
     Stack line;
@@ -390,19 +399,13 @@ void sdk_stack_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t layout
     stack_of(layout, &stack);
     uint32_t last = last_line(node);
     uint32_t room = cross_of(size, stack.axis);
-    uint32_t cross = room;
     if (last > 0) {
         lines_content(node, &stack, &content);
-        cross = content.cross;
     }
-    uint32_t spare = room > cross ? (room - cross) / (last + 1) : 0;
+    uint32_t spare = last > 0 && room > content.cross ? (room - content.cross) / (last + 1) : 0;
     uint32_t top = cross_of(point, stack.axis);
     for (line_from(node, &stack, 0, &line); line.from < line.end; line_from(node, &stack, line.end, &line)) {
-        uint32_t high = room;
-        if (last > 0) {
-            content_of(node, &line, &content);
-            high = content.cross + spare;
-        }
+        uint32_t high = stack_cross(node, &line, last, last > 0 ? spare : room);
         place_line(node, oriented(main_of(point, stack.axis), top, stack.axis), oriented(main_of(size, stack.axis), high, stack.axis), &line);
         top += high + stack.gap;
     }

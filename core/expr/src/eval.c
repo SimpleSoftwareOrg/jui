@@ -95,25 +95,27 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
     return push(expr, &value);
 }
 
-static void constant(const Step *step, JuiValue *value) {
-    value_blank(jui_type_null, value);
-    switch (step->instruction.code) {
-    case records_op_true:
-    case records_op_false:
+static void scalar_constant(const Step *step, JuiValue *value) {
+    if (step->instruction.code == records_op_true || step->instruction.code == records_op_false) {
         value->type = jui_type_bool;
         value->flag = step->instruction.code == records_op_true;
-        break;
-    case records_op_number: number_value(step, value); break;
-    case records_op_string:
+    } else if (step->instruction.code == records_op_number) {
+        number_value(step, value);
+    } else if (step->instruction.code == records_op_string) {
         value->type = jui_type_string;
         value->text = pool_text(step);
-        break;
-    case records_op_path: path_value(step, value); break;
-    case records_op_component:
+    }
+}
+
+static void constant(const Step *step, JuiValue *value) {
+    value_blank(jui_type_null, value);
+    if (step->instruction.code == records_op_path) {
+        path_value(step, value);
+    } else if (step->instruction.code == records_op_component) {
         value->type = jui_type_component;
         value->node = step->instruction.index;
-        break;
-    default: break;
+    } else {
+        scalar_constant(step, value);
     }
 }
 

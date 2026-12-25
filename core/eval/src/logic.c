@@ -17,7 +17,8 @@ static JuiExprStatus joined(const EvalCall *call, bool every, JuiValue *result) 
     bool found = every;
     for (uint32_t i = 0; i < count && found == every; i++) {
         JuiValue item;
-        jui_expr_item_raw(call->expr, call->data, &values, i, &item);
+        JuiExprStore store = {call->expr, call->data};
+        jui_expr_item_raw(&store, &values, i, &item);
         found = jui_eval_boolean_raw(call->expr, call->data, &item);
     }
     eval_flag(found, result);
