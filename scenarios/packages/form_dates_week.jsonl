@@ -1,11 +1,11 @@
-{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Calendar with firstDayOfWeek sunday and min/max (core #453 slots 8 to 10): the weekday row starts on Su, a tap picks the day under it, Home and End go to Sunday and Saturday, the month is a grid of week rows and day cells for assistive tech (core #457, the cursor day active), days past max are drawn disabled and Enter on one changes nothing", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 400]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "", "shown": "2026-12"}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["us"]}, {"id": "us", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}, "min": "2026-12-05", "max": "2026-12-20", "firstDayOfWeek": "sunday"}]}}
 {"expect": {"golden": "sunday-first"}}
 {"tap": "us"}
-{"expect": {"data": {"/day": "2026-12-16"}}}
+{"expect": {"data": {"/day": "2026-12-16"}, "a11y": {"us": {"role": "grid", "name": "Dec 2026"}}, "a11yRows": {"us": {"count": 36, "entries": [{"row": 3, "role": "row", "position": [4, 0, 0, 7]}, {"row": 3, "column": 4, "role": "cell", "name": "2026-12-16", "active": true, "position": [0, 0, 4, 7], "flags": {"selected": true, "disabled": false}}, {"row": 1, "column": 3, "role": "cell", "name": "2026-12-01", "active": false, "flags": {"selected": false, "disabled": true}}, {"row": 4, "column": 2, "role": "cell", "name": "2026-12-21", "active": false, "flags": {"selected": false, "disabled": true}}]}}}}
 {"key": "Home"}
 {"key": "Enter"}
 {"expect": {"data": {"/day": "2026-12-13"}}}
@@ -13,4 +13,4 @@
 {"key": "ArrowRight"}
 {"key": "ArrowRight"}
 {"key": "Enter"}
-{"expect": {"golden": "past-max", "data": {"/day": "2026-12-13"}}}
+{"expect": {"golden": "past-max", "data": {"/day": "2026-12-13"}, "a11yRows": {"us": {"entries": [{"row": 4, "column": 2, "role": "cell", "name": "2026-12-21", "active": true, "flags": {"selected": false, "disabled": true}}]}}}}
