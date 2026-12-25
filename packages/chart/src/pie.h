@@ -19,6 +19,7 @@ typedef struct {
     uint32_t total_format;
     bool donut;
     bool below;
+    bool under;
 } ChartPie;
 
 typedef struct {

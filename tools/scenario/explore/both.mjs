@@ -95,12 +95,24 @@ const known = [
 ];
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
-// A copy of an entry that is another one: its names and texts are its own.
-const fresh = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => [key, names.has(key) && typeof value === 'string' ? `${newer}${value}` : value]));
+const keys = new Set(['id', 'key']);
+
+// A key no other entry has, of the same kind: a grid keeps to the row with the key it knows, so a copy with that key is the old row.
+const freeKey = (value, taken) => {
+  let next = typeof value === 'number' ? 0 : `${newer}${value}`;
+  while (taken.has(String(next))) next = typeof next === 'number' ? next + 1 : `${newer}${next}`;
+  return next;
+};
+
+// A copy of the first entry that is another one: its keys, names and texts are its own.
+export const fresh = (entries, own = keys) => Object.fromEntries(Object.entries(entries[0]).map(([key, value]) => {
+  if (own.has(key)) return [key, freeKey(value, new Set(entries.map((each) => String(each[key]))))];
+  return [key, names.has(key) && typeof value === 'string' ? `${newer}${value}` : value];
+}));
 
 // The same entry with other contents.
-const changed = (entry) => Object.fromEntries(Object.entries(entry).map(([key, value]) => {
-  if (key === 'id' || key === 'key') return [key, value];
+export const changed = (entry, own = keys) => Object.fromEntries(Object.entries(entry).map(([key, value]) => {
+  if (own.has(key)) return [key, value];
   return [key, typeof value === 'string' ? `${newer}${value}` : typeof value === 'number' ? value + 1 : value];
 }));
 
@@ -152,7 +164,7 @@ export class Both extends Press {
     const all = [...this.components(surfaceId).values()];
     const model = this.model(surfaceId);
     const fixed = this.fixed(surfaceId, all);
-    this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows[0]), ...rows]));
+    this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows, this.keysOf(surfaceId, path)), ...rows]));
     for (const path of new Set(all.flatMap((each) => plotted.map((name) => each[name]?.['@path'])).filter((each) => each?.startsWith('/')))) {
       const value = path.slice(1).split('/').reduce((at, name) => at?.[name], model);
       if (!Array.isArray(value) || value.length === 0) continue;
@@ -171,6 +183,12 @@ export class Both extends Press {
     return (path) => windows.some((each) => `${each}/`.startsWith(`${path}/`)) || paths.some((each) => each.startsWith(`${path}/`) && /^\d/.test(each.slice(path.length + 1)));
   }
 
+  // The fields that name the entries of the array at `path`: `id` and `key`, and the `rowKey` of a grid that shows it.
+  keysOf(surfaceId, path) {
+    const grids = [...this.components(surfaceId).values()].filter(({ component, rows }) => component === 'DataGrid' && rows?.['@path'] === path);
+    return new Set([...keys, ...grids.map(({ rowKey }) => rowKey).filter(Boolean)]);
+  }
+
   // A grid whose rows have no key counts by the place (docs/catalogs/table.md), so a row in front is another row there.
   keyed({ surfaceId, id, type }) {
     const { rows, rowKey = 'id' } = this.components(surfaceId).get(id) ?? {};
@@ -181,9 +199,9 @@ export class Both extends Press {
 
   longer(each) {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
-    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs[0]), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
-    if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs[0]), child: olderId }, ...each.tabs] };
-    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options[0]), ...each.options] } : null;
+    if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
+    if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs), child: olderId }, ...each.tabs] };
+    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options), ...each.options] } : null;
   }
 
   // The data model as the page's messages leave it.
@@ -213,7 +231,7 @@ export class Both extends Press {
   // Every row keeps its id and says something else.
   other(surfaceId) {
     const messages = [];
-    this.arrays(surfaceId, '', this.model(surfaceId), messages, (rows) => rows.map(changed));
+    this.arrays(surfaceId, '', this.model(surfaceId), messages, (rows, path) => rows.map((row) => changed(row, this.keysOf(surfaceId, path))));
     return messages.length > 0 ? messages : null;
   }
 
