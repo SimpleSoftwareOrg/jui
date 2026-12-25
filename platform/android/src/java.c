@@ -44,3 +44,19 @@ const char *android_load_symbols(void *library, const char *names, void *table, 
     }
     return NULL;
 }
+
+bool android_find_methods(JNIEnv *env, jclass type, const char *pairs, void *table) {
+    const char *name = pairs;
+    uint8_t *slot = table;
+    while (name[0] != 0) {
+        const char *signature = name + strlen(name) + 1;
+        jmethodID method = (*env)->GetMethodID(env, type, name, signature);
+        if (method == NULL) {
+            return false;
+        }
+        memcpy(slot, &method, sizeof method);
+        slot += sizeof method;
+        name = signature + strlen(signature) + 1;
+    }
+    return true;
+}
