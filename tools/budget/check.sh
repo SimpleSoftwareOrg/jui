@@ -7,6 +7,8 @@
 # PREVIOUS knows none of them) a number of work must also stay within PREVIOUS plus 2 % (at least 0.05 M). A change that is knowingly dearer says so in a file
 # of its own, raises/<issue> beside this script (RAISES), one line "work_till_move 1.80 why": up to that, never over the ceiling. A line that
 # PREVIOUS plus 2 % (at least 0.05 M) covers by now is printed as spent and may be deleted by whoever changes a budget next.
+# With JUDGE_ALONE=1 a shipped size (gz_bytes, stripped_bytes, file_bytes) that differs from PREVIOUS and has 16 bytes or less left is a
+# warning on stderr (#1908): in the merge queue it may go over together with another change. It never changes the exit code.
 # Exit 0: every number within its budget; 1: some number over it (each one named on stderr), a target of BUDGETS missing from RECORD,
 # or a budgeted number missing.
 set -euo pipefail
@@ -34,6 +36,14 @@ if [ -n "${JUDGE_ALONE:-}" ]; then
   jq -r -n --rawfile previous "$previous" --argjson raises "$raises" '(try ($previous | fromjson) catch {}) as $main
     | $raises | to_entries[] | ($main.targets.work[.key]) as $old | select($old != null and .value <= ([$old * 1020, $old * 1000 + 50] | max | floor) / 1000)
     | "budget: spent, delete me: the raise of \(.key) to \(.value); main has \($old)"' >&2
+  jq -r -n --slurpfile record "$record" --slurpfile budgets "$budgets" --rawfile previous "$previous" '
+    (try ($previous | fromjson | .targets) catch {}) as $main
+    | $budgets[0].targets | to_entries[] | .key as $target | .value.budgets | to_entries[] | .key as $name | .value as $limit
+    | $record[0].targets[$target][$name] as $value | $main[$target][$name] as $old
+    | select(($name | test("(^|_)(gz|stripped|file)_bytes$")) and $value != null and $old != null and $value != $old)
+    | ($limit - $value) as $left | select($left >= 0 and $left <= 16)
+    | "\($target) \($name): \($left) B left (\($value) of \($limit); main has \($old)). Together with another change the merge queue may find it over."' |
+    sed "s/^/${GITHUB_ACTIONS:+::warning title=budget room::}/" >&2
 fi
 jq -r -n --slurpfile record "$record" --argjson held "$held" --slurpfile ceilings "$budgets" --rawfile previous "$previous" '
   ($record[0].targets) as $measured

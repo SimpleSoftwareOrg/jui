@@ -117,6 +117,9 @@ A number over its budget fails `ci green`. The only way past it is a change of `
 it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared
 against); each run also keeps its record as the artifact `budget-record-<commit>` for 90 days.
 
+A shipped size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
+add up, so the merge queue may find it over together with another change.
+
 ## Commits and pull requests
 
 Work on a branch, open a pull request to `main`; `main` takes changes only through pull requests with `ci green`. Never push to `main`.
