@@ -58,9 +58,10 @@ static uint32_t key_pressed(SdkNode node, uint32_t key) {
     if (sdk_focused(node) == 0) {
         return 0;
     }
-    uint32_t mark = dock_mark_of(node, dock_drawn(node));
+    const DockLayout *layout = dock_drawn(node);
+    uint32_t mark = dock_mark_of(node, layout);
     switch (key) {
-    case sdk_key_escape: return dock_drawn(node)->phase == dock_drags ? dock_drop(node, false) : 0;
+    case sdk_key_escape: return layout->phase == dock_drags ? dock_drop(node, false) : 0;
     case sdk_key_page_up:
     case sdk_key_page_down: return turn(node, mark, key == sdk_key_page_up);
     case sdk_key_enter:

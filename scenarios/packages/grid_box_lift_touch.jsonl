@@ -1,0 +1,49 @@
+{"scenario": {"title": "DataGrid check boxes by a finger: a box is changed at the lift and only when the press began on it and lifts on it, the header box too; rows that arrive in front keep the box that was pressed, and a press right after they arrived is judged by the row in the picture (#1656)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}], "picked": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/picked"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "Orders"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Product"}]}}
+{"expect": {}}
+{"pointer": ["down", 20, 48], "time": 2000000}
+{"expect": {"data": {"/picked": {"$count": 0}}}}
+{"pointer": ["up", 20, 48], "time": 2100000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 20, 80], "time": 3100000}
+{"pointer": ["move", 120, 80], "time": 3200000}
+{"pointer": ["up", 120, 80], "time": 3300000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 120, 80], "time": 4300000}
+{"pointer": ["move", 20, 80], "time": 4400000}
+{"pointer": ["up", 20, 80], "time": 4500000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 20, 80], "time": 5500000}
+{"pointer": ["move", 20, 112], "time": 5600000}
+{"pointer": ["up", 20, 112], "time": 5700000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 120, 16], "time": 6700000}
+{"pointer": ["move", 20, 16], "time": 6800000}
+{"pointer": ["up", 20, 16], "time": 6900000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 20, 16], "time": 7900000}
+{"pointer": ["move", 120, 16], "time": 8000000}
+{"pointer": ["up", 120, 16], "time": 8100000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["down", 20, 16], "time": 9100000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"pointer": ["up", 20, 16], "time": 9200000}
+{"expect": {"data": {"/picked": {"$count": 5}}}}
+{"pointer": ["down", 20, 16], "time": 10200000}
+{"pointer": ["up", 20, 16], "time": 10300000}
+{"expect": {"data": {"/picked": {"$count": 0}}}}
+{"pointer": ["down", 20, 48], "time": 11300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "n0", "name": "Lungo"}, {"id": "n1", "name": "Flat white"}, {"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}]}}
+{"pointer": ["up", 20, 48], "time": 11400000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}]}}
+{"expect": {}}
+{"frame": 1766000012300, "time": 12300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "n0", "name": "Lungo"}, {"id": "n1", "name": "Flat white"}, {"id": "r0", "name": "Espresso"}, {"id": "r1", "name": "Americano"}, {"id": "r2", "name": "Cortado"}, {"id": "r3", "name": "Latte"}, {"id": "r4", "name": "Mocha"}]}}
+{"pointer": ["down", 20, 48], "time": 12400000}
+{"pointer": ["up", 20, 48], "time": 12500000}
+{"expect": {"data": {"/picked": {"$count": 1}, "/picked/0": "r0"}}}

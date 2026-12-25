@@ -100,20 +100,15 @@ void chart_pie_tip(const ChartPie *pie, uint32_t mark, SdkPoint point, SdkSize s
     chart_tip(pie->node, mark, &place);
 }
 
-int32_t chart_share(int32_t value, int32_t total) {
-    uint32_t part = value > 0 ? (uint32_t)value : 0;
-    uint32_t whole = (uint32_t)total;
-    while (whole > share_limit) {
-        part >>= 1;
-        whole >>= 1;
-    }
-    return (int32_t)((part * share_scale + whole / chart_halves) / chart_more(whole, 1));
+int32_t chart_share(int64_t value, int64_t total) {
+    uint32_t doubled = chart_ratio(value > 0 ? value : 0, total, share_limit, share_scale * chart_halves);
+    return (int32_t)((doubled + 1) / chart_halves);
 }
 
 ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
     ChartTipRow row = {.node = node, .name = sdk_slot_count, .present = true};
     if (order > 0) {
-        row.share = chart_share(sdk_list_value(node, chart_pie_chart_values, mark), chart_pie_total(node));
+        row.share = chart_share(sdk_list_wide(node, chart_pie_chart_values, mark), chart_pie_total(node));
         return row;
     }
     row.name = chart_named(node, chart_pie_chart_labels, mark) ? chart_label(chart_pie_chart_labels, mark) : sdk_slot_count;
@@ -132,7 +127,7 @@ static uint32_t next_shown(const ChartPie *pie, uint32_t from, uint32_t key) {
         if (mark == 0 || mark > pie->count) {
             return 0;
         }
-        if (sdk_list_value(pie->node, chart_pie_chart_values, mark - 1) > 0) {
+        if (sdk_list_wide(pie->node, chart_pie_chart_values, mark - 1) > 0) {
             return mark;
         }
     }

@@ -20,6 +20,7 @@ static const char pager_name[] = "Pagination";
 static const char word_page[] = "Page ";
 static const char word_of[] = " of ";
 static const char word_per_page[] = ", per page ";
+static const char no_size[] = "\xE2\x80\x93";
 
 typedef struct {
     uint32_t cell;
@@ -36,6 +37,21 @@ typedef struct {
 static uint32_t page_size(SdkNode node) {
     int32_t size = sdk_number(node, table_data_pager_page_size);
     return size > 0 ? (uint32_t)size : default_page_size;
+}
+
+static void speak_size(SdkNode node) {
+    uint32_t room = table_text_cap;
+    if (sdk_number(node, table_data_pager_page_size) > 0) {
+        table_speak_slot(node, sdk_figure(node, table_data_pager_page_size, 0, 0), &room);
+    } else {
+        table_speak_bytes(no_size, sizeof no_size - 1);
+    }
+}
+
+static SdkSize size_label(SdkNode node) {
+    sdk_scratch_clear();
+    speak_size(node);
+    return sdk_text_size(node, sdk_ref_scratch, sdk_style_body, sdk_pack_mask);
 }
 
 static uint32_t page_count(SdkNode node) {
@@ -58,7 +74,8 @@ static uint32_t changer_width(SdkNode node) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t label = sdk_width(sdk_value_size((int32_t)sizes[size_choices - 1], 0, sdk_style_body));
+    uint32_t widest = sdk_width(sdk_value_size((int32_t)sizes[size_choices - 1], 0, sdk_style_body));
+    uint32_t label = table_more(sdk_width(size_label(node)), widest);
     uint32_t content = padding + label + sdk_token(sdk_token_icon_size) + padding / table_halves;
     return table_more(table_row_height() * changer_cells, content);
 }
@@ -182,10 +199,9 @@ static void paint_changer(SdkNode node, PagerBox box) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     SdkPoint point = box.point;
-    SdkSize label = sdk_value_size((int32_t)page_size(node), 0, sdk_style_body);
-    SdkPoint text = sdk_point(sdk_left(point) + padding, sdk_top(point) + table_centered(height, sdk_height(label)));
+    uint32_t top = sdk_top(point) + table_centered(height, sdk_height(size_label(node)));
     sdk_rect(sdk_point(sdk_left(point) + padding / table_halves, sdk_top(point)), sdk_size(width - padding, height), sdk_box_field);
-    sdk_value_draw((int32_t)page_size(node), 0, text, sdk_style_body);
+    sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(sdk_left(point) + padding, top), sdk_style_body | sdk_text_one_line | sdk_text_uncut);
     SdkPoint arrow = sdk_point(sdk_left(point) + width - padding / table_halves - icon, sdk_top(point) + table_centered(height, icon));
     sdk_icon(arrow, sdk_size(icon, icon), icon_down, sdk_style_body);
 }
@@ -246,11 +262,14 @@ static void speak_value(SdkNode node) {
     table_speak_number(page_count(node));
     if (changer(node)) {
         table_speak_bytes(word_per_page, sizeof word_per_page - 1);
-        table_speak_number(page_size(node));
+        speak_size(node);
     }
 }
 
 static void expose(SdkNode node) {
+    if (sdk_number(node, table_data_pager_page_size) <= 0 && sdk_text_length(node, table_data_pager_page_size) > 0) {
+        sdk_unshown(node);
+    }
     sdk_scratch_clear();
     table_speak_bytes(pager_name, sizeof pager_name - 1);
     sdk_a11y(node, sdk_role_group, sdk_ref_scratch);

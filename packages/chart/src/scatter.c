@@ -7,7 +7,7 @@ enum {
     near_limit = reach * reach
 };
 
-static const uint32_t value_gap = 6;
+static const uint64_t value_gap = 6;
 
 typedef struct {
     SdkNode node;
@@ -22,18 +22,18 @@ typedef struct {
     uint32_t index;
 } Dot;
 
-static void widen_x(SdkNode node, int32_t *lowest, int32_t *highest) {
+static void widen_x(SdkNode node, int64_t *lowest, int64_t *highest) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
         SdkNode child = sdk_child(node, series);
         for (uint32_t index = 0; index < sdk_list_count(child, chart_series_x); index++) {
-            int32_t value = chart_bounded(sdk_list_value(child, chart_series_x, index));
+            int64_t value = sdk_list_wide(child, chart_series_x, index);
             *lowest = value < *lowest ? value : *lowest;
             *highest = value > *highest ? value : *highest;
         }
     }
 }
 
-static uint32_t across(const ChartPlot *plot, const ChartScale *horizontal, int32_t value) {
+static uint32_t across(const ChartPlot *plot, const ChartScale *horizontal, int64_t value) {
     uint32_t extent = plot->width * chart_quarter;
     return plot->left * chart_quarter + extent - chart_offset(horizontal, value, extent);
 }
@@ -63,12 +63,12 @@ static Dot dot_of(SdkNode node, uint32_t mark) {
     return (Dot){sdk_node_none, 0, 0};
 }
 
-static int32_t dot_x(const Dot *dot) {
-    return sdk_list_value(dot->series, chart_series_x, dot->index);
+static int64_t dot_x(const Dot *dot) {
+    return sdk_list_wide(dot->series, chart_series_x, dot->index);
 }
 
-static int32_t dot_value(const Dot *dot) {
-    return sdk_list_value(dot->series, chart_series_values, dot->index);
+static int64_t dot_value(const Dot *dot) {
+    return sdk_list_wide(dot->series, chart_series_values, dot->index);
 }
 
 static uint32_t widest_value(const ChartPlot *plot, const ChartScale *horizontal, uint32_t ticks) {
@@ -87,7 +87,7 @@ static void x_axis(const ChartPlot *plot, const ChartScale *horizontal) {
     uint32_t stride = chart_tick_stride(horizontal, plot->width, widest + value_gap + overhang);
     uint32_t first = plot->left - chart_less(value_gap, plot->left);
     for (uint32_t index = 0; index < ticks; index += stride) {
-        int32_t value = chart_tick(horizontal, index);
+        int64_t value = chart_tick(horizontal, index);
         uint32_t centre = across(plot, horizontal, value) / chart_quarter;
         uint32_t half = sdk_width(sdk_value_size(value, plot->format, sdk_style_caption)) / chart_halves;
         sdk_value_draw(value, plot->format, sdk_point(chart_more(centre - chart_less(half, centre), first), top), sdk_style_caption);
@@ -100,8 +100,8 @@ static SdkPoint dot_place(const Cloud *cloud, const Dot *dot) {
 
 static Cloud cloud_of(SdkNode node, SdkPoint point, SdkSize size) {
     ChartFrame frame = chart_frame_of(node, point, size);
-    int32_t lowest = 0;
-    int32_t highest = 0;
+    int64_t lowest = 0;
+    int64_t highest = 0;
     widen_x(node, &lowest, &highest);
     Cloud cloud = {node, dot_count(node), chart_plot_of(&frame, chart_series_scale(node, false)), chart_scale_of(lowest, highest)};
     uint32_t last = sdk_width(sdk_value_size(cloud.horizontal.high, cloud.plot.format, sdk_style_caption)) / chart_halves;
@@ -198,10 +198,10 @@ ChartTipRow chart_scatter_row(SdkNode node, uint32_t mark, uint32_t order) {
 }
 
 static bool after(const Dot *first, const Dot *second) {
-    int32_t left = dot_x(first);
-    int32_t other_left = dot_x(second);
-    int32_t top = dot_value(first);
-    int32_t other_top = dot_value(second);
+    int64_t left = dot_x(first);
+    int64_t other_left = dot_x(second);
+    int64_t top = dot_value(first);
+    int64_t other_top = dot_value(second);
     if (left != other_left || top != other_top) {
         return left != other_left ? left > other_left : top > other_top;
     }

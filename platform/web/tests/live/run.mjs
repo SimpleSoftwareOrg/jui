@@ -10,6 +10,7 @@ import { summaryOf } from './report.mjs';
 import { nativeRun, timedSteps, planOf } from './native.mjs';
 import { Live } from './player.mjs';
 import { checkRing, restHolds } from './ring.mjs';
+import { byFinger, playSteps } from './excuse.mjs';
 
 const traceEvents = `for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.getElementById('screen')
   .addEventListener(type, (event) => console.log('trace', type, event.pointerType, event.offsetX, event.offsetY, event.buttons, event.timeStamp.toFixed(1)))`;
@@ -49,7 +50,8 @@ export let running = null;
 
 const page = watchedPage(root, stage, 'scenario.html');
 
-export async function runOne(session, server, path) {
+// `excused`: the header says that this page fails here, and it is over at its first failing check.
+export async function runOne(session, server, path, excused = false) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
   const native = nativeRun(name, path);
@@ -61,7 +63,7 @@ export async function runOne(session, server, path) {
   live.motion = motionOf(header);
   live.phone = header.device === 'phone';
   live.realtime = Boolean(header.realtime);
-  if (live.phone || header.pointer === 'touch') live.touch = true;
+  live.touch = byFinger(header, live.touch);
   await session.send('Page.navigate', { url: 'about:blank' });
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/${page}?plan=live/${name}/plan.json` });
@@ -75,16 +77,18 @@ export async function runOne(session, server, path) {
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
   const first = steps.find((step) => step.viewport);
-  for (const step of steps.filter((item) => item !== first)) {
-    await live.step(step);
+  live.excused = excused;
+  const over = await playSteps(live, steps.filter((item) => item !== first), async (step) => {
     if (!step.expect && !step.messages && step.frame === undefined) await live.keyboardFollows(step.line, false);
     await trace(live, step, name);
-  }
-  await live.inFront(steps.at(-1)?.line);
+  });
+  await live.inFront(live.line);
   await live.letGo();
-  Object.assign(live, { steps, path });
-  await restHolds(live, await checkRing(live, server, name));
-  liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
+  if (!over) {
+    Object.assign(live, { steps, path });
+    await restHolds(live, await checkRing(live, server, name));
+    liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
+  }
   await live.page('quiet()');
   if (live.failures.length) await picture(session, name);
   await live.release();

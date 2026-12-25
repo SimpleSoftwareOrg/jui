@@ -88,7 +88,7 @@ export class LiveChecks extends LiveInput {
     await this.settle();
     const { keyboard, inputMode } = await this.page('focus()');
     const up = !keyboard ? 'none' : inputMode === 'decimal' ? 'number' : 'text';
-    if (up !== wanted) this.failures.push(`line ${line}: the keyboard is ${up}, expected ${wanted}`);
+    if (up !== wanted) this.fail(`line ${line}: the keyboard is ${up}, expected ${wanted}`);
   }
 
   async cursorFollows(wanted, line) {

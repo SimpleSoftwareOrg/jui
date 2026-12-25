@@ -1,0 +1,7 @@
+{"scenario": {"title": "A Breadcrumb on a phone (#1825): no line stands under a level, which is 44 px high there; the words of the earlier levels are grey, a Button and a Text alike, the last is in the colour of text; a tap on a level still acts", "pointer": "touch", "matrix": ["ant-light-touch", "material-dark-touch"]}}
+{"viewport": [360, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["crumbs"]}, {"id": "crumbs", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Breadcrumb", "separator": "chevron", "children": ["home", "menu", "drinks"]}, {"id": "home", "component": "Button", "variant": "borderless", "child": "home_t", "action": {"event": {"name": "crumb", "context": {"to": "home"}}}}, {"id": "home_t", "component": "Text", "text": "Home"}, {"id": "menu", "component": "Text", "text": "Menu"}, {"id": "drinks", "component": "Text", "text": "Drinks"}]}}
+{"expect": {"golden": "levels"}}
+{"tap": "home"}
+{"expect": {"actions": [{"name": "crumb"}]}}
