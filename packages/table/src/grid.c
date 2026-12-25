@@ -120,10 +120,12 @@ static bool column_shown(SdkPoint point) {
     return sdk_left(point) < table_hidden;
 }
 
+static TableSide whole_side;
+
 static void show_whole(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
     uint32_t named = sdk_mark(column);
     if (named != 0 && column_shown(point) && named == table_cell_name(grid, row, column)) {
-        table_draw_whole(grid, row, column, point);
+        table_draw_whole(&whole_side, row, column, point);
     } else if (named != 0) {
         sdk_set_mark(column, 0);
     }
@@ -336,6 +338,7 @@ static void paint_whole(SdkNode grid, SdkPoint point, SdkSize size) {
     }
     uint32_t cursor = table_cursor_row(grid);
     uint32_t place = (cursor - table_first_row(grid) + 1) * table_row_height();
+    whole_side = (TableSide){grid, sdk_left(point), sdk_width(size)};
     bool stands = sdk_focused(grid) != 0 && place + table_row_height() <= sdk_height(size);
     walk_row(grid, sdk_point(sdk_left(point), sdk_top(point) + place), size, whole_row | (stands ? table_data_row(grid, cursor) : no_row));
 }

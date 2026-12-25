@@ -147,24 +147,23 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
     draw_text(grid, &cell);
 }
 
-void table_draw_whole(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
-    uint32_t type = table_type(column);
+void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPoint point) {
+    SdkNode grid = side->grid;
     uint32_t field = table_row_ref(grid, row, column);
     uint32_t width = sdk_width(sdk_child_size(column));
     if (sdk_text_length(grid, field) == 0) {
         return;
     }
-    uint32_t text = figure_text(grid, field, type);
+    uint32_t text = figure_text(grid, field, table_type(column));
     SdkSize inner = sdk_text_size(grid, text, sdk_style_body, 0);
-    if (sdk_width(inner) <= cell_span(width)) {
-        return;
-    }
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t room = sdk_width(inner) + padding * table_halves;
-    uint32_t right = sdk_left(point) + width;
-    SdkPoint box = sdk_point(right > room ? right - room : 0, sdk_top(point));
-    sdk_rect(box, sdk_size(room, table_row_height()), sdk_box_card);
-    SdkPoint place = sdk_point(sdk_left(box) + padding, sdk_top(point) + table_centered(table_row_height(), sdk_height(inner)));
+    if (sdk_width(inner) <= cell_span(width) || room > side->width) {
+        return;
+    }
+    uint32_t left = table_more(sdk_left(point) + width, side->left + room) - room;
+    sdk_rect(sdk_point(left, sdk_top(point)), sdk_size(room, table_row_height()), sdk_box_card);
+    SdkPoint place = sdk_point(left + padding, sdk_top(point) + table_centered(table_row_height(), sdk_height(inner)));
     sdk_text_draw_width(grid, text, place, sdk_style_body | sdk_text_one_line | sdk_width(inner) << sdk_text_width_shift);
 }
 
