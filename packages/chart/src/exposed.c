@@ -248,8 +248,8 @@ void chart_expose_kpi(SdkNode node) {
     sdk_a11y(node, sdk_role_text, chart_kpi_label);
     clear();
     put_name(node, sdk_figure(node, chart_kpi_value, 0, chart_format(node, chart_kpi_decimals)));
-    if (change != 0) {
-        put_text(change > 0 ? " +" : " -");
+    if (chart_kpi_compared(node)) {
+        put_text(change > 0 ? " +" : (change < 0 ? " -" : " "));
         put_name(node, chart_kpi_change(node));
     }
     sdk_a11y_state(node, 0, sdk_ref_scratch);
