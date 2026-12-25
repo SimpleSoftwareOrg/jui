@@ -68,7 +68,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("move_count", move_count) +
     LAYOUT_MEMBER("open_count", open_count) +
     LAYOUT_MEMBER("kept_lengths", kept_lengths) +
-    LAYOUT_MEMBER("reserved", reserved) +
+    LAYOUT_MEMBER("await_count", await_count) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("open overlay", JuiOpenOverlay) +
@@ -78,6 +78,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_ITEM("change", JuiChange) +
     LAYOUT_ITEM("typed", JuiTyped) +
     LAYOUT_ITEM("local text", SnapshotLocal) +
+    LAYOUT_ITEM("await", JuiAwait) +
     LAYOUT_ITEM("kept word of an item", uint32_t) +
     LAYOUT_ITEM("route entry", SnapshotRoute) +
     LAYOUT_ITEM("route book", SnapshotRoutes) +

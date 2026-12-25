@@ -298,6 +298,7 @@ static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, JuiMotionKept
     state->open_count = engine->open_count;
     state->kept_lengths = snapshot_kept(0, engine);
     state->told_bytes = snapshot_told_size(engine);
+    state->await_count = engine->awaits.count;
 }
 
 static uint32_t items_end_of(const JuiSnapshotState *state) {
@@ -400,6 +401,7 @@ static bool sized(const JuiSnapshotState *state, uint32_t length) {
     bool fits = state->local_bytes <= jui_snapshot_local_cap && state->item_state_count <= jui_item_state_cap && state->rows <= jui_row_cap;
     fits = fits && state->gutter_count <= jui_snapshot_gutter_cap && state->move_count <= jui_motion_kept_cap;
     fits = fits && state->open_count <= jui_overlay_cap && snapshot_kept_fits(state->kept_lengths) && snapshot_told_fits(state->told_bytes);
+    fits = fits && state->await_count <= jui_await_cap;
     return fits && history_fits(&state->history) && length >= parts_end(state) + history_size(&state->history);
 }
 

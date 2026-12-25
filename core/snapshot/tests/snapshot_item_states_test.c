@@ -86,7 +86,7 @@ static StateMember state_members[] = {
     {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
     {STATE_NAME(open_count), STATE_OFFSET(open_count), STATE_SIZE(open_count), STATE_ALIGNMENT(open_count)},
     {STATE_NAME(kept_lengths), STATE_OFFSET(kept_lengths), STATE_SIZE(kept_lengths), STATE_ALIGNMENT(kept_lengths)},
-    {STATE_NAME(reserved), STATE_OFFSET(reserved), STATE_SIZE(reserved), STATE_ALIGNMENT(reserved)},
+    {STATE_NAME(await_count), STATE_OFFSET(await_count), STATE_SIZE(await_count), STATE_ALIGNMENT(await_count)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
@@ -309,6 +309,7 @@ static uint64_t items_hash(void) {
                                  {"change", 0, sizeof(JuiChange), 0},
                                  {"typed", 0, sizeof(JuiTyped), 0},
                                  {"local text", 0, test_local_head_bytes, 0},
+                                 {"await", 0, sizeof(JuiAwait), 0},
                                  {"kept word of an item", 0, sizeof(uint32_t), 0},
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},
@@ -478,7 +479,33 @@ static void a_held_press_keeps_what_it_meant(ctest_t *test) {
     CHECK(test, twin.meant.time == 5 && twin.meant.told_at == 6 && twin.meant.act == 7 && twin.meant.unseen);
 }
 
+static void awaits_are_restored(ctest_t *test) {
+    next_sequence = 1;
+    CHECK(test, add_surface(&engine));
+    next_sequence = 1;
+    CHECK(test, add_surface(&twin));
+    const uint8_t path[] = "/run/busy";
+    engine.awaits.entries[0] = (JuiAwait){.since = 1234, .component = slot_first, .item = 2, .length = sizeof path - 1, .flags = 1};
+    memcpy(engine.awaits.entries[0].path, path, sizeof path - 1);
+    engine.awaits.entries[1] = (JuiAwait){.since = 5678, .component = slot_second, .item = 0, .length = 0, .flags = 3};
+    engine.awaits.count = 2;
+    CHECK(test, restore_snapshot(write_snapshot()));
+    CHECK_EQ_U64(test, twin.awaits.count, 2);
+    CHECK_EQ_U64(test, twin.awaits.entries[0].component, slot_first);
+    CHECK_EQ_U64(test, twin.awaits.entries[0].since, 1234);
+    CHECK_EQ_U64(test, twin.awaits.entries[0].item, 2);
+    CHECK_EQ_U64(test, twin.awaits.entries[0].flags, 1);
+    CHECK_EQ_U64(test, twin.awaits.entries[0].length, sizeof path - 1);
+    CHECK(test, memcmp(twin.awaits.entries[0].path, path, sizeof path - 1) == 0);
+    CHECK_EQ_U64(test, twin.awaits.entries[1].since, 5678);
+    CHECK_EQ_U64(test, twin.awaits.entries[1].flags, 3);
+    engine.awaits.count = 0;
+    CHECK(test, restore_snapshot(write_snapshot()));
+    CHECK_EQ_U64(test, twin.awaits.count, 0);
+}
+
 CTEST_SUITE("snapshot_item_states",
+            { "awaits_are_restored", awaits_are_restored },
             { "a_held_press_keeps_what_it_meant", a_held_press_keeps_what_it_meant },
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
