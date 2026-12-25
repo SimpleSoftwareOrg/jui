@@ -74,12 +74,14 @@ uint32_t sdk_kind(SdkNode node) {
 }
 
 int32_t sdk_number(SdkNode node, uint32_t slot) {
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     return jui_expr_integer_raw(&value);
 }
 
 int64_t sdk_number_wide(SdkNode node, uint32_t slot) {
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     return jui_expr_whole_raw(&value);
 }
 

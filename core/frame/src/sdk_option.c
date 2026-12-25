@@ -14,7 +14,8 @@ uint32_t sdk_option_count(SdkNode node, uint32_t slot) {
     if (!context_node(node)) {
         return 0;
     }
-    JuiValue items = context_eval(node, slot);
+    JuiValue items;
+    context_eval(node, slot, &items);
     return jui_expr_length_raw(&context_engine()->data, &items);
 }
 
@@ -60,7 +61,8 @@ static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, b
     }
     uint32_t found = exclusive ? jui_row_none : items_place(owner, target, chosen);
     if (found != jui_row_none) {
-        JuiValue items = context_eval(owner, target);
+        JuiValue items;
+        context_eval(owner, target, &items);
         rewrite_without(&list, &items, found);
     } else {
         if (exclusive) {
@@ -137,7 +139,8 @@ uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
     if (count == 0 || !context_target_path(node, into, &destination) || !list_open(&list, node, target)) {
         return 0;
     }
-    JuiValue items = context_eval(node, target);
+    JuiValue items;
+    context_eval(node, target, &items);
     if (!items_text(&items, count - 1, &last)) {
         return 0;
     }

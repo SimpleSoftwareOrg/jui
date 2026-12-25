@@ -64,7 +64,8 @@ static bool passes(const JuiValue *result) {
 
 bool context_empty(uint32_t node, uint32_t slot, bool number_counts) {
     const JuiEngine *engine = context_engine();
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     if (number_counts && value.type == jui_type_number) {
         return false;
     }
@@ -112,7 +113,8 @@ uint32_t sdk_check_failed(SdkNode node, uint32_t slot) {
     uint32_t failed = 0;
     uint32_t count = sdk_option_count(node, slot);
     for (uint32_t i = 0; i < count && !(known && failed != 0); i++) {
-        JuiValue result = context_eval(node, sdk_option(slot, i, sdk_option_condition));
+        JuiValue result;
+        context_eval(node, sdk_option(slot, i, sdk_option_condition), &result);
         if (passes(&result)) {
             continue;
         }

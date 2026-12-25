@@ -113,7 +113,8 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     if (list == jui_data_none || item >= jui_data_count(&engine->data, list) || !find_key(engine, list, item)) {
         return 0;
     }
-    JuiValue selected = context_eval(node, mark->slot);
+    JuiValue selected;
+    context_eval(node, mark->slot, &selected);
     return items_find(&selected, key_bytes()) != jui_row_none ? 1 : 0;
 }
 
@@ -139,7 +140,8 @@ static void stage_range(Staged *staged, uint32_t list, uint32_t first, uint32_t 
 }
 
 static void stage_toggle(Staged *staged, const JuiSelectionMark *mark) {
-    JuiValue list = context_eval(mark->node, mark->slot);
+    JuiValue list;
+    context_eval(mark->node, mark->slot, &list);
     uint32_t found = items_find(&list, key_bytes());
     uint32_t count = jui_expr_length_raw(&context_engine()->data, &list);
     for (uint32_t i = 0; i < count; i++) {

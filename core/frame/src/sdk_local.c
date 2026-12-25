@@ -4,14 +4,12 @@
 
 static const uint8_t no_bytes[] = "";
 
-JuiValue context_local_text(uint32_t node) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
+void context_local_text(uint32_t node, JuiValue *value) {
+    memset(value, 0, sizeof *value);
     const JuiLocalText *text = context_local_for(node);
-    value.type = jui_type_string;
-    value.text.bytes = text != 0 ? text->bytes : no_bytes;
-    value.text.length = text != 0 ? text->length : 0;
-    return value;
+    value->type = jui_type_string;
+    value->text.bytes = text != 0 ? text->bytes : no_bytes;
+    value->text.length = text != 0 ? text->length : 0;
 }
 
 static void local_drop(JuiLocalText *text) {

@@ -32,7 +32,8 @@ uint32_t sdk_list_count(SdkNode node, uint32_t slot) {
     if (flat > 0) {
         return flat;
     }
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     return count_of(&value);
 }
 
@@ -43,7 +44,8 @@ uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
     if (slot < sdk_slot_count && jui_expr_flat_count(context_slot_input(node, slot).program) > 0) {
         return 1;
     }
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     if (value.type == jui_type_list || value.type == jui_type_node) {
         return 1;
     }
@@ -51,24 +53,26 @@ uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
     return absent ? 0 : other_known;
 }
 
-JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index) {
-    JuiValue item;
-    memset(&item, 0, sizeof item);
-    if (!context_node(node) || slot >= sdk_slot_count || flat_item(node, slot, index, &item)) {
-        return item;
+void items_value(SdkNode node, uint32_t slot, uint32_t index, JuiValue *item) {
+    memset(item, 0, sizeof *item);
+    if (!context_node(node) || slot >= sdk_slot_count || flat_item(node, slot, index, item)) {
+        return;
     }
     JuiEngine *engine = context_engine();
-    JuiValue list = context_slot_value(node, slot);
-    return jui_expr_item_raw(&engine->expr, &engine->data, &list, index);
+    JuiValue list;
+    context_slot_value(node, slot, &list);
+    *item = jui_expr_item_raw(&engine->expr, &engine->data, &list, index);
 }
 
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
-    JuiValue value = items_value(node, slot, index);
+    JuiValue value;
+    items_value(node, slot, index, &value);
     return jui_expr_integer_raw(&value);
 }
 
 int64_t sdk_list_wide(SdkNode node, uint32_t slot, uint32_t index) {
-    JuiValue value = items_value(node, slot, index);
+    JuiValue value;
+    items_value(node, slot, index, &value);
     return jui_expr_whole_raw(&value);
 }
 
@@ -104,7 +108,8 @@ static JuiBytes item_text(SdkNode node, uint32_t item) {
     if (flat_item(node, slot, index, &value)) {
         return text_of(&value);
     }
-    JuiValue list = context_eval(node, slot);
+    JuiValue list;
+    context_eval(node, slot, &list);
     return list_text(context_engine(), &list, index);
 }
 

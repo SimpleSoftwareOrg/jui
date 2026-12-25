@@ -9,7 +9,8 @@ uint16_t jui_act_hash(JuiEngine *engine, uint32_t node) {
     }
     engine->routing.mute_refusal = true;
     JuiSpace space = jui_frame_payload(engine);
-    JuiValue value = context_action_value(node, slot - 1);
+    JuiValue value;
+    context_action_value(node, slot - 1, &value);
     uint32_t length = jui_expr_constant_raw(&engine->expr, &engine->data, &value, &space);
     return jui_bytes_hash((JuiBytes){space.bytes, length}) & UINT16_MAX;
 }

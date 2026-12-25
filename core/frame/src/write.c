@@ -135,12 +135,14 @@ void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale
 }
 
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     return jui_expr_held_raw(&value, most);
 }
 
 int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
-    JuiValue value = context_eval(node, slot);
+    JuiValue value;
+    context_eval(node, slot, &value);
     return jui_expr_scaled_raw(&value, scale);
 }
 
@@ -177,7 +179,8 @@ static double number_of(JuiNumber number) {
 }
 
 static LocalValue value_of(uint32_t node, uint32_t source) {
-    JuiValue value = context_eval(node, source);
+    JuiValue value;
+    context_eval(node, source, &value);
     LocalValue local = {records_value_string, 0, {0, 0}};
     if (value.type == jui_type_bool) {
         local.kind = records_value_boolean;

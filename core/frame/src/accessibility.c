@@ -64,7 +64,8 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
     if (holds_focus(engine, node)) {
         (void)context_a11y_entry(&engine->frame, node, true);
     }
-    JuiValue object = context_slot_value(node, jui_field_accessibility);
+    JuiValue object;
+    context_slot_value(node, jui_field_accessibility, &object);
     if (object.type != jui_type_object) {
         return;
     }
@@ -77,13 +78,16 @@ void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name) {
 }
 
 void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
-    JuiValue object = context_slot_value(node, jui_field_accessibility);
+    JuiValue object;
+    context_slot_value(node, jui_field_accessibility, &object);
     if (object.type != jui_type_object) {
         return;
     }
     JuiFrame *frame = &engine->frame;
     JuiA11y *entry = context_a11y_entry(frame, node, false);
-    bool hidden = jui_expr_truthy(context_member(engine, &object, "hidden"));
+    JuiValue hidden_value;
+    context_member(engine, &object, "hidden", &hidden_value);
+    bool hidden = jui_expr_truthy_raw(&hidden_value);
     if (entry != 0) {
         entry->flags |= live_flags(engine, &object) | (hidden ? sdk_a11y_hidden : 0);
     }

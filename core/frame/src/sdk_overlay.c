@@ -194,7 +194,8 @@ uint32_t sdk_elapsed_ms(SdkNode node, uint32_t slot) {
     if (engine == 0) {
         return 0;
     }
-    JuiValue since = context_eval(node, slot);
+    JuiValue since;
+    context_eval(node, slot, &since);
     uint64_t elapsed = elapsed_since(engine, &since);
     return jui_unsigned_of(elapsed);
 }
