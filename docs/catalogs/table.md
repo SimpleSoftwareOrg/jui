@@ -159,7 +159,8 @@ The package builds for the web and natively, registers with the core and runs in
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
   reached.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
-  its neighbours, an ellipsis for each gap), next. A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
+  its neighbours, an ellipsis for each gap), next. The current page is a box with a border in the primary colour in Ant, a
+  filled one in Material, with the corners of the size changer (#1777). A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
   ends; each turn writes `page` and sends `action`. Over 50 rows (Ant's `showSizeChanger` default) a size changer follows the pages:
   a tap or Down picks the next of 10, 20, 50 and 100 rows per page, Up the one before; it writes `pageSize`, moves `page` so the
   first row on screen stays on the page shown, and sends `action`.

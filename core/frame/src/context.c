@@ -196,28 +196,28 @@ uint32_t sdk_heading(SdkNode node, uint32_t slot) {
     return context_engine()->frame.heading.marks;
 }
 
-uint32_t context_keep_text(JuiBytes text) {
+uint32_t context_keep_text_raw(const uint8_t *bytes, uint32_t length) {
     JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = frame->text_used;
-    if (text.length > 0 && offset + text.length > whole_text_bytes) {
+    if (length > 0 && offset + length > whole_text_bytes) {
         jui_frame_refuse(frame, jui_limit_text, jui_frame_text_bytes, frame->current);
         return offset;
     }
-    if (text.length > 0) {
-        memmove(frame->text + offset, text.bytes, text.length);
+    if (length > 0) {
+        memmove(frame->text + offset, bytes, length);
     }
-    frame->text_used += text.length;
+    frame->text_used += length;
     return offset;
 }
 
-bool context_kept_last(JuiBytes text) {
+bool context_kept_last_raw(const uint8_t *bytes, uint32_t length) {
     const JuiFrame *frame = &context_engine()->frame;
-    bool fits = text.length > 0 && text.length <= frame->text_used;
-    return fits && memcmp(frame->text + frame->text_used - text.length, text.bytes, text.length) == 0;
+    bool fits = length > 0 && length <= frame->text_used;
+    return fits && memcmp(frame->text + frame->text_used - length, bytes, length) == 0;
 }
 
-uint32_t context_share_text(JuiBytes text) {
-    return context_kept_last(text) ? context_engine()->frame.text_used - text.length : context_keep_text(text);
+uint32_t context_share_text_raw(const uint8_t *bytes, uint32_t length) {
+    return context_kept_last_raw(bytes, length) ? context_engine()->frame.text_used - length : context_keep_text_raw(bytes, length);
 }
 
 void context_mark_shortened(uint32_t node) {
@@ -243,18 +243,19 @@ static bool inside_letter(JuiBytes text, uint32_t end) {
     return end < text.length && (text.bytes[end] & utf8_tail_mask) == utf8_tail;
 }
 
-JuiBytes context_cut_text(JuiBytes text) {
+JuiBytes context_cut_text_raw(const uint8_t *bytes, uint32_t length) {
+    JuiBytes text = {bytes, length};
     static const uint8_t mark[cut_mark_bytes] = {0xE2, 0x80, 0xA6};
     JuiFrame *frame = &context_engine()->frame;
     uint32_t offset = context_min(frame->text_used, whole_text_bytes);
     uint32_t room = whole_text_bytes - offset;
-    uint32_t kept = context_min(text.length, room);
+    uint32_t kept = context_min(length, room);
     while (kept > 0 && inside_letter(text, kept)) {
         kept--;
     }
-    uint32_t end = text.length + cut_mark_bytes <= room ? text.length : room;
+    uint32_t end = length + cut_mark_bytes <= room ? length : room;
     uint8_t *place = frame->text + offset;
-    memmove(place, text.bytes, kept);
+    memmove(place, bytes, kept);
     memset(place + kept, ' ', end - kept);
     memcpy(place + end, mark, sizeof mark);
     return (JuiBytes){place, end + cut_mark_bytes};
@@ -273,17 +274,18 @@ static uint32_t place_of(JuiBytes text) {
     return stores + place == text.bytes ? place : in_place_limit;
 }
 
-void context_place_text(JuiBytes text, uint32_t *offset, uint32_t *length) {
+void context_place_text_raw(const uint8_t *bytes, uint32_t length, uint32_t *offset, uint32_t *length_out) {
+    JuiBytes text = {bytes, length};
     JuiFrame *frame = &context_engine()->frame;
     uint32_t place = place_of(text);
-    if (text.length > 0 && place < offsetof(JuiEngine, expr)) {
+    if (length > 0 && place < offsetof(JuiEngine, expr)) {
         frame->unread = jui_bytes_mix(frame->unread, text);
         *offset = jui_text_in_place + place;
-        *length = text.length;
+        *length_out = length;
         return;
     }
-    *offset = context_keep_text(text);
-    *length = frame->text_used - *offset;
+    *offset = context_keep_text_raw(bytes, length);
+    *length_out = frame->text_used - *offset;
 }
 
 static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {

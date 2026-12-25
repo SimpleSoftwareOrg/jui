@@ -57,8 +57,8 @@ static bool top_level(JuiBytes text, uint32_t from) {
     return letters;
 }
 
-bool eval_email_valid(JuiBytes text) {
-    JuiBytes body = text;
+bool eval_email_valid_raw(const uint8_t *bytes, uint32_t length) {
+    JuiBytes body = {bytes, length};
     body.length -= body.length > 0 && body.bytes[body.length - 1] == '\n' ? 1 : 0;
     uint32_t local = span_of(body, 0, true);
     if (local == 0 || local >= body.length || body.bytes[local] != '@') {

@@ -8,8 +8,8 @@ static uint64_t name_key(uint32_t slot, JuiBytes name) {
     return jui_bytes_mix(route_mix_word(names_basis, slot), name);
 }
 
-bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name) {
-    uint64_t key = name_key(slot, name);
+bool jui_eval_names_has_raw(const JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length) {
+    uint64_t key = name_key(slot, (JuiBytes){bytes, length});
     for (uint32_t i = 0; names != NULL && i < names->count && i < jui_route_name_cap; i++) {
         if (names->slot[i] == slot && names->key[i] == key) {
             return true;
@@ -18,8 +18,8 @@ bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name
     return false;
 }
 
-void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name) {
-    if (name.length == 0 || jui_eval_names_has(names, slot, name)) {
+void jui_eval_names_add_raw(JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length) {
+    if (length == 0 || jui_eval_names_has_raw(names, slot, bytes, length)) {
         return;
     }
     if (names->count >= jui_route_name_cap) {
@@ -27,7 +27,7 @@ void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name) {
         return;
     }
     names->slot[names->count] = slot;
-    names->key[names->count] = name_key(slot, name);
+    names->key[names->count] = name_key(slot, (JuiBytes){bytes, length});
     names->count++;
 }
 

@@ -25,6 +25,7 @@ const stays = {
   DataGrid: 'sorts, scrolls and sends its row action',
   Dock: 'opens its tabs and sends its action',
   Dialog: 'shows what it holds', Drawer: 'shows its items', Popover: 'shows what it holds', Sheet: 'shows what it holds',
+  NavBar: 'its items navigate, by /nav/route when its own route is fixed', NavigationRail: 'as NavBar',
   List: 'its rows are the page\'s own components',
   Menu: 'its items act', Toast: 'its button acts',
   Tree: 'opens its branches and sends its action', TreeItem: 'opens for the time it is shown',

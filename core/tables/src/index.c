@@ -150,7 +150,8 @@ static bool reads_path(JuiBytes bound, JuiBytes path) {
     return start > 0 && path.bytes[start - 1] == '/' && memcmp(path.bytes + start, bound.bytes, bound.length) == 0;
 }
 
-bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path) {
+bool jui_component_reads_raw(const JuiTables *tables, uint32_t row, const uint8_t *bytes, uint32_t length) {
+    JuiBytes path = {bytes, length};
     bool reads = false;
     for (uint32_t field = 0; field < sdk_slot_count; field++) {
         JuiBytes program = jui_component_field(tables, row, field);
@@ -212,15 +213,15 @@ static void mark_prefixes(MarkState *state, uint32_t offset, uint32_t hash) {
     }
 }
 
-uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path) {
+uint32_t jui_tables_mark_raw(JuiTables *tables, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     tables->bind.last_visited = 0;
     uint32_t offset = 0;
     uint32_t hash = surface_seed(surface);
-    MarkState state = {tables, surface, path, {0}, 0};
+    MarkState state = {tables, surface, {bytes, length}, {0}, 0};
     bool scan_all = tables->bind.unindexed > 0;
     if (scan_all) {
         tables->bind.fallbacks++;
-    } else if (bind_step_hash(path, &offset, &hash)) {
+    } else if (bind_step_hash(state.path, &offset, &hash)) {
         mark_prefixes(&state, offset, hash);
     } else {
         scan_all = true;

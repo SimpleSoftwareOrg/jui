@@ -164,14 +164,14 @@ static JuiExprStatus run(const Step *step) {
     }
 }
 
-uint32_t jui_expr_flat_count(JuiBytes program) {
+uint32_t jui_expr_flat_count_raw(const uint8_t *bytes, uint32_t length) {
     RecordsProgram head = {0, 0};
     RecordsOp last = {0, 0, 0, 0, 0};
-    if (program.length < sizeof head) {
+    if (length < sizeof head) {
         return 0;
     }
-    memcpy(&head, program.bytes, sizeof head);
-    bool read = head.op_count > 1 && records_program_op(program.bytes, program.length, head.op_count - 1, &last);
+    memcpy(&head, bytes, sizeof head);
+    bool read = head.op_count > 1 && records_program_op(bytes, length, head.op_count - 1, &last);
     return read && last.code == records_op_list && last.count == head.op_count - 1 ? last.count : 0;
 }
 
@@ -186,13 +186,13 @@ bool jui_expr_flat_item(JuiExpr *expr, const JuiExprInput *input, uint32_t index
     return true;
 }
 
-JuiExprStatus jui_expr_start(JuiExpr *expr, JuiExprInput input) {
+JuiExprStatus jui_expr_start_raw(JuiExpr *expr, const JuiExprInput *input) {
     expr->stack_used = 0;
     expr->member_used = expr->kept_members;
     expr->scratch_used = 0;
     expr->called.length = 0;
     expr->position = 0;
-    return records_program_check(input.program.bytes, input.program.length, false) ? jui_expr_ok : jui_expr_invalid;
+    return records_program_check(input->program.bytes, input->program.length, false) ? jui_expr_ok : jui_expr_invalid;
 }
 
 static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
@@ -205,8 +205,8 @@ static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
     return status;
 }
 
-JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = steps(expr, &input);
+JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
+    JuiExprStatus status = steps(expr, input);
     *result = value_blank(jui_type_absent);
     if (status == jui_expr_ok && expr->stack_used == 1) {
         *result = pop(expr);
@@ -215,16 +215,16 @@ JuiExprStatus jui_expr_resume(JuiExpr *expr, JuiExprInput input, JuiValue *resul
     return status == jui_expr_ok ? jui_expr_invalid : status;
 }
 
-JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {
-    return push(expr, value);
+JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value) {
+    return push(expr, *value);
 }
 
-bool jui_expr_next_path(JuiBytes program, uint32_t *position, JuiBytes *path) {
+bool jui_expr_next_path_raw(const uint8_t *bytes, uint32_t length, uint32_t *position, JuiBytes *path) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
-    while (records_program_op(program.bytes, program.length, *position, &instruction)) {
+    while (records_program_op(bytes, length, *position, &instruction)) {
         *position += 1;
         if (instruction.code == records_op_path) {
-            path->bytes = program.bytes + instruction.offset;
+            path->bytes = bytes + instruction.offset;
             path->length = instruction.length;
             return true;
         }
