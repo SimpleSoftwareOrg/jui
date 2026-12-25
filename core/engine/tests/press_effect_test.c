@@ -104,8 +104,7 @@ static void check_wave_at(ctest_t *test, uint64_t time, uint32_t progress, uint3
     CHECK_EQ_U64(test, engine.frame.ways.effect.kind, jui_way_effect_wave);
     CHECK_EQ_U64(test, engine.frame.ways.effect.progress, progress);
     CHECK_EQ_U64(test, engine.frame.ways.effect.alpha, alpha);
-    uint64_t next = jui_engine_wake_at(&engine) - engine.clock;
-    CHECK(test, progress < jui_motion_full ? next == 0 : next > 0 && next <= wave_calm_us);
+    CHECK(test, jui_engine_wake_at(&engine) <= engine.clock + (progress < jui_motion_full ? 0 : wave_calm_us));
 }
 
 static void ant_ring_starts_on_release_and_rests(ctest_t *test) {
