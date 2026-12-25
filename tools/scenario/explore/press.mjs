@@ -42,8 +42,6 @@ const pointers = { touch: 'a finger', mouse: 'a mouse' };
 const spots = [1, 3, 5].flatMap((down) => [1, 4, 8, 12, 20].map((across) => [across / 24, down / 6]));
 const placed = new Set(['Slider']);
 const known = [
-  // the sort brings longer names into view, and the columns are measured anew
-  { issue: 1538, covers: ({ id, type }, problem) => type === 'DataColumn' && id === 'c1' && /^tap_stays: .* it moves by -?\d+, 0 px$/.test(problem) },
   // a card in a List above a bar: after a lower window the page moves by 16 px in the next frame
   { issue: 1555, covers: ({ id }, problem) => problem.startsWith('window_rests:') && ['_alerts_go', 'channel_switch'].includes(id) },
   // the line of the error in the list above the form goes with the error: the ticked list keeps it in its place
