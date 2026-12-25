@@ -214,15 +214,14 @@ static void mark_prefixes(MarkState *state, uint32_t offset, uint32_t hash) {
 }
 
 uint32_t jui_tables_mark_raw(JuiTables *tables, uint32_t surface, const uint8_t *bytes, uint32_t length) {
-    JuiBytes path = {bytes, length};
     tables->bind.last_visited = 0;
     uint32_t offset = 0;
     uint32_t hash = surface_seed(surface);
-    MarkState state = {tables, surface, path, {0}, 0};
+    MarkState state = {tables, surface, {bytes, length}, {0}, 0};
     bool scan_all = tables->bind.unindexed > 0;
     if (scan_all) {
         tables->bind.fallbacks++;
-    } else if (bind_step_hash(path, &offset, &hash)) {
+    } else if (bind_step_hash(state.path, &offset, &hash)) {
         mark_prefixes(&state, offset, hash);
     } else {
         scan_all = true;
