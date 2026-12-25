@@ -24,6 +24,23 @@ TextField. The rest of Markdown is not read yet (#1374). `scenarios/basic/text_h
 nothing else of Markdown; its role stays `text`. Use it where the page must show exactly what the data says: a message a person approves
 before it is sent, a name or note another person wrote, a command or a file name. `scenarios/basic/text_verbatim.jsonl`.
 
+## Tones (#1484)
+
+`juiTone` gives a Text or an Icon one of five colours: `quiet` (matters less), `accent` (is going on, or stands out), `success`,
+`warning`, `error`. A state such as "running" is no tone of its own: it takes `accent`. `juiStrong` draws a Text heavier in its own
+size; it makes no heading. On a Button there is one tone, `error`: its action throws something away and cannot be undone (delete, void, discard).
+The Button is then red in all three variants, filled for `primary`. It is not for "No", "Cancel" or "Close".
+
+- **The words say it too.** A tone is never the only carrier of a meaning: a red "12" says nothing to a person who does not see the red, and
+  a screen reader is told nothing about tone or weight (`a_tone_and_a_weight_say_nothing` in `core/engine/tests/accessibility_test.c`). Write "12 failed".
+- **From the data.** Both may be a path, as a row of a List needs it: `"juiTone": {"@path": "tone"}`. A word that is no tone leaves the part plain.
+- **The ground decides.** On a filled or disabled Button and in a chosen row of a List the words take the colour that can be read there; their tone
+  shows again when the row is no longer chosen. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
+- **A client that does not know the setting** shows the plain part.
+- Each colour reaches 4.5:1 on page, card and panel, in light, dark and high contrast ([theme.md](../theme.md)); `looks_test` holds that.
+
+`scenarios/basic/tones.jsonl`.
+
 ## The page
 
 A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it
@@ -136,6 +153,9 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Component | Property | Type | What it does |
 |---|---|---|---|
 | Text | `juiVerbatim` | DynamicBoolean | the text stands as it is: `#` signs make no heading ([Text](#text)) |
+| Text, Icon | `juiTone` | `"quiet"` \| `"accent"` \| `"success"` \| `"warning"` \| `"error"`, or a path | the colour of the words or the sign ([Tones](#tones-1484)) |
+| Text | `juiStrong` | DynamicBoolean | the text is drawn heavier, in its own size |
+| Button | `juiTone` | `"error"`, or a path | the Button is red: its action throws something away |
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
 | Button | `juiShortcut` | DynamicString | a keyboard shortcut of the Button (`"Mod+S"`, `"Ctrl+Shift+P"`, `"Delete"`, `"F2"`): pressing it activates the Button without moving the focus (`sdk_shortcut`, [sdk.md](../sdk.md)) |

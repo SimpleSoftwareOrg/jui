@@ -68,7 +68,7 @@ typedef struct {
     bool thumb;
     bool undecided;
     bool bar_across;
-    uint32_t grab;
+    int32_t grab;
     JuiPlace bar;
     bool bar_hold;
     uint64_t bar_hold_at;
@@ -82,6 +82,12 @@ typedef struct {
     bool hover_again;
     uint64_t hover_due;
     JuiPan pan;
+    JuiPlace bar_was;
+    uint32_t bar_wide_at;
+    uint32_t bar_wide_share;
+    bool bar_was_across;
+    bool bar_wide;
+    bool bar_wide_moving;
 } JuiDrag;
 
 #endif

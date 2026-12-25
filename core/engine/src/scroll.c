@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "parts.h"
 
 enum {
@@ -96,7 +97,7 @@ uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, b
 
 void scroll_mark(JuiEngine *engine, uint32_t node) {
     JuiDrag *drag = &engine->drag;
-    bool shown = drag->bar_seen && jui_frame_stands(&engine->frame, node, drag->moved) && jui_scroll_bar_fading(engine);
+    bool shown = drag->bar_seen && jui_frame_stands(&engine->frame, node, drag->moved) && (drag->thumb || jui_scroll_bar_fading(engine));
     drag->shown_at = shown ? drag->shown_at : engine->clock;
     drag->bar_seen = true;
     drag->told = 0;
@@ -293,23 +294,37 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
     pull_past(engine, scroll, wanted - offset);
 }
 
+static void start_drag(JuiDrag *drag, uint32_t position) {
+    if (drag->bar_hold) {
+        drag->start = position > drag->start ? drag->start + jui_scroll_slop : drag->start - jui_scroll_slop;
+        drag->last = drag->start;
+    }
+    drag->dragging = true;
+}
+
+static bool moved_past_slop(const JuiDrag *drag, uint32_t position) {
+    uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
+    return distance > jui_scroll_slop;
+}
+
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     decide(engine, point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
     uint32_t position = scroll_along(point, drag->axis);
-    uint32_t distance = position > drag->start ? position - drag->start : drag->start - position;
     if (scroll != 0) {
         jui_velocity_add(&engine->drag_samples, time, position);
     }
-    if (scroll == 0 || drag->undecided || (!drag->dragging && distance <= jui_scroll_slop)) {
+    if (scroll == 0 || drag->undecided || (!drag->dragging && !moved_past_slop(drag, position))) {
         return false;
     }
     if (engine->press.active) {
         parts_cancel_press(engine);
     }
-    drag->dragging = true;
+    jui_effect_end(engine, false);
+    start_drag(drag, position);
     follow(engine, scroll, position);
+    drag->bar_hold = false;
     return true;
 }
 

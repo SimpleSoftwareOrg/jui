@@ -92,6 +92,7 @@ static void clear_pointer(JuiEngine *engine) {
     memset(&engine->awaits, 0, sizeof engine->awaits);
     engine->press = (JuiPress){.place = parts_nowhere};
     engine->acted = engine->press;
+    engine->effect = (JuiPressEffect){.place = parts_nowhere};
     memset(&engine->shown, 0, sizeof engine->shown);
     engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
 }
@@ -263,14 +264,18 @@ static void build_settled(JuiEngine *engine) {
     }
 }
 
-void frame_now(JuiEngine *engine) {
-    jui_frame_enter(engine);
+static void reset_unsettled(JuiEngine *engine) {
     if (engine->data_unsettled || engine->tree_unsettled) {
         turn_keep(engine, true);
     }
     engine->input_unsettled = false;
     engine->data_unsettled = false;
     engine->tree_unsettled = false;
+}
+
+void frame_now(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    reset_unsettled(engine);
     notice_place(engine);
     build_settled(engine);
     resume_tab(engine);
@@ -279,6 +284,9 @@ void frame_now(JuiEngine *engine) {
     }
     route_flush(engine);
     reveal_caret(engine);
+    if (engine->frame.ways.effect.draw == UINT32_MAX) {
+        engine->effect.flags = 0;
+    }
     engine->frame.digest = jui_frame_digest(&engine->frame);
     window_report(engine);
     jui_tables_clean(&engine->tables);

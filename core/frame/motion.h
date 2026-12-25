@@ -23,5 +23,7 @@ void jui_motion_way(JuiEngine *engine, uint32_t node, uint32_t share);
 void jui_motion_reset(JuiFrame *frame);
 uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_cap]);
 void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count);
+void jui_effect_start(JuiEngine *engine, JuiPlace place, uint32_t point, bool held);
+void jui_effect_end(JuiEngine *engine, bool counted);
 
 #endif

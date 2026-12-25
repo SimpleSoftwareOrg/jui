@@ -224,7 +224,9 @@ static void paint_chip(const Painting *painting, uint32_t index, SdkPoint corner
     bool selected = chosen(node, index);
     uint32_t height = sdk_token(sdk_token_control_height);
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t box = (selected ? sdk_box_button_primary : sdk_box_button) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
+    uint32_t kept = selected ? ~(uint32_t)sdk_variant_error : ~0u;
+    uint32_t states = cursor_states(node, index, painting->pointed) & kept;
+    uint32_t box = (selected ? sdk_box_button_primary : sdk_box_button) | states << sdk_variant_shift;
     sdk_rect(corner, sdk_size(span, height), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     SdkPoint text = sdk_point(sdk_left(corner) + padding, top);

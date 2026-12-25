@@ -145,15 +145,17 @@ static void basic_shortcut_and_selection_extensions(ctest_t *test) {
 
 static void basic_extension_shapes_are_checked(ctest_t *test) {
     static const char *const cases[][3] = {
-        {PICK "\"juiSelection\":\"selected\"}," SAVE "\"juiShortcut\":\"Mod+S\"},", "/juiSelection",
+        {PICK "\"juiSelection\":\"selected\"}," SAVE "\"juiShortcut\":\"Mod+S\"},", "/components/0/juiSelection",
             "root (List): \\\"juiSelection\\\" is a string; {\\\"@path\\\"}"},
-        {PICK "\"juiSelection\":{\"@call\":\"formatString\",\"args\":{\"value\":\"x\"}}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelection",
+        {PICK "\"juiSelection\":{\"@call\":\"formatString\",\"args\":{\"value\":\"x\"}}}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiSelection",
             "root (List): \\\"juiSelection\\\" is a call; {\\\"@path\\\"}"},
-        {PICK "\"juiSelectionMode\":\"many\"}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode",
+        {PICK "\"juiSelectionMode\":\"many\"}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiSelectionMode",
             "root (List): \\\"juiSelectionMode\\\" is \\\"many\\\"; one of single, multiple"},
-        {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/juiSelectionMode",
+        {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiSelectionMode",
             "root (List): \\\"juiSelectionMode\\\" is a path; one of single, multiple"},
-        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/juiShortcut",
+        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiTone\":\"success\"},", "/components/1/juiTone",
+            "save (Button): \\\"juiTone\\\" is \\\"success\\\"; one of error"},
+        {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/components/1/juiShortcut",
             "save (Button): \\\"juiShortcut\\\" is a number; a string or {\\\"@path\\\"}"},
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
@@ -162,10 +164,7 @@ static void basic_extension_shapes_are_checked(ctest_t *test) {
         input_put(cases[i][0]);
         input_put(TEXT("label") END);
         run_known(true, input_text());
-        input_start();
-        input_put(i + 1 == sizeof cases / sizeof cases[0] ? "/components/1" : "/components/0");
-        input_put(cases[i][1]);
-        CHECK(test, capture_has(&capture, input_text()));
+        CHECK(test, capture_has(&capture, cases[i][1]));
         CHECK(test, capture_has(&capture, cases[i][2]));
     }
 }

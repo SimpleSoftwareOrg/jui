@@ -137,8 +137,10 @@ What follows from it:
 - A swipe across is the page's only when nothing can move up or down either, since a thumb begins in an arc.
 - What the core said is one frame old. A list that has just come to its end may keep one turn too many.
 
-In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808). A frame with nothing to scroll itself keeps every gesture for JUI; a longer one
-scrolls, and at its end the browser hands the turn on to the outer page.
+In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808), least of all one of another origin. The framed page can say so:
+`startJui(canvas, { outerScrolls: true })`. Then the page gets every gesture JUI has no use for, and the browser hands it on to the outer page, since the frame has
+nothing to scroll. Without it such a frame keeps every gesture for JUI; a frame that is itself longer scrolls, and at its end the browser hands the turn on. Say it
+only where the outer page does scroll, or a button there loses the finger that slides, for nothing.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
 Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it, and
@@ -384,7 +386,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   A mouse's moves stay merged. A page that hangs while a finger moves at 240 Hz gets 240 records of 56 bytes a second; the ring holds
   1,170, and what does not fit waits in the driver's queue.
 - **still down** (#1125): except by touch on the textarea (see Touch), 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
-  page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
+  page's time. Only this lets the core take a scrollbar's hold (150 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
   while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
   busy: it waits 300 ms more, at most three times, so that a release that waited comes first. A host that feeds pointer records itself (`jui.inject`) sends this `move` too; without it a long press comes only at the release.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise

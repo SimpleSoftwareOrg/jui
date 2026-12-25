@@ -241,6 +241,7 @@ uint32_t chart_scatter_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return dot_at(&cloud, argument);
     }
     uint32_t chosen = chart_selected(node, cloud.count);
-    uint32_t wanted = kind == sdk_event_press ? dot_at(&cloud, argument) : moved_dot(node, cloud.count, chosen, argument);
+    SdkPoint point = chart_event_point(&cloud.plot, kind, argument);
+    uint32_t wanted = kind != sdk_event_key ? dot_at(&cloud, point) : moved_dot(node, cloud.count, chosen, argument);
     return chart_mark_event(node, kind, argument, (ChartPick){chosen, wanted});
 }

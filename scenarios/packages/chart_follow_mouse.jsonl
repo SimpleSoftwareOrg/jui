@@ -1,0 +1,25 @@
+{"scenario": {"title": "Charts by mouse: a pinned value goes along while the button is held, a press that stays on one value pins and closes as before, and the pointer alone moves nothing that is pinned (#1650)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["line", "heat", "dots", "last"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"], "height": 200, "children": ["sold"]}, {"id": "sold", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": [1, 2, 3, 4, 5], "label": "Sold"}, {"id": "heat", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "columns": 4, "rowLabels": ["Mon", "Tue", "Wed"], "columnLabels": ["10", "11", "12", "13"], "height": 200}, {"id": "dots", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "ScatterChart", "height": 200, "children": ["guests"]}, {"id": "guests", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "x": [1, 2, 3], "values": [10, 30, 20], "label": "Guests"}, {"id": "last", "component": "Text", "text": "End of the page"}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["move", 130, 100], "time": 20100000}
+{"pointer": ["down", 130, 100], "time": 20200000}
+{"pointer": ["move", 134, 102], "time": 20300000}
+{"pointer": ["up", 134, 102], "time": 20400000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"pointer": ["down", 130, 100], "time": 22400000}
+{"pointer": ["move", 300, 104], "time": 22500000}
+{"expect": {"a11y": {"line": {"value": "4: 4"}}}}
+{"pointer": ["move", 134, 102], "time": 22600000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"pointer": ["up", 134, 102], "time": 22700000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"pointer": ["move", 300, 100], "time": 24700000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"pointer": ["move", 130, 100], "time": 26700000}
+{"pointer": ["down", 130, 100], "time": 26800000}
+{"pointer": ["move", 133, 100], "time": 26900000}
+{"pointer": ["up", 133, 100], "time": 27000000}
+{"expect": {"a11y": {"line": {"value": "1 to 5"}}}}

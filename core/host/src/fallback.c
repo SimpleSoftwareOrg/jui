@@ -12,11 +12,11 @@ enum {
 };
 
 static uint32_t advance_of(uint32_t style) {
-    return style == sdk_style_caption ? advance_caption : advance_body;
+    return (style & (sdk_text_masked - 1)) == sdk_style_caption ? advance_caption : advance_body;
 }
 
 static uint32_t line_of(uint32_t style) {
-    return style == sdk_style_caption ? line_caption : line_body;
+    return (style & (sdk_text_masked - 1)) == sdk_style_caption ? line_caption : line_body;
 }
 
 static bool starts_code_point(uint8_t byte) {

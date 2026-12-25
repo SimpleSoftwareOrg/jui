@@ -304,6 +304,7 @@ static uint64_t items_hash(void) {
     const StateMember items[] = {{"state", 0, sizeof(JuiSnapshotState), 0},
                                  {"move", 0, sizeof(JuiMotionKept), 0},
                                  {"open overlay", 0, sizeof(JuiOpenOverlay), 0},
+                                 {"press effect", 0, sizeof(JuiPressEffect), 0},
                                  {"scope", 0, sizeof(JuiScope), 0},
                                  {"item state", 0, sizeof(JuiSnapshotItemState), 0},
                                  {"row", 0, sizeof(JuiSnapshotRow), 0},
@@ -386,7 +387,7 @@ static uint32_t populated_bytes(void) {
     bytes += sizeof(uint32_t) + test_local_head_bytes + test_draft_bytes;
     bytes += test_item_count * sizeof(JuiSnapshotItemState) + test_rows * sizeof(JuiSnapshotRow);
     bytes += test_changes * sizeof(JuiChange) + test_history_bytes;
-    bytes += kept_bytes();
+    bytes += kept_bytes() + sizeof(JuiPressEffect);
     return bytes + test_route_book_bytes + test_route_entry_bytes + sizeof(JuiRouteError);
 }
 

@@ -127,10 +127,20 @@ void shade_premultiplied(const uint8_t *colour, float scale, float *out) {
     out[render_alpha] = alpha * scale;
 }
 
-static void box_colour(const struct render_instance *instance, struct shade_point pixel, float *colour) {
+static float box_distance(const struct render_instance *instance, struct shade_point pixel) {
     struct shade_point half_size = {instance->rect[render_width] * half, instance->rect[render_height] * half};
     struct shade_point local = {pixel.across - instance->rect[render_left] - half_size.across, pixel.down - instance->rect[render_top] - half_size.down};
     float distance = shade_rounded_rect_distance(local, half_size, instance->radii);
+    if (instance->extra[render_right] > 0.0f) {
+        float across = pixel.across - instance->extra[render_left];
+        float down = pixel.down - instance->extra[render_top];
+        distance = larger(distance, square_root(across * across + down * down) - instance->extra[render_right]);
+    }
+    return distance;
+}
+
+static void box_colour(const struct render_instance *instance, struct shade_point pixel, float *colour) {
+    float distance = box_distance(instance, pixel);
     float inner = shade_coverage(distance + instance->params[render_param_border]);
     float outer = shade_coverage(distance);
     float edge[render_colour_size];

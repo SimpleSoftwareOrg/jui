@@ -42,16 +42,17 @@ static JuiBytes next_span(JuiBytes block, uint32_t *offset) {
 }
 
 JuiBytes block_field(JuiBytes block, uint32_t field) {
-    JuiBytes none = {0, 0};
     uint32_t mask = block.length >= block_word ? block_word_at(block.bytes) : 0;
     uint32_t offset = block_word;
-    for (uint32_t i = 0; i < jui_field_count && i <= field; i++) {
-        JuiBytes span = (mask >> i & 1) != 0 ? next_span(block, &offset) : none;
-        if (i == field) {
-            return span;
+    if (field >= jui_field_count || (mask >> field & 1) == 0) {
+        return (JuiBytes){0, 0};
+    }
+    for (uint32_t i = 0; i < field; i++) {
+        if ((mask >> i & 1) != 0) {
+            (void)next_span(block, &offset);
         }
     }
-    return none;
+    return next_span(block, &offset);
 }
 
 static void stage(Staging *staging, const void *bytes, uint32_t length) {

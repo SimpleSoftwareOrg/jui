@@ -57,10 +57,10 @@ checks that on every table. So there are two table families, not one per combina
 
 | Family | Index | Content | Size now |
 |---|---|---|---|
-| `jui_theme_palette` | mode x contrast | 35 colours (0xRRGGBBAA), 1 shadow of 3 layers | 176 B, 8 per theme |
-| `jui_theme_metrics` | density x text scale x motion | 21 integers (pixels, milliseconds, thousandths) | 42 B, 18 per theme |
+| `jui_theme_palette` | mode x contrast | 44 colours (0xRRGGBBAA), 1 shadow of 3 layers | 212 B, 4 per theme |
+| `jui_theme_metrics` | density x text scale | 22 bytes (pixels, milliseconds) | 22 B, 9 per theme |
 
-Both themes together: about 4.3 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
+Both themes together: about 2.0 KB of read-only data (plus 16 B `jui_theme_ease_table` and 6 B `jui_theme_scale_percent`). `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
 theme, mode, density and the user's preferences: `high_contrast`, `reduced_motion` and `text_scale_percent` (the nearest declared step, 100, 150 or
 200, is used).
@@ -194,19 +194,21 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorFocusRing` | `colorPrimaryBorder` (`#91caff`) | the primary mixed toward the text colour to 4.5:1 (7:1 in high contrast) on page and container: `#146be6` light, `#387ee2` dark | the light outline has 1.5:1 to the page (#385) |
 | `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
 | `colorSuccessText` | `#52c41a` light, `#49aa19` dark | mixed toward the text colour to 4.5:1 on page and container: `#357f11` light, `#49aa19` dark | 2.3:1 on the light container (#1031) |
+| `colorWarningText` | `#faad14` light, `#d89614` dark | mixed toward the text colour to 4.5:1 on page and container: `#8a5f0b` light, unchanged in dark | 1.9:1 on the light container; a warning is words, so it must be read before it must match antd's orange (#1484) |
+| `colorErrorHover`, `colorErrorActive` | lighter and darker palette steps | 15 % and 30 % of the way from `colorError` away from the text on it, as for the primary | the filled red Button keeps 4.5:1 under its words (#1484) |
+| `colorErrorOnSolid` | white (`colorTextLightSolid`) | white while it reaches 4.5:1 on `colorError`, otherwise black (dark) | words on the filled red Button (#1484) |
 | `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
 | `colorMarkText` | the link colour, `#1677ff` light | the link colour, mixed toward the text colour to 4.5:1 on `controlItemBgActive` and on the hover fill over the page | the words of the current destination stand on that ground (#1474) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 **Ant's exact blue (owner decision, #525).** In normal contrast Ant keeps its own primary and link tokens, so white text on a light
-primary button and the figure of a NavItem's badge are about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark
-card, all under AA. The owner chose
+primary button is about 4.1:1, and links and words in the `accent` tone are about 3.7:1 on the light page and 3.5:1 on a dark card, all under AA. The owner chose
 fidelity to Ant over AA, for Ant only. `tools/scenario/invariants/src/contrast.c` (`excused_525`) excuses only those exact token pairs
 for Ant in normal contrast, and `tools/looks/looks_test.c` lists only those exact entries under `#525`, so any other text under 4.5:1
 still fails. High contrast still reaches AAA, and the focus ring, error, success text, error text and placeholder keep the adjustments
 in this table. Material stays AA.
 
-Material keeps its roles. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until
+Material keeps its roles; words on a red fill take its `onError`. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until
 body text has 4.5:1 on it, because the high-contrast primary container is dark and the text on a selected row is body text (#386).
 
 ## Slots for interaction states (#128)

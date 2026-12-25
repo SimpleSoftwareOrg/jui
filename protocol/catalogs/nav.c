@@ -8,14 +8,14 @@ static const CatalogType protocol_catalog_nav_types[] = {{35, 1, 0, 5, 0, 0, 0, 
     {214, 1, 25, 5, 0, 0, 0, 0, 5, 1}};
 static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_array, 1, 0, 0, 1},
     {13, catalog_kind_dynamic_string_list, 0, 0, 0, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
-    {43, catalog_kind_dynamic_string, 1, 0, 0, 0}, {49, catalog_kind_enum, 8, 13, 59, 1}, {0, catalog_kind_string, 1, 0, 0, 2},
+    {43, catalog_kind_dynamic_string, 1, 0, 0, 0}, {49, catalog_kind_enum, 8, 18, 59, 1}, {0, catalog_kind_string, 1, 0, 0, 2},
     {54, catalog_kind_dynamic_string, 0, 0, 0, 3}, {60, catalog_kind_action, 0, 0, 0, 4}, {28, catalog_kind_number, 0, 0, 0, 7},
     {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
     {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
     {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {113, catalog_kind_enum, 0, 0, 2, 1}, {121, catalog_kind_dynamic_boolean, 0, 0, 0, 2},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {147, catalog_kind_enum, 0, 2, 2, 0},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {168, catalog_kind_dynamic_number, 1, 0, 0, 0},
-    {176, catalog_kind_enum, 8, 98, 2, 1}, {207, catalog_kind_enum, 0, 4, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
+    {176, catalog_kind_enum, 8, 103, 2, 1}, {207, catalog_kind_enum, 0, 4, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
     {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {226, catalog_kind_boolean, 0, 0, 0, 1}};
 static const CatalogFunction protocol_catalog_nav_functions[] = {{234, catalog_kind_void, 5, 30, 2}, {243, catalog_kind_void, 5, 32, 0}};
 static const CatalogLocation protocol_catalog_nav_locations[] = {{19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1},

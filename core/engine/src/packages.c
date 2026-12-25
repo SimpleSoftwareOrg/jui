@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/motion.h"
+
 #include <string.h>
 
 #include "core/components/basic/basic.h"
@@ -176,6 +178,21 @@ static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
     }
 }
 
+static uint32_t run_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    const SdkComponent *part = part_of(engine, node);
+    bool before = engine->activating;
+    bool acts = activates(kind, argument);
+    engine->activating = acts && !engine->key_repeated;
+    engine->meant.changed = acts && begins_late(engine, node, kind);
+    uint32_t used = part->event(node, kind, argument);
+    if (used != 0 && kind == sdk_event_key && engine->activating) {
+        jui_effect_start(engine, (JuiPlace){engine->frame.row[node], engine->frame.item[node]}, UINT32_MAX, false);
+    }
+    acted(engine, node, kind, acts);
+    engine->activating = before;
+    return used;
+}
+
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     const SdkComponent *part = part_of(engine, node);
     if (part == 0 || part->event == 0) {
@@ -186,13 +203,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
         jui_frame_call_close(outer);
         return refuse_input(engine, node, kind, argument);
     }
-    bool before = engine->activating;
-    bool acts = activates(kind, argument);
-    engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && begins_late(engine, node, kind);
-    uint32_t used = part->event(node, kind, argument);
-    acted(engine, node, kind, acts);
-    engine->activating = before;
+    uint32_t used = run_event(engine, node, kind, argument);
     jui_frame_call_close(outer);
     return used;
 }

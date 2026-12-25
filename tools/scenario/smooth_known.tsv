@@ -4,6 +4,9 @@
 AutoComplete box colour	wheel	#1501	*	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
 BarChart shape appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
 BarChart text appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+HeatMap box appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+HeatMap shape appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
+HeatMap text appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
 Keypad box colour	wheel	#1501	*	the look of the control under the mouse comes back once, in one step, after the wheel has come to rest
 LineChart box appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest
 LineChart shape appears	wheel	#1501	*	the card of the mark under the mouse comes back once, in one step, after the wheel has come to rest

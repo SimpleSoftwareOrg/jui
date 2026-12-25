@@ -347,17 +347,22 @@ uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, 
 bool jui_scroll_bar_fading(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
     bool touch = engine->preferences_record.scroll != records_scroll_desktop;
-    return drag->bar_hold || (touch && drag->bar_seen && since(engine, drag->moved_at) < bar_lasts(engine));
+    return drag->bar_hold || drag->bar_wide_moving || (touch && drag->bar_seen && since(engine, drag->moved_at) < bar_lasts(engine));
 }
 
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
-    if (drag->bar_hold || !jui_scroll_bar_fading(engine)) {
-        return UINT64_MAX;
-    }
-    if (bar_lasts(engine) != jui_scroll_bar_still_us && since(engine, drag->shown_at) < jui_scroll_bar_appear_us) {
+    if (drag->bar_wide_moving) {
         return engine->clock;
     }
-    uint64_t fade = drag->moved_at + jui_scroll_bar_still_us;
-    return bar_moving(drag) ? UINT64_MAX : (fade > engine->clock ? fade : engine->clock);
+    uint64_t due = drag->bar_hold ? drag->bar_hold_at : drag->moved_at + jui_scroll_bar_still_us;
+    if (!drag->bar_hold) {
+        if (!jui_scroll_bar_fading(engine) || bar_moving(drag)) {
+            return UINT64_MAX;
+        }
+        if (bar_lasts(engine) != jui_scroll_bar_still_us && since(engine, drag->shown_at) < jui_scroll_bar_appear_us) {
+            return engine->clock;
+        }
+    }
+    return due > engine->clock ? due : engine->clock;
 }
