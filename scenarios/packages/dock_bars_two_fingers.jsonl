@@ -1,4 +1,4 @@
-{"scenario": {"title": "A second finger that comes down while the first one drags a bar of a Dock ends the drag: nothing is sent, the bar goes back, whichever finger lifts first, and the next tap opens a tab and the next drag is sent", "matrix": ["ant-light-touch"], "pointer": "touch", "notLive": {"touch,webgl": "#1873 the live tests have one finger, a second press moves it"}}}
+{"scenario": {"title": "A second finger that comes down while the first one drags a bar of a Dock ends the drag: nothing is sent, the bar goes back, whichever finger lifts first, and the next tap opens a tab and the next drag is sent", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [1000, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 7}}}}}

@@ -12,17 +12,14 @@ export class LiveInput {
   }
 
   async finger(type, x, y) {
-    const lifted = type === 'touchEnd' || type === 'touchCancel';
-    if (lifted && (x !== this.at?.[0] || y !== this.at?.[1])) await this.finger('touchMove', x, y);
-    this.at = lifted ? null : [x, y];
-    return this.session.send('Input.dispatchTouchEvent', { type, touchPoints: lifted ? [] : [{ x, y, id: 1 }] });
+    for (const event of this.fingers.send(type, x, y)) await this.session.send('Input.dispatchTouchEvent', event);
   }
 
   // What a scenario leaves pressed stays pressed in the browser over the next page, whose first press then never arrives (#1086).
   async release() {
-    if (this.touch && this.at) {
+    if (this.touch && this.fingers.held.length) {
       this.buttons = 0;
-      await this.finger('touchCancel', ...this.at);
+      await this.finger('touchCancel');
     } else if (this.buttons) {
       const button = this.buttons === 2 ? 'right' : 'left';
       this.buttons = 0;
@@ -50,11 +47,12 @@ export class LiveInput {
   dispatch([phase, x, y, ...names]) {
     const right = names.includes('right');
     const modifiers = names.filter((name) => name !== 'right');
-    if (phase === 'cancel' && this.touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel', ...(this.at ?? [x, y])); }
+    if (phase === 'cancel' && this.touch && this.buttons) { this.buttons = 0; return this.finger('touchCancel'); }
     if (phase === 'cancel') return this.cancel();
     if (this.touch && !names.length && (phase !== 'move' || this.buttons)) {
-      if (phase === 'move' && x === this.at?.[0] && y === this.at[1]) return this.stay(x, y);
-      this.buttons = phase === 'up' ? 0 : 1;
+      const nearest = this.fingers.nearest(x, y);
+      if (phase === 'move' && x === nearest?.x && y === nearest.y) return this.stay(x, y);
+      this.buttons = phase === 'up' && this.fingers.held.length < 2 ? 0 : 1;
       return this.finger({ down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[phase], x, y);
     }
     if (phase === 'down') this.buttons = right ? 2 : 1;
