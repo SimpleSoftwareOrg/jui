@@ -25,6 +25,7 @@ static JuiApplyStatus from_tables(JuiTablesStatus status) {
         [jui_tables_ok] = jui_apply_ok,           [jui_tables_full] = jui_apply_full,        [jui_tables_invalid] = jui_apply_malformed,
         [jui_tables_missing] = jui_apply_integrity, [jui_tables_exists] = jui_apply_integrity, [jui_tables_unknown_catalog] = jui_apply_catalog,
     };
+    _Static_assert(sizeof told / sizeof told[0] == jui_tables_unknown_catalog + 1, "a new status of the tables gets its answer here");
     return told[status];
 }
 
