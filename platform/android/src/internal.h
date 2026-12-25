@@ -67,6 +67,7 @@ void android_listen_end(int *ends);
 bool android_cleared(JNIEnv *env, const char *what);
 jobject android_call_object(JNIEnv *env, jobject target, const char *name, const char *signature);
 uint32_t android_call_number(JNIEnv *env, jobject target, const char *name);
+const char *android_load_symbols(void *library, const char *names, void *table, uint32_t count);
 
 bool android_thread_start(void);
 void android_thread_post(uint32_t kind, uint32_t width, uint32_t height);
