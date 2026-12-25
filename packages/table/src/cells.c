@@ -115,14 +115,11 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
     sdk_text_draw_width(grid, text, sdk_point(left, top), style);
 }
 
-uint32_t table_cell_width(SdkNode grid, SdkNode column) {
+uint32_t table_cell_width(SdkNode grid, SdkNode column, TableRows rows) {
     uint32_t type = table_type(column);
-    uint32_t first = table_first_row(grid);
-    uint32_t count = table_row_count(grid);
-    uint32_t last = first + table_less(count > first ? count - first : 0, table_content_window);
     uint32_t widest = 0;
-    for (uint32_t index = first; type != table_data_column_type_boolean && index < last; index++) {
-        uint32_t field = table_row_ref(grid, table_data_row(grid, index), column);
+    for (uint32_t row = rows.first; type != table_data_column_type_boolean && row < rows.last; row++) {
+        uint32_t field = table_row_ref(grid, row, column);
         if (sdk_text_length(grid, field) > 0) {
             widest = table_more(widest, sdk_width(sdk_text_size(grid, cell_text(grid, field, type), sdk_style_body, 0)));
         }

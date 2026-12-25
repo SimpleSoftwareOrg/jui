@@ -135,10 +135,11 @@ The package builds for the web and natively, registers with the core and runs in
   (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
   then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
   and `filter` are empty.
-- **Columns without `width`** are as wide as their widest cell in view. When the grid has not that much room, the columns of text give way,
+- **Columns without `width`** are as wide as their widest cell of all rows (with more than 256 rows, of those in view so far) and never get
+  narrower again, so the header stands still while the grid is scrolled, sorted or filtered; another `field`, theme or text size measures anew
+  (#1538). When the grid has not that much room, the columns of text give way,
   down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
-  A column of numbers has room for the longest number of all rows (with more than 256 rows, of those in view so far) and never gets narrower
-  again, so it stands still while the grid is scrolled, sorted or filtered. `scenarios/packages/grid_columns_stay.jsonl`.
+  A column of numbers has room for the longest number. `scenarios/packages/grid_columns_stay.jsonl`, `grid_text_columns_stay.jsonl`.
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns

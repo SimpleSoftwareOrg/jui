@@ -80,11 +80,11 @@ static uint32_t content_of(SdkNode grid, SdkNode column) {
     if (!table_free_column(column)) {
         return 0;
     }
-    return table_holds_figures(column) ? table_figure_width(grid, column) : table_cell_width(grid, column);
+    return table_holds_figures(column) ? table_figure_width(grid, column) : table_kept_width(column);
 }
 
 static void measure_columns(SdkNode grid, uint32_t room) {
-    table_size_figures(grid);
+    table_size_columns(grid);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode column = sdk_child(grid, i);
         table_set_content(column, content_of(grid, column));

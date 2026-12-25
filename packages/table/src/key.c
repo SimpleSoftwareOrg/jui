@@ -202,6 +202,21 @@ bool table_figures_known(SdkNode grid) {
     return known;
 }
 
+bool table_texts_known(SdkNode grid) {
+    viewed(grid);
+    TableView *slot = &views[view_active];
+    uint32_t hash = hash_bits(table_hash_basis, (uint32_t)slot->identity);
+    for (uint32_t i = 0; slot->ordered && i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (table_free_column(column) && !table_holds_figures(column)) {
+            hash = hash_column_cells(hash, grid, column, sdk_list_count(grid, table_data_grid_rows));
+        }
+    }
+    bool known = slot->ordered && slot->texts == hash;
+    slot->texts = hash;
+    return known;
+}
+
 uint32_t table_view_builds(void) {
     return view_builds;
 }
