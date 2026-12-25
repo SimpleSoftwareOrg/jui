@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_TABLE_SRC_CATALOG_H
 #define JUI_PACKAGES_TABLE_SRC_CATALOG_H
 
-#define table_catalog_hash 0x49f36f2cu
+#define table_catalog_hash 0x9a00bf62u
 
 enum {
     table_data_grid = 0,
@@ -29,6 +29,7 @@ enum {
     table_data_column_width = 3,
     table_data_column_align = 4,
     table_data_column_pinned = 5,
+    table_data_column_currency = 6,
     table_data_pager_page = 0,
     table_data_pager_page_size = 1,
     table_data_pager_total = 2,

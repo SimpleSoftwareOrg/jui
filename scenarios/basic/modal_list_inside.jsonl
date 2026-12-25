@@ -17,4 +17,4 @@
 {"key": "PageDown"}
 {"expect": {"golden": "end"}}
 {"key": "Escape"}
-{"expect": {"golden": "closed"}}
+{"expect": {"golden": "returned"}}
