@@ -2,7 +2,8 @@
 # accessibility node of that name), answered (the agent took the tap's action and its answer was applied and drawn), type TEXT,
 # key [Control+]NAME (a key name or a letter), value NAME = [TEXT], pasteable (the compositor offers text to paste), shot [FILE.ppm]
 # (default --shot), maximize (toggles the window's maximized state), resized (the window's buffer size changed since maximize), wheel N [X Y]
-# (N wheel notches at X Y, without them at the window's centre; negative scrolls up), drawn (the next frame is drawn, when one is due), quit. The field's text is cut to the Wayland clipboard and pasted back twice, through the compositor's selection.
+# (N wheel notches at X Y, without them at the window's centre; negative scrolls up), drawn (the next frame is drawn, when one is due), still (no frame is due any more:
+# every motion has ended), quit. The field's text is cut to the Wayland clipboard and pasted back twice, through the compositor's selection.
 wait Body text
 tap Primary
 answered
@@ -22,4 +23,5 @@ key Tab
 maximize
 resized
 wait Body text
+still
 shot
