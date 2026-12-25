@@ -60,7 +60,7 @@ static bool publish_calls(JuiEngine *engine, uint32_t requests) {
 bool core_publish_edit(JuiEngine *engine) {
     JuiEditState state;
     uint32_t requests = jui_engine_take_requests(engine);
-    uint32_t clipboard = requests & (jui_request_copy | jui_request_paste);
+    uint32_t clipboard = requests & ~(uint32_t)(jui_request_save | jui_request_route);
     bool asked = (clipboard == 0 || host_clipboard(clipboard, engine->clip, engine->clip_length)) && publish_calls(engine, requests);
     bool focused = jui_frame_edit_state(engine, &state);
     fill(engine, &state);

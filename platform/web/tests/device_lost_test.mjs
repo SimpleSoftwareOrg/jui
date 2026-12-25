@@ -76,7 +76,33 @@ async function open(session, server, render) {
   await until(session, 'document.querySelector("[data-jui-a11y] [role=textbox], [data-jui-a11y] textarea") ? true : null', wait, 'the field');
 }
 
-const type = (session, text) => session.send('Input.insertText', { text });
+const value = (session) => evaluate(session, 'document.querySelector("[data-jui-a11y] [role=textbox]").textContent');
+const written = (session) => evaluate(session, 'document.querySelector("textarea").value');
+
+async function soon(happened) {
+  for (const end = Date.now() + wait; Date.now() < end; await sleep(readGap)) if (await happened()) return true;
+  return false;
+}
+
+// Types the text once and follows it to the screen: into the browser's text field, into the core (the mirror tells), into a frame, into a picture
+// that is none of `others`. Each step has its own time, for a slow machine draws the letter late (#1976); `missing` names the step that did not come.
+async function type(session, text, ...others) {
+  const [field, words, frames] = [await written(session), await value(session), await drawn(session)];
+  const longer = (now, before) => now.length === before.length + text.length && now.includes(text);
+  let shown;
+  const steps = [
+    ['the letter is not in the text field', async () => longer(await written(session), field)],
+    ['the letter is not in the mirror', async () => longer(await value(session), words)],
+    ['no frame was drawn', async () => await drawn(session) > frames],
+    ['the picture is the same', async () => !others.includes(shown = await steady(session))],
+  ];
+  await session.send('Input.insertText', { text });
+  for (const [missing, happened] of steps) {
+    if (await soon(happened)) continue;
+    return { shown, missing: `${missing}: ${await drawn(session) - frames} frames since, text field "${await written(session)}", mirror "${await value(session)}"` };
+  }
+  return { shown, missing: '' };
+}
 
 async function intoField(session) {
   const [x, y] = await evaluate(session, `(() => { const box = document.querySelector('[data-jui-a11y] [role=textbox], [data-jui-a11y] textarea').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; })()`);
@@ -88,9 +114,10 @@ const finger = async (session, x, y) => {
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 };
 
-async function use(session) {
+async function use(session, name) {
   await intoField(session);
-  await type(session, 'Kept words');
+  const { missing } = await type(session, 'Kept words', await steady(session));
+  check(`${name}: the page shows the first words`, !missing, missing);
   await session.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 100, y: 250, deltaX: 0, deltaY: 240 });
   await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 390, y: 4 });
 }
@@ -117,7 +144,6 @@ const places = {
 };
 
 const said = (session, type) => evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === '${type}'))`).then(JSON.parse);
-const value = (session) => evaluate(session, 'document.querySelector("[data-jui-a11y] [role=textbox]").textContent');
 
 const middle = (session, name) => evaluate(session, `(() => { const box = [...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => each.textContent === '${name}' || each.ariaLabel === '${name}').getBoundingClientRect(); return [box.x + 9, box.y + 9]; })()`);
 
@@ -137,18 +163,17 @@ const pressAndLose = async (session, name) => {
 async function run(session, server, render, place) {
   const name = `${render}, ${place}`;
   await open(session, server, render);
-  await use(session);
+  await use(session, name);
   const before = await steady(session);
   await keep(session, `${name}, before`);
-  await type(session, '!');
-  const changed = await steady(session);
-  check(`${name}: the page shows what is typed`, before !== changed);
+  const { shown: changed, missing } = await type(session, '!', before);
+  check(`${name}: the page shows what is typed`, !missing, missing);
   const seen = await drawn(session);
   await places[place](session);
   check(`${name}: the page comes back as it was, without an input`, await comesTo(session, changed, seen));
   await keep(session, `${name}, after`);
-  await type(session, '?');
-  check(`${name}: typing goes on`, ![before, changed].includes(await steady(session)) && await value(session) === 'Kept words!?', await value(session));
+  const more = await type(session, '?', before, changed);
+  check(`${name}: typing goes on`, !more.missing && await value(session) === 'Kept words!?', more.missing || await value(session));
   await keep(session, `${name}, typed`);
   const errors = await said(session, 'error');
   check(`${name}: the host hears of no error`, errors.length === 0, JSON.stringify(errors));
@@ -162,22 +187,20 @@ async function comesBack(session, seen) {
 // What the person does while there is no picture reaches the core and the agent once.
 async function busyGap(session, server) {
   await open(session, server, 'worker');
-  await use(session);
+  await use(session, 'before the gap');
   await steady(session);
   // Both at once: from 200 ms after the loss a press counts for nothing any more.
-  let seen = await drawn(session);
+  const seen = await drawn(session);
   await pressAndLose(session, 'Press');
   await comesBack(session, seen);
   const actions = await said(session, 'action');
   check('a press in the moment of the loss counts once', actions.length === 1, `${actions.length} actions`);
   await intoField(session);
-  await steady(session);
-  seen = await drawn(session);
+  const before = await steady(session);
   await evaluate(session, 'jui.debug({ command: "lose" }).then(() => true)');
-  await type(session, '!');
-  await comesBack(session, seen);
+  const { missing } = await type(session, '!', before);
   const words = await value(session);
-  check('a letter in the gap counts once', words.length === 'Kept words!'.length && words.replace('!', '') === 'Kept words', words);
+  check('a letter in the gap counts once', !missing && words.length === 'Kept words!'.length && words.replace('!', '') === 'Kept words', missing || words);
 }
 
 // A device that dies again and again: five tries, then the host hears of it and nothing goes on until the person comes back or taps.
@@ -214,8 +237,8 @@ async function fingerOnField(session) {
   await finger(session, left, top);
   await comesTo(session, shown, still);
   const before = await steady(session);
-  await type(session, '.');
-  check('a finger on the focused field brings the page back: it draws what is typed', await steady(session) !== before);
+  const { missing } = await type(session, '.', before);
+  check('a finger on the focused field brings the page back: it draws what is typed', !missing, missing);
 }
 
 async function again(session) {
@@ -235,8 +258,8 @@ async function again(session) {
   // A dead device may leave its last picture on the screen: only a letter that appears says that the page draws again.
   await intoField(session);
   const before = await steady(session);
-  await type(session, '.');
-  check('and the page draws what is typed on it', await steady(session) !== before);
+  const { missing } = await type(session, '.', before);
+  check('and the page draws what is typed on it', !missing, missing);
   check('one canvas is left over the page\'s own', await evaluate(session, 'document.querySelectorAll("canvas").length') <= 2);
 }
 

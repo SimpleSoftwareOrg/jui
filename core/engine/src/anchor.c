@@ -259,7 +259,8 @@ static bool anchors_settle(JuiEngine *engine, bool final) {
 bool layout_unsettled(JuiEngine *engine, bool final) {
     bool again = engine->overlay_evicted || (engine->frame.crowd < jui_list_window && crowd_short(engine) != jui_row_none);
     engine->overlay_evicted = false;
-    return anchors_settle(engine, final) || again;
+    again = anchors_settle(engine, final) || again;
+    return (!final && hold_settle(engine)) || again;
 }
 
 void anchor_slide(JuiEngine *engine, uint32_t node, uint32_t offset) {

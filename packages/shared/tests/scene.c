@@ -211,6 +211,16 @@ static void container(const char *path, uint32_t value) {
     finish();
 }
 
+void scene_data_texts(const char *path, const char *const *texts, uint32_t count) {
+    char place[path_bytes] = {0};
+    container(path, records_value_array);
+    for (uint32_t i = 0; i < count; i++) {
+        int length = snprintf(place, path_bytes, "%s/%u", path, i);
+        refused += length < 0 || length >= path_bytes ? 1 : 0;
+        scene_data_text(place, texts[i]);
+    }
+}
+
 static void row_path(char *path, uint32_t row, const char *field) {
     int length = snprintf(path, path_bytes, "/rows/%u%s%s", row, field[0] != 0 ? "/" : "", field);
     refused += length < 0 || length >= path_bytes ? 1 : 0;
@@ -237,6 +247,13 @@ SdkNode scene_node(void) {
         }
     }
     return sdk_node_none;
+}
+
+bool scene_route_changed(JuiRouteChange *change) {
+    bool drawn = scene_node() != sdk_node_none;
+    bool asked = (jui_engine_take_requests(&engine) & jui_request_route) != 0;
+    *change = jui_engine_route_take(&engine);
+    return drawn && asked;
 }
 
 static bool draws_text(const JuiDraw *draw, const char *text) {

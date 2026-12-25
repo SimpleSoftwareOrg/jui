@@ -18,8 +18,10 @@ export function standing({ draws, shifts, owners }, everywhere = false) {
 
 const alike = (one, other) => one.text === other.text && one.left === other.left;
 
+export const holds = (text, [left, top]) => left >= text.left && left < text.left + text.width && top >= text.top && top < text.top + text.height;
+
 // The text that stands at a point.
-export const under = (result, [left, top]) => standing(result).findLast((each) => left >= each.left && left < each.left + each.width && top >= each.top && top < each.top + each.height);
+export const under = (result, point) => standing(result).findLast((each) => holds(each, point));
 
 // How far a text went: 0 when it stands there still or only says something else there, null when it is gone. Of several with the same words the
 // nearest counts.

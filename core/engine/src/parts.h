@@ -70,6 +70,8 @@ void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
 void turn_keep(JuiEngine *engine, bool anew);
 void anchor_shift(JuiEngine *engine, uint32_t node, int64_t delta);
+void hold_keep(JuiEngine *engine, bool due);
+bool hold_settle(JuiEngine *engine);
 bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
@@ -168,6 +170,7 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount);
 const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
 const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll);
+int64_t scroll_view_start(const JuiEngine *engine, const JuiScroll *scroll);
 static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
 const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);
@@ -192,7 +195,7 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger)
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
-bool scroll_key(JuiEngine *engine, uint32_t key);
+void scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
 bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
