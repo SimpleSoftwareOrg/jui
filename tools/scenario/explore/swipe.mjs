@@ -330,7 +330,8 @@ async function showBar(runner, target, find, mode) {
     lines.push(runner.at({ pointer: ['up', ...end] }), runner.at({ frame: wall }, gliding ? 32000 : stepMicroseconds), runner.check);
     const after = (await runner.play(lines)).at(-1);
     const entry = find(after);
-    if (entry && thumbOf(entry)?.offset !== bar.offset) return { before: after, thumb: thumbOf(entry) };
+    const moving = !gliding || ['glide', 'spring'].includes(after.wake?.cause);
+    if (entry && thumbOf(entry)?.offset !== bar.offset && moving) return { before: after, thumb: thumbOf(entry) };
     await runner.start();
   }
   return null;
