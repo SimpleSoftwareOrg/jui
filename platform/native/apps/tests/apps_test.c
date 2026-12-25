@@ -2,7 +2,7 @@
 
 #include "core/components/basic/basic.h"
 #include "ctest/ctest.h"
-#include "platform/native/apps/apps.h"
+#include "platform/native/packages/packages.h"
 #include "protocol/catalogs/catalogs.h"
 
 static void the_app_links_basic_first(ctest_t *test) {
@@ -22,20 +22,37 @@ static void basic_names_match_the_package(ctest_t *test) {
     }
 }
 
-static void check_package(ctest_t *test, const PackagesEntry *entry) {
+static void check_package(ctest_t *test, uint32_t index, const PackagesProtocol *linked, uint32_t offset) {
+    const PackagesEntry *entry = &packages_of_app.entries[index];
     const ProtocolCatalog *catalog = entry->catalog;
     CHECK(test, entry->package != NULL && catalog != NULL);
-    CHECK_EQ_STR(test, catalog != NULL ? catalog->catalog_id : "", entry->catalog_id != NULL ? entry->catalog_id : (catalog != NULL ? catalog->catalog_id : ""));
-    CHECK_EQ_U64(test, entry->type_count, catalog != NULL ? catalog->type_count : 0);
-    for (uint32_t type = 0; entry->type_names != NULL && catalog != NULL && type < entry->type_count && type < catalog->type_count; type++) {
-        CHECK_EQ_STR(test, entry->type_names[type], catalog->strings + catalog->types[type].name);
+    if (catalog == NULL) {
+        return;
+    }
+    JuiBytes catalog_id = {(const uint8_t *)catalog->catalog_id, (uint32_t)strlen(catalog->catalog_id)};
+    CHECK(test, packages_find(&packages_of_app, catalog_id) == entry);
+    if (entry->catalog_id != NULL) {
+        CHECK_EQ_STR(test, catalog->catalog_id, entry->catalog_id);
+    }
+    CHECK_EQ_STR(test, catalog->catalog_id, linked->catalogs[index].catalog_id);
+    CHECK_EQ_U64(test, entry->type_count, catalog->type_count);
+    for (uint32_t type = 0; type < entry->type_count && type < catalog->type_count; type++) {
+        CHECK_EQ_STR(test, linked->names[offset + type], catalog->strings + catalog->types[type].name);
     }
 }
 
 static void packages_match_their_catalogs(ctest_t *test) {
+    static PackagesProtocol linked;
+    bool ready = packages_protocol(&packages_of_app, &linked);
+    CHECK(test, ready);
     CHECK(test, packages_of_app.count >= 2);
+    if (!ready) {
+        return;
+    }
+    uint32_t offset = packages_of_app.entries[0].type_count;
     for (uint32_t i = 1; i < packages_of_app.count; i++) {
-        check_package(test, &packages_of_app.entries[i]);
+        check_package(test, i, &linked, offset);
+        offset += packages_of_app.entries[i].type_count;
     }
 }
 
