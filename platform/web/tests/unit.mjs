@@ -278,7 +278,7 @@ function stageHost() {
   });
   const [records, input] = [ring(), ring()];
   let handed = [];
-  const stage = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: inboxBytes, seen: 0, records, input,
+  const stage = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: inboxBytes, seen: 0, area: new Int32Array(4), records, input,
     frames: { frame: nothing, take: () => new Uint8Array(0) }, post: nothing, raf: (callback) => callback(),
     exports: { jui_web_inbox: () => 2048, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0, jui_web_frame: () => 0,
       jui_web_accept: (length) => {
