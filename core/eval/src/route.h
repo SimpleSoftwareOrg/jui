@@ -27,7 +27,7 @@ uint64_t route_mix_word(uint64_t hash, uint64_t word);
 uint64_t route_canonical_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length);
 void route_map_templates_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length);
 bool route_in_template(const JuiRouteScratch *scratch, uint32_t position);
-JuiValue route_marker(uint32_t marker);
+void route_marker(uint32_t marker, JuiValue *value);
 uint32_t route_marker_in_raw(JuiRouteScratch *scratch, const JuiExpr *expr, const JuiValue *value);
 bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value);
 JuiExprStatus route_remote(JuiExpr *expr, const JuiData *data, const JuiRoute *route);

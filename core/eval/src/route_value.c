@@ -89,23 +89,22 @@ bool route_in_template(const JuiRouteScratch *scratch, uint32_t position) {
     return position < records_cap_program_ops && (scratch->template_map[position / word_bits] >> (position % word_bits) & 1u) != 0;
 }
 
-JuiValue route_marker(uint32_t marker) {
-    JuiValue value = eval_blank(jui_type_absent);
-    value.first = marker;
-    return value;
+void route_marker(uint32_t marker, JuiValue *value) {
+    eval_blank(jui_type_absent, value);
+    value->first = marker;
 }
 
-static uint32_t marker_of(JuiValue value) {
-    bool marked = value.type == jui_type_absent && value.first <= route_failed;
-    return marked ? value.first : route_none;
+static uint32_t marker_of(const JuiValue *value) {
+    bool marked = value->type == jui_type_absent && value->first <= route_failed;
+    return marked ? value->first : route_none;
 }
 
 static uint32_t worse(uint32_t found, uint32_t marker) {
     return marker > found ? marker : found;
 }
 
-static bool nested(JuiValue value) {
-    return (value.type == jui_type_list || value.type == jui_type_object) && value.count > 0;
+static bool nested(const JuiValue *value) {
+    return (value->type == jui_type_list || value->type == jui_type_object) && value->count > 0;
 }
 
 static uint32_t scan_members(JuiRouteScratch *scratch, const JuiExpr *expr, uint32_t *used) {
@@ -113,11 +112,11 @@ static uint32_t scan_members(JuiRouteScratch *scratch, const JuiExpr *expr, uint
     uint32_t count = scratch->walk_count[*used];
     uint32_t found = route_none;
     for (uint32_t i = first; i < first + count && i < jui_expr_member_cap; i++) {
-        JuiValue member = expr->members[i];
+        const JuiValue *member = &expr->members[i];
         found = worse(found, marker_of(member));
         if (nested(member) && *used < walk_cap) {
-            scratch->walk_first[*used] = member.first;
-            scratch->walk_count[*used] = member.count;
+            scratch->walk_first[*used] = member->first;
+            scratch->walk_count[*used] = member->count;
             *used += 1;
         }
     }
@@ -125,8 +124,8 @@ static uint32_t scan_members(JuiRouteScratch *scratch, const JuiExpr *expr, uint
 }
 
 uint32_t route_marker_in_raw(JuiRouteScratch *scratch, const JuiExpr *expr, const JuiValue *value) {
-    uint32_t found = marker_of(*value);
-    uint32_t used = nested(*value) ? 1 : 0;
+    uint32_t found = marker_of(value);
+    uint32_t used = nested(value) ? 1 : 0;
     scratch->walk_first[0] = value->first;
     scratch->walk_count[0] = value->count;
     while (used > 0 && found != route_failed) {
@@ -136,19 +135,18 @@ uint32_t route_marker_in_raw(JuiRouteScratch *scratch, const JuiExpr *expr, cons
     return found;
 }
 
-static JuiValue scalar_value(JuiBytes program, const RecordsOp *instruction) {
-    JuiValue value = eval_blank(jui_type_null);
+static void scalar_value(JuiBytes program, const RecordsOp *instruction, JuiValue *value) {
+    eval_blank(jui_type_null, value);
     double number = 0;
     if (instruction->code == records_op_true || instruction->code == records_op_false) {
-        value = eval_flag(instruction->code == records_op_true);
+        eval_flag(instruction->code == records_op_true, value);
     } else if (instruction->code == records_op_string) {
-        value.type = jui_type_string;
-        value.text = op_bytes(program, instruction);
+        value->type = jui_type_string;
+        value->text = op_bytes(program, instruction);
     } else if (instruction->code == records_op_number) {
         memcpy(&number, program.bytes + instruction->offset, sizeof number);
-        value.type = jui_number_from_double(number, &value.number) ? jui_type_number : jui_type_null;
+        value->type = jui_number_from_double(number, &value->number) ? jui_type_number : jui_type_null;
     }
-    return value;
 }
 
 static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const RecordsOp *instruction) {
@@ -158,14 +156,14 @@ static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const Recor
         return false;
     }
     *used -= pops;
-    JuiValue value = eval_blank(code == records_op_list ? jui_type_list : jui_type_object);
-    value.first = expr->member_used;
-    value.count = pops;
+    JuiValue *target = &decoded[*used];
     if (pops > 0) {
-        memcpy(&expr->members[expr->member_used], &decoded[*used], pops * sizeof decoded[0]);
+        memcpy(&expr->members[expr->member_used], target, pops * sizeof decoded[0]);
     }
+    eval_blank(code == records_op_list ? jui_type_list : jui_type_object, target);
+    target->first = expr->member_used;
+    target->count = pops;
     expr->member_used += pops;
-    decoded[*used] = value;
     *used += 1;
     return true;
 }
@@ -180,10 +178,14 @@ bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, Jui
             fits = gather(scratch->decoded, expr, &used, &instruction);
         } else {
             fits = used < depth_cap;
-            scratch->decoded[used < depth_cap ? used : 0] = scalar_value(program, &instruction);
+            scalar_value(program, &instruction, &scratch->decoded[used < depth_cap ? used : 0]);
             used += fits ? 1 : 0;
         }
     }
-    *value = used == 1 && fits ? scratch->decoded[0] : eval_blank(jui_type_null);
+    if (used == 1 && fits) {
+        *value = scratch->decoded[0];
+    } else {
+        eval_blank(jui_type_null, value);
+    }
     return used == 1 && fits;
 }

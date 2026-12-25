@@ -40,18 +40,18 @@ typedef struct {
     JuiValue value;
 } EvalMember;
 
-JuiValue eval_argument(const EvalCall *call, const char *key);
-JuiValue eval_blank(JuiType type);
-JuiValue eval_flag(bool flag);
+void eval_argument(const EvalCall *call, const char *key, JuiValue *value);
+void eval_blank(JuiType type, JuiValue *value);
+void eval_flag(bool flag, JuiValue *value);
 bool eval_missing_raw(const JuiValue *value);
 bool eval_listed_raw(const EvalCall *call, const JuiValue *value);
 JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result);
 JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text);
 JuiExprStatus eval_validity(const EvalCall *call, bool valid, JuiValue *result);
-JuiValue eval_string(const char *text);
+void eval_string(const char *text, JuiValue *value);
 bool eval_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
 bool eval_put_text(JuiExpr *expr, const char *text);
-JuiValue eval_since(const JuiExpr *expr, uint32_t start);
+void eval_since(const JuiExpr *expr, uint32_t start, JuiValue *value);
 bool eval_text_raw(const EvalCall *call, const JuiValue *value, JuiBytes *text);
 bool eval_number_raw(const JuiValue *value, JuiNumber *number);
 bool eval_parse_number_raw(const uint8_t *bytes, uint32_t length, JuiNumber *number);

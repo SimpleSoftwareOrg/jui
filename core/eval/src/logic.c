@@ -7,7 +7,8 @@ enum {
 };
 
 static JuiExprStatus joined(const EvalCall *call, bool every, JuiValue *result) {
-    JuiValue values = eval_argument(call, "values");
+    JuiValue values;
+    eval_argument(call, "values", &values);
     uint32_t count = eval_listed_raw(call, &values) ? jui_expr_length_raw(call->data, &values) : 0;
     JuiBytes none = {0, 0};
     if (count < least_values) {
@@ -18,14 +19,15 @@ static JuiExprStatus joined(const EvalCall *call, bool every, JuiValue *result) 
         JuiValue item = jui_expr_item_raw(call->expr, call->data, &values, i);
         found = jui_eval_boolean_raw(call->expr, call->data, &item);
     }
-    *result = eval_flag(found);
+    eval_flag(found, result);
     return jui_expr_ok;
 }
 
 JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result) {
     if (function == eval_not) {
-        JuiValue value = eval_argument(call, "value");
-        *result = eval_flag(!jui_eval_boolean_raw(call->expr, call->data, &value));
+        JuiValue value;
+        eval_argument(call, "value", &value);
+        eval_flag(!jui_eval_boolean_raw(call->expr, call->data, &value), result);
         return jui_expr_ok;
     }
     return joined(call, function == eval_and, result);
