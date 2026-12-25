@@ -92,10 +92,7 @@ static void measure_columns(SdkNode grid, uint32_t room) {
         SdkNode column = sdk_child(grid, i);
         table_set_content(column, content_of(grid, column));
     }
-    for (uint32_t i = 0; i < sdk_child_count(grid) && table_columns_width(grid) > room; i++) {
-        SdkNode column = sdk_child(grid, i);
-        table_set_content(column, table_holds_figures(column) ? table_content_width(column) : 0);
-    }
+    table_fit_columns(grid, room);
     spread_spare(grid, room);
     table_weigh_pins(grid);
 }

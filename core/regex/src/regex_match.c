@@ -138,15 +138,16 @@ static bool passes(RegexMachine *machine, const RegexCursor *cursor, uint32_t ad
 static void expand(RegexMachine *machine, const RegexCursor *cursor, uint32_t address, uint32_t *depth) {
     uint32_t word = machine->program[address];
     uint32_t code = regex_code(word);
-    if (code == regex_op_split) {
-        enter(machine, address + 1, depth);
-        enter(machine, regex_operand(word), depth);
-    } else if (code == regex_op_jump) {
-        enter(machine, regex_operand(word), depth);
-    } else if (code == regex_op_accept) {
+    bool jumps = code == regex_op_split || code == regex_op_jump;
+    if (code == regex_op_accept) {
         bit_add(machine->accepted, regex_operand(word));
-    } else if (passes(machine, cursor, address)) {
+        return;
+    }
+    if (code == regex_op_split || (!jumps && passes(machine, cursor, address))) {
         enter(machine, address + (code == regex_op_count ? regex_counter_words : 1u), depth);
+    }
+    if (jumps) {
+        enter(machine, regex_operand(word), depth);
     }
 }
 

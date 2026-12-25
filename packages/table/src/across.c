@@ -5,6 +5,12 @@ typedef struct {
     bool hold;
 } Pins;
 
+typedef struct {
+    uint32_t widest;
+    uint32_t next;
+    uint32_t count;
+} Givers;
+
 static Pins pins;
 
 static uint32_t asked_pin(SdkNode column) {
@@ -53,6 +59,46 @@ uint32_t table_columns_width(SdkNode grid) {
         total += table_column_width(sdk_child(grid, i));
     }
     return total;
+}
+
+static uint32_t given(SdkNode column) {
+    uint32_t content = table_content_width(column);
+    return table_free_column(column) && !table_holds_figures(column) && content == table_column_width(column) ? content : 0;
+}
+
+static Givers givers_of(SdkNode grid) {
+    Givers givers = {0, 0, 0};
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        uint32_t width = given(sdk_child(grid, i));
+        if (width > givers.widest) {
+            givers = (Givers){width, givers.widest, 0};
+        } else if (width < givers.widest) {
+            givers.next = table_more(givers.next, width);
+        }
+        givers.count += width == givers.widest ? 1 : 0;
+    }
+    return givers;
+}
+
+static void give_up(SdkNode grid, uint32_t missing, Givers givers) {
+    uint32_t share = (missing + givers.count - 1) / givers.count;
+    uint32_t left = table_more(givers.widest > share ? givers.widest - share : 0, givers.next);
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (given(column) == givers.widest) {
+            table_widen(column, left);
+        }
+    }
+}
+
+void table_fit_columns(SdkNode grid, uint32_t room) {
+    Givers givers = givers_of(grid);
+    uint32_t total = table_columns_width(grid);
+    while (total > room && givers.widest > 0) {
+        give_up(grid, total - room, givers);
+        givers = givers_of(grid);
+        total = table_columns_width(grid);
+    }
 }
 
 uint32_t table_side_width(SdkNode grid, uint32_t pin) {

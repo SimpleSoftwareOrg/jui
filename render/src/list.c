@@ -1,5 +1,8 @@
 #include "render/src/internal.h"
 
+#include <stddef.h>
+#include <string.h>
+
 static const uint64_t digest_basis = 14695981039346656037u;
 static const uint64_t digest_prime = 1099511628211u;
 static const float subpixel_scale = 1.0f / (float)render_subpixels;
@@ -26,11 +29,11 @@ static void set_vector(float *vector, const float *values) {
     list_set_vector(vector, values);
 }
 
+_Static_assert(offsetof(struct render_colour, red) == render_red && offsetof(struct render_colour, green) == render_green, "red and green lie in order");
+_Static_assert(offsetof(struct render_colour, blue) == render_blue && offsetof(struct render_colour, alpha) == render_alpha, "blue and alpha lie in order");
+
 void list_set_colour(uint8_t *target, struct render_colour colour) {
-    target[render_red] = colour.red;
-    target[render_green] = colour.green;
-    target[render_blue] = colour.blue;
-    target[render_alpha] = colour.alpha;
+    memcpy(target, &colour, sizeof colour);
 }
 
 static void set_colour(uint8_t *target, struct render_colour colour) {
@@ -39,11 +42,6 @@ static void set_colour(uint8_t *target, struct render_colour colour) {
 
 static void set_rect(float *vector, const struct render_area *area) {
     const float values[render_vector_size] = {pixels_of(area->left), pixels_of(area->top), pixels_of(area->width), pixels_of(area->height)};
-    set_vector(vector, values);
-}
-
-static void set_params(float *vector, enum render_kind kind, float border, float scale) {
-    const float values[render_vector_size] = {(float)kind, border, scale, 0.0f};
     set_vector(vector, values);
 }
 
@@ -172,10 +170,6 @@ struct render_instance *list_next(struct render_list *list, const struct render_
     return list_take(list, rect);
 }
 
-static struct render_instance *next_instance(struct render_list *list, const struct render_area *area) {
-    return list_next(list, area);
-}
-
 static float clamped_radius(int32_t radius, const struct render_area *area) {
     int32_t shorter = area->width < area->height ? area->width : area->height;
     int32_t limit = shorter / halves;
@@ -185,18 +179,32 @@ static float clamped_radius(int32_t radius, const struct render_area *area) {
     return pixels_of(radius < limit ? radius : limit);
 }
 
+static void round_corners(struct render_instance *instance, const int32_t *radii, const struct render_area *area) {
+    for (uint32_t index = 0; index < render_corner_count; index++) {
+        instance->radii[index] = clamped_radius(radii[index], area);
+    }
+}
+
+static struct render_instance *coloured(struct render_list *list, const struct render_area *area, enum render_kind kind, struct render_colour colour) {
+    struct render_instance *instance = list_next(list, area);
+    if (instance != NULL) {
+        instance->params[render_param_kind] = (float)kind;
+        set_colour(instance->fill, colour);
+        set_colour(instance->edge, colour);
+    }
+    return instance;
+}
+
 bool render_list_box(struct render_list *list, const struct render_area *area, const struct render_box_style *style) {
-    struct render_instance *instance = next_instance(list, area);
+    struct render_instance *instance = coloured(list, area, render_kind_box, style->fill);
     if (instance == NULL) {
         return false;
     }
-    for (uint32_t index = 0; index < render_corner_count; index++) {
-        instance->radii[index] = clamped_radius(style->radii[index], area);
+    round_corners(instance, style->radii, area);
+    if (style->border_width > 0) {
+        instance->params[render_param_border] = pixels_of(style->border_width);
+        set_colour(instance->edge, style->border);
     }
-    float border = style->border_width > 0 ? pixels_of(style->border_width) : 0.0f;
-    set_params(instance->params, render_kind_box, border, 0.0f);
-    set_colour(instance->fill, style->fill);
-    set_colour(instance->edge, style->border_width > 0 ? style->border : style->fill);
     return true;
 }
 
@@ -212,18 +220,15 @@ bool render_list_shadow(struct render_list *list, const struct render_area *area
         return render_list_box(list, area, &box);
     }
     struct render_area wider = shadow_reach_area(area, style->sigma);
-    struct render_instance *instance = next_instance(list, &wider);
+    struct render_instance *instance = coloured(list, &wider, render_kind_shadow, style->colour);
     if (instance == NULL) {
         return false;
     }
-    float radius = clamped_radius(style->radius, area);
-    const float radii[render_vector_size] = {radius, radius, radius, radius};
-    set_vector(instance->radii, radii);
-    set_params(instance->params, render_kind_shadow, 0.0f, pixels_of(style->sigma));
+    const int32_t radii[render_corner_count] = {style->radius, style->radius, style->radius, style->radius};
+    round_corners(instance, radii, area);
+    instance->params[render_param_scale] = pixels_of(style->sigma);
     struct render_area shape = {area->left + list->shift_left, area->top + list->shift_top, area->width, area->height};
     set_rect(instance->extra, &shape);
-    set_colour(instance->fill, style->colour);
-    set_colour(instance->edge, style->colour);
     return true;
 }
 
@@ -240,38 +245,29 @@ static bool beside_clip(const struct render_list *list, const struct render_area
     return pixels_of(left) >= list->clip[render_right] || pixels_of(left + area->width) <= list->clip[render_left];
 }
 
+static bool drawable(const struct render_list *list) {
+    return list->surface.atlas_width != 0 && list->surface.atlas_height != 0;
+}
+
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style) {
-    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0 || beside_clip(list, area)) {
-        return false;
-    }
-    struct render_instance *instance = next_instance(list, area);
+    struct render_instance *instance = !drawable(list) || beside_clip(list, area) ? NULL : coloured(list, area, render_kind_glyph, style->colour);
     if (instance == NULL) {
         return false;
     }
     set_texture_rect(instance->extra, &style->texels, &list->surface);
-    set_params(instance->params, render_kind_glyph, 0.0f, pixels_of(style->range));
-    set_colour(instance->fill, style->colour);
-    set_colour(instance->edge, style->colour);
+    instance->params[render_param_scale] = pixels_of(style->range);
     return true;
 }
 
 bool render_list_image(struct render_list *list, const struct render_area *area, const struct render_image_style *style) {
-    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0) {
-        return false;
-    }
-    struct render_instance *instance = next_instance(list, area);
+    const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
+    struct render_instance *instance = drawable(list) ? coloured(list, area, render_kind_image, tint) : NULL;
     if (instance == NULL) {
         return false;
     }
-    for (uint32_t index = 0; index < render_corner_count; index++) {
-        instance->radii[index] = clamped_radius(style->radii[index], area);
-    }
-    const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
     set_texture_rect(instance->extra, &style->texels, &list->surface);
-    set_params(instance->params, render_kind_image, 0.0f, 0.0f);
+    round_corners(instance, style->radii, area);
     instance->params[render_param_picture] = (float)style->picture;
-    set_colour(instance->fill, tint);
-    set_colour(instance->edge, tint);
     return true;
 }
 
