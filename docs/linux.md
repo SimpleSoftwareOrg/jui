@@ -90,6 +90,24 @@ Paste asks the current selection offer for UTF-8 text through a pipe, read witho
 core as committed IME text, in pieces of at most 768 bytes cut between characters. A paste while the window's own copy is still on its
 way to the compositor pastes the clip directly. At most 1 KiB each way (the core's editor holds 1 KiB).
 
+## Opening links (#614)
+
+An action activated by the user whose evaluated `openUrl` call has an `https://` URL the core accepts makes the engine emit an
+`open_url` record (`docs/records.md`). Any other scheme, or an `openUrl` call without user activation, never emits `open_url`; a refused
+`openUrl` in an action sends an `EXPRESSION_ERROR` `error` record to the server instead. `platform/linux/client` strips `open_url`
+records out of the render outbox before they can reach the protocol and holds up to two links (`client_link`, `client_link_taken`; a
+third while two wait is dropped with a line on stderr).
+
+`jui-linux` passes queued links to `portal_drain` (`platform/linux/atspi/portal.h`), which shares `atspi`'s D-Bus wire client
+(`bus.c`, `dbus.c`) and send buffer (`atspi_buffer()`). On the first link it connects non-blockingly to `DBUS_SESSION_BUS_ADDRESS`,
+subscribes to `org.freedesktop.portal.Request.Response`, and calls `org.freedesktop.portal.OpenURI.OpenURI` (`ssa{sv}`) on
+`org.freedesktop.portal.Desktop` at `/org/freedesktop/portal/desktop` with an empty parent window, the URL verbatim, and a
+`handle_token` option. Non-`https://` links are also refused in `portal.c` before connecting or calling. A missing or closing session
+bus, a portal error reply, or no reply within 10 s drops the link and logs one line on stderr without echoing the URL and without
+blocking or stopping the app; once the portal returns a request handle, a confirmation dialog may stay open without timing out.
+`platform/linux/atspi/tests/portal_test.c` checks the call, refusals and timeouts against a fake D-Bus peer;
+`platform/linux/client/tests/client_test.c` checks queuing and refused-scheme error reporting against a loopback agent.
+
 ## When a frame is due (#1100)
 
 The driver answers it for every native host, so that no host invents a sleep of its own. After each turn of its loop a host asks
