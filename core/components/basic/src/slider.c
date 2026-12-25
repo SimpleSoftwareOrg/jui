@@ -70,8 +70,8 @@ static uint32_t set_value(SdkNode node, int32_t value) {
 static int32_t value_at(SdkNode node, uint32_t left, uint32_t usable) {
     BasicRange range = basic_slider_range(node);
     uint32_t halves = basic_ratio(left, usable, (uint32_t)(range.high - range.low) * basic_halves);
-    bool whole = sdk_number(node, jui_basic_slider_steps) > 0 && range.step % basic_halves == 0;
-    return range.low + (int32_t)((halves + (whole ? 0 : 1)) / basic_halves);
+    bool half_is_whole = sdk_number(node, jui_basic_slider_steps) > 0 && range.step % basic_halves == 0;
+    return range.low + (int32_t)((halves + (half_is_whole ? 0 : 1)) / basic_halves);
 }
 
 static uint32_t pressed_at(SdkNode node, uint32_t kind, SdkPoint where) {
