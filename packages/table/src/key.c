@@ -97,6 +97,7 @@ static uint32_t hash_bound(uint32_t hash, SdkNode grid, TableBytes text, bool fi
 }
 
 uint32_t table_view_key(SdkNode grid) {
+    table_forget_decimals();
     TableBytes filter = table_control_bytes(grid, table_data_grid_filter);
     uint32_t hash = hash_text(table_hash_basis, filter);
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);

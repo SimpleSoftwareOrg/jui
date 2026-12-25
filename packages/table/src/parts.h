@@ -89,6 +89,7 @@ uint32_t table_column_align(SdkNode column);
 bool table_holds_figures(SdkNode column);
 bool table_free_column(SdkNode column);
 uint32_t table_decimals(SdkNode column);
+void table_forget_decimals(void);
 uint32_t table_figure_text(int64_t number, uint32_t decimals);
 bool table_figures_known(SdkNode grid);
 bool table_texts_known(SdkNode grid);

@@ -4,11 +4,20 @@
 enum {
     usual_decimals = 2,
     code_bytes = 3,
+    decimals_kept = 8,
     dash_lead = 0xE2
 };
 
 static const char no_room[] = "###";
+static const uint32_t no_figure = UINT32_MAX;
 static const int64_t figure_most = 9007199254740991;
+
+typedef struct {
+    uint32_t known;
+    uint32_t decimals;
+} KeptDecimals;
+
+static KeptDecimals kept[decimals_kept];
 static uint8_t field_text[table_field_cap];
 static uint8_t edit_text[table_text_cap];
 
@@ -38,15 +47,26 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length) {
     }
 }
 
-uint32_t table_decimals(SdkNode column) {
+static uint32_t read_decimals(SdkNode column) {
     if (table_type(column) != table_data_column_type_money) {
         return 0;
     }
-    if (sdk_text_length(column, table_data_column_currency) != code_bytes) {
-        return usual_decimals;
-    }
     TableBytes code = table_read(column, table_data_column_currency, field_text, table_field_cap);
-    return form_currency_digits(code.bytes);
+    return code.length == code_bytes ? form_currency_digits(code.bytes) : usual_decimals;
+}
+
+void table_forget_decimals(void) {
+    for (uint32_t i = 0; i < decimals_kept; i++) {
+        kept[i].known = 0;
+    }
+}
+
+uint32_t table_decimals(SdkNode column) {
+    KeptDecimals *slot = &kept[column % decimals_kept];
+    if (slot->known != column + 1) {
+        *slot = (KeptDecimals){column + 1, read_decimals(column)};
+    }
+    return slot->decimals;
 }
 
 uint32_t table_figure_text(int64_t number, uint32_t decimals) {
@@ -111,8 +131,8 @@ static uint32_t short_text(SdkNode grid, uint32_t field, uint32_t decimals, uint
     return sdk_ref_scratch;
 }
 
-static uint32_t told_text(SdkNode grid, uint32_t field, SdkNode column, uint32_t entry) {
-    uint32_t text = table_holds_figures(column) ? figure_text(grid, field, table_decimals(column)) : field;
+static uint32_t told_text(SdkNode grid, uint32_t field, uint32_t decimals, uint32_t entry) {
+    uint32_t text = decimals == no_figure ? field : figure_text(grid, field, decimals);
     sdk_a11y_row_text(entry, text);
     return text;
 }
@@ -144,10 +164,11 @@ void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point)
         sdk_a11y_row_state(entry, sdk_number(grid, field) != 0 ? sdk_a11y_checked : 0);
         return;
     }
-    Cell cell = {point, sdk_width(sdk_child_size(column)), align_of(column, type), told_text(grid, field, column, entry), 0};
+    uint32_t decimals = figures(type) ? table_decimals(column) : no_figure;
+    Cell cell = {point, sdk_width(sdk_child_size(column)), align_of(column, type), told_text(grid, field, decimals, entry), 0};
     cell.inner = text_width(grid, cell.text);
-    if (figures(type) && cell.inner > cell_span(cell.width)) {
-        cell.text = short_text(grid, field, table_decimals(column), cell_span(cell.width));
+    if (decimals != no_figure && cell.inner > cell_span(cell.width)) {
+        cell.text = short_text(grid, field, decimals, cell_span(cell.width));
         cell.inner = text_width(grid, cell.text);
     }
     draw_text(grid, &cell);
