@@ -1,0 +1,13 @@
+{"scenario": {"title": "ChoicePicker: a press gives it the focus without a ring; after a key the first option has the ring, and a press takes it away again (#1926)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [400, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pick"]}, {"id": "pick", "component": "ChoicePicker", "label": "Drink", "options": [{"label": "Espresso", "value": "espresso"}, {"label": "Latte", "value": "latte"}, {"label": "Mocha", "value": "mocha"}], "value": {"@path": "/picked"}, "variant": "mutuallyExclusive", "displayStyle": "checkbox"}]}}
+{"pointer": ["down", 40, 3]}
+{"pointer": ["up", 40, 3]}
+{"expect": {"focus": "pick"}}
+{"key": "Escape"}
+{"expect": {"golden": "escape", "focus": "pick"}}
+{"pointer": ["down", 40, 70]}
+{"pointer": ["up", 40, 70]}
+{"expect": {"golden": "mouse"}}
