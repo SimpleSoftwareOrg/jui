@@ -442,22 +442,22 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
   canvas.addEventListener('focus', () => editing && editor.element.focus(still));
-  return {
+  return [
     editor,
     fills,
-    keys: listenKeys,
-    inject: (write) => add(() => write(batch)),
-    hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
-    preferences: (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
-    a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
-    setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
-    selection: (text) => { selection = text; },
-    clipboard: (requests, text) => {
+    listenKeys,
+    (write) => add(() => write(batch)),
+    () => add(() => batch.hello(role.platform)),
+    (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
+    (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
+    (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
+    (node, value) => add(() => batch.setValue(clock(), node, value)),
+    (text) => { selection = text; },
+    (requests, text) => {
       if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
-    imeArea: (x, y, width, height, edit, seen) => {
+    (x, y, width, height, edit, seen) => {
       if (seen < tabbed) return;
       editor.waits = 0;
       follow(edit);
@@ -465,9 +465,9 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       editor.place();
       if (edit.text !== undefined) activeText.show(edit, seen);
     },
-    route: (text) => add(() => batch.route(clock(), text)),
-    destroy: () => { life.abort(); [plain, secret].forEach((each) => each?.[0].remove()); },
-  };
+    (text) => add(() => batch.route(clock(), text)),
+    () => { life.abort(); [plain, secret].forEach((each) => each?.[0].remove()); },
+  ];
 }
 
 function createHidden(canvas, tag, more) {
@@ -773,7 +773,7 @@ function watchPreferences(report, life) {
   const observer = new ResizeObserver(check);
   observer.observe(probe);
   check();
-  return { destroy: () => { observer.disconnect(); probe.remove(); } };
+  return () => { observer.disconnect(); probe.remove(); };
 }
 
 // The files of the start (docs/web-driver.md): what does not come is asked for again after a pause, and not while the page is hidden or
@@ -884,11 +884,11 @@ const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(as
 
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
 // moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
-function watchSize(canvas, session, resize) {
+function watchSize(canvas, viewport, session, resize) {
   const apply = () => {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
-    session.input.viewport(width, height);
+    viewport(width, height);
     session.a11y?.scale(dpr());
   };
   const observer = new ResizeObserver(apply);
@@ -902,7 +902,7 @@ function watchSize(canvas, session, resize) {
 // place that can still be seen, and the core lays out for that; not where the page around it can scroll by as much as the keyboard covers.
 // Two fingers that zoom shorten that viewport too, but by the scale they give it: that is no keyboard. 40 CSS px are more than rounding and
 // less than any keyboard or its bar.
-function watchKeyboard({ canvas, input, a11y, life }) {
+function watchKeyboard(canvas, fills, a11y, life) {
   const view = visualViewport;
   const put = (maxHeight, translate) => Object.assign(canvas.style, { maxHeight, translate });
   const fit = () => {
@@ -911,7 +911,7 @@ function watchKeyboard({ canvas, input, a11y, life }) {
     const covered = page.clientHeight - height * scale;
     if (covered > 40 && scale > 1) return;
     put('', '');
-    if (covered > 40 && input.fills() && page.scrollHeight - page.clientHeight < covered) {
+    if (covered > 40 && fills() && page.scrollHeight - page.clientHeight < covered) {
       const { top, bottom } = canvas.getBoundingClientRect();
       const from = Math.max(top, offsetTop);
       put(`${Math.min(bottom, offsetTop + height) - from}px`, `0 ${from - top}px`);
@@ -945,8 +945,8 @@ export async function startJui(canvas, options = {}) {
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
-  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
-  const session = { canvas, config, life, input };
+  const [editor, fills, keys, inject, hello, viewport, onPreferences, a11yAction, setValue, setSelection, clipboard, imeArea, route, destroyInput] = createInput(canvas, inLine(openWriter(inputOut)), config);
+  const session = { canvas, config, life, input: { editor } };
   let helpers = [];
   let saving = null;
   let popping = false;
@@ -977,12 +977,12 @@ export async function startJui(canvas, options = {}) {
   };
   const hostMessage = (data) => {
     const { type } = data;
-    if (type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
-    else if (type === 'selection') input.selection(data.text);
-    else if (type === 'clipboard') input.clipboard(data.requests, data.text);
+    if (type === 'ime') imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
+    else if (type === 'selection') setSelection(data.text);
+    else if (type === 'clipboard') clipboard(data.requests, data.text);
     else if (type === 'cursor') {
       canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
-      input.editor.word = data.code;
+      editor.word = data.code;
       // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
       if (data.code > 1023) (tiled ??= bringTile()).then(({ tile }) => tile(session));
     }
@@ -1029,13 +1029,13 @@ export async function startJui(canvas, options = {}) {
     mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
-  input.hello();
-  input.viewport(width, height);
-  session.a11y = createA11y(canvas, input.a11yAction, input.editor, input.setValue, input.keys);
+  hello();
+  viewport(width, height);
+  session.a11y = createA11y(canvas, a11yAction, editor, setValue, keys);
   session.a11y.scale(dpr());
-  const preferences = watchPreferences(input.preferences, life);
-  const observer = watchSize(canvas, session, resize);
-  watchKeyboard(session);
+  const destroyPreferences = watchPreferences(onPreferences, life);
+  const observer = watchSize(canvas, viewport, session, resize);
+  watchKeyboard(canvas, fills, session.a11y, life);
   const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
@@ -1046,8 +1046,8 @@ export async function startJui(canvas, options = {}) {
     return mainState.then((state) => state.upload(state, url, keepalive));
   };
   if (config.replay) addEventListener('pagehide', () => { uploadReplay(true); }, life);
-  const back = (event) => popping ? (popping = false) : input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
+  const back = (event) => popping ? (popping = false) : route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
-  return { debug, inject: input.inject, uploadReplay, shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); input.destroy(); cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
+  return { debug, inject, uploadReplay, shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+    stop: () => { life.abort(); observer.disconnect(); destroyPreferences(); session.a11y.destroy(); destroyInput(); cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
