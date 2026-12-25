@@ -49,20 +49,20 @@ static JuiLocalText *local_add(uint32_t node) {
     return text;
 }
 
-bool context_local_put(uint32_t node, JuiBytes text) {
+bool context_local_put_raw(uint32_t node, const uint8_t *bytes, uint32_t length) {
     JuiLocalText *kept = context_local_for(node);
-    if (text.length == 0 && kept != 0) {
+    if (length == 0 && kept != 0) {
         local_drop(kept);
     }
-    if (text.length == 0) {
+    if (length == 0) {
         return true;
     }
-    kept = kept != 0 || text.length > jui_local_text_bytes ? kept : local_add(node);
-    if (kept == 0 || text.length > jui_local_text_bytes) {
+    kept = kept != 0 || length > jui_local_text_bytes ? kept : local_add(node);
+    if (kept == 0 || length > jui_local_text_bytes) {
         return false;
     }
-    memmove(kept->bytes, text.bytes, text.length);
-    kept->length = text.length;
+    memmove(kept->bytes, bytes, length);
+    kept->length = length;
     return true;
 }
 

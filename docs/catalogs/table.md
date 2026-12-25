@@ -137,10 +137,11 @@ The package builds for the web and natively, registers with the core and runs in
   (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
   then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
   and `filter` are empty.
-- **Columns without `width`** are as wide as their widest cell in view. When the grid has not that much room, the columns of text give way,
+- **Columns without `width`** are as wide as their widest cell of all rows (with more than 256 rows, of those in view so far) and never get
+  narrower again, so the header stands still while the grid is scrolled, sorted or filtered; another `field`, theme or text size measures anew
+  (#1538). When the grid has not that much room, the columns of text give way,
   down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
-  A column of numbers has room for the longest number of all rows (with more than 256 rows, of those in view so far) and never gets narrower
-  again, so it stands still while the grid is scrolled, sorted or filtered. `scenarios/packages/grid_columns_stay.jsonl`.
+  A column of numbers has room for the longest number. `scenarios/packages/grid_columns_stay.jsonl`, `grid_text_columns_stay.jsonl`.
 - **Columns with a `width`,** the agent's or one a person dragged, may be too narrow for a number. Then the cell shows it short with its unit (`4G`, `40M`), or
   `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
   neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
@@ -158,7 +159,8 @@ The package builds for the web and natively, registers with the core and runs in
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
   reached.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
-  its neighbours, an ellipsis for each gap), next. A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
+  its neighbours, an ellipsis for each gap), next. The current page is a box with a border in the primary colour in Ant, a
+  filled one in Material, with the corners of the size changer (#1777). A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
   ends; each turn writes `page` and sends `action`. Over 50 rows (Ant's `showSizeChanger` default) a size changer follows the pages:
   a tap or Down picks the next of 10, 20, 50 and 100 rows per page, Up the one before; it writes `pageSize`, moves `page` so the
   first row on screen stays on the page shown, and sends `action`.

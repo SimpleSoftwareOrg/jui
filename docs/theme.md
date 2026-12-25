@@ -195,10 +195,12 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
 | `colorSuccessText` | `#52c41a` light, `#49aa19` dark | mixed toward the text colour to 4.5:1 on page and container: `#357f11` light, `#49aa19` dark | 2.3:1 on the light container (#1031) |
 | `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
+| `colorMarkText` | the link colour, `#1677ff` light | the link colour, mixed toward the text colour to 4.5:1 on `controlItemBgActive` and on the hover fill over the page | the words of the current destination stand on that ground (#1474) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 **Ant's exact blue (owner decision, #525).** In normal contrast Ant keeps its own primary and link tokens, so white text on a light
-primary button is about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark card, all under AA. The owner chose
+primary button and the figure of a NavItem's badge are about 4.1:1 and links are about 3.7:1 on the light page and 3.5:1 on a dark
+card, all under AA. The owner chose
 fidelity to Ant over AA, for Ant only. `tools/scenario/invariants/src/contrast.c` (`excused_525`) excuses only those exact token pairs
 for Ant in normal contrast, and `tools/looks/looks_test.c` lists only those exact entries under `#525`, so any other text under 4.5:1
 still fails. High contrast still reaches AAA, and the focus ring, error, success text, error text and placeholder keep the adjustments

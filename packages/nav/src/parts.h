@@ -8,7 +8,9 @@
 
 enum {
     nav_halves = 2,
+    nav_badge_lift = 3,
     nav_rail_width = 80,
+    nav_rail_letters = 4,
     nav_bar_item_most = 168,
     nav_drawer_width = 256,
     nav_icon_chevron = 3,
@@ -21,15 +23,30 @@ enum {
     nav_text_total = 6
 };
 
+typedef struct {
+    uint32_t room;
+    uint32_t joint;
+    uint32_t across;
+    uint32_t line;
+    uint32_t widest;
+} TrailFlow;
+
 extern const SdkFunction nav_calls[nav_call_total];
 extern const char *const nav_texts[nav_text_total];
 
-uint32_t nav_choice(SdkNode node, uint32_t slot, uint32_t count);
 uint32_t nav_less(uint32_t first, uint32_t second);
+uint32_t nav_minus(uint32_t whole, uint32_t part);
 uint32_t nav_more(uint32_t first, uint32_t second);
 uint32_t nav_centered(uint32_t outer, uint32_t inner);
 uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
-bool nav_item_selected(SdkNode node);
+uint32_t nav_flow_line(SdkNode node, uint32_t height);
+uint32_t nav_fitted(const TrailFlow *flow, uint32_t width);
+uint32_t nav_flow_next(TrailFlow *flow, uint32_t width);
+uint32_t nav_marker_side(void);
+uint32_t nav_step_width(SdkSize title);
+void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
+SdkSize nav_side_measure(SdkNode node, uint32_t width);
+void nav_side_paint(SdkNode node, SdkPoint point, SdkSize size);
 void nav_host_history(SdkNode node);
 void nav_go(SdkNode item);
 void nav_host_constrain(SdkNode node, SdkSize max);

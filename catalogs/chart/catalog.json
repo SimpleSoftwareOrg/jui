@@ -183,7 +183,7 @@
         },
         "height": {
           "type": "number",
-          "description": "The height of the chart in pixels.",
+          "description": "The height of the pie in pixels. Where the legend would cut a name beside the pie it goes under it, and the chart is higher by the legend.",
           "default": 200
         },
         "weight": {

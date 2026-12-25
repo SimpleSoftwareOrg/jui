@@ -25,7 +25,7 @@ A deep link is an agent message that writes `/nav/route` (and, if wanted, `/nav/
 | `NavBar` | `route` | NavItems | bottom bar of touch layouts: the items share its width in equal parts of at most 168 px (the group centred when that leaves room); each centres icon and label and ends a label that is too long in "…", and the whole part is the item's target |
 | `NavigationRail` | `route` | NavItems | a narrow column of items (80 px) |
 | `Drawer` | `route`, `variant`, `open` | NavItems, Text, Divider | a 256 px column, its first child one `padding` token below the top edge; `modal` shows only while `open`, as a modal overlay panel at the start edge over a scrim (Tab stays inside), and writes `open` false when Escape, a press on the scrim or the choice of one of its NavItems closes it |
-| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; earlier levels are underlined, the last is the current page and carries the `current` flag (`sdk_a11y_child_state`, #728). Levels and separators that do not fit wrap onto the next line, each level kept whole (a level wider than the Breadcrumb is cut to its width), as Ant's wrapping list does (#790) |
+| `Breadcrumb` | `separator` | the levels, root first | a row with a slash or chevron between levels; the words of the earlier levels are grey (`sdk_style_quiet`, as in Ant; Material has no Breadcrumb), the last is the current page, in the colour of text, and carries the `current` flag (`sdk_a11y_child_state`, #728). Levels and separators that do not fit wrap onto the next line, each level kept whole (a level wider than the Breadcrumb is cut to its width), as Ant's wrapping list does (#790) |
 | `Steps` | `current`, `direction`, `status` | one Text per step | numbered markers joined by a connector line before the titles: done steps show a tick, the current one is filled with its number (a cross in the error style with `status: error`), later ones show their number muted; the current step's node carries `current`, and `invalid` with `status: error` (#728). Horizontal steps that do not fit the width wrap onto the next row, each step kept whole (a step wider than the Steps is cut to its width); vertical steps stack as before (#825) |
 
 Every component also takes `weight` (slot 7), as Basic's do.
@@ -51,10 +51,14 @@ The package builds for the web and natively, registers with the core, and runs i
 (`scenarios/packages/nav*.jsonl`, goldens in every theme and density of the matrix):
 
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
+- `NavigationRail` is 80 px wide, and four times the caption's size when the text is larger (104 px in Ant at 200 %, #972); a label that is still too long ends in "…";
 - A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
-- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
+- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (`aria-current`; #1474, after antd's Menu and Material 3's navigation bar, rail and drawer: in a bar or rail
+  the icon and word in the primary colour in Ant, a pill around the icon and the word in the text colour in Material; in a Drawer a rounded ground) and report the
   navigation role; a closed modal `Drawer` leaves its items out;
-- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
+- `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`.
+  It writes the path its NavBar, NavigationRail or Drawer reads: bound to another path than `/nav/route`, that path alone changes, without a
+  back stack (#1197; `scenarios/packages/nav_own_path.jsonl`). The functions `navigate` and `back` always work on `/nav/route` and `/nav/stack`;
 - `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
   "catalogId": "io.github.simplesoftwareorg.jui.nav.v1"}}` pops the stack with no round trip (`scenarios/packages/nav_host.jsonl`);
 - system back: the platform's back button arrives as Escape; an Escape that bubbles out of the shown page reaches the `NavHost`, which

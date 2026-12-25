@@ -12,7 +12,11 @@ enum {
     column_least = 24,
     content_shift = 24,
     content_unit = 4,
-    content_mask = 255
+    content_mask = 255,
+    kept_bit = 32768,
+    look_shift = 8,
+    look_mask = 127,
+    look_factor = 31
 };
 
 uint32_t table_column_sort(SdkNode column) {
@@ -34,13 +38,36 @@ void table_set_figure_shape(SdkNode column, uint32_t shape) {
     }
 }
 
-uint32_t table_resized_width(SdkNode column) {
+static uint32_t width_bits(SdkNode column) {
     return sdk_state(column) >> width_shift & width_mask;
+}
+
+uint32_t table_resized_width(SdkNode column) {
+    uint32_t bits = width_bits(column);
+    return (bits & kept_bit) == 0 ? bits : 0;
+}
+
+static uint32_t look_of(SdkNode column) {
+    uint32_t tokens = sdk_token(sdk_token_line_height_body) * look_factor + sdk_token(sdk_token_control_padding);
+    return ((tokens ^ sdk_text_hash(column, table_data_column_field)) % look_mask) << look_shift | kept_bit;
+}
+
+uint32_t table_kept_width(SdkNode column) {
+    uint32_t bits = width_bits(column);
+    return (bits & ~(uint32_t)content_mask) == look_of(column) ? (bits & content_mask) * content_unit : 0;
+}
+
+void table_keep_width(SdkNode column, uint32_t width) {
+    uint32_t units = table_less((table_more(width, table_kept_width(column)) + content_unit - 1) / content_unit, content_mask);
+    uint32_t state = (sdk_state(column) & ~((uint32_t)width_mask << width_shift)) | (look_of(column) | units) << width_shift;
+    if (state != sdk_state(column)) {
+        sdk_set_state(column, state);
+    }
 }
 
 static void set_width(SdkNode column, uint32_t width) {
     uint32_t kept = sdk_state(column) & (sort_mask | dragging_bit | shape_mask << shape_shift);
-    uint32_t clamped = table_less(table_more(width, column_least), width_mask);
+    uint32_t clamped = table_less(table_more(width, column_least), kept_bit - 1);
     sdk_set_state(column, kept | clamped << width_shift);
 }
 

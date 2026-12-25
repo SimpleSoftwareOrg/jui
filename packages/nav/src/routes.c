@@ -57,7 +57,7 @@ void nav_host_history(SdkNode node) {
 static uint32_t returned(SdkNode node) {
     sdk_set_state(node, host_bit);
     (void)sdk_list_pop(node, sdk_model(text_stack_path), sdk_model(text_route_path));
-    sdk_write_text(node, sdk_model(text_route_path), sdk_ref_scratch);
+    sdk_write_text(node, nav_nav_host_route, sdk_ref_scratch);
     return 1;
 }
 
@@ -73,13 +73,38 @@ uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument) {
 
 const SdkFunction nav_calls[nav_call_total] = {{text_navigate, navigate}, {text_back, back}};
 
+static uint32_t wanted_route(SdkNode item) {
+    uint32_t length = 0;
+    sdk_scratch_clear();
+    for (uint32_t byte = sdk_text_byte(item, nav_nav_item_route, 0); byte != sdk_byte_end; byte = sdk_text_byte(item, nav_nav_item_route, length)) {
+        length++;
+        (void)sdk_scratch_put(byte);
+    }
+    return length;
+}
+
+static bool own_route(SdkNode bar) {
+    uint32_t kind = sdk_kind(bar);
+    return kind >= nav_nav_bar && kind <= nav_drawer && sdk_writes(bar, nav_nav_bar_route) != 0;
+}
+
 void nav_go(SdkNode item) {
-    uint32_t route = sdk_model(text_route_path);
-    if (sdk_text_length(item, nav_nav_item_route) == 0 || sdk_text_hash(item, route) == sdk_text_hash(item, nav_nav_item_route)) {
+    uint32_t home = sdk_model(text_route_path);
+    uint32_t stack = sdk_model(text_stack_path);
+    SdkNode bar = sdk_parent(item);
+    bool own = own_route(bar);
+    SdkNode owner = own ? bar : item;
+    uint32_t target = own ? nav_nav_bar_route : home;
+    if (wanted_route(item) == 0 || sdk_text_hash(owner, target) == sdk_text_hash(item, sdk_ref_scratch)) {
         return;
     }
-    if (sdk_text_length(item, route) > 0) {
-        sdk_list_push(item, sdk_model(text_stack_path), route);
+    uint32_t last = sdk_text_hash(item, home);
+    uint32_t kept = sdk_text_length(item, home);
+    if (kept != 0) {
+        sdk_list_push(item, stack, home);
     }
-    sdk_write_text(item, route, nav_nav_item_route);
+    sdk_write_text(owner, target, sdk_ref_scratch);
+    if (kept != 0 && sdk_text_hash(item, home) == last) {
+        (void)sdk_list_pop(item, stack, home);
+    }
 }

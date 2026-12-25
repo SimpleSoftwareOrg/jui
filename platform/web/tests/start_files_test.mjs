@@ -7,6 +7,8 @@
 //   drawn all the same;
 // - a file that is not there (404) is asked for once;
 // - a picture refused as often as it is asked for stays grey and comes when the person comes back to the page (#1397).
+// - the list of the fonts, a font, a package, signs.js and tile.js refused five times: left alone, also while the page is hidden, and asked for
+//   again when the person comes back; five times more at most for each return, and never again after a 404.
 // The line of a page that does not start (start_line_test.mjs) is off: here an empty page is empty.
 // The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
 // Timers on the page and in the workers run ten times as fast, and so do the 5 s. Not where the number of tries is counted: there a thread that got no
@@ -40,6 +42,8 @@ const messages = [
     { id: 'photo', component: 'Image', url: 'ORIGIN/start/photo.png', description: 'Photo', variant: 'smallFeature' }] } },
 ];
 
+const party = [messages[0], { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Text', text: '🎉 Letters' }] } }];
+
 const manifest = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8'));
 const fonts = JSON.parse(readFileSync(join(stage, 'fonts/fonts.json'), 'utf8'));
 const family = fonts.families[fonts.default];
@@ -58,6 +62,13 @@ const files = [
   { file: manifest.packages.chart, told: (all) => all.some(({ type, catalog, loaded, reason }) => type === 'package' && catalog === chart && !loaded && reason === 'fetch'), drawn: true },
   // The host is not told about a picture: its box stays grey (#1397).
   { file: 'photo.png', drawn: true },
+];
+
+// A file without which the page goes on.
+const back = [
+  ...files.filter(({ file }) => file === 'fonts.json' || file === fontFiles[0] || file === manifest.packages.chart),
+  { file: 'signs.js', stream: 'party', told: named('signs.js'), holds: async (session, before) => ![before, ''].includes(await picture(session)) },
+  { file: 'tile.js', page: 'quick_tile.html', holds: (session) => evaluate(session, `!!document.getElementById('screen').tile`) },
 ];
 
 // The timers of the page and of its workers, `faster` times as fast. The module worker of the driver is started through this one.
@@ -89,12 +100,14 @@ function writePage() {
   const base = join(stage, 'start');
   mkdirSync(base, { recursive: true });
   writeFileSync(join(base, 'page.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  writeFileSync(join(base, 'party.jsonl'), party.map((message) => `${JSON.stringify(message)}\n`).join(''));
   writeFileSync(join(base, 'photo.png'), photo());
   writeFileSync(join(stage, 'quick.js'), quick);
   const page = readFileSync(join(stage, 'index.html'), 'utf8');
   const tag = /<script type="module" src="([^"]+)"><\/script>/;
   if (!tag.test(page)) throw new Error('index.html has no module script');
   writeFileSync(join(stage, 'quick_index.html'), page.replace(tag, (whole, source) => `<script type="module">import './quick.js'; await import('./${source}'); window.juiReady.catch((error) => { window.refusedToStart = String(error); });</script>`));
+  writeFileSync(join(stage, 'quick_tile.html'), readFileSync(join(stage, 'quick_index.html'), 'utf8').replace('</style>', 'body{height:3000px}canvas{width:300px;height:300px}</style>'));
 }
 
 // The server in front of the stage. `spoil(name, times)` says what becomes of the request: nothing, 'refuse', 'absent', 'late', 'drops', 'never' or
@@ -103,7 +116,7 @@ async function spoiler(inner, spoil) {
   const state = { spoil, asked: new Map(), held: true };
   const outer = createServer(async (request, response) => {
     const name = basename(request.url.split('?')[0]);
-    const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && request.headers.referer?.includes('quick_index');
+    const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /quick_(index|tile)/.test(request.headers.referer);
     const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1); // a preload line of the page is not one of the driver's tries
     state.asked.set(name, times);
     const fate = byPage ? '' : state.spoil(name, times);
@@ -111,7 +124,9 @@ async function spoiler(inner, spoil) {
     if (fate === 'late') await sleep(lateMs);
     if (fate === 'refuse') { response.writeHead(503); response.end(); return; }
     if (fate === 'absent') { response.writeHead(404); response.end(); return; }
-    const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
+    // A kept connection that the inner server closes in the same moment fails the fetch: the second one opens its own.
+    const get = () => fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
+    const reply = await get().catch(get);
     response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
     let bytes = Buffer.from(await reply.arrayBuffer());
     if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
@@ -140,11 +155,11 @@ const fontsInRing = async (session) => evaluate(session, `window.jui.uploadRepla
 
 let opened = 0;
 const records = '&replay=none'; // the page loads the core with the ring, and sends the ring nowhere
-async function open(inner, spoil, page = 'quick_index.html', more = '') {
+async function open(inner, spoil, page = 'quick_index.html', more = '', stream = 'page') {
   const { state, outer, port } = await spoiler(inner, spoil);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/page.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/${stream}.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
   return { session, asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
@@ -244,6 +259,41 @@ async function photoLater(inner, wanted) {
   close();
 }
 
+// What was refused five times is left alone, also while the page is hidden, and asked for again when the person comes back (#1253).
+const turn = (session, hidden) => evaluate(session, `Object.defineProperty(document, 'hidden', { configurable: true, value: ${hidden} }); dispatchEvent(new Event('visibilitychange'))`);
+const rest = 3000; // longer than all the pauses between the tries, `faster` times as fast
+
+async function comesBack(inner, wanted, { file, page, stream, told: hears, holds = async (session) => await picture(session) === wanted }) {
+  const { session, asked, close } = await open(inner, (name, times) => (name === file && times <= tries ? 'refuse' : ''), page, '', stream);
+  if (page) await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 100 });
+  await becomes(session, async () => asked.get(file) >= tries);
+  if (hears) check(`${file} refused five times: the host is told`, await becomes(session, async () => hears(await told(session))), JSON.stringify(await told(session)).slice(0, 300));
+  await sleep(rest);
+  const before = await picture(session);
+  await turn(session, true);
+  await sleep(rest);
+  check(`${file} refused five times: left alone, and while the page is hidden`, asked.get(file) === tries && !await holds(session, before), `asked ${asked.get(file)} times`);
+  await turn(session, false);
+  if (page) await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 900 }).then(() => session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 110, y: 110 }));
+  check(`${file} refused five times: it comes when the person comes back`, await becomes(session, () => holds(session, before)) && asked.get(file) === tries + 1, `asked ${asked.get(file)} times, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+  close();
+}
+
+// One that is gone is asked for once, however often the person comes back; one that goes on being refused five times for each return.
+async function staysAway(inner, { file, told: hears }) {
+  for (const [fate, first, second] of [['absent', 1, 1], ['refuse', tries, 2 * tries]]) {
+    const { session, asked, close } = await open(inner, (name) => (name === file ? fate : ''));
+    await becomes(session, async () => asked.get(file) >= first && hears(await told(session)));
+    await sleep(rest);
+    const before = asked.get(file);
+    await turn(session, false);
+    await becomes(session, async () => asked.get(file) >= second);
+    await sleep(rest);
+    check(`${file} ${fate === 'absent' ? 'is not there' : 'is refused for ever'}: asked for ${first} and, after a return, ${second} times in all`, before === first && asked.get(file) === second, `${before}, then ${asked.get(file)}`);
+    close();
+  }
+}
+
 async function thirdTry(inner, wanted, empty) {
   const [text] = fontFiles;
   const { session, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'), undefined, records);
@@ -268,6 +318,8 @@ async function main() {
     () => thirdTry(inner, wanted, empty),
     () => photoLater(inner, wanted),
     () => noRecording(inner, empty),
+    ...back.map((file) => () => comesBack(inner, wanted, file)),
+    ...back.slice(0, 3).map((file) => () => staysAway(inner, file)),
     ...files.map((file) => () => never(inner, empty, file)),
   ];
   // Most of the time is waiting: some pages stand side by side, each with a server of its own.

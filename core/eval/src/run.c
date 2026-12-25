@@ -2,8 +2,8 @@
 
 #include "route.h"
 
-uint32_t jui_eval_function_bit(JuiBytes name) {
-    EvalFunction function = eval_function_of(name);
+uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length) {
+    EvalFunction function = eval_function_of((JuiBytes){bytes, length});
     return function == eval_function_count ? 0 : 1u << function;
 }
 
@@ -31,25 +31,25 @@ JuiExprStatus eval_explained(JuiExprStatus status) {
     return status;
 }
 
-JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+JuiExprStatus eval_start_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
     *result = eval_blank(jui_type_absent);
     eval_note_clear();
-    return jui_expr_start(expr, input);
+    return jui_expr_start_raw(expr, input);
 }
 
-static JuiExprStatus evaluate(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = eval_start(expr, input, result);
+static JuiExprStatus evaluate(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
+    JuiExprStatus status = eval_start_raw(expr, input, result);
     bool calling = status == jui_expr_ok;
     for (uint32_t i = 0; calling && i <= records_cap_program_ops; i++) {
-        status = jui_expr_resume(expr, input, result);
+        status = jui_expr_resume_raw(expr, input, result);
         calling = status == jui_expr_call;
-        status = calling ? jui_eval_answer(expr, input.data) : status;
+        status = calling ? jui_eval_answer(expr, input->data) : status;
         calling = calling && status == jui_expr_ok;
     }
     return eval_explained(status);
 }
 
-JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+JuiExprStatus jui_eval_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
     JuiExprStatus status = evaluate(expr, input, result);
     return status == jui_expr_full && jui_expr_forget(expr) ? evaluate(expr, input, result) : status;
 }

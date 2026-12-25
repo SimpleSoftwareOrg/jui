@@ -20,7 +20,8 @@ bool edit_cursor_cluster(struct edit_cursor *cursor, uint32_t *start) {
     return false;
 }
 
-uint32_t text_edit_next_cluster(struct text_span span, uint32_t index) {
+uint32_t text_edit_next_cluster_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
     struct edit_cursor cursor;
     edit_cursor_open(&cursor, span);
     uint32_t start = 0;
@@ -29,10 +30,11 @@ uint32_t text_edit_next_cluster(struct text_span span, uint32_t index) {
             return start;
         }
     }
-    return span.length;
+    return length;
 }
 
-uint32_t text_edit_previous_cluster(struct text_span span, uint32_t index) {
+uint32_t text_edit_previous_cluster_raw(const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
     struct edit_cursor cursor;
     edit_cursor_open(&cursor, span);
     uint32_t start = 0;
