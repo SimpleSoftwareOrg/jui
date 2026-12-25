@@ -58,7 +58,7 @@ static int32_t read_exponent(const ProtocolText *text, uint32_t index) {
 
 static double power_of_ten(uint32_t exponent) {
     double factor = 1.0;
-    double step = 10.0;
+    double step = decimal_base;
     for (uint32_t rest = exponent; rest > 0; rest >>= 1) {
         if ((rest & 1u) != 0) {
             factor *= step;

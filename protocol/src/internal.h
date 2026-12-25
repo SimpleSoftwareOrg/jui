@@ -412,11 +412,7 @@ uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 bool template_wanted(const ProtocolText *text);
 
-enum {
-    xid_none = 0,
-    xid_continue = 1,
-    xid_start = 2
-};
+enum { xid_none = 0, xid_continue = 1, xid_start = 2 };
 
 extern const uint32_t xid_runs;
 extern const uint8_t xid_steps[];
