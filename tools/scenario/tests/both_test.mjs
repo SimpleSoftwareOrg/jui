@@ -2,10 +2,11 @@
 // The page as it is passes. A press that is judged on a picture nobody saw presses the control the text pushed there; a page that stops when
 // text comes glides no further; a letter that is lost after the agent's text is missed; and so are another tab after the second action and a page that jumps.
 // A List that gets a new item in front is judged item by item: what the new one brings passes, another tab in an old one does not.
+// The row that comes in front of a grid has a key of its own, a number or a text in whatever field `rowKey` names, and the old rows keep theirs.
 import { deepStrictEqual, match, strictEqual } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Both } from '../explore/both.mjs';
+import { Both, changed, fresh } from '../explore/both.mjs';
 import { sweep } from '../explore/press.mjs';
 import { sdkEnums } from '../explore/reach.mjs';
 import { contextOf } from '../explore/twins.mjs';
@@ -18,22 +19,28 @@ const context = contextOf(root, { runner: process.env.RUNNER, out, matrix });
 const enums = sdkEnums(root);
 const surfaceId = 'main';
 const button = (id) => [{ id, component: 'Button', child: `${id}_text`, action: { event: { name: id } } }, { id: `${id}_text`, component: 'Text', text: id }];
-const page = (name, children, components) => {
+const page = (name, top, components, value = { name: 'Ann' }) => {
   const file = join(out, `${name}.jsonl`);
   writeFileSync(file, [
     { scenario: { title: name, matrix: [matrix] } }, { viewport: [320, 400] },
     { version: '1.0', createSurface: { surfaceId, catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } },
-    { version: '1.0', updateDataModel: { surfaceId, value: { name: 'Ann' } } },
-    { version: '1.0', updateComponents: { surfaceId, components: [{ id: 'root', component: 'List', children }, ...components] } },
+    { version: '1.0', updateDataModel: { surfaceId, value } },
+    { version: '1.0', updateComponents: { surfaceId, components: [{ id: 'root', ...top }, ...components] } },
   ].map((line) => `${JSON.stringify(line)}\n`).join(''));
   return file;
 };
+const list = (...children) => ({ component: 'List', children });
 const story = (id, lines) => ({ id, component: 'Text', text: Array(lines).fill('A line of the story.').join('\n') });
-const pay = page('pay', ['pay', 'cancel', 'story', 'later', 'rest'], [...['pay', 'cancel', 'later'].flatMap(button), story('story', 12), story('rest', 60)]);
-const tabs = page('tabs', ['tabs'], [{ id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'first' }, { title: 'Two', child: 'second' }, { title: 'Three', child: 'third' }] },
+const pay = page('pay', list('pay', 'cancel', 'story', 'later', 'rest'), [...['pay', 'cancel', 'later'].flatMap(button), story('story', 12), story('rest', 60)]);
+const tabs = page('tabs', list('tabs'), [{ id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'first' }, { title: 'Two', child: 'second' }, { title: 'Three', child: 'third' }] },
   story('first', 1), story('second', 2), story('third', 3)]);
 const items = join(root, 'scenarios/packages/dock_list.jsonl');
-const name = page('name', ['name'], [{ id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } }]);
+const name = page('name', list('name'), [{ id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } }]);
+
+const tableId = 'io.github.simplesoftwareorg.jui.table.v1';
+const drinks = (rowKey, keyOf) => page(`drinks_${rowKey}`, { component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, rowKey, children: ['name'] },
+  [{ id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }],
+  { rows: Array.from({ length: 60 }, (each, index) => ({ [rowKey]: keyOf(index), name: `Rum ${index}` })) });
 
 // Every message is drawn at once, so the press that comes with it finds the new picture.
 class Unseen extends Both {
@@ -80,6 +87,15 @@ class Jumps extends Both {
   }
 }
 
+// The row in front takes the key of the first one, so the grid keeps to it and what was read goes down.
+class SameKey extends Both {
+  rows(surfaceId) {
+    const messages = super.rows(surfaceId);
+    for (const { updateDataModel: { value } } of messages) value[0].id = value[1].id;
+    return messages;
+  }
+}
+
 const judged = (Kind, file) => sweep(context, enums, `${Kind.name}`, file, { matrix }, Kind);
 const good = await judged(Both, pay);
 deepStrictEqual(good.findings, []);
@@ -93,3 +109,10 @@ strictEqual(said(await judged(Further, tabs)) === '', false);
 strictEqual(said(await judged(Jumps, pay)) === '', false);
 strictEqual(said(await judged(Both, items)), '');
 match(said(await judged(OtherTab, items)), /^Dock: then, a finger, rows: \["item 0: selected active Alarms",[^\]]*\] instead of \["item 0: selected active Cost",/m);
+deepStrictEqual(fresh([{ id: 0, name: 'Rum', sold: 4 }, { id: 2 }, { id: 1 }]), { id: 3, name: 'new Rum', sold: 4 });
+deepStrictEqual(fresh([{ id: 'a' }, { id: 'new a' }]), { id: 'new new a' });
+deepStrictEqual(fresh([{ code: 7, place: 'x' }], new Set(['code'])), { code: 0, place: 'x' });
+deepStrictEqual(changed({ code: 7, sold: 1 }, new Set(['code'])), { code: 7, sold: 2 });
+const numbered = drinks('id', (index) => index + 1);
+for (const file of [numbered, drinks('code', (index) => 100 + index), drinks('place', (index) => `p${index}`)]) strictEqual(said(await judged(Both, file)), '');
+match(said(await judged(SameKey, numbered)), /^root: held: a finger [^\n]*: new Rum 0 is the first row instead of Rum 0$/m);
