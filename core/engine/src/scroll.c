@@ -296,7 +296,6 @@ static void start_drag(JuiDrag *drag, uint32_t position) {
         drag->last = drag->start;
     }
     drag->dragging = true;
-    drag->bar_hold = false;
 }
 
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
@@ -316,6 +315,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     }
     start_drag(drag, position);
     follow(engine, scroll, position);
+    drag->bar_hold = false;
     return true;
 }
 

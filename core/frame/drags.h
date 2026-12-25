@@ -86,6 +86,7 @@ typedef struct {
     uint32_t bar_wide_share;
     bool bar_was_across;
     bool bar_wide;
+    bool bar_wide_moving;
 } JuiDrag;
 
 #endif

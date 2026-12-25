@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/frame/motion.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -318,10 +319,70 @@ static void holding_thumb_past_fade_stays_opaque_on_release(ctest_t *test) {
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
 }
 
+static void drag_off_fading_bar_keeps_full_opacity(ctest_t *test) {
+    show_bar_at_rest(records_scroll_ios);
+    tick(engine.drag.moved_at + 1250000 - engine.clock);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 42);
+    uint32_t top = thumb_now().start + 5;
+    touch(records_pointer_down, bar_x, top, 0);
+    CHECK(test, engine.drag.bar_hold);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    tick(100000);
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){bar_x, top + 9, clock_now});
+    CHECK(test, engine.drag.dragging && !engine.drag.bar_hold && !engine.drag.thumb);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+}
+
+static void hidden_bar_drag_fades_in(ctest_t *test) {
+    show_bar_at_rest(records_scroll_ios);
+    tick(engine.drag.moved_at + 1400000 - engine.clock);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
+    touch(records_pointer_down, 100, 100, 0);
+    touch(records_pointer_move, 100, 109, 0);
+    CHECK(test, engine.drag.dragging);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
+    tick(100000);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+}
+
+static uint32_t widen_at(uint64_t start, uint32_t *reversed) {
+    show_bar_at_rest(records_scroll_ios);
+    tick(start - engine.clock);
+    uint32_t top = thumb_now().start + 5;
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){bar_x, top, clock_now});
+    tick(160000);
+    uint32_t first = engine.drag.bar_wide_share;
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){bar_x, top, clock_now});
+    tick(0);
+    *reversed = engine.drag.bar_wide_share;
+    return first;
+}
+
+static void widen_steps_match_on_even_and_odd_clocks(ctest_t *test) {
+    uint32_t even_rev = 0;
+    uint32_t odd_rev = 0;
+    uint32_t even_first = widen_at(2000000, &even_rev);
+    uint32_t odd_first = widen_at(2000001, &odd_rev);
+    CHECK_EQ_U64(test, even_first, jui_host_way(JUI_THEME_WAY_OPENS, 1));
+    CHECK_EQ_U64(test, odd_first, even_first);
+    CHECK_EQ_U64(test, even_rev, jui_motion_full - jui_host_way(JUI_THEME_WAY_OPENS, 3));
+    CHECK_EQ_U64(test, odd_rev, even_rev);
+    items_screen(records_scroll_desktop);
+    clock_now = 16384;
+    kit_tick(&engine, clock_now);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){395, 100, clock_now});
+    tick(0);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_host_way(JUI_THEME_WAY_OPENS, 1));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock);
+}
+
 CTEST_SUITE("bar_glide",
             { "caught_during_glide_with_tremble", caught_during_glide_with_tremble },
             { "caught_during_spring_with_tremble", caught_during_spring_with_tremble },
             { "released_before_hold_during_glide", released_before_hold_during_glide },
             { "flick_on_bar_during_glide_scrolls_at_once", flick_on_bar_during_glide_scrolls_at_once },
             { "bar_catchable_while_seen_and_last_100ms", bar_catchable_while_seen_and_last_100ms },
-            { "holding_thumb_past_fade_stays_opaque_on_release", holding_thumb_past_fade_stays_opaque_on_release })
+            { "holding_thumb_past_fade_stays_opaque_on_release", holding_thumb_past_fade_stays_opaque_on_release },
+            { "drag_off_fading_bar_keeps_full_opacity", drag_off_fading_bar_keeps_full_opacity },
+            { "hidden_bar_drag_fades_in", hidden_bar_drag_fades_in },
+            { "widen_steps_match_on_even_and_odd_clocks", widen_steps_match_on_even_and_odd_clocks })

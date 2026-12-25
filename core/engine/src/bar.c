@@ -231,7 +231,8 @@ static uint32_t widen_start(JuiDrag *drag, JuiPlace target, uint32_t now, bool w
         drag->bar_was_across = drag->bar_across;
     }
     drag->bar_wide = want;
-    return jui_motion_start(now, from, JUI_THEME_WAY_OPENS) | 1u;
+    drag->bar_wide_moving = true;
+    return jui_motion_start(now, from, JUI_THEME_WAY_OPENS);
 }
 
 static void widen(JuiEngine *engine, JuiPlace target) {
@@ -239,10 +240,11 @@ static void widen(JuiEngine *engine, JuiPlace target) {
     uint32_t now = jui_low_half(engine->clock);
     bool want = target.row != jui_row_none;
     uint32_t since = widen_start(drag, target, now, want);
-    if (since != 0) {
+    if (drag->bar_wide_moving) {
         uint32_t step = jui_motion_share(since, now, JUI_THEME_WAY_OPENS);
         drag->bar_wide_share = want ? step : jui_motion_full - step;
-        drag->bar_wide_at = step == jui_motion_full ? 0 : since;
+        drag->bar_wide_at = since;
+        drag->bar_wide_moving = step != jui_motion_full;
     }
 }
 

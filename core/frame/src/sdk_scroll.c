@@ -347,12 +347,12 @@ uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, 
 bool jui_scroll_bar_fading(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
     bool touch = engine->preferences_record.scroll != records_scroll_desktop;
-    return drag->bar_hold || drag->bar_wide_at != 0 || (touch && drag->bar_seen && since(engine, drag->moved_at) < bar_lasts(engine));
+    return drag->bar_hold || drag->bar_wide_moving || (touch && drag->bar_seen && since(engine, drag->moved_at) < bar_lasts(engine));
 }
 
 uint64_t jui_scroll_bar_wake(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
-    if (drag->bar_wide_at != 0) {
+    if (drag->bar_wide_moving) {
         return engine->clock;
     }
     uint64_t due = drag->bar_hold ? drag->bar_hold_at : drag->moved_at + jui_scroll_bar_still_us;
