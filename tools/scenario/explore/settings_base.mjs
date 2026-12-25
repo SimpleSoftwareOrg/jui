@@ -1,7 +1,8 @@
 // One page per component for settings.mjs: a use of it in which its settings have something to act on. `x` is the component judged, `also`
 // its children and neighbours, `data` the data model; `under` names a parent the component needs (with x as its child or one of its children).
 // `values` are the values tried for a setting instead of those of its kind (settings_values.mjs), `judgedWith` the data and `judgedBeside` the
-// other settings that let one setting act, `clock` the wall clock of its frames.
+// other settings that let one setting act, `clock` the wall clock of its frames, `room` a place
+// it does not need (as `under` it does) that leaves room around it.
 const text = (id, value) => ({ id, component: 'Text', text: value });
 const words = [text('c', 'Alpha'), text('d', 'Beta')];
 const act = { event: { name: 'go' } };
@@ -74,10 +75,10 @@ export const bases = {
   Steps: { x: { current: 1, children: ['n', 'm', 'o'] }, also: [item, { id: 'm', component: 'NavItem', label: 'Pay', route: '/pay' }, { id: 'o', component: 'NavItem', label: 'Done', route: '/done' }] },
   Dialog: { x: { open: bound('/open'), title: 'Sure?', children: ['c'] }, also: words.slice(0, 1), data: { open: true } },
   Sheet: { x: { open: bound('/open'), title: 'More', children: ['c'] }, also: words.slice(0, 1), data: { open: true } },
-  Popover: { x: { open: true, children: ['c', 'd'] }, also: words, under: middle },
+  Popover: { x: { open: true, children: ['c', 'd'] }, also: words, room: middle },
   Tooltip: { x: { text: 'Help', child: 'b' }, also: [...words.slice(0, 1), { id: 'b', component: 'Button', child: 'c', action: act }] },
   Toast: { x: { open: true, message: 'Saved', actionLabel: 'Undo' } },
-  Menu: { x: { open: true, children: ['t', 'm'] }, also: [text('t', 'Actions'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }], under: middle },
+  Menu: { x: { open: true, children: ['t', 'm'] }, also: [text('t', 'Actions'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }], room: middle },
   MenuItem: { x: { label: 'Delete', action: act }, also: words.slice(0, 1), under: { component: 'Menu', open: true, children: ['c', 'x'] } },
   ContextMenu: { x: { children: ['c', 'm'] }, also: [text('c', 'Hold me'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }] },
   Keypad: { x: { value: bound('/number'), keys: ['1', '2', '3', 'C'], currency: 'EUR' }, data: { number: 4 }, values: { locale: ['en-GB'] } },

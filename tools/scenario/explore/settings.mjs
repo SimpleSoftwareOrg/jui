@@ -50,7 +50,8 @@ export function pageOf(all, component, given, state) {
   const base = bases[component.name];
   const x = { ...given, id: 'x', component: component.name };
   const parts = [x, ...(base.also ?? [])];
-  const under = base.under && { ...base.under, id: 'u' };
+  const around = base.under ?? base.room;
+  const under = around && { ...around, id: 'u' };
   const list = [{ id: 'root', component: 'Column', children: [under ? 'u' : 'x', ...(base.beside ?? []), 'after'] }, ...(under ? [under] : []), ...parts, { id: 'after', component: 'Text', text: 'After' }];
   const tagged = list.map((each) => {
     const owner = all.find((other) => other.name === each.component);
