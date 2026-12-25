@@ -161,5 +161,5 @@ export function createTextInput(textarea, batch, add, life) {
   // What a browser or an extension puts into an element that nobody edits is not the person's: it goes away again.
   const edited = () => document.activeElement === textarea && !textarea.readOnly;
   textarea.addEventListener('input', () => (!edited() ? write(state.mirror, state.start, state.end) : part ? compose() : type()));
-  return { show, composing: () => part !== null, mirrors: () => state.mirrored && part === null };
+  return { show, forget, composing: () => part !== null, mirrors: () => state.mirrored && part === null };
 }

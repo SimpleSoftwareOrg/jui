@@ -341,6 +341,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
     imeArea: (x, y, width, height, edit, seen) => {
+      if (seen < editor.tabbed) return;
       follow(canvas, editor, edit);
       editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
       editor.place();
@@ -391,6 +392,7 @@ function createEditor(canvas, listen) {
     next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
     editor.place?.();
     if (focused) next.element.focus(still);
+    if (masked) plain.text.forget();
     last.readOnly = true;
     Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
   };
@@ -480,6 +482,7 @@ function listenKeys(target, input, canvas) {
     if (leaves) return canvas.focus(still);
     if (!typed(event) || plain) event.preventDefault();
     send(keyPhase.down, event);
+    if (tab) editor.ahead?.(tab, batch.sequence);
     if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
@@ -617,6 +620,15 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
   editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
+  // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
+  // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
+  // something else, it puts the element right.
+  editor.ahead = (tab, sequence) => {
+    editor.tabbed = sequence;
+    const stops = [...host.querySelectorAll('[tabindex]')];
+    state.next = stops.at((stops.indexOf(state.next) + 3 - 2 * tab) % stops.length);
+    if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
+  };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
     const box = canvas.getBoundingClientRect();
@@ -718,6 +730,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
         state.focused = focused.id;
+        state.next = entries.get(focused.id).element;
       }
       const field = entries.get(state.focused);
       editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
