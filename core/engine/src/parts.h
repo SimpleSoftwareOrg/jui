@@ -244,7 +244,7 @@ typedef struct {
 
 bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
 JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
-uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
+uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
 bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);

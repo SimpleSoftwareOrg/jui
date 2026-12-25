@@ -198,6 +198,10 @@ JuiValue context_package_text(uint32_t reference) {
         return row_value(reference);
     }
     JuiValue text = scratch_text();
-    text.text = base == sdk_ref_figure ? context_figure() : text.text;
+    if (base == sdk_ref_figure) {
+        text.text = context_figure();
+    } else if (base == sdk_ref_required) {
+        text.text = jui_bytes_of("This field is required");
+    }
     return text;
 }

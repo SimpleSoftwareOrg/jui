@@ -150,11 +150,11 @@ void jui_frame_row_states_forget(JuiEngine *engine, uint32_t row) {
 }
 
 static bool changed(const JuiItemStates *states, uint32_t index) {
-    return states->anchors[index].place == flags_mark.place && (states->items[index].value >> context_flag_changed & 1) != 0;
+    return states->anchors[index].place == flags_mark.place && (states->items[index].value & context_changed_flags) != 0;
 }
 
 static uint32_t dropped_change(JuiItemStates *states, uint32_t index) {
-    states->items[index].value &= ~(1u << context_flag_changed);
+    states->items[index].value &= ~context_changed_flags;
     if (states->items[index].value == 0) {
         context_state_drop(states, index);
         return index;

@@ -1,3 +1,4 @@
+#include "core/frame/names.h"
 #include "parts.h"
 
 enum { icon_word_bytes = 16 };
@@ -126,8 +127,12 @@ static SdkSize fitted(SdkNode node, SdkSize label, SdkSize size) {
     return sdk_size(width, height);
 }
 
+static bool button_held(SdkNode node) {
+    return sdk_check_failed(node, jui_basic_button_checks) != 0;
+}
+
 static bool button_off(SdkNode node) {
-    return sdk_check_failed(node, jui_basic_button_checks) != 0 || button_busy(node);
+    return button_held(node) || button_busy(node);
 }
 
 static uint32_t button_box(SdkNode node, bool off) {
@@ -146,7 +151,7 @@ static uint32_t button_ink(SdkNode node, bool off) {
 }
 
 static void button_access(SdkNode node, SdkPoint point, SdkSize size, bool off) {
-    if (!off) {
+    if (!button_busy(node)) {
         sdk_focus(node, point, size);
     }
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
@@ -186,7 +191,17 @@ static bool opens_modal(SdkNode node) {
     return parent != sdk_node_none && sdk_kind(parent) == jui_basic_modal && !basic_is_dialog(parent) && sdk_child(parent, 0) == node;
 }
 
+static uint32_t trial(SdkNode node) {
+    if (button_held(node)) {
+        return jui_try_held;
+    }
+    return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_primary ? jui_try_sends : jui_try_plain;
+}
+
 static uint32_t activated(SdkNode node) {
+    if (jui_frame_try(node, trial(node))) {
+        return 1;
+    }
     if (sdk_opens(node) != sdk_opens_nothing) {
         return 0;
     }
@@ -198,7 +213,7 @@ static uint32_t activated(SdkNode node) {
 }
 
 uint32_t basic_button_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (button_off(node)) {
+    if (button_busy(node)) {
         sdk_set_state(node, 0);
         return 0;
     }

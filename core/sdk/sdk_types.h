@@ -33,6 +33,7 @@ enum {
     sdk_value_scrolls = 16384,
     sdk_value_scrolls_all = 32768,
     sdk_value_scrolls_rest = 65536,
+    sdk_value_open = 131072,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,
@@ -432,6 +433,7 @@ enum {
 typedef struct { uint8_t *buffer; uint32_t capacity; uint32_t offset; } SdkTextSpan;
 enum {
     sdk_ref_figure = 247,
+    sdk_ref_required = 246,
     sdk_format_unsigned = 64,
 };
 

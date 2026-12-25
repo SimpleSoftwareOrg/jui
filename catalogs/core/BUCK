@@ -98,6 +98,7 @@ _exports = [
     "sdk_log_dropped",
     "sdk_log_line",
     "sdk_mark",
+    "sdk_missing",
     "sdk_model",
     "sdk_modifiers",
     "sdk_node_named",

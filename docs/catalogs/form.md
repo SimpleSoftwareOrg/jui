@@ -18,6 +18,17 @@ Inputs beyond Basic and the layout that holds them. Every value lives in the dat
 | `Form` | `layout`, `labelWidth`, `summary` | FormItems, and Rows or Buttons for the actions | label column and field column (`horizontal`; where `labelWidth` would take more than a quarter of the form's own width the labels stand above the fields instead, #1367), labels above (`vertical`; an item without a label keeps no row for one) or one line (`inline`); a child that is no FormItem stands in the field column at its own height, without label, hint or summary line (#887) |
 | `FormItem` | `label`, `required`, `help`, `error` | `child`: the field | a required mark, the label, the field and, under it, `error` if set (in the error style, and the field's box in the error variant, so its border takes the error colour, #789), else `help`. A line of message moves nothing (#1559): below every field stands free room for one line, and the message takes it. Only a message of more lines pushes what is below. A field outside a FormItem has no such room |
 
+**A required field** (#1583). An item with `"required": true` whose field is empty holds the send of its Form. The first press sends nothing, "This field is required" stands under
+every such field and in the summary, and the first one gets the focus. It works for every input, also for those without `checks` (Select, AutoComplete, MoneyInput,
+DateRangePicker). Empty is: no text, nothing chosen, no amount, no date, a CheckBox that is off. 0 is a value. An item that nobody can fill in, disabled or without a path, holds nothing.
+A person who empties such a field and leaves it reads the message too; a page never opens with it.
+"This field is required" is fixed and English until the host can give the core its words (#1181). For words of your own, or another language, give the field a `checks` entry with
+`required` and a `message`: that message stands instead, not both (`scenarios/packages/form_required_phone.jsonl`).
+
+What is held is the primary Button of the Form, or the only component in it that sends an action. "Save draft" or "Cancel" beside a primary Button is not held: it sends what is there.
+With two Buttons that send and no primary one neither is held, so give the one that sends the form `"variant": "primary"`. A Button that calls a function is never held, nor is one outside of the Form.
+`scenarios/packages/form_required.jsonl`.
+
 Every component also takes `weight`. Validation: a field's own `checks` show below the field, after the person has changed and left it
 ([when a field says that it is wrong](basic.md#interaction-states-128)); they do not write the item's `error`, that is the agent's.
 The agent's `error` is about the value it has seen (#1559): it goes with the first change the person makes to the field, not when a list is only opened, and it is
