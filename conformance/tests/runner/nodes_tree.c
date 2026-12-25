@@ -283,12 +283,17 @@ bool nodes_occupies(uint32_t node) {
     return node < frame->nodes && !hidden && sdk_height(frame->size[node]) > 0;
 }
 
+static void open_tap_record(RecordsWriter *writer) {
+    records_writer_open(writer, tap_bytes, sizeof tap_bytes, tap_sequence);
+    tap_sequence++;
+}
+
 static bool ensure_viewport(void) {
     if (engine.viewport != 0) {
         return true;
     }
     RecordsWriter writer;
-    records_writer_open(&writer, tap_bytes, sizeof tap_bytes, tap_sequence++);
+    open_tap_record(&writer);
     RecordsViewport *record = records_writer_start(&writer, records_kind_viewport, 0);
     if (record == NULL) {
         return false;
@@ -306,7 +311,7 @@ static bool ensure_viewport(void) {
 
 static void pointer(uint32_t phase, uint32_t left, uint32_t top) {
     RecordsWriter writer;
-    records_writer_open(&writer, tap_bytes, sizeof tap_bytes, tap_sequence++);
+    open_tap_record(&writer);
     RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
     if (record == NULL) {
         return;

@@ -260,13 +260,23 @@ static const char *const view_create[] = {
     NULL};
 static const char *const view_add[] = {
     "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
-    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"btn\",\"btn2\",\"txt\"]},"
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"btn\",\"btn2\",\"btn3\",\"txt\"]},"
     "{\"id\":\"btn2\",\"component\":\"Button\",\"child\":\"lbl2\",\"action\":{\"event\":{\"name\":\"second\"}}},"
-    "{\"id\":\"lbl2\",\"component\":\"Text\",\"text\":\"Two\"}]}}",
+    "{\"id\":\"btn3\",\"component\":\"Button\",\"child\":\"lbl3\",\"action\":{\"event\":{\"name\":\"third\",\"userMessage\":\"hi\"}}},"
+    "{\"id\":\"lbl2\",\"component\":\"Text\",\"text\":\"Two\"},{\"id\":\"lbl3\",\"component\":\"Text\",\"text\":\"Three\"}]}}",
+    NULL};
+static const char *const view_cycle[] = {
+    "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"btn\",\"btn2\",\"btn3\",\"txt\",\"cyc\"]},"
+    "{\"id\":\"cyc\",\"component\":\"Column\",\"children\":[\"root\"]}]}}",
     NULL};
 static const ConformanceStep view_steps[] = {{view_create, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0},
                                              {view_add, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0},
                                              {NULL, 0, NULL, NULL, 0, -1, NULL, 0, NULL, 0}};
+static const ConformanceStep view_both_steps[] = {
+    {view_create, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0},
+    {view_add, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0},
+    {view_cycle, 1, NULL, NULL, 0, protocol_allow_dangling | protocol_allow_orphans | protocol_allow_cycles, NULL, 0, NULL, 0}};
 
 static ConformanceCase view_case(const char *expected, uint32_t count) {
     ConformanceCase test_case = message_case(view_steps, count);
@@ -297,8 +307,8 @@ static void view_actions_are_judged(ctest_t *test) {
     expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
                      "\"actions\":[{\"name\":\"other\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn2\",\"context\":{}}]}]}",
                      3, "outbound message differs");
-    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{\"tap\":\"btn\","
-                     "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\",\"context\":{\"who\":\"Ada\"}}]}]}",
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{\"tap\":\"btn2\","
+                     "\"actions\":[{\"name\":\"second\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn2\",\"context\":{}}]}]}",
                      3, "no node on screen to tap");
 }
 
@@ -317,6 +327,67 @@ static void view_action_context_and_empty_are_judged(ctest_t *test) {
                      3, "outbound message differs");
     expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"actions\":[{\"name\":\"press\"}]}]}",
                      3, "did not send an expected message");
+}
+
+static void view_action_keys_are_strict(ctest_t *test) {
+    const char *empty_omitted =
+        "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
+        "\"actions\":[{\"name\":\"second\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn2\"}]}]}";
+    const char *with_message =
+        "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn3\","
+        "\"actions\":[{\"name\":\"third\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn3\",\"context\":{},\"userMessage\":\"hi\"}]}]}";
+    ConformanceCase test_case = view_case(empty_omitted, 3);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case = view_case(with_message, 3);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn\","
+                     "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\"}]}]}",
+                     3, "outbound message differs");
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn3\","
+                     "\"actions\":[{\"name\":\"third\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn3\",\"context\":{}}]}]}",
+                     3, "outbound message differs");
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn\","
+                     "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\","
+                     "\"context\":{\"who\":\"Ada\"},\"nmae\":\"press\"}]}]}",
+                     3, "outbound message differs");
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn\","
+                     "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\","
+                     "\"context\":{\"who\":\"Ada\"},\"timestamp\":\"wrong\"}]}]}",
+                     3, "outbound message differs");
+}
+
+static void check_both_case(ctest_t *test, const char *expected, uint32_t outcome) {
+    ConformanceCase test_case = view_case(expected, 3);
+    test_case.steps = view_both_steps;
+    runner_run(&test_case, &verdict);
+    if (outcome == outcome_pass) {
+        CHECK_EQ_STR(test, verdict.text, "");
+    }
+    CHECK_EQ_U64(test, verdict.outcome, outcome);
+}
+
+static void view_errors_and_actions_share_step(ctest_t *test) {
+    check_both_case(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
+                    "\"errors\":[[\"\\\"code\\\":\\\"CYCLIC_REFERENCE\\\"\"]],"
+                    "\"actions\":[{\"name\":\"second\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn2\",\"context\":{}}]}]}",
+                    outcome_pass);
+    check_both_case(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},"
+                    "{\"errors\":[[\"\\\"code\\\":\\\"CYCLIC_REFERENCE\\\"\"]],\"actions\":[]}]}",
+                    outcome_pass);
+    check_both_case(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
+                    "\"errors\":[[\"\\\"code\\\":\\\"CYCLIC_REFERENCE\\\"\"]],"
+                    "\"actions\":[{\"name\":\"other\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn2\",\"context\":{}}]}]}",
+                    outcome_fail);
+    check_both_case(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
+                    "\"errors\":[[\"\\\"code\\\":\\\"CYCLIC_REFERENCE\\\"\"]],\"actions\":[]}]}",
+                    outcome_fail);
+    check_both_case(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn2\","
+                    "\"errors\":[[\"\\\"code\\\":\\\"CYCLIC_REFERENCE\\\"\"]]}]}",
+                    outcome_fail);
 }
 
 static void view_accessibility_is_judged(ctest_t *test) {
@@ -355,6 +426,8 @@ CTEST_SUITE("conformance_runner",
             {"accessibility_attributes_are_judged", accessibility_attributes_are_judged},
             {"view_actions_are_judged", view_actions_are_judged},
             {"view_action_context_and_empty_are_judged", view_action_context_and_empty_are_judged},
+            {"view_action_keys_are_strict", view_action_keys_are_strict},
+            {"view_errors_and_actions_share_step", view_errors_and_actions_share_step},
             {"view_accessibility_is_judged", view_accessibility_is_judged},
             {"view_unlabelled_button_has_no_content_label", view_unlabelled_button_has_no_content_label},
             {"checks_are_judged", checks_are_judged},

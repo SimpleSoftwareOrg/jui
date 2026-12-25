@@ -1513,6 +1513,34 @@ def view_target(case, ident):
     return next((item for item in components if item.get("id") == ident), {})
 
 
+def same_json_value(left, right):
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(same_json_value(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(same_json_value(first, second) for first, second in zip(left, right))
+    return left == right
+
+
+def view_gesture_actions(step):
+    outbound = step.get("expectOutbound")
+    actions = step.get("expectActions")
+    if not outbound:
+        return actions
+    if not isinstance(outbound, list) or not isinstance(actions, list) or len(outbound) != len(actions):
+        return None
+    merged = []
+    for item, expected in zip(outbound, actions):
+        action = item.get("action") if isinstance(item, dict) and set(item) <= {"version", "action"} else None
+        if not isinstance(action, dict) or not isinstance(expected, dict) or item.get("version", "1.0") != "1.0":
+            return None
+        if any(key in expected and not same_json_value(expected[key], value) for key, value in action.items()):
+            return None
+        merged.append({**expected, **action})
+    return merged
+
+
 def view_a11y_reason(tree):
     for ident, expected in tree.items():
         extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES - CORE_ATTRIBUTES)
@@ -1544,7 +1572,7 @@ def view_reason(case):
             return "a non-zero listener count is an SDK's reactive bookkeeping; the core re-reads a mounted node's bindings each frame"
         if step.get("expectErrors") and view_errors(step) is None:
             return "the errors a step expects come without their outbound error messages"
-        gesture = step.get("op") == "user_gesture" and "expectActions" in step
+        gesture = step.get("op") == "user_gesture" and "expectActions" in step and view_gesture_actions(step) is not None
         if step.get("expectOutbound") and not gesture and (step.get("op") != "process_messages" or view_errors(step) is None):
             return "the outbound messages of this step are neither errors nor the actions of a gesture"
     return None
@@ -1575,7 +1603,7 @@ def view_expect(step):
     if step.get("op") == "user_gesture":
         spec["tap"] = step.get("targetNode")
     if "expectActions" in step:
-        spec["actions"] = step["expectActions"]
+        spec["actions"] = view_gesture_actions(step) if step.get("op") == "user_gesture" else step["expectActions"]
     spec.update(gone=step.get("expectDisposedNodes") or [], removed=bool(step.get("expectSurfaceRemoved"))
                 or step.get("expectActiveSubscriptions") == 0)
     if step.get("op") == "user_input":

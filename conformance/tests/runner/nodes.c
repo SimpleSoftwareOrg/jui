@@ -2,7 +2,7 @@
 
 #include "conformance/tests/runner/nodes.h"
 
-enum { nodes_message_bytes = 8192, nodes_whole_cap = 65536 };
+enum { nodes_message_bytes = 8192, nodes_whole_cap = 65536, line_other = 0, line_error = 1, line_action = 2 };
 
 static const char digit_chars[] = "0123456789";
 
@@ -206,20 +206,34 @@ static bool error_matches(VText line, uint32_t wanted) {
     return matched;
 }
 
-static bool same_member(uint32_t actual, uint32_t wanted, const char *key) {
-    uint32_t want = member(wanted, key);
-    uint32_t have = member(actual, key);
-    bool empty = want != 0 && tree_of()->kind[want] == vtree_object && tree_of()->first[want] == 0 && have == 0;
-    return want == 0 || empty || (have != 0 && vtree_equal(tree_of(), have, want));
+static bool is_empty_object(uint32_t node) {
+    return node != 0 && tree_of()->kind[node] == vtree_object && tree_of()->first[node] == 0;
+}
+
+static bool wanted_matches(uint32_t action, uint32_t want) {
+    VTree *tree = tree_of();
+    VText key = vtree_key(tree, want);
+    uint32_t have = vtree_member(tree, action, key);
+    if (have == 0) {
+        return tree->kind[want] == vtree_null || (vtree_same_text(key, vtree_cstring("context")) && is_empty_object(want));
+    }
+    return vtree_equal(tree, have, want);
+}
+
+static bool omitted_ok(uint32_t action, uint32_t wanted) {
+    uint32_t context = member(action, "context");
+    bool context_ok = member(wanted, "context") != 0 || context == 0 || is_empty_object(context);
+    bool message_ok = member(wanted, "userMessage") != 0 || member(action, "userMessage") == 0;
+    return context_ok && message_ok;
 }
 
 static bool action_matches(VText line, uint32_t wanted) {
-    static const char *const keys[] = {"name", "surfaceId", "sourceComponentId", "context", "userMessage"};
     uint32_t parsed = vtree_parse(tree_of(), line.bytes, line.length);
     uint32_t action = parsed == 0 ? 0 : member(parsed, "action");
-    bool same = action != 0;
-    for (uint32_t i = 0; same && i < sizeof keys / sizeof keys[0]; i++) {
-        same = same_member(action, wanted, keys[i]);
+    bool valid_want = wanted != 0 && tree_of()->kind[wanted] == vtree_object;
+    bool same = action != 0 && valid_want && omitted_ok(action, wanted);
+    for (uint32_t want = tree_of()->first[wanted]; same && want != 0; want = tree_of()->next[want]) {
+        same = wanted_matches(action, want);
     }
     if (parsed != 0) {
         vtree_release(tree_of(), parsed);
@@ -227,25 +241,65 @@ static bool action_matches(VText line, uint32_t wanted) {
     return same;
 }
 
-static uint32_t judge_lines(uint32_t list, bool (*matches)(VText line, uint32_t wanted)) {
-    if (list == 0 || tree_of()->kind[list] == vtree_null) {
+static bool active_list(uint32_t list) {
+    return list != 0 && tree_of()->kind[list] != vtree_null;
+}
+
+static uint32_t line_kind(VText line) {
+    uint32_t parsed = vtree_parse(tree_of(), line.bytes, line.length);
+    bool is_error = parsed != 0 && member(parsed, "error") != 0;
+    bool is_action = parsed != 0 && member(parsed, "action") != 0;
+    if (parsed != 0) {
+        vtree_release(tree_of(), parsed);
+    }
+    return is_error == is_action ? line_other : (is_error ? line_error : line_action);
+}
+
+typedef struct {
+    uint32_t error_item;
+    uint32_t action_item;
+    bool check_errors;
+    bool check_actions;
+} LineState;
+
+static LineState open_lines(uint32_t errors, uint32_t actions) {
+    bool check_errors = active_list(errors);
+    bool check_actions = active_list(actions);
+    return (LineState){check_errors ? tree_of()->first[errors] : 0, check_actions ? tree_of()->first[actions] : 0, check_errors,
+                       check_actions};
+}
+
+static uint32_t judge_one(VText line, LineState *state) {
+    uint32_t kind = state->check_errors && state->check_actions ? line_kind(line) : (state->check_actions ? line_action : line_error);
+    bool is_action = kind == line_action;
+    uint32_t *slot = is_action ? &state->action_item : &state->error_item;
+    bool matched = kind != line_other && *slot != 0 && (is_action ? action_matches(line, *slot) : error_matches(line, *slot));
+    if (!matched) {
+        return runner_fail("an outbound message differs from the expected ones", "");
+    }
+    *slot = tree_of()->next[*slot];
+    return outcome_pass;
+}
+
+static uint32_t judge_lines(uint32_t errors, uint32_t actions) {
+    LineState state = open_lines(errors, actions);
+    if (!state.check_errors && !state.check_actions) {
         return outcome_pass;
     }
     uint32_t length = 0;
     const uint8_t *bytes = protocol_json(&runner.protocol, &length);
     uint32_t start = 0;
-    uint32_t item = tree_of()->first[list];
-    for (uint32_t end = 0; end < length; end++) {
-        if (bytes[end] != '\n') {
-            continue;
+    uint32_t outcome = outcome_pass;
+    for (uint32_t end = 0; end < length && outcome == outcome_pass; end++) {
+        if (bytes[end] == '\n') {
+            outcome = judge_one((VText){bytes + start, end - start}, &state);
+            start = end + 1;
         }
-        if (item == 0 || !matches((VText){bytes + start, end - start}, item)) {
-            return runner_fail("an outbound message differs from the expected ones", "");
-        }
-        item = tree_of()->next[item];
-        start = end + 1;
     }
-    return item == 0 ? outcome_pass : runner_fail("the renderer did not send an expected message", "");
+    if (outcome == outcome_pass && (state.error_item != 0 || state.action_item != 0)) {
+        return runner_fail("the renderer did not send an expected message", "");
+    }
+    return outcome;
 }
 
 static uint32_t judge_data(uint32_t list) {
@@ -322,8 +376,7 @@ static uint32_t judge_a11y(uint32_t list) {
 
 static uint32_t judge_outbound(uint32_t spec) {
     uint32_t outcome = judge_silent(member(spec, "silent"));
-    outcome = outcome == outcome_pass ? judge_lines(member(spec, "errors"), error_matches) : outcome;
-    outcome = outcome == outcome_pass ? judge_lines(member(spec, "actions"), action_matches) : outcome;
+    outcome = outcome == outcome_pass ? judge_lines(member(spec, "errors"), member(spec, "actions")) : outcome;
     outcome = outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
     outcome = outcome == outcome_pass ? judge_removed(spec) : outcome;
     return outcome == outcome_pass ? judge_a11y(member(spec, "a11y")) : outcome;
@@ -402,7 +455,6 @@ static uint32_t prepare_step(uint32_t spec) {
         outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
     }
     outcome = outcome == outcome_pass && member(spec, "invoke") != 0 ? invoke(member(spec, "invoke")) : outcome;
-    outcome = outcome == outcome_pass && member(spec, "tap") != 0 ? tap(member(spec, "tap")) : outcome;
     nodes_watch(member(spec, "absent") != 0 ? vtree_text(tree_of(), member(spec, "absent")) : vtree_cstring(""));
     return outcome;
 }
@@ -414,6 +466,7 @@ static uint32_t run_step(const ConformanceStep *step, uint32_t spec) {
         outcome = feed_one(step->messages[i]);
     }
     runner.protocol.allowed = runner.allowed;
+    outcome = outcome == outcome_pass && member(spec, "tap") != 0 ? tap(member(spec, "tap")) : outcome;
     return outcome == outcome_pass ? judge_step(spec) : outcome;
 }
 
