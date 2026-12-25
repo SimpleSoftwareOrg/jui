@@ -24,6 +24,18 @@ The agent's `error` is about the value it has seen (#1559): it goes with the fir
 back as soon as the agent writes it again, with the same words too. A message of several lines keeps its room until then, so nothing below moves while the field is corrected. An empty text is no error. While the field shows a failed check of its own the agent's error is left out,
 below the field and in the summary, so that nothing stands there twice. With `summary`, the form lists every error above itself, one line each in the error style ("Label: error", also one for each failed check that the item's field shows, with the check's message; the lines are text, a tap on one does not yet move focus to its field). A FormItem flags its field `required` and, with an `error`, `invalid`, and gives the field the error text as its description (else `help`): `aria-required`, `aria-invalid`, `aria-description` on the web.
 
+For assistive tech a Calendar is a `grid` named by its month (with no `hasSelected`/`selected` on the grid itself): each
+shown week is an a11y row entry (`sdk_a11y_row`, core #457) with its week index (counting the weekday heading row as 1) and
+7 columns, and each day is a `cell` named by its ISO date with both its week index (`sdk_axis_vertical`, matching its row)
+and column index (`sdk_axis_horizontal`, 1 to 7), `selected` inside the chosen range (never a hover or cursor preview),
+`disabled` outside `min`/`max`, and `active` (the active descendant) at the cursor day.
+A full month emits at most 37 entries (6 weeks and 31 days); in `week` view only the cursor's week is emitted. A
+DateRangePicker's open month shares `form_month_a11y` and the same row and cell entries (closed, the picker is an expandable
+`button` named by its `label`; while open, its node becomes a `grid` that keeps its `label` as its name and keeps
+`hasExpanded`/`expanded` so TalkBack can collapse it, with its value text set to the cursor's date and no
+`hasSelected`/`selected` on the grid node). Each day cell sets `hasSelected` alongside `selected` so assistive tech exposes
+`aria-selected` on the web, `selectable` on AT-SPI, and `selected` on Android.
+
 **An amount in a text.** `formatMinorUnits(value, currency, decimals, grouping)` writes the integer a MoneyInput holds with its currency (#1580), so
 the same `/due` serves the field and a Text:
 

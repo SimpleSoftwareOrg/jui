@@ -39,7 +39,7 @@ const leastSlide = 48;
 const still = 'does not scroll';
 const editors = ['TextField', 'AutoComplete'];
 const pressesFirst = 'presses the part where it began';
-const known = [{ issue: 1656, type: 'DataGrid', covers: (control, problem) => control.type === 'DataGrid' && problem === pressesFirst }];
+const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 
