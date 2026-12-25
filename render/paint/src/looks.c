@@ -41,6 +41,7 @@ const struct paint_look paint_looks[sdk_box_count] = {
     [sdk_box_popup] = {popup, none, keep, keep, keep, keep, keep, line, round},
     [sdk_box_mark] = {sdk_token_color_mark, none, keep, keep, keep, keep, keep, line, pill},
     [sdk_box_mark_sign] = {sdk_token_color_mark_sign, none, keep, keep, keep, keep, keep, line, pill},
+    [sdk_box_page] = {sdk_token_color_page_active, sdk_token_color_page_active_border, keep, keep, keep, keep, keep, line, round},
     [sdk_box_item] = {none, none, fill, keep, fill, keep, keep, line, pill},
     [sdk_box_ink] = {black, none, keep, keep, keep, keep, keep, line, 0},
 };
@@ -63,6 +64,7 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_chosen] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_chosen_caption] = {sdk_token_color_mark_text, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
     [sdk_style_badge] = {sdk_token_color_text_inverse, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
+    [sdk_style_page] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, true, false},
     [sdk_style_quiet] = {sdk_token_color_text_secondary, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
 };

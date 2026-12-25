@@ -26,13 +26,13 @@ void eval_note_clear(void) {
     reason.length = 0;
 }
 
-void eval_note_reset(const char *text, JuiBytes detail) {
+void eval_note_reset_raw(const char *text, const uint8_t *bytes, uint32_t length) {
     eval_note_clear();
     note(jui_bytes_of(text));
-    note(detail);
+    note((JuiBytes){bytes, length});
 }
 
-JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
-    eval_note_reset(text, detail);
+JuiExprStatus eval_fail_raw(const char *text, const uint8_t *bytes, uint32_t length) {
+    eval_note_reset_raw(text, bytes, length);
     return jui_expr_type_error;
 }

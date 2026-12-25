@@ -8,17 +8,17 @@ JuiBytes jui_bytes_of(const char *word) {
     return bytes;
 }
 
-bool jui_bytes_is(JuiBytes text, const char *word) {
+bool jui_bytes_is_raw(const uint8_t *bytes, uint32_t length, const char *word) {
     uint32_t same = 0;
-    while (same < text.length && word[same] != 0 && text.bytes[same] == (uint8_t)word[same]) {
+    while (same < length && word[same] != 0 && bytes[same] == (uint8_t)word[same]) {
         same++;
     }
-    return same == text.length && word[same] == 0;
+    return same == length && word[same] == 0;
 }
 
-uint32_t jui_bytes_among(JuiBytes text, const char *const *words, uint32_t count) {
+uint32_t jui_bytes_among_raw(const uint8_t *bytes, uint32_t length, const char *const *words, uint32_t count) {
     uint32_t place = 0;
-    while (place < count && !jui_bytes_is(text, words[place])) {
+    while (place < count && !jui_bytes_is_raw(bytes, length, words[place])) {
         place++;
     }
     return place;

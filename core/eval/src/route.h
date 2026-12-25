@@ -22,21 +22,49 @@ typedef struct {
 bool route_matches(const JuiRouteEntry *entry, const RouteMatch *match);
 JuiRouteEntry *route_pick(JuiRouteBook *book, const RouteMatch *match);
 void route_sweep(JuiRouteBook *book, const RouteMatch *match, uint32_t next);
-JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message);
+JuiRouteError *route_keep_error_raw(JuiRouteBook *book, uint32_t surface, const uint8_t *bytes, uint32_t length);
 uint64_t route_mix_word(uint64_t hash, uint64_t word);
-uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program);
-void route_map_templates(JuiRouteScratch *scratch, JuiBytes program);
+uint64_t route_canonical_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length);
+void route_map_templates_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length);
 bool route_in_template(const JuiRouteScratch *scratch, uint32_t position);
 JuiValue route_marker(uint32_t marker);
-uint32_t route_marker_in(JuiRouteScratch *scratch, const JuiExpr *expr, JuiValue value);
+uint32_t route_marker_in_raw(JuiRouteScratch *scratch, const JuiExpr *expr, const JuiValue *value);
 bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value);
 JuiExprStatus route_remote(JuiExpr *expr, const JuiData *data, const JuiRoute *route);
-JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+JuiExprStatus eval_start_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result);
 JuiExprStatus eval_explained(JuiExprStatus status);
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route);
-EvalFunction eval_function_of(JuiBytes name);
+EvalFunction eval_function_of_raw(const uint8_t *bytes, uint32_t length);
 JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValue *result);
 void eval_note_clear(void);
-void eval_note_reset(const char *text, JuiBytes detail);
+void eval_note_reset_raw(const char *text, const uint8_t *bytes, uint32_t length);
+
+static inline JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message) {
+    return route_keep_error_raw(book, surface, message.bytes, message.length);
+}
+
+static inline uint64_t route_canonical(JuiRouteScratch *scratch, JuiBytes program) {
+    return route_canonical_raw(scratch, program.bytes, program.length);
+}
+
+static inline void route_map_templates(JuiRouteScratch *scratch, JuiBytes program) {
+    route_map_templates_raw(scratch, program.bytes, program.length);
+}
+
+static inline uint32_t route_marker_in(JuiRouteScratch *scratch, const JuiExpr *expr, JuiValue value) {
+    return route_marker_in_raw(scratch, expr, &value);
+}
+
+static inline JuiExprStatus eval_start(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    return eval_start_raw(expr, &input, result);
+}
+
+static inline EvalFunction eval_function_of(JuiBytes name) {
+    return eval_function_of_raw(name.bytes, name.length);
+}
+
+static inline void eval_note_reset(const char *text, JuiBytes detail) {
+    eval_note_reset_raw(text, detail.bytes, detail.length);
+}
 
 #endif

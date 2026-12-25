@@ -61,10 +61,26 @@ struct msdf_tile {
     int32_t height;
 };
 
-void msdf_shape_reset(struct msdf_shape *shape, double scale, struct msdf_point translation);
-void msdf_shape_move(struct msdf_shape *shape, struct msdf_point point);
-void msdf_shape_line(struct msdf_shape *shape, struct msdf_point point);
-void msdf_shape_quad(struct msdf_shape *shape, struct msdf_point control, struct msdf_point point);
+void msdf_shape_reset_raw(struct msdf_shape *shape, double scale, const struct msdf_point *translation);
+void msdf_shape_move_raw(struct msdf_shape *shape, double horizontal, double vertical);
+void msdf_shape_line_raw(struct msdf_shape *shape, double horizontal, double vertical);
+void msdf_shape_quad_raw(struct msdf_shape *shape, const struct msdf_point *control, const struct msdf_point *point);
+
+static inline void msdf_shape_reset(struct msdf_shape *shape, double scale, struct msdf_point translation) {
+    msdf_shape_reset_raw(shape, scale, &translation);
+}
+
+static inline void msdf_shape_move(struct msdf_shape *shape, struct msdf_point point) {
+    msdf_shape_move_raw(shape, point.horizontal, point.vertical);
+}
+
+static inline void msdf_shape_line(struct msdf_shape *shape, struct msdf_point point) {
+    msdf_shape_line_raw(shape, point.horizontal, point.vertical);
+}
+
+static inline void msdf_shape_quad(struct msdf_shape *shape, struct msdf_point control, struct msdf_point point) {
+    msdf_shape_quad_raw(shape, &control, &point);
+}
 bool msdf_shape_finish(struct msdf_shape *shape);
 bool msdf_generate(struct msdf_shape *shape, struct msdf_tile *tile, uint8_t *pixels, int32_t stride);
 double msdf_floor(double value);

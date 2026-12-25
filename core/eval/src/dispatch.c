@@ -5,8 +5,8 @@ static const char *const function_names[] = {
     "formatCurrency", "formatMinorUnits", "formatDate", "pluralize", "openUrl", "and", "or", "not",
 };
 
-EvalFunction eval_function_of(JuiBytes name) {
-    return jui_bytes_among(name, function_names, eval_function_count);
+EvalFunction eval_function_of_raw(const uint8_t *bytes, uint32_t length) {
+    return jui_bytes_among_raw(bytes, length, function_names, eval_function_count);
 }
 
 static JuiExprStatus checked(const EvalCall *call, EvalFunction function, JuiValue *result) {

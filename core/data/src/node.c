@@ -2,35 +2,39 @@
 
 #include <string.h>
 
-static bool put_block(JuiData *data, uint32_t handle, JuiBytes bytes) {
-    uint8_t *payload = jui_arena_reserve(&data->arena, handle, bytes.length);
+static bool put_block(JuiData *data, uint32_t handle, const uint8_t *bytes, uint32_t length) {
+    uint8_t *payload = jui_arena_reserve(&data->arena, handle, length);
     if (payload == 0) {
         return false;
     }
-    if (bytes.length > 0) {
-        memcpy(payload, bytes.bytes, bytes.length);
+    if (length > 0) {
+        memcpy(payload, bytes, length);
     }
     return true;
 }
 
-bool tree_set_key(JuiData *data, uint32_t node, JuiBytes key) {
-    return put_block(data, node, key);
+bool tree_set_key_raw(JuiData *data, uint32_t node, const uint8_t *bytes, uint32_t length) {
+    return put_block(data, node, bytes, length);
 }
 
-bool tree_set_text(JuiData *data, uint32_t node, JuiBytes text) {
-    return put_block(data, jui_data_node_cap + node, text);
+bool tree_set_text_raw(JuiData *data, uint32_t node, const uint8_t *bytes, uint32_t length) {
+    return put_block(data, jui_data_node_cap + node, bytes, length);
 }
 
-bool tree_bytes_equal(JuiBytes left, JuiBytes right) {
-    if (left.length != right.length) {
+bool tree_bytes_equal_raw(const uint8_t *left_bytes, uint32_t left_length, const uint8_t *right_bytes, uint32_t right_length) {
+    if (left_length != right_length) {
         return false;
     }
-    return left.length == 0 || memcmp(left.bytes, right.bytes, left.length) == 0;
+    return left_length == 0 || memcmp(left_bytes, right_bytes, left_length) == 0;
 }
 
-uint32_t tree_member(const JuiData *data, uint32_t object, JuiBytes key) {
+uint32_t tree_member_raw(const JuiData *data, uint32_t object, const uint8_t *bytes, uint32_t length) {
     uint32_t current = data->first[object];
-    while (current != jui_data_none && !tree_bytes_equal(jui_data_key(data, current), key)) {
+    while (current != jui_data_none) {
+        JuiBytes key = jui_data_key(data, current);
+        if (tree_bytes_equal_raw(key.bytes, key.length, bytes, length)) {
+            break;
+        }
         current = data->next[current];
     }
     return current;

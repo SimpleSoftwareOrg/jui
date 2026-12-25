@@ -169,6 +169,11 @@ past the browser's cache, which can keep a refusal (`force-cache` served a 503 o
 package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
 page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
 
+What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`) is asked for again when the person comes back to the page or the
+network does (`whenBack`): up to five times more for each return, until it comes. In between nothing is asked for. A file that is gone (404), or a package that
+is broken, is not: its answer ends it for good. A script tells no status, so one that is gone is asked for five times at each return. What a start cannot do without ends the start, and
+the page says so (below).
+
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
 
@@ -205,7 +210,7 @@ its status. A session that began without all its fonts cannot be replayed exactl
 header therefore names only the fonts that were there before the first record, and `ring_check` and `jui-replay` say "fonts came late or not at all, the
 replay is not exact" (`jui_replay_fonts_late`).
 
-`tests/start_files_test.mjs` spoils each file: refused once, late, in drops, never answered, not there.
+`tests/start_files_test.mjs` spoils each file: refused once, late, in drops, never answered, not there, and refused five times until the person comes back.
 `tests/packages_asked_test.mjs` opens pages without one of the packages `work`, `code`, `track` and `mark`: no byte of it is asked for (#1700).
 
 ## ABI between the driver and the core

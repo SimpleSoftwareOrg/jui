@@ -123,7 +123,7 @@ void jui_surface_delete(JuiTables *tables, uint32_t surface);
 bool jui_surface_live(const JuiTables *tables, uint32_t surface);
 uint32_t jui_surface_catalog(const JuiTables *tables, uint32_t surface);
 uint32_t jui_surface_root(const JuiTables *tables, uint32_t surface);
-JuiTablesStatus jui_surface_set_metadata(JuiTables *tables, uint32_t surface, JuiBytes metadata);
+JuiTablesStatus jui_surface_set_metadata_raw(JuiTables *tables, uint32_t surface, const uint8_t *bytes, uint32_t length);
 JuiBytes jui_surface_metadata(const JuiTables *tables, uint32_t surface);
 
 JuiTablesStatus jui_component_define(JuiTables *tables, const JuiDefinition *definition, uint32_t *row);
@@ -139,8 +139,8 @@ uint32_t jui_component_state(const JuiTables *tables, uint32_t row);
 void jui_component_set_state(JuiTables *tables, uint32_t row, uint32_t state);
 uint32_t jui_tables_rows_used(const JuiTables *tables);
 
-uint32_t jui_children_count(JuiBytes children);
-bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot);
+uint32_t jui_children_count_raw(const uint8_t *bytes, uint32_t length);
+bool jui_children_at_raw(const uint8_t *bytes, uint32_t length, uint32_t position, uint32_t *slot);
 typedef struct {
     uint8_t *bytes;
     uint32_t capacity;
@@ -153,15 +153,39 @@ typedef struct {
 
 JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer);
 JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer);
-bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path);
+bool jui_children_template_raw(const uint8_t *bytes, uint32_t length, uint32_t *slot, JuiBytes *path);
 
-uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path);
-bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path);
+uint32_t jui_tables_mark_raw(JuiTables *tables, uint32_t surface, const uint8_t *bytes, uint32_t length);
+bool jui_component_reads_raw(const JuiTables *tables, uint32_t row, const uint8_t *bytes, uint32_t length);
 bool jui_component_dirty(const JuiTables *tables, uint32_t row);
 bool jui_component_noted(const JuiTables *tables, uint32_t row, JuiNote note);
 void jui_component_note(JuiTables *tables, uint32_t row, JuiNote note);
 uint32_t jui_component_event(const JuiTables *tables, uint32_t row);
 void jui_component_touch(JuiTables *tables, uint32_t row);
 void jui_tables_clean(JuiTables *tables);
+
+static inline JuiTablesStatus jui_surface_set_metadata(JuiTables *tables, uint32_t surface, JuiBytes metadata) {
+    return jui_surface_set_metadata_raw(tables, surface, metadata.bytes, metadata.length);
+}
+
+static inline uint32_t jui_children_count(JuiBytes children) {
+    return jui_children_count_raw(children.bytes, children.length);
+}
+
+static inline bool jui_children_at(JuiBytes children, uint32_t position, uint32_t *slot) {
+    return jui_children_at_raw(children.bytes, children.length, position, slot);
+}
+
+static inline bool jui_children_template(JuiBytes children, uint32_t *slot, JuiBytes *path) {
+    return jui_children_template_raw(children.bytes, children.length, slot, path);
+}
+
+static inline uint32_t jui_tables_mark(JuiTables *tables, uint32_t surface, JuiBytes path) {
+    return jui_tables_mark_raw(tables, surface, path.bytes, path.length);
+}
+
+static inline bool jui_component_reads(const JuiTables *tables, uint32_t row, JuiBytes path) {
+    return jui_component_reads_raw(tables, row, path.bytes, path.length);
+}
 
 #endif

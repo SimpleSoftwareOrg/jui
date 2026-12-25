@@ -1,4 +1,4 @@
-{"scenario": {"title": "A PieChart 40 px wide at 200 % text: half the width is less than the swatch and its gaps, so the legend has swatches and no names", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A PieChart 40 px wide at 200 % text: the legend stands under the pie, and its names end after what the whole width has room for", "matrix": ["ant-light-comfortable"]}}
 {"preferences": {"textScale": 200}, "time": 0}
 {"viewport": [40, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
