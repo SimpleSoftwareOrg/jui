@@ -44,3 +44,17 @@ c_test(
         "//tools/fonts/chunks:noto_regular_latin",
     ],
 )
+
+c_test(
+    name = "access_test",
+    srcs = ["tests/access_test.c"],
+    deps = [
+        ":client",
+        "//core/host:text",
+        "//platform/linux/access:access",
+        "//platform/linux/input:input",
+        "//records:records",
+        "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+    ],
+)

@@ -20,14 +20,11 @@ typedef struct {
 
 enum { currency_count = 15 };
 
-static const char *const currency_codes[currency_count] = {
-    "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CNY", "INR", "KRW", "BRL", "MXN", "HKD", "NZD", "TWD", "ILS",
-};
+static const char currency_codes[] =
+    "usd\0eur\0gbp\0jpy\0cad\0aud\0cny\0inr\0krw\0brl\0mxn\0hkd\0nzd\0twd\0ils\0";
 
-static const char *const currency_symbols[currency_count] = {
-    "$",          "\xe2\x82\xac", "\xc2\xa3", "\xc2\xa5", "CA$", "A$", "CN\xc2\xa5", "\xe2\x82\xb9", "\xe2\x82\xa9", "R$", "MX$", "HK$", "NZ$", "NT$",
-    "\xe2\x82\xaa",
-};
+static const char currency_symbols[] =
+    "$\0\xe2\x82\xac\0\xc2\xa3\0\xc2\xa5\0CA$\0A$\0CN\xc2\xa5\0\xe2\x82\xb9\0\xe2\x82\xa9\0R$\0MX$\0HK$\0NZ$\0NT$\0\xe2\x82\xaa\0";
 
 enum { code_width = 4, uncommon_count = 24 };
 
@@ -56,8 +53,18 @@ static void upper_since(JuiExpr *expr, uint32_t start) {
 }
 
 static const char *symbol_of(JuiBytes code) {
-    uint32_t place = jui_bytes_among(code, currency_codes, currency_count);
-    return place < currency_count ? currency_symbols[place] : 0;
+    uint32_t place = eval_folded_among(code, currency_codes, code_width, currency_count);
+    if (place >= currency_count) {
+        return 0;
+    }
+    const char *symbol = currency_symbols;
+    for (uint32_t i = 0; i < place; i++) {
+        while (*symbol != '\0') {
+            symbol++;
+        }
+        symbol++;
+    }
+    return symbol;
 }
 
 static bool put_symbol(const EvalCall *call, JuiValue currency) {

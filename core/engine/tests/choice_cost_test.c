@@ -20,6 +20,8 @@ enum {
     chip_target = 10,
     check_target = 3,
     filter_target = 3,
+    filter_cap = 32,
+    wide_bytes = 128,
     key_tab = records_key_named_base + records_named_tab
 };
 
@@ -234,7 +236,31 @@ static void a_press_beside_the_options_leaves_the_filter(ctest_t *test) {
     CHECK_EQ_U64(test, chosen_count(), 0);
 }
 
+static void filter_holds_thirty_two_characters(ctest_t *test) {
+    ChoiceSpec spec = {small_count, "chips", 1, "ab", 1};
+    setup_choice(&spec);
+    kit_type(&engine, "bcdefghijklmnopqrstuvwxyzabcdefg");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.local_texts.texts[0].length, filter_cap);
+    CHECK_EQ_U64(test, engine.local_texts.texts[0].bytes[filter_cap - 1], 'f');
+    kit_key(&engine, records_key_named_base + records_named_backspace, 0);
+    CHECK_EQ_U64(test, engine.local_texts.texts[0].length, filter_cap - 1);
+}
+
+static void filter_holds_thirty_two_wide_characters(ctest_t *test) {
+    ChoiceSpec spec = {small_count, "chips", 1, "ab", 1};
+    setup_choice(&spec);
+    kit_key(&engine, records_key_named_base + records_named_backspace, 0);
+    for (uint32_t i = 0; i < filter_cap + 1; i++) {
+        kit_type(&engine, "\xF0\x9F\x98\x80");
+    }
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.local_texts.texts[0].length, wide_bytes);
+}
+
 CTEST_SUITE("choice_cost",
+            { "filter_holds_thirty_two_characters", filter_holds_thirty_two_characters },
+            { "filter_holds_thirty_two_wide_characters", filter_holds_thirty_two_wide_characters },
             { "enter_with_no_option_left_chooses_nothing", enter_with_no_option_left_chooses_nothing },
             { "a_press_beside_the_options_leaves_the_filter", a_press_beside_the_options_leaves_the_filter },
             { "the_letter_of_space_stays_out_of_the_filter", the_letter_of_space_stays_out_of_the_filter },

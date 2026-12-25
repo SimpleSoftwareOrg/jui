@@ -64,6 +64,66 @@ static void glyph_distance_takes_the_median(ctest_t *test) {
     CHECK(test, near(shade_glyph_distance(&atlas, (struct shade_point){0.5f, 0.5f}), 0.2f, 1e-6f));
 }
 
+enum { placed_atlas_side = 512, placed_glyph_side = 8, placed_samples = 17, placed_positions = 5 };
+
+static uint8_t placed_texels[(size_t)placed_atlas_side * placed_atlas_side * 4];
+
+struct atlas_place {
+    uint32_t left;
+    uint32_t top;
+};
+
+static void stamp_glyph(uint32_t left, uint32_t top) {
+    for (uint32_t row = 0; row < placed_glyph_side; row++) {
+        for (uint32_t column = 0; column < placed_glyph_side; column++) {
+            uint8_t *texel = &placed_texels[((size_t)(top + row) * placed_atlas_side + left + column) * 4];
+            texel[0] = (uint8_t)(column * 32 + row * 4);
+            texel[1] = (uint8_t)(row * 32 + column * 4);
+            texel[2] = (uint8_t)(24 + column * 24 + row * 8);
+            texel[3] = 255;
+        }
+    }
+}
+
+static float interior_fraction(uint32_t step) {
+    float inside = 0.5f + (float)(placed_glyph_side - 1) * ((float)step + 0.5f) / (float)placed_samples;
+    return inside / (float)placed_glyph_side;
+}
+
+static struct shade_point placed_point(struct atlas_place place, uint32_t column, uint32_t row) {
+    float scale = 1.0f / (float)placed_atlas_side;
+    float fraction_across = interior_fraction(column);
+    float fraction_down = interior_fraction(row);
+    float left = (float)place.left * scale;
+    float right = (float)(place.left + placed_glyph_side) * scale;
+    float top = (float)place.top * scale;
+    float bottom = (float)(place.top + placed_glyph_side) * scale;
+    return (struct shade_point){left * (1.0f - fraction_across) + right * fraction_across, top * (1.0f - fraction_down) + bottom * fraction_down};
+}
+
+static uint32_t glyph_mismatches_at(const struct render_atlas *atlas, struct atlas_place first, struct atlas_place other) {
+    uint32_t mismatches = 0;
+    for (uint32_t row = 0; row < placed_samples; row++) {
+        for (uint32_t column = 0; column < placed_samples; column++) {
+            float reference = shade_glyph_distance(atlas, placed_point(first, column, row));
+            float candidate = shade_glyph_distance(atlas, placed_point(other, column, row));
+            mismatches += reference == candidate ? 0u : 1u;
+        }
+    }
+    return mismatches;
+}
+
+static void glyph_distance_is_stable_across_atlas_positions(ctest_t *test) {
+    static const struct atlas_place places[placed_positions] = {{1, 1}, {17, 5}, {137, 211}, {311, 103}, {503, 499}};
+    struct render_atlas atlas = {placed_texels, placed_atlas_side, placed_atlas_side};
+    for (uint32_t index = 0; index < placed_positions; index++) {
+        stamp_glyph(places[index].left, places[index].top);
+    }
+    for (uint32_t index = 1; index < placed_positions; index++) {
+        CHECK_EQ_U64(test, glyph_mismatches_at(&atlas, places[0], places[index]), 0);
+    }
+}
+
 static void instance_outside_its_clip_is_transparent(ctest_t *test) {
     struct render_instance instance = {{0.0f, 0.0f, 10.0f, 10.0f}, {0}, {0}, {0}, {0.0f, 0.0f, 5.0f, 10.0f}, {255, 0, 0, 255}, {255, 0, 0, 255}};
     float colour[4];
@@ -168,6 +228,7 @@ CTEST_SUITE("render_shade",
             { "shadow_is_full_inside_and_half_on_a_straight_edge", shadow_is_full_inside_and_half_on_a_straight_edge },
             { "glyph_distance_filters_between_texels", glyph_distance_filters_between_texels },
             { "glyph_distance_takes_the_median", glyph_distance_takes_the_median },
+            { "glyph_distance_is_stable_across_atlas_positions", glyph_distance_is_stable_across_atlas_positions },
             { "instance_outside_its_clip_is_transparent", instance_outside_its_clip_is_transparent },
             { "border_band_takes_the_edge_colour", border_band_takes_the_edge_colour },
             { "a_see_through_border_is_the_darkest_pixel_of_a_box_on_white", a_see_through_border_is_the_darkest_pixel_of_a_box_on_white },

@@ -69,7 +69,7 @@ script, so run it before pushing: when it passes locally, the gate job passes in
 ## CI
 
 `.github/workflows/ci.yml` runs on every pull request to `main`, every merge group and every push to `main`, on standard GitHub-hosted
-runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build cache, and from the Actions cache only the pinned LLVM archive, checked byte by byte (`.github/actions/llvm-tree`): each job builds what it needs from nothing.
+runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build cache, and from the Actions cache only what is pinned: the LLVM archive, checked byte by byte (`.github/actions/llvm-tree`), and the files the fonts are cut from, each held to its SHA-256 (`tools/fonts/fetch.sh`): each job builds what it needs from nothing.
 
 | Job | What |
 |---|---|

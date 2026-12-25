@@ -81,17 +81,26 @@ static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     return jui_apply_ok;
 }
 
-static const uint32_t key_codes[][key_pair] = {
-    {code_enter, sdk_key_enter}, {code_space, sdk_key_space}, {code_backspace, sdk_key_backspace},
-    {code_delete, sdk_key_delete}, {code_left, sdk_key_left}, {code_right, sdk_key_right},
-    {code_home, sdk_key_home}, {code_end, sdk_key_end}, {code_tab, sdk_key_tab},
-    {code_page_up, sdk_key_page_up}, {code_page_down, sdk_key_page_down}, {code_up, sdk_key_up},
-    {code_down, sdk_key_down}, {code_escape, sdk_key_escape},
+static const uint8_t key_codes[][key_pair] = {
+    {records_named_enter, sdk_key_enter},     {records_named_backspace, sdk_key_backspace},
+    {records_named_delete, sdk_key_delete},   {records_named_arrow_left, sdk_key_left},
+    {records_named_arrow_right, sdk_key_right}, {records_named_home, sdk_key_home},
+    {records_named_end, sdk_key_end},         {records_named_tab, sdk_key_tab},
+    {records_named_page_up, sdk_key_page_up}, {records_named_page_down, sdk_key_page_down},
+    {records_named_arrow_up, sdk_key_up},     {records_named_arrow_down, sdk_key_down},
+    {records_named_escape, sdk_key_escape},
 };
 
 static uint32_t plain_key(uint32_t code) {
+    if (code == code_space) {
+        return sdk_key_space;
+    }
+    if (code < records_key_named_base) {
+        return 0;
+    }
+    uint32_t named = code - records_key_named_base;
     for (uint32_t i = 0; i < sizeof key_codes / sizeof key_codes[0]; i++) {
-        if (key_codes[i][0] == code) {
+        if (key_codes[i][0] == named) {
             return key_codes[i][1];
         }
     }
@@ -102,17 +111,17 @@ static bool context_key(uint32_t code, uint32_t modifiers) {
     return code == code_application || (code == code_f10 && (modifiers & records_modifier_shift) != 0);
 }
 
-static const uint32_t command_codes[][key_pair] = {
+static const uint8_t command_codes[][key_pair] = {
     {code_a, sdk_key_select_all}, {code_c, sdk_key_copy}, {code_x, sdk_key_cut}, {code_v, sdk_key_paste},
     {code_z, sdk_key_undo}, {code_y, sdk_key_redo},
 };
 
 typedef struct {
-    uint32_t key;
-    uint32_t plain;
-    uint32_t shifted;
-    uint32_t word;
-    uint32_t word_shifted;
+    uint8_t key;
+    uint8_t plain;
+    uint8_t shifted;
+    uint8_t word;
+    uint8_t word_shifted;
 } Chord;
 
 static const Chord chords[] = {

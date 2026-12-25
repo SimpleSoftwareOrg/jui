@@ -281,10 +281,15 @@ static int32_t icon_named(SdkNode node) {
     uint8_t word[icon_word_bytes];
     SdkTextSpan span = {word, sizeof word, 0};
     uint32_t length = sdk_text_copy(node, jui_basic_icon_name, &span);
+    const char *entry = jui_basic_names_text;
     for (uint32_t i = 0; length > 0 && length <= sizeof word && i < jui_basic_icon_name_count; i++) {
-        if (word_matches(jui_basic_icon_names[i], word, length)) {
+        if (word_matches(entry, word, length)) {
             return (int32_t)i + 1;
         }
+        while (*entry != '\0') {
+            entry++;
+        }
+        entry++;
     }
     return 0;
 }
