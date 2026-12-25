@@ -87,13 +87,22 @@ def ranges(points, line, cluster):
 
 
 def source(rows):
-    lines = ['#include "internal.h"', "", "const struct breaks_range breaks_ranges[] = {"]
+    lines = [
+        '#include "internal.h"',
+        "",
+        "#define BREAKS_RANGE(code, line, cluster) ((uint32_t)(code) | ((uint32_t)(line) << breaks_line_shift) | ((uint32_t)(cluster) << breaks_cluster_shift))",
+        "",
+        "const uint32_t breaks_ranges[] = {",
+    ]
     for first, (line, cluster) in rows:
-        lines.append(f"    {{0x{first:04X}, breaks_line_{line.lower()}, breaks_cluster_{cluster.lower()}}},")
+        lines.append(f"    BREAKS_RANGE(0x{first:04X}, breaks_line_{line.lower()}, breaks_cluster_{cluster.lower()}),")
     lines += ["};", "", f"const uint32_t breaks_range_count = {len(rows)};", "",
-              "const uint8_t breaks_pairs[breaks_line_count][breaks_line_count] = {"]
+              "const uint64_t breaks_pairs[breaks_line_count] = {"]
     for before in LINE:
-        lines.append("    {" + ", ".join(str(action(before, after)) for after in LINE) + "},")
+        packed = 0
+        for index, after in enumerate(LINE):
+            packed |= action(before, after) << (index * 2)
+        lines.append(f"    0x{packed:014x}ULL,")
     lines += ["};", ""]
     return "\n".join(lines)
 
