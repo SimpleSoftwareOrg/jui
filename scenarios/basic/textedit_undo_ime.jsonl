@@ -13,7 +13,7 @@
 {"ime": {"phase": "preedit", "text": "при", "start": 6, "end": 6}}
 {"expect": {"data": {"/name": "hi при"}, "edit": {"selection": [9, 9], "compose": [3, 9]}}}
 {"key": ["z", "control"]}
-{"expect": {"golden": "preedit-undone", "data": {"/name": "hi "}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
+{"expect": {"golden": "preedit-undone", "sameLook": "the undo brings back the text from before the preedit", "data": {"/name": "hi "}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}
 {"key": ["y", "control"]}
 {"expect": {"data": {"/name": "hi при"}, "edit": {"selection": [9, 9], "compose": [0, 0]}}}
 {"type": "!"}

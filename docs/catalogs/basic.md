@@ -170,7 +170,7 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   refusal says how many fit. For a longer list take a `Select` of the form package.
 - A `filterable` ChoicePicker draws a field above its options, a text editor as a TextField is (#1513). What it says filters the options
   by their labels: anywhere in the label, small and capital letters alike (Latin, Greek and Cyrillic). The text is not in the data model;
-  it takes up to 31 characters.
+  it takes up to 32 characters.
   A press beside the options stands on them and not in the filter, so that it opens no keyboard. For a screen reader the filter is a text box
   of its own inside the picker, with the picker's label.
   Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the

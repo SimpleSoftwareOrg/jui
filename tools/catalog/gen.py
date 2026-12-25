@@ -33,6 +33,7 @@ import hashlib
 import json
 import math
 import pathlib
+import re
 import sys
 
 KINDS = [
@@ -60,7 +61,7 @@ ENVELOPE = {"id", "component", "@catalogId", "@accessibility", "@metadata", "@ch
 STANDARD_MIXINS = {"@catalogId", "@accessibility", "@metadata", "@checks"}
 COMMON_TYPES = "common_types.json"
 CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
-PROPERTY_REQUIRED, PROPERTY_CLOSED, PROPERTY_MEMBERS = 1, 2, 4
+PROPERTY_REQUIRED, PROPERTY_CLOSED, PROPERTY_MEMBERS, PROPERTY_BASIC_NAMES = 1, 2, 4, 8
 BOUND_MINIMUM, BOUND_MAXIMUM, BOUND_EXCLUSIVE_MINIMUM, BOUND_EXCLUSIVE_MAXIMUM = 1, 2, 4, 8
 BOUND_BYTES = 24
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
@@ -576,13 +577,19 @@ def wrapped(prefix, items, suffix):
     return lines
 
 
-def property_rows(rows, slots, pool, links=None):
+def property_rows(rows, slots, pool, links=None, shared_names=None):
     out = []
     for index, ((name, kind, values, required), slot) in enumerate(zip(rows, slots)):
         if len(values or []) > VALUE_CAP:
             raise ValueError(f"property {name} has more than {VALUE_CAP} enum values")
-        first, count, flags = pool.name_list(values or []), len(values or []), PROPERTY_REQUIRED if required else 0
-        first, count, extra = (links or {}).get(index, (first, count, 0))
+        flags = PROPERTY_REQUIRED if required else 0
+        key = tuple(values or [])
+        if links and index in links:
+            first, count, extra = links[index]
+        elif shared_names and len(key) >= 2 and key in shared_names:
+            first, count, extra = shared_names[key], len(key), PROPERTY_BASIC_NAMES
+        else:
+            first, count, extra = pool.name_list(values or []), len(values or []), 0
         out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {flags | extra}, {first}, {count}, {slot}}}")
     return out
 
@@ -618,7 +625,7 @@ def bound_row(row, bound):
     return f"{{{row}, {flags}, {minimum!r}, {maximum!r}}}"
 
 
-def type_members(entry, pool, properties, bounds):
+def type_members(entry, pool, properties, bounds, shared_names=None):
     first = len(properties)
     after = first + len(entry["properties"])
     links, members = {}, []
@@ -626,17 +633,17 @@ def type_members(entry, pool, properties, bounds):
         if shape is not None:
             links[index] = (after + len(members), len(shape[1]), PROPERTY_MEMBERS | (PROPERTY_CLOSED if shape[0] else 0))
             members.extend(shape[1])
-    properties.extend(property_rows(entry["properties"], entry["slots"], pool, links))
-    properties.extend(property_rows([member[:4] for member in members], [SLOT_NONE] * len(members), pool))
+    properties.extend(property_rows(entry["properties"], entry["slots"], pool, links, shared_names))
+    properties.extend(property_rows([member[:4] for member in members], [SLOT_NONE] * len(members), pool, None, shared_names))
     limits = list(entry.get("bounds") or []) + [member[4] for member in members]
     bounds.extend(bound_row(first + index, bound) for index, bound in enumerate(limits) if bound is not None)
 
 
-def table_rows(tables, pool, locations, bounds):
+def table_rows(tables, pool, locations, bounds, shared_names=None):
     properties, types, functions = [], [], []
     for entry in tables["types"]:
         first, place = len(properties), len(locations)
-        type_members(entry, pool, properties, bounds)
+        type_members(entry, pool, properties, bounds, shared_names)
         locations.extend(f"{{{pool.text(pattern)}, catalog_kind_{kind}, {key}}}" for pattern, kind, key in entry["locations"])
         parents, children = pool.name_list(entry["parents"]), pool.name_list(entry["children"])
         types.append(f"{{{pool.text(entry['name'])}, {entry['flags']}, {first}, {len(entry['properties'])}, {parents}, "
@@ -658,10 +665,10 @@ def array(lines, storage, ctype, name, rows):
     return name
 
 
-def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"):
+def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL", shared_names=None):
     pool = Pool()
     locations, bounds = [], []
-    properties, types, functions, defaults = table_rows(tables, pool, locations, bounds)
+    properties, types, functions, defaults = table_rows(tables, pool, locations, bounds, shared_names)
     lines = []
     names = array(lines, storage, "uint16_t", f"{symbol}_names", [str(offset) for offset in pool.names])
     type_table = array(lines, storage, "CatalogType", f"{symbol}_types", types)
@@ -683,10 +690,10 @@ def emit_catalog(tables, symbol, storage="static ", public="", definition="NULL"
     return lines, pool
 
 
-def byte_count(tables):
-    _, pool = emit_catalog(tables, "measure")
+def byte_count(tables, shared_names=None):
+    _, pool = emit_catalog(tables, "measure", shared_names=shared_names)
     locations, bounds = [], []
-    properties, types, functions, defaults = table_rows(tables, Pool(), locations, bounds)
+    properties, types, functions, defaults = table_rows(tables, Pool(), locations, bounds, shared_names)
     return {"strings": pool.size + 1, "names": 2 * len(pool.names), "types": 20 * len(types), "properties": 8 * len(properties),
             "functions": 8 * len(functions), "locations": 4 * len(locations),
             "defaults": 2 * len(defaults), "metadata": 2 * len(type_metadata(tables, Pool())),
@@ -712,6 +719,20 @@ def extend(document):
     return document
 
 
+def basic_enum_slices():
+    source = (pathlib.Path(__file__).resolve().parents[2] / "protocol" / "catalogs" / "basic.c").read_text()
+    names = [int(value) for value in re.findall(r"\d+", re.search(r"protocol_catalog_basic_names\[\] = \{(.*?)\};", source, re.S).group(1))]
+    strings_block = re.search(r"protocol_catalog_basic_strings\[\] =\s*(.*?);", source, re.S).group(1)
+    blob = "".join(bytes(part, "ascii").decode("unicode_escape") for part in re.findall(r'"((?:\\.|[^"])*)"', strings_block))
+    slices = {}
+    for kind, first, count in re.findall(r"\{\d+, catalog_kind_(enum|dynamic_enum), \d+, (\d+), (\d+), \d+\}", source):
+        first, count = int(first), int(count)
+        if count >= 2:
+            values = tuple(blob[names[index]:blob.index("\0", names[index])] for index in range(first, first + count))
+            slices.setdefault(values, first)
+    return slices
+
+
 def main():
     if len(sys.argv) not in (3, 4, 5):
         sys.exit("usage: gen.py SCHEMA OUT [SYMBOL [LAYOUT]]")
@@ -723,13 +744,14 @@ def main():
         tables = catalog_tables(document, digest=catalog_hash(data), layout=layout)
     except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(f"gen.py: {error}")
-    lines, _ = emit_catalog(tables, f"protocol_catalog_{symbol}", "static ", "")
+    shared_names = None if symbol == "basic" else basic_enum_slices()
+    lines, _ = emit_catalog(tables, f"protocol_catalog_{symbol}", "static ", "", shared_names=shared_names)
     if symbol == "basic":
         place = next(index for index, line in enumerate(lines) if line.startswith("const ProtocolCatalog "))
         lines[place:place] = extension_listing(f"protocol_catalog_{symbol}")
     header = ["#include <stddef.h>", "", '#include "protocol/catalogs/catalogs.h"', ""]
     pathlib.Path(sys.argv[2]).write_text("\n".join(header + lines) + "\n")
-    sizes = byte_count(tables)
+    sizes = byte_count(tables, shared_names=shared_names)
     print(f"{sys.argv[2]}: {len(tables['types'])} components, {len(tables['functions'])} functions, "
           f"hash {tables['hash']:016x}, {sum(sizes.values())} bytes of tables ({', '.join(f'{key} {value}' for key, value in sizes.items())})")
 

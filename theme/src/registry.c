@@ -15,4 +15,9 @@ const jui_theme_metrics *const jui_theme_metrics_table[JUI_THEME_ID_COUNT] = {
     jui_theme_material_metrics,
 };
 
+const int16_t jui_theme_ease_table[JUI_THEME_ID_COUNT][JUI_THEME_MOTION_EASE_COUNT] = {
+    { 645, 45, 355, 1000 },
+    { 200, 0, 0, 1000 },
+};
+
 const uint16_t jui_theme_scale_percent[JUI_THEME_SCALE_COUNT] = { 100, 150, 200 };

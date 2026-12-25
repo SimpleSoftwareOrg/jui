@@ -7,6 +7,7 @@ import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
 import { compileScenario } from '../js/compile.mjs';
+import { unreadKeys } from '../js/forms.mjs';
 import { liveFailures } from '../js/refusals.mjs';
 import { Pace, readMicroseconds, stepMicroseconds } from '../js/pace.mjs';
 import { createIssues, filterIssues, issue } from '../../../demo/agent/issues.mjs';
@@ -73,8 +74,19 @@ assert.deepEqual(picker.act({ name: 'issues.pick', context: { picked: [] } }), [
 assert.equal(picker.act({ name: 'issues.filter', context: { query: 'log' } })[0].updateDataModel.juiWindow.length, 50);
 // a wrong form of each kind of step, which was compiled into something else (#1762)
 const wrong = [{ hover: 'delete' }, { hover: [1] }, { scroll: [1, 2] }, { viewport: 'phone' }, { pointer: ['down', 'ok'] }, { key: 7 }, { key: [] }, { type: 5 },
-  { leave: [1, 2] }, { frame: 'next' }, { tap: 'open', time: '5' }, { refused: 'full' }, { ime: 'a' }, { preferences: 'dark' }, { burst: {} }, { burst: [{ hover: 'open' }] }];
-for (const value of wrong) assert.throws(() => compileScenario(table, [{ line: 3, value }]), /^Error: line 3: (hover|scroll|viewport|pointer|key|type|leave|frame|time|refused|ime|preferences|burst): /, JSON.stringify(value));
+  { leave: [1, 2] }, { frame: 'next' }, { tap: 'open', time: '5' }, { refused: 'full' }, { ime: 'a' }, { preferences: 'dark' }, { burst: {} }, { burst: [{ hover: 'open' }] },
+  { burst: [] }, { pointer: ['scroll', 1, 1] }, { ime: { text: 'a' } }, { ime: { phase: 'preedit', cursor: 1 } }, { preferences: { textScale: 'big' } }, { tap: 5 }, { tap: [1, 2] },
+  { a11y: 'open' }, { a11y: ['focus'] }, { a11y: ['set_value', 'open', '9'] }, { agent: 'answer' }, { packages: 'late' }, { packages: 'load', bound: 'all' }, { expect: 'open' },
+  { record: 7 }, { record: 'pointer', values: { pos_z: 1 } }, { record: 'pointer', values: { time: 5 } }];
+for (const value of wrong) assert.throws(() => compileScenario(table, [{ line: 3, value }]), /^Error: line 3: (hover|scroll|viewport|pointer|key|type|leave|frame|time|refused|ime|preferences|burst|tap|a11y|agent|packages|bound|expect|record|record pointer): /, JSON.stringify(value));
+// what stands beside a step and nothing reads: a second step in the line did not play, and a misspelled "time" did not count
+const beside = (value) => unreadKeys([{ line: 3, value }]);
+for (const value of [{ hover: [1, 1], key: 'Tab' }, { key: 'Tab', tiem: 5 }, { expect: {}, time: 5 }, { burst: [{ key: 'Tab', wait: 5 }] }, { hoover: [1, 1] }]) assert.match(beside(value) ?? '', /^line 3: (\w+: nothing reads|unknown step) /, JSON.stringify(value));
+for (const value of [{ hover: [1, 1], time: 5 }, { frame: 1, time: 5, jump: true }, { version: '1.0', deleteSurface: {} }, { packages: 'load', bound: 0 }, { agent: 'respond', actions: [] }]) assert.equal(beside(value), null);
+// a step of assistive technology takes its time as any other: the browser's player always counted it
+const after = (...lines) => compileScenario(table, [...lines, { expect: {} }].map((value, index) => ({ line: index + 1, value }))).steps;
+const named = [{ version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } }, { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Text', text: 'one' }] } }];
+assert.deepEqual(after(...named, { a11y: ['focus', 'root'], time: 5000000 }, { key: 'Tab' }).slice(-80), after(...named, { a11y: ['focus', 'root'] }, { key: 'Tab', time: 5016000 }).slice(-80));
 
 const headed = (scenario) => () => compileScenario(table, [{ line: 1, value: { scenario } }]);
 for (const scenario of [{ pointer: 'mouse' }, { pointer: 'touch' }, { pointer: 'touch', device: 'phone' }, {}]) assert.doesNotThrow(headed(scenario));

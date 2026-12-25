@@ -32,29 +32,32 @@ enum {
 };
 
 typedef struct {
-    const char *name;
-    uint32_t slot;
-    uint32_t field;
-    uint32_t kinds;
+    uint8_t slot;
+    uint16_t field;
+    uint8_t kinds;
 } NamedSlot;
 
+static const char payload_slot_names[] =
+    "surfaceId\0catalogId\0sendDataModel\0components\0dataModel\0metadata\0path\0value\0juiWindow\0functionCallId\0"
+    "callFunction\0value\0error\0componentId\0lines\0clear\0";
+
 static const NamedSlot payload_slots[payload_slot_count] = {
-    {"surfaceId", slot_surface_id, field_surface_id, kind_surface | kind_call},
-    {"catalogId", slot_catalog_id, field_catalog_id, kind_create},
-    {"sendDataModel", slot_send_data_model, field_send_data_model, kind_create},
-    {"components", slot_components, field_components, kind_create | kind_components},
-    {"dataModel", slot_data_model, field_data_model, kind_create},
-    {"metadata", slot_metadata, field_metadata, kind_create},
-    {"path", slot_path, field_path, kind_data},
-    {"value", slot_value, field_value, kind_data},
-    {"juiWindow", slot_window, field_window, kind_data},
-    {"functionCallId", slot_call_id, field_call_id, kind_call | kind_response},
-    {"callFunction", slot_call_function, field_call_function, kind_call},
-    {"value", slot_response_value, field_value, kind_response},
-    {"error", slot_response_error, field_error, kind_response},
-    {"componentId", slot_log_component, field_log_component, kind_log},
-    {"lines", slot_lines, field_lines, kind_log},
-    {"clear", slot_log_clear, field_log_clear, kind_log},
+    {slot_surface_id, field_surface_id, kind_surface | kind_call},
+    {slot_catalog_id, field_catalog_id, kind_create},
+    {slot_send_data_model, field_send_data_model, kind_create},
+    {slot_components, field_components, kind_create | kind_components},
+    {slot_data_model, field_data_model, kind_create},
+    {slot_metadata, field_metadata, kind_create},
+    {slot_path, field_path, kind_data},
+    {slot_value, field_value, kind_data},
+    {slot_window, field_window, kind_data},
+    {slot_call_id, field_call_id, kind_call | kind_response},
+    {slot_call_function, field_call_function, kind_call},
+    {slot_response_value, field_value, kind_response},
+    {slot_response_error, field_error, kind_response},
+    {slot_log_component, field_log_component, kind_log},
+    {slot_lines, field_lines, kind_log},
+    {slot_log_clear, field_log_clear, kind_log},
 };
 
 static const char *const kind_names[message_kind_count] = {
@@ -155,12 +158,14 @@ uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEven
 
 uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     uint32_t kind = protocol->message.kind;
+    const char *name = payload_slot_names;
     for (uint32_t i = 0; i < payload_slot_count; i++) {
         const NamedSlot *named = &payload_slots[i];
-        if (((named->kinds >> kind) & 1) != 0 && text_is(key, named->name)) {
+        if (((named->kinds >> kind) & 1) != 0 && text_is(key, name)) {
             frame->current = named->slot;
             return claim_field(protocol, named->field);
         }
+        name += text_size(name) + 1;
     }
     return unknown_key(protocol, frame, "Unknown message field");
 }

@@ -139,6 +139,10 @@ uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t i
     return slot < records_accessibility_label ? slot : RECORDS_NONE;
 }
 
+const ProtocolCatalog *catalog_names_owner(const ProtocolCatalog *catalog, const CatalogProperty *property) {
+    return (property->flags & catalog_property_basic_names) != 0 ? &protocol_catalog_basic : catalog;
+}
+
 uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
     for (uint32_t i = 0; i < count; i++) {
         ProtocolText name = catalog_text(catalog, catalog->names[first + i]);

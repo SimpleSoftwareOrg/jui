@@ -27,7 +27,7 @@ enum {
     catalog_kind_count = 20
 };
 
-enum { catalog_property_required = 1, catalog_property_closed = 2, catalog_property_members = 4 };
+enum { catalog_property_required = 1, catalog_property_closed = 2, catalog_property_members = 4, catalog_property_basic_names = 8 };
 
 enum { catalog_bound_minimum = 1, catalog_bound_maximum = 2, catalog_bound_exclusive_minimum = 4, catalog_bound_exclusive_maximum = 8 };
 

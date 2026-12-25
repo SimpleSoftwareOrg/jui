@@ -13,6 +13,6 @@
 {"pointer": ["up", 180, 20]}
 {"expect": {"golden": "second"}}
 {"pointer": ["down", 20, 73]}
-{"expect": {"golden": "trigger-held"}}
+{"expect": {"golden": "trigger-held", "sameLook": "the trigger is a plain text, which has no look for a press"}}
 {"pointer": ["up", 20, 73]}
 {"expect": {"golden": "open"}}

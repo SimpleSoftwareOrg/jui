@@ -9,6 +9,7 @@
 # The flaky job plays 20 times what the live passes of the last day named as failing only sometimes (platform/web/tests/flaky.sh).
 # The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
 # corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
+# The fonts job fetches the pinned files the fonts are cut from, without the cache, and keeps them for ci.yml (tools/fonts/fetch.sh, #1876).
 # By hand, on any branch: `only` runs one job; `names` (paths below scenarios/ without .jsonl) narrows variants, webkit and flaky to those
 # scenarios; `times` plays each of them that often in webkit and flaky (flaky: in Chrome and on WebGL2, by mouse and by touch). Such a run
 # is a group of its own, so it neither waits for the night nor holds it up, and it files no issue.
@@ -21,7 +22,7 @@ on:
       only:
         description: One job, or all of them
         type: choice
-        options: [all, variants, webkit, webgl, plain, android, fuzz, flaky]
+        options: [all, variants, webkit, webgl, plain, android, fuzz, flaky, fonts]
         default: all
       names:
         description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all
@@ -490,9 +491,40 @@ jobs:
           path: gate/toolchains/prefetched/llvm.tar
           key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
 
+  # The pinned files the fonts are cut from, fetched without the cache, so that a source that is gone for good is seen here; then kept for the
+  # job `fonts` of ci.yml, which an outage there no longer turns red (#1876).
+  fonts:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'fonts' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Fetch every pinned file and cut the fonts from them (tools/fonts/cut.sh --check)
+        env:
+          JUI_FONTS_CACHE: ${{ runner.temp }}/fonts
+        run: tools/fonts/cut.sh --check
+      - name: Are the files of these pins kept already
+        id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/fonts/src
+          key: fonts-${{ hashFiles('tools/fonts/cut.sh') }}
+          lookup-only: true
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/fonts/src
+          key: fonts-${{ hashFiles('tools/fonts/cut.sh') }}
+
   issues:
     name: nightly issues
-    needs: [variants, webkit, webgl, plain, android, fuzz, flaky, llvm-tree]
+    needs: [variants, webkit, webgl, plain, android, fuzz, flaky, llvm-tree, fonts]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' && !inputs.names && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
