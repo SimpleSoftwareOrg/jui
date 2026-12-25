@@ -299,7 +299,8 @@ const dpr = () => self.devicePixelRatio || 1;
 const units = (css) => Math.round(css * dpr() * pointerUnit);
 
 function createInput(canvas, send, { page, tabGoesRound }) {
-  const bits = () => deviceClass() | ((page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth)) ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
+  const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
+  const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
   const state = { scheduled: false, buttons: 0, selection: '' };
   const flush = () => {
@@ -331,6 +332,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
   return {
     editor,
+    fills,
     keys: (target) => listenKeys(target, input, canvas),
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
@@ -773,7 +775,7 @@ function readPreferences(lists, probe) {
   };
 }
 
-function watchPreferences(report) {
+function watchPreferences(report, life) {
   const probe = createProbe();
   const lists = Object.fromEntries(Object.entries(queries).map(([name, query]) => [name, matchMedia(query)]));
   let last = '';
@@ -784,11 +786,11 @@ function watchPreferences(report) {
     last = key;
     report(current);
   };
-  Object.values(lists).forEach((list) => list.addEventListener('change', check));
+  Object.values(lists).forEach((list) => list.addEventListener('change', check, life));
   const observer = new ResizeObserver(check);
   observer.observe(probe);
   check();
-  return { destroy: () => { observer.disconnect(); Object.values(lists).forEach((list) => list.removeEventListener('change', check)); probe.remove(); } };
+  return { destroy: () => { observer.disconnect(); probe.remove(); } };
 }
 
 // The files of the start (docs/web-driver.md): what does not come is asked for again after a pause, and not while the page is hidden or
@@ -975,14 +977,33 @@ function watchSize(canvas, session, resize) {
   };
   const observer = new ResizeObserver(apply);
   observer.observe(canvas);
-  let ratio = null;
-  const changed = () => { follow(); apply(); };
-  const follow = () => {
-    ratio = matchMedia(`(resolution: ${dpr()}dppx)`);
-    ratio.addEventListener('change', changed, { once: true });
-  };
+  const follow = () => matchMedia(`(resolution: ${dpr()}dppx)`).addEventListener('change', () => { follow(); apply(); }, { once: true, signal: session.life.signal });
   follow();
-  return { disconnect: () => { observer.disconnect(); ratio.removeEventListener('change', changed); } };
+  return observer;
+}
+
+// A phone's keyboard lies over the page: only the visual viewport gets shorter (#1848). A canvas that is the page then takes the part of its
+// place that can still be seen, and the core lays out for that; not where the page around it can scroll by as much as the keyboard covers.
+// Two fingers that zoom shorten that viewport too, but by the scale they give it: that is no keyboard. 40 CSS px are more than rounding and
+// less than any keyboard or its bar.
+function watchKeyboard({ canvas, input, a11y, life }) {
+  const view = visualViewport;
+  const put = (maxHeight, translate) => Object.assign(canvas.style, { maxHeight, translate });
+  const fit = () => {
+    const { offsetTop, height, scale } = view;
+    const page = document.scrollingElement;
+    const covered = page.clientHeight - height * scale;
+    if (covered > 40 && scale > 1) return;
+    put('', '');
+    if (covered > 40 && input.fills() && page.scrollHeight - page.clientHeight < covered) {
+      const { top, bottom } = canvas.getBoundingClientRect();
+      const from = Math.max(top, offsetTop);
+      put(`${Math.min(bottom, offsetTop + height) - from}px`, `0 ${from - top}px`);
+    }
+    a11y.apply(new Uint8Array());
+  };
+  for (const type of ['resize', 'scroll']) view.addEventListener(type, fit, life);
+  fit();
 }
 
 export async function startJui(canvas, options = {}) {
@@ -1037,8 +1058,9 @@ export async function startJui(canvas, options = {}) {
   session.input.viewport(width, height);
   session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
   session.a11y.scale(dpr());
-  const preferences = watchPreferences(session.input.preferences);
+  const preferences = watchPreferences(session.input.preferences, life);
   const observer = watchSize(canvas, session, resize);
+  watchKeyboard(session);
   const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
