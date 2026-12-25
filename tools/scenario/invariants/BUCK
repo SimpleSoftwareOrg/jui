@@ -32,6 +32,7 @@ c_library(
         "src/refused.c",
         "src/reached.c",
         "src/scrolls.c",
+        "src/short.c",
         "src/states.c",
         "src/targets.c",
         "src/thumb.c",

@@ -6,7 +6,8 @@ enum {
     label_limit = 96,
     lead_mask = 192,
     lead_inner = 128,
-    scratch_room = 256
+    scratch_room = 256,
+    kpi_label_most = 200
 };
 
 typedef struct {
@@ -243,14 +244,28 @@ void chart_expose_total(SdkNode node, int64_t total) {
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
-void chart_expose_kpi(SdkNode node) {
+static void put_kpi(SdkNode node) {
     int32_t change = sdk_number(node, chart_kpi_delta);
-    sdk_a11y(node, sdk_role_text, chart_kpi_label);
-    clear();
-    put_name(node, sdk_figure(node, chart_kpi_value, 0, chart_format(node, chart_kpi_decimals)));
+    put_name(node, sdk_figure(node, chart_kpi_value, 0, chart_kpi_exact(node)));
     if (chart_kpi_compared(node)) {
         put_text(change > 0 ? " +" : (change < 0 ? " -" : " "));
         put_name(node, chart_kpi_change(node));
     }
-    sdk_a11y_state(node, 0, sdk_ref_scratch);
+}
+
+void chart_expose_kpi(SdkNode node) {
+    uint32_t length = sdk_text_length(node, chart_kpi_label);
+    clear();
+    if (length > kpi_label_most) {
+        put_kpi(node);
+        sdk_a11y(node, sdk_role_text, chart_kpi_label);
+        sdk_a11y_state(node, 0, sdk_ref_scratch);
+        return;
+    }
+    for (uint32_t place = 0; place < length; place++) {
+        put(sdk_text_byte(node, chart_kpi_label, place));
+    }
+    put_text(length > 0 ? ", " : "");
+    put_kpi(node);
+    sdk_a11y(node, sdk_role_text, sdk_ref_scratch);
 }
