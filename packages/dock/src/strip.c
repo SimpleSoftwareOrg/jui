@@ -78,8 +78,7 @@ void dock_strip(SdkNode node, const DockLayout *layout, uint32_t group, const Do
         if (panel->group == group && panel->tab != dock_nothing) {
             bool open = panel->tab == dock_open_tab(layout, group);
             uint32_t flags = sdk_a11y_has_selected | (open ? sdk_a11y_selected : 0);
-            SdkSize box = sdk_size(panel->width, layout->bar);
-            show(node, look, &(Shown){panel->tab, sdk_role_tab, dock_title(panel->tab), flags, panel->point, box});
+            show(node, look, &(Shown){panel->tab, sdk_role_tab, dock_title(panel->tab), flags, panel->point, sdk_size(panel->width, layout->bar)});
             paint_title(node, panel, layout->bar, open);
         }
     }

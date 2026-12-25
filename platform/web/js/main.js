@@ -25,8 +25,6 @@ const fields = layout.fields;
 const encoder = new TextEncoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
-const alignedUp = (length) => Math.ceil(length / alignment) * alignment;
-
 export class RecordBatch {
   constructor(capacity) {
     this.bytes = new Uint8Array(capacity);
@@ -36,18 +34,15 @@ export class RecordBatch {
   }
 
   begin(recordKind, size) {
-    if (this.length + size > this.bytes.length) return -1;
     const start = this.length;
-    this.bytes.fill(0, start, start + size);
-    this.view.setUint32(start, size, true);
-    this.view.setUint32(start + 4, recordKind, true);
-    this.view.setUint32(start + 8, ++this.sequence, true);
-    this.length += size;
+    if (start + size > this.bytes.length) return -1;
+    this.bytes.fill(0, start, this.length += size);
+    [size, recordKind, ++this.sequence].forEach((word, index) => this.view.setUint32(start + 4 * index, word, true));
     return start;
   }
 
   record(name, values, tail = 0) {
-    const start = this.begin(kind[name], alignedUp(sizes[name] + tail));
+    const start = this.begin(kind[name], Math.ceil((sizes[name] + tail) / alignment) * alignment);
     if (start < 0) return -1;
     values.forEach((value, index) => {
       const [offset, type] = fields[name][index];
@@ -125,7 +120,7 @@ export function now() {
 }
 
 export function canShare() {
-  return typeof SharedArrayBuffer === 'function' && self.crossOriginIsolated === true;
+  return self.crossOriginIsolated === true;
 }
 
 export function isRing(end) {
@@ -915,6 +910,10 @@ export function openLink(host, url) {
   }
 }
 
+// Asked for until it comes: five times, and five times more whenever the person comes back, each time by a name that has not failed yet.
+let asks = 0;
+const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(asks++)}`, import.meta.url))).catch(() => new Promise(whenBack).then(bringTile));
+
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
@@ -924,7 +923,7 @@ function hostMessage(session, data) {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
     input.editor.word = data.code;
     // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-    if (data.code > 1023) (session.tile ??= import('./tile.js')).then(({ tile }) => tile(session), () => {});
+    if (data.code > 1023) (session.tile ??= bringTile()).then(({ tile }) => tile(session));
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
@@ -1045,7 +1044,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.type === 'debug' || data.type === 'replay' ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting.get(data.id)(data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });

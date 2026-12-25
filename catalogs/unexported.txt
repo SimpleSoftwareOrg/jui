@@ -7,7 +7,6 @@ sdk_disable
 sdk_disabled
 sdk_heading
 sdk_history_step
-sdk_ink
 sdk_list_toggle
 sdk_opens
 sdk_scroll

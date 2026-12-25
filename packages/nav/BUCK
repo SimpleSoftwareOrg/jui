@@ -4,7 +4,10 @@ c_library(
     name = "nav",
     srcs = [
         "src/chrome.c",
+        "src/drawer.c",
+        "src/flow.c",
         "src/host.c",
+        "src/item.c",
         "src/package.c",
         "src/routes.c",
         "src/trail.c",

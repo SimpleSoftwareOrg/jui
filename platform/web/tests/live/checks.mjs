@@ -167,24 +167,19 @@ export class LiveChecks extends LiveInput {
     return { ...focus, onMirror };
   }
 
+  // By a press the driver gives the keys to the new field's element at once; the core's answer, which says what is edited now, comes a frame
+  // or more later (#1917). In between the two belong to different fields, so all that is compared is waited for.
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
     const deadline = Date.now() + digestWait;
-    const wanted = (focus) => focus.editing && !(focus.flags & ownKeysEdit);
-    const agrees = (focus) => wanted(focus) === focus.keyboard && (focus.editing === focus.textarea || focus.onMirror);
     let focus = await this.focusNow();
-    while (!agrees(focus) && Date.now() < deadline) {
+    while (focusProblems(focus).length && Date.now() < deadline) {
       await sleep(25);
       focus = await this.focusNow();
     }
     this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
-    const problems = [
-      focus.keyboard !== wanted(focus) && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while ${!focus.editing ? 'nothing edits' : wanted(focus) ? 'a text field edits' : 'a component with its own keys edits'}`,
-      focus.textarea !== focus.editing && !focus.onMirror && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
-      String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`,
-      ...(focus.editing && focus.textarea ? editProblems(focus) : []),
-    ].filter(Boolean);
+    const problems = [...focusProblems(focus), String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`].filter(Boolean);
     if (problems.length) this.fail(`line ${line}: ${problems.join('; ')}`);
   }
 
@@ -217,6 +212,15 @@ export class LiveChecks extends LiveInput {
   async loadPackages(line) {
     if (!(await this.page('packages()'))) this.fail(`line ${line}: no catalog waited for the late load`);
   }
+}
+
+function focusProblems(focus) {
+  const wanted = focus.editing && !(focus.flags & ownKeysEdit);
+  return [
+    focus.keyboard !== wanted && `the keyboard is ${focus.keyboard ? 'up' : 'down'} while ${!focus.editing ? 'nothing edits' : wanted ? 'a text field edits' : 'a component with its own keys edits'}`,
+    focus.textarea !== focus.editing && !focus.onMirror && `the hidden textarea ${focus.textarea ? 'has' : 'lacks'} focus`,
+    ...(focus.editing && focus.textarea ? editProblems(focus) : []),
+  ].filter(Boolean);
 }
 
 function editProblems({ field, caret, visible, flags, inputMode, type, autocomplete }) {
