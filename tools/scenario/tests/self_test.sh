@@ -22,6 +22,7 @@
 # hover_expected (#870) fails on changed copies of catalogs/hover.tsv in every way a row can be wrong;
 # motion_expected (#1501) passes planted animations that are right and fails each planted fault with its message; twins (#999) fails on pages whose
 # copies differ; a runner built before a catalog changed is refused, and a scenario that would run in no matrix entry fails.
+# the check of every setting (settings.mjs, #1158) fails on a setting that nothing reads and on a word drawn as another;
 # rest (#1089) fails on a clock that tools/scenario/rest.tsv does not list, on a wake-up that is left and on a run it could not judge.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here).
 set -euo pipefail
@@ -427,6 +428,8 @@ node "$root/tools/scenario/tests/twins_test.mjs" "$work/twins" > "$report" 2>&1 
   || broken "the rule twins passes a page whose second copy acts otherwise, or fails it without its message"
 node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&1 \
   || broken "the rule nothing_lost passes a page that loses something in silence, or a wrong line of limits.tsv"
+node "$root/tools/scenario/tests/settings_test.mjs" "$work/settings" > "$report" 2>&1 \
+  || broken "settings.mjs passes a setting that does nothing or a word read as another, or a wrong line of settings.tsv"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
 node --test "$root/tools/scenario/tests/same_look_test.mjs" > "$report" 2>&1 || fail "same_look_test: a verdict on two goldens that look the same (js/same_look.mjs, #1762) changed"
