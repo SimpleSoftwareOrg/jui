@@ -239,8 +239,8 @@ function namedUpdate(nodes) {
     bytes.set(new TextEncoder().encode(text));
     return new Int32Array(bytes.buffer);
   };
-  for (const [id, parent, role, flags, name, value = ''] of nodes) {
-    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, value.length, 0, ...padded(name), ...padded(value));
+  for (const [id, parent, role, flags, name, value = '', position = []] of nodes) {
+    words.push(id, parent, id, role, flags, 0, 0, 10, 10, name.length, value.length, 0, ...position, ...padded(name), ...padded(value));
   }
   return [...new Uint8Array(Int32Array.from(words).buffer)];
 }
@@ -262,6 +262,25 @@ async function namesBesideChildrenScenario(jui, label) {
   const wanted = [[['Card declinedRetry', null], ['Sent', null], ['', 'Favourite']], [['Card expiredRetry', null], ['Printed', null], ['', 'Remove']],
     [['Card expired', null], ['Printed', null], ['Remove', null]]];
   check(`${label}: a message that changes beside its buttons is written again, and a button with children carries its name once, as its label`,
+    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+}
+
+async function listItemScenario(jui, label) {
+  const [item, button, positioned, removed] = [8, 2, 1 << 21, 1 << 14];
+  const updates = JSON.stringify([[[951, 0, item, positioned, 'Pay', '', [2, 3, 0, 0, 0]], [952, 0, item, 0, 'Latte'], [953, 952, button, 0, 'Remove one'], [954, 0, item, 0, '']],
+    [[953, 952, button, removed, '']]].map(namedUpdate));
+  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
+    const read = (id) => { const { role, textContent, ariaLabel, ariaPosInSet, ariaSetSize } = document.getElementById('jui-node-' + id); return [role, textContent, ariaLabel, ariaPosInSet, ariaSetSize]; };
+    const found = ${updates}.map((bytes) => { a11y.apply(new Uint8Array(bytes)); return [951, 952, 954].map(read); });
+    a11y.destroy();
+    canvas.remove();
+    return JSON.stringify(found);
+  })`));
+  const [step, empty] = [['listitem', 'Pay', null, '2', '3'], ['listitem', '', null, null, null]];
+  const wanted = [[step, ['listitem', 'Remove one', 'Latte', null, null], empty], [step, ['listitem', 'Latte', null, null, null], empty]];
+  check(`${label}: a list item without children has its name as text and no label, beside its place; one with children has it once, as its label`,
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
@@ -321,6 +340,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await rowsScenario(jui, label);
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
+  if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
   await themeScenario(jui, label);
