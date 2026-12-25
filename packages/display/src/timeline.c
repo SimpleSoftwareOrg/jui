@@ -158,7 +158,8 @@ static void say_slot(SdkNode node, uint32_t slot) {
 
 static void say_event(SdkNode node) {
     uint32_t time = sdk_text_length(node, display_timeline_item_time);
-    if (time == 0 || sdk_text_length(node, display_timeline_item_title) + time > said_most) {
+    uint32_t title = sdk_text_length(node, display_timeline_item_title);
+    if (time == 0 || title + time > said_most) {
         sdk_a11y(node, sdk_role_listitem, display_timeline_item_title);
         if (time > 0) {
             sdk_a11y_description(node, display_timeline_item_time);
@@ -167,8 +168,10 @@ static void say_event(SdkNode node) {
     }
     sdk_scratch_clear();
     say_slot(node, display_timeline_item_title);
-    sdk_scratch_put(',');
-    sdk_scratch_put(' ');
+    if (title > 0) {
+        sdk_scratch_put(',');
+        sdk_scratch_put(' ');
+    }
     say_slot(node, display_timeline_item_time);
     sdk_a11y(node, sdk_role_listitem, sdk_ref_scratch);
 }
