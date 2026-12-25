@@ -1,9 +1,41 @@
 #include "parts.h"
 
-uint32_t table_pin_of(SdkNode column) {
+typedef struct {
+    uint32_t known;
+    bool hold;
+} Pins;
+
+static Pins pins;
+
+static uint32_t asked_pin(SdkNode column) {
     uint32_t pin = (uint32_t)sdk_number(column, table_data_column_pinned);
     bool edge = pin == table_data_column_pinned_start || pin == table_data_column_pinned_end;
     return edge ? pin : table_data_column_pinned_none;
+}
+
+void table_weigh_pins(SdkNode grid) {
+    uint32_t fixed = table_lead_width(grid);
+    uint32_t widest = 0;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        uint32_t width = table_column_width(column);
+        bool pinned = asked_pin(column) != table_data_column_pinned_none;
+        fixed += pinned ? width : 0;
+        widest = pinned ? widest : table_more(widest, width);
+    }
+    pins = (Pins){grid + 1, fixed + widest <= table_rows_width(grid, sdk_child_size(grid))};
+}
+
+static bool pins_hold(SdkNode grid) {
+    if (pins.known != grid + 1) {
+        table_weigh_pins(grid);
+    }
+    return pins.hold;
+}
+
+uint32_t table_pin_of(SdkNode column) {
+    uint32_t pin = asked_pin(column);
+    return pin == table_data_column_pinned_none || pins_hold(sdk_parent(column)) ? pin : table_data_column_pinned_none;
 }
 
 uint32_t table_column_width(SdkNode column) {

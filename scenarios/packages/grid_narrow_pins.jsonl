@@ -1,0 +1,17 @@
+{"scenario": {"title": "A pinned column stays at its edge only while every other column fits beside it. On a phone with large text it does not: then all columns scroll sideways, each is reached, and none is drawn past the edge of the grid (#965)", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [272, 420]}
+{"preferences": {"textScale": 200}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "price": 250, "sold": 40, "note": "A longer note about this product that no phone can show whole"}, {"id": "r1", "name": "Latte", "price": 280, "sold": 41, "note": "A longer note about this product that no phone can show whole"}, {"id": "r2", "name": "Cortado", "price": 310, "sold": 42, "note": "A longer note about this product that no phone can show whole"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["col_name", "col_price", "col_sold"], "@accessibility": {"label": "Products"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows"}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_name", "field": "name", "title": "Product", "pinned": "start"}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_price", "field": "price", "title": "Price", "type": "money", "width": 96}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_sold", "field": "sold", "title": "Sold", "type": "number"}]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}}}
+{"pointer": ["down", 150, 96]}
+{"pointer": ["up", 150, 96]}
+{"key": "ArrowRight"}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 2, "role": "cell", "name": "2.50"}, {"row": 0, "column": 3, "role": "cell", "name": "40"}]}}}}
+{"key": "ArrowLeft"}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "Espresso"}]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["col_note", "col_name"], "@accessibility": {"label": "Products"}}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_note", "field": "note", "title": "Note", "width": 400}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_name", "field": "name", "title": "Product", "pinned": "end"}]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "A longer note about this product that no phone can show whole"}]}}}}
+{"key": "ArrowRight"}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "column": 2, "role": "cell", "name": "Espresso"}]}}}}

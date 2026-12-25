@@ -38,6 +38,7 @@ uint32_t table_skip_at(SdkNode grid, uint32_t place);
 uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);
+void table_weigh_pins(SdkNode grid);
 uint32_t table_pin_of(SdkNode column);
 uint32_t table_column_width(SdkNode column);
 uint32_t table_lead_width(SdkNode grid);
