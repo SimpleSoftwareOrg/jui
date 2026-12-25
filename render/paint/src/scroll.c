@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "core/frame/view.h"
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
@@ -66,8 +67,10 @@ static struct bar_line bar_line_of(const struct paint_scroll *scroll, struct ren
     int32_t track = (vertical ? view.height : view.width) - inset * half;
     int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(jui_scroll_bar_least, scale), track);
     int32_t travel = share(track - length, scroll->offset < room ? scroll->offset : room, room);
-    bool wide = (scroll->variants & (sdk_variant_hover | sdk_variant_pressed)) != 0;
-    int32_t thickness = paint_scaled(jui_host_token(wide ? sdk_token_scrollbar_hover_size : sdk_token_scrollbar_size), scale);
+    int32_t thin = paint_scaled(jui_host_token(sdk_token_scrollbar_size), scale);
+    int32_t thick = paint_scaled(jui_host_token(sdk_token_scrollbar_hover_size), scale);
+    uint32_t wide = scroll->variants >> paint_bar_wide_shift;
+    int32_t thickness = thin + (int32_t)((uint32_t)(thick - thin) * wide / jui_motion_full);
     int32_t across = vertical ? view.left + view.width : view.top + view.height;
     struct bar_line line = {(vertical ? view.top : view.left) + inset + travel, length, across - inset - thickness, thickness};
     return line;

@@ -26,9 +26,9 @@
 {"pointer": ["move", 461, 400]}
 {"pointer": ["up", 461, 400]}
 {"frame": 1766000000000, "time": 6000000}
-{"frame": 1766000001000, "time": 7000000}
-{"pointer": ["down", 461, 70], "time": 7100000}
-{"pointer": ["up", 461, 70], "time": 7160000}
+{"frame": 1766000001400, "time": 7400000}
+{"pointer": ["down", 461, 70], "time": 7500000}
+{"pointer": ["up", 461, 70], "time": 7560000}
 {"expect": {"actions": [{"name": "run.open", "sourceComponentId": "runsC0"}], "a11y": {"runsC": {"box": [0, 48, 476, 312]}}}}
 {"frame": 1766000002000, "time": 8000000}
 {"pointer": ["down", 700, 160], "time": 8000000}

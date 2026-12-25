@@ -429,10 +429,12 @@ static void a_scrollbar_under_the_mouse_draws(ctest_t *test) {
     (void)run();
     CHECK_EQ_U64(test, move_to(50, 250), 0);
     uint32_t before = jui_web_digest(0);
-    CHECK_EQ_U64(test, move_to(198, 250), 1);
+    uint32_t widened = move_to(198, 250);
+    CHECK(test, widened > 1 && widened <= 16);
     CHECK_EQ_U64(test, jui_web_digest(0), before);
     CHECK_EQ_U64(test, move_to(198, 251), 0);
-    CHECK_EQ_U64(test, move_to(50, 251), 1);
+    uint32_t thinned = move_to(50, 251);
+    CHECK(test, thinned > 1 && thinned <= 16);
 }
 
 static uint32_t draws_while_held(ctest_t *test, uint32_t top) {

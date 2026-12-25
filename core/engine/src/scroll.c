@@ -94,7 +94,7 @@ uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, b
 
 void scroll_mark(JuiEngine *engine, uint32_t node) {
     JuiDrag *drag = &engine->drag;
-    bool shown = drag->bar_seen && jui_frame_stands(&engine->frame, node, drag->moved) && jui_scroll_bar_fading(engine);
+    bool shown = drag->bar_seen && jui_frame_stands(&engine->frame, node, drag->moved) && (drag->thumb || jui_scroll_bar_fading(engine));
     drag->shown_at = shown ? drag->shown_at : engine->clock;
     drag->bar_seen = true;
     drag->told = 0;
@@ -291,6 +291,14 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
     pull_past(engine, scroll, wanted - offset);
 }
 
+static void start_drag(JuiDrag *drag, uint32_t position) {
+    if (drag->bar_hold) {
+        drag->start = position > drag->start ? drag->start + jui_scroll_slop : drag->start - jui_scroll_slop;
+        drag->last = drag->start;
+    }
+    drag->dragging = true;
+}
+
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     decide(engine, point);
@@ -307,8 +315,9 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
         parts_cancel_press(engine);
     }
     jui_effect_end(engine, false);
-    drag->dragging = true;
+    start_drag(drag, position);
     follow(engine, scroll, position);
+    drag->bar_hold = false;
     return true;
 }
 

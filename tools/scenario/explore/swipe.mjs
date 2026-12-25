@@ -42,6 +42,15 @@ const pressesFirst = 'presses the part where it began';
 const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
+const barProfiles = ['ios', 'android'];
+const barModes = ['rest', 'glide'];
+const barDistances = [5, 12, 20, 28];
+const barTrembles = [[3, 3], [-3, -3], [3, -3], [-3, 3], [0, 0]];
+const barInset = 2;
+const barLeast = 24;
+const barHoldUs = 160000;
+const barReachShare = 3;
+const pressedBit = 512;
 
 // The top of a control. Not by its place in the list: a chart that scrolled out of the window stays in it only while it has the focus.
 const topOf = (result, { slot, item }) => result.places.find((place) => place[0] === slot && place[1] === item)?.[3];
@@ -49,13 +58,13 @@ const topOf = (result, { slot, item }) => result.places.find((place) => place[0]
 export const placesOf = (result) => result.places.map((place) => place.slice(0, 4).join(' ')).join('\n');
 
 // With full motion the runner gets the time before each input, so a Toast closes by itself: a sweep that compares two presses plays reduced (#1501).
-export function phoneOpening(file, matrix, pointer = 'touch', motion = 'full') {
+export function phoneOpening(file, matrix, pointer = 'touch', motion = 'full', scroll = undefined) {
   const opening = openingOf(file, 100, matrix);
-  const own = ({ preferences, ...line }) => (preferences ? { ...line, preferences: { ...preferences, motion } } : line); // the sweep says the motion, not the page
+  const own = ({ preferences, ...line }) => (preferences ? { ...line, preferences: { ...preferences, motion, ...(scroll ? { scroll } : {}) } } : line); // the sweep says the motion, not the page
   const lines = opening.lines.filter((line) => !line.viewport).map(own);
   // the mouse is a desk's: its scroll bar and its strip (#1403), not Android's
-  const desk = pointer === 'touch' ? [] : [{ preferences: { scroll: 'desktop' } }];
-  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, cadence: 'checks', motion }, lines: [{ viewport }, ...desk, ...lines] };
+  const desk = scroll ? [{ preferences: { scroll, motion } }] : pointer === 'touch' ? [] : [{ preferences: { scroll: 'desktop' } }];
+  return { ...opening, header: { ...opening.header, pointer: pointer === 'touch' ? pointer : undefined, trace: scroll ? 'paint' : undefined, cadence: 'checks', motion }, lines: [{ viewport }, ...desk, ...lines] };
 }
 
 export class Sweep {
@@ -271,10 +280,129 @@ export class Sweep {
   }
 }
 
+const thumbOf = ([slot, place, axis, left, top, width, height, content, offset]) => {
+  const vertical = axis === 1;
+  const [view, breadth] = vertical ? [height, width] : [width, height];
+  const room = content - view;
+  if (room <= 0 || view <= barInset * 2) return null;
+  const track = view - barInset * 2;
+  const length = Math.max(Math.min(track, barLeast), Math.floor((track * view) / content));
+  const trackStart = (vertical ? top : left) + barInset;
+  const start = trackStart + Math.floor(((track - length) * Math.min(offset, room)) / room);
+  return { slot, place, axis, vertical, left, top, width, height, view, breadth, room, track, length, trackStart, start, offset };
+};
+
+const sameBar = (entry, target) => entry[0] === target.slot && entry[1] === target.place && entry[2] === target.axis;
+const pressedCount = (result) => result.draws.filter((line) => line.startsWith('1 ') && (Number(line.split(' ')[5]) & pressedBit) !== 0).length;
+
+function barPoints(bar, all) {
+  const [x0, x1] = [Math.max(bar.left, 0), Math.min(bar.left + bar.width, viewport[0])];
+  const [y0, y1] = [Math.max(bar.top, 0), Math.min(bar.top + bar.height, viewport[1])];
+  if (x1 <= x0 || y1 <= y0) return [];
+  const [cx, cy] = [(x0 + x1) >> 1, (y0 + y1) >> 1];
+  const raw = [[cx, cy], [cx, y0 + 12], [cx, y1 - 12], [x0 + 12, cy], [x1 - 12, cy]].filter(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1);
+  const inside = (other, [x, y]) => !sameBar(other, bar) && other.width * other.height < bar.width * bar.height
+    && x >= other.left && x < other.left + other.width && y >= other.top && y < other.top + other.height;
+  return [...raw.filter((point) => !all.some((other) => inside(other, point))), ...raw.filter((point) => all.some((other) => inside(other, point)))];
+}
+
+const wallOf = (runner) => Math.max(0, ...runner.opening.lines.map((line) => (typeof line.frame === 'number' ? line.frame : 0)));
+
+async function showBar(runner, target, find, mode) {
+  const start = await runner.start();
+  const base = find(start);
+  if (!base) return null;
+  const bar = thumbOf(base);
+  if (!bar) return null;
+  const gliding = mode === 'glide';
+  const all = (start.scrolls ?? []).map(thumbOf).filter(Boolean);
+  const dir = bar.offset < bar.room / 2 ? -1 : 1;
+  const step = gliding ? Math.max(24, Math.min(Math.floor(bar.room / 2), 96)) : 24;
+  const count = gliding ? 3 : moves;
+  const move = bar.vertical ? [0, dir * step] : [dir * step, 0];
+  const wall = wallOf(runner);
+  for (const point of barPoints(bar, all)) {
+    const path = Array.from({ length: count }, (unused, index) => point.map((from, axis) => Math.round(from + (move[axis] * (index + 1)) / count)));
+    const end = path.at(-1);
+    const lines = [runner.at({ frame: wall }, restMicroseconds), runner.at({ pointer: ['down', ...point] })];
+    for (const at of path) lines.push(runner.at({ pointer: ['move', ...at] }));
+    if (!gliding) lines.push(runner.at({ pointer: ['move', ...end] }, 120000));
+    lines.push(runner.at({ pointer: ['up', ...end] }), runner.at({ frame: wall }, gliding ? 32000 : stepMicroseconds), runner.check);
+    const after = (await runner.play(lines)).at(-1);
+    const entry = find(after);
+    const moving = !gliding || ['glide', 'spring'].includes(after.wake?.cause);
+    if (entry && thumbOf(entry)?.offset !== bar.offset && moving) return { before: after, thumb: thumbOf(entry) };
+    await runner.start();
+  }
+  return null;
+}
+
+async function catchBar(runner, target, distance, mode) {
+  const find = (result) => result.scrolls?.find((entry) => sameBar(entry, target));
+  const shown = await showBar(runner, target, find, mode);
+  if (!shown?.thumb) return null;
+  const { before, thumb } = shown;
+  if (Math.min(28, Math.floor(thumb.breadth / barReachShare) + barInset) < distance) return null;
+  const along = thumb.start + Math.floor(thumb.length / 2);
+  const edgeSide = thumb.vertical ? thumb.left + thumb.width : thumb.top + thumb.height;
+  const point = thumb.vertical ? [edgeSide - distance, along] : [along, edgeSide - distance];
+  if (point[0] < 0 || point[0] >= viewport[0] || point[1] < 0 || point[1] >= viewport[1]) return null;
+  const wait = barHoldUs - barTrembles.length * stepMicroseconds + stepMicroseconds;
+  const wall = wallOf(runner);
+  const atEnd = (value) => (thumb.vertical ? [point[0], value] : [value, point[1]]);
+  const slide = (from, to) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }));
+  const lines = [runner.at({ pointer: ['down', ...point] })];
+  for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
+  lines.push(runner.at({ frame: wall }, wait), runner.check, ...slide(along, thumb.trackStart), runner.check,
+    ...slide(thumb.trackStart, thumb.trackStart + thumb.track), runner.check,
+    runner.at({ pointer: ['up', ...atEnd(thumb.trackStart + thumb.track)] }), runner.check);
+  const [held, up, down, after] = await runner.play(lines);
+  const [topBar, endBar] = [find(up), find(down)].map((entry) => entry && thumbOf(entry));
+  const problems = [];
+  if (topBar?.offset !== 0 || endBar?.offset !== endBar?.room) problems.push(`did not follow full length (${topBar?.offset ?? '?'}..${endBar?.offset ?? '?'} of 0..${endBar?.room ?? thumb.room}, start ${thumb.offset}/${thumb.room})`);
+  if (pressedCount(held) > pressedCount(before)) problems.push('looks pressed');
+  const otherActions = (result) => result.actions.map((bytes) => actionMessage(runner.context.table, runner.stepper.names, bytes).action.name).filter((name) => name !== 'jui.visibleRange');
+  const changed = new Set([...runner.changes(before, held), ...runner.changes(before, after)]);
+  changed.delete('an action');
+  const sent = [...otherActions(held), ...otherActions(after)];
+  if (sent.length > 0) changed.add(`an action (${sent.join(', ')})`);
+  if (changed.size > 0) problems.push(`changed ${[...changed].join(', ')}`);
+  return problems;
+}
+
+async function checkBars(context, enums, name, file, matrix) {
+  let caught = 0;
+  const findings = [];
+  for (const profile of barProfiles) {
+    const own = { ...context, out: join(context.out, `${name.replaceAll('/', '_')}_bar_${profile}`) };
+    const runner = new Sweep(own, enums, phoneOpening(file, matrix, 'touch', 'full', profile));
+    try {
+      const rest = await runner.start();
+      const targets = (rest.scrolls ?? []).map(thumbOf).filter(Boolean);
+      for (const target of targets) {
+        for (const mode of barModes) {
+          for (const distance of barDistances) {
+            const problems = await catchBar(runner, target, distance, mode);
+            if (problems === null) continue;
+            caught += 1;
+            if (problems.length > 0) findings.push(`scrollbar (${profile}, ${mode}, ${distance} px, ${runner.idOf(target.slot)}): ${problems.join('; ')}`);
+          }
+        }
+      }
+    } catch (caughtError) {
+      findings.push(`scrollbar (${profile}): not judged: ${caughtError.message}`);
+    }
+    await runner.close();
+  }
+  return { caught, findings };
+}
+
 export async function sweep(context, enums, name, file, { matrix, pointer }) {
   const own = { ...context, out: join(context.out, name.replaceAll('/', '_')) };
   const runner = new Sweep(own, enums, phoneOpening(file, matrix, pointer));
   let error = null;
+  let caught = 0;
+  const barFindings = [];
   try {
     await runner.run();
     if (pointer === 'touch') await runner.slidesByMouse(own, phoneOpening(file, matrix, 'mouse'));
@@ -282,9 +410,14 @@ export async function sweep(context, enums, name, file, { matrix, pointer }) {
     error = caught.message;
   }
   await runner.close();
-  const findings = [...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`);
+  if (pointer === 'touch') {
+    const bars = await checkBars(context, enums, name, file, matrix);
+    caught = bars.caught;
+    barFindings.push(...bars.findings);
+  }
+  const findings = [...[...runner.findings].map(([id, problems]) => `${id}: ${[...problems].join('; ')}`), ...barFindings];
   if (error) findings.push(`not judged: ${error}`);
-  return { name, long: runner.long === true, swiped: runner.swiped, slid: runner.slid, findings, known: [...runner.known] };
+  return { name, long: runner.long === true, swiped: runner.swiped, slid: runner.slid, caught, findings, known: [...runner.known] };
 }
 
 export function everyOpening(root, matrix) {
@@ -324,14 +457,15 @@ async function main() {
   for (const { name, findings } of results) for (const finding of findings) console.log(`${name}: swipe_scrolls: ${finding}`);
   const swiped = results.reduce((sum, each) => sum + each.swiped, 0);
   const slid = results.reduce((sum, each) => sum + each.slid, 0);
+  const caught = results.reduce((sum, each) => sum + each.caught, 0);
   const pages = results.filter((each) => each.swiped > 0).length;
   const bad = results.filter((each) => each.findings.length > 0).length;
   const long = results.filter((each) => each.long).length;
   const used = new Set(results.flatMap((each) => each.known));
   const stale = options.files.length ? [] : known.filter((unused, index) => !used.has(index));
   const red = tellStale(stale.map(({ issue, type }) => `swipe_scrolls: fixed: remove the entry of #${issue}${type ? ` for ${type}` : ''} from known in tools/scenario/explore/swipe.mjs`));
-  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, and with the mouse slid over controls ${slid} times, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
-  process.exit(bad > 0 || red > 0 || swiped === 0 || slid === 0 ? 1 : 0);
+  console.log(`swipe_scrolls: a finger swiped from ${swiped} controls on ${pages} pages that scroll, caught scroll bars ${caught} times, and with the mouse slid over controls ${slid} times, of ${files.length} openings (${long} left before the end of a long page); ${bad} fail, known ${[...new Set([...used].map((index) => `#${known[index].issue}`))].join(' ') || 'none'}, ${Math.round((Date.now() - started) / 100) / 10} s`);
+  process.exit(bad > 0 || red > 0 || swiped === 0 || slid === 0 || (options.pointer === 'touch' && caught === 0) ? 1 : 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
