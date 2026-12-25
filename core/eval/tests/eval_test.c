@@ -440,12 +440,18 @@ static JuiExprStatus evaluate(uint32_t length, JuiValue *result) {
 
 static void answers_and_waiting_values_share_the_room(ctest_t *test) {
     JuiValue result;
+    JuiValue entry;
     JuiBytes name = {(const uint8_t *)"code", 4};
     reset_model();
     CHECK_EQ_U64(test, evaluate(emails_after(most_numbers), &result), jui_expr_ok);
-    CHECK_EQ_U64(test, jui_expr_integer(jui_expr_item(&expr, &data, result, most_numbers - 1)), most_numbers - 1);
-    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers), name), "INVALID_EMAIL"));
-    CHECK(test, text_is(jui_expr_key(&expr, &data, jui_expr_item(&expr, &data, result, most_numbers + emails - 1), name), "INVALID_EMAIL"));
+    jui_expr_item_raw(&expr, &data, &result, most_numbers - 1, &entry);
+    CHECK_EQ_U64(test, jui_expr_integer_raw(&entry), most_numbers - 1);
+    jui_expr_item_raw(&expr, &data, &result, most_numbers, &entry);
+    jui_expr_key_raw(&expr, &data, &entry, &name, &entry);
+    CHECK(test, text_is(entry, "INVALID_EMAIL"));
+    jui_expr_item_raw(&expr, &data, &result, most_numbers + emails - 1, &entry);
+    jui_expr_key_raw(&expr, &data, &entry, &name, &entry);
+    CHECK(test, text_is(entry, "INVALID_EMAIL"));
     CHECK_EQ_U64(test, evaluate(emails_after(most_numbers + 1), &result), jui_expr_full);
 }
 
