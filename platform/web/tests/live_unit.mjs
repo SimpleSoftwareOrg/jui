@@ -1,5 +1,5 @@
 // The live player's own rules, without a browser (#1875): how a page is excused, where an excused one ends, which finger a line moves, and
-// what the check of the element that takes the keys waits for (#1917), and the steps of a burst (#1163).
+// what the check of the element that takes the keys waits for (#1917), and the steps of a burst and of raw records (#1163).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -112,3 +112,10 @@ assert.deepEqual((await burst(keys, ['frame', 'key', 'key', 'text'], { clock: 0 
 assert.deepEqual((await burst(keys, ['frame', 'key'])).failures, ['1 records of the 2 events of the burst came with its frame']);
 await assert.rejects(burst([{ record: 'key', values: {} }], []), /line 7: unknown step/);
 console.log('ok   a burst comes in with no frame between, and all of it with the next one');
+
+const turned = [];
+const wheel = new Live({ send: async (method, event) => { turned.push([method, event.type, event.x, event.y, event.deltaX, event.deltaY, event.modifiers]); } }, null, 'planted');
+await wheel.act({ record: 'pointer', values: { phase: 5, pos_x: 6208, pos_y: 23168, delta_y: 3840, modifiers: 1 } }, 7);
+assert.deepEqual(turned, [['Input.dispatchMouseEvent', 'mouseWheel', 97, 362, 0, 60, 8]], 'Shift and the wheel');
+await assert.rejects(wheel.act({ record: 'pointer', values: { phase: 1 } }, 7), /line 7: unknown step/);
+console.log('ok   a raw record is played as what makes it: a wheel with a modifier');

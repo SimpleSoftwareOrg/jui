@@ -2,7 +2,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from '../browser.mjs';
 import { Pace } from '../../../../tools/scenario/js/pace.mjs';
-import { webkit, touch, table } from './config.mjs';
+import { webkit, touch, table, pointerPhase } from './config.mjs';
 import { failureLine } from './report.mjs';
 import { LiveChecks } from './checks.mjs';
 import { StillFails } from './excuse.mjs';
@@ -129,6 +129,7 @@ export class Live extends LiveChecks {
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
     if (step.frame !== undefined) return this.frame(step.frame, line);
+    if (step.record === 'pointer' && step.values.phase === pointerPhase.scroll) return this.turn(step.values);
     throw new Error(`line ${line}: unknown step ${JSON.stringify(step)}`);
   }
 }

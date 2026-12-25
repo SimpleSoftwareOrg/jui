@@ -1,7 +1,7 @@
 // The input of a live scenario: what a mouse, a finger, keys and the accessibility tree send to the page.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from '../browser.mjs';
-import { pointerUnit, stepMicroseconds, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen } from './config.mjs';
+import { pointerUnit, stepMicroseconds, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen, webkit } from './config.mjs';
 
 export class LiveInput {
   mouse(type, x, y, modifiers = [], extra = {}) {
@@ -61,9 +61,17 @@ export class LiveInput {
     return this.mouse(type, x, y, modifiers, phase === 'move' && !this.buttons ? { button: 'none' } : right ? { button: 'right' } : {});
   }
 
-  wheel([x, y, deltaY, across = 0]) {
+  wheel([x, y, deltaY, across = 0], modifiers = 0) {
     const unit = (device) => Math.round(device * pointerUnit);
-    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), unit(across), unit(deltaY), 0, 0] })})`);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.scroll, mousePointer, unit(x), unit(y), unit(across), unit(deltaY), 0, modifiers] })})`);
+  }
+
+  // A raw `pointer` record of a wheel: the turn that makes it, with what the `scroll` line cannot say (a modifier).
+  turn({ pos_x: x, pos_y: y, delta_x: across = 0, delta_y: deltaY = 0, modifiers = 0 }) {
+    const at = [x, y, deltaY, across].map((value) => value / pointerUnit);
+    if (webkit || this.scale !== 1) return this.wheel(at, modifiers);
+    const names = Object.keys(recordModifier).filter((name) => modifiers & recordModifier[name]);
+    return this.mouse('mouseWheel', at[0], at[1], names, { button: 'none', deltaX: at[3], deltaY: at[2] });
   }
 
   cancel() {
