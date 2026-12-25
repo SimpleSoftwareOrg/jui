@@ -145,15 +145,19 @@ static void ant_normal_525_excuses_only_exact_tokens(ctest_t *test) {
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_layout), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_layout), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_primary), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_primary), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_caption, ant_light_primary), 1);
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_dark_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_container), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_dark_container), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_hover_fill), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_wrong_hover_fill), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_wrong_hover_fill), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }

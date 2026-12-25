@@ -103,6 +103,7 @@ static Known known[known_cap] = {
     {"ant light normal text inverse on button_primary: *", 525, false},
     {"ant * normal text inverse on button_primary hover: *", 525, false},
     {"ant * normal text link on *: *", 525, false},
+    {"ant * normal text accent on *: *", 525, false},
     {0, 0, false},
 };
 

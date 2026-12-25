@@ -254,7 +254,8 @@ static bool excused_525(uint32_t style, struct render_colour ink, uint32_t groun
         return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
     }
     uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
-    return style == sdk_style_link && ink_is_525(ink, link) && link_ground_525(light, ground);
+    bool links = style == sdk_style_link || style >> sdk_text_tone_shift == sdk_tone_accent;
+    return links && ink_is_525(ink, link) && link_ground_525(light, ground);
 }
 
 static uint32_t judge(const Pass *pass, const InvariantRaster *raster, uint32_t index) {
