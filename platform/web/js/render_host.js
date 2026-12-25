@@ -643,6 +643,8 @@ async function followDevice(state, message) {
         message.canvas = await fromPage('canvas');
         state.raf = (call) => fromPage('raf').then(call);
       }
+      // When Chrome (153, 158) collects a lost device early, this thread can wait for the graphics for good (#1976): it stays until the next loss.
+      state.old = state.gpu.device;
       state.gpu = state.driver.configure(message.canvas, device, config);
       state.driver.createPipeline(state.gpu, state.shader);
       since = now();
