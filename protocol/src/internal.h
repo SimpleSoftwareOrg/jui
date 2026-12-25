@@ -415,7 +415,7 @@ enum {
     xid_start = 2
 };
 
-extern const uint32_t xid_size;
+extern const uint32_t xid_runs;
 extern const uint8_t xid_steps[];
 uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
 bool xid_identifier(const uint8_t *bytes, uint32_t length);
