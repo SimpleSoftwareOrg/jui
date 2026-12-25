@@ -62,23 +62,24 @@ static uint32_t device_at(int32_t place, uint32_t scale) {
     return moved < 0 ? 0u - (uint32_t)-moved : (uint32_t)moved;
 }
 
-static uint32_t length_of(JuiSpan span) {
-    return jui_unsigned_part((int64_t)span.end - span.start);
+static uint32_t length_of(const JuiSpan *span) {
+    return jui_unsigned_part((int64_t)span->end - span->start);
 }
 
-static void fill_box(uint32_t *words, JuiView box, uint32_t scale) {
-    words[field_x] = device_at(box.across.start, scale);
-    words[field_y] = device_at(box.down.start, scale);
-    words[field_width] = device(length_of(box.across), scale);
-    words[field_height] = device(length_of(box.down), scale);
+static void fill_box(uint32_t *words, const JuiView *box, uint32_t scale) {
+    words[field_x] = device_at(box->across.start, scale);
+    words[field_y] = device_at(box->down.start, scale);
+    words[field_width] = device(length_of(&box->across), scale);
+    words[field_height] = device(length_of(&box->down), scale);
 }
 
-static JuiView seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, Box box) {
-    if (mirror->view_clip != box.clip) {
-        mirror->view_clip = box.clip;
-        mirror->view = jui_frame_view(frame, box.node, box.clip);
+static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
+    if (mirror->view_clip != box->clip) {
+        mirror->view_clip = box->clip;
+        jui_frame_view(frame, box->node, box->clip, &mirror->view);
     }
-    return jui_view_cut(jui_view_of(box.rect, jui_frame_outer_shift(frame, box.node)), mirror->view);
+    jui_view_of(box->rect, jui_frame_outer_shift(frame, box->node), out);
+    jui_view_cut(out, &mirror->view, out);
 }
 
 void jui_a11y_reset(JuiA11yMirror *mirror) {
@@ -171,7 +172,10 @@ static void fill_node(JuiA11yMirror *mirror, JuiEngine *engine, uint32_t index, 
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags;
     place_item(frame, node, parent, out);
-    fill_box(out->words, seen_box(mirror, frame, (Box){node, frame->clip[node], jui_frame_visible_box(frame, node)}), scale);
+    Box box = {node, frame->clip[node], jui_frame_visible_box(frame, node)};
+    JuiView seen;
+    seen_box(mirror, frame, &box, &seen);
+    fill_box(out->words, &seen, scale);
     fill_text(engine, entry, out);
 }
 
@@ -367,7 +371,10 @@ static void fill_row(JuiA11yMirror *mirror, JuiEngine *engine, const JuiA11yRow 
     out->words[field_id] = jui_frame_row_identity(frame, entry);
     out->words[field_role] = entry->role;
     out->words[field_flags] = entry->flags | sdk_a11y_positioned;
-    fill_box(out->words, seen_box(mirror, frame, (Box){entry->node, frame->inner[entry->node], {entry->point, entry->size}}), scale);
+    Box box = {entry->node, frame->inner[entry->node], {entry->point, entry->size}};
+    JuiView seen;
+    seen_box(mirror, frame, &box, &seen);
+    fill_box(out->words, &seen, scale);
     out->name = jui_frame_name(engine, entry->node, entry->text_offset, entry->text_length);
     out->words[field_name] = out->name.length;
     const uint32_t positions[jui_a11y_row_positions] = {entry->down[0], entry->down[1], entry->across[0], entry->across[1], entry->level};

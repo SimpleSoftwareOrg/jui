@@ -2,26 +2,30 @@
 
 #include "core/frame/scroll.h"
 
-static JuiSpan span_of(uint32_t start, uint32_t length, int32_t moved) {
+static void span_of(uint32_t start, uint32_t length, int32_t moved, JuiSpan *span) {
     int64_t first = (int64_t)start - moved;
-    return (JuiSpan){jui_signed_part(first), jui_signed_part(first + length)};
+    *span = (JuiSpan){jui_signed_part(first), jui_signed_part(first + length)};
 }
 
-static int32_t within(int32_t place, JuiSpan bounds) {
-    int32_t least = place > bounds.start ? place : bounds.start;
-    return least < bounds.end ? least : bounds.end;
+static int32_t within(int32_t place, const JuiSpan *bounds) {
+    int32_t least = place > bounds->start ? place : bounds->start;
+    return least < bounds->end ? least : bounds->end;
 }
 
-static JuiSpan span_cut(JuiSpan span, JuiSpan bounds) {
-    return (JuiSpan){within(span.start, bounds), within(span.end, bounds)};
+static void span_cut(const JuiSpan *span, const JuiSpan *bounds, JuiSpan *out) {
+    int32_t start = within(span->start, bounds);
+    int32_t end = within(span->end, bounds);
+    *out = (JuiSpan){start, end};
 }
 
-JuiView jui_view_of_raw(SdkPoint point, SdkSize size, int32_t across, int32_t down) {
-    return (JuiView){span_of(sdk_left(point), sdk_width(size), across), span_of(sdk_top(point), sdk_height(size), down)};
+void jui_view_of_raw(SdkPoint point, SdkSize size, JuiShift shift, JuiView *view) {
+    span_of(sdk_left(point), sdk_width(size), shift.across, &view->across);
+    span_of(sdk_top(point), sdk_height(size), shift.down, &view->down);
 }
 
-JuiView jui_view_cut(JuiView view, JuiView bounds) {
-    return (JuiView){span_cut(view.across, bounds.across), span_cut(view.down, bounds.down)};
+void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out) {
+    span_cut(&view->across, &bounds->across, &out->across);
+    span_cut(&view->down, &bounds->down, &out->down);
 }
 
 JuiRect jui_frame_visible_box(const JuiFrame *frame, uint32_t node) {
@@ -38,14 +42,15 @@ static uint32_t around(const JuiFrame *frame, uint32_t node) {
     return jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_frame_node_cap;
 }
 
-JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip) {
-    JuiView view = {{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
+void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
+    *view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
         if (frame->inner[node] == clip && frame->clip[node] != clip) {
-            view = jui_view_cut(view, jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node)));
+            JuiView own;
+            jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node), &own);
+            jui_view_cut(view, &own, view);
             clip = frame->clip[node];
         }
         node = around(frame, node);
     }
-    return view;
 }
