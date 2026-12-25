@@ -26,13 +26,11 @@ static SdkNode field_of(SdkNode item) {
 static uint32_t hint_slot(SdkNode item) {
     SdkNode field = field_of(item);
     bool missing = sdk_number(item, form_form_item_required) != 0 && sdk_missing(field) != 0;
-    if (sdk_check_notes(field) != 0) {
+    bool failed = sdk_text_length(item, form_form_item_error) > 0 && sdk_changed(item) == 0 && sdk_changed(field) == 0;
+    if ((!missing && !failed) || sdk_check_notes(field) != 0) {
         return form_form_item_help;
     }
-    if (sdk_text_length(item, form_form_item_error) > 0 && sdk_changed(item) == 0 && sdk_changed(field) == 0) {
-        return form_form_item_error;
-    }
-    return missing ? sdk_ref_required : form_form_item_help;
+    return failed ? form_form_item_error : sdk_ref_required;
 }
 
 static uint32_t hint_style(uint32_t slot) {
