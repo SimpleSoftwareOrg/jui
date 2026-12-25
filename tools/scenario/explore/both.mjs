@@ -88,12 +88,15 @@ const watched = [
   'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
   'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
   'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/slide_off',
-  'packages/finger_edge', 'packages/grid_text_columns_stay', 'packages/table_grid_pair', 'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
+  'packages/finger_edge', 'packages/finger_rows', 'packages/grid_text_columns_stay', 'packages/table_grid_pair',
+  'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
   // A List keeps the item its upper edge cuts: not what is below the new row of a grid there, nor what was tapped, which may be the item that went.
   { issue: 1927, covers: ({ id }, finding) => id === 'root' && (finding === 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px'
     || finding.startsWith('read: a finger tapped "row6" of a page scrolled by the wheel, rows: ')) },
+  // The core does not know which row of a grid a finger is on: one above the new row goes up on a scrolled page.
+  { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
   // One digit more in a number column: the row stays, its columns are shared out anew, so the number stands elsewhere across.
   { issue: 1943, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
   { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
