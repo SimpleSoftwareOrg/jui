@@ -402,7 +402,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   has the same listeners, and is empty after each input, when it is left and when the page goes into the background; what is put into it
   while nobody edits it is thrown away (`tests/password_test.mjs`). A press says at once which field is next, but after a Tab only the core
   knows it, a frame later or more (#1916). So at a Tab `main.js` looks which control follows in the mirror, and if that is an obscured field,
-  the password input takes the keys at once: letters that are typed before the core's answer do not go into the textarea. `ime` answers from
+  the password input takes the keys at once. It counts from the control that has the core's focus, and while a Tab waits for its answer from the one
+  expected last; past the last control nothing follows, or the first one with `tabGoesRound`. Letters that are typed before the core's answer do not go into the textarea. `ime` answers from
   before the Tab are left alone, and the first one after it puts the element right where the mirror's order was not the core's. When the
   password input takes over, the textarea is emptied, so nothing typed in between stays there (`tests/tab_password_test.mjs`). In the rest of this text "the textarea" is the one of the two that edits. The live scenarios check all of this (below, the driver invariants).
 - **key**: `keydown`/`keyup` of the hidden textarea or of the canvas, whichever has the focus. `code` is the logical key: the Unicode scalar of a printable key, else `0x110000` plus

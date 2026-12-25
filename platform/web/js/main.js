@@ -320,6 +320,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     listen(element);
     return createTextInput(element, batch, add, life);
   });
+  editor.round = tabGoesRound;
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -357,14 +358,13 @@ function createInput(canvas, send, { page, tabGoesRound }) {
 function follow(canvas, editor, edit) {
   if (edit) editor.take(edit.flags & maskedEdit);
   const { element } = editor;
-  const [from, to] = edit ? [canvas, element] : [element, canvas];
   editor.editing = !!edit;
   element.readOnly = !edit;
   const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
   const reopens = edit && element.inputMode !== mode && document.activeElement === element;
   element.inputMode = mode;
   if (reopens) element.blur();
-  if (reopens || document.activeElement === from) to.focus(still);
+  if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
 }
 
 function createHidden(canvas, tag, more) {
@@ -487,8 +487,8 @@ function listenKeys(target, input, canvas) {
     send(keyPhase.down, event);
     if (tab) {
       editor.tabbed = batch.sequence;
-      editor.waits ||= event.timeStamp + answerMs;
       editor.ahead?.(tab);
+      editor.waits ||= event.timeStamp + answerMs;
     }
     if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
   });
@@ -629,10 +629,11 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
   // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
   // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
-  // something else, it puts the element right.
+  // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
   editor.ahead = (tab) => {
     const stops = [...host.querySelectorAll('[tabindex]')];
-    state.next = stops.at((stops.indexOf(state.next) + 3 - 2 * tab) % stops.length);
+    if (tab > 1) stops.reverse();
+    state.next = stops[stops.indexOf(editor.waits ? state.next : editor.focused() && entries.get(state.focused).element) + 1] || stops[editor.round - 1];
     if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
   };
   const away = () => !host.contains(document.activeElement);
@@ -736,7 +737,6 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
         state.focused = focused.id;
-        state.next = entries.get(focused.id).element;
       }
       const field = entries.get(state.focused);
       editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
