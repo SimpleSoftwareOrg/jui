@@ -1,4 +1,4 @@
-{"scenario": {"title": "ChoicePicker, DateTimeInput and Tabs: A Dialog opened by a finger or with the page shows no ring yet (#1521): the first Left, Right, Up, Home, End, PageUp or PageDown shows the ring and changes nothing; the next one acts", "matrix": ["ant-light-touch"], "known": ["focus_shown:p_size#1926"]}}
+{"scenario": {"title": "ChoicePicker, DateTimeInput and Tabs: A Dialog opened by a finger or with the page shows no ring yet (#1521): the first Left, Right, Up, Home, End, PageUp or PageDown shows the ring and changes nothing; the next one acts", "matrix": ["ant-light-touch"]}}
 {"viewport": [400, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"volume": 50, "day": "2026-12-24", "shown": "2026-12", "page": 3, "size": 20, "cup": ["s"], "date": "2026-12-24", "is_volume": true, "is_day": false, "is_pager": false, "is_size": false, "is_date": false, "is_tabs": false}}}

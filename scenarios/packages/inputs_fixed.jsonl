@@ -1,4 +1,4 @@
-{"scenario": {"title": "Every input whose value is written in the page, or computed, has nowhere to write to: it tells that it is read-only, a press, a letter and a key change nothing, no list opens, no keyboard comes and no action is sent; the bound field beside them takes a letter (#1500)", "matrix": ["ant-light-comfortable"], "known": ["focus_shown:drinks#1926"]}}
+{"scenario": {"title": "Every input whose value is written in the page, or computed, has nowhere to write to: it tells that it is read-only, a press, a letter and a key change nothing, no list opens, no keyboard comes and no action is sent; the bound field beside them takes a letter (#1500)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [420, 1500]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guest": "Eva"}}}

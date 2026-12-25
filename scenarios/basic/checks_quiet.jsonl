@@ -1,4 +1,4 @@
-{"scenario": {"title": "A field says that it is wrong after the person has changed and left it, never at the opening: an empty field, 0 and an unticked box are quiet until then, a wrong value that is there from the start shows at once; once red it follows every letter, and what the agent empties is quiet again (#1559)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"], "known": ["focus_shown:extras#1926"]}}
+{"scenario": {"title": "A field says that it is wrong after the person has changed and left it, never at the opening: an empty field, 0 and an unticked box are quiet until then, a wrong value that is there from the start shows at once; once red it follows every letter, and what the agent empties is quiet again (#1559)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 620]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "mail": "ana", "agree": false, "level": 0, "extras": [], "day": ""}}}
