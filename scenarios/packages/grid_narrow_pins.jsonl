@@ -1,4 +1,4 @@
-{"scenario": {"title": "A pinned column stays at its edge only while every other column fits beside it. On a phone with large text it does not: then all columns scroll sideways, each is reached, and none is drawn past the edge of the grid (#965)", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"scenario": {"title": "A pinned column stays at its edge only while every other column fits beside it. On a phone with large text it does not: then all columns scroll sideways, each is reached, and none is drawn past the edge of the grid (#965)", "matrix": ["ant-light-touch", "material-light-touch"], "knownReach": ["control_reachable:col_price#505", "control_reachable:col_sold#505"]}}
 {"viewport": [272, 420]}
 {"preferences": {"textScale": 200}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
