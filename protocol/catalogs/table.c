@@ -15,7 +15,7 @@ static const CatalogProperty protocol_catalog_table_properties[] = {{0, catalog_
     {208, catalog_kind_enum, 0, 12, 3, 5}, {110, catalog_kind_number, 0, 0, 0, 7}, {226, catalog_kind_dynamic_number, 1, 0, 0, 0},
     {231, catalog_kind_dynamic_number, 0, 0, 0, 1}, {240, catalog_kind_dynamic_number, 1, 0, 0, 2}, {69, catalog_kind_action, 0, 0, 0, 3},
     {110, catalog_kind_number, 0, 0, 0, 7}, {132, catalog_kind_dynamic_string, 0, 0, 0, 0}, {256, catalog_kind_number, 0, 0, 0, 1},
-    {264, catalog_kind_enum, 8, 98, 2, 2}, {271, catalog_kind_boolean, 0, 0, 0, 3}, {101, catalog_kind_child_list, 1, 0, 0, 255},
+    {264, catalog_kind_enum, 8, 103, 2, 2}, {271, catalog_kind_boolean, 0, 0, 0, 3}, {101, catalog_kind_child_list, 1, 0, 0, 255},
     {110, catalog_kind_number, 0, 0, 0, 7}, {293, catalog_kind_dynamic_string, 1, 0, 0, 0}, {299, catalog_kind_number, 0, 0, 0, 1},
     {304, catalog_kind_component_id, 1, 0, 0, 255}, {110, catalog_kind_number, 0, 0, 0, 7}, {132, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {326, catalog_kind_dynamic_number, 1, 0, 0, 1}, {332, catalog_kind_number, 0, 0, 0, 2}, {342, catalog_kind_dynamic_string, 0, 0, 0, 3},

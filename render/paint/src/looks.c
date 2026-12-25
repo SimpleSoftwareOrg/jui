@@ -57,3 +57,15 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_title] = {text, sdk_token_font_size_title, sdk_token_line_height_title, true, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
 };
+
+static const uint8_t tones[sdk_tone_count] = {
+    [sdk_tone_quiet] = sdk_token_color_text_secondary,   [sdk_tone_accent] = sdk_token_color_link,
+    [sdk_tone_success] = sdk_token_color_success_text,   [sdk_tone_warning] = sdk_token_color_warning_text,
+    [sdk_tone_error] = sdk_token_color_error,            [sdk_tone_on_error] = sdk_token_color_text_on_error,
+};
+
+struct render_colour paint_ink(uint32_t style) {
+    uint32_t tone = (style & sdk_text_tones) >> sdk_text_tone_shift;
+    bool toned = tone != sdk_tone_plain && tone < sdk_tone_count;
+    return paint_colour(toned ? tones[tone] : paint_words_of(style)->colour);
+}

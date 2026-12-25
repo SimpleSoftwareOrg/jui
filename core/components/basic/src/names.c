@@ -1,4 +1,4 @@
-#include "core/components/basic/basic.h"
+#include "parts.h"
 
 const char jui_basic_catalog_id[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 
@@ -8,6 +8,7 @@ const char jui_basic_names_text[] =
     "lockOpen\0" "mail\0" "menu\0" "moreVert\0" "moreHoriz\0" "notificationsOff\0" "notifications\0" "pause\0" "payment\0" "person\0" "phone\0" "photo\0"
     "play\0" "print\0" "refresh\0" "rewind\0" "search\0" "send\0" "settings\0" "share\0" "shoppingCart\0" "skipNext\0" "skipPrevious\0" "star\0"
     "starHalf\0" "starOff\0" "stop\0" "upload\0" "visibility\0" "visibilityOff\0" "volumeDown\0" "volumeMute\0" "volumeOff\0" "volumeUp\0" "warning\0"
+    "quiet\0" "accent\0" "success\0" "warning\0" "error\0"
     "body\0" "caption\0"
     "start\0" "center\0" "end\0" "spaceBetween\0" "spaceAround\0" "spaceEvenly\0" "stretch\0"
     "start\0" "center\0" "end\0" "stretch\0"
@@ -20,13 +21,14 @@ const char jui_basic_names_text[] =
     "multipleSelection\0" "mutuallyExclusive\0"
     "checkbox\0" "chips\0"
     "Text\0" "Row\0" "Column\0" "List\0" "Card\0" "Divider\0" "Button\0" "TextField\0" "CheckBox\0" "Icon\0" "Image\0" "Slider\0" "DateTimeInput\0"
-    "ChoicePicker\0" "Tabs\0" "Modal\0" "Video\0" "AudioPlayer\0" "text\0" "variant\0" "juiVerbatim\0" "justify\0" "align\0" "direction\0" "axis\0"
+    "ChoicePicker\0" "Tabs\0" "Modal\0" "Video\0" "AudioPlayer\0" "text\0" "variant\0" "juiVerbatim\0" "juiTone\0" "juiStrong\0" "justify\0" "align\0" "direction\0" "axis\0"
     "action\0" "@checks\0" "juiBusy\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0" "url\0" "description\0"
     "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0" "posterUrl\0";
 
 enum {
     values_icon_names = 0,
-    values_text_variants = values_icon_names + 492,
+    values_tone_names = values_icon_names + 492,
+    values_text_variants = values_tone_names + 35,
     values_justify_values = values_text_variants + 13,
     values_align_values = values_justify_values + 62,
     values_direction_values = values_align_values + 25,
@@ -58,7 +60,9 @@ enum {
     name_text = type_audio_player + 12,
     name_variant = name_text + 5,
     name_jui_verbatim = name_variant + 8,
-    name_justify = name_jui_verbatim + 12,
+    name_jui_tone = name_jui_verbatim + 12,
+    name_jui_strong = name_jui_tone + 8,
+    name_justify = name_jui_strong + 10,
     name_align = name_justify + 8,
     name_direction = name_align + 6,
     name_axis = name_direction + 10,
@@ -88,12 +92,15 @@ enum {
     names_text_bytes = name_poster_url + 10 + 1
 };
 
+_Static_assert(values_tone_names == jui_basic_tone_values, "jui_basic_tone_values offset");
 _Static_assert(sizeof jui_basic_names_text == names_text_bytes, "jui_basic_names_text size");
 
 const JuiBasicProperty jui_basic_properties[] = {
     {name_text, jui_basic_text_text, 0, 0},
     {name_variant, jui_basic_text_variant, 2, values_text_variants},
     {name_jui_verbatim, jui_basic_text_verbatim, 0, 0},
+    {name_jui_tone, jui_basic_text_tone, jui_basic_tone_count, values_tone_names},
+    {name_jui_strong, jui_basic_text_strong, 0, 0},
     {name_justify, jui_basic_stack_justify, 7, values_justify_values},
     {name_align, jui_basic_stack_align, 4, values_align_values},
     {name_direction, jui_basic_list_direction, 2, values_direction_values},
@@ -103,6 +110,7 @@ const JuiBasicProperty jui_basic_properties[] = {
     {name_action, jui_basic_button_action, 0, 0},
     {name_at_checks, jui_basic_button_checks, 0, 0},
     {name_jui_busy, jui_basic_button_busy, 0, 0},
+    {name_jui_tone, jui_basic_button_tone, jui_basic_tone_count, values_tone_names},
     {name_label, jui_basic_field_label, 0, 0},
     {name_value, jui_basic_field_value, 0, 0},
     {name_placeholder, jui_basic_field_placeholder, 0, 0},
@@ -116,6 +124,7 @@ const JuiBasicProperty jui_basic_properties[] = {
     {name_disabled, jui_basic_check_disabled, 0, 0},
     {name_at_checks, jui_basic_check_checks, 0, 0},
     {name_name, jui_basic_icon_name, jui_basic_icon_name_count, values_icon_names},
+    {name_jui_tone, jui_basic_icon_tone, jui_basic_tone_count, values_tone_names},
     {name_url, jui_basic_image_url, 0, 0},
     {name_description, jui_basic_image_description, 0, 0},
     {name_fit, jui_basic_image_fit, 5, values_fit_values},
@@ -151,22 +160,56 @@ const JuiBasicProperty jui_basic_properties[] = {
 };
 
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
-    [jui_basic_text] = {type_text, 0, 3},
-    [jui_basic_row] = {type_row, 3, 2},
-    [jui_basic_column] = {type_column, 3, 2},
-    [jui_basic_list] = {type_list, 5, 2},
+    [jui_basic_text] = {type_text, 0, 5},
+    [jui_basic_row] = {type_row, 5, 2},
+    [jui_basic_column] = {type_column, 5, 2},
+    [jui_basic_list] = {type_list, 7, 2},
     [jui_basic_card] = {type_card, 0, 0},
-    [jui_basic_divider] = {type_divider, 7, 1},
-    [jui_basic_button] = {type_button, 8, 4},
-    [jui_basic_text_field] = {type_text_field, 12, 8},
-    [jui_basic_check_box] = {type_check_box, 20, 4},
-    [jui_basic_icon] = {type_icon, 24, 1},
-    [jui_basic_image] = {type_image, 25, 4},
-    [jui_basic_slider] = {type_slider, 29, 7},
-    [jui_basic_date_time] = {type_date_time_input, 36, 8},
-    [jui_basic_choice_picker] = {type_choice_picker, 44, 8},
-    [jui_basic_tabs] = {type_tabs, 52, 1},
+    [jui_basic_divider] = {type_divider, 9, 1},
+    [jui_basic_button] = {type_button, 10, 5},
+    [jui_basic_text_field] = {type_text_field, 15, 8},
+    [jui_basic_check_box] = {type_check_box, 23, 4},
+    [jui_basic_icon] = {type_icon, 27, 2},
+    [jui_basic_image] = {type_image, 29, 4},
+    [jui_basic_slider] = {type_slider, 33, 7},
+    [jui_basic_date_time] = {type_date_time_input, 40, 8},
+    [jui_basic_choice_picker] = {type_choice_picker, 48, 8},
+    [jui_basic_tabs] = {type_tabs, 56, 1},
     [jui_basic_modal] = {type_modal, 0, 0},
-    [jui_basic_video] = {type_video, 53, 2},
-    [jui_basic_audio] = {type_audio_player, 55, 2},
+    [jui_basic_video] = {type_video, 57, 2},
+    [jui_basic_audio] = {type_audio_player, 59, 2},
 };
+
+static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (word[i] == '\0' || (uint8_t)word[i] != bytes[i]) {
+            return false;
+        }
+    }
+    return word[length] == '\0';
+}
+
+static const char *next_word(const char *entry) {
+    while (*entry != '\0') {
+        entry++;
+    }
+    return entry + 1;
+}
+
+uint32_t basic_listed(SdkNode node, uint32_t slot, uint32_t values, uint32_t count) {
+    int32_t number = sdk_number(node, slot);
+    if (number != 0) {
+        return number > 0 && (uint32_t)number <= count ? (uint32_t)number : 0;
+    }
+    uint8_t word[basic_word_bytes];
+    SdkTextSpan span = {word, sizeof word, 0};
+    uint32_t length = sdk_text_copy(node, slot, &span);
+    const char *entry = jui_basic_names_text + values;
+    for (uint32_t i = 0; length > 0 && length <= sizeof word && i < count; i++) {
+        if (word_matches(entry, word, length)) {
+            return i + 1;
+        }
+        entry = next_word(entry);
+    }
+    return 0;
+}

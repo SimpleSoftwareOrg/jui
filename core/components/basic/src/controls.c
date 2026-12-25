@@ -1,11 +1,5 @@
 #include "parts.h"
 
-enum { icon_word_bytes = 16 };
-
-static uint32_t text_style(SdkNode node) {
-    return sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body;
-}
-
 typedef struct {
     uint32_t role;
     uint32_t slot;
@@ -14,13 +8,14 @@ typedef struct {
 } TextLook;
 
 static TextLook look_of(SdkNode node) {
-    uint32_t style = text_style(node);
+    uint32_t strong = sdk_number(node, jui_basic_text_strong) != 0 ? sdk_text_strong : 0;
+    uint32_t style = strong | (sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body);
     uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
     uint32_t level = sdk_heading(node, jui_basic_text_text);
     if (level == 0 || sdk_number(node, jui_basic_text_verbatim) != 0) {
         return (TextLook){sdk_role_text, level == 0 ? words : jui_basic_text_text, style, 0};
     }
-    return (TextLook){sdk_role_heading, words, level == 1 ? sdk_style_title : sdk_style_heading, sdk_heading_space(node)};
+    return (TextLook){sdk_role_heading, words, strong | (level == 1 ? sdk_style_title : sdk_style_heading), sdk_heading_space(node)};
 }
 
 SdkSize basic_text_measure(SdkNode node, SdkSize max) {
@@ -31,9 +26,10 @@ SdkSize basic_text_measure(SdkNode node, SdkSize max) {
 }
 
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t tone = basic_listed(node, jui_basic_text_tone, jui_basic_tone_values, jui_basic_tone_count) << sdk_text_tone_shift;
     TextLook look = look_of(node);
     SdkPoint start = sdk_point(sdk_left(point), sdk_top(point) + look.above);
-    sdk_text_draw_width(node, look.slot, start, look.style | sdk_width(size) << sdk_text_width_shift);
+    sdk_text_draw_width(node, look.slot, start, look.style | tone | sdk_width(size) << sdk_text_width_shift);
     sdk_a11y(node, look.role, look.slot);
 }
 
@@ -130,19 +126,28 @@ static bool button_off(SdkNode node) {
     return sdk_check_failed(node, jui_basic_button_checks) != 0 || button_busy(node);
 }
 
-static uint32_t button_box(SdkNode node, bool off) {
+static bool button_red(SdkNode node) {
+    return basic_listed(node, jui_basic_button_tone, jui_basic_tone_values, jui_basic_tone_count) == sdk_tone_error;
+}
+
+static uint32_t button_box(SdkNode node, bool off, bool red) {
     int32_t variant = sdk_number(node, jui_basic_button_variant);
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
     box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
     uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
+    state |= red ? sdk_variant_error : 0;
     return box | (off ? sdk_variant_disabled | (state & sdk_variant_focused) : state) << sdk_variant_shift;
 }
 
 static uint32_t button_ink(SdkNode node, bool off) {
+    if (off) {
+        return sdk_style_placeholder;
+    }
     int32_t variant = sdk_number(node, jui_basic_button_variant);
+    bool filled = variant == jui_basic_variant_primary;
+    uint32_t tone = filled ? sdk_tone_on_error : sdk_tone_error;
     uint32_t plain = variant == jui_basic_variant_borderless ? sdk_style_borderless : sdk_style_body;
-    uint32_t ink = variant == jui_basic_variant_primary ? sdk_style_inverse : plain;
-    return off ? sdk_style_placeholder : ink;
+    return (filled ? sdk_style_inverse : plain) | (button_red(node) ? tone << sdk_text_tone_shift : 0);
 }
 
 static void button_access(SdkNode node, SdkPoint point, SdkSize size, bool off) {
@@ -169,7 +174,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
     uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label) + sign_room(sign));
     uint32_t before = sign == basic_icon_refresh ? sign_room(sign) : 0;
-    sdk_rect(point, size, button_box(node, off) | sdk_rect_eases);
+    sdk_rect(point, size, button_box(node, off, (ink & sdk_text_tones) != 0) | sdk_rect_eases);
     if (ink != sdk_style_body) {
         sdk_ink(node, ink);
     }
@@ -264,38 +269,9 @@ SdkSize basic_icon_measure(SdkNode node, SdkSize max) {
     return sdk_size(size, size);
 }
 
-static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length; i++) {
-        if (word[i] == '\0' || (uint8_t)word[i] != bytes[i]) {
-            return false;
-        }
-    }
-    return word[length] == '\0';
-}
-
-static int32_t icon_named(SdkNode node) {
-    int32_t number = sdk_number(node, jui_basic_icon_name);
-    if (number != 0) {
-        return number;
-    }
-    uint8_t word[icon_word_bytes];
-    SdkTextSpan span = {word, sizeof word, 0};
-    uint32_t length = sdk_text_copy(node, jui_basic_icon_name, &span);
-    const char *entry = jui_basic_names_text;
-    for (uint32_t i = 0; length > 0 && length <= sizeof word && i < jui_basic_icon_name_count; i++) {
-        if (word_matches(entry, word, length)) {
-            return (int32_t)i + 1;
-        }
-        while (*entry != '\0') {
-            entry++;
-        }
-        entry++;
-    }
-    return 0;
-}
-
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    int32_t name = icon_named(node);
-    uint32_t icon = name > 0 ? (uint32_t)name - 1 : basic_icon_unknown;
-    sdk_icon(point, size, icon, sdk_style_body);
+    uint32_t name = basic_listed(node, jui_basic_icon_name, jui_basic_icon_values, jui_basic_icon_name_count);
+    uint32_t icon = name > 0 ? name - 1 : basic_icon_unknown;
+    uint32_t tone = basic_listed(node, jui_basic_icon_tone, jui_basic_tone_values, jui_basic_tone_count) << sdk_text_tone_shift;
+    sdk_icon(point, size, icon, tone);
 }

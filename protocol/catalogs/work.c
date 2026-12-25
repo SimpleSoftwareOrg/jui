@@ -2,29 +2,29 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_work_names[] = {0, 5, 14, 21, 29, 35, 42, 47, 52, 60, 68, 75, 85, 91, 98, 106, 114};
-static const CatalogType protocol_catalog_work_types[] = {{193, 1, 0, 13, 0, 0, 0, 0, 0, 0}, {207, 1, 13, 3, 0, 0, 0, 0, 0, 0},
-    {227, 1, 16, 8, 0, 0, 0, 0, 0, 0}, {251, 1, 24, 6, 0, 0, 0, 0, 0, 0}, {289, 1, 30, 6, 0, 0, 0, 0, 0, 0}, {343, 1, 36, 9, 0, 0, 0, 0, 0, 0},
-    {370, 1, 45, 7, 0, 0, 0, 0, 0, 0}};
+static const uint16_t protocol_catalog_work_names[] = {0, 5, 14, 21, 29, 35, 42, 47, 52, 60, 68, 75};
+static const CatalogType protocol_catalog_work_types[] = {{158, 1, 0, 13, 0, 0, 0, 0, 0, 0}, {172, 1, 13, 3, 0, 0, 0, 0, 0, 0},
+    {192, 1, 16, 8, 0, 0, 0, 0, 0, 0}, {216, 1, 24, 6, 0, 0, 0, 0, 0, 0}, {254, 1, 30, 6, 0, 0, 0, 0, 0, 0}, {308, 1, 36, 9, 0, 0, 0, 0, 0, 0},
+    {335, 1, 45, 7, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty protocol_catalog_work_properties[] = {{80, catalog_kind_dynamic_enum, 0, 0, 12, 0},
-    {120, catalog_kind_dynamic_enum, 0, 12, 5, 1}, {125, catalog_kind_dynamic_string, 1, 0, 0, 2}, {131, catalog_kind_dynamic_string, 0, 0, 0, 3},
-    {136, catalog_kind_dynamic_string, 0, 0, 0, 4}, {142, catalog_kind_dynamic_string, 0, 0, 0, 5}, {147, catalog_kind_dynamic_number, 0, 0, 0, 6},
-    {153, catalog_kind_dynamic_number, 0, 0, 0, 8}, {159, catalog_kind_dynamic_number, 0, 0, 0, 9}, {163, catalog_kind_dynamic_boolean, 0, 0, 0, 10},
-    {172, catalog_kind_dynamic_string, 0, 0, 0, 11}, {179, catalog_kind_action, 0, 0, 0, 12}, {186, catalog_kind_number, 0, 0, 0, 7},
-    {202, catalog_kind_dynamic_string, 1, 0, 0, 0}, {120, catalog_kind_dynamic_enum, 0, 12, 5, 1}, {186, catalog_kind_number, 0, 0, 0, 7},
-    {136, catalog_kind_dynamic_string, 1, 0, 0, 0}, {153, catalog_kind_dynamic_number, 0, 0, 0, 1}, {159, catalog_kind_dynamic_number, 0, 0, 0, 2},
-    {213, catalog_kind_dynamic_number, 0, 0, 0, 3}, {218, catalog_kind_dynamic_number, 0, 0, 0, 4}, {202, catalog_kind_dynamic_string, 0, 0, 0, 5},
-    {120, catalog_kind_dynamic_enum, 0, 12, 5, 6}, {186, catalog_kind_number, 0, 0, 0, 7}, {235, catalog_kind_any, 1, 0, 0, 0},
-    {242, catalog_kind_dynamic_number, 0, 0, 0, 1}, {246, catalog_kind_dynamic_number, 0, 0, 0, 2}, {136, catalog_kind_dynamic_string, 1, 0, 0, 3},
-    {120, catalog_kind_dynamic_enum, 0, 12, 5, 4}, {186, catalog_kind_number, 0, 0, 0, 7}, {261, catalog_kind_any, 1, 0, 0, 0},
-    {266, catalog_kind_dynamic_string, 0, 0, 0, 1}, {136, catalog_kind_dynamic_string, 1, 0, 0, 2}, {179, catalog_kind_action, 0, 0, 0, 3},
-    {276, catalog_kind_action, 0, 0, 0, 4}, {186, catalog_kind_number, 0, 0, 0, 7}, {298, catalog_kind_dynamic_boolean, 1, 0, 0, 0},
-    {303, catalog_kind_dynamic_string, 0, 0, 0, 1}, {261, catalog_kind_any, 1, 0, 0, 2}, {309, catalog_kind_dynamic_string, 0, 0, 0, 3},
-    {321, catalog_kind_dynamic_string, 0, 0, 0, 4}, {136, catalog_kind_dynamic_string, 1, 0, 0, 5}, {179, catalog_kind_action, 0, 0, 0, 6},
-    {331, catalog_kind_action, 0, 0, 0, 8}, {186, catalog_kind_number, 0, 0, 0, 7}, {351, catalog_kind_array, 7, 52, 2, 0},
-    {261, catalog_kind_any, 1, 0, 0, 1}, {357, catalog_kind_dynamic_string, 1, 0, 0, 2}, {364, catalog_kind_dynamic_string_list, 0, 0, 0, 3},
-    {136, catalog_kind_dynamic_string, 1, 0, 0, 4}, {179, catalog_kind_action, 0, 0, 0, 5}, {186, catalog_kind_number, 0, 0, 0, 7},
-    {153, catalog_kind_string, 1, 0, 0, 255}, {125, catalog_kind_dynamic_string, 1, 0, 0, 255}};
+    {85, catalog_kind_dynamic_enum, 8, 2, 5, 1}, {90, catalog_kind_dynamic_string, 1, 0, 0, 2}, {96, catalog_kind_dynamic_string, 0, 0, 0, 3},
+    {101, catalog_kind_dynamic_string, 0, 0, 0, 4}, {107, catalog_kind_dynamic_string, 0, 0, 0, 5}, {112, catalog_kind_dynamic_number, 0, 0, 0, 6},
+    {118, catalog_kind_dynamic_number, 0, 0, 0, 8}, {124, catalog_kind_dynamic_number, 0, 0, 0, 9}, {128, catalog_kind_dynamic_boolean, 0, 0, 0, 10},
+    {137, catalog_kind_dynamic_string, 0, 0, 0, 11}, {144, catalog_kind_action, 0, 0, 0, 12}, {151, catalog_kind_number, 0, 0, 0, 7},
+    {167, catalog_kind_dynamic_string, 1, 0, 0, 0}, {85, catalog_kind_dynamic_enum, 8, 2, 5, 1}, {151, catalog_kind_number, 0, 0, 0, 7},
+    {101, catalog_kind_dynamic_string, 1, 0, 0, 0}, {118, catalog_kind_dynamic_number, 0, 0, 0, 1}, {124, catalog_kind_dynamic_number, 0, 0, 0, 2},
+    {178, catalog_kind_dynamic_number, 0, 0, 0, 3}, {183, catalog_kind_dynamic_number, 0, 0, 0, 4}, {167, catalog_kind_dynamic_string, 0, 0, 0, 5},
+    {85, catalog_kind_dynamic_enum, 8, 2, 5, 6}, {151, catalog_kind_number, 0, 0, 0, 7}, {200, catalog_kind_any, 1, 0, 0, 0},
+    {207, catalog_kind_dynamic_number, 0, 0, 0, 1}, {211, catalog_kind_dynamic_number, 0, 0, 0, 2}, {101, catalog_kind_dynamic_string, 1, 0, 0, 3},
+    {85, catalog_kind_dynamic_enum, 8, 2, 5, 4}, {151, catalog_kind_number, 0, 0, 0, 7}, {226, catalog_kind_any, 1, 0, 0, 0},
+    {231, catalog_kind_dynamic_string, 0, 0, 0, 1}, {101, catalog_kind_dynamic_string, 1, 0, 0, 2}, {144, catalog_kind_action, 0, 0, 0, 3},
+    {241, catalog_kind_action, 0, 0, 0, 4}, {151, catalog_kind_number, 0, 0, 0, 7}, {263, catalog_kind_dynamic_boolean, 1, 0, 0, 0},
+    {268, catalog_kind_dynamic_string, 0, 0, 0, 1}, {226, catalog_kind_any, 1, 0, 0, 2}, {274, catalog_kind_dynamic_string, 0, 0, 0, 3},
+    {286, catalog_kind_dynamic_string, 0, 0, 0, 4}, {101, catalog_kind_dynamic_string, 1, 0, 0, 5}, {144, catalog_kind_action, 0, 0, 0, 6},
+    {296, catalog_kind_action, 0, 0, 0, 8}, {151, catalog_kind_number, 0, 0, 0, 7}, {316, catalog_kind_array, 7, 52, 2, 0},
+    {226, catalog_kind_any, 1, 0, 0, 1}, {322, catalog_kind_dynamic_string, 1, 0, 0, 2}, {329, catalog_kind_dynamic_string_list, 0, 0, 0, 3},
+    {101, catalog_kind_dynamic_string, 1, 0, 0, 4}, {144, catalog_kind_action, 0, 0, 0, 5}, {151, catalog_kind_number, 0, 0, 0, 7},
+    {118, catalog_kind_string, 1, 0, 0, 255}, {90, catalog_kind_dynamic_string, 1, 0, 0, 255}};
 static const char protocol_catalog_work_strings[] =
     "none" "\000"
     "question" "\000"
@@ -39,11 +39,6 @@ static const char protocol_catalog_work_strings[] =
     "folder" "\000"
     "item" "\000"
     "sign" "\000"
-    "quiet" "\000"
-    "accent" "\000"
-    "success" "\000"
-    "warning" "\000"
-    "error" "\000"
     "tone" "\000"
     "title" "\000"
     "note" "\000"

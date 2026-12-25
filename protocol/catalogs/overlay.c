@@ -16,7 +16,7 @@ static const CatalogProperty protocol_catalog_overlay_properties[] = {{0, catalo
     {157, catalog_kind_enum, 0, 6, 4, 1}, {6, catalog_kind_dynamic_boolean, 1, 0, 0, 2}, {165, catalog_kind_number, 0, 0, 0, 3},
     {174, catalog_kind_dynamic_string, 0, 0, 0, 4}, {186, catalog_kind_action, 0, 0, 0, 5}, {31, catalog_kind_number, 0, 0, 0, 7},
     {6, catalog_kind_dynamic_boolean, 0, 0, 0, 0}, {85, catalog_kind_enum, 0, 2, 4, 1}, {22, catalog_kind_child_list, 1, 0, 0, 255},
-    {31, catalog_kind_number, 0, 0, 0, 7}, {204, catalog_kind_dynamic_string, 1, 0, 0, 0}, {210, catalog_kind_enum, 8, 13, 59, 1},
+    {31, catalog_kind_number, 0, 0, 0, 7}, {204, catalog_kind_dynamic_string, 1, 0, 0, 0}, {210, catalog_kind_enum, 8, 18, 59, 1},
     {215, catalog_kind_dynamic_string, 0, 0, 0, 2}, {224, catalog_kind_boolean, 0, 0, 0, 3}, {186, catalog_kind_action, 1, 0, 0, 4},
     {31, catalog_kind_number, 0, 0, 0, 7}, {22, catalog_kind_child_list, 1, 0, 0, 255}, {31, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_overlay_locations[] = {{22, catalog_kind_child_list, 3}, {22, catalog_kind_child_list, 3},

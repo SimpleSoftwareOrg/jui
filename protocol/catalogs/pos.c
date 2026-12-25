@@ -9,7 +9,7 @@ static const CatalogProperty protocol_catalog_pos_properties[] = {{0, catalog_ki
     {22, catalog_kind_dynamic_string, 0, 0, 0, 4}, {28, catalog_kind_string, 0, 0, 0, 5}, {37, catalog_kind_string, 0, 0, 0, 6},
     {44, catalog_kind_number, 0, 0, 0, 7}, {58, catalog_kind_number, 0, 0, 0, 0}, {66, catalog_kind_child_list, 1, 0, 0, 255},
     {44, catalog_kind_number, 0, 0, 0, 7}, {22, catalog_kind_dynamic_string, 1, 0, 0, 0}, {87, catalog_kind_dynamic_string, 0, 0, 0, 1},
-    {93, catalog_kind_enum, 8, 13, 59, 2}, {98, catalog_kind_dynamic_string, 0, 0, 0, 3}, {104, catalog_kind_dynamic_boolean, 0, 0, 0, 4},
+    {93, catalog_kind_enum, 8, 18, 59, 2}, {98, catalog_kind_dynamic_string, 0, 0, 0, 3}, {104, catalog_kind_dynamic_boolean, 0, 0, 0, 4},
     {15, catalog_kind_action, 1, 0, 0, 5}, {44, catalog_kind_number, 0, 0, 0, 7}, {22, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {125, catalog_kind_dynamic_number, 1, 0, 0, 1}, {87, catalog_kind_dynamic_string, 0, 0, 0, 2}, {134, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {139, catalog_kind_number, 0, 0, 0, 4}, {15, catalog_kind_action, 0, 0, 0, 5}, {44, catalog_kind_number, 0, 0, 0, 7},
