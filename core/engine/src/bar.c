@@ -40,13 +40,18 @@ static bool on_thumb(const JuiThumb *thumb, uint32_t place, uint32_t pad) {
     return place + pad >= thumb->start && place < thumb->start + thumb->length + pad;
 }
 
-static bool on_strip(const JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, SdkPoint point, bool finger) {
+static bool by_finger(const JuiEngine *engine, const PointerInput *pointer) {
+    return profile(engine) != records_scroll_desktop && (pointer->buttons & records_button_touch) != 0;
+}
+
+static bool on_strip(const JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer) {
+    bool finger = by_finger(engine, pointer);
     bool desktop = profile(engine) == records_scroll_desktop;
     uint32_t breadth = scroll->axis == sdk_axis_horizontal ? sdk_height(scroll->rect.size) : sdk_width(scroll->rect.size);
     uint32_t wanted = finger ? touch_reach : mouse_reach(engine, scroll);
     uint32_t reach = wanted < breadth / reach_share ? wanted : breadth / reach_share;
-    uint32_t side = across(point, scroll->axis);
-    uint32_t place = along(point, scroll->axis);
+    uint32_t side = across(pointer->point, scroll->axis);
+    uint32_t place = along(pointer->point, scroll->axis);
     bool near = side < thumb->edge + jui_scroll_bar_inset && side + reach >= thumb->edge;
     bool track = place >= thumb->track_start && place - thumb->track_start < thumb->track;
     return near && (desktop ? track : on_thumb(thumb, place, finger ? touch_pad : 0));
@@ -76,15 +81,14 @@ static SdkPoint inner_of(const JuiFrame *frame, const JuiScroll *scroll, SdkPoin
     return inner;
 }
 
-static uint32_t bar_at(const JuiEngine *engine, const PointerInput *pointer, bool finger, JuiThumb *thumb) {
-    SdkPoint point = pointer->point;
+static uint32_t bar_at(const JuiEngine *engine, const PointerInput *pointer, JuiThumb *thumb) {
     const JuiFrame *frame = &engine->frame;
     for (uint32_t i = jui_frame_bars(frame); i > 0; i--) {
         const JuiScroll *scroll = jui_frame_bar(frame, i - 1);
-        SdkPoint inner = point;
-        bool inside = jui_scroll_point(frame, scroll, point, &inner) && parts_reached(frame, scroll->node, point);
+        PointerInput inner = *pointer;
+        bool inside = jui_scroll_point(frame, scroll, pointer->point, &inner.point) && parts_reached(frame, scroll->node, pointer->point);
         bool shown = jui_scroll_bar_shown(engine, scroll, pointer->time) > 0;
-        if (inside && shown && jui_scroll_thumb(scroll, thumb) && on_strip(engine, scroll, thumb, inner, finger)) {
+        if (inside && shown && jui_scroll_thumb(scroll, thumb) && on_strip(engine, scroll, thumb, &inner)) {
             return i - 1;
         }
     }
@@ -120,12 +124,12 @@ static void arm_hold(JuiEngine *engine, const JuiScroll *scroll, uint64_t time) 
     scroll_mark(engine, scroll->node);
 }
 
-static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer, bool finger) {
+static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer) {
     uint32_t place = along(inner_of(&engine->frame, scroll, pointer->point), scroll->axis);
     engine->drag.bar_across = bar_way(scroll);
     engine->drag.last = place;
     engine->drag.grab = (int32_t)place - (int32_t)thumb->start;
-    if (finger) {
+    if (by_finger(engine, pointer)) {
         arm_hold(engine, scroll, pointer->time);
         return false;
     }
@@ -142,9 +146,8 @@ bool bar_press(JuiEngine *engine, const PointerInput *pointer) {
     drag->bar_hold = false;
     drag->thumb = false;
     JuiThumb thumb;
-    bool finger = profile(engine) != records_scroll_desktop && (pointer->buttons & records_button_touch) != 0;
-    uint32_t index = bar_at(engine, pointer, finger, &thumb);
-    return index != jui_row_none && press_on(engine, jui_frame_bar(&engine->frame, index), &thumb, pointer, finger);
+    uint32_t index = bar_at(engine, pointer, &thumb);
+    return index != jui_row_none && press_on(engine, jui_frame_bar(&engine->frame, index), &thumb, pointer);
 }
 
 static uint32_t offset_for(const JuiScroll *scroll, const JuiThumb *thumb, int64_t start) {
@@ -262,7 +265,8 @@ void bar_tick(JuiEngine *engine) {
 
 bool bar_hover(JuiEngine *engine, SdkPoint point) {
     JuiThumb thumb;
-    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, &(PointerInput){.point = point, .time = engine->clock}, false, &thumb);
+    PointerInput at = {.point = point, .time = engine->clock};
+    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, &at, &thumb);
     if (index == jui_row_none) {
         engine->drag.bar = parts_nowhere;
         return false;
