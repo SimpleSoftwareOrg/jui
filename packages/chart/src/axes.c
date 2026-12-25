@@ -41,7 +41,7 @@ uint32_t chart_legend(SdkNode node, SdkPoint point, uint32_t width) {
 }
 
 static uint32_t value_format(uint32_t decimals, const ChartScale *scale) {
-    int32_t unit = 1;
+    int64_t unit = 1;
     for (uint32_t index = 0; index < decimals; index++) {
         unit *= chart_base;
     }
@@ -82,7 +82,7 @@ static uint32_t stride_through(uint32_t spaces, uint32_t zero, uint32_t extent, 
 uint32_t chart_tick_stride(const ChartScale *scale, uint32_t extent, uint32_t needed) {
     uint32_t spaces = chart_tick_count(scale, tick_limit) - 1;
     bool crosses = scale->low < 0 && scale->high > 0;
-    uint32_t zero = crosses ? (uint32_t)(-scale->low / scale->step) : 0;
+    uint32_t zero = crosses ? (-scale->low / scale->step) & UINT32_MAX : 0;
     uint32_t stride = stride_through(spaces, zero, extent, needed);
     stride = stride > 0 ? stride : stride_through(spaces, 0, extent, needed);
     return stride > 0 ? stride : spaces + 1;
@@ -93,7 +93,7 @@ static uint32_t readable_line(void) {
     return font + font / readable_share;
 }
 
-static void value_label(const ChartPlot *plot, int32_t value, uint32_t top) {
+static void value_label(const ChartPlot *plot, int64_t value, uint32_t top) {
     SdkSize text = sdk_value_size(value, plot->format, sdk_style_caption);
     uint32_t left = plot->left - chart_less(axis_gap + sdk_width(text), plot->left);
     sdk_value_draw(value, plot->format, sdk_point(left, top - chart_less(chart_caption_line() / chart_halves, top)), sdk_style_caption);
@@ -102,7 +102,7 @@ static void value_label(const ChartPlot *plot, int32_t value, uint32_t top) {
 void chart_value_axis(const ChartPlot *plot) {
     uint32_t stride = chart_tick_stride(&plot->scale, plot->height, readable_line());
     for (uint32_t index = 0; index < chart_tick_count(&plot->scale, tick_limit); index++) {
-        int32_t value = chart_tick(&plot->scale, index);
+        int64_t value = chart_tick(&plot->scale, index);
         uint32_t top = chart_value_top(plot, value) / chart_quarter;
         sdk_rect(sdk_point(plot->left, top), sdk_size(plot->width, 1), sdk_box_divider);
         if (index % stride == 0) {
@@ -178,6 +178,6 @@ uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index) {
     return plot->left * chart_quarter + plot->width * chart_quarter * (index * chart_halves + 1) / (count * chart_halves);
 }
 
-uint32_t chart_value_top(const ChartPlot *plot, int32_t value) {
+uint32_t chart_value_top(const ChartPlot *plot, int64_t value) {
     return plot->top * chart_quarter + chart_offset(&plot->scale, value, plot->height * chart_quarter);
 }
