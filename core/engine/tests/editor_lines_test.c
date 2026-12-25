@@ -181,6 +181,33 @@ static void page_down_in_a_field_moves_the_page(ctest_t *test) {
     }
 }
 
+static uint32_t left_over(uint32_t key) {
+    (void)pressed(key, 0);
+    return jui_engine_take_requests(&engine);
+}
+
+static void a_key_that_moves_nothing_is_told(ctest_t *test) {
+    page("shortText", 100);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, left_over(key_page_up), 1u << sdk_key_page_up);
+    CHECK_EQ_U64(test, left_over(key_home), 1u << sdk_key_home);
+    CHECK_EQ_U64(test, left_over(key_down), 0);
+    CHECK_EQ_U64(test, left_over(key_end), 0);
+    CHECK_EQ_U64(test, left_over(key_end), 1u << sdk_key_end);
+    CHECK_EQ_U64(test, left_over(key_page_down), 1u << sdk_key_page_down);
+    CHECK_EQ_U64(test, left_over(key_enter), 0);
+    CHECK_EQ_U64(test, left_over(key_page_up), 0);
+}
+
+static void a_page_that_fits_tells_of_every_scroll_key(ctest_t *test) {
+    page("shortText", 2000);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, left_over(key_page_down), 1u << sdk_key_page_down);
+    CHECK_EQ_U64(test, left_over(key_up), 1u << sdk_key_up);
+    CHECK_EQ_U64(test, left_over(' '), 1u << sdk_key_page_down);
+    CHECK_EQ_U64(test, left_over(key_enter), 0);
+}
+
 CTEST_SUITE("editor_lines",
             { "enter_starts_a_line_in_long_text", enter_starts_a_line_in_long_text },
             { "enter_takes_the_place_of_the_selection", enter_takes_the_place_of_the_selection },
@@ -192,4 +219,6 @@ CTEST_SUITE("editor_lines",
             { "shift_up_and_down_select_a_line", shift_up_and_down_select_a_line },
             { "one_line_selects_to_its_ends", one_line_selects_to_its_ends },
             { "only_long_text_tells_of_lines", only_long_text_tells_of_lines },
-            { "page_down_in_a_field_moves_the_page", page_down_in_a_field_moves_the_page })
+            { "page_down_in_a_field_moves_the_page", page_down_in_a_field_moves_the_page },
+            { "a_key_that_moves_nothing_is_told", a_key_that_moves_nothing_is_told },
+            { "a_page_that_fits_tells_of_every_scroll_key", a_page_that_fits_tells_of_every_scroll_key })

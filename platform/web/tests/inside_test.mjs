@@ -16,7 +16,7 @@ const above = 700;
 const tall = 420;
 const start = 550; // where the page stands before each row of acts: the canvas in the middle of the window
 const most = 8; // acts until the page has to move
-const keys = { Tab: 9, 'Page Down': 34, 'Page Up': 33, Space: 32 };
+const keys = { Tab: 9, 'Page Down': 34, 'Page Up': 33, Space: 32, End: 35, Home: 36, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 const text = (id, words) => ({ id, component: 'Text', text: words });
 const lines = (count) => Array.from({ length: count }, (_, index) => `line${index}`);
 const rows = (count) => [{ id: 'root', component: 'List', children: lines(count) }, ...lines(count).map((id, index) => text(id, `Line ${index}`))];
@@ -38,12 +38,7 @@ const pages = {
     { id: 'list', component: 'List', weight: 1, children: lines(30) }, ...rows(30).slice(1),
   ],
 };
-const known = {
-  'a List: Page Down': '#1756', 'a List: Space': '#1756',
-  'a form: Page Down': '#1756', 'a form: Space': '#1756',
-  'a page that fits: Page Down': '#1756', 'a page that fits: Space': '#1756',
-  'an open dialog: Page Down': '#1756', 'an open dialog: Space': '#1756',
-};
+const known = {};
 const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <style>body{margin:0;height:2100px}canvas{position:absolute;left:20px;top:${above}px;width:300px;height:${tall}px;touch-action:none}button{position:absolute;left:20px;top:${above - 60}px}#after{top:${above + tall + 30}px}</style>
 <button id="before">Before</button><canvas id="screen" tabindex="0"></canvas><button id="after">After</button><script type="module" src="demo.js"></script>`;
@@ -152,14 +147,38 @@ async function byKey(it, name) {
     check(`${name}: Tab goes through JUI to what stands after it`, on.at(-1) === 'after', on.join(' '));
     check(`${name}: Shift+Tab goes back to what stands before it`, back.at(-1) === 'before', back.join(' '));
   }
-  for (const key of ['Page Down', 'Space']) {
+  for (const key of ['Page Down', 'Space', 'End', 'ArrowDown', 'Page Up', 'Home', 'ArrowUp']) {
     await it.home();
     await it.read(`document.getElementById('screen').focus({ preventScroll: true })`);
-    await goes(it, `${name}: ${key}`, () => it.press(key));
+    if (name === 'an open dialog' && key === 'Space') await presses(it, name);
+    else await goes(it, `${name}: ${key}`, () => it.press(key));
   }
 }
 
-// The keys of this test do move a page: else a known line would say nothing.
+// The walk with Tab has left JUI's focus on the button of the dialog: Space is the button's.
+async function presses(it, name) {
+  const sent = () => it.read(`juiMessages.filter(({ type, json }) => type === 'action' && /"yes"/.test(json)).length`);
+  const [before, already] = [await it.state(), await sent()];
+  await it.press('Space');
+  const after = await it.state();
+  check(`${name}: Space presses the button and leaves the page`, await sent() === already + 1 && after.page === before.page, `${already} presses, then ${await sent()}; the page at ${before.page}, then ${after.page}`);
+}
+
+// A slider has a use for every arrow, also at its end.
+async function slider(it) {
+  await it.home();
+  await it.read(`document.querySelector('[data-jui-a11y] [role=slider]').focus({ preventScroll: true })`);
+  await sleep(pause);
+  const level = () => it.read(`document.querySelector('[data-jui-a11y] [role=slider]').getAttribute('aria-valuetext')`);
+  await it.press('End');
+  await sleep(pause);
+  const [before, full] = [await it.state(), await level()];
+  for (const key of ['ArrowRight', 'ArrowUp', 'ArrowRight']) await it.press(key);
+  const after = await it.state();
+  check('an arrow on a slider at its end moves nothing', full === '100' && await level() === full && after.page === before.page && after.shown === before.shown, `${full}, then ${await level()}; the page at ${before.page}, then ${after.page}`);
+}
+
+// The keys of this test do move a page: else the lines above would say nothing.
 async function control(it) {
   for (const key of ['Page Down', 'Space']) {
     await it.home();
@@ -210,9 +229,13 @@ async function main() {
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     for (const name of Object.keys(pages)) {
       await it.open(name, false);
+      await it.read(`document.getElementById('screen').focus({ preventScroll: true })`);
+      await goes(it, `${name}: Page Down before any pointer`, () => it.press('Page Down'));
+      await it.open(name, false);
       await byMouse(it, name);
       await byKey(it, name);
       if (name === 'a List') await control(it);
+      if (name === 'a form') await slider(it);
       await it.open(name, true);
       await goes(it, `${name}: a finger up`, () => it.swipe(-160));
       await it.home();
