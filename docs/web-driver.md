@@ -143,9 +143,7 @@ nothing to scroll. Without it such a frame keeps every gesture for JUI; a frame 
 only where the outer page does scroll, or a button there loses the finger that slides, for nothing.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
-A scroll key (Page Up, Page Down, Space, Home, End, the arrows up and down) is JUI's as long as something takes it or moves with it: a list, a
-slider also at its end, a button. One that moved nothing moves the page (#1756): the core tells it as a bit of the clipboard request, and the nearest box
-around the canvas that scrolls moves at once by a line or a page. A page around an `<iframe>` gets no keys. `platform/web/tests/tile_test.mjs` plays all of it, and
+Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it, and
 `inside_test.mjs` the same rule over four different pages: one turn, swipe or key changes what JUI shows or moves the page, never both.
 
 ## The keyboard of a phone (#1848)

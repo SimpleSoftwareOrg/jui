@@ -339,10 +339,6 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
     selection: (text) => { state.selection = text; },
     clipboard: (requests, text) => {
-      // A scroll key that moved nothing here moves the page (#1756), by what browsers take for a line and a page. Each is a bit, by its number in
-      // sdk_types.h: Home 7, End 8, Page Up 14, Page Down 15 (Space too), Up 16, Down 17.
-      const box = requests > 99 && editor.around?.();
-      if (box) box.scrollBy(0, (requests & 0x14080 ? -1 : 1) * (requests >> 16 ? 40 : requests >> 14 ? box.clientHeight * .875 : 1e9));
       if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
@@ -1095,6 +1091,5 @@ export async function startJui(canvas, options = {}) {
   const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
   return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    // Its wheel listener stays on the canvas: a stopped one inside a longer page leaves the wheel to that page.
-    stop: () => { life.abort(); session.input.editor.passes = session.tile; observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }
