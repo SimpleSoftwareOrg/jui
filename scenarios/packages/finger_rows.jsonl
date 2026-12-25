@@ -1,0 +1,62 @@
+{"scenario": {"title": "A new row is sorted into a grid above the row a finger is on, on a page scrolled by 40 (#1927): the lift takes the pressed row, on a page and in a List with the grid as an item; on the page the row also stays under the finger, so a second tap there takes it again; the grid's header stays under a finger when a line comes between it and what is first in the window, and the lift sorts by it", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 480]}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": "name:asc"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "grid", "pay", "story"]}, {"id": "title", "component": "Text", "text": "Drinks"}, {"id": "note", "component": "Text", "text": "All from the bar"}, {"id": "entry", "component": "Text", "text": "A new line"}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/sort"}, "selection": {"@path": "/picked"}, "selectionMode": "single", "children": ["name"], "@accessibility": {"label": "Drinks"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Drink"}, {"id": "pay", "component": "Button", "child": "pay_text", "action": {"event": {"name": "pay"}}}, {"id": "pay_text", "component": "Text", "text": "Pay"}, {"id": "story", "component": "Text", "text": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20\nLine 21\nLine 22\nLine 23\nLine 24\nLine 25\nLine 26\nLine 27\nLine 28\nLine 29\nLine 30"}]}}
+{"expect": {}}
+{"scroll": [160, 240, -9000]}
+{"scroll": [160, 240, 40]}
+{"pointer": ["down", 100, 228], "time": 2000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "bitter", "name": "Bitter"}, {"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"expect": {}}
+{"pointer": ["up", 100, 228], "time": 2120000}
+{"expect": {"data": {"/picked/0": "port"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"pointer": ["down", 100, 228], "time": 3000000}
+{"pointer": ["up", 100, 228], "time": 3120000}
+{"expect": {"data": {"/picked/0": "port"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": "name:asc"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "note", "grid", "pay", "story"]}, {"id": "title", "component": "Text", "text": "Drinks"}, {"id": "note", "component": "Text", "text": "All from the bar"}, {"id": "entry", "component": "Text", "text": "A new line"}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/sort"}, "selection": {"@path": "/picked"}, "selectionMode": "single", "children": ["name"], "@accessibility": {"label": "Drinks"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Drink"}, {"id": "pay", "component": "Button", "child": "pay_text", "action": {"event": {"name": "pay"}}}, {"id": "pay_text", "component": "Text", "text": "Pay"}, {"id": "story", "component": "Text", "text": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20\nLine 21\nLine 22\nLine 23\nLine 24\nLine 25\nLine 26\nLine 27\nLine 28\nLine 29\nLine 30"}]}}
+{"expect": {}}
+{"scroll": [160, 240, -9000]}
+{"scroll": [160, 240, 40]}
+{"pointer": ["down", 100, 44], "time": 4000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["title", "note", "entry", "grid", "pay", "story"]}]}}
+{"expect": {}}
+{"pointer": ["up", 100, 44], "time": 4120000}
+{"expect": {"data": {"/sort": "name:desc"}}}
+{"pointer": ["down", 100, 44], "time": 5000000}
+{"pointer": ["up", 100, 44], "time": 5120000}
+{"expect": {"data": {"/sort": ""}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": "name:asc"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["title", "grid", "pay", "story"]}, {"id": "title", "component": "Text", "text": "Drinks"}, {"id": "note", "component": "Text", "text": "All from the bar"}, {"id": "entry", "component": "Text", "text": "A new line"}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/sort"}, "selection": {"@path": "/picked"}, "selectionMode": "single", "children": ["name"], "@accessibility": {"label": "Drinks"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Drink"}, {"id": "pay", "component": "Button", "child": "pay_text", "action": {"event": {"name": "pay"}}}, {"id": "pay_text", "component": "Text", "text": "Pay"}, {"id": "story", "component": "Text", "text": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20\nLine 21\nLine 22\nLine 23\nLine 24\nLine 25\nLine 26\nLine 27\nLine 28\nLine 29\nLine 30"}]}}
+{"expect": {}}
+{"scroll": [160, 240, -9000]}
+{"scroll": [160, 240, 40]}
+{"pointer": ["down", 100, 228], "time": 6000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "bitter", "name": "Bitter"}, {"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"expect": {}}
+{"pointer": ["up", 100, 228], "time": 6120000}
+{"expect": {"data": {"/picked/0": "port"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sort", "value": "name:asc"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "ale", "name": "Ale"}, {"id": "beer", "name": "Beer"}, {"id": "gin", "name": "Gin"}, {"id": "port", "name": "Port"}, {"id": "rum", "name": "Rum"}, {"id": "tea", "name": "Tea"}, {"id": "wine", "name": "Wine"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["title", "note", "grid", "pay", "story"]}, {"id": "title", "component": "Text", "text": "Drinks"}, {"id": "note", "component": "Text", "text": "All from the bar"}, {"id": "entry", "component": "Text", "text": "A new line"}, {"id": "grid", "component": "DataGrid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/sort"}, "selection": {"@path": "/picked"}, "selectionMode": "single", "children": ["name"], "@accessibility": {"label": "Drinks"}}, {"id": "name", "component": "DataColumn", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "field": "name", "title": "Drink"}, {"id": "pay", "component": "Button", "child": "pay_text", "action": {"event": {"name": "pay"}}}, {"id": "pay_text", "component": "Text", "text": "Pay"}, {"id": "story", "component": "Text", "text": "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11\nLine 12\nLine 13\nLine 14\nLine 15\nLine 16\nLine 17\nLine 18\nLine 19\nLine 20\nLine 21\nLine 22\nLine 23\nLine 24\nLine 25\nLine 26\nLine 27\nLine 28\nLine 29\nLine 30"}]}}
+{"expect": {}}
+{"scroll": [160, 240, -9000]}
+{"scroll": [160, 240, 40]}
+{"pointer": ["down", 100, 44], "time": 8000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["title", "note", "entry", "grid", "pay", "story"]}]}}
+{"expect": {}}
+{"pointer": ["up", 100, 44], "time": 8120000}
+{"expect": {"data": {"/sort": "name:desc"}}}
+{"pointer": ["down", 100, 44], "time": 9000000}
+{"pointer": ["up", 100, 44], "time": 9120000}
+{"expect": {"data": {"/sort": ""}}}

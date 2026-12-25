@@ -341,6 +341,8 @@ values and named children, give every row other contents under the same id, or d
   What a finger is on is held as long as the page moves by less than one window for it, for Lists and pages alike; further than that nothing
   follows, and the press is refused (#1927, `core/engine/src/hold.c`). The limit is how far the page would move, and not whether the control
   would still be in the window: else an ordinary entry of one line would take away the last control at the window's edge.
+  A part that draws its rows as lines (a DataGrid that shows all of them) and has grown or shrunk under a finger on such a row is not held:
+  the core does not know that row, so what is below the new row stays, as without a finger. Its header is held.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
 issue in `known` in the script, so a new kind is red; each entry must excuse something in an opening of `watched`, or the run fails.

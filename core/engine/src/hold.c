@@ -18,14 +18,24 @@ static int64_t place_in(const JuiEngine *engine, const JuiScroll *scroll, uint32
     return place + scroll->offset - jui_frame_scrolled(engine, scroll->node);
 }
 
+static uint32_t lines_of(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
+        if (frame->a11y_rows.rows[i].node == node) {
+            return frame->size[node];
+        }
+    }
+    return 0;
+}
+
 void hold_keep(JuiEngine *engine, bool due) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = due && engine->drag.held ? parts_node_at(frame, finger_at(&engine->drag)) : jui_row_none;
     const JuiScroll *scroll = scroll_around(frame, node);
     for (uint32_t level = 0; level < jui_hold_cap; level++) {
-        engine->holds[level] = (JuiHold){parts_nowhere, parts_nowhere, 0};
+        engine->holds[level] = (JuiHold){parts_nowhere, parts_nowhere, 0, 0};
         if (scroll != 0) {
-            engine->holds[level] = (JuiHold){jui_frame_place(frame, scroll->node), jui_frame_place(frame, node), place_in(engine, scroll, node)};
+            uint32_t lines = level == 0 ? lines_of(frame, node) : 0;
+            engine->holds[level] = (JuiHold){jui_frame_place(frame, scroll->node), jui_frame_place(frame, node), place_in(engine, scroll, node), lines};
             node = scroll->node;
             scroll = scroll_outside(frame, scroll);
         }
@@ -47,7 +57,7 @@ static bool settle(JuiEngine *engine, const JuiHold *hold) {
     }
     uint32_t node = node_of(frame, hold->part);
     const JuiScroll *scroll = jui_frame_scroll_of(frame, node_of(frame, hold->scroll));
-    if (scroll == 0 || node == frame->nodes) {
+    if (scroll == 0 || node == frame->nodes || (hold->lines != 0 && hold->lines != frame->size[node])) {
         return false;
     }
     int64_t way = place_in(engine, scroll, node) - hold->place;
