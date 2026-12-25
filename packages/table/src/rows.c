@@ -11,8 +11,12 @@ enum {
     header_part = 1
 };
 
+uint32_t table_kept_first(SdkNode grid) {
+    return sdk_state(grid) & first_mask;
+}
+
 uint32_t table_first_row(SdkNode grid) {
-    uint32_t first = sdk_state(grid) & first_mask;
+    uint32_t first = table_kept_first(grid);
     return first < table_row_count(grid) ? first : 0;
 }
 
