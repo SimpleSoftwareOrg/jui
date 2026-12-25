@@ -1,4 +1,4 @@
-{"scenario": {"title": "Kpi tiles 108 px wide at 130 % text (#794; in a Row such narrow tiles go on below, #1128): a label that wraps pushes the figure down, and a figure wider than the tile falls back to the compact format, so every text stays inside its card (#892: where it does not, the space at the sides is the gap) (text_overlap, text_inside_card)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Kpi tiles 108 px wide at 130 % text (#794; in a Row such narrow tiles go on below, #1128): a label that wraps pushes the figure down, and a figure wider than the tile falls back to the compact format, so every text stays inside its card (#892: in a card too narrow for a usual figure the space at the sides is the gap, the same for every tile of that width) (text_overlap, text_inside_card)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [108, 560]}
 {"preferences": {"textScale": 130}}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
