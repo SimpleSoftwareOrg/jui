@@ -247,20 +247,27 @@ static void build_settled(JuiEngine *engine) {
     }
 }
 
-void frame_now(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    if (engine->data_unsettled || engine->tree_unsettled) {
+static void keep(JuiEngine *engine) {
+    bool changed = engine->data_unsettled || engine->tree_unsettled;
+    if (changed) {
         turn_keep(engine, true);
     }
+    hold_keep(engine, changed);
     engine->input_unsettled = false;
     engine->data_unsettled = false;
     engine->tree_unsettled = false;
+}
+
+void frame_now(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    keep(engine);
     notice_place(engine);
     build_settled(engine);
     resume_tab(engine);
     while (notice_turns(engine)) {
         build_settled(engine);
     }
+    hold_keep(engine, false);
     route_flush(engine);
     reveal_caret(engine);
     engine->frame.digest = jui_frame_digest(&engine->frame);

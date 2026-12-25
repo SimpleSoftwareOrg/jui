@@ -70,6 +70,8 @@ void anchor_hold(JuiEngine *engine);
 void anchor_top(JuiEngine *engine, uint32_t node);
 void turn_keep(JuiEngine *engine, bool anew);
 void anchor_shift(JuiEngine *engine, uint32_t node, int64_t delta);
+void hold_keep(JuiEngine *engine, bool due);
+bool hold_settle(JuiEngine *engine);
 bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);

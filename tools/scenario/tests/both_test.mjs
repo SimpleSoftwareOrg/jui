@@ -20,6 +20,7 @@ const context = contextOf(root, { runner: process.env.RUNNER, out, matrix });
 const enums = sdkEnums(root);
 const surfaceId = 'main';
 const rowHeight = 48;
+const topPart = 100;
 const itemWidth = 78;
 const button = (id) => [{ id, component: 'Button', child: `${id}_text`, action: { event: { name: id } } }, { id: `${id}_text`, component: 'Text', text: id }];
 const page = (name, top, components, value = { name: 'Ann' }) => {
@@ -125,6 +126,15 @@ class LosesFinger extends KeepsTop {
   }
 }
 
+// The top of the page stands still, and only what is lower goes down under the finger (#1927).
+class LeavesTheTop extends LosesFinger {
+  lost(result) {
+    const lower = (top) => top >= topPart;
+    const shifts = result.shifts.map(([across, down], index) => [across, lower(Number(result.draws[index].split(' ')[2]) - down) ? down - rowHeight : down]);
+    return { ...result, shifts, places: result.places.map(([slot, item, left, top, ...rest]) => [slot, item, left, lower(top) ? top + rowHeight : top, ...rest]) };
+  }
+}
+
 // A List that stands one item on, and its items go on by one more for what a finger is on or has tapped.
 class GoesAside extends LosesFinger {
   wheel(control, amount) {
@@ -173,3 +183,13 @@ const shelf = page('shelf', { component: 'Column', children: ['head', 'sides', '
 const [atStart, further] = [said(await judged(Both, shelf)), said(await judged(GoesAside, shelf))];
 strictEqual(atStart, '');
 strictEqual(further, 'sides: read: a finger is on "side1" of a page scrolled by the wheel, rows: it is gone; read: a finger tapped "side1" of a page scrolled by the wheel, rows: it is gone');
+// At the top of the page too: the first place says nothing about what the finger is on. Without a finger, and after a tap, the List keeps its first
+// item, which is known (#1927).
+const rows = Array.from({ length: 12 }, (each, index) => `row${index}`);
+const pads = page('pads', list('grid', ...rows), [
+  { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, children: ['name'] },
+  { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...rows.flatMap(button),
+], { rows: ['Beer', 'Gin'].map((each, index) => ({ id: index, name: each })) });
+deepStrictEqual((await judged(Both, pads)).findings, []);
+const row = ['read: a finger is on "row6" of a page scrolled by the wheel, rows: it moves by 48 px', 'held: a finger is down at the top of the page, rows: "row1" moves by 48 px'];
+deepStrictEqual((await judged(LeavesTheTop, pads)).findings, [`root: ${row.join('; ')}`]);

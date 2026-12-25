@@ -45,6 +45,7 @@ c_library(
         "src/shortcuts.c",
         "src/tab.c",
         "src/toast.c",
+        "src/hold.c",
         "src/turn.c",
         "src/wake.c",
         "src/ways.c",
@@ -751,6 +752,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/anchor_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "held_item_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/held_item_test.c",
     ],
     deps = [
         ":engine",
