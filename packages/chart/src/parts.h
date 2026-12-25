@@ -174,6 +174,7 @@ void chart_expose_total(SdkNode node, int32_t total);
 void chart_expose_scatter(SdkNode node, uint32_t chosen);
 void chart_expose_kpi(SdkNode node);
 uint32_t chart_kpi_change(SdkNode node);
+bool chart_kpi_compared(SdkNode node);
 uint32_t chart_row_figure(const ChartTipRow *row);
 
 SdkSize chart_line_measure(SdkNode node, SdkSize max);

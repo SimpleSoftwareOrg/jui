@@ -18,12 +18,20 @@ uint32_t chart_kpi_change(SdkNode node) {
     return sdk_figure(node, chart_kpi_delta, 0, delta_decimals | sdk_format_percent | sdk_format_unsigned);
 }
 
+bool chart_kpi_compared(SdkNode node) {
+    return sdk_text_length(node, chart_kpi_delta) > 0;
+}
+
+static uint32_t arrow_width(SdkNode node) {
+    return sdk_number(node, chart_kpi_delta) != 0 ? arrow_size * chart_halves + delta_gap / chart_halves : 0;
+}
+
 static uint32_t delta_width(SdkNode node) {
-    if (sdk_number(node, chart_kpi_delta) == 0) {
+    if (!chart_kpi_compared(node)) {
         return 0;
     }
     SdkSize text = sdk_text_size(node, chart_kpi_change(node), sdk_style_caption, sdk_pack_mask);
-    return delta_gap + arrow_size * chart_halves + delta_gap / chart_halves + sdk_width(text);
+    return delta_gap + arrow_width(node) + sdk_width(text);
 }
 
 static uint32_t inner_of(uint32_t width) {
@@ -64,11 +72,7 @@ SdkSize chart_kpi_measure(SdkNode node, SdkSize max) {
     return sdk_size(width, padding * chart_halves + label_height(node, width) + figure + below + spark);
 }
 
-static void delta_mark(SdkNode node, SdkPoint point, uint32_t line) {
-    int32_t delta = sdk_number(node, chart_kpi_delta);
-    if (delta == 0) {
-        return;
-    }
+static void delta_arrow(int32_t delta, SdkPoint point, uint32_t line) {
     uint32_t left = sdk_left(point) * chart_quarter;
     uint32_t middle = (sdk_top(point) + line / chart_halves) * chart_quarter;
     uint32_t reach = arrow_size * chart_quarter;
@@ -78,8 +82,17 @@ static void delta_mark(SdkNode node, SdkPoint point, uint32_t line) {
     sdk_path_point(sdk_point(left + reach, tip));
     sdk_path_point(sdk_point(left + reach * chart_halves, base));
     sdk_fill(first, chart_halves + 1, chart_colour(delta > 0 ? chart_place_green : chart_place_red));
+}
+
+static void delta_mark(SdkNode node, SdkPoint point, uint32_t line) {
+    if (!chart_kpi_compared(node)) {
+        return;
+    }
+    if (sdk_number(node, chart_kpi_delta) != 0) {
+        delta_arrow(sdk_number(node, chart_kpi_delta), point, line);
+    }
     uint32_t text_top = sdk_top(point) + (line - chart_less(chart_caption_line(), line)) / chart_halves;
-    uint32_t text_left = sdk_left(point) + arrow_size * chart_halves + delta_gap / chart_halves;
+    uint32_t text_left = sdk_left(point) + arrow_width(node);
     sdk_text_draw_width(node, chart_kpi_change(node), sdk_point(text_left, text_top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
 }
 

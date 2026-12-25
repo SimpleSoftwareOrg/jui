@@ -1,4 +1,2 @@
 # What a component shows for a number it cannot hold, and is not cured (tools/scenario/explore/figures.mjs, #1543)
 # Component	property	why, with the issue
-DataPager	pageSize	#1776 a size it cannot use is 10, or cut at 2^31, and nobody is told
-Kpi	delta	#1776 a change of 0 shows nothing

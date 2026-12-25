@@ -32,7 +32,7 @@ labels the one above. The focus ring stays round the plot.
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
 
 Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
-the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %). `format` is `plain`, `compact` or `percent`.
+the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %); 0 shows `0.0%` without an arrow, and a Kpi without a `delta` shows no change (#1776). `format` is `plain`, `compact` or `percent`.
 Every component also takes `weight` (slot 7), as Basic's do.
 
 ## Interaction
