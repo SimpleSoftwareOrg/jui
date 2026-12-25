@@ -7,7 +7,7 @@
 {"pointer": ["move", 270, 16]}
 {"expect": {"golden": "tabs-hover"}}
 {"pointer": ["down", 270, 16]}
-{"expect": {"golden": "tabs-pressed"}}
+{"expect": {"golden": "tabs-pressed", "sameLook": "#382: a press on a tab has the look of the hover"}}
 {"pointer": ["cancel", 270, 16]}
 {"pointer": ["move", 1, 319]}
 {"pointer": ["move", 180, 106]}
@@ -24,7 +24,7 @@
 {"key": "Tab"}
 {"expect": {"golden": "tabs-focus"}}
 {"key": "ArrowLeft"}
-{"expect": {"golden": "tabs-focus-first"}}
+{"expect": {"golden": "tabs-focus-first", "sameLook": "the focus stands on the first tab already"}}
 {"key": "Tab"}
 {"expect": {"golden": "day-focus"}}
 {"key": "Tab"}

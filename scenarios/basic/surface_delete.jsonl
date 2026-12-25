@@ -11,4 +11,4 @@
 {"type": "e"}
 {"expect": {"golden": "filtered"}}
 {"version": "1.0", "deleteSurface": {"surfaceId": "other"}}
-{"expect": {"golden": "kept"}}
+{"expect": {"golden": "kept", "sameLook": "the deleted surface was not on the page"}}

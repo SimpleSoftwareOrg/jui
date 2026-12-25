@@ -7,7 +7,7 @@
 {"frame": 1766000000000}
 {"pointer": ["down", 200, 72]}
 {"pointer": ["up", 200, 72]}
-{"expect": {"golden": "pressed"}}
+{"expect": {"golden": "pressed", "sameLook": "the row cursor is drawn for the keyboard only"}}
 {"key": "End"}
 {"expect": {"actions": []}}
 {"frame": 1766000002000, "time": 2000000}

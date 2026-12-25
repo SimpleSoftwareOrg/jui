@@ -7,13 +7,13 @@
 {"pointer": ["move", 69, 16]}
 {"expect": {"golden": "folder-hover"}}
 {"pointer": ["down", 69, 16]}
-{"expect": {"golden": "folder-pressed"}}
+{"expect": {"golden": "folder-pressed", "sameLook": "#382: a press on a row of the tree has the look of the hover"}}
 {"pointer": ["cancel", 69, 16]}
 {"pointer": ["move", 1, 259]}
 {"pointer": ["move", 64, 48]}
 {"expect": {"golden": "closed-folder-hover"}}
 {"pointer": ["down", 64, 48]}
-{"expect": {"golden": "closed-folder-pressed"}}
+{"expect": {"golden": "closed-folder-pressed", "sameLook": "#382: a press on a row of the tree has the look of the hover"}}
 {"pointer": ["cancel", 64, 48]}
 {"pointer": ["move", 1, 259]}
 {"key": "Tab"}

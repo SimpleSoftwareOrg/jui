@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Compiler, Interner } from './a2ui.mjs';
 import { expectKeys, rowKeys, rowsKeys } from './check.mjs';
+import { checkForm } from './forms.mjs';
 import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits, named } from './keys.mjs';
@@ -63,35 +64,6 @@ function checkKeys(expect) {
     onlyKnown(`expect a11yRows ${id}`, wanted, rowsKeys);
     for (const entry of wanted.entries ?? []) onlyKnown(`expect a11yRows ${id} entry`, entry, rowKeys);
   }
-}
-
-const numbers = (least, most) => (value) => Array.isArray(value) && value.length >= least && value.length <= most && value.every(Number.isFinite);
-const strings = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string');
-const object = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-// The form each step takes. Another one was taken apart all the same: {"hover": "delete"} became the point ("d", "e"), nothing was
-// hovered, and the picture was stored as the hovered one (#1762).
-const forms = {
-  hover: ['[x, y]', numbers(2, 2)],
-  scroll: ['[x, y, down] or [x, y, down, across]', numbers(3, 4)],
-  viewport: ['[width, height] or [width, height, scale]', numbers(2, 3)],
-  pointer: ['["down", x, y, modifier...]', (value) => Array.isArray(value) && typeof value[0] === 'string' && numbers(2, 2)(value.slice(1, 3)) && strings(value.slice(3))],
-  key: ['"name" or ["name", modifier...]', (value) => typeof value === 'string' || (strings(value) && value.length > 0)],
-  type: ['"text"', (value) => typeof value === 'string'],
-  leave: ['true', (value) => value === true],
-  frame: ['a wall clock or true', (value) => value === true || Number.isFinite(value)], // true: a frame whose wall clock does not matter, as sweeps write it
-  time: ['a number', Number.isFinite],
-  refused: ['a number', Number.isFinite],
-  ime: ['{"phase": ...}', object],
-  preferences: ['{...}', object],
-  burst: ['[step, ...]', (value) => Array.isArray(value) && value.every(object)],
-};
-
-export function checkForm(value) {
-  for (const [name, [form, holds]] of Object.entries(forms)) {
-    if (value[name] !== undefined && !holds(value[name])) throw new Error(`${name}: ${JSON.stringify(value[name])} is not ${form}`);
-  }
-  if (Array.isArray(value.burst)) value.burst.forEach(checkForm);
 }
 
 // A scenario checks something, and what its last input does is checked too.
@@ -170,7 +142,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     current = input.line = line;
     watchWall(input, value);
     try {
-      checkForm(value);
+      checkForm(table, value);
       if (value.version !== undefined) send(value);
       else if (value.agent !== undefined) {
         if (!agent) throw new Error('an agent line needs "agent" in the scenario line');
@@ -198,6 +170,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
         steps.push(tapStep(interner, value.tap, at));
         taps.push(line);
       } else if (value.a11y !== undefined) {
+        input.now(value);
         flush();
         steps.push(a11yStep(table, interner, value.a11y));
       } else if (value.scenario !== undefined) {
