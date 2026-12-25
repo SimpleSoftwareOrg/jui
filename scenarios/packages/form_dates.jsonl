@@ -5,7 +5,7 @@
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["day", "nights", "strip", "stay"]}, {"id": "day", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/shown"}, "marked": ["2026-12-24", "2026-12-31"], "action": {"event": {"name": "day", "context": {"day": {"@path": "/day"}, "month": {"@path": "/shown"}}}}}, {"id": "nights", "component": "Calendar", "mode": "range", "value": {"@path": "/first"}, "rangeEnd": {"@path": "/last"}, "action": {"event": {"name": "nights", "context": {"first": {"@path": "/first"}, "last": {"@path": "/last"}}}}}, {"id": "strip", "component": "Calendar", "view": "week", "value": "2026-12-31"}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "min": "2026-12-10", "max": "2027-01-20", "open": {"@path": "/open"}}]}}
 {"expect": {"golden": "december"}}
 {"tap": "day"}
-{"expect": {"data": {"/day": "2026-12-17"}, "actions": [{"name": "day", "context": {"day": "2026-12-17", "month": "2026-12"}}]}}
+{"expect": {"data": {"/day": "2026-12-17"}, "actions": [{"name": "day", "context": {"day": "2026-12-17", "month": "2026-12"}}], "a11y": {"day": {"role": "grid", "name": "Dec 2026", "flags": {"hasSelected": false, "selected": false}}, "strip": {"role": "grid", "name": "Dec 2026", "flags": {"hasSelected": false, "selected": false}}, "stay": {"role": "button", "name": "Stay", "flags": {"hasExpanded": true, "expanded": false}}}, "a11yRows": {"day": {"count": 36, "entries": [{"row": 3, "role": "row", "position": [4, 0, 0, 7]}, {"row": 3, "column": 4, "role": "cell", "name": "2026-12-17", "active": true, "position": [4, 0, 4, 7], "flags": {"selected": true, "disabled": false}}, {"row": 3, "column": 3, "role": "cell", "name": "2026-12-16", "active": false, "position": [4, 0, 3, 7], "flags": {"selected": false}}, {"row": 1, "column": 2, "role": "cell", "name": "2026-12-01", "active": false, "position": [2, 0, 2, 7]}]}, "strip": {"count": 5, "entries": [{"row": 5, "role": "row", "position": [6, 0, 0, 7]}, {"row": 5, "column": 4, "role": "cell", "name": "2026-12-31", "active": true, "position": [6, 0, 4, 7], "flags": {"selected": true}}]}, "stay": {"count": 0}}}}
 {"key": "ArrowRight"}
 {"key": "Enter"}
 {"expect": {"data": {"/day": "2026-12-18"}, "actions": [{"name": "day", "context": {"day": "2026-12-18", "month": "2026-12"}}]}}
@@ -28,7 +28,7 @@
 {"key": "ArrowRight"}
 {"key": "ArrowRight"}
 {"key": "ArrowDown"}
-{"expect": {"golden": "range-preview", "data": {"/first": "2026-12-08", "/last": "2026-12-08"}, "actions": []}}
+{"expect": {"golden": "range-preview", "data": {"/first": "2026-12-08", "/last": "2026-12-08"}, "actions": [], "a11yRows": {"nights": {"entries": [{"row": 2, "column": 2, "role": "cell", "name": "2026-12-08", "flags": {"selected": true}}, {"row": 3, "column": 4, "role": "cell", "name": "2026-12-17", "active": true, "flags": {"selected": false}}]}}}}
 {"key": "Enter"}
 {"expect": {"data": {"/first": "2026-12-08", "/last": "2026-12-17"}, "actions": [{"name": "nights", "context": {"first": "2026-12-08", "last": "2026-12-17"}}]}}
 {"key": "Tab"}
@@ -38,7 +38,7 @@
 {"key": "Enter"}
 {"key": "PageUp"}
 {"key": "Enter"}
-{"expect": {"golden": "picker-refuses", "data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"expect": {"golden": "picker-refuses", "data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "a11y": {"stay": {"role": "grid", "name": "Stay", "value": "2026-11-24", "flags": {"hasExpanded": true, "expanded": true, "hasSelected": false, "selected": false}}}, "a11yRows": {"stay": {"count": 36, "entries": [{"row": 5, "role": "row", "position": [6, 0, 0, 7]}, {"row": 5, "column": 2, "role": "cell", "name": "2026-11-24", "active": true, "position": [6, 0, 2, 7], "flags": {"disabled": true}}]}}}}
 {"key": "PageDown"}
 {"key": "ArrowLeft"}
 {"key": "Enter"}
