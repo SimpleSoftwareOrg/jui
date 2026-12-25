@@ -45,7 +45,7 @@ enum_block() { # enum_block PREFIX VALUES...
   echo "enum {"
   echo "    JUI_THEME_SCALE_COUNT = ${#scales[@]},"
   echo "    JUI_THEME_PALETTE_COUNT = $((${#modes[@]} * ${#contrasts[@]})),"
-  echo "    JUI_THEME_METRICS_COUNT = $((${#densities[@]} * ${#scales[@]} * ${#motions[@]}))"
+  echo "    JUI_THEME_METRICS_COUNT = $((${#densities[@]} * ${#scales[@]}))"
   echo "};"
   echo
   echo "#endif"
@@ -68,6 +68,13 @@ kind_lines() { grep -P "^$1\t"; }
   for theme in "${themes[@]}"; do echo "    jui_theme_${theme}_metrics,"; done
   echo "};"
   echo
+  echo "const int16_t jui_theme_ease_table[JUI_THEME_ID_COUNT][JUI_THEME_MOTION_EASE_COUNT] = {"
+  for theme in "${themes[@]}"; do
+    ease="$(resolve "$theme" "${modes[0]}" "${densities[0]}" "scale=${scales[0]},contrast=${contrasts[0]},motion=${motions[0]}" | grep -P '^metric\tmotionEase' | cut -f3 | paste -sd, - | sed 's/,/, /g')"
+    echo "    { ${ease} },"
+  done
+  echo "};"
+  echo
   echo "const uint16_t jui_theme_scale_percent[JUI_THEME_SCALE_COUNT] = { $(IFS=,; echo "${scales[*]}" | sed 's/,/, /g') };"
 } > "$directory/src/registry.c"
 for theme in "${themes[@]}"; do
@@ -88,18 +95,24 @@ for theme in "${themes[@]}"; do
     echo '#include "theme/theme.h"'
     echo
     echo "const jui_theme_metrics jui_theme_${theme}_metrics[JUI_THEME_METRICS_COUNT] = {"
+    ease_ref="$(resolve "$theme" "${modes[0]}" "${densities[0]}" "scale=${scales[0]},contrast=${contrasts[0]},motion=${motions[0]}" | grep -P '^metric\tmotionEase')"
     for density in "${densities[@]}"; do
       for scale in "${scales[@]}"; do
-        for motion in "${motions[@]}"; do
-          axes="scale=$scale,contrast=${contrasts[0]},motion=$motion"
-          first="$(resolve "$theme" "${modes[0]}" "$density" "$axes" | kind_lines metric)"
-          for mode in "${modes[@]:1}"; do
-            [ "$first" = "$(resolve "$theme" "$mode" "$density" "$axes" | kind_lines metric)" ] || { echo "generate: $theme metrics differ between modes at $density/$axes" >&2; exit 2; }
-          done
-          echo "    { {"
-          echo "$first" | ${AWK:-awk} -f "$here/table.awk" -v kind=metrics "$directory/slots.txt" -
-          echo "    } },"
+        axes="scale=$scale,contrast=${contrasts[0]},motion=${motions[0]}"
+        first="$(resolve "$theme" "${modes[0]}" "$density" "$axes" | kind_lines metric)"
+        for mode in "${modes[@]:1}"; do
+          [ "$first" = "$(resolve "$theme" "$mode" "$density" "$axes" | kind_lines metric)" ] || { echo "generate: $theme metrics differ between modes at $density/$axes" >&2; exit 2; }
         done
+        for motion in "${motions[@]:1}"; do
+          other="$(resolve "$theme" "${modes[0]}" "$density" "scale=$scale,contrast=${contrasts[0]},motion=$motion" | kind_lines metric)"
+          reduced="$(printf '%s\n' "$first" | ${AWK:-awk} -F'\t' 'BEGIN { OFS = "\t" } $2 ~ /^motionDuration/ { $3 = 0 } { print }')"
+          [ "$reduced" = "$other" ] || { echo "generate: $theme metrics differ across motion at $density/$scale/$motion" >&2; exit 2; }
+        done
+        [ "$ease_ref" = "$(printf '%s\n' "$first" | grep -P '^metric\tmotionEase')" ] || { echo "generate: $theme ease differs at $density/$scale" >&2; exit 2; }
+        rows="$(printf '%s\n' "$first" | grep -vP '^metric\tmotionEase')"
+        echo "    { {"
+        printf '%s\n' "$rows" | ${AWK:-awk} -f "$here/table.awk" -v kind=metrics "$directory/slots.txt" -
+        echo "    } },"
       done
     done
     echo "};"
