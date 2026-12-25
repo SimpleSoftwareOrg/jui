@@ -449,7 +449,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     (write) => add(() => write(batch)),
     () => add(() => batch.hello(role.platform)),
     (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
-    (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
+    (prefs) => add(() => batch.preferences(clock(), ...prefs)),
     (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
     (node, value) => add(() => batch.setValue(clock(), node, value)),
     (text) => { selection = text; },
@@ -724,13 +724,13 @@ export function createA11y(canvas, send, editor, setValue, keys) {
 }
 
 const defaults = { core: 'jui.wasm', recordingCore: 'jui.recording.wasm', renderIn: 'auto' };
-const queries = {
-  dark: '(prefers-color-scheme: dark)',
-  more: '(prefers-contrast: more)',
-  forced: '(forced-colors: active)',
-  reduce: '(prefers-reduced-motion: reduce)',
-  fine: '(pointer:fine)',
-};
+const queries = [
+  '(prefers-color-scheme: dark)',
+  '(prefers-contrast: more)',
+  '(forced-colors: active)',
+  '(prefers-reduced-motion: reduce)',
+  '(pointer:fine)',
+];
 
 const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -748,28 +748,28 @@ function createProbe() {
   return probe;
 }
 
-function readPreferences(lists, probe) {
-  return {
-    scheme: lists.dark.matches ? scheme.dark : scheme.light,
-    contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
-    motion: lists.reduce.matches ? motion.reduced : motion.full,
-    textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
-    scroll: scrollProfile(),
-  };
+function readPreferences([dark, more, forced, reduce], probe) {
+  return [
+    dark.matches ? scheme.dark : scheme.light,
+    more.matches || forced.matches ? contrast.high : contrast.normal,
+    reduce.matches ? motion.reduced : motion.full,
+    Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
+    scrollProfile(),
+  ];
 }
 
 function watchPreferences(report, life) {
   const probe = createProbe();
-  const lists = Object.fromEntries(Object.entries(queries).map(([name, query]) => [name, matchMedia(query)]));
+  const lists = queries.map((query) => matchMedia(query));
   let last = '';
   const check = () => {
     const current = readPreferences(lists, probe);
-    const key = Object.values(current).join();
+    const key = current.join();
     if (key === last) return;
     last = key;
     report(current);
   };
-  Object.values(lists).forEach((list) => list.addEventListener('change', check, life));
+  lists.forEach((list) => list.addEventListener('change', check, life));
   const observer = new ResizeObserver(check);
   observer.observe(probe);
   check();
@@ -782,14 +782,15 @@ function watchPreferences(report, life) {
 const quiet = 10000;
 const tries = 5;
 export const firstPause = 500;
-const held = { back: [] };
+let isAway = false;
+const back = [];
 
 export function setAway(away) {
-  held.away = away;
-  if (!away) held.back.splice(0).forEach((call) => call());
+  isAway = away;
+  if (!away) back.splice(0).forEach((call) => call());
 }
 
-export const whenBack = (call) => held.back.push(call);
+export const whenBack = (call) => back.push(call);
 
 export async function again(name, attempt) {
   let come;
@@ -808,7 +809,7 @@ export async function again(name, attempt) {
       clearTimeout(timer);
     }
     await new Promise((done) => setTimeout(done, firstPause << tried));
-    if (held.away) await new Promise((done) => held.back.push(done));
+    if (isAway) await new Promise((done) => back.push(done));
   }
 }
 
@@ -954,7 +955,7 @@ export async function startJui(canvas, options = {}) {
   let cover;
   const follow = () => {
     setAway(document.hidden || !navigator.onLine);
-    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: isAway }));
   };
   const coverCanvas = (render) => {
     const name = canvas.style.anchorName ||= `--jui${covers++}`;
