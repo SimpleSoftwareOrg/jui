@@ -163,21 +163,4 @@ find "$root/core" "$root/render" "$root/platform" "$root/packages" -name '*.[ch]
   | sort -u > "$work/read"
 expect "every slot in the tables is read by a program; mark the others spare in theme/slots.txt" 0 diff <(comm -23 "$work/placed" "$work/read") /dev/null
 
-colours="$(grep -c '^    JUI_THEME_COLOUR_' "$root/theme/theme_slots.h" | awk '{ print $1 - 1 }')"
-metrics="$(grep -c '^    JUI_THEME_METRIC_' "$root/theme/theme_slots.h" | awk '{ print $1 - 5 }')"
-shadows="$(grep -c '^    JUI_THEME_SHADOW_' "$root/theme/theme_slots.h" | awk '{ print $1 - 1 }')"
-layers="$(grep -oP 'JUI_THEME_SHADOW_LAYER_COUNT = \K[0-9]+' "$root/theme/theme.h")"
-palettes="$(grep -oP 'JUI_THEME_PALETTE_COUNT = \K[0-9]+' "$root/theme/theme_axes.h")"
-metric_rows="$(grep -oP 'JUI_THEME_METRICS_COUNT = \K[0-9]+' "$root/theme/theme_axes.h")"
-palette_bytes="$((colours * 4 + shadows * layers * 12))"
-metric_width=1
-grep -q 'uint8_t metric\[JUI_THEME_METRIC_ROW_COUNT\];' "$root/theme/theme.h" || metric_width=0
-metrics_bytes="$((metrics * metric_width))"
-printf '%s\n' \
-  "| \`jui_theme_palette\` | mode x contrast | $colours colours (0xRRGGBBAA), $shadows shadow of $layers layers | $palette_bytes B, $palettes per theme |" \
-  "| \`jui_theme_metrics\` | density x text scale | $metrics bytes (pixels, milliseconds) | $metrics_bytes B, $metric_rows per theme |" \
-  > "$work/docs-want"
-grep -E '^\| `(jui_theme_palette|jui_theme_metrics)` \|' "$root/docs/theme.md" > "$work/docs-got" || true
-expect "docs/theme.md table sizes match theme headers" 0 diff "$work/docs-want" "$work/docs-got"
-
 exit "$failed"

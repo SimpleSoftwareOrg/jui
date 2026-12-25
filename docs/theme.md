@@ -57,10 +57,10 @@ checks that on every table. So there are two table families, not one per combina
 
 | Family | Index | Content | Size now |
 |---|---|---|---|
-| `jui_theme_palette` | mode x contrast | 42 colours (0xRRGGBBAA), 1 shadow of 3 layers | 204 B, 4 per theme |
-| `jui_theme_metrics` | density x text scale | 22 bytes (pixels, milliseconds) | 22 B, 9 per theme |
+| `jui_theme_palette` | mode x contrast | 39 colours (0xRRGGBBAA), 1 shadow of 3 layers | 192 B, 8 per theme |
+| `jui_theme_metrics` | density x text scale x motion | 21 integers (pixels, milliseconds, thousandths) | 42 B, 18 per theme |
 
-Both themes together: about 2.0 KB of read-only data (plus 16 B `jui_theme_ease_table` and 6 B `jui_theme_scale_percent`). `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
+Both themes together: about 4.3 KB of read-only data. `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
 theme, mode, density and the user's preferences: `high_contrast`, `reduced_motion` and `text_scale_percent` (the nearest declared step, 100, 150 or
 200, is used).
