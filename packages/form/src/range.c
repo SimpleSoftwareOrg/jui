@@ -141,8 +141,7 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
         FormDayMarks marks = marks_of(node);
         paint_grid(node, point, sdk_width(size), &marks);
         sdk_focus(node, point, size);
-        uint32_t locked = sdk_writes(node, form_date_range_picker_end) != 0 ? 0 : sdk_a11y_read_only;
-        form_month_a11y(node, &marks, form_date_range_picker_label, sdk_a11y_has_expanded | sdk_a11y_expanded | locked);
+        form_month_a11y(node, &marks, form_date_range_picker_label, sdk_a11y_has_expanded | sdk_a11y_expanded);
         return;
     }
     sdk_focus(node, point, size);
