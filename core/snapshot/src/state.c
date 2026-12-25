@@ -358,10 +358,13 @@ static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *stat
 
 static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->say_next = state->say_next;
+    for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
+        engine->notices[surface].sent = state->notice_flags >> surface & 1u;
+        engine->notices[surface].refused = state->notice_flags >> (surface + jui_surface_cap) & 1u;
+    }
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];
         notice->said = state->said & UINT8_MAX;
-        notice->refused = state->refused != 0;
         notice->told = state->said == jui_said_too_long || state->said == jui_said_waiting ? 1u << jui_limit_action : 0;
     }
 }

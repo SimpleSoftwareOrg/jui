@@ -1,3 +1,4 @@
+#include "core/frame/panels.h"
 #include "parts.h"
 
 enum {
@@ -37,7 +38,7 @@ void turn_keep(JuiEngine *engine, bool anew) {
     const JuiFrame *frame = &engine->frame;
     for (const JuiScroll *scroll = frame->scrolls; scroll < frame->scrolls + frame->scroll_count; scroll++) {
         bool page = scroll->axis == sdk_axis_vertical && !parts_is_list(engine, frame->row[scroll->node]);
-        if (page && scroll->offset > 0 && (anew || jui_frame_anchor(engine, scroll->node).key == 0)) {
+        if (page && (!anew || scroll->offset > 0) && (anew || jui_frame_anchor(engine, scroll->node).key == 0)) {
             uint32_t part = part_in_sight(engine, scroll);
             uint32_t name = jui_component_slot_id(&engine->tables, frame->row[part]) + 1;
             uint32_t offset = jui_frame_scrolled(engine, scroll->node);
@@ -61,7 +62,8 @@ bool turn_settle(JuiEngine *engine, const JuiScroll *scroll) {
     JuiPlace kept = {jui_component_row(&engine->tables, anchor.key - 1), anchor.place};
     for (uint32_t node = scroll->node; node < frame->nodes; node++) {
         int64_t place = (int64_t)sdk_top(frame->point[node]) - sdk_top(scroll->rect.point);
-        offset = jui_frame_stands(frame, node, kept) ? parts_min(jui_unsigned_part(place - down), jui_scroll_limit(scroll)) : offset;
+        bool matches = !jui_frame_is_pane(frame, node) && jui_frame_stands(frame, node, kept);
+        offset = matches ? parts_min(jui_unsigned_part(place - down), jui_scroll_limit(scroll)) : offset;
     }
     jui_frame_keep_scroll(engine, scroll->node, scroll->offset, &anchor);
     anchor_shift(engine, scroll->node, (int64_t)offset - scroll->offset);

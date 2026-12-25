@@ -11,7 +11,11 @@ uint32_t sdk_option(uint32_t slot, uint32_t index, uint32_t field) {
 }
 
 uint32_t sdk_option_count(SdkNode node, uint32_t slot) {
-    return context_node(node) ? jui_expr_length(&context_engine()->data, context_eval(node, slot)) : 0;
+    if (!context_node(node)) {
+        return 0;
+    }
+    JuiValue items = context_eval(node, slot);
+    return jui_expr_length_raw(&context_engine()->data, &items);
 }
 
 uint32_t sdk_text_hash(SdkNode node, uint32_t slot) {
@@ -37,8 +41,8 @@ static bool list_open(ListBatch *list, SdkNode node, uint32_t target) {
     return true;
 }
 
-static void rewrite_without(ListBatch *list, JuiValue items, uint32_t skip) {
-    uint32_t count = jui_expr_length(&context_engine()->data, items);
+static void rewrite_without(ListBatch *list, const JuiValue *items, uint32_t skip) {
+    uint32_t count = jui_expr_length_raw(&context_engine()->data, items);
     items_clear(&list->batch, &list->path);
     for (uint32_t i = 0, kept = 0; i < count; i++) {
         JuiBytes text = {0, 0};
@@ -56,7 +60,8 @@ static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, b
     }
     uint32_t found = exclusive ? jui_row_none : items_place(owner, target, chosen);
     if (found != jui_row_none) {
-        rewrite_without(&list, context_eval(owner, target), found);
+        JuiValue items = context_eval(owner, target);
+        rewrite_without(&list, &items, found);
     } else {
         if (exclusive) {
             items_clear(&list.batch, &list.path);
@@ -133,11 +138,11 @@ uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
         return 0;
     }
     JuiValue items = context_eval(node, target);
-    if (!items_text(items, count - 1, &last)) {
+    if (!items_text(&items, count - 1, &last)) {
         return 0;
     }
     put_text(&list.batch, destination, last);
-    rewrite_without(&list, items, count - 1);
+    rewrite_without(&list, &items, count - 1);
     context_batch_apply(&list.batch);
     return 1;
 }

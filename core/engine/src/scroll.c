@@ -72,14 +72,17 @@ const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place) {
     return jui_frame_rows_at(frame, place, sdk_axis_vertical);
 }
 
-static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {
+uint32_t scroll_step(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, uint32_t flags) {
+    bool back = (flags & scroll_step_back) != 0;
     if (scroll->row > 0) {
         return rows_by(engine, scroll, delta, back);
     }
     uint32_t limit = jui_scroll_limit(scroll);
     uint32_t current = parts_min(jui_frame_scrolled(engine, scroll->node), limit);
     uint32_t step = back ? parts_min(delta, current) : parts_min(delta, limit - current);
-    if (back && delta - step > scroll_along(scroll->rect.size, scroll->axis)) {
+    if ((flags & scroll_step_keep) != 0 && !parts_is_list(engine, engine->frame.row[scroll->node])) {
+        jui_frame_scroll_to(engine, scroll->node, back ? current - step : current + step);
+    } else if (back && delta - step > scroll_along(scroll->rect.size, scroll->axis)) {
         anchor_top(engine, scroll->node);
     } else {
         anchor_slide(engine, scroll->node, back ? current - step : current + step);
@@ -89,7 +92,7 @@ static uint32_t move(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta,
 
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {
     engine->drag.gliding = false;
-    return move(engine, scroll, delta, back);
+    return scroll_step(engine, scroll, delta, back ? scroll_step_back : 0);
 }
 
 void scroll_mark(JuiEngine *engine, uint32_t node) {
@@ -134,7 +137,7 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
         scroll_mark(engine, frame->scrolls[index].node);
     }
     while (index != jui_row_none && delta > 0) {
-        uint32_t left = move(engine, &frame->scrolls[index], delta, back);
+        uint32_t left = scroll_step(engine, &frame->scrolls[index], delta, back ? scroll_step_back : 0);
         if (left < delta) {
             input_scrolled(engine, frame->scrolls[index].node);
         }
@@ -391,7 +394,7 @@ static bool spline_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t ti
     uint32_t travel = jui_unsigned_of(jui_fling_travel(fling, elapsed));
     uint32_t step = travel > drag->travelled ? travel - drag->travelled : 0;
     drag->travelled = travel;
-    bool blocked = step > 0 && move(engine, scroll, step, !drag->forward) > 0;
+    bool blocked = step > 0 && scroll_step(engine, scroll, step, drag->forward ? 0 : scroll_step_back) > 0;
     return !blocked && elapsed < drag->fling_duration;
 }
 
@@ -408,7 +411,7 @@ static bool ios_glide_step(JuiEngine *engine, const JuiScroll *scroll) {
     drag->travel += drag->speed;
     uint32_t step = jui_unsigned_of(drag->travel / per_million);
     drag->travel %= per_million;
-    bool blocked = step > 0 && move(engine, scroll, step, !drag->forward) > 0;
+    bool blocked = step > 0 && scroll_step(engine, scroll, step, drag->forward ? 0 : scroll_step_back) > 0;
     if (blocked) {
         bounce_at_edge(engine, scroll);
         return false;

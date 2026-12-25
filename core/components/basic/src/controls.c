@@ -1,3 +1,4 @@
+#include "core/frame/names.h"
 #include "parts.h"
 
 typedef struct {
@@ -43,10 +44,13 @@ uint32_t basic_states(SdkNode node) {
     return states | (sdk_focus_visible(node) != 0 ? sdk_variant_focused : 0);
 }
 
-void basic_disable(SdkNode node, uint32_t slot) {
+void basic_mark_disabled(SdkNode node, uint32_t slot) {
     if (sdk_number(node, slot) != 0) {
         sdk_disable(node);
     }
+}
+
+void basic_disable(SdkNode node) {
     if (sdk_disabled(node) != 0) {
         sdk_ink(node, sdk_style_placeholder);
     }
@@ -122,16 +126,15 @@ static SdkSize fitted(SdkNode node, SdkSize label, SdkSize size) {
     return sdk_size(width, height);
 }
 
-static bool button_off(SdkNode node) {
-    return sdk_check_failed(node, jui_basic_button_checks) != 0 || button_busy(node);
+static bool button_held(SdkNode node) {
+    return sdk_check_failed(node, jui_basic_button_checks) != 0;
 }
 
 static bool button_red(SdkNode node) {
     return basic_listed(node, jui_basic_button_tone, jui_basic_tone_values, jui_basic_tone_count) == sdk_tone_error;
 }
 
-static uint32_t button_box(SdkNode node, bool off, bool red) {
-    int32_t variant = sdk_number(node, jui_basic_button_variant);
+static uint32_t button_box(SdkNode node, bool off, bool red, int32_t variant) {
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
     box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
     uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
@@ -139,25 +142,27 @@ static uint32_t button_box(SdkNode node, bool off, bool red) {
     return box | (off ? sdk_variant_disabled | (state & sdk_variant_focused) : state) << sdk_variant_shift;
 }
 
-static uint32_t button_ink(SdkNode node, bool off) {
+static uint32_t button_ink(SdkNode node, bool off, int32_t variant) {
     if (off) {
         return sdk_style_placeholder;
     }
-    int32_t variant = sdk_number(node, jui_basic_button_variant);
     bool filled = variant == jui_basic_variant_primary;
     uint32_t tone = filled ? sdk_tone_on_error : sdk_tone_error;
     uint32_t plain = variant == jui_basic_variant_borderless ? sdk_style_borderless : sdk_style_body;
     return (filled ? sdk_style_inverse : plain) | (button_red(node) ? tone << sdk_text_tone_shift : 0);
 }
 
-static void button_access(SdkNode node, SdkPoint point, SdkSize size, bool off) {
-    if (!off) {
+static void button_access(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
+    bool off = (flags & sdk_a11y_disabled) != 0;
+    if ((flags & sdk_a11y_busy) == 0) {
         sdk_focus(node, point, size);
+        if (off) {
+            sdk_hover_takes(node, 1);
+        }
     }
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
-    uint32_t busy = button_busy(node) ? sdk_a11y_busy : 0;
     uint32_t opens = sdk_opens(node) != sdk_opens_nothing ? sdk_a11y_has_expanded : 0;
-    sdk_a11y_state(node, (off ? sdk_a11y_disabled : 0) | busy | opens, sdk_slot_count);
+    sdk_a11y_state(node, flags | opens, sdk_slot_count);
 }
 
 static void paint_sign(SdkPoint point, uint32_t height, uint32_t sign, uint32_t ink) {
@@ -168,13 +173,15 @@ static void paint_sign(SdkPoint point, uint32_t height, uint32_t sign, uint32_t 
 }
 
 void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    bool off = button_off(node);
+    bool busy = button_busy(node);
+    bool off = button_held(node) || busy;
+    int32_t variant = sdk_number(node, jui_basic_button_variant);
     uint32_t sign = button_sign(node);
-    uint32_t ink = button_ink(node, off);
+    uint32_t ink = button_ink(node, off, variant);
     SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
     uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label) + sign_room(sign));
     uint32_t before = sign == basic_icon_refresh ? sign_room(sign) : 0;
-    sdk_rect(point, size, button_box(node, off, (ink & sdk_text_tones) != 0) | sdk_rect_eases);
+    sdk_rect(point, size, button_box(node, off, (ink & sdk_text_tones) != 0, variant) | sdk_rect_eases);
     if (ink != sdk_style_body) {
         sdk_ink(node, ink);
     }
@@ -183,7 +190,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
         sdk_place(sdk_child(node, 0), sdk_point(left + before, top), label);
     }
-    button_access(node, point, size, off);
+    button_access(node, point, size, (off ? sdk_a11y_disabled : 0) | (busy ? sdk_a11y_busy : 0));
 }
 
 static bool opens_modal(SdkNode node) {
@@ -191,7 +198,17 @@ static bool opens_modal(SdkNode node) {
     return parent != sdk_node_none && sdk_kind(parent) == jui_basic_modal && !basic_is_dialog(parent) && sdk_child(parent, 0) == node;
 }
 
+static uint32_t trial(SdkNode node) {
+    if (button_held(node)) {
+        return jui_try_held;
+    }
+    return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_primary ? jui_try_sends : jui_try_plain;
+}
+
 static uint32_t activated(SdkNode node) {
+    if (jui_frame_try(node, trial(node))) {
+        return 1;
+    }
     if (sdk_opens(node) != sdk_opens_nothing) {
         return 0;
     }
@@ -205,7 +222,7 @@ static uint32_t activated(SdkNode node) {
 }
 
 uint32_t basic_button_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (button_off(node)) {
+    if (button_busy(node)) {
         sdk_set_state(node, 0);
         return 0;
     }
@@ -227,6 +244,7 @@ static uint32_t check_room(uint32_t width) {
 }
 
 SdkSize basic_check_measure(SdkNode node, SdkSize max) {
+    basic_mark_disabled(node, jui_basic_check_disabled);
     uint32_t box = sdk_token(sdk_token_check_size);
     uint32_t gap = sdk_token(sdk_token_gap);
     SdkSize label = sdk_text_size(node, jui_basic_check_label, sdk_style_body, check_room(sdk_width(max)));
@@ -239,7 +257,7 @@ void basic_check_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), box);
     uint32_t style = sdk_number(node, jui_basic_check_value) != 0 ? sdk_box_check_mark : sdk_box_check_off;
-    basic_disable(node, jui_basic_check_disabled);
+    basic_disable(node);
     style |= (basic_states(node) | basic_error(node, jui_basic_check_checks, jui_basic_check_value)) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(point), top), sdk_size(box, box), style | sdk_rect_eases);
     uint32_t inner = check_room(sdk_width(size));

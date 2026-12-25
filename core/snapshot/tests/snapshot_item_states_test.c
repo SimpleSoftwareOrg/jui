@@ -67,7 +67,7 @@ static StateMember state_members[] = {
     {STATE_NAME(item_state_dropped), STATE_OFFSET(item_state_dropped), STATE_SIZE(item_state_dropped), STATE_ALIGNMENT(item_state_dropped)},
     {STATE_NAME(said), STATE_OFFSET(said), STATE_SIZE(said), STATE_ALIGNMENT(said)},
     {STATE_NAME(say_next), STATE_OFFSET(say_next), STATE_SIZE(say_next), STATE_ALIGNMENT(say_next)},
-    {STATE_NAME(refused), STATE_OFFSET(refused), STATE_SIZE(refused), STATE_ALIGNMENT(refused)},
+    {STATE_NAME(notice_flags), STATE_OFFSET(notice_flags), STATE_SIZE(notice_flags), STATE_ALIGNMENT(notice_flags)},
     {STATE_NAME(told_bytes), STATE_OFFSET(told_bytes), STATE_SIZE(told_bytes), STATE_ALIGNMENT(told_bytes)},
     {STATE_NAME(windows), STATE_OFFSET(windows), STATE_SIZE(windows), STATE_ALIGNMENT(windows)},
     {STATE_NAME(scope_count), STATE_OFFSET(scope_count), STATE_SIZE(scope_count), STATE_ALIGNMENT(scope_count)},
@@ -455,11 +455,14 @@ static void what_was_not_sent_is_said_after_a_restore(ctest_t *test) {
     jui_frame_say(&engine, 0, jui_said_too_long);
     engine.say_next = jui_said_lost;
     engine.notices[0].refused = true;
+    engine.notices[0].sent = true;
+    engine.notices[1].sent = true;
+    twin.notices[2].sent = true;
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);
     const JuiNotice *notice = &twin.notices[twin.surface];
     CHECK_EQ_U64(test, notice->said, jui_said_too_long);
-    CHECK_EQ_U64(test, twin.say_next, jui_said_lost);
-    CHECK(test, notice->refused);
+    CHECK(test, notice->refused && twin.say_next == jui_said_lost);
+    CHECK(test, twin.notices[0].sent && twin.notices[1].sent && !twin.notices[2].sent);
     CHECK_EQ_U64(test, notice->told, 1u << jui_limit_action);
     jui_frame_say(&engine, 0, jui_said_changed);
     CHECK_EQ_U64(test, restore_snapshot_status(write_snapshot()), jui_snapshot_ok);

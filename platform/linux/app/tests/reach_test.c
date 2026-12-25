@@ -63,6 +63,7 @@ static void a_control_that_takes_the_press_at_its_middle_is_ready(ctest_t *test)
 
 static void a_disabled_control_is_named_as_that_until_it_is_enabled(ctest_t *test) {
     screen(sdk_a11y_disabled, side);
+    CHECK_EQ_U64(test, look(), app_reach_disabled);
     answer_reaches = false;
     CHECK_EQ_U64(test, look(), app_reach_disabled);
     CHECK(test, strcmp(app_reach_why(look()), "is there but disabled") == 0);

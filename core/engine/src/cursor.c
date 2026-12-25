@@ -11,7 +11,7 @@ static const uint8_t role_cursors[] = {
 static uint32_t role_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         if (frame->a11y[i].node == node) {
-            return (frame->a11y[i].flags & sdk_a11y_read_only) != 0 ? sdk_role_none : frame->a11y[i].role;
+            return (frame->a11y[i].flags & (sdk_a11y_read_only | sdk_a11y_disabled)) != 0 ? sdk_role_none : frame->a11y[i].role;
         }
     }
     return sdk_role_none;

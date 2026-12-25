@@ -40,7 +40,7 @@ static JuiExprStatus append(JuiExpr *expr, const JuiData *data, JuiValue part) {
     if (jui_expr_composite(data, part)) {
         return jui_expr_stringify(expr, data, part, &text);
     }
-    JuiExprStatus status = jui_expr_text(expr, part, &text);
+    JuiExprStatus status = jui_expr_text_raw(expr, &part, &text);
     if (status != jui_expr_ok || part.type == jui_type_number || text.length == 0) {
         return status;
     }

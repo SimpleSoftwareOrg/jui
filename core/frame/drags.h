@@ -10,7 +10,8 @@
 enum {
     jui_reveal_none,
     jui_reveal_caret,
-    jui_reveal_field
+    jui_reveal_field,
+    jui_reveal_turn
 };
 
 enum { jui_drag_area_cap = 32 };

@@ -90,5 +90,5 @@ static const char protocol_catalog_form_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_form = {"io.github.simplesoftwareorg.jui.form.v1", "1.0", protocol_catalog_form_strings,
     protocol_catalog_form_names, protocol_catalog_form_types, protocol_catalog_form_properties, protocol_catalog_form_functions, 8, 1, 4,
-    protocol_catalog_form_locations, 0xe868d01952618473u, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata,
+    protocol_catalog_form_locations, 0xe40af3ca7fec0bc1u, NULL, protocol_catalog_form_size_hints, NULL, protocol_catalog_form_type_metadata,
     protocol_catalog_form_bounds, 1};

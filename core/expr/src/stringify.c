@@ -32,7 +32,7 @@ static void spell_scalar(SpellWalk *walk, JuiValue value) {
         return;
     }
     if (value.type == jui_type_number) {
-        walk->fine = walk->fine && jui_expr_text(walk->expr, value, &text) == jui_expr_ok;
+        walk->fine = walk->fine && jui_expr_text_raw(walk->expr, &value, &text) == jui_expr_ok;
         return;
     }
     if (value.type == jui_type_bool) {

@@ -102,7 +102,7 @@ static JuiRouteEntry *entry_for(JuiExpr *expr, const JuiRoute *route, uint64_t k
 JuiExprStatus route_remote(JuiExpr *expr, const JuiData *data, const JuiRoute *route) {
     JuiRouting *routing = route->routing;
     JuiSpace space = {routing->scratch.arguments, sizeof routing->scratch.arguments};
-    JuiBytes arguments = {routing->scratch.arguments, jui_expr_constant(expr, data, expr->arguments, space)};
+    JuiBytes arguments = {routing->scratch.arguments, jui_expr_constant_raw(expr, data, &expr->arguments, &space)};
     const char *failure = "Agent function arguments are too large: ";
     uint64_t key = entry_key(route, called_slot(expr, route), expr->called, route_canonical(&routing->scratch, arguments));
     JuiRouteEntry *entry = arguments.length > 0 ? entry_for(expr, route, key, &failure) : NULL;

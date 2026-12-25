@@ -1,0 +1,15 @@
+{"scenario": {"title": "Two cards without a Form, each with a field and a button that is off until the field is right: a press on one button judges the fields that its own checks read, and leaves the untouched field of the other card alone, also when that one stands first (#1559)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"mail": "", "phone": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["c_mail", "c_phone"]}, {"id": "c_mail", "component": "Card", "child": "l_mail"}, {"id": "l_mail", "component": "Column", "children": ["mail", "b_mail"]}, {"id": "mail", "component": "TextField", "label": "Mail", "value": {"@path": "/mail"}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/mail"}}}, "message": "Mail is missing"}]}, {"id": "b_mail", "component": "Button", "child": "t_mail", "action": {"event": {"name": "save_mail"}}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/mail"}}}, "message": "Not yet"}]}, {"id": "t_mail", "component": "Text", "text": "Save Mail"}, {"id": "c_phone", "component": "Card", "child": "l_phone"}, {"id": "l_phone", "component": "Column", "children": ["phone", "b_phone"]}, {"id": "phone", "component": "TextField", "label": "Phone", "value": {"@path": "/phone"}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/phone"}}}, "message": "Phone is missing"}]}, {"id": "b_phone", "component": "Button", "child": "t_phone", "action": {"event": {"name": "save_phone"}}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/phone"}}}, "message": "Not yet"}]}, {"id": "t_phone", "component": "Text", "text": "Save Phone"}]}}
+{"tap": "b_phone"}
+{"expect": {"actions": [], "focus": "phone", "keyboard": "text", "a11y": {"phone": {"flags": {"invalid": true}, "description": "Phone is missing"}, "mail": {"flags": {"invalid": false}}}}}
+{"tap": "b_mail"}
+{"expect": {"actions": [], "focus": "mail", "a11y": {"mail": {"flags": {"invalid": true}, "description": "Mail is missing"}, "phone": {"flags": {"invalid": true}, "description": "Phone is missing"}}}}
+{"type": "a"}
+{"tap": "b_phone"}
+{"expect": {"actions": [], "focus": "phone", "a11y": {"mail": {"flags": {"invalid": false}}, "phone": {"flags": {"invalid": true}, "description": "Phone is missing"}}}}
+{"type": "1"}
+{"tap": "b_phone"}
+{"expect": {"actions": [{"name": "save_phone"}]}}

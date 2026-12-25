@@ -152,6 +152,7 @@ static uint32_t message_index(SdkNode node) {
 }
 
 SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
+    basic_mark_disabled(node, jui_basic_choice_disabled);
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width;
     uint32_t height = content_height(node, width);
     height += message_index(node) != 0 ? sdk_token(sdk_token_line_height_caption) : 0;
@@ -313,7 +314,7 @@ static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
 
 void basic_choice_paint(SdkNode node, SdkPoint point, SdkSize size) {
     place_cursor(node);
-    basic_disable(node, jui_basic_choice_disabled);
+    basic_disable(node);
     sdk_text_draw(node, jui_basic_choice_label, point, sdk_style_caption | sdk_text_one_line);
     paint_filter(node, point, sdk_width(size));
     paint_options(node, point, size);

@@ -9,7 +9,16 @@ JuiBytes jui_frame_name(JuiEngine *engine, uint32_t node, uint32_t offset, uint3
 void jui_frame_leave_out(JuiFrame *frame, uint32_t node);
 bool jui_frame_left_out(const JuiFrame *frame, uint32_t node);
 void jui_frame_name_stops(JuiEngine *engine);
+enum {
+    jui_try_plain = 0,
+    jui_try_sends = 1,
+    jui_try_held = 2
+};
+
+uint32_t jui_frame_hinted_by(const JuiFrame *frame, uint32_t node);
 bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node);
+bool jui_frame_try(uint32_t node, uint32_t how);
+void jui_frame_keep_wrong(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
 void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);
 void jui_frame_hint(JuiEngine *engine, uint32_t node);

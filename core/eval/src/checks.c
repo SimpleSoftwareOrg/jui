@@ -4,22 +4,22 @@ enum {
     pair_width = 2
 };
 
-static bool empty_list(const EvalCall *call, JuiValue value) {
-    return eval_listed(call, value) && jui_expr_length(call->data, value) == 0;
+static bool empty_list(const EvalCall *call, const JuiValue *value) {
+    return eval_listed_raw(call, value) && jui_expr_length_raw(call->data, value) == 0;
 }
 
 JuiExprStatus eval_required_call(const EvalCall *call, JuiValue *result) {
     JuiValue value = eval_argument(call, "value");
-    bool empty = eval_missing(value) || (value.type == jui_type_string && value.text.length == 0) || empty_list(call, value);
+    bool empty = eval_missing_raw(&value) || (value.type == jui_type_string && value.text.length == 0) || empty_list(call, &value);
     return eval_validity(call, !empty, result);
 }
 
 JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result) {
     JuiValue value = eval_argument(call, "value");
     JuiBytes text = {0, 0};
-    uint32_t count = jui_expr_length(call->data, value);
-    bool listed = eval_listed(call, value);
-    if (!listed && !eval_text(call, value, &text)) {
+    uint32_t count = jui_expr_length_raw(call->data, &value);
+    bool listed = eval_listed_raw(call, &value);
+    if (!listed && !eval_text_raw(call, &value, &text)) {
         return jui_expr_full;
     }
     count = listed ? count : jui_bytes_points(text);

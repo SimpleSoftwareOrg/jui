@@ -253,10 +253,14 @@ Every control draws hover, pressed and keyboard focus through the paint variants
   from the start shows at once. A field that the agent empties, or an undo back to the empty start, is quiet again; a field the person has emptied stays wrong
   when the agent writes the same nothing. What the field does not take at all is told while typing: "Too long: the rest was left out", "Not an amount".
 - **Disabled Button.** A Button with a failing `checks` or a true `juiBusy` is disabled:
-  - it draws the disabled variant;
-  - it takes no press;
-  - it is left out of the Tab order;
-  - it is announced as disabled.
+  - it draws the disabled variant, and no action goes out;
+  - it is announced as disabled, with the message of its first failing check as its description.
+- **A press on a Button that is off because of its own `checks` is a try to send** (#1559), and so are Enter, Space, its shortcut and a screen reader's press:
+  - in a Form every field of the Form says what is wrong with it, also an empty one that nobody has touched. Without a Form only the fields whose value the
+    Button itself reads, in its `checks` or its action, do so: a Button in one card leaves the empty fields of the next card alone (`checks_try_cards.jsonl`);
+  - the first wrong field comes into view and gets the focus, and the Button itself says nothing more;
+  - when no field is wrong the focus stays on the Button. A screen reader has its message, nothing is drawn (#1605).
+  So Tab stops on it, and the mouse has the hand over it. A busy Button, and one that is off for any other reason, stays closed: no press, no Tab stop. `scenarios/basic/checks_try.jsonl`.
 
 The state scenarios show each control at rest, hovered and pressed (held, then cancelled), then each keyboard focus stop. Every package has the same pair of files:
 - `scenarios/basic/states.jsonl`, in Ant light;

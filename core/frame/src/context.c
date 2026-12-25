@@ -111,10 +111,10 @@ static JuiValue option_eval(uint32_t node, uint32_t option) {
     JuiEngine *engine = context_engine();
     uint32_t field = (option >> sdk_option_field_shift & sdk_option_field_mask) - 1;
     JuiValue list = context_slot_value(node, option & sdk_option_slot_mask);
-    JuiValue item = jui_expr_item(&engine->expr, &engine->data, list, option >> sdk_option_index_shift);
+    JuiValue item = jui_expr_item_raw(&engine->expr, &engine->data, &list, option >> sdk_option_index_shift);
     JuiBytes key = field_key(field);
     bool keyed = item.type == jui_type_object || item.type == jui_type_node;
-    return keyed ? jui_expr_key(&engine->expr, &engine->data, item, key) : item;
+    return keyed ? jui_expr_key_raw(&engine->expr, &engine->data, &item, &key) : item;
 }
 
 static JuiValue own_text(uint32_t node, uint32_t slot) {
@@ -122,7 +122,7 @@ static JuiValue own_text(uint32_t node, uint32_t slot) {
 }
 
 static bool package_text(uint32_t base) {
-    return base == sdk_ref_row || base == sdk_ref_scratch || base == sdk_ref_figure;
+    return base == sdk_ref_row || base == sdk_ref_scratch || base == sdk_ref_figure || base == sdk_ref_required;
 }
 
 JuiValue context_eval(uint32_t node, uint32_t slot) {
@@ -165,7 +165,7 @@ static JuiBytes whole_text(uint32_t node, uint32_t slot) {
     context_engine()->frame.text_evals++;
     context_engine()->frame.heading.kept = false;
     JuiValue value = context_eval(node, slot);
-    bool known = jui_expr_text(&context_engine()->expr, value, &text) == jui_expr_ok;
+    bool known = jui_expr_text_raw(&context_engine()->expr, &value, &text) == jui_expr_ok;
     return (JuiBytes){text.bytes, known ? text.length : 0};
 }
 

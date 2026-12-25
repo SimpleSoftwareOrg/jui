@@ -49,7 +49,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("item_state_dropped", item_state_dropped) +
     LAYOUT_MEMBER("said", said) +
     LAYOUT_MEMBER("say_next", say_next) +
-    LAYOUT_MEMBER("refused", refused) +
+    LAYOUT_MEMBER("notice_flags", notice_flags) +
     LAYOUT_MEMBER("told_bytes", told_bytes) +
     LAYOUT_MEMBER("windows", windows) +
     LAYOUT_MEMBER("scope_count", scope_count) +

@@ -131,6 +131,7 @@ static uint32_t box_height(SdkNode node, uint32_t width) {
 }
 
 SdkSize basic_field_measure(SdkNode node, SdkSize max) {
+    basic_mark_disabled(node, disabled_slot(node));
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
     return sdk_size(width, label_height(node) + box_height(node, width) + message_height(node));
 }
@@ -274,7 +275,7 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint field = sdk_point(sdk_left(point), sdk_top(point) + above);
     SdkSize box = sdk_size(sdk_width(size), box_height(node, sdk_width(size)));
     bool focused = sdk_focused(node) != 0;
-    basic_disable(node, disabled_slot(node));
+    basic_disable(node);
     if (above > 0) {
         sdk_text_draw(node, label_slot(node), point, sdk_style_caption | sdk_text_one_line);
     }

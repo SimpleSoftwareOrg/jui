@@ -3,10 +3,10 @@
 #include "core/frame/acts.h"
 #include "core/frame/refuse.h"
 
-static bool named_action(JuiEngine *engine, JuiValue value) {
+static bool named_action(JuiEngine *engine, const JuiValue *value) {
     static const uint8_t name[] = "name";
     JuiBytes field = {name, sizeof name - 1};
-    JuiValue named = jui_expr_key(&engine->expr, &engine->data, value, field);
+    JuiValue named = jui_expr_key_raw(&engine->expr, &engine->data, value, &field);
     return named.type == jui_type_string;
 }
 
@@ -20,11 +20,12 @@ static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool
     engine->routing.mute_refusal = engine->key_repeated;
     JuiValue value = context_action_value(node, slot);
     engine->routing.collect_open = false;
-    *dispatched = value.type == jui_type_object && named_action(engine, value);
+    *dispatched = value.type == jui_type_object && named_action(engine, &value);
     if (value.type != jui_type_object) {
         return 0;
     }
-    return jui_expr_constant(&engine->expr, &engine->data, value, jui_frame_payload(engine));
+    JuiSpace space = jui_frame_payload(engine);
+    return jui_expr_constant_raw(&engine->expr, &engine->data, &value, &space);
 }
 
 static uint64_t time_of(const JuiEngine *engine) {
@@ -79,6 +80,9 @@ static uint32_t unsent_for(const JuiEngine *engine) {
 static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
+    if (sent) {
+        context_judge_anew(engine);
+    }
     jui_frame_typed_end(engine, node);
     engine->awaits.sent_node = sent ? node + 1 : 0;
     engine->frame.refused += sent ? 0 : 1;

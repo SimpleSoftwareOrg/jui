@@ -35,13 +35,14 @@ JuiBytes items_path(ItemPath *path, uint32_t index) {
     return (JuiBytes){path->bytes, length};
 }
 
-bool items_text(JuiValue list, uint32_t index, JuiBytes *text) {
+bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
     JuiEngine *engine = context_engine();
-    return jui_expr_text(&engine->expr, jui_expr_item(&engine->expr, &engine->data, list, index), text) == jui_expr_ok;
+    JuiValue item = jui_expr_item_raw(&engine->expr, &engine->data, list, index);
+    return jui_expr_text_raw(&engine->expr, &item, text) == jui_expr_ok;
 }
 
-uint32_t items_find(JuiValue list, JuiBytes wanted) {
-    uint32_t count = jui_expr_length(&context_engine()->data, list);
+uint32_t items_find(const JuiValue *list, JuiBytes wanted) {
+    uint32_t count = jui_expr_length_raw(&context_engine()->data, list);
     for (uint32_t i = 0; i < count; i++) {
         JuiBytes text = {0, 0};
         bool same = items_text(list, i, &text) && text.length == wanted.length;
@@ -56,7 +57,7 @@ bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
     JuiValue value = context_eval(node, option);
     JuiBytes text = {0, 0};
     bool plain = value.type == jui_type_string || value.type == jui_type_number || value.type == jui_type_bool;
-    if (!plain || jui_expr_text(&context_engine()->expr, value, &text) != jui_expr_ok || text.length > sizeof chosen->bytes) {
+    if (!plain || jui_expr_text_raw(&context_engine()->expr, &value, &text) != jui_expr_ok || text.length > sizeof chosen->bytes) {
         return false;
     }
     chosen->length = text.length;
@@ -67,7 +68,8 @@ bool items_keep(SdkNode node, uint32_t option, ItemText *chosen) {
 }
 
 uint32_t items_place(SdkNode node, uint32_t slot, const ItemText *chosen) {
-    return items_find(context_eval(node, slot), (JuiBytes){chosen->bytes, chosen->length});
+    JuiValue list = context_eval(node, slot);
+    return items_find(&list, (JuiBytes){chosen->bytes, chosen->length});
 }
 
 void items_clear(LocalBatch *batch, const ItemPath *path) {

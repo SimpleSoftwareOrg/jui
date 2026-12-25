@@ -106,13 +106,21 @@ static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
     return added;
 }
 
+static void refuse_hint(JuiFrame *frame, SdkNode node, SdkNode source, uint32_t slot) {
+    if (slot != sdk_ref_scratch && node > 0 && source == frame->parent[node]) {
+        frame->marks.asks[node] |= jui_asks_hinted;
+    }
+    jui_frame_refuse(frame, jui_limit_names, jui_name_cap, node);
+}
+
 void sdk_a11y_name_from(SdkNode node, SdkNode source, uint32_t slot) {
     if (!context_node(node) || !context_node(source)) {
         return;
     }
-    JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
+    JuiFrame *frame = &context_engine()->frame;
+    JuiNameFrom *mark = mark_for(&frame->marks, node);
     if (mark == 0) {
-        jui_frame_refuse(&context_engine()->frame, jui_limit_names, jui_name_cap, node);
+        refuse_hint(frame, node, source, slot);
         return;
     }
     mark->source = source;
@@ -123,15 +131,16 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
     if (!context_node(node) || !context_node(source)) {
         return;
     }
-    JuiNameFrom *mark = mark_for(&context_engine()->frame.marks, node);
+    JuiFrame *frame = &context_engine()->frame;
+    JuiNameFrom *mark = mark_for(&frame->marks, node);
     if (mark == 0) {
-        jui_frame_refuse(&context_engine()->frame, jui_limit_names, jui_name_cap, node);
+        refuse_hint(frame, node, source, slot);
         return;
     }
     if (slot == sdk_ref_scratch) {
         JuiBytes scratch = context_text(source, slot);
         mark->format_offset = context_keep_text(scratch);
-        mark->format_length = context_engine()->frame.text_used - mark->format_offset;
+        mark->format_length = frame->text_used - mark->format_offset;
         return;
     }
     mark->flags = flags;
@@ -165,6 +174,15 @@ static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
         }
     }
     return 0;
+}
+
+uint32_t jui_frame_hinted_by(const JuiFrame *frame, uint32_t node) {
+    const JuiNameFrom *mark = hint_of(&frame->marks, node);
+    if (mark != 0) {
+        return mark->hint_source;
+    }
+    bool hinted = node < jui_frame_node_cap && (frame->marks.asks[node] & jui_asks_hinted) != 0 && frame->parent[node] < frame->nodes;
+    return hinted ? frame->parent[node] : node;
 }
 
 bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node) {

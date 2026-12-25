@@ -179,7 +179,9 @@ export class Sweep {
     if (placesOf(up) === at) this.note(control, still);
     for (const word of new Set([...this.changes(before, up), ...this.changes(up, down)])) this.note(control, `changes ${word}`);
     for (const word of control.text ? this.changes(down, side) : []) this.note(control, `changes ${word}`, sideways);
-    const acted = this.changes(down, side).some((word) => ['an action', 'data'].includes(word));
+    // A held send acts too: it leads the focus to the first wrong field, and the message there may move the page (#1583).
+    const led = String(side.focus) !== String(down.focus) && ![none, control.slot].includes(side.focus[0]);
+    const acted = led || this.changes(down, side).some((word) => ['an action', 'data'].includes(word));
     if (!acted && placesOf(down) === at && topOf(side, control) !== topOf(down, control)) this.note(control, 'scrolls the page', sideways);
     this.swiped += 1;
     // The lift may have opened a modal (#1098): the page behind it rightly stays (#1508), so the next control gets a fresh one.

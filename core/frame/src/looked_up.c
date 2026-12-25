@@ -16,7 +16,7 @@ void context_states_drop(JuiEngine *engine, uint32_t surface, uint32_t row) {
 JuiBytes context_member_text(JuiEngine *engine, const JuiValue *object, const char *key) {
     JuiBytes text = {0, 0};
     JuiValue value = context_member(engine, object, key);
-    if (value.type == jui_type_absent || jui_expr_text(&engine->expr, value, &text) != jui_expr_ok) {
+    if (value.type == jui_type_absent || jui_expr_text_raw(&engine->expr, &value, &text) != jui_expr_ok) {
         text.length = 0;
     }
     return text;

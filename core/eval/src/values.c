@@ -38,7 +38,8 @@ bool eval_listed_raw(const EvalCall *call, const JuiValue *value) {
 }
 
 JuiValue eval_argument(const EvalCall *call, const char *key) {
-    return jui_expr_key(call->expr, call->data, call->arguments, jui_bytes_of(key));
+    JuiBytes field = jui_bytes_of(key);
+    return jui_expr_key_raw(call->expr, call->data, &call->arguments, &field);
 }
 
 JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result) {
@@ -126,7 +127,8 @@ bool eval_number_raw(const JuiValue *value, JuiNumber *number) {
 }
 
 static bool validity(const JuiExpr *expr, const JuiData *data, const JuiValue *value) {
-    JuiValue valid = jui_expr_key(expr, data, *value, jui_bytes_of("valid"));
+    JuiBytes field = jui_bytes_of("valid");
+    JuiValue valid = jui_expr_key_raw(expr, data, value, &field);
     return valid.type == jui_type_bool && valid.flag;
 }
 

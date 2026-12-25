@@ -78,19 +78,23 @@ void context_batch_put_raw(LocalBatch *batch, const uint8_t *path, uint32_t path
 }
 
 static void note_change(const LocalBatch *batch) {
-    const JuiFrame *frame = &context_engine()->frame;
+    const JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
     const JuiA11y *entry = context_a11y(batch->node);
     if (batch->turned && (entry == 0 || (entry->flags & sdk_a11y_has_checked) == 0)) {
         return;
     }
-    context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
+    context_set_local_flags(batch->node, 1u << context_flag_emptied, batch->emptied);
+    if (batch->surface < jui_surface_cap && engine->notices[batch->surface].sent) {
+        context_set_late(batch->node, jui_frame_hinted_by(frame, batch->node));
+    }
     uint32_t node = batch->node;
     while (context_node(node) && !jui_frame_hinted_invalid(frame, node)) {
         node = frame->parent[node];
     }
     uint32_t item = context_node(node) ? frame->parent[node] : jui_row_none;
     if (context_node(item)) {
-        context_set_local_flag(item, context_flag_changed, true);
+        context_set_local_flags(item, 1u << context_flag_changed, true);
     }
 }
 
@@ -131,11 +135,13 @@ void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale
 }
 
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
-    return jui_expr_held(context_eval(node, slot), most);
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_held_raw(&value, most);
 }
 
 int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
-    return jui_expr_scaled(context_eval(node, slot), scale);
+    JuiValue value = context_eval(node, slot);
+    return jui_expr_scaled_raw(&value, scale);
 }
 
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
@@ -144,7 +150,7 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
         LocalValue local = {records_value_boolean, value != 0 ? 1 : 0, {0, 0}};
         context_write(node, path, &local);
     } else if (context_slot_unbound(node, slot)) {
-        context_set_local_flag(node, slot, value != 0);
+        context_set_local_flags(node, 1u << slot, value != 0);
     }
 }
 

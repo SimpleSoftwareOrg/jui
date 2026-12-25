@@ -7,8 +7,8 @@
 #include "ctest/ctest.h"
 #include "kit.h"
 
-enum { text_total = 20, slot_root = text_total, field = 7, name_bytes = 8 };
-enum { short_side = 200, long_side = 500, wheel = 300, far_away = 100000, finger_top = 400, narrower = 60, most_lines = 32 };
+enum { text_total = 20, slot_root = text_total, field = 7, name_bytes = 8, turn_catalog = 1, turn_hash = 0x5eed0009, editor_height = 40 };
+enum { short_side = 200, long_side = 500, wheel = 300, far_away = 100000, fling_step_us = 16000, finger_top = 400, narrower = 60, most_lines = 32 };
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -394,6 +394,66 @@ static void a_restored_page_turns_back_too(ctest_t *test) {
     CHECK_EQ_U64(test, twin.frame.scrolls[0].offset, before);
 }
 
+static SdkSize editor_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(sdk_width(max), editor_height) : 0;
+}
+
+static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_rect(point, size, sdk_box_field);
+    sdk_focus(node, point, size);
+    sdk_text_editor(node, 0, 0);
+    sdk_a11y(node, sdk_role_textbox, sdk_slot_count);
+    if (sdk_focused(node) != 0) {
+        sdk_rect(sdk_point(sdk_left(point) + 4, sdk_top(point) + 4), sdk_size(2, 16), sdk_box_caret);
+    }
+}
+
+static const SdkComponent editor_components[] = {{0, editor_measure, editor_paint, 0, 0}};
+static const SdkPackage editor_package = {.abi_hash = sdk_abi_hash, .catalog_hash = turn_hash, .component_count = 1, .components = editor_components};
+
+static uint64_t start_editor_glide(void) {
+    start();
+    kit_catalog(&engine, turn_catalog, "https://example.org/turn.json", turn_hash);
+    kit_typed(&engine, field, turn_catalog, 0);
+    kit_slot_bound(&engine, field, 0, "/note");
+    kit_data_text(&engine, "/note", "Hello");
+    jui_engine_register(&engine, &editor_package);
+    jui_engine_frame(&engine);
+    scroll(wheel);
+    kit_click(&engine, 20, jui_unsigned_part(height_of(field) + 10));
+    jui_engine_frame(&engine);
+    uint64_t time = 1000000;
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){100, 400, time});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){100, 260, time + fling_step_us});
+    jui_engine_frame(&engine);
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){100, 120, time + fling_step_us * 2});
+    jui_engine_frame(&engine);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){100, 120, time + fling_step_us * 3});
+    jui_engine_frame(&engine);
+    return time + fling_step_us * 3;
+}
+
+static void a_width_turn_stops_a_glide_when_revealing_the_caret(ctest_t *test) {
+    uint64_t time = start_editor_glide();
+    CHECK(test, engine.drag.gliding);
+    while (height_of(field) + editor_height > 0 && engine.drag.gliding) {
+        time += fling_step_us;
+        kit_tick(&engine, time);
+        jui_engine_frame(&engine);
+    }
+    CHECK(test, engine.drag.gliding);
+    hold(long_side, short_side);
+    CHECK(test, !engine.drag.gliding);
+    uint32_t settled = offset();
+    for (uint32_t i = 0; i < 10; i++) {
+        time += fling_step_us;
+        kit_tick(&engine, time);
+        jui_engine_frame(&engine);
+    }
+    CHECK_EQ_U64(test, offset(), settled);
+    CHECK(test, height_of(field) + 4 >= 0 && height_of(field) + 20 <= short_side);
+}
+
 static void a_restored_page_holds_what_the_finger_is_on(ctest_t *test) {
     start();
     scroll(wheel);
@@ -431,6 +491,7 @@ CTEST_SUITE("turn",
             {"a_change_of_the_height_alone_keeps_nothing", a_change_of_the_height_alone_keeps_nothing},
             {"a_part_that_is_gone_is_not_waited_for", a_part_that_is_gone_is_not_waited_for},
             {"the_focused_field_in_sight_stays_in_sight", the_focused_field_in_sight_stays_in_sight},
+            {"a_width_turn_stops_a_glide_when_revealing_the_caret", a_width_turn_stops_a_glide_when_revealing_the_caret},
             {"a_restored_page_turns_back_too", a_restored_page_turns_back_too},
             {"a_turned_page_keeps_its_first_part_in_sight", a_turned_page_keeps_its_first_part_in_sight},
             {"turned_there_and_back_the_page_stands_where_it_stood", turned_there_and_back_the_page_stands_where_it_stood},

@@ -23,6 +23,12 @@ typedef struct {
 } JuiPlace;
 
 typedef struct {
+    JuiPlace area;
+    uint32_t reader;
+    bool waits;
+} JuiTried;
+
+typedef struct {
     JuiPlace part;
     int64_t place;
     uint32_t lines;

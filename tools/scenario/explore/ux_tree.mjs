@@ -72,8 +72,9 @@ export function treeOf(result, names, types) {
   const roots = [];
   for (const node of nodes) (nodes[node.parent] && node.parent !== node.index ? nodes[node.parent].children : roots).push(node);
   for (const node of nodes) {
-    node.fromContent = !node.own && !node.description && contentRoles.has(node.role);
-    node.name = node.own || node.description || (node.fromContent ? contentName(node) : '');
+    const content = !node.own && contentRoles.has(node.role) ? contentName(node) : '';
+    node.fromContent = Boolean(content);
+    node.name = node.own || content || node.description;
   }
   for (const node of nodes) node.absorbed = node.role === 'text' && node.children.length === 0 && absorbedBy(nodes, node);
   const [focusSlot, focusItem] = result?.focus ?? [NONE, NONE];
