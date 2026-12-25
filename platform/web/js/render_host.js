@@ -515,7 +515,7 @@ function frame(state) {
     result = state.exports.jui_web_frame();
     runCommands(state);
   }
-  if (state.unanswered && state.area) answer(state);
+  if (state.unanswered) answer(state);
   // After the frame: it too can write messages (a long press selects a row, whose routed calls leave the frame), and nothing else
   // would send them before the next input.
   sendActions(state);
@@ -659,7 +659,7 @@ async function followDevice(state, message) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, coming: 0, wanted: new Set(),
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);

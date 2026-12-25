@@ -268,6 +268,7 @@ const barReach = 24;
 const lateMs = 20;
 const graceMs = 300;
 const graceTries = 3;
+const answerMs = 5000;
 const slop = 8;
 const rests = (press, event) => Math.abs(event.clientX - press.clientX) <= slop && Math.abs(event.clientY - press.clientY) <= slop;
 const scaleUnit = 1024;
@@ -319,6 +320,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     listen(element);
     return createTextInput(element, batch, add, life);
   });
+  editor.round = tabGoesRound;
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -341,6 +343,8 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
     imeArea: (x, y, width, height, edit, seen) => {
+      if (seen < editor.tabbed) return;
+      editor.waits = 0;
       follow(canvas, editor, edit);
       editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
       editor.place();
@@ -354,14 +358,13 @@ function createInput(canvas, send, { page, tabGoesRound }) {
 function follow(canvas, editor, edit) {
   if (edit) editor.take(edit.flags & maskedEdit);
   const { element } = editor;
-  const [from, to] = edit ? [canvas, element] : [element, canvas];
   editor.editing = !!edit;
   element.readOnly = !edit;
-  const mode = !edit ? 'text' : edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
+  const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
   const reopens = edit && element.inputMode !== mode && document.activeElement === element;
   element.inputMode = mode;
   if (reopens) element.blur();
-  if (reopens || document.activeElement === from) to.focus(still);
+  if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
 }
 
 function createHidden(canvas, tag, more) {
@@ -391,6 +394,7 @@ function createEditor(canvas, listen) {
     next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
     editor.place?.();
     if (focused) next.element.focus(still);
+    if (masked) plain.text.forget();
     last.readOnly = true;
     Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
   };
@@ -473,13 +477,19 @@ function listenKeys(target, input, canvas) {
     const { editor } = input;
     if (event.isComposing || editor.text.composing() || own(event)) return;
     // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
-    // the focused element is gone: then Tab enters the app again.
+    // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
+    // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
     const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
-    const leaves = tab && tab === editor.tab && !editor.focused?.();
+    const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
     editor.tab = leaves ? 0 : tab;
     if (leaves) return canvas.focus(still);
     if (!typed(event) || plain) event.preventDefault();
     send(keyPhase.down, event);
+    if (tab) {
+      editor.tabbed = batch.sequence;
+      editor.ahead?.(tab);
+      editor.waits ||= event.timeStamp + answerMs;
+    }
     if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
@@ -526,7 +536,7 @@ export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]
 const nodeWords = 12;
 const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
-const nameFromContent = new Set([1, 2, 10, 11, 14, 17, 19, 20]);
+const nameFromContent = new Set([1, 2, 8, 10, 11, 14, 17, 19, 20]);
 const liveText = new Set([1, 10, 11]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
@@ -617,6 +627,15 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
   editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
+  // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
+  // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
+  // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
+  editor.ahead = (tab) => {
+    const stops = [...host.querySelectorAll('[tabindex]')];
+    if (tab > 1) stops.reverse();
+    state.next = stops[stops.indexOf(editor.waits ? state.next : editor.focused() && entries.get(state.focused).element) + 1] || stops[editor.round - 1];
+    if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
+  };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
     const box = canvas.getBoundingClientRect();
@@ -1037,14 +1056,13 @@ export async function startJui(canvas, options = {}) {
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize = () => {};
   let mainState = null;
-  const waiting = new Map();
-  let debugId = 0;
+  const waiting = [];
   const [width, height] = sizeOf(canvas);
   canvas.width = width;
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
@@ -1061,7 +1079,7 @@ export async function startJui(canvas, options = {}) {
   const preferences = watchPreferences(session.input.preferences, life);
   const observer = watchSize(canvas, session, resize);
   watchKeyboard(session);
-  const ask = (message) => new Promise((resolve) => { const id = ++debugId; waiting.set(id, resolve); render.postMessage({ id, ...message }); });
+  const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
     return (await import('./debug.js')).run(await mainState, message);

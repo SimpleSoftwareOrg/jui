@@ -26,3 +26,12 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "place_test",
+    srcs = ["tests/place_test.c"],
+    deps = [
+        ":a11y",
+        "//core/host:text",
+    ],
+)

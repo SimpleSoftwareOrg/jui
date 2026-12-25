@@ -6,7 +6,8 @@
 
 enum {
     told_shown = 4,
-    told_byte = 8
+    told_byte = 8,
+    told_ten = 10
 };
 
 static bool holds(JuiBytes told, JuiBytes words) {
@@ -65,6 +66,30 @@ static bool notes_say(const Pass *pass, uint32_t node, JuiBytes words) {
     return false;
 }
 
+static uint32_t number_of(JuiBytes words) {
+    uint32_t number = 0;
+    for (uint32_t i = 0; i < words.length; i++) {
+        if (words.bytes[i] < '0' || words.bytes[i] > '9' || number > jui_a11y_cap) {
+            return 0;
+        }
+        number = number * told_ten + (words.bytes[i] - '0');
+    }
+    return number;
+}
+
+static bool place_says(const JuiFrame *frame, uint32_t node, JuiBytes words) {
+    uint32_t number = number_of(words);
+    bool numbered = false;
+    bool item = false;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        const JuiA11y *entry = &frame->a11y[i];
+        numbered = numbered || (entry->node == node && (entry->flags & sdk_a11y_positioned) != 0);
+        bool there = number > 0 && number <= frame->count[node] && entry->node == frame->first[node] + number - 1;
+        item = item || (there && entry->role == sdk_role_text && entry->text_length > 0);
+    }
+    return numbered && item;
+}
+
 static JuiBytes uncut(JuiBytes words) {
     static const uint8_t dots[] = {0xE2, 0x80, 0xA6};
     uint32_t length = sizeof dots;
@@ -103,7 +128,7 @@ void rule_told(const Pass *pass) {
         if (masked(words) || sdk_width(pass_text_seen(frame, draw).size) == 0) {
             continue;
         }
-        if (!entries_say(pass, draw->node, words) && !rows_say(pass, draw->node, words) && !notes_say(pass, draw->node, words)) {
+        if (!entries_say(pass, draw->node, words) && !rows_say(pass, draw->node, words) && !notes_say(pass, draw->node, words) && !place_says(frame, draw->node, words)) {
             pass_found(pass, "told", draw->node, first_bytes(words));
         }
     }
