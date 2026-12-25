@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/engine/engine.h"
+#include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "records/records.h"
 
@@ -124,6 +125,49 @@ static void data_text(const char *path, const char *text) {
     record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
     record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
     apply(&writer);
+}
+
+static void data_bool(const char *path, bool value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, 0);
+    record->surface = 0;
+    record->value = records_value_boolean;
+    record->number = value ? 1 : 0;
+    record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    apply(&writer);
+}
+
+static void a11y_action(uint32_t identity, uint32_t action) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsA11yAction *record = records_writer_start(&writer, records_kind_a11y_action, 0);
+    record->node = identity;
+    record->action = action;
+    apply(&writer);
+    jui_engine_frame(&engine);
+}
+
+static void key_send(uint32_t named) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsKey *record = records_writer_start(&writer, records_kind_key, 0);
+    record->phase = records_key_down;
+    record->code = records_key_named_base + named;
+    apply(&writer);
+    jui_engine_frame(&engine);
+}
+
+static void check_data_text(ctest_t *test, const char *path, const char *expected) {
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
+    JuiBytes actual = jui_data_text(&engine.data, found);
+    CHECK_EQ_MEM(test, actual.bytes, actual.length, expected, (uint32_t)strlen(expected));
+}
+
+static void check_data_bool(ctest_t *test, const char *path, bool expected) {
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
+    CHECK_EQ_U64(test, jui_data_kind(&engine.data, found), jui_kind_bool);
+    CHECK_EQ_U64(test, jui_data_flag(&engine.data, found) ? 1 : 0, expected ? 1 : 0);
 }
 
 static void pointer_send(uint32_t phase, uint32_t left, uint32_t top) {
@@ -274,6 +318,89 @@ static void picker_hover_preview_keeps_a11y(ctest_t *test) {
     hover_after_first_pick(test, 3);
 }
 
+static void open_bound_picker(const char *start, const char *end, bool bind_end) {
+    open_component(3);
+    text_property(0, "Stay");
+    data_text("/start", start);
+    data_bool("/open", true);
+    bind_property(1, "/start");
+    if (bind_end) {
+        data_text("/end", end);
+        bind_property(2, "/end");
+    } else {
+        text_property(2, end);
+    }
+    bind_property(5, "/open");
+    jui_engine_frame(&engine);
+}
+
+static void check_collapsed(ctest_t *test, const char *start, const char *end) {
+    check_data_bool(test, "/open", false);
+    check_data_text(test, "/start", start);
+    check_data_text(test, "/end", end);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_button);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_expanded | sdk_a11y_expanded), sdk_a11y_has_expanded);
+}
+
+static void dismiss_cancels_picking(ctest_t *test) {
+    data_bool("/open", true);
+    jui_engine_frame(&engine);
+    const JuiA11yRow *anchor = find_row(2, 4);
+    CHECK(test, anchor != 0);
+    if (anchor == 0) {
+        return;
+    }
+    tap_point(center_of(anchor));
+    key_send(records_named_arrow_right);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_dismiss);
+    check_collapsed(test, "2026-12-10", "2026-12-10");
+    data_bool("/open", true);
+    jui_engine_frame(&engine);
+    key_send(records_named_arrow_right);
+    key_send(records_named_enter);
+    check_data_bool(test, "/open", true);
+    check_data_text(test, "/start", "2026-12-11");
+    check_data_text(test, "/end", "2026-12-11");
+}
+
+static void picker_dismiss_collapses_without_picking(ctest_t *test) {
+    open_bound_picker("2026-12-24", "2026-12-27", true);
+    CHECK_EQ_U64(test, engine.focus.row, jui_row_none);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_activate);
+    check_data_bool(test, "/open", true);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_dismiss);
+    check_collapsed(test, "2026-12-24", "2026-12-27");
+    data_bool("/open", true);
+    jui_engine_frame(&engine);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_focus);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_dismiss);
+    check_collapsed(test, "2026-12-24", "2026-12-27");
+    dismiss_cancels_picking(test);
+}
+
+static void picker_with_fixed_end_refuses_input(ctest_t *test) {
+    open_bound_picker("2026-12-24", "2026-12-27", false);
+    const JuiA11yRow *first = find_row(2, 4);
+    const JuiA11yRow *second = find_row(2, 6);
+    CHECK(test, first != 0 && second != 0);
+    if (first == 0 || second == 0) {
+        return;
+    }
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_read_only) != 0);
+    tap_point(center_of(first));
+    key_send(records_named_enter);
+    tap_point(center_of(second));
+    key_send(records_named_enter);
+    check_data_bool(test, "/open", true);
+    check_data_text(test, "/start", "2026-12-24");
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_read_only) != 0);
+}
+
 CTEST_SUITE("calendar_a11y",
             { "calendar_hover_preview_keeps_a11y", calendar_hover_preview_keeps_a11y },
-            { "picker_hover_preview_keeps_a11y", picker_hover_preview_keeps_a11y })
+            { "picker_hover_preview_keeps_a11y", picker_hover_preview_keeps_a11y },
+            { "picker_dismiss_collapses_without_picking", picker_dismiss_collapses_without_picking },
+            { "picker_with_fixed_end_refuses_input", picker_with_fixed_end_refuses_input })
