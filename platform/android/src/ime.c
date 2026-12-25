@@ -6,7 +6,7 @@
 #include "core/frame/frame.h"
 #include "internal.h"
 
-enum ime_constants { ime_numbers = 3, ime_burst = 16, ime_clip_bytes = jui_edit_bytes };
+enum ime_constants { ime_numbers = 3, ime_burst = 16, ime_clip_bytes = jui_edit_bytes, ime_method_count = 5 };
 
 enum ime_signal { ime_hidden, ime_shown, ime_edit, ime_copy, ime_paste, ime_save, ime_signal_count };
 
@@ -17,6 +17,8 @@ struct ime_methods {
     jmethodID paste;
     jmethodID save;
 };
+
+_Static_assert(sizeof(struct ime_methods) == ime_method_count * sizeof(jmethodID), "ime_methods holds method identifiers");
 
 struct ime_outbox {
     pthread_mutex_t lock;
@@ -95,19 +97,13 @@ static void *deliver_pointer(void) {
 }
 
 static bool bind(JNIEnv *env, jclass view_class, jobject activity) {
+    static const char pairs[] = "show\0(Z)V\0edit\0([B)V\0copy\0([B)V\0paste\0()V\0save\0([B)V\0";
     JNINativeMethod methods[] = {{"deliver", "([I[B)V", deliver_pointer()}};
     if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || android_cleared(env, "ime natives not registered")) {
         return false;
     }
     jmethodID attach = (*env)->GetStaticMethodID(env, view_class, "attach", "(Landroid/app/Activity;)Ldev/jui/platform/JuiInput;");
-    struct ime_methods *found = &ime.methods;
-    found->show = (*env)->GetMethodID(env, view_class, "show", "(Z)V");
-    found->edit = (*env)->GetMethodID(env, view_class, "edit", "([B)V");
-    found->copy = (*env)->GetMethodID(env, view_class, "copy", "([B)V");
-    found->paste = (*env)->GetMethodID(env, view_class, "paste", "()V");
-    found->save = (*env)->GetMethodID(env, view_class, "save", "([B)V");
-    bool looked_up = found->show != NULL && found->edit != NULL && found->copy != NULL && found->paste != NULL && found->save != NULL;
-    bool complete = attach != NULL && looked_up;
+    bool complete = attach != NULL && android_find_methods(env, view_class, pairs, &ime.methods);
     jobject view = complete ? (*env)->CallStaticObjectMethod(env, view_class, attach, activity) : NULL;
     ime.view = view == NULL ? NULL : (*env)->NewGlobalRef(env, view);
     return !android_cleared(env, "ime view not attached") && ime.view != NULL;

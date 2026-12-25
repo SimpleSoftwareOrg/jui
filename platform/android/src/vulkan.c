@@ -33,19 +33,14 @@ struct vulkan_slot {
     bool running;
 };
 
+enum { vulkan_symbol_count = 8 };
+
+_Static_assert(sizeof(struct vulkan_table) == vulkan_symbol_count * sizeof(void *), "vulkan_table holds function pointers");
+
 static struct vulkan_slot slot;
 
-static bool find(const char *name, void *target, size_t size) {
-    void *symbol = dlsym(slot.library, name);
-    if (symbol == NULL) {
-        android_note(name, 0, 0);
-        return false;
-    }
-    memcpy(target, &symbol, size);
-    return true;
-}
-
 static bool load(void) {
+    static const char names[] = "juivk_start\0juivk_atlas\0juivk_tile\0juivk_draw\0juivk_part\0juivk_pixels\0juivk_messages\0juivk_stop\0";
     if (slot.tried) {
         return slot.loaded;
     }
@@ -55,12 +50,11 @@ static bool load(void) {
         android_note("no libjuivk.so: the cpu rasteriser draws", 0, 0);
         return false;
     }
-    struct vulkan_table *table = &slot.table;
-    slot.loaded = find("juivk_start", &table->start, sizeof table->start) && find("juivk_atlas", &table->atlas, sizeof table->atlas) &&
-                  find("juivk_tile", &table->tile, sizeof table->tile) &&
-                  find("juivk_draw", &table->draw, sizeof table->draw) && find("juivk_part", &table->part, sizeof table->part) &&
-                  find("juivk_pixels", &table->pixels, sizeof table->pixels) &&
-                  find("juivk_messages", &table->messages, sizeof table->messages) && find("juivk_stop", &table->stop, sizeof table->stop);
+    const char *missing = android_load_symbols(slot.library, names, &slot.table, vulkan_symbol_count);
+    if (missing != NULL) {
+        android_note(missing, 0, 0);
+    }
+    slot.loaded = missing == NULL;
     return slot.loaded;
 }
 

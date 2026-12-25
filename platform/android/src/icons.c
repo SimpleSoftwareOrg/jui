@@ -18,7 +18,7 @@ static struct icons_state icons;
 static bool verified(const uint8_t *bytes, uint32_t length) {
     uint8_t digest[fetch_digest_bytes];
     fetch_sha256(bytes, length, digest);
-    return fetch_digest_is(digest, android_icons.digest) && fetch_name_matches(android_icons.name, digest);
+    return memcmp(digest, android_icons.digest, fetch_digest_bytes) == 0 && fetch_name_matches(android_icons.name, digest);
 }
 
 static uint32_t usable_size(AAsset *asset, const uint8_t *bytes) {

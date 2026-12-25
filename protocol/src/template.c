@@ -20,34 +20,18 @@ static const char *const keywords[] = {"true", "false", "null"};
 static const uint32_t keyword_ops[] = {records_op_true, records_op_false, records_op_null};
 static const uint32_t keyword_count = sizeof keywords / sizeof keywords[0];
 
-static bool starts(const Template *template, const char *text) {
-    uint32_t length = text_size(text);
-    return template->length - template->place >= length && memcmp(template->text + template->place, text, length) == 0;
-}
-
 static bool ascii_continues(uint8_t byte) {
     bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
     return letter || (byte >= '0' && byte <= '9') || byte == '_';
-}
-
-static uint32_t identifier_size(const Template *template, uint32_t place, uint32_t wanted) {
-    uint32_t size = 0;
-    uint32_t length = place < template->length ? template->length - place : 0;
-    uint32_t kind = xid_class(template->text + place, length, &size);
-    return kind >= wanted && kind != xid_none ? size : 0;
 }
 
 static bool digit(uint8_t byte) {
     return byte >= '0' && byte <= '9';
 }
 
-static void fail(Template *template, const char *message) {
-    template_fail(template, records_code_validation_failed, message);
-}
-
 static void push(Template *template, uint32_t kind, uint32_t name, uint32_t length) {
     if (template->depth >= protocol_template_depth_cap) {
-        fail(template, "Max recursion depth reached in parse");
+        template_fail(template, "Max recursion depth reached in parse");
         return;
     }
     TemplateFrame *frame = &template->frames[template->depth];
@@ -144,7 +128,7 @@ static void number_literal(Template *template) {
     skip_number(template);
     ProtocolText text = {template->text + start, template->place - start};
     if (!number_literal_valid(&text)) {
-        fail(template, "Invalid number literal");
+        template_fail(template, "Invalid number literal");
         return;
     }
     uint32_t plus = text.bytes[0] == '+' ? 1 : 0;
@@ -152,7 +136,7 @@ static void number_literal(Template *template) {
     text.length -= plus;
     double value = number_parse(&text);
     if (!(value >= -DBL_MAX && value <= DBL_MAX)) {
-        fail(template, "Number literal is out of range");
+        template_fail(template, "Number literal is out of range");
         return;
     }
     records_program_number(&template->protocol->program, value);
@@ -162,7 +146,7 @@ static void number_literal(Template *template) {
 static bool keyword(Template *template) {
     for (uint32_t i = 0; i < keyword_count; i++) {
         uint32_t length = text_size(keywords[i]);
-        if (starts(template, keywords[i]) && identifier_size(template, template->place + length, xid_continue) == 0) {
+        if (template_starts(template, keywords[i]) && template_identifier_size(template, template->place + length, xid_continue) == 0) {
             records_program_emit(&template->protocol->program, keyword_ops[i], 0, 0);
             template->place += length;
             template->state = state_after;
@@ -188,7 +172,7 @@ static void open_call(Template *template, uint32_t start, uint32_t length) {
     ProtocolText name = {template->text + start, length};
     bool system = template->text[start] == '@';
     if (system ? !text_is(&name, "@index") : !xid_identifier(name.bytes, name.length)) {
-        template_fail(template, records_code_validation_failed, system ? "Unknown system function" : "Invalid function name");
+        template_fail(template, system ? "Unknown system function" : "Invalid function name");
         return;
     }
     push(template, frame_call, start, length);
@@ -198,14 +182,14 @@ static void open_call(Template *template, uint32_t start, uint32_t length) {
 static uint32_t path_size(const Template *template) {
     uint8_t byte = template_peek(template, 0);
     bool mark = byte == '/' || byte == '.' || byte == '-';
-    return mark ? 1 : identifier_size(template, template->place, xid_continue);
+    return mark ? 1 : template_identifier_size(template, template->place, xid_continue);
 }
 
 static bool scan_token(Template *template) {
     if (template_peek(template, 0) == '@') {
         bool valid = system_name(template);
         if (!valid) {
-            fail(template, "Invalid identifier starting with '@' in expression");
+            template_fail(template, "Invalid identifier starting with '@' in expression");
         }
         return valid;
     }
@@ -228,7 +212,7 @@ static void token(Template *template) {
         return;
     }
     if (length == 0 || template->text[start] == '@') {
-        fail(template, "Unexpected characters in expression");
+        template_fail(template, "Unexpected characters in expression");
         return;
     }
     template_slice(template, records_op_path, start, length);
@@ -248,8 +232,8 @@ static void step_value(Template *template) {
     template_space(template);
     uint8_t byte = template_peek(template, 0);
     if (template->place >= template->length) {
-        fail(template, "Unclosed interpolation: missing '}'");
-    } else if (starts(template, "${")) {
+        template_fail(template, "Unclosed interpolation: missing '}'");
+    } else if (template_starts(template, "${")) {
         template->place += pair_bytes;
         push(template, frame_group, 0, 0);
     } else if (byte == '}' && top(template)->kind == frame_group) {
@@ -273,7 +257,7 @@ static void step_after(Template *template) {
         return;
     }
     if (template_peek(template, 0) != '}') {
-        fail(template, template->place < template->length ? "Unexpected characters at end of expression" : "Unclosed interpolation: missing '}'");
+        template_fail(template, template->place < template->length ? "Unexpected characters at end of expression" : "Unclosed interpolation: missing '}'");
         return;
     }
     template->place++;
@@ -294,10 +278,10 @@ static void resolve_nested(Template *template, const TemplateFrame *frame) {
     bool open = (catalog->flags & catalog_open_functions) != 0;
     if (call->index == RECORDS_NONE && !open && protocol->strict) {
         call_refuse(protocol);
-        template_fail(template, records_code_validation_failed, "Unrecognized function");
+        template_fail(template, "Unrecognized function");
     } else if (call->index != RECORDS_NONE && (catalog->functions[call->index].flags & function_caller(protocol)) == 0) {
         call_refuse(protocol);
-        template_fail(template, records_code_validation_failed, function_boundary(protocol));
+        template_fail(template, function_boundary(protocol));
     }
 }
 
@@ -316,7 +300,7 @@ static void close_call(Template *template) {
         records_program_number(program, 0.0);
     }
     if (frame->count > 1) {
-        template_fail(template, records_code_validation_failed, "@index only takes an offset");
+        template_fail(template, "@index only takes an offset");
     }
     records_program_emit(program, records_op_index, 0, 0);
 }
@@ -327,7 +311,7 @@ static void argument_key(Template *template, uint32_t start, uint32_t length) {
     if (template->text[frame->name] != '@') {
         template_slice(template, records_op_string, start, length);
     } else if (!text_is(&name, "offset")) {
-        template_fail(template, records_code_validation_failed, "@index only takes an offset");
+        template_fail(template, "@index only takes an offset");
     }
     template->state = state_value;
 }
@@ -335,7 +319,7 @@ static void argument_key(Template *template, uint32_t start, uint32_t length) {
 static void argument_colon(Template *template, uint32_t start, uint32_t length) {
     template_space(template);
     if (template_peek(template, 0) != ':') {
-        fail(template, "Expected ':' after argument name");
+        template_fail(template, "Expected ':' after argument name");
         return;
     }
     template->place++;
@@ -345,13 +329,13 @@ static void argument_colon(Template *template, uint32_t start, uint32_t length) 
 static void nameless_argument(Template *template) {
     uint8_t byte = template_peek(template, 0);
     if (byte == ':') {
-        fail(template, "Expected argument name before ':'");
+        template_fail(template, "Expected argument name before ':'");
     } else if (template->place >= template->length) {
-        fail(template, "Unclosed interpolation: missing '}'");
+        template_fail(template, "Unclosed interpolation: missing '}'");
     } else if (byte == '}') {
-        fail(template, "Expected ')' after function arguments");
+        template_fail(template, "Expected ')' after function arguments");
     } else {
-        fail(template, "Expected ':' after argument name");
+        template_fail(template, "Expected ':' after argument name");
     }
 }
 
@@ -363,12 +347,12 @@ static void step_argument(Template *template) {
         return;
     }
     uint32_t start = template->place;
-    uint32_t size = identifier_size(template, start, xid_start);
+    uint32_t size = template_identifier_size(template, start, xid_start);
     if (size == 0) {
         nameless_argument(template);
         return;
     }
-    for (; size > 0; size = identifier_size(template, template->place, xid_continue)) {
+    for (; size > 0; size = template_identifier_size(template, template->place, xid_continue)) {
         template->place += size;
     }
     argument_colon(template, start, template->place - start);
@@ -392,7 +376,7 @@ static void expression(Template *template) {
 
 static void text_run(Template *template) {
     uint32_t start = template->place;
-    while (template->place < template->length && !starts(template, "${") && !starts(template, "\\${")) {
+    while (template->place < template->length && !template_starts(template, "${") && !template_starts(template, "\\${")) {
         template->place++;
     }
     template_slice(template, records_op_string, start, template->place - start);
@@ -400,11 +384,11 @@ static void text_run(Template *template) {
 }
 
 static void template_part(Template *template) {
-    if (starts(template, "\\${")) {
+    if (template_starts(template, "\\${")) {
         template_slice(template, records_op_string, template->place + 1, pair_bytes);
         template->place += escaped_opener_bytes;
         template->parts++;
-    } else if (starts(template, "${")) {
+    } else if (template_starts(template, "${")) {
         expression(template);
     } else {
         text_run(template);
