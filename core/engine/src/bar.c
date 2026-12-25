@@ -265,8 +265,8 @@ void bar_tick(JuiEngine *engine) {
 
 bool bar_hover(JuiEngine *engine, SdkPoint point) {
     JuiThumb thumb;
-    PointerInput at = {.point = point, .time = engine->clock};
-    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, &at, &thumb);
+    PointerInput hovering = {.point = point, .time = engine->clock};
+    uint32_t index = profile(engine) != records_scroll_desktop ? jui_row_none : bar_at(engine, &hovering, &thumb);
     if (index == jui_row_none) {
         engine->drag.bar = parts_nowhere;
         return false;
