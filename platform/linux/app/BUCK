@@ -84,6 +84,21 @@ c_test(
 )
 
 c_library(
+    name = "reach",
+    srcs = ["src/reach.c"],
+    headers = ["src/reach.h"],
+    deps = ["//core/sdk:sdk"],
+    exported_deps = ["//platform/linux/access:access"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "reach_test",
+    srcs = ["tests/reach_test.c"],
+    deps = [":reach", "//core/sdk:sdk"],
+)
+
+c_library(
     name = "fonts",
     srcs = ["src/fonts.c"],
     headers = ["src/app.h"],

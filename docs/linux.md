@@ -67,7 +67,7 @@ rasteriser keeps them in memory.
 | Command | |
 |---|---|
 | `wait PREFIX` | until a node whose name starts with `PREFIX` is in the accessibility tree |
-| `tap NAME` | pointer move, press and release at the centre of the node named `NAME` |
+| `tap NAME` | until the node named `NAME` could be pressed at one place for 250 ms (the core refuses a press on what changed less than 200 ms before, [sdk.md](sdk.md)) and the last change is drawn, then pointer move, press and release at its centre |
 | `answered` | until the agent took the last tap's action, its answer was applied and a frame drew it |
 | `type TEXT` | committed text, as from the keyboard or an IME |
 | `key [Control+]NAME` | `Tab`, `Return`, `BackSpace`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Delete`, `Escape`, `space` or a letter `a`-`z`, with Control held when prefixed |
@@ -76,7 +76,9 @@ rasteriser keeps them in memory.
 | `shot [FILE]` | saves the next settled frame (default `--shot`) |
 | `upload` | uploads the replay ring now (fails the script when the agent does not take it) |
 
-A command that waits gives up after 30 s; the run then prints the tree and exits 1. While a script runs, the compositor's own pointer and
+A command that waits gives up after 30 s; the run then prints the tree and exits 1. A `tap` says why at its own line: `NAME` is not there,
+or is there but disabled, covered (by a dialog, a popover or another control), scrolled out of view, not a control or never at rest
+(`platform/linux/app/src/reach.c`). While a script runs, the compositor's own pointer and
 key events are dropped, so a seat's stray pointer cannot race the script.
 
 ## Clipboard
