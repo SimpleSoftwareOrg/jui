@@ -379,6 +379,10 @@ AtspiRequest atspi_step(const AccessTree *tree, AtspiPlace place, bool listening
     return atspi.context.request;
 }
 
+void atspi_reaches(AtspiReaches reaches) {
+    atspi.context.reaches = reaches;
+}
+
 void atspi_close(void) {
     bus_close(&atspi.bus);
     atspi.wanted = false;

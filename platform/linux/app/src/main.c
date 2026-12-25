@@ -254,7 +254,8 @@ static bool accessibility_free(void) {
 
 static void take_request(const AtspiRequest *request) {
     if (app_hold_take(&app.hold, request, &app.access, app.now)) {
-        app_tap(&app, access_node(&app.access, request->identity));
+        uint32_t action = request->action == records_a11y_set_value ? records_a11y_focus : records_a11y_activate;
+        app_activate(&app, request->identity, action);
         app.dirty = true;
     }
 }
@@ -265,6 +266,7 @@ static const char *window_name(void) {
 
 static void serve_accessibility(void) {
     AtspiPlace place = {0, app_title_pixels(&app), app.size.scale, window_name()};
+    atspi_reaches(client_access_reaches);
     while (accessibility_free()) {
         AtspiRequest request = atspi_step(&app.access, place, true);
         if (request.action == 0) {

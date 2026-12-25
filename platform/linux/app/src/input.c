@@ -178,6 +178,14 @@ void app_tap(struct app_state *app, const AccessNode *node) {
     app_input(app, &release);
 }
 
+void app_activate(struct app_state *app, uint32_t identity, uint32_t action) {
+    if (access_protects(&app->access)) {
+        wayland_text_secret_early(app->window);
+    }
+    uint32_t length = linux_input_a11y_action(&app->input, identity, action, app->now);
+    client_input(linux_input_records(&app->input), length);
+}
+
 static void key_press(struct app_state *app, uint32_t keysym, uint32_t modifiers) {
     struct wayland_input press = {.kind = wayland_input_key, .pressed = true, .keysym = keysym, .modifiers = modifiers};
     struct wayland_input release = press;
