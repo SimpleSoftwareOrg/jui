@@ -4,7 +4,7 @@
 enum { half = 2 };
 
 const struct paint_words *paint_words_of(uint32_t style) {
-    uint32_t plain = style & sdk_pack_mask;
+    uint32_t plain = style & (sdk_text_masked - 1);
     return &paint_styles[plain < sdk_style_count ? plain : sdk_style_body];
 }
 
@@ -13,13 +13,13 @@ const struct text_font *paint_font_of(const struct paint_fonts *fonts, uint32_t 
     if (words->code && fonts->code != NULL) {
         return fonts->code;
     }
-    return words->strong ? fonts->strong : fonts->regular;
+    return words->strong || (style & sdk_text_strong) != 0 ? fonts->strong : fonts->regular;
 }
 
 static struct text_style style_of(const struct paint_target *target, uint32_t style, int32_t scale) {
     const struct paint_words *words = paint_words_of(style);
     struct text_style chosen = {paint_font_of(&target->fonts, style), paint_scaled(jui_host_token(words->size), scale),
-                                paint_colour(words->colour)};
+                                paint_ink(style)};
     return chosen;
 }
 

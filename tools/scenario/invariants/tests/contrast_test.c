@@ -145,29 +145,20 @@ static void ant_normal_525_excuses_only_exact_tokens(ctest_t *test) {
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_layout), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_layout), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_primary), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_primary), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_caption, ant_light_primary), 1);
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_dark_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_container), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_dark_container), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_hover_fill), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_wrong_hover_fill), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_wrong_hover_fill), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
-    CHECK(test, jui_host_theme_restore(&saved));
-}
-
-static void the_badge_is_excused_by_525_on_the_light_primary_alone(ctest_t *test) {
-    JuiHostTheme saved = jui_host_theme_state();
-    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
-    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 0);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_hover), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, planted_blue), 1);
-    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
-    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_dark_hover), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
@@ -176,11 +167,9 @@ static void high_contrast_and_material_are_not_excused_by_525(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_FULL, 100));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 1);
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
@@ -197,6 +186,5 @@ CTEST_SUITE("contrast",
             { "a_text_outside_the_band_waits", a_text_outside_the_band_waits },
             { "a_text_across_the_edge_is_judged_by_the_next_band", a_text_across_the_edge_is_judged_by_the_next_band },
             { "ant_normal_525_excuses_only_exact_tokens", ant_normal_525_excuses_only_exact_tokens },
-            { "the_badge_is_excused_by_525_on_the_light_primary_alone", the_badge_is_excused_by_525_on_the_light_primary_alone },
             { "high_contrast_and_material_are_not_excused_by_525", high_contrast_and_material_are_not_excused_by_525 },
             { "a_text_that_cannot_be_judged_is_named", a_text_that_cannot_be_judged_is_named })

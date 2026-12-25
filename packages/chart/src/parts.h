@@ -143,6 +143,7 @@ uint32_t chart_heat_event(SdkNode node, uint32_t kind, uint32_t argument);
 uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartPick pick);
 uint32_t chart_label_event(SdkNode node, uint32_t kind, uint32_t argument, ChartPick pick);
 bool chart_takes(uint32_t kind);
+SdkPoint chart_event_point(const ChartPlot *plot, uint32_t kind, SdkPoint point);
 void chart_follow(SdkNode node);
 uint32_t chart_places(SdkNode node);
 uint32_t chart_selected(SdkNode node, uint32_t count);

@@ -12,10 +12,43 @@ enum {
     small_step = 5,
     key_tab = records_key_named_base + records_named_tab,
     key_down = records_key_named_base + records_named_arrow_down,
-    key_space = ' '
+    key_space = ' ',
+    ink_catalog = 1,
+    ink_hash = 0x5eed0002,
+    badge_height = 32
 };
 
 static JuiEngine engine;
+
+static SdkSize badge_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(badge_height * 4, badge_height) : 0;
+}
+
+static void badge_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_scratch_clear();
+    (void)sdk_scratch_put('3');
+    sdk_rect(point, size, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
+    uint32_t style = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
+    sdk_text_draw_width(node, sdk_ref_scratch, point, style | sdk_text_one_line | sdk_text_uncut);
+}
+
+static void dimmed_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_disable(node);
+    sdk_ink(node, sdk_style_placeholder);
+    sdk_place(sdk_child(node, 0), point, size);
+}
+
+static const SdkComponent ink_components[] = {{0, badge_measure, badge_paint, 0, 0}, {0, badge_measure, dimmed_paint, 0, 0}};
+static const SdkPackage ink_package = {.abi_hash = sdk_abi_hash, .catalog_hash = ink_hash, .component_count = 2, .components = ink_components};
+
+static uint32_t text_style_of(uint32_t node) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        if (engine.frame.draws[i].kind == jui_draw_text && engine.frame.draws[i].node == node) {
+            return engine.frame.draws[i].style & sdk_pack_mask;
+        }
+    }
+    return UINT32_MAX;
+}
 
 static void put_items(const char *mode, uint32_t count) {
     static char path[32];
@@ -145,10 +178,108 @@ static void a_scrolled_list_has_its_tab_stop(ctest_t *test) {
     }
 }
 
+static void put_toned_button(uint32_t strong) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 300);
+    kit_component(&engine, slot_list, "root", "Button");
+    kit_text(&engine, slot_list, "variant", "primary");
+    kit_child_at(&engine, slot_list, "child", slot_item);
+    kit_component(&engine, slot_item, "label", "Text");
+    kit_text(&engine, slot_item, "text", "Err");
+    kit_text(&engine, slot_item, "variant", "caption");
+    kit_text(&engine, slot_item, "juiTone", "error");
+    if (strong != 0) {
+        kit_number(&engine, slot_item, "juiStrong", 1);
+    }
+    jui_engine_frame(&engine);
+}
+
+static void toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size(ctest_t *test) {
+    put_toned_button(0);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge);
+    put_toned_button(1);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge | sdk_text_strong);
+}
+
+static void toned_caption_in_chosen_row_drops_only_its_tone(ctest_t *test) {
+    uint32_t want_toned = sdk_style_caption | sdk_tone_warning << sdk_text_tone_shift;
+    put_items("multiple", 2);
+    kit_text(&engine, slot_item, "variant", "caption");
+    kit_text(&engine, slot_item, "juiTone", "warning");
+    jui_engine_frame(&engine);
+    uint32_t first = engine.frame.first[kit_node_of(&engine, slot_list)];
+    CHECK_EQ_U64(test, text_style_of(first), want_toned);
+    kit_click(&engine, 5, item_top(0));
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_style_of(first), sdk_style_caption);
+    kit_key(&engine, key_space, records_modifier_control);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, picked_count(), 0);
+    CHECK_EQ_U64(test, text_style_of(first), want_toned);
+}
+
+static void badge_keeps_its_tone_in_chosen_row(ctest_t *test) {
+    uint32_t want = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 300);
+    kit_catalog(&engine, ink_catalog, "https://example.org/ink.json", ink_hash);
+    kit_data_container(&engine, "/items", records_value_array);
+    kit_data_container(&engine, "/picked", records_value_array);
+    kit_data_number(&engine, "/items/0/id", 10);
+    kit_typed(&engine, slot_item, ink_catalog, 0);
+    kit_component(&engine, slot_list, "root", "List");
+    kit_template(&engine, slot_list, slot_item, "/items");
+    kit_bound(&engine, slot_list, "juiSelection", "/picked");
+    kit_text(&engine, slot_list, "juiSelectionMode", "multiple");
+    jui_engine_register(&engine, &ink_package);
+    jui_engine_frame(&engine);
+    uint32_t first = engine.frame.first[kit_node_of(&engine, slot_list)];
+    CHECK_EQ_U64(test, text_style_of(first), want);
+    kit_click(&engine, 5, item_top(0));
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, picked_count(), 1);
+    CHECK_EQ_U64(test, text_style_of(first), want);
+}
+
+static void badge_keeps_its_tone_and_size_under_ink(ctest_t *test) {
+    uint32_t want = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
+    uint32_t child[] = {slot_item};
+    uint32_t root[] = {slot_list};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 300);
+    kit_catalog(&engine, ink_catalog, "https://example.org/ink.json", ink_hash);
+    kit_component(&engine, slot_list, "root", "Button");
+    kit_text(&engine, slot_list, "variant", "primary");
+    kit_child_at(&engine, slot_list, "child", slot_item);
+    kit_typed(&engine, slot_item, ink_catalog, 0);
+    jui_engine_register(&engine, &ink_package);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 300);
+    kit_catalog(&engine, ink_catalog, "https://example.org/ink.json", ink_hash);
+    kit_component(&engine, slot_child, "root", "Column");
+    kit_children(&engine, slot_child, root, 1);
+    kit_typed(&engine, slot_list, ink_catalog, 1);
+    kit_children(&engine, slot_list, child, 1);
+    kit_typed(&engine, slot_item, ink_catalog, 0);
+    jui_engine_register(&engine, &ink_package);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
+}
+
 CTEST_SUITE("selection",
             { "a_focused_item_above_the_view_costs_no_layout", a_focused_item_above_the_view_costs_no_layout },
             { "a_focused_child_above_the_view_costs_no_layout", a_focused_child_above_the_view_costs_no_layout },
             { "a_scrolled_list_has_its_tab_stop", a_scrolled_list_has_its_tab_stop },
             { "items_announce_their_selection", items_announce_their_selection },
             { "single_mode_keeps_one", single_mode_keeps_one },
-            { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history })
+            { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history },
+            { "toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size", toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size },
+            { "toned_caption_in_chosen_row_drops_only_its_tone", toned_caption_in_chosen_row_drops_only_its_tone },
+            { "badge_keeps_its_tone_in_chosen_row", badge_keeps_its_tone_in_chosen_row },
+            { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink })

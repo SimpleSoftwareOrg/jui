@@ -1,0 +1,37 @@
+{"scenario": {"title": "Charts by touch: a finger that moves sideways takes the hint along from value to value and stops at the ends; one that scrolls the page moves no hint, and a tap still pins and closes (#1650)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [400, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["line", "heat", "dots", "last"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"], "height": 200, "children": ["sold"]}, {"id": "sold", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": [1, 2, 3, 4, 5], "label": "Sold"}, {"id": "heat", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "columns": 4, "rowLabels": ["Mon", "Tue", "Wed"], "columnLabels": ["10", "11", "12", "13"], "height": 200}, {"id": "dots", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "ScatterChart", "height": 200, "children": ["guests"]}, {"id": "guests", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "x": [1, 2, 3], "values": [10, 30, 20], "label": "Guests"}, {"id": "last", "component": "Text", "text": "End of the page"}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 130, 100], "time": 20100000}
+{"pointer": ["up", 130, 100], "time": 20200000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"pointer": ["down", 130, 100], "time": 22200000}
+{"pointer": ["move", 190, 104], "time": 22300000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"pointer": ["move", 300, 110], "time": 22400000}
+{"expect": {"a11y": {"line": {"value": "4: 4"}}}}
+{"pointer": ["move", 399, 110], "time": 22500000}
+{"expect": {"a11y": {"line": {"value": "5: 5"}}}}
+{"pointer": ["move", 2, 110], "time": 22600000}
+{"expect": {"a11y": {"line": {"value": "1: 1"}}}}
+{"pointer": ["move", 190, 160], "time": 22700000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"pointer": ["up", 190, 160], "time": 22800000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"pointer": ["down", 190, 100], "time": 24800000}
+{"pointer": ["move", 191, 60], "time": 24900000}
+{"pointer": ["move", 300, 40], "time": 25000000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"pointer": ["up", 300, 40], "time": 25100000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}}}
+{"pointer": ["down", 120, 200], "time": 29100000}
+{"pointer": ["move", 200, 204], "time": 29200000}
+{"expect": {"a11y": {"heat": {"value": "Tue, 11: 6"}}}}
+{"pointer": ["move", 380, 204], "time": 29300000}
+{"expect": {"a11y": {"heat": {"value": "Tue, 13: 8"}}}}
+{"pointer": ["move", 380, 250], "time": 29400000}
+{"expect": {"a11y": {"heat": {"value": "Wed, 13: 12"}}}}
+{"pointer": ["up", 380, 250], "time": 29500000}
+{"expect": {"a11y": {"heat": {"value": "Wed, 13: 12"}}}}

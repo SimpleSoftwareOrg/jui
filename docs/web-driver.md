@@ -137,8 +137,10 @@ What follows from it:
 - A swipe across is the page's only when nothing can move up or down either, since a thumb begins in an arc.
 - What the core said is one frame old. A list that has just come to its end may keep one turn too many.
 
-In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808). A frame with nothing to scroll itself keeps every gesture for JUI; a longer one
-scrolls, and at its end the browser hands the turn on to the outer page.
+In an `<iframe>` JUI cannot see whether the outer page scrolls (#1808), least of all one of another origin. The framed page can say so:
+`startJui(canvas, { outerScrolls: true })`. Then the page gets every gesture JUI has no use for, and the browser hands it on to the outer page, since the frame has
+nothing to scroll. Without it such a frame keeps every gesture for JUI; a frame that is itself longer scrolls, and at its end the browser hands the turn on. Say it
+only where the outer page does scroll, or a button there loses the finger that slides, for nothing.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
 Keys stay with JUI: Page Down at the end of a list does not move the page. `platform/web/tests/tile_test.mjs` plays all of it, and

@@ -47,7 +47,11 @@ fit ends in an ellipsis.
 
 A press released on the plot, or Left, Right, Home and End, pins a category; a second press on it, or Escape, closes it. While the pointer
 reads another category the pinned one keeps its marks, and the card is back on it when the pointer leaves. A key shows its own category
-under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. The
+under a resting pointer until the pointer moves again. A finger has no hover: a tap pins, a drag that scrolls the page pins nothing. A
+finger that moves sideways in the plot takes the hint along from value to value, in a HeatMap from cell to cell and in a ScatterChart from
+point to point, also past the ends; up and down scrolls the page and moves no hint, unless the finger has rested on the plot for 500 ms
+first (`sdk_drag_area`). A mouse does the same while its button is held. A PieChart has no axis to follow and keeps the tap (#1650,
+`scenarios/packages/chart_follow.jsonl`, `chart_follow_mouse.jsonl`). The
 pinned category stays pinned by its label (LineChart, BarChart and PieChart): when the days move on, the card goes with its day, and it
 closes when that day is gone (#1317, `scenarios/packages/chart_kept.jsonl`). A press that is held
 while the days move on pins the day it began on, or nothing when that day is gone. Of two equal labels, as in a chart of two weeks, the one

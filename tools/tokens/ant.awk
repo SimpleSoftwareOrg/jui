@@ -393,8 +393,12 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   T["colorError"] = onpage(T["colorError"], ratio)
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateHover"], T["colorBgElevated"]), ratio)
   T["colorError"] = legible(T["colorError"], setalpha(T["colorTextBase"], 1), overlaid(T["colorStateFocus"], T["colorBgElevated"]), ratio)
+  T["colorErrorOnSolid"] = solidtext(T["colorError"])
+  away = luminance(T["colorErrorOnSolid"]) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
+  T["colorErrorHover"] = mix(T["colorError"], away, 15); T["colorErrorActive"] = mix(T["colorError"], away, 30)
   back = T["colorBgContainer"]
   T["colorSuccessText"] = legible(legible(T["colorSuccessText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
+  T["colorWarningText"] = legible(legible(T["colorWarningText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorMarkSign"] = mk(0, 0, 0, 0)
   T["colorPageActive"] = back; T["colorPageActiveBorder"] = T["colorPrimary"]
   T["colorMarkText"] = legible(T["colorLink"], setalpha(T["colorTextBase"], 1), T["controlItemBgActive"], ratio)
