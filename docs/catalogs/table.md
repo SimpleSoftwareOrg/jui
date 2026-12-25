@@ -121,6 +121,10 @@ The package builds for the web and natively, registers with the core and runs in
   `enum` and `date` as they are; `number` and `money` as grouped digits made by the package (`table_format_fixed`, money from
   minor units with the decimals of `currency`, `form_currency_digits` as in MoneyInput) and drawn from the scratch text, end-aligned; `boolean` as a check box. `align` overrides the side. An
   absent value (a row not loaded yet) draws nothing.
+- **A column whose `field` no row has (#1688)** stays empty under its title, and the agent is told once, for the column (of the first 31). All rows are
+  read; with more than 256 rows, those in view when data comes, and a column found in one of them once is not told later. A row counts as there when it
+  has the `rowKey`, or without a `rowKey` the `field` of some column, so rows that have not come yet tell nothing. A field that is null or an empty text
+  is there. `scenarios/packages/grid_field_no_row.jsonl`.
 - **Sort and filter (#50).** A header tap, Enter or Space cycles its column's sort (none, ascending, descending) and writes the grid's
   `sort` text (`price:desc`) through the scratch text and `sdk_write_to`, then the grid sends `action`, if it has one. With Shift
   (once the SDK reports modifiers) it adds, replaces or removes its own clause and keeps the others (`price:desc,name:asc`); the sort

@@ -5,6 +5,10 @@
 
 #include "core/host/host.h"
 
+enum {
+    other_known = 2
+};
+
 static uint32_t count_of(JuiValue value) {
     if (value.type == jui_type_list) {
         return value.count;
@@ -29,14 +33,18 @@ uint32_t sdk_list_count(SdkNode node, uint32_t slot) {
 }
 
 uint32_t sdk_list_known(SdkNode node, uint32_t slot) {
-    if (!context_node(node) || slot >= sdk_slot_count) {
+    if (!context_node(node)) {
         return 0;
     }
-    if (jui_expr_flat_count(context_slot_input(node, slot).program) > 0) {
+    if (slot < sdk_slot_count && jui_expr_flat_count(context_slot_input(node, slot).program) > 0) {
         return 1;
     }
-    uint32_t type = context_eval(node, slot).type;
-    return type == jui_type_list || type == jui_type_node ? 1 : 0;
+    JuiValue value = context_eval(node, slot);
+    if (value.type == jui_type_list || value.type == jui_type_node) {
+        return 1;
+    }
+    bool absent = value.type == jui_type_absent || (value.type == jui_type_null && value.node == jui_data_none);
+    return absent ? 0 : other_known;
 }
 
 JuiValue items_value(SdkNode node, uint32_t slot, uint32_t index) {
