@@ -1,12 +1,20 @@
 #include "route.h"
 
-static const char *const function_names[] = {
-    "required", "regex",          "length",     "numeric", "email",   "formatString", "formatNumber",
-    "formatCurrency", "formatMinorUnits", "formatDate", "pluralize", "openUrl", "and", "or", "not",
-};
+static const char function_names[] =
+    "required\0regex\0length\0numeric\0email\0formatString\0formatNumber\0"
+    "formatCurrency\0formatMinorUnits\0formatDate\0pluralize\0openUrl\0and\0or\0not\0";
 
 EvalFunction eval_function_of_raw(const uint8_t *bytes, uint32_t length) {
-    return jui_bytes_among_raw(bytes, length, function_names, eval_function_count);
+    const char *word = function_names;
+    uint32_t place = 0;
+    while (place < eval_function_count && !jui_bytes_is_raw(bytes, length, word)) {
+        while (*word != 0) {
+            word++;
+        }
+        word++;
+        place++;
+    }
+    return place;
 }
 
 static JuiExprStatus checked(const EvalCall *call, EvalFunction function, JuiValue *result) {
