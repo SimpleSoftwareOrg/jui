@@ -61,6 +61,13 @@ static uint32_t released(uint32_t chosen, uint32_t pending, bool inside) {
     return pending == chosen ? 0 : pending;
 }
 
+static void slide_to(SdkNode node, uint32_t place) {
+    bool finger = sdk_hover_point(node) == sdk_hover_none;
+    if (place != 0 && (finger || place != sdk_state(node) >> pending_shift)) {
+        sdk_set_state(node, place);
+    }
+}
+
 uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartPick pick) {
     if (kind == sdk_event_press) {
         sdk_set_state(node, pick.chosen | pick.wanted << pending_shift);
@@ -68,6 +75,10 @@ uint32_t chart_mark_event(SdkNode node, uint32_t kind, uint32_t argument, ChartP
     }
     if (kind == sdk_event_release) {
         sdk_set_state(node, released(pick.chosen, sdk_state(node) >> pending_shift, argument != 0));
+        return 1;
+    }
+    if (kind == sdk_event_drag) {
+        slide_to(node, pick.wanted);
         return 1;
     }
     bool closes = argument == sdk_key_escape && pick.chosen > 0;
@@ -116,6 +127,7 @@ void chart_plot_target(const ChartFrame *frame, const ChartPlot *plot) {
     uint32_t right = sdk_left(frame->point) + sdk_width(frame->size);
     uint32_t bottom = sdk_top(frame->point) + sdk_height(frame->size);
     sdk_focus(frame->node, corner, sdk_size(right - chart_less(plot->left, right), bottom - chart_less(plot->top, bottom)));
+    sdk_drag_area(frame->node, corner, sdk_size(plot->width, plot->height));
     focus_ring(frame->node, corner, sdk_size(plot->width, plot->height));
 }
 
@@ -139,8 +151,16 @@ uint32_t chart_shown(SdkNode node, const ChartPlot *plot) {
     return chart_mark_shown(node, plot->count, hovered ? chart_category_at(&frame, plot, point) : 0);
 }
 
+SdkPoint chart_event_point(const ChartPlot *plot, uint32_t kind, SdkPoint point) {
+    if (kind != sdk_event_drag) {
+        return point;
+    }
+    uint32_t left = sdk_left(point) - chart_less(plot->left, sdk_left(point));
+    return sdk_point(left, sdk_top(point) - chart_less(plot->top, sdk_top(point)));
+}
+
 bool chart_takes(uint32_t kind) {
-    return kind <= sdk_event_key || kind == sdk_event_part;
+    return kind <= sdk_event_key || kind == sdk_event_part || kind == sdk_event_drag;
 }
 
 uint32_t chart_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -151,6 +171,7 @@ uint32_t chart_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     uint32_t chosen = chart_selected(node, plot.count);
-    uint32_t wanted = kind != sdk_event_key ? chart_category_at(&frame, &plot, argument) : chart_moved(chosen, argument, plot.count);
+    SdkPoint point = chart_event_point(&plot, kind, argument);
+    uint32_t wanted = kind != sdk_event_key ? chart_category_at(&frame, &plot, point) : chart_moved(chosen, argument, plot.count);
     return chart_label_event(node, kind, argument, (ChartPick){chosen, wanted});
 }
