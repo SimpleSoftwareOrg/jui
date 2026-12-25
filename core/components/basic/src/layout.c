@@ -7,23 +7,11 @@ static uint32_t stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
 
 static uint32_t enum_slot(SdkNode node, uint32_t slot, uint32_t fallback) {
     int32_t value = sdk_number(node, slot);
-    uint32_t result = fallback;
-    int32_t probe = 1;
-    for (uint32_t i = 0; i < sdk_stack_field_mask; i++) {
-        result = probe == value ? i : result;
-        probe++;
-    }
-    return result;
+    return value > 0 && value <= sdk_stack_field_mask ? (uint32_t)value - 1 : fallback;
 }
 
-static uint32_t row_layout(SdkNode node) {
-    return stack_word(sdk_axis_horizontal, enum_slot(node, jui_basic_stack_justify, sdk_justify_start),
-                      enum_slot(node, jui_basic_stack_align, sdk_align_stretch));
-}
-
-static uint32_t column_layout(SdkNode node) {
-    return stack_word(sdk_axis_vertical, enum_slot(node, jui_basic_stack_justify, sdk_justify_start),
-                      enum_slot(node, jui_basic_stack_align, sdk_align_stretch));
+static uint32_t line_layout(SdkNode node, uint32_t axis) {
+    return stack_word(axis, enum_slot(node, jui_basic_stack_justify, sdk_justify_start), enum_slot(node, jui_basic_stack_align, sdk_align_stretch));
 }
 
 static uint32_t list_axis(SdkNode node) {
@@ -35,20 +23,20 @@ static uint32_t list_layout(SdkNode node) {
 }
 
 SdkSize basic_row_measure(SdkNode node, SdkSize max) {
-    return sdk_stack_measure(node, max, row_layout(node));
+    return sdk_stack_measure(node, max, line_layout(node, sdk_axis_horizontal));
 }
 
 void basic_row_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_stack_place(node, point, size, row_layout(node));
+    sdk_stack_place(node, point, size, line_layout(node, sdk_axis_horizontal));
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
 SdkSize basic_column_measure(SdkNode node, SdkSize max) {
-    return sdk_stack_measure(node, max, column_layout(node));
+    return sdk_stack_measure(node, max, line_layout(node, sdk_axis_vertical));
 }
 
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_stack_place(node, point, size, column_layout(node));
+    sdk_stack_place(node, point, size, line_layout(node, sdk_axis_vertical));
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
@@ -125,4 +113,10 @@ void basic_divider_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + gap), sdk_size(sdk_width(size), thickness), sdk_box_divider);
     }
     sdk_a11y(node, sdk_role_separator, sdk_slot_count);
+}
+
+uint32_t basic_date_shape(SdkNode node) {
+    uint32_t day = sdk_number(node, jui_basic_date_enable_date) != 0 ? 1 : 0;
+    uint32_t clock = sdk_number(node, jui_basic_date_enable_time) != 0 ? 1 : 0;
+    return day | clock << 1;
 }
