@@ -10,6 +10,7 @@ enum {
     nav_halves = 2,
     nav_badge_lift = 3,
     nav_rail_width = 80,
+    nav_rail_letters = 4,
     nav_bar_item_most = 168,
     nav_drawer_width = 256,
     nav_icon_chevron = 3,

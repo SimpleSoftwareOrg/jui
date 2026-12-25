@@ -1,4 +1,4 @@
-{"scenario": {"title": "Two pies with legends in a Row, 342 px at 200 % text (#969): the legend takes half the width at most and its labels end in an ellipsis, so the slices and the total stay", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Two pies with legends in a Row, 342 px at 200 % text (#969, #1524): beside the pie a name would be cut, so each legend stands under its pie, whole, and the charts are higher for it", "matrix": ["ant-light-comfortable"]}}
 {"preferences": {"textScale": 200}, "time": 0}
 {"viewport": [342, 700]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
