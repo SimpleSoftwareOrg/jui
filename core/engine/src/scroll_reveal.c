@@ -20,6 +20,10 @@ static int64_t moved_since(const JuiEngine *engine, const JuiScroll *scroll) {
     return scroll->row > 0 ? 0 : (int64_t)jui_frame_scrolled(engine, scroll->node) - scroll->offset;
 }
 
+int64_t scroll_view_start(const JuiEngine *engine, const JuiScroll *scroll) {
+    return scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder + moved_since(engine, scroll);
+}
+
 static uint32_t nearer(int64_t first, int64_t second) {
     return parts_min(jui_unsigned_part(first), jui_unsigned_part(second));
 }
@@ -27,7 +31,7 @@ static uint32_t nearer(int64_t first, int64_t second) {
 static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
     int64_t top = scroll_along(rect.point, scroll->axis);
     int64_t bottom = top + scroll_along(rect.size, scroll->axis);
-    int64_t view_top = scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder + moved_since(engine, scroll);
+    int64_t view_top = scroll_view_start(engine, scroll);
     int64_t view_bottom = view_top + scroll_along(scroll->rect.size, scroll->axis);
     uint32_t left = 0;
     if (top < view_top && bottom < view_bottom) {
