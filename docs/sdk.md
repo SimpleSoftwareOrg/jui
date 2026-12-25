@@ -234,7 +234,7 @@ text events carry one code point) and returns 1 when it used it. The arguments:
 | event | argument |
 |---|---|
 | `press` | the pointer, packed as a point relative to the target rectangle of `sdk_focus` |
-| `release` | 1 when the pointer went up inside the target that took the press, 0 outside (cancel) |
+| `release` | not 0 when the pointer went up inside the target that took the press: the point of the lift, packed as for `press`, with its lowest bit set; 0 outside (cancel). A component with several zones in one target, as the check boxes of a DataGrid, sees here where the lift was (#1656) |
 | `key` | an `sdk_key_*` |
 | `text` | one Unicode code point |
 | `scroll` | the distance in pixels in the low 16 bits (`sdk_pack_mask`); `sdk_scroll_back` scrolls back (up or left) and `sdk_scroll_sideways` marks the horizontal wheel or trackpad axis (a record with both deltas gives a vertical event and then a sideways one; a sideways wheel moves only horizontal scroll containers and a vertical one only vertical containers; a wheel record with only a vertical delta and Shift held is sideways, as browsers do, #684). `sdk_scroll_pan` marks a sideways touch or mouse drag: the core offers the travel not yet used, from the node under the press up its parents, and the handler returns the distance it used (0 for none, so the travel adds up); the first use cancels the press. Unused scrolls go to the parent |
