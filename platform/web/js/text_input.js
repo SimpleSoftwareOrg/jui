@@ -161,7 +161,7 @@ export function createTextInput(textarea, batch, add, life) {
     partTail = 0;
   });
   textarea.addEventListener('compositionupdate', (event) => {
-    if (partBase === null) [partWord, partUpdate] = [partUpdate ?? partWord, event.data];
+    if (composing && partBase === null) [partWord, partUpdate] = [partUpdate ?? partWord, event.data];
   });
   textarea.addEventListener('compositionend', () => {
     const { value } = textarea;

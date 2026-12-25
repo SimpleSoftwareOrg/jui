@@ -398,7 +398,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target));
   // The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
   // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}[data-jui-a11y]{position:fixed}[data-jui-a11y] *{position:absolute;color:transparent;white-space:pre}[data-jui-a11y],[data-jui-a11y] *{margin:0;padding:0;border:0;overflow:clip;pointer-events:none}' }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}' }));
   const made = (element) => {
     element.addEventListener('mousedown', () => editing && element.focus(still));
     listen(element);
@@ -575,15 +575,20 @@ function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
   Object.assign(element.style, { left: `${(x - left) / scale}px`, top: `${(y - top) / scale}px`, width: `${Math.max(1, width / scale)}px`, height: `${Math.max(1, height / scale)}px` });
 }
 
+const boxReset = { margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' };
+const boxStyle = { ...boxReset, position: 'absolute', color: 'transparent', whiteSpace: 'pre' };
+
 function createElement(role) {
   const element = document.createElement(role === 1 ? 'span' : 'div');
   if (roles[role]) element.setAttribute('role', roles[role]);
+  Object.assign(element.style, boxStyle);
   return element;
 }
 
 export function createA11y(canvas, send, editor, setValue, keys) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
+  Object.assign(host.style, boxReset, { position: 'fixed' });
   canvas.after(host);
   keys?.(host);
   for (const type of ['keydown', 'click']) host.addEventListener(type, () => { leads = 1; }, true);

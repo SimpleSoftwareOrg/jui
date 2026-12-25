@@ -436,9 +436,6 @@ function hand(state, source, length = wholeOf(source)) {
 // follows for a while goes in as it is.
 const partWait = 250;
 
-let refusalTold = false;
-let waitingTimer;
-
 function collect(state) {
   const [agent, person] = state.sources;
   let [pointers, messages, others] = [0, 0, false];
@@ -454,14 +451,14 @@ function collect(state) {
   hand(state, person, pointers);
   hand(state, agent, left > 0 ? messages : undefined);
   hand(state, person);
-  clearTimeout(waitingTimer);
-  if (agent.used && left > 0) waitingTimer = setTimeout(() => wake(state), left);
+  clearTimeout(state.waiting);
+  if (agent.used && left > 0) state.waiting = setTimeout(() => wake(state), left);
 }
 
 function refusalSeen(state, accepted, length) {
   state.post({ type: 'rejected', accepted: accepted & (acceptMore - 1), length });
-  if (!refusalTold) console.warn('jui: core refused a record');
-  refusalTold = true;
+  if (!state.refusalTold) console.warn('jui: core refused a record');
+  state.refusalTold = true;
 }
 
 // The core stops after a record that sent an action while others wait: the next one finds the outbox empty (#1450).
@@ -512,13 +509,10 @@ function frame(state) {
   state.input.arm(() => wake(state));
 }
 
-let fault = null;
-let debugMode = false;
-
 function present(state, tick) {
   // A frame with a broken shader counts, and shows nothing.
-  if (!state.drawn++) Promise.resolve(fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
-  if (!debugMode) return;
+  if (!state.drawn++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
+  if (!state.debug) return;
   const submitted = now();
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
 }
@@ -618,8 +612,7 @@ const lasting = 60000;
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  debugMode = config.debug === true;
-  const state = { post, raf, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   const module = load(config.core, WebAssembly.compileStreaming);
@@ -639,7 +632,7 @@ export async function startRender(message, post, raf) {
   }
   state.partsOnly = !config.packages;
   const shader = await shaderText;
-  fault = file && (async () => driver.createPipeline(state.gpu, shader))().catch((error) => error);
+  state.fault = file && (async () => driver.createPipeline(state.gpu, shader))().catch((error) => error);
   const instance = await WebAssembly.instantiate(await module, state.windows ? state.windows.imports : {});
   const exports = state.exports = instance.exports;
   state.memory = state.windows ? state.windows.memory : exports.memory;
@@ -694,7 +687,7 @@ export async function startRender(message, post, raf) {
     Promise.race([handed, fonts.late]).then(() => resume(state));
   }
   state.adapter = info;
-  const wrong = await fault;
+  const wrong = await state.fault;
   if (wrong) throw Error(`${file}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);

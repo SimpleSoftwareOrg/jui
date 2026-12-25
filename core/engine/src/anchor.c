@@ -298,14 +298,13 @@ uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, uint32_t
     return index - steps_back(&anchor, offset, engine->frame.ahead ? back_factor : 1);
 }
 
-static bool go_to_place(JuiEngine *engine, const JuiScroll *scroll, const PartsBuilt *built, uint32_t index) {
+static void go_to_place(JuiEngine *engine, const JuiScroll *scroll, const PartsBuilt *built, uint32_t index) {
     Scale scale;
     scale_of(engine, built, &scale);
     bool shown = index >= built->index && index <= built->last_index;
     uint32_t place = shown ? place_at(engine, built, built->first + index - built->index) : scaled(scale.place, index, scale.items);
     JuiAnchor anchor = {index, 0, place, sdk_point(mean_of(engine, built), shown ? scroll->guessed : place_guessed)};
     jui_frame_keep_scroll(engine, built->list, place, &anchor);
-    return place != jui_frame_scrolled(engine, built->list);
 }
 
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
@@ -321,6 +320,6 @@ bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
         return true;
     }
     uint32_t before = jui_frame_scrolled(engine, node);
-    (void)go_to_place(engine, scroll, &built, index);
+    go_to_place(engine, scroll, &built, index);
     return jui_frame_scrolled(engine, node) != before;
 }
