@@ -1,7 +1,7 @@
 #include "parts.h"
 
 typedef struct {
-    uint32_t known;
+    uint64_t identity;
     bool hold;
 } Pins;
 
@@ -23,11 +23,11 @@ void table_weigh_pins(SdkNode grid) {
         fixed += pinned ? width : 0;
         widest = pinned ? widest : table_more(widest, width);
     }
-    pins = (Pins){grid + 1, fixed + widest <= table_rows_width(grid, sdk_child_size(grid))};
+    pins = (Pins){sdk_identity(grid), fixed + widest <= table_rows_width(grid, sdk_child_size(grid))};
 }
 
 static bool pins_hold(SdkNode grid) {
-    if (pins.known != grid + 1) {
+    if (pins.identity != sdk_identity(grid)) {
         table_weigh_pins(grid);
     }
     return pins.hold;
