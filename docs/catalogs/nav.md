@@ -52,7 +52,8 @@ The package builds for the web and natively, registers with the core, and runs i
 
 - `NavHost` lays out the page whose `routes` entry equals `route` (`sdk_text_hash`) and leaves the others out (`sdk_hide`);
 - A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
-- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (selection box, `aria-current`) and report the
+- `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (`aria-current`; #1474, after antd's Menu and Material 3's navigation bar, rail and drawer: in a bar or rail
+  the icon and word in the primary colour in Ant, a pill around the icon and the word in the text colour in Material; in a Drawer a rounded ground) and report the
   navigation role; a closed modal `Drawer` leaves its items out;
 - `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`;
 - `navigate` and `back` are the package's functions (#188): a Basic Button whose action is `{"functionCall": {"@call": "back",
