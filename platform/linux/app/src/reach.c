@@ -34,9 +34,6 @@ static bool under_dialog(const AccessTree *tree, const AccessNode *node) {
 }
 
 static enum app_reach refusal(const AccessTree *tree, const AccessNode *node) {
-    if (disabled(tree, node)) {
-        return app_reach_disabled;
-    }
     return under_dialog(tree, node) ? app_reach_covered : app_reach_inert;
 }
 
@@ -44,6 +41,9 @@ enum app_reach app_reach_of(const AccessTree *tree, const char *name, const AppR
     const AccessNode *node = access_named(tree, name, false);
     if (node == NULL) {
         return app_reach_missing;
+    }
+    if (disabled(tree, node)) {
+        return app_reach_disabled;
     }
     if (!ask->reaches(node->identity)) {
         return refusal(tree, node);
