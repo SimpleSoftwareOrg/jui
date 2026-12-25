@@ -28,7 +28,7 @@ static const CatalogLocation protocol_catalog_table_locations[] = {{101, catalog
     {313, catalog_kind_component_id, 2}};
 static const uint16_t protocol_catalog_table_size_hints[] = {0, 352, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0};
 static const uint16_t protocol_catalog_table_type_metadata[] = {476, 0, 532, 0, 0, 0};
-static const CatalogBound protocol_catalog_table_bounds[] = {{14, 1, 24.0, 0.0}, {25, 1, 1.0, 0.0}, {31, 1, 1.0, 0.0}, {36, 1, 0.0, 0.0}};
+static const CatalogBound protocol_catalog_table_bounds[] = {{14, 1, 24.0, 0.0}, {25, 1, 1.0, 0.0}, {31, 1, 1.0, 0.0}, {36, 3, 0.0, 15.0}};
 static const char protocol_catalog_table_strings[] =
     "rows" "\000"
     "rowKey" "\000"
@@ -97,5 +97,5 @@ static const char protocol_catalog_table_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_table = {"io.github.simplesoftwareorg.jui.table.v1", "1.0", protocol_catalog_table_strings,
     protocol_catalog_table_names, protocol_catalog_table_types, protocol_catalog_table_properties, protocol_catalog_table_functions, 6, 2, 4,
-    protocol_catalog_table_locations, 0x603ece73a1147cc7u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
+    protocol_catalog_table_locations, 0xa9edea0e9a00bf62u, NULL, protocol_catalog_table_size_hints, NULL, protocol_catalog_table_type_metadata,
     protocol_catalog_table_bounds, 4};
