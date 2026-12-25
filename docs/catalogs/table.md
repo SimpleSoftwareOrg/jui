@@ -143,7 +143,7 @@ The package builds for the web and natively, registers with the core and runs in
   again, so it stands still while the grid is scrolled, sorted or filtered. `scenarios/packages/grid_columns_stay.jsonl`.
 - **Columns with a `width`,** the agent's or one a person dragged, may be too narrow for a number. Then the cell shows it short with its unit (`4G`, `40M`), or
   `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
-  neighbours. That box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
+  neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for
   good when the row leaves the view or is gone, the column goes out at the side, an arrow key moves to another row, another place is pressed (the header too) or the grid
   loses the focus. In a grid without keys it also closes when another number stands in its place. A screen reader always reads the whole number
   (#1812). `scenarios/packages/grid_narrow_numbers.jsonl`, `grid_whole_number.jsonl`.
