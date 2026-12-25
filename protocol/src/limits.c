@@ -12,7 +12,9 @@ const char limit_data[] = "The data models hold at most 2047 values and 32768 by
                           "send a long list in parts with juiWindow";
 const char limit_properties[] = "All surfaces together hold at most 32768 bytes of component properties; show repeated items with a template";
 const char limit_component[] = "One component holds at most 16384 bytes of properties; put a long text in the data model and bind it with @path";
-static const char limit_value[] = "A property value holds at most 256 values, keys, lists and objects and 16 KiB of text";
+const char limit_value[] = "A property value holds at most 256 values, keys, lists and objects and 16 KiB of text";
+const char limit_window_length[] = "juiWindow length exceeds the window cap";
+const char limit_pending_calls[] = "Too many pending agent function calls";
 const char limit_message[] = "One message becomes at most 114688 bytes of records; send less at once, and a long list in parts with juiWindow";
 
 _Static_assert(protocol_depth_cap == 50, "limit_depth");
@@ -57,10 +59,8 @@ const ProtocolLimit protocol_limits[protocol_limit_count] = {
     [protocol_limit_flat_path_bytes] = {"flatPathBytes", protocol_flat_path_cap, records_code_data_error, "Data path exceeds the flat path cap"},
     [protocol_limit_template_depth] = {"templateDepth", protocol_template_depth_cap, records_code_validation_failed,
                                        "Max recursion depth reached in parse"},
-    [protocol_limit_window_length] = {"windowLength", protocol_window_length_cap, records_code_validation_failed,
-                                      "juiWindow length exceeds the window cap"},
-    [protocol_limit_pending_calls] = {"pendingAgentCalls", protocol_pending_call_cap, records_code_expression_error,
-                                      "Too many pending agent function calls"},
+    [protocol_limit_window_length] = {"windowLength", protocol_window_length_cap, records_code_validation_failed, limit_window_length},
+    [protocol_limit_pending_calls] = {"pendingAgentCalls", protocol_pending_call_cap, records_code_expression_error, limit_pending_calls},
     [protocol_limit_property_bytes] = {"propertyBytes", records_cap_property_bytes, records_code_validation_failed, limit_properties},
     [protocol_limit_component_bytes] = {"componentBytes", records_cap_component_bytes, records_code_validation_failed, limit_component},
 };

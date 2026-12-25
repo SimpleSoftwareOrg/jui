@@ -10,16 +10,23 @@ enum access_constants {
     access_signal = 1,
     access_hover_move = 7,
     access_hover_enter = 9,
-    access_hover_exit = 10
+    access_hover_exit = 10,
+    access_method_count = 3
 };
+
+struct access_methods {
+    jmethodID update;
+    jmethodID hover;
+    jmethodID inset;
+};
+
+_Static_assert(sizeof(struct access_methods) == access_method_count * sizeof(jmethodID), "access_methods holds method identifiers");
 
 struct access_state {
     pthread_mutex_t lock;
     JNIEnv *env;
     jobject view;
-    jmethodID update;
-    jmethodID hover;
-    jmethodID inset;
+    struct access_methods methods;
     bool waiting;
     bool late;
     bool more;
@@ -84,7 +91,7 @@ static int on_update(int descriptor, int events, void *data) {
     }
     jbyteArray array = take_update(bridge.env, &late, &more);
     if (array != NULL && !android_cleared(bridge.env, "access update unreadable")) {
-        (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.update, array, more ? JNI_TRUE : JNI_FALSE);
+        (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.methods.update, array, more ? JNI_TRUE : JNI_FALSE);
         (void)android_cleared(bridge.env, "access update failed");
         (*bridge.env)->DeleteLocalRef(bridge.env, array);
     }
@@ -95,14 +102,12 @@ static int on_update(int descriptor, int events, void *data) {
 }
 
 bool android_access_start(JNIEnv *env, jclass view_class, jobject view) {
+    static const char pairs[] = "access\0([BZ)V\0hover\0(IFF)Z\0inset\0(II)V\0";
     JNINativeMethod methods[] = {{"act", "(II)Z", act_pointer()}};
     if ((*env)->RegisterNatives(env, view_class, methods, 1) != JNI_OK || android_cleared(env, "access natives not registered")) {
         return false;
     }
-    bridge.update = (*env)->GetMethodID(env, view_class, "access", "([BZ)V");
-    bridge.hover = (*env)->GetMethodID(env, view_class, "hover", "(IFF)Z");
-    bridge.inset = (*env)->GetMethodID(env, view_class, "inset", "(II)V");
-    bool found = bridge.update != NULL && bridge.hover != NULL && bridge.inset != NULL;
+    bool found = android_find_methods(env, view_class, pairs, &bridge.methods);
     if (android_cleared(env, "access methods not found") || !found || !android_listen(update_pipe, on_update)) {
         return false;
     }
@@ -147,7 +152,7 @@ bool android_access_hover(const AInputEvent *event) {
     if (masked != access_hover_move && masked != access_hover_enter && masked != access_hover_exit) {
         return false;
     }
-    jboolean taken = (*bridge.env)->CallBooleanMethod(bridge.env, bridge.view, bridge.hover, (jint)masked, AMotionEvent_getX(event, 0),
+    jboolean taken = (*bridge.env)->CallBooleanMethod(bridge.env, bridge.view, bridge.methods.hover, (jint)masked, AMotionEvent_getX(event, 0),
                                                       AMotionEvent_getY(event, 0));
     return !android_cleared(bridge.env, "access hover failed") && taken == JNI_TRUE;
 }
@@ -156,7 +161,7 @@ void android_access_origin(uint32_t left, uint32_t top) {
     if (bridge.view == NULL) {
         return;
     }
-    (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.inset, (jint)left, (jint)top);
+    (*bridge.env)->CallVoidMethod(bridge.env, bridge.view, bridge.methods.inset, (jint)left, (jint)top);
     (void)android_cleared(bridge.env, "access inset failed");
 }
 

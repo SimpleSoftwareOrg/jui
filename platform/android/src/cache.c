@@ -93,7 +93,7 @@ void android_unmap(struct android_mapped *mapped) {
 static bool verified(const struct android_chunk *chunk, const uint8_t *bytes, uint32_t length) {
     uint8_t digest[fetch_digest_bytes];
     fetch_sha256(bytes, length, digest);
-    return fetch_digest_is(digest, chunk->digest) && fetch_name_matches(chunk->name, digest);
+    return memcmp(digest, chunk->digest, fetch_digest_bytes) == 0 && fetch_name_matches(chunk->name, digest);
 }
 
 static bool write_all(int descriptor, const uint8_t *bytes, uint32_t length) {

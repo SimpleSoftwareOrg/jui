@@ -1,9 +1,10 @@
 #include "core/regex/src/internal.h"
 
 static bool meet_table(const RegexSpace *space, uint32_t left, uint32_t right, uint32_t table) {
-    const RegexTableView *view = regex_table_view(table);
-    for (uint32_t i = 0; i < view->count; i++) {
-        if (regex_both(space, left, right, view->ranges[i].low) || regex_both(space, left, right, view->ranges[i].high + 1)) {
+    uint32_t count = 0;
+    const RegexRange *ranges = regex_table_ranges(table, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        if (regex_both(space, left, right, ranges[i].low) || regex_both(space, left, right, (uint32_t)ranges[i].high + 1u)) {
             return true;
         }
     }

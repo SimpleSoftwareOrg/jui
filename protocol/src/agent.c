@@ -177,8 +177,7 @@ static AgentRefusal check_request(const Protocol *protocol, AgentRequest *reques
     if (calls_find(protocol, &request->call_id) != RECORDS_NONE) {
         return refusal(records_code_expression_error, "functionCallId is already pending");
     }
-    const ProtocolLimit *limit = &protocol_limits[protocol_limit_pending_calls];
-    return refusal(protocol->calls.used >= limit->value ? limit->code : 0, limit->message);
+    return refusal(protocol->calls.used >= protocol_pending_call_cap ? records_code_expression_error : 0, limit_pending_calls);
 }
 
 static RecordsSpan refusal_text(ProtocolOutbox *outbox, const AgentRequest *request, const AgentRefusal *found) {
