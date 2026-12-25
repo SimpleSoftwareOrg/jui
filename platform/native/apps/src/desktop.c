@@ -30,8 +30,8 @@ static const char *const track_names[] = {"Spans", "StepMap"};
 static const char *const mark_names[] = {"MarkLayer", "Compare"};
 
 static const PackagesEntry desktop_entries[] = {
-    {jui_basic_catalog_id, 0, apps_basic_names, jui_basic_kind_count, 0},
-    {apps_nav_id, &nav_descriptor, apps_nav_names, apps_nav_types, &protocol_catalog_nav},
+    {jui_basic_catalog_id, 0, NULL, jui_basic_kind_count, 0},
+    {NULL, &nav_descriptor, NULL, apps_nav_types, &protocol_catalog_nav},
     {"io.github.simplesoftwareorg.jui.overlay.v1", &overlay_descriptor, overlay_names, sizeof overlay_names / sizeof overlay_names[0],
      &protocol_catalog_overlay},
     {"io.github.simplesoftwareorg.jui.table.v1", &table_descriptor, table_names, sizeof table_names / sizeof table_names[0], &protocol_catalog_table},

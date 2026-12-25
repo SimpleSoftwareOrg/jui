@@ -13,19 +13,21 @@ static void the_app_links_basic_first(ctest_t *test) {
 }
 
 static void basic_names_match_the_package(ctest_t *test) {
+    static PackagesProtocol linked;
     const PackagesEntry *entry = &packages_of_app.entries[0];
+    CHECK(test, packages_protocol(&packages_of_app, &linked));
     CHECK_EQ_U64(test, entry->type_count, jui_basic_kind_count);
     for (uint32_t type = 0; type < jui_basic_kind_count && type < entry->type_count; type++) {
-        CHECK_EQ_STR(test, entry->type_names[type], jui_basic_names_text + jui_basic_types[type].name);
+        CHECK_EQ_STR(test, linked.names[type], jui_basic_names_text + jui_basic_types[type].name);
     }
 }
 
 static void check_package(ctest_t *test, const PackagesEntry *entry) {
     const ProtocolCatalog *catalog = entry->catalog;
     CHECK(test, entry->package != NULL && catalog != NULL);
-    CHECK_EQ_STR(test, catalog != NULL ? catalog->catalog_id : "", entry->catalog_id);
+    CHECK_EQ_STR(test, catalog != NULL ? catalog->catalog_id : "", entry->catalog_id != NULL ? entry->catalog_id : (catalog != NULL ? catalog->catalog_id : ""));
     CHECK_EQ_U64(test, entry->type_count, catalog != NULL ? catalog->type_count : 0);
-    for (uint32_t type = 0; catalog != NULL && type < entry->type_count && type < catalog->type_count; type++) {
+    for (uint32_t type = 0; entry->type_names != NULL && catalog != NULL && type < entry->type_count && type < catalog->type_count; type++) {
         CHECK_EQ_STR(test, entry->type_names[type], catalog->strings + catalog->types[type].name);
     }
 }

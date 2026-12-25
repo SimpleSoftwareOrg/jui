@@ -20,7 +20,3 @@ const char *const apps_basic_names[jui_basic_kind_count] = {
     [jui_basic_video] = "Video",
     [jui_basic_audio] = "AudioPlayer",
 };
-
-const char *const apps_nav_names[apps_nav_types] = {"NavHost", "NavItem", "NavBar", "NavigationRail", "Drawer", "Breadcrumb", "Steps"};
-
-const char apps_nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
