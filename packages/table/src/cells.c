@@ -42,8 +42,11 @@ uint32_t table_decimals(SdkNode column) {
     if (table_type(column) != table_data_column_type_money) {
         return 0;
     }
+    if (sdk_text_length(column, table_data_column_currency) != code_bytes) {
+        return usual_decimals;
+    }
     TableBytes code = table_read(column, table_data_column_currency, field_text, table_field_cap);
-    return code.length == code_bytes ? form_currency_digits(code.bytes) : usual_decimals;
+    return form_currency_digits(code.bytes);
 }
 
 uint32_t table_figure_text(int64_t number, uint32_t decimals) {
