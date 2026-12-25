@@ -1,0 +1,32 @@
+{"scenario": {"title": "A press on a button that is off because of its own checks sends nothing: every field that its checks read says what is wrong, also the empty ones nobody has touched, and the first of them comes into view with the focus. Tab stops on the button, Enter and a screen reader do the same as a press. A busy button stays closed. A button whose checks are about no field keeps the focus and says why it is off to a screen reader (#1559)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "city": "", "agree": false, "more": false, "busy": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name", "city", "agree", "send", "wait", "next"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/name"}}}, "message": "Say who you are"}]}, {"id": "city", "component": "TextField", "label": "City", "value": {"@path": "/city"}, "@checks": [{"condition": {"@call": "length", "args": {"value": {"@path": "/city"}, "min": 3}}, "message": "Three letters at least"}]}, {"id": "agree", "component": "CheckBox", "label": "I agree", "value": {"@path": "/agree"}, "@checks": [{"condition": {"@path": "/agree"}, "message": "Agree first"}]}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send"}}, "variant": "primary", "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/name"}}}, "message": "A name is needed"}, {"condition": {"@call": "length", "args": {"value": {"@path": "/city"}, "min": 3}}, "message": "A city is needed"}, {"condition": {"@path": "/agree"}, "message": "Agree first"}]}, {"id": "send_t", "component": "Text", "text": "Send"}, {"id": "wait", "component": "Button", "child": "wait_t", "action": {"event": {"name": "wait"}}, "juiBusy": {"@path": "/busy"}, "@checks": [{"condition": {"@call": "required", "args": {"value": {"@path": "/name"}}}, "message": "A name is needed"}]}, {"id": "wait_t", "component": "Text", "text": "Wait"}, {"id": "next", "component": "Button", "child": "next_t", "action": {"event": {"name": "next"}}, "@checks": [{"condition": {"@path": "/more"}, "message": "This is the last part"}]}, {"id": "next_t", "component": "Text", "text": "Next"}]}}
+{"expect": {"focus": null, "a11y": {"name": {"flags": {"invalid": false}}, "city": {"flags": {"invalid": false}}, "agree": {"flags": {"invalid": false}}, "send": {"flags": {"disabled": true}, "description": "A name is needed"}, "next": {"flags": {"disabled": true}, "description": "This is the last part"}}}}
+{"tap": "send"}
+{"expect": {"golden": "tried", "actions": [], "focus": "name", "keyboard": "text", "a11y": {"name": {"flags": {"invalid": true}, "description": "Say who you are"}, "city": {"flags": {"invalid": true}, "description": "Three letters at least"}, "agree": {"flags": {"invalid": true}, "description": "Agree first"}}}}
+{"type": "A"}
+{"expect": {"a11y": {"name": {"flags": {"invalid": false}}, "city": {"flags": {"invalid": true}, "description": "Three letters at least"}, "agree": {"flags": {"invalid": true}, "description": "Agree first"}}}}
+{"key": "Tab"}
+{"expect": {"focus": "city"}}
+{"key": "Tab"}
+{"expect": {"focus": "agree"}}
+{"key": "Tab"}
+{"expect": {"focus": "send"}}
+{"key": "Enter"}
+{"expect": {"actions": [], "focus": "city"}}
+{"type": "Burgas"}
+{"a11y": ["activate", "send"]}
+{"expect": {"actions": [], "focus": "agree", "a11y": {"city": {"flags": {"invalid": false}}}}}
+{"key": "Space"}
+{"expect": {"a11y": {"agree": {"flags": {"invalid": false}}, "send": {"flags": {"disabled": false}}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "next"}}
+{"key": "Enter"}
+{"expect": {"actions": [], "focus": "next", "a11y": {"name": {"flags": {"invalid": false}}, "city": {"flags": {"invalid": false}}, "agree": {"flags": {"invalid": false}}, "next": {"flags": {"disabled": true}, "description": "This is the last part"}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "send"}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "send"}], "focus": "send"}}
