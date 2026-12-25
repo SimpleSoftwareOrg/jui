@@ -253,6 +253,9 @@ static bool excused_525(uint32_t style, struct render_colour ink, uint32_t groun
     if (style == sdk_style_inverse) {
         return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
     }
+    if (style == sdk_style_badge) {
+        return light && ink_is_525(ink, ant_white_525) && within_rgb(ground, ant_light_primary_525, exact_step_525);
+    }
     uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
     return style == sdk_style_link && ink_is_525(ink, link) && link_ground_525(light, ground);
 }
