@@ -108,14 +108,15 @@ static void make_piece(struct msdf_segment *piece, const struct msdf_segment *so
     piece->points[source->order] = target;
 }
 
-static void split_in_thirds(struct msdf_segment source, struct msdf_segment *pieces) {
-    const struct msdf_point *points = source.points;
-    struct msdf_point first_cut = curve_at(&source, one_third);
-    struct msdf_point second_cut = curve_at(&source, two_thirds);
-    make_piece(&pieces[point_first], &source, points[point_first], first_cut);
-    make_piece(&pieces[point_second], &source, first_cut, second_cut);
-    make_piece(&pieces[point_third], &source, second_cut, points[source.order]);
-    if (source.order == order_quad) {
+static void split_in_thirds(const struct msdf_segment *source, struct msdf_segment *pieces) {
+    struct msdf_segment copy = *source;
+    const struct msdf_point *points = copy.points;
+    struct msdf_point first_cut = curve_at(&copy, one_third);
+    struct msdf_point second_cut = curve_at(&copy, two_thirds);
+    make_piece(&pieces[point_first], &copy, points[point_first], first_cut);
+    make_piece(&pieces[point_second], &copy, first_cut, second_cut);
+    make_piece(&pieces[point_third], &copy, second_cut, points[copy.order]);
+    if (copy.order == order_quad) {
         pieces[point_first].points[point_second] = blend(points[point_first], points[point_second], one_third);
         struct msdf_point early = blend(points[point_first], points[point_second], five_ninths);
         pieces[point_second].points[point_second] = blend(early, blend(points[point_second], points[point_third], four_ninths), unit_half);
@@ -131,7 +132,7 @@ static int32_t split_teardrop(struct msdf_shape *shape, int32_t count) {
         return 0;
     }
     for (int32_t index = count - 1; index >= 0; index--) {
-        split_in_thirds(shape->segments[first + index], &shape->segments[first + index * thirds]);
+        split_in_thirds(&shape->segments[first + index], &shape->segments[first + index * thirds]);
     }
     shape->segment_count = first + total;
     return total;
