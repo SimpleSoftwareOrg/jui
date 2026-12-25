@@ -12,8 +12,8 @@ static const JuiScroll *scroll_at(const JuiFrame *frame, uint32_t node, uint32_t
     return level == 0 || scroll == 0 ? scroll : scroll_outside(frame, scroll);
 }
 
-static uint32_t place_in(const JuiEngine *engine, const JuiScroll *scroll, uint32_t node) {
-    return scroll_along(engine->frame.point[node], scroll->axis) - (uint32_t)scroll_view_start(engine, scroll) - (uint32_t)scroll->over;
+static int64_t place_in(const JuiEngine *engine, const JuiScroll *scroll, uint32_t node) {
+    return scroll_along(engine->frame.point[node], scroll->axis) - scroll_view_start(engine, scroll) - scroll->over;
 }
 
 static uint32_t lines_of(const JuiFrame *frame, uint32_t node) {
@@ -46,13 +46,13 @@ static bool settle(JuiEngine *engine, uint32_t level) {
     if (scroll == 0 || jui_frame_hidden(frame, node) || (hold.lines != 0 && hold.lines != frame->size[node])) {
         return false;
     }
-    int32_t way = (int32_t)(place_in(engine, scroll, node) - hold.place);
-    int32_t window = (int32_t)scroll_along(scroll->rect.size, scroll->axis);
+    int64_t way = place_in(engine, scroll, node) - hold.place;
+    int64_t window = scroll_along(scroll->rect.size, scroll->axis);
     if (way >= window || way <= -window) {
         return false;
     }
     uint32_t offset = jui_frame_scrolled(engine, scroll->node);
-    uint32_t wanted = parts_min(jui_unsigned_part((int64_t)offset + way), jui_scroll_limit(scroll));
+    uint32_t wanted = parts_min(jui_unsigned_part(offset + way), jui_scroll_limit(scroll));
     anchor_shift(engine, scroll->node, (int64_t)wanted - offset);
     return wanted != offset;
 }
