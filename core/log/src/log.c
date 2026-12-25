@@ -8,7 +8,10 @@ enum {
     log_space = 32,
     log_delete = 127,
     log_follower_mask = 192,
-    log_follower = 128
+    log_follower = 128,
+    log_wrapped = 0,
+    log_covered = 1,
+    log_reasons = 3
 };
 
 _Static_assert(jui_log_cap > 0 && jui_log_line_cap > 0, "log caps");
@@ -27,18 +30,20 @@ static void ring_reset(JuiLog *ring, uint32_t surface, uint32_t component) {
     ring->evicted = 0;
 }
 
-void jui_log_init(JuiLogs *logs) {
+static void forget(JuiLogs *logs, uint32_t surface, bool every) {
     for (uint32_t i = 0; i < jui_log_cap; i++) {
-        ring_reset(&logs->logs[i], RECORDS_NONE, RECORDS_NONE);
-    }
-}
-
-void jui_log_forget(JuiLogs *logs, uint32_t surface) {
-    for (uint32_t i = 0; i < jui_log_cap; i++) {
-        if (logs->logs[i].surface == surface) {
+        if (every || logs->logs[i].surface == surface) {
             ring_reset(&logs->logs[i], RECORDS_NONE, RECORDS_NONE);
         }
     }
+}
+
+void jui_log_init(JuiLogs *logs) {
+    forget(logs, RECORDS_NONE, true);
+}
+
+void jui_log_forget(JuiLogs *logs, uint32_t surface) {
+    forget(logs, surface, false);
 }
 
 const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t component) {
@@ -51,19 +56,19 @@ const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t compo
     return 0;
 }
 
-static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component) {
+static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component, bool clear) {
+    JuiLog *found = 0;
     JuiLog *vacant = 0;
-    for (uint32_t i = 0; i < jui_log_cap; i++) {
+    for (uint32_t i = 0; i < jui_log_cap && found == 0; i++) {
         JuiLog *ring = &logs->logs[i];
-        if (ring->surface == surface && ring->component == component) {
-            return ring;
-        }
+        found = ring->surface == surface && ring->component == component ? ring : 0;
         vacant = vacant == 0 && ring->surface == RECORDS_NONE ? ring : vacant;
     }
-    if (vacant != 0) {
-        ring_reset(vacant, surface, component);
+    JuiLog *taken = found != 0 ? found : vacant;
+    if (taken != 0 && (found == 0 || clear)) {
+        ring_reset(taken, surface, component);
     }
-    return vacant;
+    return taken;
 }
 
 static uint32_t line_length(JuiBytes span, uint32_t start) {
@@ -92,17 +97,20 @@ static uint32_t oldest_start(const JuiLog *ring) {
     return ring->lines[ring->first].start;
 }
 
+static bool in_the_way(const JuiLog *ring, uint32_t reason, uint32_t place, uint32_t room) {
+    uint32_t start = oldest_start(ring);
+    if (reason == log_wrapped) {
+        return place == 0 && ring->head != 0 && start >= ring->head;
+    }
+    return reason == log_covered ? start >= place && start < place + room : ring->count >= jui_log_line_cap;
+}
+
 static uint32_t make_room(JuiLog *ring, uint32_t room) {
     uint32_t place = ring->head + room <= jui_log_text_bytes ? ring->head : 0;
-    bool wrapped = place == 0 && ring->head != 0;
-    while (wrapped && ring->count > 0 && oldest_start(ring) >= ring->head) {
-        evict(ring);
-    }
-    while (ring->count > 0 && oldest_start(ring) >= place && oldest_start(ring) < place + room) {
-        evict(ring);
-    }
-    while (ring->count >= jui_log_line_cap) {
-        evict(ring);
+    for (uint32_t reason = 0; reason < log_reasons; reason++) {
+        while (ring->count > 0 && in_the_way(ring, reason, place, room)) {
+            evict(ring);
+        }
     }
     return place;
 }
@@ -158,12 +166,9 @@ JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record) {
     if (!record_valid(record, span)) {
         return jui_log_malformed;
     }
-    JuiLog *ring = ring_take(logs, record->surface, record->component);
+    JuiLog *ring = ring_take(logs, record->surface, record->component, (record->flags & records_log_clear) != 0);
     if (ring == 0) {
         return jui_log_full;
-    }
-    if ((record->flags & records_log_clear) != 0) {
-        ring_reset(ring, record->surface, record->component);
     }
     ring->dropped = saturated(ring->dropped, record->dropped);
     store_all(ring, span);

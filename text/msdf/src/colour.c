@@ -1,6 +1,6 @@
 #include "internal.h"
 
-enum { teardrop_split_limit = 2, thirds = 3, fresh_colour_count = 3, colour_shift_wrap = 3, teardrop_step = 46, teardrop_span = 16 };
+enum { teardrop_split_limit = 2, thirds = 3, fresh_colour_count = 3, colour_shift_wrap = 3, teardrop_step = 46, teardrop_span = 16, turn_count = 3 };
 
 static const double corner_sine_limit = 0.03;
 static const uint64_t colouring_seed = 629441337420ull;
@@ -52,9 +52,11 @@ static void rotate_to_first_corner(struct msdf_segment *segments, int32_t count)
         first_corner++;
     }
     if (first_corner > 0) {
-        reverse_segments(segments, 0, first_corner - 1);
-        reverse_segments(segments, first_corner, count - 1);
-        reverse_segments(segments, 0, count - 1);
+        const int32_t firsts[turn_count] = {0, first_corner, 0};
+        const int32_t lasts[turn_count] = {first_corner - 1, count - 1, count - 1};
+        for (int32_t turn = 0; turn < turn_count; turn++) {
+            reverse_segments(segments, firsts[turn], lasts[turn]);
+        }
     }
 }
 
@@ -77,12 +79,13 @@ static int32_t switch_colour(int32_t colour, uint64_t *seed, int32_t banned) {
 static void colour_corners(struct msdf_segment *segments, int32_t count, int32_t corners) {
     uint64_t seed = colouring_seed;
     int32_t spline = 0;
-    int32_t colour = switch_colour(colour_white, &seed, colour_black);
-    int32_t initial = colour;
+    int32_t colour = colour_white;
+    int32_t initial = colour_black;
     for (int32_t index = 0; index < count; index++) {
-        if (index > 0 && segments[index].corner) {
-            spline++;
+        if (index == 0 || segments[index].corner) {
             colour = switch_colour(colour, &seed, spline == corners - 1 ? initial : colour_black);
+            initial = index == 0 ? colour : initial;
+            spline++;
         }
         segments[index].colour = colour;
     }
@@ -102,19 +105,14 @@ static struct msdf_point curve_at(const struct msdf_segment *segment, double par
     return point_add(point_add(base, point_scale(first, unit_twice * parameter)), point_scale(second, parameter * parameter));
 }
 
-static void make_piece(struct msdf_segment *piece, const struct msdf_segment *source, struct msdf_point from, struct msdf_point target) {
-    *piece = *source;
-    piece->points[point_first] = from;
-    piece->points[source->order] = target;
-}
-
 static void split_in_thirds(struct msdf_segment source, struct msdf_segment *pieces) {
     const struct msdf_point *points = source.points;
-    struct msdf_point first_cut = curve_at(&source, one_third);
-    struct msdf_point second_cut = curve_at(&source, two_thirds);
-    make_piece(&pieces[point_first], &source, points[point_first], first_cut);
-    make_piece(&pieces[point_second], &source, first_cut, second_cut);
-    make_piece(&pieces[point_third], &source, second_cut, points[source.order]);
+    const struct msdf_point cuts[thirds + 1] = {points[point_first], curve_at(&source, one_third), curve_at(&source, two_thirds), points[source.order]};
+    for (int32_t index = 0; index < thirds; index++) {
+        pieces[index] = source;
+        pieces[index].points[point_first] = cuts[index];
+        pieces[index].points[source.order] = cuts[index + 1];
+    }
     if (source.order == order_quad) {
         pieces[point_first].points[point_second] = blend(points[point_first], points[point_second], one_third);
         struct msdf_point early = blend(points[point_first], points[point_second], five_ninths);
@@ -140,10 +138,12 @@ static int32_t split_teardrop(struct msdf_shape *shape, int32_t count) {
 static void colour_teardrop(struct msdf_shape *shape, int32_t count) {
     uint64_t seed = colouring_seed;
     struct msdf_segment *segments = shape->segments + shape->contour_first;
-    int32_t colours[thirds];
-    colours[point_first] = switch_colour(colour_white, &seed, colour_black);
-    colours[point_second] = colour_white;
-    colours[point_third] = switch_colour(colours[point_first], &seed, colour_black);
+    int32_t colours[thirds] = {colour_white, colour_white, colour_white};
+    int32_t colour = colour_white;
+    for (int32_t index = point_first; index < thirds; index += point_third) {
+        colour = switch_colour(colour, &seed, colour_black);
+        colours[index] = colour;
+    }
     if (count <= teardrop_split_limit) {
         int32_t pieces_per_colour = count;
         int32_t pieces = split_teardrop(shape, count);

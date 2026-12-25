@@ -67,15 +67,13 @@ static uint32_t phase_of(uint32_t phase) {
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     engine->input_modifiers = record->modifiers;
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
-                          scroll_of(engine, record->delta_y), record->time, record->buttons, record->modifiers};
+                          0, record->time, record->buttons, record->modifiers};
+    const int32_t deltas[] = {record->delta_y, record->delta_x};
     bool wheel = input.phase == jui_pointer_scroll;
-    bool shifted = wheel && record->delta_x == 0 && (record->modifiers & records_modifier_shift) != 0;
-    input.amount |= shifted ? sdk_scroll_sideways : 0;
-    if (!wheel || record->delta_y != 0 || record->delta_x == 0) {
-        input_pointer(engine, &input);
-    }
-    if (wheel && record->delta_x != 0) {
-        input.amount = scroll_of(engine, record->delta_x) | sdk_scroll_sideways;
+    bool across = wheel && record->delta_x != 0;
+    bool shifted = wheel && !across && (record->modifiers & records_modifier_shift) != 0;
+    for (uint32_t axis = across && record->delta_y == 0 ? 1 : 0; axis <= (across ? 1 : 0); axis++) {
+        input.amount = scroll_of(engine, deltas[axis]) | (axis == 1 || shifted ? sdk_scroll_sideways : 0);
         input_pointer(engine, &input);
     }
     return jui_apply_ok;

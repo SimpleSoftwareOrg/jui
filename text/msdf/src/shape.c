@@ -4,25 +4,19 @@ static struct msdf_point transformed(const struct msdf_shape *shape, struct msdf
     return point_make(shape->scale * point.horizontal + shape->translation.horizontal, shape->scale * point.vertical + shape->translation.vertical);
 }
 
-static struct msdf_segment *append_segment(struct msdf_shape *shape, int32_t order) {
+static void append(struct msdf_shape *shape, int32_t order, struct msdf_point control, struct msdf_point target) {
     if (shape->segment_count >= msdf_segment_capacity) {
         shape->overflow = true;
-        return NULL;
+        return;
     }
     struct msdf_segment *segment = &shape->segments[shape->segment_count];
     shape->segment_count++;
     segment->order = order;
     segment->colour = colour_white;
     segment->corner = false;
-    return segment;
-}
-
-static void append_line(struct msdf_shape *shape, struct msdf_point from, struct msdf_point target) {
-    struct msdf_segment *segment = append_segment(shape, order_line);
-    if (segment != NULL) {
-        segment->points[point_first] = from;
-        segment->points[point_second] = target;
-    }
+    segment->points[point_first] = shape->last;
+    segment->points[point_second] = control;
+    segment->points[order] = target;
 }
 
 static void link_contour(struct msdf_shape *shape) {
@@ -38,7 +32,7 @@ static void close_contour(struct msdf_shape *shape) {
         return;
     }
     if (!point_equal(shape->start, shape->last)) {
-        append_line(shape, shape->last, shape->start);
+        append(shape, order_line, shape->start, shape->start);
     }
     if (!shape->overflow) {
         msdf_colour_contour(shape);
@@ -66,18 +60,13 @@ void msdf_shape_move_raw(struct msdf_shape *shape, double horizontal, double ver
 
 void msdf_shape_line_raw(struct msdf_shape *shape, double horizontal, double vertical) {
     struct msdf_point target = transformed(shape, point_make(horizontal, vertical));
-    append_line(shape, shape->last, target);
+    append(shape, order_line, target, target);
     shape->last = target;
 }
 
 void msdf_shape_quad_raw(struct msdf_shape *shape, const struct msdf_point *control, const struct msdf_point *point) {
     struct msdf_point target = transformed(shape, *point);
-    struct msdf_segment *segment = append_segment(shape, order_quad);
-    if (segment != NULL) {
-        segment->points[point_first] = shape->last;
-        segment->points[point_second] = transformed(shape, *control);
-        segment->points[point_third] = target;
-    }
+    append(shape, order_quad, transformed(shape, *control), target);
     shape->last = target;
 }
 
