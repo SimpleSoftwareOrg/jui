@@ -172,16 +172,13 @@ static bool has_segment(JuiBytes path) {
 static JuiDataStatus write_path(Writer *writer, uint32_t root, JuiBytes path, uint32_t fresh) {
     JuiBytes last = {0, 0};
     uint32_t container = descend(writer, root, path, &last);
-    if (container == jui_data_none) {
-        take_back(writer);
-        tree_free(writer->data, fresh);
-        return writer->status == jui_data_ok ? jui_data_invalid : writer->status;
-    }
-    if (writer->erase) {
+    bool lost = container == jui_data_none;
+    if (!lost && writer->erase) {
         return erase_last(writer->data, container, last);
     }
-    JuiDataStatus status = put_last(writer->data, container, last, fresh);
-    if (status == jui_data_invalid || status == jui_data_full) {
+    JuiDataStatus missed = writer->status == jui_data_ok ? jui_data_invalid : writer->status;
+    JuiDataStatus status = lost ? missed : put_last(writer->data, container, last, fresh);
+    if (lost || status == jui_data_invalid || status == jui_data_full) {
         take_back(writer);
         tree_free(writer->data, fresh);
     }
