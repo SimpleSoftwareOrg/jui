@@ -131,7 +131,8 @@ static void put_wanted(ProtocolWriter *writer, const AnswerPlace *place, const A
     bool members = !listed(row) && (property->flags & catalog_property_members) != 0;
     writer_text(writer, members ? " with " : "");
     if (members || listed(row)) {
-        answer_names(writer, &(AnswerRows){row->catalog, property->first, property->count, !members});
+        const ProtocolCatalog *owner = members ? row->catalog : catalog_names_owner(row->catalog, property);
+        answer_names(writer, &(AnswerRows){owner, property->first, property->count, !members});
     }
     writer_text(writer, kind != catalog_kind_binding && binds(row) ? " or {\"@path\"}" : "");
 }
