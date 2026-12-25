@@ -23,9 +23,8 @@ typedef struct {
 } JuiPlace;
 
 typedef struct {
-    JuiPlace scroll;
     JuiPlace part;
-    int64_t place;
+    uint32_t place;
     uint32_t lines;
 } JuiHold;
 

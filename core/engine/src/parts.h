@@ -170,6 +170,7 @@ bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount);
 const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
 const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll);
+int64_t scroll_view_start(const JuiEngine *engine, const JuiScroll *scroll);
 static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
 const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);

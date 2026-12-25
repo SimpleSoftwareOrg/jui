@@ -69,7 +69,8 @@ async function judge(session, url, [role, key, modifiers, what, holds], from = `
   const before = await evaluate(session, read);
   await press(session, key, modifiers);
   await sleep(500);
-  const after = await evaluate(session, read);
+  let after = await evaluate(session, read);
+  for (const end = Date.now() + answer; !holds(before, after) && Date.now() < end; after = await evaluate(session, read)) await sleep(50);
   check(`${modifiers ? 'Shift+' : ''}${key === ' ' ? 'Space' : key} with the focus on ${from === 'canvas' ? 'the canvas' : `the ${role} of the mirror`} ${what}`, holds(before, after), `${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
 }
 
@@ -125,12 +126,16 @@ async function gone(session, url) {
 }
 
 // A page without a single control: Tab passes the canvas and goes on.
-async function bare(session, url) {
+async function bare(session, url, pause = 300) {
   await session.send('Page.navigate', { url: url.replace('stream=mirror_keys.jsonl', 'stream=mirror_keys_bare.jsonl') });
   await until(session, `document.querySelector('[data-jui-a11y]')?.textContent.includes('Nothing') || null`, wait, 'the bare page');
-  await evaluate(session, `document.body.insertAdjacentHTML('beforeend', '<button id="after" style="position:fixed;opacity:0">x</button>'); document.querySelector('canvas').focus()`);
-  for (let index = 0; index < 2; index++) { await press(session, 'Tab'); await sleep(300); }
-  check('Tab goes past an app without a control', await evaluate(session, `document.activeElement.id`) === 'after', await evaluate(session, named));
+  await evaluate(session, `document.body.insertAdjacentHTML('beforeend', '<button id="after" style="position:fixed;opacity:0">x</button>'); document.querySelector('canvas').focus(); window.late = ${pause ? 0 : late}`);
+  for (let index = 0; index < 2; index++) { await press(session, 'Tab'); await sleep(pause); }
+  if (!pause) {
+    await sleep(4 * late);
+    await press(session, 'Tab');
+  }
+  check(`Tab goes past an app without a control${pause ? '' : ', also when two come before its first answer: the third does'}`, await evaluate(session, `document.activeElement.id`) === 'after', await evaluate(session, named));
 }
 
 // Out of the app and back in by Tab alone, from the canvas and from the mirror. The canvas is the stop between the page and the app (#1645).
@@ -167,6 +172,78 @@ async function hurried(session, url) {
   check('a focus that assistive technology moves on is not pulled back', last === 'button checkbox slider', last);
 }
 
+// Tabs that do not wait for the core, whose answers come 250 ms late as on a busy page (#1924). A Tab leaves the app only when the core has
+// answered the one before it and nothing in the app has the focus: on the way in the second one goes to the second control.
+const late = 250;
+const slow = `(() => {
+  const { set } = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+  Object.defineProperty(Worker.prototype, 'onmessage', { set(handler) {
+    set.call(this, (event) => (window.kept && /^(ime|a11y)$/.test(event.data.type) ? kept.push(() => handler(event)) : setTimeout(() => handler(event), window.late ?? 0)));
+  } });
+})()`;
+const hasty = [
+  { what: 'two Tabs, then Space: the second control', from: 'canvas', keys: [['Tab'], ['Tab'], [' ']], holds: (now) => inside(now) && now.checked === 'true' },
+  { what: 'two Shift+Tabs: the last but one, which is the field', from: 'canvas', keys: [['Tab', 8], ['Tab', 8]], holds: (now, name) => name === 'TEXTAREA' },
+  { what: 'three Tabs, one back, then Space', from: 'canvas', keys: [['Tab'], ['Tab'], ['Tab'], ['Tab', 8], [' ']], holds: (now) => inside(now) && now.checked === 'true' },
+  { what: 'Tab after the last control, then one more', from: 'canvas', begin: ['Tab', 8], keys: [['Tab'], null, ['Tab']], holds: (now) => now.where === 'after' },
+  { what: 'Shift+Tab before the first control, then one more', from: 'canvas', begin: ['Tab'], keys: [['Tab', 8], null, ['Tab', 8]], holds: (now) => now.where === 'before' },
+];
+
+// The core has the page and the browser has not heard of it: the mirror is empty when the Tabs come, and the answers after them come at once.
+async function early(session, url) {
+  const { result: { identifier } } = await session.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.kept = []' });
+  await session.send('Page.navigate', { url });
+  await until(session, `window.kept?.length && juiMessages.some(({ type }) => type === 'streamed') || null`, wait, 'the page');
+  await sleep(1000);
+  await evaluate(session, `document.body.insertAdjacentHTML('beforeend', '<button id="after" style="position:fixed;opacity:0">x</button>'); document.querySelector('canvas').focus()`);
+  const empty = await evaluate(session, `!document.querySelector('[data-jui-a11y] [role]')`);
+  for (const key of ['Tab', 'Tab', ' ']) await press(session, key);
+  await sleep(1000);
+  await evaluate(session, `kept.splice(0).forEach((each) => each()); window.kept = null`);
+  const ticked = await until(session, `(${read}).checked === 'true' || null`, answer, 'the tick').then(() => true, () => false);
+  const now = await evaluate(session, read);
+  check('two Tabs and Space before the mirror has a control: the second control', empty && ticked && inside(now), `${empty} ${JSON.stringify(now)}`);
+  await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
+// A core that gives no answer any more does not keep the keyboard: after 5 s the second of two Tabs goes past the app, also when a control had
+// the focus before.
+async function silent(session, url) {
+  const { result: { identifier } } = await session.send('Page.addScriptToEvaluateOnNewDocument', { source: slow });
+  for (const [before, most] of [[0, 2], [1, 2]]) {
+    await open(session, url);
+    await evaluate(session, `document.querySelector('canvas').focus()`);
+    for (let index = 0; index < before; index++) { await press(session, 'Tab'); await sleep(4 * late); }
+    await evaluate(session, 'window.kept = []');
+    for (let index = 0; index < 3; index++) await press(session, 'Tab');
+    const during = await evaluate(session, read);
+    await sleep(5200);
+    let count = 0;
+    while (count < most && (await evaluate(session, read)).where !== 'after') { await press(session, 'Tab'); count++; await sleep(200); }
+    const now = await evaluate(session, read);
+    check(`without an answer three Tabs stay for the moment, and after 5 s Tab goes past the app${before ? ', also from a control' : ''}`, inside(during) && now.where === 'after', `${JSON.stringify(during)} ${JSON.stringify(now)} after ${count}`);
+  }
+  await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
+async function busy(session, url) {
+  const { result: { identifier } } = await session.send('Page.addScriptToEvaluateOnNewDocument', { source: slow });
+  for (const { what, from, begin, keys, holds } of hasty) {
+    await open(session, url);
+    await evaluate(session, `document.querySelector('${from}').focus(); window.late = ${late}`);
+    if (begin) await press(session, ...begin);
+    await sleep(begin ? 4 * late : 0);
+    await Promise.all(keys.includes(null) ? [] : keys.map((key) => press(session, ...key)));
+    if (keys.includes(null)) for (const key of keys) await (key ? press(session, ...key) : sleep(4 * late));
+    await sleep(4 * late);
+    const [now, name] = [await evaluate(session, read), await evaluate(session, named)];
+    check(`on a page that answers late: ${what}`, holds(now, name), `${JSON.stringify(now)} ${name}`);
+  }
+  await bare(session, url, 0);
+  await early(session, url);
+  await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
 async function main() {
   for (const [name, lines] of [['mirror_keys.jsonl', messages], ['mirror_keys_less.jsonl', less], ['mirror_keys_bare.jsonl', bareMessages]]) writeFileSync(join(stage, name), lines.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
@@ -178,8 +255,7 @@ async function main() {
     await judge(session, url, ['button', 'End', 0, 'scrolls the page', (before, after) => after.top < before.top], 'canvas');
     await open(session, url);
     await evaluate(session, `document.querySelector('[data-jui-a11y] [role=checkbox]').click()`);
-    await sleep(500);
-    check('a click on the checkbox of the mirror ticks it', (await evaluate(session, read)).checked === 'true');
+    check('a click on the checkbox of the mirror ticks it', await until(session, `(${read}).checked === 'true' || null`, answer, 'the tick').then(() => true, () => false));
     await judge(session, url, ['button', 'Tab', 0, 'goes on to the first control', (before, after) => after.sent === before.sent && inside(after)], 'canvas');
     await press(session, 'Enter');
     await sleep(500);
@@ -190,6 +266,8 @@ async function main() {
     await gone(session, url);
     await bare(session, url);
     await hurried(session, url);
+    await busy(session, url);
+    await silent(session, url);
   } finally {
     chrome.kill('SIGTERM');
     server.close();
