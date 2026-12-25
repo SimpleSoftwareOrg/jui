@@ -25,7 +25,7 @@ void route_sweep(JuiRouteBook *book, const RouteMatch *match, uint32_t next) {
     }
 }
 
-JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message) {
+JuiRouteError *route_keep_error_raw(JuiRouteBook *book, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     if (book->error_used >= jui_route_error_cap) {
         return NULL;
     }
@@ -33,9 +33,9 @@ JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes m
     error->code = records_code_expression_error;
     error->surface = surface;
     error->ident_length = 0;
-    error->message_length = message.length < jui_route_message_bytes ? message.length : jui_route_message_bytes;
+    error->message_length = length < jui_route_message_bytes ? length : jui_route_message_bytes;
     if (error->message_length > 0) {
-        memcpy(error->message, message.bytes, error->message_length);
+        memcpy(error->message, bytes, error->message_length);
     }
     book->error_used++;
     return error;

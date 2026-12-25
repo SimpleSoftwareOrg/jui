@@ -129,7 +129,7 @@ bool jui_eval_boolean_raw(const JuiExpr *expr, const JuiData *data, const JuiVal
 JuiBytes jui_eval_reason(void);
 
 uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length);
-JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result);
+JuiRouted jui_eval_route_raw(JuiExpr *expr, const JuiExprInput *input, const JuiRoute *route, JuiValue *result);
 uint32_t jui_eval_route_scope(JuiRouting *routing);
 void jui_eval_route_release(JuiRouting *routing, uint32_t scope);
 bool jui_eval_route_open(JuiRouting *routing, uint32_t scope);
@@ -150,6 +150,10 @@ uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionC
 
 static inline JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     return jui_eval_raw(expr, &input, result);
+}
+
+static inline JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result) {
+    return jui_eval_route_raw(expr, &input, route, result);
 }
 
 static inline bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {

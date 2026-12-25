@@ -74,10 +74,10 @@ JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result);
-bool eval_email_valid(JuiBytes text);
-bool eval_url_openable(JuiBytes url);
-void route_open_ready(JuiRouting *routing, JuiBytes url);
-void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message);
+bool eval_email_valid_raw(const uint8_t *bytes, uint32_t length);
+bool eval_url_openable_raw(const uint8_t *bytes, uint32_t length);
+void route_open_ready_raw(JuiRouting *routing, const uint8_t *bytes, uint32_t length);
+void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length);
 bool eval_letter(uint8_t byte);
 bool eval_alphanumeric(uint8_t byte);
 bool eval_same_folded_raw(const uint8_t *bytes, uint32_t length, const char *word);
@@ -113,6 +113,22 @@ static inline JuiExprStatus eval_fail(const char *reason, JuiBytes detail) {
 
 static inline bool eval_same_folded(JuiBytes text, const char *word) {
     return eval_same_folded_raw(text.bytes, text.length, word);
+}
+
+static inline bool eval_email_valid(JuiBytes text) {
+    return eval_email_valid_raw(text.bytes, text.length);
+}
+
+static inline bool eval_url_openable(JuiBytes url) {
+    return eval_url_openable_raw(url.bytes, url.length);
+}
+
+static inline void route_open_ready(JuiRouting *routing, JuiBytes url) {
+    route_open_ready_raw(routing, url.bytes, url.length);
+}
+
+static inline void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message) {
+    route_open_refused_raw(routing, surface, message.bytes, message.length);
 }
 
 #endif
