@@ -34,13 +34,13 @@ export function nearest(key, names) {
   return ranked.length && ranked[0].far <= Math.max(2, Math.floor(key.length / 3)) ? ranked[0].name : null;
 }
 
-// The values of a file: the whole of it as one JSON value, or one per line.
+// The values of a file: the whole of it as one JSON value, or one per line; an empty line or one that starts with // is skipped, as in compile.mjs.
 function values(path) {
   const text = readFileSync(path, 'utf8');
   try {
     return [{ line: 1, value: JSON.parse(text) }];
   } catch {
-    return text.split('\n').flatMap((each, i) => (each.trim() ? [{ line: i + 1, value: JSON.parse(each) }] : []));
+    return text.split('\n').flatMap((each, i) => (each.trim() && !each.trimStart().startsWith('//') ? [{ line: i + 1, value: JSON.parse(each) }] : []));
   }
 }
 
