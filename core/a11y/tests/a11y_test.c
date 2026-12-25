@@ -247,6 +247,40 @@ static void package_rows_and_cells_are_sent(ctest_t *test) {
     CHECK_EQ_U64(test, word_at(1 + 4), sdk_a11y_removed);
 }
 
+static void numbered(uint32_t role, uint32_t list_flags) {
+    jui_a11y_reset(&mirror);
+    screen("Pay");
+    engine.frame.first[0] = 1;
+    engine.frame.count[0] = 2;
+    engine.frame.a11y[0] = (JuiA11y){.role = sdk_role_list, .flags = list_flags};
+    engine.frame.a11y[2].role = role;
+    engine.frame.a11y[2].flags = sdk_a11y_current;
+}
+
+static void a_numbered_list_tells_the_place_of_its_texts(ctest_t *test) {
+    uint32_t last = 1 + 2 * jui_a11y_node_words + 1;
+    numbered(sdk_role_text, sdk_a11y_positioned);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(1 + 4), 0);
+    CHECK_EQ_U64(test, word_at(last + 3), sdk_role_listitem);
+    CHECK_EQ_U64(test, word_at(last + 4), sdk_a11y_current | sdk_a11y_positioned);
+    CHECK_EQ_U64(test, word_at(last + jui_a11y_node_words), 2);
+    CHECK_EQ_U64(test, word_at(last + jui_a11y_node_words + 1), 2);
+    CHECK(test, memcmp(mirror.bytes + (last + jui_a11y_node_words + jui_a11y_row_positions) * 4, "Agree", 5) == 0);
+}
+
+static void only_a_text_of_a_numbered_list_has_a_place(ctest_t *test) {
+    uint32_t last = 1 + 2 * jui_a11y_node_words + 1;
+    numbered(sdk_role_checkbox, sdk_a11y_positioned);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(last + 3), sdk_role_checkbox);
+    CHECK_EQ_U64(test, word_at(last + 4), sdk_a11y_current);
+    numbered(sdk_role_text, 0);
+    CHECK(test, jui_a11y_update(&mirror, &engine) > 0);
+    CHECK_EQ_U64(test, word_at(last + 3), sdk_role_text);
+    CHECK_EQ_U64(test, word_at(last + 4), sdk_a11y_current);
+}
+
 static void children_read_in_drawn_order_when_asked(ctest_t *test) {
     jui_a11y_reset(&mirror);
     screen("Pay");
@@ -485,6 +519,8 @@ CTEST_SUITE("a11y",
             { "a_box_that_scrolls_is_its_window", a_box_that_scrolls_is_its_window },
             { "what_is_painted_above_the_page_is_not_cut", what_is_painted_above_the_page_is_not_cut },
             { "package_rows_and_cells_are_sent", package_rows_and_cells_are_sent },
+            { "a_numbered_list_tells_the_place_of_its_texts", a_numbered_list_tells_the_place_of_its_texts },
+            { "only_a_text_of_a_numbered_list_has_a_place", only_a_text_of_a_numbered_list_has_a_place },
             { "a_description_follows_name_and_value", a_description_follows_name_and_value },
             { "same_row_in_other_contexts_gets_other_ids", same_row_in_other_contexts_gets_other_ids },
             { "first_update_sends_every_node", first_update_sends_every_node },

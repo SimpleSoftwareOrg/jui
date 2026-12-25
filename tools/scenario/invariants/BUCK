@@ -112,6 +112,12 @@ c_test(
 )
 
 c_test(
+    name = "told_test",
+    srcs = ["tests/told_test.c"],
+    deps = [":invariants"],
+)
+
+c_test(
     name = "timeline_test",
     srcs = ["tests/timeline_test.c"],
     deps = [":invariants"],
