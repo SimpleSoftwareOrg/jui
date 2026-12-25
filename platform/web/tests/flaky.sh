@@ -33,7 +33,6 @@ for play in $(seq "$times"); do
   echo "play $play: $by"
   [ "$by" = ok ] && [ "$play" != 1 ] || { cat "$cache/watch.log"; }
   [ "$by" = ok ] || red=$((red + 1))
-  [ "$red" -lt 4 ] || break
 done
 echo "watch: $red red"
 exit 0

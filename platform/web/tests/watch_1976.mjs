@@ -241,8 +241,61 @@ async function fingerOnField(session) {
   check('a finger on the focused field brings the page back: it draws what is typed', !missing, missing);
 }
 
+import { readdir, readFile } from 'node:fs/promises';
+let workers;
+// A second line to the page's workers; nothing is switched on in them before one is silent.
+async function follow() {
+  const port = Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(({ type }) => type === 'page');
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((done) => { socket.onopen = done; });
+  let id = 0;
+  workers = { events: [], sessions: [], send: (method, params = {}, sessionId = undefined) => socket.send(JSON.stringify({ id: ++id, method, params, sessionId })) };
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.method === 'Target.attachedToTarget') workers.sessions.push(message.params.sessionId);
+    workers.events.push(message);
+  };
+  workers.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+}
+
+async function threads() {
+  const all = {};
+  for (const pid of (await readdir('/proc')).filter((name) => /^\d+$/.test(name))) {
+    try {
+      const words = await readFile(`/proc/${pid}/cmdline`, 'utf8');
+      const kind = /--type=(renderer|gpu-process)/.exec(words)?.[1];
+      if (!kind || !words.includes(profile)) continue;
+      for (const task of await readdir(`/proc/${pid}/task`)) {
+        const stat = await readFile(`/proc/${pid}/task/${task}/stat`, 'utf8');
+        const rest = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        all[`${kind} ${stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'))} ${task}`] = [Number(rest[11]) + Number(rest[12]), rest[0], (await readFile(`/proc/${pid}/task/${task}/wchan`, 'utf8').catch(() => ''))];
+      }
+    } catch {}
+  }
+  return all;
+}
+
+async function look(session) {
+  console.log('last calls', await evaluate(session, 'JSON.stringify(window.__calls?.slice(-14))'));
+  const before = await threads();
+  await sleep(1000);
+  const after = await threads();
+  for (const [name, [ticks, state, where]] of Object.entries(after)) if (/Worker|Main|Compositor|VizC/.test(name) || ticks - (before[name]?.[0] ?? 0) > 5) console.log('thread', name, 'ticks in 1 s', ticks - (before[name]?.[0] ?? 0), state, where);
+  const from = workers.events.length;
+  for (const each of workers.sessions) { workers.send('Debugger.enable', {}, each); workers.send('Debugger.pause', {}, each); }
+  await sleep(4000);
+  const paused = workers.events.slice(from).filter(({ method }) => method === 'Debugger.paused');
+  console.log('sessions', workers.sessions.length, 'paused', paused.length);
+  const names = new Map(workers.events.filter(({ method }) => method === 'Debugger.scriptParsed').map(({ params }) => [params.scriptId, params.url]));
+  for (const { params } of paused) console.log('stack', JSON.stringify(params.callFrames.slice(0, 14).map(({ functionName, location, url }) => `${functionName} ${(url || names.get(location.scriptId) || '').split('/').pop()}:${location.lineNumber}:${location.columnNumber}`)));
+  for (const each of workers.sessions) { workers.send('Runtime.terminateExecution', {}, each); workers.send('Debugger.resume', {}, each); }
+  await sleep(1000);
+}
+
 async function again(session) {
   const dump = async (what) => { await evaluate(session, '(jui.render.postMessage({ type: "ask" }), new Promise((done) => setTimeout(done, 100)))'); console.log(what, await evaluate(session, 'JSON.stringify([window.__raf, performance.now(), window.juiMessages.filter((m) => m.type === "told").at(-1), window.juiMessages.filter((m) => m.type === "threw")])')); };
+  await follow();
   const shown = await steady(session);
   const still = await giveUp(session);
   const sent = (await said(session, 'action')).length;
@@ -264,10 +317,7 @@ async function again(session) {
   const { missing } = await type(session, '.', before);
   await dump('after letter');
   if (missing) {
-    console.log('probe', await evaluate(session, 'document.visibilityState + " " + document.hasFocus()'), await evaluate(session, 'new Promise((done) => { requestAnimationFrame(() => done("a new page frame comes")); setTimeout(() => done("no page frame comes"), 2000); })'));
-    await dump('after probe');
-    await picture(session);
-    await sleep(500);
+    await look(session);
     await dump('after a screenshot');
   }
   check('and the page draws what is typed on it', !missing, missing);
