@@ -176,7 +176,7 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     writer_text(writer, text);
     if (text == limit_properties) {
         said_needed(protocol, writer);
-    } else if (text == protocol_limits[protocol_limit_value_ops].message && message->component.entries > 0) {
+    } else if (text == limit_value && message->component.entries > 0) {
         said_entries(&message->component, writer);
     }
     writer_text(writer, text[0] != 0 && message->answer_used > 0 ? "; " : "");
