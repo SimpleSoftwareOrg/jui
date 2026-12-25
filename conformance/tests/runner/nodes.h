@@ -2,6 +2,7 @@
 #define JUI_CONFORMANCE_TESTS_RUNNER_NODES_H
 
 #include "conformance/tests/runner/internal.h"
+#include "core/engine/engine.h"
 #include "core/engine/walk.h"
 
 enum { nodes_key_cap = 256, nodes_name_bytes = 64, nodes_pointer_bytes = 256 };
@@ -39,6 +40,11 @@ VText nodes_pending_ident(uint32_t node);
 VText nodes_pointer(uint32_t node);
 bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label);
 bool nodes_occupies(uint32_t node);
+JuiEngine *nodes_engine(void);
+uint32_t nodes_raw(uint32_t node);
+void nodes_tap_reset(void);
+void nodes_announce_increment(const RecordsCatalog *catalog);
+bool nodes_ensure_viewport(void);
 bool nodes_tap(uint32_t node);
 void nodes_watch(VText text);
 bool nodes_watched_seen(void);

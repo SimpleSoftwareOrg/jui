@@ -230,21 +230,24 @@ static uint32_t judge_removed(uint32_t spec) {
     return empty ? judge_gone(member(spec, "gone")) : runner_fail("the deleted surface still has mounted nodes", "");
 }
 
-static uint32_t resolved_attr(uint32_t value) {
-    uint32_t path = member(value, "@path");
-    uint32_t node = 0;
-    uint32_t surface = path == 0 ? RECORDS_NONE : model_surface(&runner.model, surface_ident);
-    if (path == 0 || surface == RECORDS_NONE || model_data(&runner.model, surface, vtree_text(tree_of(), path), &node) != model_found) {
-        return path == 0 ? value : 0;
+static bool attr_matches(uint32_t actual, uint32_t wanted) {
+    uint32_t path = member(actual, "@path");
+    if (path == 0) {
+        return vtree_equal(tree_of(), actual, wanted);
     }
-    return node;
+    uint32_t node = 0;
+    bool same = nodes_data(vtree_text(tree_of(), path), &node) == outcome_pass && vtree_equal(tree_of(), node, wanted);
+    if (node != 0) {
+        vtree_release(tree_of(), node);
+    }
+    return same;
 }
 
 static uint32_t judge_declared(uint32_t node, uint32_t wanted) {
     uint32_t held = member(nodes_model(node), "@accessibility");
     for (uint32_t pair = wanted == 0 ? 0 : tree_of()->first[wanted]; pair != 0; pair = tree_of()->next[pair]) {
         uint32_t actual = held == 0 ? 0 : vtree_member(tree_of(), held, vtree_key(tree_of(), pair));
-        if (actual == 0 || !vtree_equal(tree_of(), resolved_attr(actual), pair)) {
+        if (actual == 0 || !attr_matches(actual, pair)) {
             return node_fail("accessibility attribute differs: ", node, vtree_key(tree_of(), pair));
         }
     }
@@ -329,6 +332,9 @@ static uint32_t invoke(uint32_t spec) {
 }
 
 static uint32_t tap(uint32_t target) {
+    if (!nodes_ensure_viewport()) {
+        return runner_fail("no node on screen to tap", "");
+    }
     uint32_t node = node_named(vtree_text(tree_of(), target));
     return node != UINT32_MAX && nodes_tap(node) ? outcome_pass : runner_fail("no node on screen to tap", "");
 }
