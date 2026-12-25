@@ -7,19 +7,19 @@
 {"pointer": ["move", 40, 86]}
 {"expect": {"golden": "rail-item-hover"}}
 {"pointer": ["down", 40, 86]}
-{"expect": {"golden": "rail-item-pressed"}}
+{"expect": {"golden": "rail-item-pressed", "sameLook": "#382: a press on an item has the look of the hover"}}
 {"pointer": ["cancel", 40, 86]}
 {"pointer": ["move", 1, 359]}
 {"pointer": ["move", 216, 31]}
 {"expect": {"golden": "drawer-item-hover"}}
 {"pointer": ["down", 216, 31]}
-{"expect": {"golden": "drawer-item-pressed"}}
+{"expect": {"golden": "drawer-item-pressed", "sameLook": "#382: a press on an item has the look of the hover"}}
 {"pointer": ["cancel", 216, 31]}
 {"pointer": ["move", 1, 359]}
 {"pointer": ["move", 455, 59]}
 {"expect": {"golden": "bar-item-hover"}}
 {"pointer": ["down", 455, 59]}
-{"expect": {"golden": "bar-item-pressed"}}
+{"expect": {"golden": "bar-item-pressed", "sameLook": "#382: a press on an item has the look of the hover"}}
 {"pointer": ["cancel", 455, 59]}
 {"pointer": ["move", 1, 359]}
 {"key": "Tab"}

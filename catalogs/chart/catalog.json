@@ -306,7 +306,7 @@
         },
         "delta": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "The change against the previous period in percent times 10 (125 is +12.5%); positive shows green and up, negative red and down."
+          "description": "The change against the previous period in percent times 10 (125 is +12.5%); positive shows green and up, negative red and down, 0 shows 0.0% with no arrow; leave it out when there is nothing to compare."
         },
         "trend": {
           "$ref": "#/$defs/NumberList",

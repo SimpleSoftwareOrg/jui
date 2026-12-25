@@ -19,7 +19,7 @@ file runs natively in CI (`tools/scenario/run.sh`: records into the render core,
 | `{"version": "1.0", ...}` | an A2UI v1.0 message from the agent (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`); `updateDataModel` may carry the `juiWindow` extension ([windowing.md](windowing.md)) |
 | `{"viewport": [width, height, scale]}` | the window: CSS pixels, `scale` device pixels per CSS pixel (default 1) |
 | `{"preferences": {"scheme": "dark", "contrast": "high", "motion": "reduced", "textScale": 150, "scroll": "ios"}}` | the user's display preferences (`preferences` record); `scroll` is `android`, `ios` or `desktop`; missing keys are light, normal, the header's `motion`, 100, android (the live run in Chrome sends these defaults before the first line, whatever its pointer) |
-| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). It hands no picture over, only an `expect` does (`{"expect": {}}` is enough): a press after the agent wrote twice with a frame line and no `expect` between is refused, because nobody saw the page in between. The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
+| `{"frame": wall}` | a frame tick: the wall clock in Unix ms, the only time the core sees (action timestamps). It hands no picture over, only an `expect` does (`{"expect": {}}` is enough): a press after the agent wrote twice with a frame line and no `expect` between is refused, because nobody saw the page in between. When it moves the clock (`"time"`), it stands before the agent's message, not after: a browser draws the message at once, the runner after the line, and a press within 200 ms of that would be judged by two different pages (refused, `js/late_change.mjs`). The sweeps (`stepper.mjs`) refuse one that goes back or more than a day on, unless it says `"jump": true` |
 | `{"pointer": [phase, x, y, ...modifiers]}` | `down`, `up`, `move` or `cancel` at device pixels (CSS pixels times the viewport's `scale`, as the platform's `pointer` record carries them), with modifiers (`shift`, `control`, `alt`, `meta`) and `right` for the secondary button |
 | `{"scroll": [x, y, delta, across]}` | a wheel at x, y: `delta` down (negative: up), `across` to the right (optional), all in device pixels as for `pointer` |
 | `{"key": "Tab"}`, `{"key": ["a", "control"]}` | a key press with modifiers (`shift`, `control`, `alt`, `meta`); names below |
@@ -74,7 +74,8 @@ generated named-key table (`enum named` rows of `records/records.tsv`, the name 
 
 All keys are optional; `{"expect": {}}` still checks the defaults. A key that nothing reads, here, in an `a11y` or `a11yRows` entry or in the
 scenario's header, fails the scenario: a misspelled check would check nothing (#1052). So does a misspelled pointer phase, modifier or preference, a scenario
-without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour).
+without an `expect` line or with a line after its last one, and a `golden` of a blank page (no draws, or one colour). A step fails whose value does not
+have the form of the table above, and so does a line with a second step or a key beside its step that nothing reads (`js/forms.mjs`, #1762).
 
 | Key | Checks |
 |---|---|
@@ -93,6 +94,7 @@ without an `expect` line or with a line after its last one, and a `golden` of a 
 | `told` | the errors the agent is told about the page since the last check, in order, each matched as a subset of `{componentId, message}`. Missing means that nothing is asked, but for one thing: a text with signs no font has is a failure ("Signs no font has: ...", [limits.md](limits.md)). Native only |
 | `opened` | the URLs of the `open_url` records emitted since the last check, in order (`[]` when none): an activated action's successful `openUrl` calls |
 | `golden` | a name: the display list must equal `goldens/<scenario>.<name>.<theme family>-<density>.list` (e.g. `ant-comfortable`; the text of a record outside the view is `-`, [limits.md](limits.md#frame-text)), and the CPU raster `goldens/<scenario>.<name>.<theme>.png` |
+| `sameLook` | why the picture of this `golden` is, byte for byte, that of the golden of another name before it. Without it such a golden fails, for the steps between the two changed nothing a person sees: a hover that misses its button, a Tab that went elsewhere (#1762). It fails too once an entry of the matrix changes. The same name used again needs no reason |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `pageChanged` | `true`: what the person pressed had just changed, nothing was sent and the page draws the line "Not sent: the page has just changed" ([sdk.md](sdk.md#package-entry)); without the key the line fails the check |
@@ -186,7 +188,8 @@ the options step.
 
 Every night all relations run on every scenario. A pull request gets cadence, density, textScale, opening, desktop and bound on every scenario, and all
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
-pull request and an excuse in it that nothing needs is reported there.
+pull request and an excuse in it that nothing needs is reported there. One that changes how typed text is handled (the script names the four files) also gets
+`coalescing` on every scenario with a `type` or an `ime` line (#1859).
 
 ## At rest nothing runs
 

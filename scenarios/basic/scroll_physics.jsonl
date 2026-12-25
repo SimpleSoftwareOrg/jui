@@ -217,7 +217,7 @@
 {"frame": 1766000001116, "time": 12116000}
 {"frame": 1766000001166, "time": 12166000}
 {"frame": 1766000001216, "time": 12216000}
-{"expect": {"golden": "top-hovered"}}
+{"expect": {"golden": "top-hovered", "sameLook": "with reduced motion the list stood still at the top while it was pulled"}}
 {"pointer": ["down", 100, 140], "time": 12300000}
 {"pointer": ["move", 100, 120], "time": 12308000}
 {"pointer": ["move", 100, 100], "time": 12316000}

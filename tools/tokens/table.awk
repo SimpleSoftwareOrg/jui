@@ -5,7 +5,7 @@ BEGIN { FS = "\t" }
 FNR == NR { count = split($0, slot, " "); if (slot[count] == "spare") spare[slot[1], slot[2]] = 1; next }
 ($1, $2) in spare { next }
 $1 == "colour" { colours[++colour_count] = "0x" $3 "u" }
-$1 == "metric" { metrics[++metric_count] = $3 }
+$1 == "metric" { if (kind == "metrics" && ($3 < 0 || $3 > 255)) { print "table.awk: metric out of byte range: " $2 " = " $3 > "/dev/stderr"; exit 2 }; metrics[++metric_count] = $3 }
 $1 == "shadow" {
   layers[$2] = layers[$2] "{ " $4 ", " $5 ", " $6 ", " $7 ", 0x" $8 "u }, "
   if (!($2 in shadow_seen)) { shadow_seen[$2] = 1; shadow_names[++shadow_count] = $2 }

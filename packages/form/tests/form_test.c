@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/engine/engine.h"
+#include "core/frame/names.h"
 #include "records/records.h"
 
 enum {
@@ -243,17 +244,26 @@ static void open_surface(void) {
     apply(&writer);
 }
 
-static void open_money_input(const char *locale, const char *currency) {
+static void open_component(uint32_t type) {
     RecordsWriter writer;
     open_surface();
     records_writer_open(&writer, buffer, buffer_bytes, 3);
+    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
+    viewport->width = 360;
+    viewport->height = 640;
+    apply(&writer);
+    records_writer_open(&writer, buffer, buffer_bytes, 4);
     RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
     component->surface = 0;
     component->component = 0;
     component->catalog = form_slot;
-    component->type = 5;
+    component->type = type;
     component->component_id = records_writer_tail(&writer, "root", 4);
     apply(&writer);
+}
+
+static void open_money_input(const char *locale, const char *currency) {
+    open_component(5);
     text_property(0, 3, locale);
     text_property(0, 2, currency);
     jui_engine_frame(&engine);
@@ -274,14 +284,18 @@ static void money_input_locale_evals_do_not_grow_with_length(ctest_t *test) {
     CHECK_EQ_U64(test, long_evals, short_evals);
 }
 
-static void amount_property(double amount) {
+static void number_property(uint32_t key, double amount) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, 4);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
-    record->key = 1;
+    record->key = key;
     record->value = records_value_number;
     record->number = amount;
     apply(&writer);
+}
+
+static void amount_property(double amount) {
+    number_property(1, amount);
 }
 
 static void keep_locals_of_others(void) {
@@ -309,7 +323,164 @@ static void a_money_input_without_room_for_its_text_changes_nothing(ctest_t *tes
     CHECK_EQ_U64(test, sdk_state(0), 5000 * 2 + 1);
 }
 
+static const JuiA11yRow *find_a11y_row(uint32_t row, uint32_t column) {
+    for (uint32_t i = 0; i < engine.frame.a11y_rows.count; i++) {
+        const JuiA11yRow *entry = &engine.frame.a11y_rows.rows[i];
+        if (entry->row == row && entry->column == column) {
+            return entry;
+        }
+    }
+    return 0;
+}
+
+static bool bytes_is(JuiBytes name, const char *text) {
+    return name.length == strlen(text) && memcmp(name.bytes, text, name.length) == 0;
+}
+
+static bool entry_text_is(uint32_t node, uint32_t offset, uint32_t length, const char *text) {
+    return bytes_is(jui_frame_name(&engine, node, offset, length), text);
+}
+
+static void check_day(ctest_t *test, uint32_t place, const char *date, uint32_t flags) {
+    const JuiA11yRow *entry = find_a11y_row(place >> 8, place & 255);
+    CHECK(test, entry != 0);
+    if (entry == 0) {
+        return;
+    }
+    CHECK_EQ_U64(test, entry->role, sdk_role_cell);
+    CHECK(test, entry->down[0] == (place >> 8) + 1 && entry->down[1] == 0);
+    CHECK(test, entry->across[0] == (place & 255) && entry->across[1] == 7);
+    CHECK(test, entry_text_is(entry->node, entry->text_offset, entry->text_length, date));
+    uint32_t mask = sdk_a11y_active | sdk_a11y_selected | sdk_a11y_has_selected | sdk_a11y_disabled;
+    CHECK_EQ_U64(test, entry->flags & mask, flags | sdk_a11y_has_selected);
+}
+
+static void check_week_bounds(ctest_t *test, const JuiA11yRow *first, const JuiA11yRow *week, const JuiA11yRow *day) {
+    CHECK_EQ_U64(test, sdk_left(first->point), sdk_left(week->point));
+    CHECK_EQ_U64(test, sdk_width(week->size), sdk_width(day->size) * 7);
+    CHECK_EQ_U64(test, sdk_height(week->size), sdk_height(day->size));
+    CHECK_EQ_U64(test, sdk_left(day->point), sdk_left(week->point) + sdk_width(day->size) * 3);
+    CHECK_EQ_U64(test, sdk_top(day->point), sdk_top(week->point));
+}
+
+static void check_week_box(ctest_t *test) {
+    const JuiA11yRow *first = find_a11y_row(1, 0);
+    const JuiA11yRow *week = find_a11y_row(3, 0);
+    const JuiA11yRow *day = find_a11y_row(3, 4);
+    bool found = first != 0 && week != 0 && day != 0;
+    CHECK(test, found);
+    if (!found) {
+        return;
+    }
+    CHECK_EQ_U64(test, week->role, sdk_role_row);
+    CHECK_EQ_U64(test, week->down[0], 4);
+    CHECK_EQ_U64(test, week->across[1], 7);
+    check_week_bounds(test, first, week, day);
+}
+
+static void calendar_is_a_grid_of_week_rows_and_day_cells(ctest_t *test) {
+    open_component(4);
+    text_property(0, 0, "2026-12-16");
+    text_property(0, 2, "2026-12");
+    text_property(0, 8, "2026-12-05");
+    text_property(0, 9, "2026-12-20");
+    number_property(10, 7);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.frame.a11y_count > 0 && engine.frame.a11y[0].role == sdk_role_grid);
+    CHECK(test, entry_text_is(engine.frame.a11y[0].node, engine.frame.a11y[0].text_offset, engine.frame.a11y[0].text_length, "Dec 2026"));
+    CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_selected | sdk_a11y_selected), 0);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    check_week_box(test);
+    check_day(test, 3 << 8 | 4, "2026-12-16", sdk_a11y_active | sdk_a11y_selected);
+    check_day(test, 1 << 8 | 3, "2026-12-01", sdk_a11y_disabled);
+    check_day(test, 4 << 8 | 2, "2026-12-21", sdk_a11y_disabled);
+}
+
+static void calendar_monday_first_and_six_week_month(ctest_t *test) {
+    open_component(4);
+    text_property(0, 0, "2026-12-16");
+    text_property(0, 2, "2026-12");
+    number_property(10, 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    check_day(test, 3 << 8 | 3, "2026-12-16", sdk_a11y_active | sdk_a11y_selected);
+    check_day(test, 1 << 8 | 2, "2026-12-01", 0);
+    open_component(4);
+    text_property(0, 2, "2026-08");
+    number_property(10, 7);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 37);
+}
+
+static void calendar_week_view_emits_only_cursor_week(ctest_t *test) {
+    open_component(4);
+    text_property(0, 0, "2026-12-31");
+    text_property(0, 2, "2026-12");
+    number_property(3, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 5);
+    CHECK(test, find_a11y_row(5, 0) != 0);
+    check_day(test, 5 << 8 | 4, "2026-12-31", sdk_a11y_active | sdk_a11y_selected);
+    open_component(4);
+    text_property(0, 0, "2026-12-01");
+    text_property(0, 2, "2026-12");
+    number_property(3, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 7);
+    CHECK(test, find_a11y_row(1, 0) != 0);
+    check_day(test, 1 << 8 | 2, "2026-12-01", sdk_a11y_active | sdk_a11y_selected);
+}
+
+static void check_picker_closed(ctest_t *test) {
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 0);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, 1);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_button);
+    CHECK(test, entry_text_is(engine.frame.a11y[0].node, engine.frame.a11y[0].text_offset, engine.frame.a11y[0].text_length, "Stay"));
+    CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_expanded | sdk_a11y_expanded), sdk_a11y_has_expanded);
+}
+
+static void check_picker_grid(ctest_t *test, const char *value) {
+    const JuiA11y *grid = &engine.frame.a11y[0];
+    CHECK_EQ_U64(test, engine.frame.a11y_count, 1);
+    CHECK_EQ_U64(test, grid->role, sdk_role_grid);
+    CHECK(test, entry_text_is(grid->node, grid->text_offset, grid->text_length, "Stay"));
+    CHECK(test, bytes_is(jui_frame_text(&engine.frame, grid->value_offset, grid->value_length), value));
+    CHECK_EQ_U64(test, grid->flags & (sdk_a11y_has_expanded | sdk_a11y_expanded), sdk_a11y_has_expanded | sdk_a11y_expanded);
+    CHECK_EQ_U64(test, grid->flags & (sdk_a11y_has_selected | sdk_a11y_selected), 0);
+}
+
+static void date_range_picker_shares_month_rows_when_open(ctest_t *test) {
+    open_component(3);
+    text_property(0, 0, "Stay");
+    text_property(0, 1, "2026-12-10");
+    text_property(0, 2, "2026-12-12");
+    text_property(0, 3, "2026-12-05");
+    text_property(0, 4, "2026-12-20");
+    number_property(5, 0);
+    jui_engine_frame(&engine);
+    check_picker_closed(test);
+    number_property(5, 1);
+    jui_engine_frame(&engine);
+    check_picker_grid(test, "2026-12-10");
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    check_day(test, 2 << 8 | 4, "2026-12-10", sdk_a11y_active | sdk_a11y_selected);
+    check_day(test, 2 << 8 | 6, "2026-12-12", sdk_a11y_selected);
+    check_day(test, 2 << 8 | 7, "2026-12-13", 0);
+    check_day(test, 4 << 8 | 1, "2026-12-21", sdk_a11y_disabled);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, form_package()->components[3].event(0, sdk_event_key, sdk_key_page_up), 1);
+    jui_engine_frame(&engine);
+    check_picker_grid(test, "2026-11-10");
+    number_property(5, 0);
+    jui_engine_frame(&engine);
+    check_picker_closed(test);
+}
+
 CTEST_SUITE("form",
+            { "calendar_is_a_grid_of_week_rows_and_day_cells", calendar_is_a_grid_of_week_rows_and_day_cells },
+            { "calendar_monday_first_and_six_week_month", calendar_monday_first_and_six_week_month },
+            { "calendar_week_view_emits_only_cursor_week", calendar_week_view_emits_only_cursor_week },
+            { "date_range_picker_shares_month_rows_when_open", date_range_picker_shares_month_rows_when_open },
             { "a_money_input_without_room_for_its_text_changes_nothing", a_money_input_without_room_for_its_text_changes_nothing },
             { "money_input_locale_evals_do_not_grow_with_length", money_input_locale_evals_do_not_grow_with_length },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },

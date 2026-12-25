@@ -234,6 +234,42 @@ static uint32_t leading(const FormDayMarks *marks, FormDate month) {
     return (form_weekday(month) + form_week_days - marks->start) % form_week_days;
 }
 
+static uint32_t day_flags(uint32_t serial, const FormDayMarks *marks) {
+    bool inside = marks->chosen_first != 0 && serial >= marks->chosen_first && serial <= marks->chosen_last;
+    uint32_t flags = sdk_a11y_has_selected | (inside ? sdk_a11y_selected : 0);
+    flags |= form_allowed(marks, serial) ? 0 : sdk_a11y_disabled;
+    return flags | (serial == marks->cursor ? sdk_a11y_active : 0);
+}
+
+static void week_a11y(SdkNode node, uint32_t week, SdkPoint start, uint32_t column) {
+    uint32_t entry = sdk_a11y_row(node, week, 0, sdk_role_row);
+    if (entry == sdk_node_none) {
+        return;
+    }
+    sdk_a11y_row_box(entry, start, sdk_size(column * form_week_days, row_height()));
+    sdk_a11y_row_position(entry, sdk_axis_vertical, week + 1, 0);
+    sdk_a11y_row_position(entry, sdk_axis_horizontal, 0, form_week_days);
+}
+
+static void day_a11y(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks) {
+    uint32_t slot = leading(marks, form_date_of(marks->shown)) + serial - marks->shown;
+    uint32_t column = slot % form_week_days;
+    uint32_t week = slot / form_week_days + 1;
+    if (column == 0 || serial == marks->shown) {
+        week_a11y(node, week, sdk_point(sdk_left(cell) - column * marks->column, sdk_top(cell)), marks->column);
+    }
+    uint32_t entry = sdk_a11y_row(node, week, column + 1, sdk_role_cell);
+    if (entry == sdk_node_none) {
+        return;
+    }
+    sdk_a11y_row_box(entry, cell, sdk_size(marks->column, row_height()));
+    sdk_a11y_row_position(entry, sdk_axis_vertical, week + 1, 0);
+    sdk_a11y_row_position(entry, sdk_axis_horizontal, column + 1, form_week_days);
+    form_scratch_date(serial);
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
+    sdk_a11y_row_state(entry, day_flags(serial, marks));
+}
+
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
     uint32_t side = row_height();
     FormDate month = form_date_of(marks->shown);
@@ -245,17 +281,19 @@ void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
         SdkPoint cell = sdk_point(sdk_left(point) + slot % form_week_days * marks->column, sdk_top(point) + (row + title_rows) * side);
         if (!marks->week || slot / form_week_days == cursor_row(marks, first)) {
             paint_day(node, marks->shown + day, cell, marks);
+            day_a11y(node, marks->shown + day, cell, marks);
         }
     }
 }
 
-void form_month_a11y(SdkNode node, const FormDayMarks *marks) {
-    uint32_t chosen = marks->cursor >= marks->first && marks->cursor <= marks->last && marks->first != 0 ? sdk_a11y_selected : 0;
-    title_text(marks->shown);
-    sdk_a11y(node, sdk_role_group, sdk_ref_scratch);
+void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags) {
+    if (label == sdk_slot_count) {
+        title_text(marks->shown);
+        label = sdk_ref_scratch;
+    }
+    sdk_a11y(node, sdk_role_grid, label);
     form_scratch_date(marks->cursor);
-    uint32_t locked = sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only;
-    sdk_a11y_state(node, sdk_a11y_has_selected | chosen | locked, sdk_ref_scratch);
+    sdk_a11y_state(node, flags, sdk_ref_scratch);
 }
 
 static uint32_t week_edge(uint32_t serial, uint32_t key, uint32_t start) {

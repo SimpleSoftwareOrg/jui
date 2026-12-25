@@ -83,7 +83,7 @@ class Planted extends Stepper {
     const running = share < 1;
     const age = time - this.since;
     this.shown = share === 1 ? target : mixedPaint(this.from, target, share);
-    if (fault === 'end' && !instant && this.before) this.shown = this.shown.map((fields, index) => fields.map((field, at) => (index === 0 && colourFields.includes(at) ? mixedColour(field, '000000ff', 0.2) : field)));
+    if (fault === 'end' && !instant && this.before) this.shown = this.shown.map((fields, index) => fields.map((field, at) => (index === 0 && colourFields.includes(at) ? mixedColour(field, '000000ff', 0.2 * share) : field)));
     result.paint = fault === 'flickers' && age > flickerAt[0] && age < flickerAt[1] ? this.shown.slice(1) : this.shown;
     if (running && fault === 'half') {
       const areas = target.map((fields, index) => (index < this.from.length ? 0 : Number(fields[4]) * Number(fields[5])));

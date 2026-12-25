@@ -12,7 +12,7 @@
 # at its lower end is found, and a frame that is too wide fails with its size and the reason;
 # a message the browser's protocol refuses fails with its line and reason, unless the header lists the refusal (#1050);
 # a key that nothing reads, a misspelled pointer phase, modifier or preference, a scenario without a check or with input after its last one,
-# and a golden of a blank page fail (#1052);
+# and a golden of a blank page fail (#1052), and so do a second step in one line and a hover that misses its button and names a golden of its own (#1762);
 # the runner's stepping mode (steps on stdin, facts on stdout) gives every check and finding of batch mode; the LLM explorer's tool surface
 # (ux.mjs, #280) starts, steps, saves and verifies a finding on the till and refuses one that does not replay;
 # a session saved by touch with the site's Save session button (tests/sessions) converts to a till scenario with its touches; the scroll
@@ -161,8 +161,12 @@ printf '%s\n' '{"preferences": {"textscale": 150}}' '{"expect": {}}' > "$work/ke
 printf '%s\n' '{"viewport": [100, 100]}' > "$work/keys/none.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {}}' '{"key": "Tab"}' > "$work/keys/after.jsonl"
 printf '%s\n' '{"viewport": [100, 100]}' '{"expect": {"golden": "empty"}}' > "$work/keys/blank.jsonl"
+printf '%s\n' '{"hover": [9, 9], "key": "Tab"}' '{"expect": {}}' > "$work/keys/second.jsonl"
+grep -v '^{"expect"\|^{"tap"\|^{"key"\|^{"pointer"' "$root/scenarios/basic/states.jsonl" > "$work/keys/missed.jsonl"
+printf '%s\n' '{"expect": {"golden": "rest"}}' '{"hover": [17, 336]}' '{"expect": {"golden": "slider-hover"}}' >> "$work/keys/missed.jsonl"
 word() { echo '{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "'"$1"'"}]}}'; }
 printf '%s\n' "$(word one)" '{"frame": 1766000000000}' "$(word two)" '{"pointer": ["down", 9, 9]}' '{"expect": {}}' > "$work/keys/unseen.jsonl"
+printf '%s\n' "$(word one)" '{"expect": {}}' "$(word two)" '{"frame": 1766000001000, "time": 1000000}' '{"pointer": ["down", 9, 9], "time": 1100000}' '{"expect": {}}' > "$work/keys/late.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"counts": 9}}}}' > "$work/keys/rows.jsonl"
 printf '%s\n' '{"expect": {"a11yRows": {"notes": {"entries": [{"row": 0, "selected": true}]}}}}' > "$work/keys/row.jsonl"
 code=0
@@ -174,7 +178,9 @@ for unknown in 'header.jsonl: line 1: scenario: unknown key knownTwin,' 'expect.
   'row.jsonl: line 1: expect a11yRows notes entry: unknown key selected,' 'phase.jsonl: line 1: unknown pointer dwon' \
   'modifier.jsonl: line 1: unknown modifier shfit' 'scheme.jsonl: line 1: unknown scheme drak' 'preference.jsonl: line 1: preferences: unknown key textscale,' \
   'none: it has no expect line' 'after: line 3: nothing checks what comes after the last expect' 'blank \[.*golden empty: the page is blank' \
-  'unseen: line 4: the page that line 3 replaces was never handed over'; do
+  'second: line 1: hover: nothing reads key beside it' 'missed: line [0-9]*: golden slider-hover is the picture of rest before it' \
+  'unseen: line 4: the page that line 3 replaces was never handed over' \
+  'late: line 5: a browser draws line 3 1000 ms before the runner does'; do
   grep -q "^  $unknown" "$report" || broken "a scenario that checks less than it says passes, or its report lacks the reason: $unknown"
 done
 OUT="$work/expect" "$root/tools/scenario/run.sh" "$texts" > "$work/expect.report" || { report="$work/expect.report"; broken "expect a11y fails a node's right name, value or description"; }
@@ -423,7 +429,9 @@ node "$root/tools/scenario/tests/limits_test.mjs" "$work/limits" > "$report" 2>&
   || broken "the rule nothing_lost passes a page that loses something in silence, or a wrong line of limits.tsv"
 node "$root/tools/scenario/tests/rules_test.mjs" > "$report" 2>&1 || fail "rules_test: the invariants in C and their files in rules/ differ"
 node --test "$root/tools/scenario/tests/rest_test.mjs" > "$report" 2>&1 || fail "rest_test: a verdict of the rest check (js/rest.mjs, #1089) changed"
+node --test "$root/tools/scenario/tests/same_look_test.mjs" > "$report" 2>&1 || fail "same_look_test: a verdict on two goldens that look the same (js/same_look.mjs, #1762) changed"
 node "$root/tools/scenario/tests/compile_test.mjs" > /dev/null || fail "compile_test: the compiler no longer writes the records the protocol writes"
+node "$root/tools/scenario/tests/late_change_test.mjs" > /dev/null || fail "late_change_test: a press that a browser judges by another page is not refused, or a sound one is"
 node "$root/tools/scenario/tests/script_test.mjs" > /dev/null || fail "script_test: the relation script no longer maps words only, or no longer tells another row"
 stale="$work/stale"
 mkdir -p "$stale/catalogs" "$stale/protocol/catalogs"

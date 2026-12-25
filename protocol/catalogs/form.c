@@ -2,42 +2,40 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_form_names[] = {12, 19, 135, 142, 150, 160, 169, 176, 185, 232, 238, 12, 248, 297, 308, 317};
-static const CatalogType protocol_catalog_form_types[] = {{77, 1, 0, 8, 0, 0, 0, 0, 0, 1}, {84, 1, 8, 3, 0, 0, 0, 0, 1, 0},
-    {104, 1, 11, 6, 0, 0, 0, 0, 1, 1}, {207, 1, 17, 8, 0, 0, 0, 0, 2, 0}, {261, 1, 25, 11, 0, 0, 0, 0, 2, 0}, {286, 1, 36, 8, 0, 0, 0, 0, 2, 0},
-    {350, 1, 44, 5, 0, 0, 0, 0, 2, 1}, {381, 1, 49, 6, 0, 0, 0, 0, 3, 1}};
+static const uint16_t protocol_catalog_form_names[] = {119, 126, 134, 144, 153, 160, 169, 216, 222, 232, 239, 288, 299, 308};
+static const CatalogType protocol_catalog_form_types[] = {{61, 1, 0, 8, 0, 0, 0, 0, 0, 1}, {68, 1, 8, 3, 0, 0, 0, 0, 1, 0},
+    {88, 1, 11, 6, 0, 0, 0, 0, 1, 1}, {191, 1, 17, 8, 0, 0, 0, 0, 2, 0}, {252, 1, 25, 11, 0, 0, 0, 0, 2, 0}, {277, 1, 36, 8, 0, 0, 0, 0, 2, 0},
+    {341, 1, 44, 5, 0, 0, 0, 0, 2, 1}, {372, 1, 49, 6, 0, 0, 0, 0, 3, 1}};
 static const CatalogProperty protocol_catalog_form_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
-    {6, catalog_kind_dynamic_string_list, 1, 0, 0, 1}, {28, catalog_kind_enum, 0, 0, 2, 2}, {33, catalog_kind_dynamic_string, 0, 0, 0, 3},
-    {45, catalog_kind_dynamic_boolean, 0, 0, 0, 4}, {50, catalog_kind_boolean, 0, 0, 0, 5}, {61, catalog_kind_child_list, 1, 0, 0, 255},
-    {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
-    {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
-    {33, catalog_kind_dynamic_string, 0, 0, 0, 2}, {97, catalog_kind_action, 0, 0, 0, 3}, {61, catalog_kind_child_list, 0, 0, 0, 255},
-    {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {117, catalog_kind_dynamic_string, 1, 0, 0, 1},
-    {123, catalog_kind_dynamic_string, 1, 0, 0, 2}, {127, catalog_kind_string, 0, 0, 0, 3}, {131, catalog_kind_string, 0, 0, 0, 4},
-    {45, catalog_kind_dynamic_boolean, 0, 0, 0, 5}, {192, catalog_kind_enum, 0, 2, 7, 6}, {70, catalog_kind_number, 0, 0, 0, 7},
-    {6, catalog_kind_dynamic_string, 1, 0, 0, 0}, {223, catalog_kind_dynamic_string, 0, 0, 0, 1}, {232, catalog_kind_dynamic_string, 0, 0, 0, 2},
-    {243, catalog_kind_enum, 0, 9, 2, 3}, {28, catalog_kind_enum, 0, 11, 2, 4}, {254, catalog_kind_dynamic_string_list, 0, 0, 0, 5},
-    {97, catalog_kind_action, 0, 0, 0, 6}, {127, catalog_kind_string, 0, 0, 0, 8}, {131, catalog_kind_string, 0, 0, 0, 9},
-    {192, catalog_kind_enum, 0, 2, 7, 10}, {70, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
-    {6, catalog_kind_dynamic_number, 1, 0, 0, 1}, {270, catalog_kind_string, 1, 0, 0, 2}, {279, catalog_kind_string, 0, 0, 0, 3},
-    {127, catalog_kind_number, 0, 0, 0, 4}, {131, catalog_kind_number, 0, 0, 0, 5}, {33, catalog_kind_dynamic_string, 0, 0, 0, 6},
-    {70, catalog_kind_number, 0, 0, 0, 7}, {324, catalog_kind_enum, 0, 13, 3, 0}, {331, catalog_kind_number, 0, 0, 0, 1},
-    {342, catalog_kind_boolean, 0, 0, 0, 2}, {61, catalog_kind_child_list, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7},
-    {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {355, catalog_kind_boolean, 0, 0, 0, 1}, {364, catalog_kind_dynamic_string, 0, 0, 0, 2},
-    {369, catalog_kind_dynamic_string, 0, 0, 0, 3}, {375, catalog_kind_component_id, 1, 0, 0, 255}, {70, catalog_kind_number, 0, 0, 0, 7},
-    {6, catalog_kind_dynamic_number, 1, 0, 0, 0}, {270, catalog_kind_dynamic_string, 1, 0, 0, 1}, {390, catalog_kind_dynamic_number, 0, 0, 0, 2},
-    {399, catalog_kind_dynamic_boolean, 0, 0, 0, 3}};
-static const CatalogFunction protocol_catalog_form_functions[] = {{408, catalog_kind_string, 5, 55, 4}};
-static const CatalogLocation protocol_catalog_form_locations[] = {{61, catalog_kind_child_list, 6}, {61, catalog_kind_child_list, 4},
-    {61, catalog_kind_child_list, 3}, {375, catalog_kind_component_id, 4}};
+    {6, catalog_kind_dynamic_string_list, 1, 0, 0, 1}, {12, catalog_kind_enum, 8, 96, 2, 2}, {17, catalog_kind_dynamic_string, 0, 0, 0, 3},
+    {29, catalog_kind_dynamic_boolean, 0, 0, 0, 4}, {34, catalog_kind_boolean, 0, 0, 0, 5}, {45, catalog_kind_child_list, 1, 0, 0, 255},
+    {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {17, catalog_kind_dynamic_string, 0, 0, 0, 2}, {81, catalog_kind_action, 0, 0, 0, 3}, {45, catalog_kind_child_list, 0, 0, 0, 255},
+    {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {101, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {107, catalog_kind_dynamic_string, 1, 0, 0, 2}, {111, catalog_kind_string, 0, 0, 0, 3}, {115, catalog_kind_string, 0, 0, 0, 4},
+    {29, catalog_kind_dynamic_boolean, 0, 0, 0, 5}, {176, catalog_kind_enum, 0, 0, 7, 6}, {54, catalog_kind_number, 0, 0, 0, 7},
+    {6, catalog_kind_dynamic_string, 1, 0, 0, 0}, {207, catalog_kind_dynamic_string, 0, 0, 0, 1}, {216, catalog_kind_dynamic_string, 0, 0, 0, 2},
+    {227, catalog_kind_enum, 0, 7, 2, 3}, {12, catalog_kind_enum, 0, 9, 2, 4}, {245, catalog_kind_dynamic_string_list, 0, 0, 0, 5},
+    {81, catalog_kind_action, 0, 0, 0, 6}, {111, catalog_kind_string, 0, 0, 0, 8}, {115, catalog_kind_string, 0, 0, 0, 9},
+    {176, catalog_kind_enum, 0, 0, 7, 10}, {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
+    {6, catalog_kind_dynamic_number, 1, 0, 0, 1}, {261, catalog_kind_string, 1, 0, 0, 2}, {270, catalog_kind_string, 0, 0, 0, 3},
+    {111, catalog_kind_number, 0, 0, 0, 4}, {115, catalog_kind_number, 0, 0, 0, 5}, {17, catalog_kind_dynamic_string, 0, 0, 0, 6},
+    {54, catalog_kind_number, 0, 0, 0, 7}, {315, catalog_kind_enum, 0, 11, 3, 0}, {322, catalog_kind_number, 0, 0, 0, 1},
+    {333, catalog_kind_boolean, 0, 0, 0, 2}, {45, catalog_kind_child_list, 1, 0, 0, 255}, {54, catalog_kind_number, 0, 0, 0, 7},
+    {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {346, catalog_kind_boolean, 0, 0, 0, 1}, {355, catalog_kind_dynamic_string, 0, 0, 0, 2},
+    {360, catalog_kind_dynamic_string, 0, 0, 0, 3}, {366, catalog_kind_component_id, 1, 0, 0, 255}, {54, catalog_kind_number, 0, 0, 0, 7},
+    {6, catalog_kind_dynamic_number, 1, 0, 0, 0}, {261, catalog_kind_dynamic_string, 1, 0, 0, 1}, {381, catalog_kind_dynamic_number, 0, 0, 0, 2},
+    {390, catalog_kind_dynamic_boolean, 0, 0, 0, 3}};
+static const CatalogFunction protocol_catalog_form_functions[] = {{399, catalog_kind_string, 5, 55, 4}};
+static const CatalogLocation protocol_catalog_form_locations[] = {{45, catalog_kind_child_list, 6}, {45, catalog_kind_child_list, 4},
+    {45, catalog_kind_child_list, 3}, {366, catalog_kind_component_id, 4}};
 static const uint16_t protocol_catalog_form_size_hints[] = {0, 60, 0, 0, 0, 60, 0, 60, 252, 288, 0, 60, 0, 0, 0, 0};
-static const uint16_t protocol_catalog_form_type_metadata[] = {426, 0, 426, 426, 481, 426, 0, 0};
+static const uint16_t protocol_catalog_form_type_metadata[] = {417, 0, 417, 417, 472, 417, 0, 0};
 static const CatalogBound protocol_catalog_form_bounds[] = {{45, 1, 0.0, 0.0}};
 static const char protocol_catalog_form_strings[] =
     "label" "\000"
     "value" "\000"
-    "single" "\000"
-    "multiple" "\000"
     "mode" "\000"
     "placeholder" "\000"
     "open" "\000"
@@ -65,6 +63,7 @@ static const char protocol_catalog_form_strings[] =
     "month" "\000"
     "week" "\000"
     "view" "\000"
+    "single" "\000"
     "range" "\000"
     "marked" "\000"
     "Calendar" "\000"
