@@ -25,8 +25,6 @@ const fields = layout.fields;
 const encoder = new TextEncoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
-const alignedUp = (length) => Math.ceil(length / alignment) * alignment;
-
 export class RecordBatch {
   constructor(capacity) {
     this.bytes = new Uint8Array(capacity);
@@ -36,18 +34,15 @@ export class RecordBatch {
   }
 
   begin(recordKind, size) {
-    if (this.length + size > this.bytes.length) return -1;
     const start = this.length;
-    this.bytes.fill(0, start, start + size);
-    this.view.setUint32(start, size, true);
-    this.view.setUint32(start + 4, recordKind, true);
-    this.view.setUint32(start + 8, ++this.sequence, true);
-    this.length += size;
+    if (start + size > this.bytes.length) return -1;
+    this.bytes.fill(0, start, this.length += size);
+    [size, recordKind, ++this.sequence].forEach((word, index) => this.view.setUint32(start + 4 * index, word, true));
     return start;
   }
 
   record(name, values, tail = 0) {
-    const start = this.begin(kind[name], alignedUp(sizes[name] + tail));
+    const start = this.begin(kind[name], Math.ceil((sizes[name] + tail) / alignment) * alignment);
     if (start < 0) return -1;
     values.forEach((value, index) => {
       const [offset, type] = fields[name][index];
@@ -125,7 +120,7 @@ export function now() {
 }
 
 export function canShare() {
-  return typeof SharedArrayBuffer === 'function' && self.crossOriginIsolated === true;
+  return self.crossOriginIsolated === true;
 }
 
 export function isRing(end) {
@@ -1027,7 +1022,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.type === 'debug' || data.type === 'replay' ? waiting.get(data.id)(data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting.get(data.id)(data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });

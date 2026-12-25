@@ -184,7 +184,7 @@ const groupOf = (gpu, texture) => gpu.device.createBindGroup({ layout: gpu.pipel
 function reserve(gpu, count) {
   const size = Math.max(count, 1) * instanceBytes;
   if (!gpu.instances || gpu.instances.size < size) {
-    if (gpu.instances) gpu.instances.destroy();
+    gpu.instances?.destroy();
     gpu.instances = gpu.device.createBuffer({ size, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
   }
 }
@@ -537,21 +537,13 @@ function present(state, tick) {
 const wakeTimerCap = 0x7fffffff;
 
 function armWake(state) {
-  if (state.wakeTimer) clearTimeout(state.wakeTimer);
-  state.wakeTimer = 0;
-  const wait = state.exports.jui_web_wake_ms?.() ?? 0;
-  if (!wait) return;
-  state.wakeTimer = setTimeout(() => {
-    state.wakeTimer = 0;
-    wake(state);
-  }, Math.min(wait, wakeTimerCap));
+  clearTimeout(state.wakeTimer);
+  const wait = state.exports.jui_web_wake_ms?.();
+  if (wait) state.wakeTimer = setTimeout(wake, Math.min(wait, wakeTimerCap), state);
 }
 
 export function wake(state) {
-  if (state.wakeTimer) {
-    clearTimeout(state.wakeTimer);
-    state.wakeTimer = 0;
-  }
+  clearTimeout(state.wakeTimer);
   if (state.scheduled) return;
   state.scheduled = true;
   state.raf(() => frame(state));
@@ -667,7 +659,7 @@ async function followDevice(state, message) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, scheduled: false, seen: 0, unanswered: false, area: null, wakeTimer: 0, coming: 0, wanted: new Set(),
+  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
   state.module = load(config.core, WebAssembly.compileStreaming);
@@ -729,11 +721,11 @@ function advertise(url) {
 }
 
 function stream(url, tag) {
-  if (wire.transport) wire.transport.close();
+  wire.transport?.close();
   let firstByte = 0;
   wire.transport = wire.openTransport({
     stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, exports: wire.exports,
-    send: (bytes) => { firstByte = firstByte || now(); return wire.records.send(bytes); },
+    send: (bytes) => { firstByte ||= now(); return wire.records.send(bytes); },
     onStatus: (status) => {
       if (status.type === 'actions') postMessage({ ...status, type: 'action', at: now() });
       else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
@@ -749,14 +741,10 @@ function answerActions() {
   actions.used += actions.reader.drain(actions.buffer.subarray(actions.used));
   const length = wholeOf(actions);
   const bytes = actions.buffer.subarray(0, length);
-  if (length && wire.transport) {
-    wire.transport.sendActions(bytes);
-  } else if (length && wire.exports) {
-    view(wire.exports.proto_record_inbox_address(), length).set(bytes);
-    const json = decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length)));
-    postMessage({ type: 'action', json, at: now() });
-  } else if (length) {
-    postMessage({ type: 'action', records: bytes.slice(), at: now() });
+  if (length && wire.transport) wire.transport.sendActions(bytes);
+  else if (length) {
+    if (wire.exports) view(wire.exports.proto_record_inbox_address(), length).set(bytes);
+    postMessage({ type: 'action', at: now(), ...(wire.exports ? { json: decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length))) } : { records: bytes.slice() }) });
   }
   drop(actions, length);
   actions.reader.arm(answerActions);
@@ -794,14 +782,10 @@ let canvas = null;
 const asked = {};
 
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
-const fromPage = (type) => (asked[type] ??= ask(type)).answer;
-
-function ask(type) {
-  const question = {};
-  question.answer = new Promise((resolve) => { question.give = resolve; });
+const fromPage = (type) => {
   postMessage({ type });
-  return question;
-}
+  return new Promise((resolve) => { asked[type] = resolve; });
+};
 
 // The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
 // So the page gives a frame that is `frameOwed` ms late, and those after it at once, until the worker's own come again. Out of sight neither comes.
@@ -809,12 +793,11 @@ const frameOwed = 500;
 let owed = false;
 
 function nextFrame(call) {
-  let open = true;
   const give = () => {
-    if (!open) return;
-    open = false;
     clearTimeout(late);
-    call();
+    const once = call;
+    call = null;
+    once?.();
   };
   const late = setTimeout(() => {
     owed = true;
@@ -827,8 +810,7 @@ function nextFrame(call) {
 }
 
 async function probe() {
-  const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
-  postMessage({ type: 'probe', gpu: adapter !== null });
+  postMessage({ type: 'probe', gpu: !!await navigator.gpu?.requestAdapter() });
 }
 
 // Only Chrome's stack begins with the message, and the message names the file.
@@ -852,7 +834,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
     canvas = data.canvas;
   }
-  asked[data.type]?.give(canvas);
+  asked[data.type]?.(canvas);
   asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
     canvas.width = data.width;
