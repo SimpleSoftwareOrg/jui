@@ -93,7 +93,7 @@
         },
         "type": {
           "type": "string",
-          "description": "How cells are shown, sorted and filtered. `money` is an integer in minor units; `date` an ISO 8601 text; `enum` a text from a fixed set.",
+          "description": "How cells are shown, sorted and filtered. `money` is an integer in minor units, see `currency`; `date` an ISO 8601 text; `enum` a text from a fixed set.",
           "enum": [
             "text",
             "number",
@@ -128,6 +128,10 @@
             "end"
           ],
           "default": "none"
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 code of a `money` column: it fixes the decimals of the cells and of a `filter` on them (EUR 2, JPY 0, KWD 3), 1500 in JPY reads 1,500. Without it two. The sign is not shown: name the currency in `title`."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
