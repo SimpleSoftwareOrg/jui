@@ -31,10 +31,7 @@ enum {
 };
 
 bool host_push(uint32_t operation, uint32_t first, uint32_t second, uint32_t third, uint32_t fourth);
-
-static inline uint32_t host_address(const void *pointer) {
-    return (uint32_t)(uintptr_t)pointer;
-}
+uint32_t host_address(const void *pointer);
 
 static inline bool host_pipeline(const uint8_t *source, uint32_t length) {
     return host_push(host_op_pipeline, host_address(source), length, 0, 0);

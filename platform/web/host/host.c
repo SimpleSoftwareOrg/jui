@@ -5,6 +5,10 @@
 static uint32_t commands[host_command_capacity][host_command_words];
 static uint32_t command_count;
 
+uint32_t host_address(const void *pointer) {
+    return (uint32_t)(uintptr_t)pointer;
+}
+
 bool host_push(uint32_t operation, uint32_t first, uint32_t second, uint32_t third, uint32_t fourth) {
     if (command_count >= host_command_capacity) {
         return false;
