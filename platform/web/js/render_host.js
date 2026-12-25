@@ -52,20 +52,22 @@ const download = (url, expected, cache) => load(url, async (response) => {
 }, cache).catch((error) => { throw error.reason ? error : Object.assign(fail('fetch', error), { passes: true }); });
 
 export function createPackageLoader({ manifest, base, windows, core, register, report = () => {}, anew = () => {} }) {
+  const { catalogs, packages, sha256 } = manifest;
   const compiled = new Map();
   const loaded = new Map();
   // The cache keeps a refusal too, and would answer the next round with it.
   let cache = 'force-cache';
   const prefetch = (catalog) => {
-    const entry = manifest.catalogs[catalog];
-    if (!entry || !manifest.packages[entry.package] || compiled.has(catalog)) return;
-    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package], cache);
+    const entry = catalogs[catalog];
+    const file = entry && packages[entry.package];
+    if (!file || compiled.has(catalog)) return;
+    const module = download(new URL(file, base), sha256?.[entry.package], cache);
     module.catch(({ passes }) => passes && whenBack(() => { cache = 'default'; compiled.delete(catalog); loaded.delete(catalog); anew(catalog); }));
     compiled.set(catalog, module);
   };
   const run = async (catalog) => {
     const startedAt = performance.now();
-    const entry = manifest.catalogs[catalog];
+    const entry = catalogs[catalog];
     let reason = entry ? 'no-package' : 'unknown-catalog';
     let message = '';
     prefetch(catalog);
@@ -86,7 +88,7 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
     return result;
   };
   const load = (catalog) => loaded.get(catalog) || loaded.set(catalog, run(catalog)).get(catalog);
-  return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)) };
+  return { prefetch: (list) => list.forEach(prefetch), load, loadAll: (list) => Promise.all(list.map(load)) };
 }
 
 const [acceptFailed, acceptMore] = [0x80000000, 0x40000000];
@@ -383,25 +385,6 @@ function resume(state) {
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
 
-async function openWindows(state, config, manifest) {
-  if (!importsMemory(await state.module)) return null;
-  if (!manifest) throw new Error('jui: no layout');
-  state.windows = createWindows((await manifest).layout);
-  return manifest;
-}
-
-function startPackages(state, manifest, base) {
-  if (!manifest) return;
-  const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
-  state.packages = createPackageLoader({ manifest, base, windows: state.windows, core: state, register, anew: (catalog) => requestCatalog(state, catalog) });
-}
-
-async function instantiateCore(state) {
-  const instance = await WebAssembly.instantiate(await state.module, state.windows ? state.windows.imports : {});
-  state.exports = instance.exports;
-  state.memory = state.windows ? state.windows.memory : instance.exports.memory;
-}
-
 const sourceOf = (reader, capacity) => ({ reader, buffer: new Uint8Array(capacity), used: 0 });
 
 // What reaches the core in a frame, in this order: the person's pointer up to their first other record, which meant the picture they saw
@@ -453,6 +436,9 @@ function hand(state, source, length = wholeOf(source)) {
 // follows for a while goes in as it is.
 const partWait = 250;
 
+let refusalTold = false;
+let waitingTimer;
+
 function collect(state) {
   const [agent, person] = state.sources;
   let [pointers, messages, others] = [0, 0, false];
@@ -468,14 +454,14 @@ function collect(state) {
   hand(state, person, pointers);
   hand(state, agent, left > 0 ? messages : undefined);
   hand(state, person);
-  clearTimeout(state.waiting);
-  if (agent.used && left > 0) state.waiting = setTimeout(() => wake(state), left);
+  clearTimeout(waitingTimer);
+  if (agent.used && left > 0) waitingTimer = setTimeout(() => wake(state), left);
 }
 
 function refusalSeen(state, accepted, length) {
   state.post({ type: 'rejected', accepted: accepted & (acceptMore - 1), length });
-  if (!state.refusalTold) console.warn('jui: core refused a record');
-  state.refusalTold = true;
+  if (!refusalTold) console.warn('jui: core refused a record');
+  refusalTold = true;
 }
 
 // The core stops after a record that sent an action while others wait: the next one finds the outbox empty (#1450).
@@ -526,10 +512,13 @@ function frame(state) {
   state.input.arm(() => wake(state));
 }
 
+let fault = null;
+let debugMode = false;
+
 function present(state, tick) {
   // A frame with a broken shader counts, and shows nothing.
-  if (!state.drawn++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
-  if (!state.debug) return;
+  if (!state.drawn++) Promise.resolve(fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
+  if (!debugMode) return;
   const submitted = now();
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
 }
@@ -626,68 +615,76 @@ async function openDriver(config) {
 const deviceTries = 5;
 const lasting = 60000;
 
-async function followDevice(state, message) {
-  const { config } = message;
-  for (let [tried, since] = [0, 0];; tried++) {
-    await state.gpu.lost;
-    // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
-    state.exports.jui_web_device_lost(performance.now() + state.shift / 1000);
-    if (now() - since > lasting) tried = 0;
-    if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost', lost: true });
-    await new Promise((done) => {
-      whenBack(() => { tried = 0; done(); });
-      state.driver.whenAble?.(message.canvas, done);
-      if (tried < deviceTries) setTimeout(done, tried && firstPause << tried);
-    });
-    try {
-      const { device } = await state.driver.requestDevice(config);
-      if (canvas && device) {
-        message.canvas = await fromPage('canvas');
-        state.raf = (call) => fromPage('raf').then(call);
-      }
-      state.gpu = state.driver.configure(message.canvas, device, config);
-      state.driver.createPipeline(state.gpu, state.shader);
-      since = now();
-      state.exports.jui_web_device_returned();
-      // A frame that was asked for on the old canvas may never come.
-      state.scheduled = false;
-      wake(state);
-    } catch {}
-  }
-}
-
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
+  debugMode = config.debug === true;
+  const state = { post, raf, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
     shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
     frames: new RecordBatch(frameRecordBytes) };
-  state.module = load(config.core, WebAssembly.compileStreaming);
+  const module = load(config.core, WebAssembly.compileStreaming);
   const layout = config.packages || config.layout;
   const fonts = config.fonts && loadFonts(config);
-  const windows = layout && load(layout, json);
+  const loadedManifest = layout && load(layout, json);
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
   const file = config.shader && new URL(driver.shader || config.shader, config.shader);
-  const shader = file && load(file, (response) => response.text());
-  const manifest = await openWindows(state, config, windows);
+  const shaderText = file && load(file, (response) => response.text());
+  let manifest = null;
+  if (importsMemory(await module)) {
+    if (!loadedManifest) throw new Error('jui: no layout');
+    state.windows = createWindows((await loadedManifest).layout);
+    manifest = loadedManifest;
+  }
   state.partsOnly = !config.packages;
-  state.shader = await shader;
-  state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
-  await instantiateCore(state);
-  if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
-  startPackages(state, manifest, layout);
-  state.capacity = state.exports.jui_web_inbox_capacity();
+  const shader = await shaderText;
+  fault = file && (async () => driver.createPipeline(state.gpu, shader))().catch((error) => error);
+  const instance = await WebAssembly.instantiate(await module, state.windows ? state.windows.imports : {});
+  const exports = state.exports = instance.exports;
+  state.memory = state.windows ? state.windows.memory : exports.memory;
+  if (exports.jui_web_replay_size) loadReplay(state).catch(() => {});
+  if (manifest) {
+    const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
+    state.packages = createPackageLoader({ manifest, base: layout, windows: state.windows, core: state, register, anew: (catalog) => requestCatalog(state, catalog) });
+  }
+  state.capacity = exports.jui_web_inbox_capacity();
   state.records = openReader(message.records);
   state.input = openReader(message.input);
   state.sources = sourcesOf(state);
   state.actions = inLine(openWriter(message.actions));
-  state.exports.jui_web_start();
-  state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
+  exports.jui_web_start();
+  exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
-  if (state.exports.jui_web_device_lost) followDevice(state, message);
-  if (fonts && state.exports.jui_web_font_reserve) {
+  if (exports.jui_web_device_lost) (async () => {
+    for (let [tried, since] = [0, 0];; tried++) {
+      await state.gpu.lost;
+      // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
+      state.exports.jui_web_device_lost(performance.now() + state.shift / 1000);
+      if (now() - since > lasting) tried = 0;
+      if (tried === deviceTries) post({ type: 'error', error: 'graphics: lost', lost: true });
+      await new Promise((done) => {
+        whenBack(() => { tried = 0; done(); });
+        driver.whenAble?.(message.canvas, done);
+        if (tried < deviceTries) setTimeout(done, tried && firstPause << tried);
+      });
+      try {
+        const { device: next } = await driver.requestDevice(config);
+        if (canvas && next) {
+          message.canvas = await fromPage('canvas');
+          state.raf = (call) => fromPage('raf').then(call);
+        }
+        state.gpu = driver.configure(message.canvas, next, config);
+        driver.createPipeline(state.gpu, shader);
+        since = now();
+        state.exports.jui_web_device_returned();
+        // A frame that was asked for on the old canvas may never come.
+        state.scheduled = false;
+        wake(state);
+      } catch {}
+    }
+  })();
+  if (fonts && exports.jui_web_font_reserve) {
     state.waits = true;
     const hand = (asked) => handFonts(state, config, asked).then((results) => tellFonts(state, results), (error) => {
       post({ type: 'error', error: String(error) });
@@ -697,7 +694,7 @@ export async function startRender(message, post, raf) {
     Promise.race([handed, fonts.late]).then(() => resume(state));
   }
   state.adapter = info;
-  const wrong = await state.fault;
+  const wrong = await fault;
   if (wrong) throw Error(`${file}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
