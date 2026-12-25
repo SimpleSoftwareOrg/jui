@@ -114,9 +114,9 @@ static uint32_t option_width(SdkNode node, uint32_t index, uint32_t width) {
     return sdk_token(sdk_token_check_size) + sdk_token(sdk_token_gap) + text;
 }
 
-static BasicPlace place_start(SdkNode node, uint32_t width) {
+static void place_start(SdkNode node, uint32_t width, BasicPlace *place) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    return (BasicPlace){
+    *place = (BasicPlace){
         sdk_token(sdk_token_control_height) + gap,
         gap,
         width,
@@ -131,7 +131,8 @@ static BasicPlace place_start(SdkNode node, uint32_t width) {
 static uint32_t content_height(SdkNode node, uint32_t width) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
     uint32_t control = sdk_token(sdk_token_control_height);
-    BasicPlace place = place_start(node, width);
+    BasicPlace place;
+    place_start(node, width, &place);
     uint32_t height = place.top;
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
@@ -182,7 +183,8 @@ static uint32_t index_at(SdkNode node, SdkPoint where) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
     uint32_t width = sdk_width(sdk_child_size(node));
     uint32_t height = sdk_token(sdk_token_control_height);
-    BasicPlace place = place_start(node, width);
+    BasicPlace place;
+    place_start(node, width, &place);
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
             continue;
@@ -296,7 +298,8 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
 static void paint_options(SdkNode node, SdkPoint point, SdkSize size) {
     Painting painting = {node, sdk_width(size), pointed_option(node)};
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
-    BasicPlace place = place_start(node, painting.width);
+    BasicPlace place;
+    place_start(node, painting.width, &place);
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
             continue;

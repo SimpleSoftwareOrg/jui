@@ -55,14 +55,6 @@ uint32_t basic_date_keyboard(SdkNode node) {
     return format == date_clock ? sdk_editor_time : 0;
 }
 
-static uint32_t length_of(const char *text) {
-    uint32_t length = 0;
-    while (text[length] != '\0') {
-        length++;
-    }
-    return length;
-}
-
 static void read_text(SdkNode node, uint32_t slot, DateText *text) {
     SdkTextSpan span = {text->bytes, sizeof text->bytes, 0};
     text->length = sdk_text_copy(node, slot, &span);
@@ -119,7 +111,7 @@ static bool zone_tail(const DateText *text, uint32_t place) {
 }
 
 static bool well_formed(const DateText *text, const char *format) {
-    uint32_t length = length_of(format);
+    uint32_t length = (uint32_t)strlen(format);
     if (text->length > sizeof text->bytes || held(text, format, length) != length) {
         return false;
     }
@@ -135,7 +127,7 @@ static bool exists(const DateText *text, const char *format) {
 
 static uint32_t bound_length(SdkNode node, uint32_t slot, const char *format, DateText *bound) {
     read_text(node, slot, bound);
-    uint32_t length = format == date_moment && bound->length == date_day_length ? date_day_length : length_of(format);
+    uint32_t length = format == date_moment && bound->length == date_day_length ? date_day_length : (uint32_t)strlen(format);
     return held(bound, format, length) == length ? length : 0;
 }
 
@@ -168,7 +160,7 @@ uint32_t basic_date_fault(SdkNode node) {
 
 bool basic_date_judged(SdkNode node) {
     const char *format = basic_date_format(node);
-    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= length_of(format));
+    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= (uint32_t)strlen(format));
 }
 
 void basic_put_text(const char *text) {
