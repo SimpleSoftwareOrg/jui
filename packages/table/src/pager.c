@@ -5,7 +5,6 @@ enum {
     pager_slots = 7,
     pager_ends = 5,
     pager_turns = 2,
-    pager_gap = 65535,
     icon_back = 2,
     icon_forward = 3,
     icon_gap = 28,
@@ -15,6 +14,7 @@ enum {
     size_choices = 4
 };
 
+static const uint64_t pager_gap = UINT64_MAX;
 static const uint8_t sizes[size_choices] = {10, 20, 50, 100};
 static const char pager_name[] = "Pagination";
 static const char word_page[] = "Page ";
@@ -34,9 +34,18 @@ typedef struct {
     SdkSize size;
 } PagerBox;
 
-static uint32_t page_size(SdkNode node) {
-    int32_t size = sdk_number(node, table_data_pager_page_size);
-    return size > 0 ? (uint32_t)size : default_page_size;
+static uint64_t lesser(uint64_t first, uint64_t second) {
+    return first < second ? first : second;
+}
+
+static uint64_t counted(SdkNode node, uint32_t slot) {
+    int64_t number = sdk_number_wide(node, slot);
+    return number > 0 ? (uint64_t)number : 0;
+}
+
+static uint64_t page_size(SdkNode node) {
+    uint64_t size = counted(node, table_data_pager_page_size);
+    return size > 0 ? size : default_page_size;
 }
 
 static void speak_size(SdkNode node) {
@@ -54,15 +63,13 @@ static SdkSize size_label(SdkNode node) {
     return sdk_text_size(node, sdk_ref_scratch, sdk_style_body, sdk_pack_mask);
 }
 
-static uint32_t page_count(SdkNode node) {
-    int32_t total = sdk_number(node, table_data_pager_total);
-    uint32_t rows = total > 0 ? (uint32_t)total : 0;
-    return table_more((rows + page_size(node) - 1) / page_size(node), 1);
+static uint64_t page_count(SdkNode node) {
+    uint64_t rows = counted(node, table_data_pager_total);
+    return rows > 0 ? (rows - 1) / page_size(node) + 1 : 1;
 }
 
-static uint32_t current_page(SdkNode node) {
-    int32_t page = sdk_number(node, table_data_pager_page);
-    return table_less(page > 0 ? (uint32_t)page : 0, page_count(node) - 1);
+static uint64_t current_page(SdkNode node) {
+    return lesser(counted(node, table_data_pager_page), page_count(node) - 1);
 }
 
 static bool changer(SdkNode node) {
@@ -81,17 +88,17 @@ static uint32_t changer_width(SdkNode node) {
 }
 
 static uint32_t slot_count(SdkNode node) {
-    return table_less(page_count(node), pager_slots);
+    return lesser(page_count(node), pager_slots) & sdk_pack_mask;
 }
 
-static uint32_t window_start(uint32_t current, uint32_t slots, uint32_t count) {
+static uint64_t window_start(uint64_t current, uint32_t slots, uint64_t count) {
     uint32_t near = slots / table_halves;
-    return table_less(current > near ? current - near : 0, count - slots);
+    return lesser(current > near ? current - near : 0, count - slots);
 }
 
-static uint32_t slot_page(SdkNode node, uint32_t slot, uint32_t slots) {
-    uint32_t count = page_count(node);
-    uint32_t current = current_page(node);
+static uint64_t slot_page(SdkNode node, uint32_t slot, uint32_t slots) {
+    uint64_t count = page_count(node);
+    uint64_t current = current_page(node);
     if (count <= slots) {
         return slot;
     }
@@ -105,7 +112,7 @@ static uint32_t slot_page(SdkNode node, uint32_t slot, uint32_t slots) {
         return count - 1;
     }
     uint32_t near = slots / table_halves;
-    uint32_t page = table_less(table_more(current, near), count + near - slots) + slot - near;
+    uint64_t page = lesser(current > near ? current : near, count + near - slots) + slot - near;
     bool gap = (slot == 1 && page > 1) || (slot == slots - table_halves && page + table_halves < count);
     return gap ? pager_gap : page;
 }
@@ -115,7 +122,7 @@ static uint32_t cell_size(void) {
 }
 
 static uint32_t page_width(SdkNode node) {
-    uint32_t label = sdk_width(sdk_value_size((int32_t)page_count(node), 0, sdk_style_strong));
+    uint32_t label = sdk_width(sdk_value_size((int64_t)page_count(node), 0, sdk_style_strong));
     return table_more(cell_size(), label + sdk_token(sdk_token_gap));
 }
 
@@ -171,7 +178,7 @@ static SdkPoint centred(SdkPoint point, SdkSize outer, SdkSize inner) {
                      sdk_top(point) + table_centered(sdk_height(outer), sdk_height(inner)));
 }
 
-static void paint_page(SdkNode node, PagerBox box, uint32_t page) {
+static void paint_page(SdkNode node, PagerBox box, uint64_t page) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     if (page == pager_gap) {
         SdkSize mark = sdk_size(icon, icon);
@@ -183,8 +190,8 @@ static void paint_page(SdkNode node, PagerBox box, uint32_t page) {
         sdk_rect(box.point, box.size, sdk_box_selection);
     }
     uint32_t style = current ? sdk_style_strong : sdk_style_body;
-    SdkSize label = sdk_value_size((int32_t)(page + 1), 0, style);
-    sdk_value_draw((int32_t)(page + 1), 0, centred(box.point, box.size, label), style);
+    SdkSize label = sdk_value_size((int64_t)(page + 1), 0, style);
+    sdk_value_draw((int64_t)(page + 1), 0, centred(box.point, box.size, label), style);
 }
 
 static void paint_turn(PagerBox box, uint32_t icon_id, bool enabled) {
@@ -225,7 +232,7 @@ static bool part_takes(SdkNode node, const PagerLayout *layout, uint32_t box) {
     if (box > layout->slots + pager_turns) {
         return true;
     }
-    uint32_t page = box > 0 ? slot_page(node, box - pager_turns, layout->slots) : pager_gap;
+    uint64_t page = box > 0 ? slot_page(node, box - pager_turns, layout->slots) : pager_gap;
     return page != pager_gap && page != current_page(node);
 }
 
@@ -267,6 +274,7 @@ static void speak_value(SdkNode node) {
 }
 
 static void expose(SdkNode node) {
+    (void)sdk_figure(node, table_data_pager_total, 0, 0);
     if (sdk_number(node, table_data_pager_page_size) <= 0 && sdk_text_length(node, table_data_pager_page_size) > 0) {
         sdk_unshown(node);
     }
@@ -293,16 +301,16 @@ void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose(node);
 }
 
-static uint32_t go_to(SdkNode node, uint32_t page) {
-    uint32_t next = table_less(page, page_count(node) - 1);
+static uint32_t go_to(SdkNode node, uint64_t page) {
+    uint64_t next = lesser(page, page_count(node) - 1);
     if (next != current_page(node)) {
-        sdk_write_number(node, table_data_pager_page, (int32_t)next);
+        sdk_write_wide(node, table_data_pager_page, (int64_t)next);
         (void)sdk_action(node, table_data_pager_action);
     }
     return 1;
 }
 
-static uint32_t next_size(uint32_t size, bool larger) {
+static uint32_t next_size(uint64_t size, bool larger) {
     uint32_t pick = larger ? sizes[0] : sizes[size_choices - 1];
     for (uint32_t i = 0; i < size_choices; i++) {
         uint32_t choice = sizes[larger ? size_choices - 1 - i : i];
@@ -314,15 +322,15 @@ static uint32_t next_size(uint32_t size, bool larger) {
 
 static uint32_t resized(SdkNode node, bool larger) {
     uint32_t next = next_size(page_size(node), larger);
-    uint32_t first = current_page(node) * page_size(node);
+    uint64_t first = current_page(node) * page_size(node);
     sdk_write_number(node, table_data_pager_page_size, (int32_t)next);
-    sdk_write_number(node, table_data_pager_page, (int32_t)(first / next));
+    sdk_write_wide(node, table_data_pager_page, (int64_t)(first / next));
     (void)sdk_action(node, table_data_pager_action);
     return 1;
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
-    uint32_t page = current_page(node);
+    uint64_t page = current_page(node);
     switch (key) {
     case sdk_key_left: return go_to(node, page > 0 ? page - 1 : 0);
     case sdk_key_right: return go_to(node, page + 1);
@@ -345,7 +353,7 @@ static uint32_t pressed_at(SdkNode node, uint32_t index) {
     if (index > layout.slots) {
         return resized(node, true);
     }
-    uint32_t page = slot_page(node, index - 1, layout.slots);
+    uint64_t page = slot_page(node, index - 1, layout.slots);
     return page == pager_gap ? 1 : go_to(node, page);
 }
 
