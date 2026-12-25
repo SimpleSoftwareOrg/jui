@@ -155,6 +155,46 @@ static bool open_and_send(JuiBytes link) {
     return !early && step(link);
 }
 
+static DbusText skip_field_value(DbusIn *reader, uint8_t type) {
+    if (type == 'u') {
+        (void)dbus_in_u32(reader);
+        return (DbusText){NULL, 0};
+    }
+    if (type == 'g') {
+        reader->bad = reader->bad || reader->offset >= reader->length;
+        uint8_t size = reader->bad ? 0u : reader->bytes[reader->offset++];
+        reader->bad = reader->bad || (uint32_t)size >= reader->length - reader->offset;
+        reader->offset += reader->bad ? 0u : (uint32_t)size + 1u;
+        return (DbusText){NULL, 0};
+    }
+    return dbus_in_text(reader);
+}
+
+static DbusText header_destination(const uint8_t *message, uint32_t total) {
+    uint32_t fields_length = 0;
+    memcpy(&fields_length, message + 12, sizeof fields_length);
+    uint32_t end = dbus_fixed_bytes + fields_length;
+    DbusIn reader = {message, end <= total ? end : total, dbus_fixed_bytes, end > total};
+    while (!reader.bad && reader.offset < reader.length) {
+        reader.offset = (reader.offset + 7u) / 8u * 8u;
+        if (reader.offset >= reader.length || reader.length - reader.offset < 3) {
+            return (DbusText){NULL, 0};
+        }
+        uint8_t code = reader.bytes[reader.offset++];
+        uint8_t sig_length = reader.bytes[reader.offset++];
+        uint8_t type = reader.bytes[reader.offset];
+        if (sig_length + 1u > reader.length - reader.offset) {
+            return (DbusText){NULL, 0};
+        }
+        reader.offset += (uint32_t)sig_length + 1u;
+        DbusText value = skip_field_value(&reader, type);
+        if (code == dbus_field_destination) {
+            return !reader.bad && type == 's' ? value : (DbusText){NULL, 0};
+        }
+    }
+    return (DbusText){NULL, 0};
+}
+
 static bool uri_is(const uint8_t *message, JuiBytes link) {
     DbusIn reader = dbus_body(message, &got);
     DbusText parent = dbus_in_text(&reader);
@@ -162,10 +202,11 @@ static bool uri_is(const uint8_t *message, JuiBytes link) {
     uint32_t array = dbus_in_u32(&reader);
     reader.offset = (reader.offset + 7u) / 8u * 8u;
     uint32_t start = reader.offset;
-    DbusText key = dbus_in_text(&reader);
-    bool variant = reader.bytes[reader.offset] == 1 && reader.bytes[reader.offset + 1] == 's';
-    reader.offset += 3;
-    DbusText token = dbus_in_text(&reader);
+    DbusText key = reader.offset <= reader.length ? dbus_in_text(&reader) : (DbusText){NULL, 0};
+    bool variant = !reader.bad && reader.offset <= reader.length && reader.length - reader.offset >= 3 && reader.bytes[reader.offset] == 1 &&
+                   reader.bytes[reader.offset + 1] == 's' && reader.bytes[reader.offset + 2] == 0;
+    reader.offset += variant ? 3u : 0u;
+    DbusText token = variant ? dbus_in_text(&reader) : (DbusText){NULL, 0};
     return !reader.bad && parent.length == 0 && address_sent.length == link.length && memcmp(address_sent.text, link.bytes, link.length) == 0 &&
            variant && dbus_equal(key, "handle_token") && token.length > 3 && reader.offset - start == array && reader.offset == reader.length;
 }
@@ -175,7 +216,11 @@ static bool next_call(JuiBytes link, uint32_t *serial) {
     while (peer_next(&message)) {
         if (dbus_equal(got.member, "OpenURI")) {
             *serial = got.serial;
-            return uri_is(message, link);
+            DbusText destination = header_destination(message, got.total);
+            bool metadata = got.kind == dbus_call && dbus_equal(destination, "org.freedesktop.portal.Desktop") &&
+                            dbus_equal(got.path, "/org/freedesktop/portal/desktop") &&
+                            dbus_equal(got.interface, "org.freedesktop.portal.OpenURI") && dbus_equal(got.signature, "ssa{sv}");
+            return metadata && uri_is(message, link);
         }
     }
     return false;
@@ -551,7 +596,33 @@ static void a_call_written_in_pieces_arrives_whole(ctest_t *test) {
     close(pair[1]);
 }
 
+static JuiBytes text_link(const char *text) {
+    return (JuiBytes){(const uint8_t *)text, (uint32_t)strlen(text)};
+}
+
+static void non_https_schemes_are_refused_before_any_call(ctest_t *test) {
+    static const char *const refused[] = {"http://example.org/", "file:///etc/passwd", "javascript:alert(1)", "mailto:user@example.org",
+                                          "httpsx://example.org/", "https://"};
+    bus_listen();
+    for (uint32_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+        CHECK(test, step(text_link(refused[i])));
+        CHECK(test, portal_descriptor() < 0);
+        CHECK_EQ_U64(test, lines(), i + 1);
+    }
+    CHECK(test, strstr(said, "example.org") == NULL && strstr(said, "passwd") == NULL && strstr(said, "alert") == NULL);
+    JuiBytes upper = text_link("HTTPS://example.org/upper");
+    uint32_t serial = 0;
+    CHECK(test, open_and_send(upper));
+    CHECK(test, next_call(upper, &serial));
+    answer(serial, first_path);
+    (void)step(none());
+    CHECK(test, step(text_link("http://example.org/while-waiting")));
+    CHECK(test, !next_call(text_link("http://example.org/while-waiting"), &serial));
+    CHECK_EQ_U64(test, lines(), sizeof refused / sizeof refused[0] + 1);
+}
+
 CTEST_SUITE("linux_portal", {"links_of_every_length_arrive_whole", links_of_every_length_arrive_whole},
+            {"non_https_schemes_are_refused_before_any_call", non_https_schemes_are_refused_before_any_call},
             {"a_dialog_may_take_its_time", a_dialog_may_take_its_time}, {"only_our_response_counts", only_our_response_counts},
             {"a_cancelled_dialog_says_nothing", a_cancelled_dialog_says_nothing}, {"a_second_link_is_sent_at_once", a_second_link_is_sent_at_once},
             {"a_long_message_does_not_swallow_the_response", a_long_message_does_not_swallow_the_response},
