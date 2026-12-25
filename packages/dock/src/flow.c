@@ -37,11 +37,6 @@ uint32_t dock_rows(uint32_t room, uint32_t tabs, uint32_t bar) {
     return (tabs + most_in_row - 1) / most_in_row;
 }
 
-static uint32_t shared_width(uint32_t room, uint32_t tabs, uint32_t bar) {
-    uint32_t rows = dock_rows(room, tabs, bar);
-    return room / ((tabs + rows - 1) / rows);
-}
-
 void dock_flow(DockLayout *layout, uint32_t group) {
     uint32_t bar = layout->bar;
     DockNode *node = &layout->nodes[group];
@@ -49,7 +44,8 @@ void dock_flow(DockLayout *layout, uint32_t group) {
     Strip strip = {room, room, bar};
     node->strip = wrap(layout, group, &strip);
     if (node->strip > bar && (!layout->stacked || node->strip * dock_halves > sdk_height(node->size))) {
-        strip.most = shared_width(room, node->parts, bar);
+        uint32_t rows = dock_rows(room, node->parts, bar);
+        strip.most = room / ((node->parts + rows - 1) / rows);
         node->strip = wrap(layout, group, &strip);
     }
     for (uint32_t i = 0; i < layout->panel_count; i++) {
