@@ -121,16 +121,17 @@ static uint64_t mark_of(const Asked *asked, JuiBytes text) {
     return jui_bytes_mix(jui_bytes_mix(0, (JuiBytes){bytes, sizeof bytes}), text) | 1;
 }
 
-SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
+SdkSize jui_host_text_size_raw(const uint8_t *bytes, uint32_t length, uint32_t style, uint32_t max_width) {
+    JuiBytes text = {bytes, length};
     struct text_style chosen = style_of(style);
     uint32_t height = jui_host_token(paint_words_of(style)->line);
     if (chosen.font == NULL) {
         return fallback_text_size(text, style, max_width);
     }
-    if (text.length == 0) {
+    if (length == 0) {
         return sdk_size(0, height);
     }
-    const Asked asked = {fonts_number(chosen.font), chosen.size, height, max_width, text.length};
+    const Asked asked = {fonts_number(chosen.font), chosen.size, height, max_width, length};
     uint64_t mark = mark_of(&asked, text);
     uint64_t place = (mark >> known_text_shift) % known_size_count;
     if (known_marks[place] != mark) {
@@ -140,24 +141,26 @@ SdkSize jui_host_text_size(JuiBytes text, uint32_t style, uint32_t max_width) {
     return known_sizes[place];
 }
 
-uint32_t jui_host_text_offset(JuiBytes text, uint32_t style, uint32_t index) {
+uint32_t jui_host_text_offset_raw(const uint8_t *bytes, uint32_t length, uint32_t style, uint32_t index) {
+    JuiBytes text = {bytes, length};
     struct text_style chosen = style_of(style);
     if (chosen.font == NULL) {
         return fallback_text_offset(text, style, index);
     }
-    if (text.length == 0) {
+    if (length == 0) {
         return 0;
     }
     int32_t caret = text_caret(&chosen, span_of(text), jui_bytes_point_at(text, index));
     return caret > 0 ? ((uint32_t)caret + render_subpixels / halves) / render_subpixels : 0;
 }
 
-uint32_t jui_host_text_index(JuiBytes text, uint32_t style, uint32_t offset) {
+uint32_t jui_host_text_index_raw(const uint8_t *bytes, uint32_t length, uint32_t style, uint32_t offset) {
+    JuiBytes text = {bytes, length};
     struct text_style chosen = style_of(style);
     if (chosen.font == NULL) {
         return fallback_text_index(text, style, offset);
     }
-    if (text.length == 0) {
+    if (length == 0) {
         return 0;
     }
     uint32_t byte = text_hit(&chosen, span_of(text), subpixels(offset));
