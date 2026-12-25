@@ -120,6 +120,14 @@ static bool effect_matches(const JuiEngine *engine, const JuiDraw *draw, uint32_
     return live && !off && effect->place.row == engine->frame.row[draw->node] && effect->place.item == engine->frame.item[draw->node];
 }
 
+static void wave_goes_on(JuiEngine *engine, uint32_t age, uint32_t past) {
+    if (age < wave_spread_us) {
+        engine->frame.ways.moving = true;
+    } else {
+        jui_frame_wake(engine, engine->clock + wave_calm_us - past);
+    }
+}
+
 static void effect_wave(JuiEngine *engine, uint32_t index, uint32_t now) {
     JuiPressEffect *effect = &engine->effect;
     if ((effect->flags & jui_effect_held) != 0) {
@@ -135,11 +143,7 @@ static void effect_wave(JuiEngine *engine, uint32_t index, uint32_t now) {
     }
     uint32_t spread = ease_out_circ(age - past, wave_spread_us);
     engine->frame.ways.effect = (JuiWayEffect){index, effect->point, spread, alpha, spread > 0 ? jui_way_effect_wave : jui_way_effect_none};
-    if (age < wave_spread_us) {
-        engine->frame.ways.moving = true;
-    } else {
-        jui_frame_wake(engine, engine->clock + wave_calm_us - past);
-    }
+    wave_goes_on(engine, age, past);
 }
 
 static void effect_ripple(JuiEngine *engine, uint32_t index, uint32_t now) {
