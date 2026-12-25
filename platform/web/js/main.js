@@ -913,6 +913,10 @@ export function openLink(host, url) {
   }
 }
 
+// Asked for until it comes: five times, and five times more whenever the person comes back, each time by a name that has not failed yet.
+let asks = 0;
+const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(asks++)}`, import.meta.url))).catch(() => new Promise(whenBack).then(bringTile));
+
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
@@ -922,7 +926,7 @@ function hostMessage(session, data) {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
     input.editor.word = data.code;
     // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-    if (data.code > 1023) (session.tile ??= import('./tile.js')).then(({ tile }) => tile(session), () => {});
+    if (data.code > 1023) (session.tile ??= bringTile()).then(({ tile }) => tile(session));
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });

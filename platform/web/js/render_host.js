@@ -44,21 +44,23 @@ export function createWindows({ memoryPages, tableSlots }) {
 
 const fail = (reason, error) => Object.assign(Error(error), { reason });
 
-const download = (url, expected) => load(url, async (response) => {
+const download = (url, expected, cache) => load(url, async (response) => {
   const bytes = await response.arrayBuffer();
   const hash = expected && new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (hash && !hash.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '').startsWith(expected)) throw fail('integrity', 'digest');
   return WebAssembly.compile(bytes).catch((error) => { throw fail('compile', error); });
-}, 'force-cache').catch((error) => { throw error.reason ? error : fail('fetch', error); });
+}, cache).catch((error) => { throw error.reason ? error : Object.assign(fail('fetch', error), { passes: true }); });
 
-export function createPackageLoader({ manifest, base, windows, core, register, report = () => {} }) {
+export function createPackageLoader({ manifest, base, windows, core, register, report = () => {}, anew = () => {} }) {
   const compiled = new Map();
   const loaded = new Map();
+  // The cache keeps a refusal too, and would answer the next round with it.
+  let cache = 'force-cache';
   const prefetch = (catalog) => {
     const entry = manifest.catalogs[catalog];
     if (!entry || !manifest.packages[entry.package] || compiled.has(catalog)) return;
-    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package]);
-    module.catch(() => {});
+    const module = download(new URL(manifest.packages[entry.package], base), manifest.sha256 && manifest.sha256[entry.package], cache);
+    module.catch(({ passes }) => passes && whenBack(() => { cache = 'default'; compiled.delete(catalog); loaded.delete(catalog); anew(catalog); }));
     compiled.set(catalog, module);
   };
   const run = async (catalog) => {
@@ -307,7 +309,7 @@ function writeTile(state, pointer, origin, size) {
 // Emoji: the first one loads the file that draws them (docs/web-driver.md, Signs in colour).
 const loadSigns = (state) => {
   state.sign = () => {};
-  again('signs.js', (tried) => import(`./signs.js${query(tried)}`)).then(({ open }) => open(state));
+  bringSigns(state).then(({ open }) => open(state), () => whenBack(() => loadSigns(state)));
 };
 
 function forget(state, number) {
@@ -328,6 +330,8 @@ const late = (name, bring) => {
     throw error;
   });
 };
+
+const bringSigns = late('signs.js', (asked) => import(`./signs.js${asked}`));
 
 // The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment.
 const loadPictures = late('pictures.js', (asked) => import(`./pictures.js${asked}`));
@@ -389,7 +393,7 @@ async function openWindows(state, config, manifest) {
 function startPackages(state, manifest, base) {
   if (!manifest) return;
   const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
-  state.packages = createPackageLoader({ manifest, base, windows: state.windows, core: state, register });
+  state.packages = createPackageLoader({ manifest, base, windows: state.windows, core: state, register, anew: (catalog) => requestCatalog(state, catalog) });
 }
 
 async function instantiateCore(state) {
@@ -580,17 +584,25 @@ function loadFonts(config) {
   const late = new Promise((resolve) => { give = resolve; });
   const begin = (tried) => { if (tried > 1) give(); };
   const files = load(base, json, 'default', begin).then((manifest) => (manifest.families[config.fontFamily || themes[config.theme]?.[1] || manifest.default] || [])
-    .map((file) => [file, load(new URL(manifest.files[file], base), readBytes, 'default', begin).catch(() => null)]));
+    .map((file) => {
+      const bring = () => load(new URL(manifest.files[file], base), readBytes, 'default', begin).catch((error) => error);
+      return [file, bring, bring()];
+    }));
   return { files, late };
 }
 
 export async function handFonts(state, config, { files, late } = loadFonts(config)) {
   const results = [];
-  const hand = (file, bytes) => (bytes ? handOne(state, file, bytes) : { file, status: 'fetch' });
-  for (const [file, load] of await files) {
-    const bytes = await Promise.race([load, late]);
-    results.push(bytes === undefined ? { file, status: 'late' } : hand(file, bytes));
-    if (bytes === undefined) load.then((come) => tellFonts(state, [hand(file, come)]));
+  const hand = (file, bring, bytes) => {
+    if (bytes.length) return handOne(state, file, bytes);
+    if (!bytes.reason) whenBack(() => tell(file, bring, bring()));
+    return { file, status: 'fetch' };
+  };
+  const tell = (file, bring, coming) => coming.then((bytes) => tellFonts(state, [hand(file, bring, bytes)]));
+  for (const [file, bring, coming] of await files) {
+    const bytes = await Promise.race([coming, late]);
+    results.push(bytes ? hand(file, bring, bytes) : { file, status: 'late' });
+    if (!bytes) tell(file, bring, coming);
   }
   return results;
 }
@@ -685,7 +697,11 @@ export async function startRender(message, post, raf) {
   if (state.exports.jui_web_device_lost) followDevice(state, message);
   if (fonts && state.exports.jui_web_font_reserve) {
     state.waits = true;
-    const handed = handFonts(state, config, fonts).then((results) => tellFonts(state, results), (error) => post({ type: 'error', error: String(error) }));
+    const hand = (asked) => handFonts(state, config, asked).then((results) => tellFonts(state, results), (error) => {
+      post({ type: 'error', error: String(error) });
+      if (!error.reason) whenBack(hand);
+    });
+    const handed = hand(fonts);
     Promise.race([handed, fonts.late]).then(() => resume(state));
   }
   state.adapter = info;
