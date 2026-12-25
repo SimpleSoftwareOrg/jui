@@ -116,7 +116,7 @@ static void arm_hold(JuiEngine *engine, const JuiScroll *scroll, uint64_t time) 
     JuiDrag *drag = &engine->drag;
     drag->bar_hold = true;
     drag->bar_hold_at = time + jui_scroll_bar_hold_us;
-    drag->moved = jui_frame_place(&engine->frame, scroll->node);
+    scroll_mark(engine, scroll->node);
 }
 
 static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb *thumb, const PointerInput *pointer) {

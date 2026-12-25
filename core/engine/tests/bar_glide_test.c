@@ -333,6 +333,38 @@ static void drag_off_fading_bar_keeps_full_opacity(ctest_t *test) {
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
 }
 
+static void check_fades_out(ctest_t *test) {
+    CHECK(test, jui_engine_animating(&engine));
+    tick(800000);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    tick(250000);
+    uint32_t fading = jui_scroll_bar_shown(&engine, only_scroll(), engine.clock);
+    CHECK(test, fading > 0 && fading < jui_scroll_bar_opaque);
+    tick(300000);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
+}
+
+static void early_release_keeps_fading_bar_opaque(ctest_t *test, uint64_t hold, uint32_t phase) {
+    show_bar_at_rest(records_scroll_ios);
+    tick(engine.drag.moved_at + 1250000 - engine.clock);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 42);
+    uint32_t top = thumb_now().start + 5;
+    touch(records_pointer_down, bar_x, top, 0);
+    CHECK(test, engine.drag.bar_hold);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    tick(hold);
+    touch(phase, bar_x, top, 0);
+    CHECK(test, !engine.drag.bar_hold && !engine.drag.thumb);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    check_fades_out(test);
+}
+
+static void early_release_on_fading_bar_fades_out(ctest_t *test) {
+    early_release_keeps_fading_bar_opaque(test, 30000, records_pointer_up);
+    early_release_keeps_fading_bar_opaque(test, 100000, records_pointer_up);
+    early_release_keeps_fading_bar_opaque(test, 100000, records_pointer_cancel);
+}
+
 static void hidden_bar_drag_fades_in(ctest_t *test) {
     show_bar_at_rest(records_scroll_ios);
     tick(engine.drag.moved_at + 1400000 - engine.clock);
@@ -384,5 +416,6 @@ CTEST_SUITE("bar_glide",
             { "bar_catchable_while_seen_and_last_100ms", bar_catchable_while_seen_and_last_100ms },
             { "holding_thumb_past_fade_stays_opaque_on_release", holding_thumb_past_fade_stays_opaque_on_release },
             { "drag_off_fading_bar_keeps_full_opacity", drag_off_fading_bar_keeps_full_opacity },
+            { "early_release_on_fading_bar_fades_out", early_release_on_fading_bar_fades_out },
             { "hidden_bar_drag_fades_in", hidden_bar_drag_fades_in },
             { "widen_steps_match_on_even_and_odd_clocks", widen_steps_match_on_even_and_odd_clocks })
