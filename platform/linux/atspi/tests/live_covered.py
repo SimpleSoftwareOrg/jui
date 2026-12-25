@@ -7,7 +7,7 @@ import time
 import gi
 
 gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi  # noqa: E402
+from gi.repository import Atspi, GLib  # noqa: E402
 
 DEADLINE_SECONDS = 20
 DEPTH = 40
@@ -42,16 +42,23 @@ def snapshot():
     return found
 
 
-def wait_for(prefix, role):
-    deadline = time.monotonic() + DEADLINE_SECONDS
-    found = []
-    node = None
-    while time.monotonic() < deadline and node is None:
+def look(prefixes):
+    """The buttons with these names on the screen as it is now; None when the tree changed while it was read."""
+    try:
         found = snapshot()
-        node = named(found, role, prefix)
-        if node is None:
-            time.sleep(0.2)
-    return found, node
+        return [named(found, Atspi.Role.PUSH_BUTTON, prefix) for prefix in prefixes]
+    except GLib.GError:
+        return None
+
+
+def wait_buttons(prefixes, holds):
+    deadline = time.monotonic() + DEADLINE_SECONDS
+    while time.monotonic() < deadline:
+        nodes = look(prefixes)
+        if nodes is not None and holds(nodes):
+            return nodes
+        time.sleep(0.2)
+    return [None] * len(prefixes)
 
 
 def received(path):
@@ -66,15 +73,6 @@ def wait_more(path, before):
     return received(path) > before
 
 
-def wait_gone(name):
-    deadline = time.monotonic() + DEADLINE_SECONDS
-    found = snapshot()
-    while time.monotonic() < deadline and named(found, Atspi.Role.PUSH_BUTTON, name) is not None:
-        time.sleep(0.2)
-        found = snapshot()
-    return found
-
-
 def report(name, held):
     print(f"{'ok  ' if held else 'FAIL'} atspi-covered: {name}", flush=True)
     return held
@@ -82,17 +80,16 @@ def report(name, held):
 
 def main():
     log = sys.argv[1]
-    _, opener = wait_for("Dialog", Atspi.Role.PUSH_BUTTON)
+    [opener] = wait_buttons(["Dialog"], all)
     opened = opener is not None and opener.do_action(0)
-    found, keep = wait_for("Keep open", Atspi.Role.PUSH_BUTTON)
-    under = named(found, Atspi.Role.PUSH_BUTTON, "Sheet")
+    keep, under = wait_buttons(["Keep open", "Sheet"], all)
     before = received(log)
     held = [report("the dialog opens and offers its buttons", bool(opened) and keep is not None)]
     held.append(report("the button under the dialog answers false", under is not None and not under.do_action(0)))
     time.sleep(SETTLE_SECONDS)
     held.append(report("nothing of it reaches the agent", received(log) == before))
     held.append(report("the dialog closes", keep is not None and bool(keep.do_action(0))))
-    under = named(wait_gone("Keep open"), Atspi.Role.PUSH_BUTTON, "Sheet")
+    _, under = wait_buttons(["Keep open", "Sheet"], lambda nodes: nodes[0] is None and nodes[1] is not None)
     accepted = under is not None and under.do_action(0)
     held.append(report("the same button answers true afterwards", bool(accepted)))
     held.append(report("its action reaches the agent", bool(accepted) and wait_more(log, before)))
