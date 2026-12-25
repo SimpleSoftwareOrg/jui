@@ -43,7 +43,8 @@ void scroll_reveal(JuiEngine *engine, uint32_t index) {
     scroll_reveal_rect(engine, target->node, target->rect);
 }
 
-void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect rect) {
+void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {
+    JuiRect rect = {point, size};
     const JuiFrame *frame = &engine->frame;
     const JuiScroll *scroll = scroll_around(frame, node);
     engine->drag.gliding = false;
