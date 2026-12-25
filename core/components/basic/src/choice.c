@@ -163,19 +163,16 @@ static bool chosen(SdkNode node, uint32_t index) {
 }
 
 static uint32_t starting_cursor(SdkNode node) {
-    uint32_t count = many_of(node) ? 0 : sdk_option_count(node, jui_basic_choice_options);
-    for (uint32_t i = 0; i < count; i++) {
-        if (chosen(node, i)) {
-            return i + 1;
-        }
+    uint32_t cursor = sdk_option_count(node, jui_basic_choice_options);
+    while (cursor > 1 && (many_of(node) || !chosen(node, cursor - 1))) {
+        cursor--;
     }
-    return 1;
+    return cursor;
 }
 
 static void place_cursor(SdkNode node) {
     follow_options(node);
-    bool waits = cursor_of(node) == cursor_none && !filtering(node) && sdk_focus_visible(node) != 0;
-    if (waits && sdk_option_count(node, jui_basic_choice_options) > 0) {
+    if (cursor_of(node) == cursor_none && !filtering(node) && sdk_focus_visible(node) != 0) {
         set_cursor(node, starting_cursor(node));
     }
 }
