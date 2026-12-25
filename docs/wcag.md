@@ -57,7 +57,7 @@ the looks lint and `ring_check` on browser rings.
 | 2.4.4 Link Purpose (In Context) | A | partial | `accessible_name` for `link`. Manual: that the name says where it goes |
 | 2.4.5 Multiple Ways | AA | manual | site structure, not a component matter |
 | 2.4.6 Headings and Labels | AA | manual | descriptive wording is content |
-| 2.4.7 Focus Visible | AA | auto | the looks lint: a focus outline in every focusable look, 3:1 against the page; `focus_visible_after_move` (the focused node is on screen after every focus move); `focused_exclusive` |
+| 2.4.7 Focus Visible | AA | auto | the looks lint: a focus outline in every focusable look, 3:1 against the page; `focus_visible_after_move` (the focused node is on screen after every focus move); `focused_exclusive`; `focus_shown` (after a key something on the page is drawn with the look of the focus, #1884) |
 | 2.5.1 Pointer Gestures | A | partial, new | partial: `control_reachable`, touch (every control has a tap target). New (checks): `single_pointer`, every action a drag, swipe or pinch gives (DataGrid sideways scroll, drag areas #412, chart zoom) is also given by a tap or a key |
 | 2.5.2 Pointer Cancellation | A | new | new (checks): `up_activation`, no action is sent and no value changes between a pointer down and its up, and a down followed by `cancel` or by a move off the target sends nothing (drag handles excepted) |
 | 2.5.3 Label in Name | A | new | new (checks): `label_in_name`, when a control draws a text label and also has a description (`@accessibility`), the accessible name contains the drawn label |

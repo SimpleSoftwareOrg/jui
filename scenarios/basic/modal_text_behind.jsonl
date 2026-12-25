@@ -10,4 +10,4 @@
 {"key": "PageDown"}
 {"key": "ArrowDown"}
 {"key": "Escape"}
-{"expect": {"golden": "closed"}}
+{"expect": {"golden": "returned"}}

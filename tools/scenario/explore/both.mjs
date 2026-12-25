@@ -99,7 +99,6 @@ const known = [
   { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
   // One digit more in a number column: the row stays, its columns are shared out anew, so the number stands elsewhere across.
   { issue: 1943, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
-  { issue: 1493, covers: ({ type }, finding) => type === 'HeatMap' && finding.startsWith('then,') },
   { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
@@ -183,11 +182,15 @@ export class Both extends Press {
     const model = this.model(surfaceId);
     const fixed = this.fixed(surfaceId, all);
     this.arrays(surfaceId, '', model, messages, (rows, path) => (fixed(path) ? null : [fresh(rows, this.keysOf(surfaceId, path)), ...rows]));
+    // A HeatMap gets a whole row: its columns are what they were.
+    const wide = new Map(all.filter((each) => each.component === 'HeatMap').flatMap((each) => [[each.values?.['@path'], each.columns ?? 1], [each.columnLabels?.['@path'], 0]]));
     for (const path of new Set(all.flatMap((each) => plotted.map((name) => each[name]?.['@path'])).filter((each) => each?.startsWith('/')))) {
       const value = path.slice(1).split('/').reduce((at, name) => at?.[name], model);
-      if (!Array.isArray(value) || value.length === 0) continue;
+      const entries = wide.get(path) ?? 1;
+      if (!Array.isArray(value) || value.length === 0 || entries === 0) continue;
       this.shifted.push(path);
-      messages.push({ version, updateDataModel: { surfaceId, path, value: [ahead(value[0]), ...value] } });
+      this.wide.set(path, entries);
+      messages.push({ version, updateDataModel: { surfaceId, path, value: [...value.slice(0, entries).map(ahead), ...value] } });
     }
     const components = all.map((each) => this.longer(each)).filter(Boolean);
     if (components.length > 0) messages.push({ version, updateComponents: { surfaceId, components: [...components, { id: olderId, component: 'Text', '@catalogId': basic, text: short }] } });
@@ -207,9 +210,11 @@ export class Both extends Press {
     return new Set([...keys, ...grids.map(({ rowKey }) => rowKey).filter(Boolean)]);
   }
 
-  // A grid whose rows have no key counts by the place (docs/catalogs/table.md), so a row in front is another row there.
+  // A grid whose rows have no key counts by the place (docs/catalogs/table.md), so a row in front is another row there; so does a HeatMap
+  // without row labels (docs/catalogs/chart.md).
   keyed({ surfaceId, id, type }) {
-    const { rows, rowKey = 'id' } = this.components(surfaceId).get(id) ?? {};
+    const { rows, rowKey = 'id', rowLabels } = this.components(surfaceId).get(id) ?? {};
+    if (type === 'HeatMap') return rowLabels !== undefined;
     if (type !== 'DataGrid' || !rows?.['@path']?.startsWith('/')) return true;
     const value = rows['@path'].slice(1).split('/').reduce((at, name) => at?.[name], this.model(surfaceId));
     return !Array.isArray(value) || value.every((row) => row?.[rowKey] !== undefined);
@@ -283,6 +288,7 @@ export class Both extends Press {
   // `drawn` and `between` come in one batch with the input, no frame is drawn between them.
   async tap(control, pointer, page, what, when) {
     this.shifted = [];
+    this.wide = new Map();
     const messages = what ? this[what](control.surfaceId) : [];
     if (!messages) return null;
     const { rest, lines } = await this.shown(pointer, page, what === 'grow' ? control.surfaceId : '');
@@ -317,7 +323,8 @@ export class Both extends Press {
       const base = this.shifted.find((each) => path.startsWith(`${each}/`));
       if (!base) return this.shifted.includes(path) ? [] : [[path, value]];
       const [index, ...rest] = path.slice(base.length + 1).split('/');
-      return Number(index) > 0 ? [[[base, Number(index) - 1, ...rest].join('/'), value]] : [];
+      const old = Number(index) - (this.wide.get(base) ?? 1);
+      return old >= 0 ? [[[base, old, ...rest].join('/'), value]] : [];
     });
     return new Map(entries.map(([path, value]) => [path, JSON.stringify(value)]));
   }
@@ -392,6 +399,7 @@ export class Both extends Press {
     const sent = new Set(Object.values(action.context ?? {}));
     const messages = [];
     this.shifted = [];
+    this.wide = new Map();
     this.arrays(control.surfaceId, '', this.model(control.surfaceId), messages, (rows) => {
       const index = rows.findIndex((row) => Object.values(row).some((value) => sent.has(value)));
       return index < 0 || index + 1 >= rows.length ? null : rows.toSpliced(index, 1);
@@ -440,6 +448,7 @@ export class Both extends Press {
   // card or a tab shows is the same as on a quiet page, and so is what the second action does.
   async later(control, page) {
     this.shifted = [];
+    this.wide = new Map();
     const messages = this.rows(control.surfaceId);
     if (!messages || !this.keyed(control)) return;
     for (const [type, first, second] of turns.filter(([each]) => each.test(control.type))) {
