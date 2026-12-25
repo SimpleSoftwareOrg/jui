@@ -23,6 +23,7 @@ const alignment = layout.alignment;
 const sizes = layout.sizes;
 const fields = layout.fields;
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
 export class RecordBatch {
@@ -140,97 +141,82 @@ export function transferables(...ends) {
   return ends.filter((end) => !isRing(end));
 }
 
-class Ring {
-  constructor(buffer) {
-    this.control = new Int32Array(buffer, 0, controlBytes / 4);
-    this.data = new Uint8Array(buffer, controlBytes);
-    this.mask = this.data.length - 1;
-  }
-}
-
-class RingWriter extends Ring {
-  send(bytes) {
-    const head = Atomics.load(this.control, headSlot);
-    const used = (head - Atomics.load(this.control, tailSlot)) >>> 0;
-    if (bytes.length > this.data.length - used) return false;
-    const start = head & this.mask;
-    const first = Math.min(bytes.length, this.data.length - start);
-    this.data.set(bytes.subarray(0, first), start);
-    this.data.set(bytes.subarray(first), 0);
-    Atomics.store(this.control, headSlot, (head + bytes.length) | 0);
-    Atomics.notify(this.control, headSlot);
+function openRing(buffer, writer) {
+  const control = new Int32Array(buffer, 0, controlBytes / 4);
+  const data = new Uint8Array(buffer, controlBytes);
+  const size = data.length;
+  const mask = size - 1;
+  let armed = false;
+  const load = (slot) => Atomics.load(control, slot);
+  const store = (slot, value) => Atomics.store(control, slot, value);
+  const send = (bytes) => {
+    const head = load(headSlot);
+    if (bytes.length > size - ((head - load(tailSlot)) >>> 0)) return false;
+    const start = head & mask;
+    const first = Math.min(bytes.length, size - start);
+    data.set(bytes.subarray(0, first), start);
+    data.set(bytes.subarray(first), 0);
+    store(headSlot, (head + bytes.length) | 0);
+    Atomics.notify(control, headSlot);
     return true;
-  }
-}
-
-class RingReader extends Ring {
-  drain(target) {
-    const head = Atomics.load(this.control, headSlot);
-    const tail = Atomics.load(this.control, tailSlot);
+  };
+  const drain = (target) => {
+    const head = load(headSlot);
+    const tail = load(tailSlot);
     const length = Math.min((head - tail) >>> 0, target.length);
-    const start = tail & this.mask;
-    const first = Math.min(length, this.data.length - start);
-    target.set(this.data.subarray(start, start + first), 0);
-    target.set(this.data.subarray(0, length - first), first);
-    Atomics.store(this.control, tailSlot, (tail + length) | 0);
+    const start = tail & mask;
+    const first = Math.min(length, size - start);
+    target.set(data.subarray(start, start + first), 0);
+    target.set(data.subarray(0, length - first), first);
+    store(tailSlot, (tail + length) | 0);
     return length;
-  }
-
-  arm(callback) {
-    if (this.armed) return;
-    this.armed = true;
-    const wait = Atomics.waitAsync(this.control, headSlot, Atomics.load(this.control, tailSlot));
-    Promise.resolve(wait.async ? wait.value : null).then(() => { this.armed = false; callback(); });
-  }
+  };
+  const arm = (callback) => {
+    if (armed) return;
+    armed = true;
+    const wait = Atomics.waitAsync(control, headSlot, load(tailSlot));
+    Promise.resolve(wait.async ? wait.value : null).then(() => { armed = false; callback(); });
+  };
+  return writer ? { send } : { drain, arm };
 }
 
-class PortWriter {
-  constructor(port) {
-    this.port = port;
-    this.pool = [];
-    port.onmessage = ({ data }) => this.pool.push(data.buffer);
-  }
-
-  send(bytes) {
-    const index = this.pool.findIndex((buffer) => buffer.byteLength >= bytes.length);
-    const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : this.pool.splice(index, 1)[0];
+function openPort(port, writer) {
+  const queue = [];
+  let callback = null;
+  const wake = () => {
+    const next = callback;
+    callback = null;
+    if (next) queueMicrotask(next);
+  };
+  port.onmessage = ({ data }) => {
+    queue.push(writer ? data.buffer : data);
+    if (!writer) wake();
+  };
+  const send = (bytes) => {
+    const index = queue.findIndex((buffer) => buffer.byteLength >= bytes.length);
+    const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : queue.splice(index, 1)[0];
     new Uint8Array(buffer).set(bytes);
-    this.port.postMessage({ buffer, length: bytes.length }, [buffer]);
+    port.postMessage({ buffer, length: bytes.length }, [buffer]);
     return true;
-  }
-}
-
-class PortReader {
-  constructor(port) {
-    this.port = port;
-    this.queue = [];
-    port.onmessage = ({ data }) => { this.queue.push(data); this.wake(); };
-  }
-
-  drain(target) {
+  };
+  const drain = (target) => {
     let length = 0;
-    while (this.queue.length && length + this.queue[0].length <= target.length) {
-      const message = this.queue.shift();
+    while (queue.length && length + queue[0].length <= target.length) {
+      const message = queue.shift();
       target.set(new Uint8Array(message.buffer, 0, message.length), length);
       length += message.length;
-      this.port.postMessage({ buffer: message.buffer }, [message.buffer]);
+      port.postMessage({ buffer: message.buffer }, [message.buffer]);
     }
     return length;
-  }
-
-  arm(callback) {
-    this.callback = callback;
-    if (this.queue.length) this.wake();
-  }
-
-  wake() {
-    const callback = this.callback;
-    this.callback = null;
-    if (callback) queueMicrotask(callback);
-  }
+  };
+  const arm = (next) => {
+    callback = next;
+    if (queue.length) wake();
+  };
+  return writer ? { send } : { drain, arm };
 }
 
-export const openWriter = (end) => (isRing(end) ? new RingWriter(end) : new PortWriter(end));
+export const openWriter = (end) => (isRing(end) ? openRing(end, true) : openPort(end, true));
 // One waiting line for a writer: what does not fit into a full channel stays, in its order, until the reader has made room.
 // A line that is not empty has its timer already.
 export function inLine(writer) {
@@ -242,7 +228,7 @@ export function inLine(writer) {
   return (bytes) => { if (queue.push(bytes) === 1) pump(); };
 }
 
-export const openReader = (end) => (isRing(end) ? new RingReader(end) : new PortReader(end));
+export const openReader = (end) => (isRing(end) ? openRing(end, false) : openPort(end, false));
 
 // Input and the hidden textarea, the accessibility mirror.
 // Logical keys: a Unicode scalar, or 0x110000 plus the index of a named key (the table of platform/native/keys/keys.h).
@@ -276,7 +262,6 @@ const still = { preventScroll: true };
 const maskedEdit = 1;
 const numberEdit = 8;
 const ownKeysEdit = 16;
-const decoder = new TextDecoder();
 export const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 export const committed = (batch, time, text) => {
   const end = encoder.encode(text).length;
@@ -370,8 +355,6 @@ function follow(canvas, editor, edit) {
 function createHidden(canvas, tag, more) {
   const element = Object.assign(document.createElement(tag), { spellcheck: false, readOnly: true, tabIndex: -1, className: 'jui-input' }, more);
   for (const name of ['autocorrect', 'autocapitalize']) element.setAttribute(name, 'off');
-  Object.assign(element.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
-    color: 'transparent', background: 'transparent', caretColor: 'transparent', touchAction: 'none', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
   canvas.after(element);
   return element;
 }
@@ -379,7 +362,7 @@ function createHidden(canvas, tag, more) {
 // The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
 // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
 function createEditor(canvas, listen) {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}[data-jui-a11y]{position:fixed}[data-jui-a11y] *{position:absolute;color:transparent;white-space:pre}[data-jui-a11y],[data-jui-a11y] *{margin:0;padding:0;border:0;overflow:clip;pointer-events:none}' }));
   const made = (element) => ({ element, text: listen(element) });
   const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
   let secret = null;
@@ -538,7 +521,6 @@ const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 8, 10, 11, 14, 17, 19, 20]);
 const liveText = new Set([1, 10, 11]);
-const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
@@ -611,30 +593,32 @@ function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
 function createElement(role) {
   const element = document.createElement(role === 1 ? 'span' : 'div');
   if (roles[role]) element.setAttribute('role', roles[role]);
-  Object.assign(element.style, boxStyle);
   return element;
 }
 
 export function createA11y(canvas, send, editor, setValue, keys) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
-  Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
   canvas.after(host);
   keys?.(host);
-  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
+  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { leads = 1; }, true);
   const entries = new Map();
-  const state = { scale: 1 };
+  let scale = 1;
+  let focusedId;
+  let leads = 0;
+  let nextStop;
+  const entryOf = (element) => entries.get(Number(element.dataset.id));
   const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
-  editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
+  editor.focused = () => entries.get(focusedId)?.node.flags & flag.focused;
   // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
   // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
   // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
   editor.ahead = (tab) => {
     const stops = [...host.querySelectorAll('[tabindex]')];
     if (tab > 1) stops.reverse();
-    state.next = stops[stops.indexOf(editor.waits ? state.next : editor.focused() && entries.get(state.focused).element) + 1] || stops[editor.round - 1];
-    if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
+    nextStop = stops[stops.indexOf(editor.waits ? nextStop : editor.focused() && entries.get(focusedId).element) + 1] || stops[editor.round - 1];
+    if (nextStop?.getAttribute('aria-roledescription')) editor.take(1);
   };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
@@ -652,8 +636,8 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     element.addEventListener('focus', () => {
       if (element.isContentEditable) getSelection().selectAllChildren(element);
       else if (entries.get(id).node.role === textboxRole) canvas.focus(still);
-      if (state.leads > 1) return;
-      state.leads = 0;
+      if (leads > 1) return;
+      leads = 0;
       send(id, action.focus, 0);
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
@@ -664,15 +648,15 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
   const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
-  const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
+  const placeEntry = ({ element, node }) => place(element, node.rect, scale, entryOf(element.parentElement)?.node.rect);
   const reorder = (parent) => {
-    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
+    const children = [...parent.children].sort((first, second) => entryOf(first).node.order - entryOf(second).node.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
     const element = entries.get(id)?.element;
     element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
-    const owner = entries.get(Number(element?.parentElement.dataset.id));
+    const owner = element && entryOf(element.parentElement);
     element?.remove();
     entries.delete(id);
     if (owner) applyName(owner.element, owner.node);
@@ -704,11 +688,11 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     }
     applyState(entry.element, node);
     applyPosition(entry.element, node);
-    [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
+    [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entryOf(element)));
     return parent;
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
-    const [column, row] = [offsetX * state.scale, offsetY * state.scale];
+    const [column, row] = [offsetX * scale, offsetY * scale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.node;
       if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
@@ -720,7 +704,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     }
   });
   return {
-    scale: (value) => { state.scale = value; alignHost(); entries.forEach(placeEntry); },
+    scale: (value) => { scale = value; alignHost(); entries.forEach(placeEntry); },
     apply: (bytes) => {
       alignHost();
       const held = !away();
@@ -728,7 +712,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const touched = new Set();
       nodes.forEach((node) => {
         if (node.flags & flag.removed) {
-          if (node.id === state.focused) editor.tab = 0;
+          if (node.id === focusedId) editor.tab = 0;
           remove(node.id);
         } else touched.add(upsert(node));
       });
@@ -736,18 +720,18 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-        state.focused = focused.id;
+        focusedId = focused.id;
       }
-      const field = entries.get(state.focused);
+      const field = entries.get(focusedId);
       editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
       editor.place?.();
       // After a key or a click on the mirror the browser's focus goes where the core's goes, and to the canvas when its element is gone (#1630).
       // Not after a focus that assistive technology set (0): the core may still answer the one before it.
-      if (held && (away() || focused && state.leads)) {
-        state.leads = 2;
+      if (held && (away() || focused && leads)) {
+        leads = 2;
         field?.element.focus(still);
         if (away()) canvas.focus(still);
-        state.leads = 1;
+        leads = 1;
       }
     },
     destroy: () => host.remove(),
@@ -795,7 +779,7 @@ function watchPreferences(report, life) {
   let last = '';
   const check = () => {
     const current = readPreferences(lists, probe);
-    const key = JSON.stringify(current);
+    const key = Object.values(current).join();
     if (key === last) return;
     last = key;
     report(current);

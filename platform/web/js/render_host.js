@@ -706,54 +706,60 @@ export async function startRender(message, post, raf) {
 
 // The protocol worker (docs/web-driver.md): the only party that touches JSON; streams a source into binary records, turns action
 // records back out.
-const wire = {};
+let wireRecords;
+let wireActions;
+let wireActionUrl;
+let wireExports;
+let wireTransport;
+let wireCapabilities;
+let wireOpenTransport;
+let wireStarted;
 const chunkBytes = 32768;
 
 function view(pointer, length) {
-  return new Uint8Array(wire.exports.memory.buffer, pointer, length);
+  return new Uint8Array(wireExports.memory.buffer, pointer, length);
 }
 
 function advertise(url) {
-  if (!wire.capabilities) return url;
+  if (!wireCapabilities) return url;
   const target = new URL(url);
-  target.searchParams.set('a2uiRendererCapabilities', wire.capabilities);
+  target.searchParams.set('a2uiRendererCapabilities', wireCapabilities);
   return target;
 }
 
 function stream(url, tag) {
-  wire.transport?.close();
+  wireTransport?.close();
   let firstByte = 0;
-  wire.transport = wire.openTransport({
-    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, exports: wire.exports,
-    send: (bytes) => { firstByte ||= now(); return wire.records.send(bytes); },
+  wireTransport = wireOpenTransport({
+    stream: String(advertise(url)), actions: wireActionUrl ? String(advertise(wireActionUrl)) : null, exports: wireExports,
+    send: (bytes) => { firstByte ||= now(); return wireRecords.send(bytes); },
     onStatus: (status) => {
       if (status.type === 'actions') postMessage({ ...status, type: 'action', at: now() });
       else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
-      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.exports?.proto_failures() ?? 0 });
+      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wireExports?.proto_failures() ?? 0 });
     },
   });
-  return wire.transport;
+  return wireTransport;
 }
 
 // The ring is read up to the buffer's end, which can lie in the middle of a record: the rest of that one waits for the next turn.
 function answerActions() {
-  const { actions } = wire;
-  actions.used += actions.reader.drain(actions.buffer.subarray(actions.used));
-  const length = wholeOf(actions);
-  const bytes = actions.buffer.subarray(0, length);
-  if (length && wire.transport) wire.transport.sendActions(bytes);
+  wireActions.used += wireActions.reader.drain(wireActions.buffer.subarray(wireActions.used));
+  const length = wholeOf(wireActions);
+  const bytes = wireActions.buffer.subarray(0, length);
+  if (length && wireTransport) wireTransport.sendActions(bytes);
   else if (length) {
-    if (wire.exports) view(wire.exports.proto_record_inbox_address(), length).set(bytes);
-    postMessage({ type: 'action', at: now(), ...(wire.exports ? { json: decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length))) } : { records: bytes.slice() }) });
+    if (wireExports) view(wireExports.proto_record_inbox_address(), length).set(bytes);
+    postMessage({ type: 'action', at: now(), ...(wireExports ? { json: decoder.decode(view(wireExports.proto_json_outbox_address(), wireExports.proto_actions(length))) } : { records: bytes.slice() }) });
   }
-  drop(actions, length);
-  actions.reader.arm(answerActions);
+  drop(wireActions, length);
+  wireActions.reader.arm(answerActions);
 }
 
 async function startProtocol(message) {
-  wire.records = openWriter(message.records);
-  wire.actions = sourceOf(openReader(message.actions), chunkBytes);
-  wire.actionUrl = message.config.actions;
+  wireRecords = openWriter(message.records);
+  wireActions = sourceOf(openReader(message.actions), chunkBytes);
+  wireActionUrl = message.config.actions;
   const { packages, protocol } = message.config;
   const carrier = protocol ? 'transport.js' : 'record_stream.js';
   // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
@@ -762,16 +768,15 @@ async function startProtocol(message) {
     again(carrier, (tried) => import(`./${carrier}${query(tried)}`)),
     protocol ? load(protocol, WebAssembly.instantiateStreaming) : undefined,
   ]);
-  wire.catalogs = catalogs;
-  wire.openTransport = transport.openTransport;
+  wireOpenTransport = transport.openTransport;
   if (protocol) {
-    wire.exports = compiled.instance.exports;
-    wire.exports.proto_start();
+    wireExports = compiled.instance.exports;
+    wireExports.proto_start();
   }
-  const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
-  wire.capabilities = wire.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.catalogs } });
-  wire.actions.reader.arm(answerActions);
-  postMessage({ type: 'ready', at: now(), json: wire.exports !== undefined });
+  const own = wireExports && JSON.parse(decoder.decode(view(wireExports.proto_json_inbox_address(), wireExports.proto_capabilities())));
+  wireCapabilities = catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: catalogs } });
+  wireActions.reader.arm(answerActions);
+  postMessage({ type: 'ready', at: now(), json: wireExports !== undefined });
   if (message.config.stream) stream(message.config.stream, 'initial');
 }
 
@@ -848,8 +853,8 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
   if (data.type === 'away') setAway(data.away);
   if (data.type === 'protocol') {
-    wire.started = startProtocol(data);
-    wire.started.catch(broken);
+    wireStarted = startProtocol(data);
+    wireStarted.catch(broken);
   }
-  if (data.type === 'stream') wire.started.then(() => stream(data.url, data.tag));
+  if (data.type === 'stream') wireStarted.then(() => stream(data.url, data.tag));
 };
