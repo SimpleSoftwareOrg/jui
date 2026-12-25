@@ -14,6 +14,9 @@ failed() { echo "unknown_keys_test: $1" >&2; cat "$work/out" >&2; exit 1; }
 page "$surface" "$(text '"text": "a", "varient": "h1"')"
 run
 [ "$code" = 1 ] && grep -q 'page.jsonl:2: Text t: unknown key "varient", nearest: "variant"' "$work/out" || failed "a misspelt key passes (exit $code)"
+page '// a remark, "varient"' "$surface" '  // another' "$(text '"text": "a", "varient": "h1"')"
+run
+[ "$code" = 1 ] && grep -q 'page.jsonl:4: Text t: unknown key "varient"' "$work/out" || failed "a page with remarks is not read, or its misspelt key passes (exit $code)"
 page "$surface" "$(text '"text": "a", "accessibility": {"label": "b"}, "metadata": {}, "checks": [], "weight": 1')"
 run
 [ "$code" = 0 ] || failed "the older names are refused (exit $code)"

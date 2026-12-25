@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scrolling: wheel with chaining limits, touch drag past the slop with inertia from input times, PageDown/End/Home on the focused list, Tab keeps the focused item in view, scrollbars", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"], "notLive": {"mouse,touch,webgl": "#1138 the digest differs from native after PageDown, line 33"}}}
+{"scenario": {"title": "Scrolling: wheel with chaining limits, a drag by mouse past the slop with inertia from input times, PageDown/End/Home on the focused list, Tab keeps the focused item in view, scrollbars; the press gave the focus to row 8, so the sixth Tab stands on row 14", "matrix": ["ant-light-comfortable", "ant-dark-comfortable"], "pointer": "mouse", "motion": "full"}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -8,6 +8,8 @@
 {"scroll": [100, 80, -500]}
 {"expect": {"golden": "top"}}
 {"scroll": [100, 80, 200]}
+{"expect": {}}
+{"frame": 1766000000008, "time": 1000000}
 {"expect": {"golden": "wheel"}}
 {"pointer": ["down", 100, 140], "time": 2000000}
 {"pointer": ["move", 100, 136], "time": 2004000}
@@ -49,6 +51,8 @@
 {"expect": {}}
 {"expect": {"golden": "tabbed"}}
 {"hover": [120, 60]}
+{"expect": {}}
+{"frame": 1766000000560, "time": 2600000}
 {"expect": {"golden": "hovered"}}
 {"leave": true}
 {"key": "Enter"}
