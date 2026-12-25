@@ -52,6 +52,9 @@ enum_block() { # enum_block PREFIX VALUES...
 } > "$directory/theme_axes.h"
 resolve() { "$here/resolve.sh" "$matrix" "$@"; }
 kind_lines() { grep -P "^$1\t"; }
+placed_metrics() {
+  ${AWK:-awk} -F'\t' 'FNR == NR { count = split($0, slot, " "); if (slot[1] == "metric" && slot[count] == "spare") spare[slot[2]] = 1; next } !($2 in spare)' "$directory/slots.txt" -
+}
 {
   echo '#include "theme/theme.h"'
   echo
@@ -103,9 +106,10 @@ for theme in "${themes[@]}"; do
         for mode in "${modes[@]:1}"; do
           [ "$first" = "$(resolve "$theme" "$mode" "$density" "$axes" | kind_lines metric)" ] || { echo "generate: $theme metrics differ between modes at $density/$axes" >&2; exit 2; }
         done
+        placed_first="$(printf '%s\n' "$first" | placed_metrics)"
         for motion in "${motions[@]:1}"; do
-          other="$(resolve "$theme" "${modes[0]}" "$density" "scale=$scale,contrast=${contrasts[0]},motion=$motion" | kind_lines metric)"
-          reduced="$(printf '%s\n' "$first" | ${AWK:-awk} -F'\t' 'BEGIN { OFS = "\t" } $2 ~ /^motionDuration/ { $3 = 0 } { print }')"
+          other="$(resolve "$theme" "${modes[0]}" "$density" "scale=$scale,contrast=${contrasts[0]},motion=$motion" | kind_lines metric | placed_metrics)"
+          reduced="$(printf '%s\n' "$placed_first" | ${AWK:-awk} -F'\t' 'BEGIN { OFS = "\t" } $2 == "motionDurationMid" { $3 = 0 } { print }')"
           [ "$reduced" = "$other" ] || { echo "generate: $theme metrics differ across motion at $density/$scale/$motion" >&2; exit 2; }
         done
         [ "$ease_ref" = "$(printf '%s\n' "$first" | grep -P '^metric\tmotionEase')" ] || { echo "generate: $theme ease differs at $density/$scale" >&2; exit 2; }
