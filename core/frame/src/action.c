@@ -6,7 +6,8 @@
 static bool named_action(JuiEngine *engine, const JuiValue *value) {
     static const uint8_t name[] = "name";
     JuiBytes field = {name, sizeof name - 1};
-    JuiValue named = jui_expr_key_raw(&engine->expr, &engine->data, value, &field);
+    JuiValue named;
+    jui_expr_key_raw(&engine->expr, &engine->data, value, &field, &named);
     return named.type == jui_type_string;
 }
 

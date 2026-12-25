@@ -14,33 +14,43 @@ uint32_t jui_expr_length_raw(const JuiData *data, const JuiValue *list) {
     return array ? jui_data_count(data, list->node) : 0;
 }
 
-JuiValue jui_expr_item_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *list, uint32_t index) {
+void jui_expr_item_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *list, uint32_t index, JuiValue *item) {
     if (list->type == jui_type_list && index < list->count) {
-        return expr->members[list->first + index];
+        *item = expr->members[list->first + index];
+    } else if (list->type == jui_type_node && jui_data_kind(data, list->node) == jui_kind_array) {
+        value_of_node(data, jui_data_item(data, list->node, index), item);
+    } else {
+        value_blank(jui_type_absent, item);
     }
-    if (list->type == jui_type_node && jui_data_kind(data, list->node) == jui_kind_array) {
-        return value_of_node(data, jui_data_item(data, list->node, index));
-    }
-    return value_blank(jui_type_absent);
 }
 
 static bool same_key(JuiBytes text, JuiBytes key) {
     return text.length == key.length && (key.length == 0 || memcmp(text.bytes, key.bytes, key.length) == 0);
 }
 
-JuiValue jui_expr_at(const JuiData *data, uint32_t node) {
-    return node == jui_data_none ? value_blank(jui_type_absent) : value_of_node(data, node);
+void jui_expr_at(const JuiData *data, uint32_t node, JuiValue *value) {
+    if (node == jui_data_none) {
+        value_blank(jui_type_absent, value);
+    } else {
+        value_of_node(data, node, value);
+    }
 }
 
-JuiValue jui_expr_key_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *object, const JuiBytes *key) {
-    for (uint32_t i = 0; object->type == jui_type_object && i + 1 < object->count; i += pair_width) {
-        const JuiValue *name = &expr->members[object->first + i];
+void jui_expr_key_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *object, const JuiBytes *key, JuiValue *value) {
+    JuiType type = object->type;
+    uint32_t first = object->first;
+    uint32_t count = object->count;
+    uint32_t node = object->node;
+    for (uint32_t i = 0; type == jui_type_object && i + 1 < count; i += pair_width) {
+        const JuiValue *name = &expr->members[first + i];
         if (name->type == jui_type_string && same_key(name->text, *key)) {
-            return expr->members[object->first + i + 1];
+            *value = expr->members[first + i + 1];
+            return;
         }
     }
-    if (object->type == jui_type_node && jui_data_kind(data, object->node) == jui_kind_object) {
-        return value_of_node(data, jui_data_find(data, object->node, *key));
+    if (type == jui_type_node && jui_data_kind(data, node) == jui_kind_object) {
+        value_of_node(data, jui_data_find(data, node, *key), value);
+    } else {
+        value_blank(jui_type_absent, value);
     }
-    return value_blank(jui_type_absent);
 }

@@ -11,7 +11,8 @@ static JuiBytes result_text(const JuiValue *result, const char *key) {
         return text;
     }
     JuiBytes field = jui_bytes_of(key);
-    JuiValue value = jui_expr_key_raw(&engine->expr, &engine->data, result, &field);
+    JuiValue value;
+    jui_expr_key_raw(&engine->expr, &engine->data, result, &field, &value);
     if (value.type == jui_type_absent || jui_expr_text_raw(&engine->expr, &value, &text) != jui_expr_ok) {
         text.length = 0;
     }

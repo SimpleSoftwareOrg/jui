@@ -11,8 +11,8 @@ typedef struct {
 
 JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, JuiBytes *text);
 bool scratch_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
-JuiValue value_blank(JuiType type);
-JuiValue value_of_node(const JuiData *data, uint32_t node);
+void value_blank(JuiType type, JuiValue *value);
+void value_of_node(const JuiData *data, uint32_t node, JuiValue *value);
 JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t count, JuiValue *result);
 
 #endif

@@ -5,7 +5,7 @@
 static void model_value(uint32_t node, JuiBytes path, JuiValue *value) {
     JuiEngine *engine = context_engine();
     uint32_t surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
-    *value = jui_expr_at(&engine->data, jui_data_find(&engine->data, jui_data_root(&engine->data, surface), path));
+    jui_expr_at(&engine->data, jui_data_find(&engine->data, jui_data_root(&engine->data, surface), path), value);
 }
 
 static void argument_value(JuiBytes key, JuiValue *value) {
@@ -15,7 +15,7 @@ static void argument_value(JuiBytes key, JuiValue *value) {
     context_slot_value(engine->call_node, engine->call_slot, &whole);
     engine->expr.capture = false;
     const JuiValue *arguments = engine->expr.called.length > 0 ? &engine->expr.arguments : &whole;
-    *value = jui_expr_key_raw(&engine->expr, &engine->data, arguments, &key);
+    jui_expr_key_raw(&engine->expr, &engine->data, arguments, &key, value);
 }
 
 static bool pointed_path(uint32_t node, uint32_t reference, JuiBytes *path) {

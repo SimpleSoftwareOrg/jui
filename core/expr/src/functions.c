@@ -29,12 +29,6 @@ bool jui_expr_truthy_raw(const JuiValue *value) {
     }
 }
 
-static JuiValue text_value(JuiBytes text) {
-    JuiValue value = value_blank(jui_type_string);
-    value.text = text;
-    return value;
-}
-
 static JuiExprStatus append(JuiExpr *expr, const JuiData *data, const JuiValue *part) {
     JuiBytes text = {0, 0};
     if (jui_expr_composite_raw(data, part)) {
@@ -59,6 +53,7 @@ JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t coun
     }
     expr->stack_used -= count;
     JuiBytes joined = {expr->scratch + start, expr->scratch_used - start};
-    *result = text_value(joined);
+    value_blank(jui_type_string, result);
+    result->text = joined;
     return status;
 }

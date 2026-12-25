@@ -108,10 +108,10 @@ static void option_eval(uint32_t node, uint32_t option, JuiValue *value) {
     uint32_t field = (option >> sdk_option_field_shift & sdk_option_field_mask) - 1;
     JuiValue list;
     context_slot_value(node, option & sdk_option_slot_mask, &list);
-    *value = jui_expr_item_raw(&engine->expr, &engine->data, &list, option >> sdk_option_index_shift);
+    jui_expr_item_raw(&engine->expr, &engine->data, &list, option >> sdk_option_index_shift, value);
     JuiBytes key = field_key(field);
     if (value->type == jui_type_object || value->type == jui_type_node) {
-        *value = jui_expr_key_raw(&engine->expr, &engine->data, value, &key);
+        jui_expr_key_raw(&engine->expr, &engine->data, value, &key, value);
     }
 }
 

@@ -8,31 +8,28 @@ typedef struct {
     RecordsOp instruction;
 } Step;
 
-JuiValue value_blank(JuiType type) {
-    JuiValue value;
-    memset(&value, 0, sizeof value);
-    value.type = type;
-    value.node = jui_data_none;
-    return value;
+void value_blank(JuiType type, JuiValue *value) {
+    memset(value, 0, sizeof *value);
+    value->type = type;
+    value->node = jui_data_none;
 }
 
-JuiValue value_of_node(const JuiData *data, uint32_t node) {
+void value_of_node(const JuiData *data, uint32_t node, JuiValue *value) {
     JuiKind kind = jui_data_kind(data, node);
-    JuiValue value = value_blank(jui_type_null);
-    value.node = node;
+    value_blank(jui_type_null, value);
+    value->node = node;
     if (kind == jui_kind_bool) {
-        value.type = jui_type_bool;
-        value.flag = jui_data_flag(data, node);
+        value->type = jui_type_bool;
+        value->flag = jui_data_flag(data, node);
     } else if (kind == jui_kind_number) {
-        value.type = jui_type_number;
-        value.number = jui_data_number(data, node);
+        value->type = jui_type_number;
+        value->number = jui_data_number(data, node);
     } else if (kind == jui_kind_string) {
-        value.type = jui_type_string;
-        value.text = jui_data_text(data, node);
+        value->type = jui_type_string;
+        value->text = jui_data_text(data, node);
     } else if (kind == jui_kind_object || kind == jui_kind_array) {
-        value.type = jui_type_node;
+        value->type = jui_type_node;
     }
-    return value;
 }
 
 uint32_t jui_expr_room(const JuiExpr *expr) {
@@ -55,17 +52,21 @@ static JuiBytes pool_text(const Step *step) {
 
 static void number_value(const Step *step, JuiValue *value) {
     double number = 0;
-    *value = value_blank(jui_type_number);
+    value_blank(jui_type_number, value);
     memcpy(&number, step->input->program.bytes + step->instruction.offset, sizeof number);
     if (!jui_number_from_double(number, &value->number)) {
-        *value = value_blank(jui_type_null);
+        value_blank(jui_type_null, value);
     }
 }
 
 static void path_value(const Step *step, JuiValue *value) {
     const JuiExprInput *input = step->input;
     uint32_t node = jui_data_find(input->data, input->context, pool_text(step));
-    *value = node == jui_data_none ? value_blank(jui_type_null) : value_of_node(input->data, node);
+    if (node == jui_data_none) {
+        value_blank(jui_type_null, value);
+    } else {
+        value_of_node(input->data, node, value);
+    }
 }
 
 static void reverse(JuiValue *values, uint32_t count) {
@@ -83,7 +84,8 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
         return jui_expr_invalid;
     }
     JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
-    JuiValue value = value_blank(type);
+    JuiValue value;
+    value_blank(type, &value);
     value.first = expr->member_used;
     value.count = count;
     expr->stack_used -= count;
@@ -94,7 +96,7 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
 }
 
 static void constant(const Step *step, JuiValue *value) {
-    *value = value_blank(jui_type_null);
+    value_blank(jui_type_null, value);
     switch (step->instruction.code) {
     case records_op_true:
     case records_op_false:
@@ -117,7 +119,7 @@ static void constant(const Step *step, JuiValue *value) {
 
 static void pop(JuiExpr *expr, JuiValue *value) {
     if (expr->stack_used == 0) {
-        *value = value_blank(jui_type_absent);
+        value_blank(jui_type_absent, value);
         return;
     }
     expr->stack_used--;
@@ -130,7 +132,8 @@ static JuiExprStatus index_step(const Step *step) {
     }
     JuiValue offset;
     pop(step->expr, &offset);
-    JuiValue value = value_blank(jui_type_number);
+    JuiValue value;
+    value_blank(jui_type_number, &value);
     int64_t position = step->input->index;
     value.number.mantissa = position + jui_expr_integer_raw(&offset);
     return push(step->expr, &value);
@@ -146,7 +149,8 @@ static JuiExprStatus call_step(const Step *step) {
 }
 
 static JuiExprStatus concat_step(const Step *step) {
-    JuiValue result = value_blank(jui_type_null);
+    JuiValue result;
+    value_blank(jui_type_null, &result);
     JuiExprStatus status = functions_concat(step->expr, step->input->data, step->instruction.count, &result);
     return status == jui_expr_ok ? push(step->expr, &result) : status;
 }
@@ -209,7 +213,7 @@ static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
 
 JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
     JuiExprStatus status = steps(expr, input);
-    *result = value_blank(jui_type_absent);
+    value_blank(jui_type_absent, result);
     if (status == jui_expr_ok && expr->stack_used == 1) {
         pop(expr, result);
         return jui_expr_ok;

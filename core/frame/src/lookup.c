@@ -39,7 +39,7 @@ JuiLocalText *context_local_for(uint32_t node) {
 
 void context_member(JuiEngine *engine, const JuiValue *object, const char *key, JuiValue *value) {
     JuiBytes field = jui_bytes_of(key);
-    *value = jui_expr_key_raw(&engine->expr, &engine->data, object, &field);
+    jui_expr_key_raw(&engine->expr, &engine->data, object, &field, value);
 }
 
 JuiA11y *context_a11y_entry(JuiFrame *frame, uint32_t node, bool labelled) {

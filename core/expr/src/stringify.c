@@ -25,19 +25,19 @@ static const uint8_t spell_true[] = "true";
 static const uint8_t spell_false[] = "false";
 static const uint8_t spell_marks[] = ",]}";
 
-static void spell_scalar(SpellWalk *walk, JuiValue value) {
+static void spell_scalar(SpellWalk *walk, const JuiValue *value) {
     JuiBytes text = {spell_null, sizeof spell_null - 1};
-    if (value.type == jui_type_string) {
-        spell_string(walk, value.text);
+    if (value->type == jui_type_string) {
+        spell_string(walk, value->text);
         return;
     }
-    if (value.type == jui_type_number) {
-        walk->fine = walk->fine && jui_expr_text_raw(walk->expr, &value, &text) == jui_expr_ok;
+    if (value->type == jui_type_number) {
+        walk->fine = walk->fine && jui_expr_text_raw(walk->expr, value, &text) == jui_expr_ok;
         return;
     }
-    if (value.type == jui_type_bool) {
-        text.bytes = value.flag ? spell_true : spell_false;
-        text.length = value.flag ? sizeof spell_true - 1 : sizeof spell_false - 1;
+    if (value->type == jui_type_bool) {
+        text.bytes = value->flag ? spell_true : spell_false;
+        text.length = value->flag ? sizeof spell_true - 1 : sizeof spell_false - 1;
     }
     spell_put(walk, text.bytes, text.length);
 }
@@ -74,12 +74,12 @@ static void spell_children(SpellWalk *walk, const SpellParent *parent) {
 }
 
 static void spell_visit_member(SpellWalk *walk, uint32_t ref) {
-    JuiValue value = walk->expr->members[ref];
-    if (value.type == jui_type_node) {
-        spell_push(walk, spell_node, value.node);
-    } else if (value.type == jui_type_list || value.type == jui_type_object) {
-        bool object = value.type == jui_type_object;
-        SpellParent parent = {spell_member, ref, object ? value.count / spell_pair : value.count, object};
+    const JuiValue *value = &walk->expr->members[ref];
+    if (value->type == jui_type_node) {
+        spell_push(walk, spell_node, value->node);
+    } else if (value->type == jui_type_list || value->type == jui_type_object) {
+        bool object = value->type == jui_type_object;
+        SpellParent parent = {spell_member, ref, object ? value->count / spell_pair : value->count, object};
         spell_children(walk, &parent);
     } else {
         spell_scalar(walk, value);
@@ -92,7 +92,9 @@ static void spell_visit_node(SpellWalk *walk, uint32_t node) {
         SpellParent parent = {spell_node, node, jui_data_count(walk->data, node), kind == jui_kind_object};
         spell_children(walk, &parent);
     } else {
-        spell_scalar(walk, value_of_node(walk->data, node));
+        JuiValue scalar;
+        value_of_node(walk->data, node, &scalar);
+        spell_scalar(walk, &scalar);
     }
 }
 

@@ -81,7 +81,8 @@ static void expand_node(Walk *walk, uint32_t node) {
 static void visit_node(Walk *walk, uint32_t tag, uint32_t node) {
     JuiKind kind = jui_data_kind(walk->data, node);
     if (kind != jui_kind_object && kind != jui_kind_array) {
-        JuiValue scalar = value_of_node(walk->data, node);
+        JuiValue scalar;
+        value_of_node(walk->data, node, &scalar);
         emit_scalar(walk, &scalar);
     } else if (tag == walk_node) {
         expand_node(walk, node);

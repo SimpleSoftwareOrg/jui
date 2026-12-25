@@ -61,7 +61,7 @@ void items_value(SdkNode node, uint32_t slot, uint32_t index, JuiValue *item) {
     JuiEngine *engine = context_engine();
     JuiValue list;
     context_slot_value(node, slot, &list);
-    *item = jui_expr_item_raw(&engine->expr, &engine->data, &list, index);
+    jui_expr_item_raw(&engine->expr, &engine->data, &list, index, item);
 }
 
 int32_t sdk_list_value(SdkNode node, uint32_t slot, uint32_t index) {
@@ -93,7 +93,8 @@ static JuiBytes list_text(JuiEngine *engine, const JuiValue *list, uint32_t inde
     if (list->type != jui_type_list) {
         return text;
     }
-    JuiValue value = jui_expr_item_raw(&engine->expr, &engine->data, list, index);
+    JuiValue value;
+    jui_expr_item_raw(&engine->expr, &engine->data, list, index, &value);
     return text_of(&value);
 }
 

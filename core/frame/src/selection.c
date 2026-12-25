@@ -75,9 +75,12 @@ static bool scalar(const JuiValue *value) {
 
 static bool find_key(JuiEngine *engine, uint32_t list, uint32_t index) {
     uint32_t item = jui_data_item(&engine->data, list, index);
-    JuiValue value = jui_expr_at(&engine->data, item);
+    JuiValue value;
+    jui_expr_at(&engine->data, item, &value);
     JuiBytes key = {id_field, sizeof id_field};
-    value = value.type == jui_type_node ? jui_expr_key_raw(&engine->expr, &engine->data, &value, &key) : value;
+    if (value.type == jui_type_node) {
+        jui_expr_key_raw(&engine->expr, &engine->data, &value, &key, &value);
+    }
     uint32_t mark = engine->expr.scratch_used;
     JuiBytes text = {0, 0};
     bool found = scalar(&value) && jui_expr_text_raw(&engine->expr, &value, &text) == jui_expr_ok && text.length > 0;
