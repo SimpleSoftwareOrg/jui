@@ -384,7 +384,7 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   A mouse's moves stay merged. A page that hangs while a finger moves at 240 Hz gets 240 records of 56 bytes a second; the ring holds
   1,170, and what does not fit waits in the driver's queue.
 - **still down** (#1125): except by touch on the textarea (see Touch), 250 and 500 ms after a press that has not ended nor left its place (8 px) the page sends one more `move` at the pointer's last place with the
-  page's time. Only this lets the core take a scrollbar's hold (250 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
+  page's time. Only this lets the core take a scrollbar's hold (150 ms) or a long press (500 ms) while nothing moves: the worker's clock runs on
   while a release waits behind a busy page, so the core never decides by it. A timer that comes more than 20 ms late shows that the page was
   busy: it waits 300 ms more, at most three times, so that a release that waited comes first. A host that feeds pointer records itself (`jui.inject`) sends this `move` too; without it a long press comes only at the release.
 - **focus**: the hidden textarea is the focused element only while the core's focused node edits text (the edit state); otherwise

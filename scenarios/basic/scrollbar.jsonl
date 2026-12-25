@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scrollbars (#298): on a desktop pointer the bar widens on hover (Material also shows its track) without hovering the row under it; the thumb drags 1:1 with the pointer, also when the pointer leaves the bar sideways, and releases without a click; a press on the track pages toward it; on the android profile a touch drags the visible thumb; the dragged thumb stays under the pointer in every frame; on the Android profile the bar is hidden at rest and a tap where its thumb would be presses the row, and while it shows after a scroll the thumb drags (#1093)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "Scrollbars (#298): on a desktop pointer the bar widens on hover (Material also shows its track) without hovering the row under it; the thumb drags 1:1 with the pointer, also when the pointer leaves the bar sideways, and releases without a click; a press on the track pages toward it; on the android profile the mouse drags the visible thumb at once (a finger holds it first, as on iOS: scrollbar_ios, swipe.mjs); the dragged thumb stays under the pointer in every frame; on the Android profile the bar is hidden at rest and a tap where its thumb would be presses the row, and while it shows after a scroll the thumb drags (#1093)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -42,11 +42,11 @@
 {"scroll": [120, 80, 1], "time": 3000000}
 {"frame": 1766000001200, "time": 3200000}
 {"expect": {"golden": "touch-shown"}}
-{"pointer": ["down", 230, 10]}
-{"pointer": ["move", 230, 30]}
-{"pointer": ["move", 230, 50]}
+{"pointer": ["down", 235, 10]}
+{"pointer": ["move", 235, 30]}
+{"pointer": ["move", 235, 50]}
 {"expect": {"golden": "touch-dragged", "actions": []}}
-{"pointer": ["up", 230, 50]}
+{"pointer": ["up", 235, 50]}
 {"expect": {"golden": "touch-released", "actions": []}}
 {"pointer": ["down", 230, 150]}
 {"pointer": ["up", 230, 150]}

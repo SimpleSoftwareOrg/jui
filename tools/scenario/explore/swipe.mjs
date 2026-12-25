@@ -337,7 +337,7 @@ async function showBar(runner, target, find, mode) {
   return null;
 }
 
-async function catchBar(runner, target, profile, distance, mode) {
+async function catchBar(runner, target, distance, mode) {
   const find = (result) => result.scrolls?.find((entry) => sameBar(entry, target));
   const shown = await showBar(runner, target, find, mode);
   if (!shown?.thumb) return null;
@@ -347,7 +347,7 @@ async function catchBar(runner, target, profile, distance, mode) {
   const edgeSide = thumb.vertical ? thumb.left + thumb.width : thumb.top + thumb.height;
   const point = thumb.vertical ? [edgeSide - distance, along] : [along, edgeSide - distance];
   if (point[0] < 0 || point[0] >= viewport[0] || point[1] < 0 || point[1] >= viewport[1]) return null;
-  const wait = profile === 'ios' ? barHoldUs - barTrembles.length * stepMicroseconds + stepMicroseconds : stepMicroseconds;
+  const wait = barHoldUs - barTrembles.length * stepMicroseconds + stepMicroseconds;
   const wall = wallOf(runner);
   const atEnd = (value) => (thumb.vertical ? [point[0], value] : [value, point[1]]);
   const slide = (from, to) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }));
@@ -382,7 +382,7 @@ async function checkBars(context, enums, name, file, matrix) {
       for (const target of targets) {
         for (const mode of barModes) {
           for (const distance of barDistances) {
-            const problems = await catchBar(runner, target, profile, distance, mode);
+            const problems = await catchBar(runner, target, distance, mode);
             if (problems === null) continue;
             caught += 1;
             if (problems.length > 0) findings.push(`scrollbar (${profile}, ${mode}, ${distance} px, ${runner.idOf(target.slot)}): ${problems.join('; ')}`);

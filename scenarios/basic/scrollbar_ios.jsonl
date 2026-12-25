@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scrollbar on the iOS profile (#298): the indicator is hidden at rest and a long press where it would be presses the row; it fades in while the list scrolls and stays a moment after; a long press on the shown indicator starts a fast drag (the thumb 1:1 under the finger, the list by its full length) without a click; it fades out after the list stops; fixed time steps", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"pointer": "touch", "title": "Scrollbar on the iOS profile (#298): the indicator is hidden at rest and a long press where it would be presses the row; it fades in while the list scrolls and stays a moment after; a long press on the shown indicator starts a fast drag (the thumb 1:1 under the finger, the list by its full length) without a click; it fades out after the list stops; fixed time steps", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
