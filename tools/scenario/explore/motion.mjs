@@ -36,6 +36,8 @@ const restMs = 1000;
 const firstFrames = 5;
 const moreFrames = 20;
 const mostFrames = 100;
+// The end of Ant's ring changes only every 65.5 ms (core/frame/src/motion.c, wave_calm_us): a page that asks for a picture this soon is not at rest.
+const calmMs = 66;
 const turnMs = 4;
 const none = 4294967295;
 const excused = ['jumps', 'moves'];
@@ -135,7 +137,7 @@ export class Scene {
       frames.push(...results.map((result, index) => frameOf(result, times[index])));
       this.now = results.at(-1);
       const [before, last] = frames.slice(-2);
-      quiet = sameItems(before, last) && !(last.wake && last.wake.after <= frameMs * 2000 && last.wake.cause !== 'scrollbar');
+      quiet = sameItems(before, last) && !(last.wake && last.wake.after <= calmMs * 1000 && last.wake.cause !== 'scrollbar');
     }
     return frames;
   }
