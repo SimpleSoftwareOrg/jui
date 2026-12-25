@@ -1,5 +1,7 @@
 sdk_a11y_row_level
 sdk_argument_path
+sdk_await
+sdk_awaiting
 sdk_check_failed
 sdk_data_count
 sdk_data_value

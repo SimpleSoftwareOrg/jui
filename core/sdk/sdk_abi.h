@@ -264,7 +264,9 @@ enum {
     sdk_abi_fn_sdk_unshown = (sdk_abi_enum_sdk_format_unsigned * 31ULL + 1053100158ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_figure = (sdk_abi_fn_sdk_unshown * 31ULL + 1834345630ULL) % 2147483647ULL,
     sdk_abi_fn_sdk_list_wide = (sdk_abi_fn_sdk_figure * 31ULL + 1988772330ULL) % 2147483647ULL,
-    sdk_abi_hash = sdk_abi_fn_sdk_list_wide
+    sdk_abi_fn_sdk_await = (sdk_abi_fn_sdk_list_wide * 31ULL + 1502972067ULL) % 2147483647ULL,
+    sdk_abi_fn_sdk_awaiting = (sdk_abi_fn_sdk_await * 31ULL + 1117381017ULL) % 2147483647ULL,
+    sdk_abi_hash = sdk_abi_fn_sdk_awaiting
 };
 
 #endif

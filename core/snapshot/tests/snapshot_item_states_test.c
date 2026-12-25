@@ -86,7 +86,7 @@ static StateMember state_members[] = {
     {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
     {STATE_NAME(open_count), STATE_OFFSET(open_count), STATE_SIZE(open_count), STATE_ALIGNMENT(open_count)},
     {STATE_NAME(kept_lengths), STATE_OFFSET(kept_lengths), STATE_SIZE(kept_lengths), STATE_ALIGNMENT(kept_lengths)},
-    {STATE_NAME(reserved), STATE_OFFSET(reserved), STATE_SIZE(reserved), STATE_ALIGNMENT(reserved)},
+    {STATE_NAME(await_count), STATE_OFFSET(await_count), STATE_SIZE(await_count), STATE_ALIGNMENT(await_count)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
@@ -309,6 +309,7 @@ static uint64_t items_hash(void) {
                                  {"change", 0, sizeof(JuiChange), 0},
                                  {"typed", 0, sizeof(JuiTyped), 0},
                                  {"local text", 0, test_local_head_bytes, 0},
+                                 {"await", 0, sizeof(JuiAwait), 0},
                                  {"kept word of an item", 0, sizeof(uint32_t), 0},
                                  {"route entry", 0, test_route_entry_bytes, 0},
                                  {"route book", 0, test_route_book_bytes, 0},

@@ -1023,3 +1023,29 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "busy_on_press_test",
+    srcs = [
+        "tests/busy_on_press_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "busy_on_press_guards_test",
+    srcs = [
+        "tests/busy_on_press_guards_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)

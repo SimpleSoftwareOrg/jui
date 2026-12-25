@@ -2,6 +2,7 @@
 // The page as it is passes. A press that is judged on a picture nobody saw presses the control the text pushed there; a page that stops when
 // text comes glides no further; a letter that is lost after the agent's text is missed; and so are another tab after the second action and a page that jumps.
 // A List that gets a new item in front is judged item by item: what the new one brings passes, another tab in an old one does not.
+// A page with a sorted grid gets the new row in the middle of the window: what is below it stays, and what a finger is on or has tapped does (#1912).
 // The row that comes in front of a grid has a key of its own, a number or a text in whatever field `rowKey` names, and the old rows keep theirs.
 import { deepStrictEqual, match, strictEqual } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +19,8 @@ const matrix = 'ant-light-touch';
 const context = contextOf(root, { runner: process.env.RUNNER, out, matrix });
 const enums = sdkEnums(root);
 const surfaceId = 'main';
+const rowHeight = 48;
+const itemWidth = 78;
 const button = (id) => [{ id, component: 'Button', child: `${id}_text`, action: { event: { name: id } } }, { id: `${id}_text`, component: 'Text', text: id }];
 const page = (name, top, components, value = { name: 'Ann' }) => {
   const file = join(out, `${name}.jsonl`);
@@ -96,6 +99,43 @@ class SameKey extends Both {
   }
 }
 
+// The page keeps its first place when a row comes into the window, so all below the row goes down.
+class KeepsTop extends Both {
+  async play(lines) {
+    const results = await super.play(lines);
+    const pressed = this.pressed;
+    this.pressed = lines.some(({ pointer }) => pointer);
+    if (!lines[0]?.version || !this.loses(pressed)) return results;
+    return results.map((result) => this.lost(result));
+  }
+
+  lost(result) {
+    return { ...result, shifts: result.shifts.map(([across, down]) => [across, down - rowHeight]), places: result.places.map(([slot, item, left, top, ...rest]) => [slot, item, left, top + rowHeight, ...rest]) };
+  }
+
+  loses(pressed) {
+    return !pressed;
+  }
+}
+
+// Only what a finger is on or has tapped goes down with it.
+class LosesFinger extends KeepsTop {
+  loses(pressed) {
+    return pressed;
+  }
+}
+
+// A List that stands one item on, and its items go on by one more for what a finger is on or has tapped.
+class GoesAside extends LosesFinger {
+  wheel(control, amount) {
+    return [this.at({ scroll: [160, 120, 0, itemWidth] }), ...super.wheel(control, amount)];
+  }
+
+  lost(result) {
+    return { ...result, shifts: result.shifts.map(([across, down]) => [across - itemWidth, down]), places: result.places.map(([slot, item, left, ...rest]) => [slot, item, left + itemWidth, ...rest]) };
+  }
+}
+
 const judged = (Kind, file) => sweep(context, enums, `${Kind.name}`, file, { matrix }, Kind);
 const good = await judged(Both, pay);
 deepStrictEqual(good.findings, []);
@@ -116,3 +156,20 @@ deepStrictEqual(changed({ code: 7, sold: 1 }, new Set(['code'])), { code: 7, sol
 const numbered = drinks('id', (index) => index + 1);
 for (const file of [numbered, drinks('code', (index) => 100 + index), drinks('place', (index) => `p${index}`)]) strictEqual(said(await judged(Both, file)), '');
 match(said(await judged(SameKey, numbered)), /^root: held: a finger [^\n]*: new Rum 0 is the first row instead of Rum 0$/m);
+// Every drink stands there twice, so only the Button has words that no other line has: the finger goes there.
+const orders = page('orders', { component: 'Column', children: ['grid', 'pay', 'story'] }, [
+  { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, sort: { '@path': '/sort' }, children: ['name'] },
+  { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...button('pay'), story('story', 40),
+], { sort: 'name:asc', rows: ['Beer', 'Beer', 'Gin', 'Gin', 'Rum', 'Rum'].map((each, index) => ({ id: index, name: each })) });
+strictEqual(said(await judged(Both, orders)), '');
+const below = 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px';
+strictEqual(said(await judged(KeepsTop, orders)), `grid: ${below}`);
+const finger = ['is on', 'tapped'].map((how) => `read: a finger ${how} "pay" of a page scrolled by the wheel, rows: it moves by 48 px`);
+const held = 'held: a finger is down at the top of the page, rows: what stands there moves by 48 px';
+strictEqual(said(await judged(LosesFinger, orders)), `grid: ${[...finger, held].join('; ')}`);
+// At its very start a List makes room for the new item after a tap, one item on it does not.
+const sides = Array.from({ length: 12 }, (each, index) => `side${index}`);
+const shelf = page('shelf', { component: 'Column', children: ['head', 'sides', 'story'] }, [story('head', 4), { id: 'sides', ...list(...sides), direction: 'horizontal' }, ...sides.flatMap(button), story('story', 40)]);
+const [atStart, further] = [said(await judged(Both, shelf)), said(await judged(GoesAside, shelf))];
+strictEqual(atStart, '');
+strictEqual(further, 'sides: read: a finger is on "side1" of a page scrolled by the wheel, rows: it is gone; read: a finger tapped "side1" of a page scrolled by the wheel, rows: it is gone');

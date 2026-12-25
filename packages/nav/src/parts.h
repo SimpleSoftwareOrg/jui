@@ -8,7 +8,9 @@
 
 enum {
     nav_halves = 2,
-    nav_badge_lift = 3,
+    nav_icon_letters = 11,
+    nav_icon_parts = 8,
+    nav_icon_step = 4,
     nav_rail_width = 80,
     nav_rail_letters = 4,
     nav_bar_item_most = 168,
@@ -42,6 +44,7 @@ uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
 uint32_t nav_flow_line(SdkNode node, uint32_t height);
 uint32_t nav_fitted(const TrailFlow *flow, uint32_t width);
 uint32_t nav_flow_next(TrailFlow *flow, uint32_t width);
+uint32_t nav_icon_side(void);
 uint32_t nav_marker_side(void);
 uint32_t nav_step_width(SdkSize title);
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
