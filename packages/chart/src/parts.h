@@ -14,7 +14,6 @@ enum chart_layout {
     chart_base = 10,
     chart_default_width = 400,
     chart_default_height = 200,
-    chart_value_limit = 1073741823,
     chart_pen = 8,
     chart_dot = 3,
     chart_swatch = 4,
@@ -27,7 +26,6 @@ enum chart_layout {
     chart_area_fade = 8,
     chart_dot_alpha = 191,
     chart_guide_alpha = 128,
-    chart_shift_limit = 16,
     chart_mark_cap = 65535
 };
 
@@ -43,9 +41,9 @@ enum chart_place {
 };
 
 typedef struct {
-    int32_t low;
-    int32_t high;
-    int32_t step;
+    int64_t low;
+    int64_t high;
+    int64_t step;
 } ChartScale;
 
 typedef struct {
@@ -106,19 +104,20 @@ ChartFrame chart_frame_of(SdkNode node, SdkPoint point, SdkSize size);
 void chart_nothing(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize chart_none(SdkNode node, SdkSize max);
 
-ChartScale chart_scale_of(int32_t lowest, int32_t highest);
-int32_t chart_bounded(int32_t value);
+ChartScale chart_scale_of(int64_t lowest, int64_t highest);
+int64_t chart_sum(int64_t total, int64_t value);
+uint32_t chart_ratio(int64_t part, int64_t whole, uint32_t most, uint32_t scale);
 ChartEnds chart_ends(SdkNode node, uint32_t slot);
 ChartScale chart_list_range(SdkNode node, uint32_t slot);
 uint32_t chart_tick_count(const ChartScale *scale, uint32_t limit);
-int32_t chart_tick(const ChartScale *scale, uint32_t index);
-uint32_t chart_offset(const ChartScale *scale, int32_t value, uint32_t extent);
+int64_t chart_tick(const ChartScale *scale, uint32_t index);
+uint32_t chart_offset(const ChartScale *scale, int64_t value, uint32_t extent);
 
 uint32_t chart_categories(SdkNode node);
 uint32_t chart_caption_line(void);
 ChartScale chart_series_scale(SdkNode node, bool stacked);
 ChartScale chart_kind_scale(SdkNode node);
-int32_t chart_stack(SdkNode node, uint32_t index, uint32_t series);
+int64_t chart_stack(SdkNode node, uint32_t index, uint32_t series);
 
 uint32_t chart_legend(SdkNode node, SdkPoint point, uint32_t width);
 ChartPlot chart_plot_of(const ChartFrame *frame, ChartScale scale);
@@ -127,7 +126,7 @@ void chart_value_axis(const ChartPlot *plot);
 void chart_category_axis(SdkNode node, uint32_t slot, const ChartPlot *plot);
 uint32_t chart_category_at(const ChartFrame *frame, const ChartPlot *plot, SdkPoint point);
 uint32_t chart_band_centre(const ChartPlot *plot, uint32_t index);
-uint32_t chart_value_top(const ChartPlot *plot, int32_t value);
+uint32_t chart_value_top(const ChartPlot *plot, int64_t value);
 
 uint32_t chart_colour(uint32_t order);
 uint32_t chart_slice_colour(uint32_t order, uint32_t count);
@@ -163,14 +162,14 @@ ChartTipRow chart_tip_row(SdkNode node, uint32_t mark, uint32_t order);
 ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order);
 ChartTipRow chart_scatter_row(SdkNode node, uint32_t mark, uint32_t order);
 ChartTipRow chart_heat_row(SdkNode node, uint32_t mark);
-int32_t chart_pie_total(SdkNode node);
-int32_t chart_share(int32_t value, int32_t total);
+int64_t chart_pie_total(SdkNode node);
+int32_t chart_share(int64_t value, int64_t total);
 uint32_t chart_heat_columns(SdkNode node);
 
 void chart_expose_series(SdkNode node, uint32_t decimals_slot);
 void chart_expose_heat(SdkNode node, uint32_t chosen);
 void chart_expose_pie(SdkNode node, uint32_t chosen);
-void chart_expose_total(SdkNode node, int32_t total);
+void chart_expose_total(SdkNode node, int64_t total);
 void chart_expose_scatter(SdkNode node, uint32_t chosen);
 void chart_expose_kpi(SdkNode node);
 uint32_t chart_kpi_change(SdkNode node);

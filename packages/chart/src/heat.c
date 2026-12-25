@@ -36,7 +36,7 @@ static uint32_t blend(uint32_t weight) {
     return colour;
 }
 
-static uint32_t weight_of(const ChartScale *range, int32_t value) {
+static uint32_t weight_of(const ChartScale *range, int64_t value) {
     ChartScale span = {range->low, range->high > range->low ? range->high : range->low + 1, 1};
     return channel_mask - chart_offset(&span, value, channel_mask);
 }
@@ -62,7 +62,7 @@ static Cell cell_of(const Heat *heat, uint32_t index) {
 }
 
 static uint32_t cell_colour(SdkNode node, const ChartScale *range, uint32_t index) {
-    return blend(weight_of(range, sdk_list_value(node, chart_heat_map_values, index)));
+    return blend(weight_of(range, sdk_list_wide(node, chart_heat_map_values, index)));
 }
 
 static void cells(SdkNode node, const Heat *heat) {
