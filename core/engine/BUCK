@@ -429,6 +429,18 @@ c_test(
 )
 
 c_test(
+    name = "bar_glide_test",
+    srcs = [
+        "tests/bar_glide_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "row_scroll_test",
     srcs = [
         "tests/kit.c",

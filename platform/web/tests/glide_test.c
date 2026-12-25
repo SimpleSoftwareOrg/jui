@@ -221,7 +221,7 @@ static uint32_t glide_to_rest(uint32_t profile) {
 
 static void sleeps_and_fades(ctest_t *test, uint32_t profile) {
     uint32_t left = glide_to_rest(profile);
-    CHECK(test, left > 400 && left <= 500);
+    CHECK(test, left > 900 && left <= 1000);
     kit_tick_at(kit_time() + 100 * ms_us);
     CHECK_EQ_U64(test, jui_web_frame(), 0);
     CHECK_EQ_U64(test, jui_web_wake_ms(), left - 100);
@@ -256,7 +256,7 @@ static void a_bar_without_motion_goes_in_one_frame(ctest_t *test) {
         swipe();
         (void)run();
         uint32_t left = jui_web_wake_ms();
-        CHECK(test, left > 0 && left <= 500);
+        CHECK(test, left > 0 && left <= 1000);
         drawn = 0;
         kit_tick_at(kit_time() + (uint64_t)left * ms_us);
         bool more = frame();

@@ -1,4 +1,4 @@
-{"scenario": {"title": "Scrollbar on the iOS profile (#298): the indicator is hidden at rest and a long press where it would be presses the row; it fades in while the list scrolls and stays a moment after; a long press on the shown indicator starts a fast drag (the thumb 1:1 under the finger, the list by its full length) without a click; it fades out after the list stops; fixed time steps", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"pointer": "touch", "title": "Scrollbar on the iOS profile (#298): the indicator is hidden at rest and a long press where it would be presses the row; it fades in while the list scrolls and stays a moment after; a long press on the shown indicator starts a fast drag (the thumb 1:1 under the finger, the list by its full length) without a click; it fades out after the list stops; fixed time steps", "motion": "full", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -25,8 +25,7 @@
 {"pointer": ["down", 230, 15], "time": 2400000}
 {"frame": 1766000002500, "time": 2500000}
 {"expect": {"golden": "holding", "actions": []}}
-{"pointer": ["move", 230, 15], "time": 2660000}
-{"frame": 1766000002660, "time": 2660000}
+{"frame": 1766000002560, "time": 2560000}
 {"expect": {"golden": "grabbed", "actions": []}}
 {"pointer": ["move", 230, 45], "time": 2700000}
 {"pointer": ["move", 230, 75], "time": 2716000}
@@ -36,8 +35,8 @@
 {"frame": 1766000002816, "time": 2816000}
 {"expect": {"golden": "released", "actions": []}}
 {"frame": 1766000003000, "time": 3000000}
-{"frame": 1766000003200, "time": 3200000}
-{"frame": 1766000003466, "time": 3466000}
+{"frame": 1766000003400, "time": 3400000}
+{"frame": 1766000003966, "time": 3966000}
 {"expect": {"golden": "fading", "actions": []}}
-{"frame": 1766000003700, "time": 3700000}
+{"frame": 1766000004200, "time": 4200000}
 {"expect": {"golden": "rested", "actions": []}}

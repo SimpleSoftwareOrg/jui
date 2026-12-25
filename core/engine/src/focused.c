@@ -29,6 +29,7 @@ void parts_drag_reset(JuiDrag *drag) {
     memset(drag, 0, sizeof *drag);
     drag->place = parts_nowhere;
     drag->bar = parts_nowhere;
+    drag->bar_was = parts_nowhere;
     drag->moved = parts_nowhere;
 }
 
