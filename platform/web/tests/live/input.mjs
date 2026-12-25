@@ -34,7 +34,7 @@ export class LiveInput {
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
-    if (phase === 'down') await this.page('frame()');
+    if (phase === 'down' && !this.busy) await this.page('frame()');
     await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 

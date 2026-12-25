@@ -2,7 +2,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from '../browser.mjs';
 import { Pace } from '../../../../tools/scenario/js/pace.mjs';
-import { webkit, touch } from './config.mjs';
+import { webkit, touch, table } from './config.mjs';
 import { failureLine } from './report.mjs';
 import { LiveChecks } from './checks.mjs';
 import { StillFails } from './excuse.mjs';
@@ -11,6 +11,8 @@ import { Fingers } from './fingers.mjs';
 // What may wait in real time while nothing is pressed: the 250 ms render_host.js waits for the next part of a message and the browser's
 // 300 ms for a double tap. The timers of a press (main.js, stillDown) end with it, and the core's own wake-ups read the held clock.
 const longestUnpressed = 500000;
+
+const eventKinds = ['pointer', 'key', 'text'].map((name) => table.kinds[name].value);
 
 export class Live extends LiveChecks {
   constructor(session, native, name) {
@@ -32,8 +34,13 @@ export class Live extends LiveChecks {
     const pause = this.gaps.before(value);
     const next = value.time ?? this.clock + pause;
     if (value.time !== undefined || next > this.clock) await sleep(Math.max(1, Math.round(this.slept(next - this.clock) / 1000)));
-    this.clock = next;
-    if (this.heldFrom !== undefined) await this.page(`hold(${(this.clock - this.heldFrom) / 1000})`);
+    return this.reads(next);
+  }
+
+  // From here on the page reads this time of the scenario, when its clock is held.
+  async reads(time) {
+    this.clock = time;
+    if (this.heldFrom !== undefined) await this.page(`hold(${(time - this.heldFrom) / 1000})`);
   }
 
   // How much of a gap in the scenario passes in real time. While the clock is held the page reads the scenario's time, in the worker
@@ -63,8 +70,27 @@ export class Live extends LiveChecks {
     if (!(await this.page(`frame(${wall})`))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
   }
 
+  // A `burst` line: the page is too busy to draw while its events come in, each at its own time, and then draws once, at the latest of them.
+  // A `frame` in it is that late frame. What the core got in that one frame is counted: a burst that came in two proves nothing (#1163).
+  async burst(entries, line) {
+    await this.page('still(true)');
+    this.busy = true;
+    let [latest, wall] = [this.clock, undefined];
+    for (const entry of entries) {
+      await this.reads(entry.time ?? this.clock + this.gaps.before(entry));
+      latest = Math.max(latest, this.clock);
+      if (entry.frame === undefined) await this.act(entry, line);
+      else this.wall = wall = entry.frame;
+    }
+    await this.reads(latest);
+    this.busy = false;
+    const kinds = (await this.page(`still(false, ${wall})`)).filter((kind) => eventKinds.includes(kind));
+    const events = entries.filter((entry) => entry.frame === undefined && entry.preferences === undefined);
+    if (kinds.length < events.length) this.fail(`line ${line}: ${kinds.length} records of the ${events.length} events of the burst came with its frame`);
+  }
+
   keepsHold(step) {
-    return step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined || (step.messages !== undefined && this.underPress());
+    return step.burst?.every((entry) => this.keepsHold(entry)) || step.pointer !== undefined || step.tap !== undefined || step.frame !== undefined || step.expect !== undefined || (step.messages !== undefined && this.underPress());
   }
 
   // Under a finger or a button that is down the clock stays held while a message arrives: on a slow machine the wait for the still
@@ -84,7 +110,12 @@ export class Live extends LiveChecks {
       return this.buttons === 0 ? this.letGo() : undefined;
     }
     if (step.packages) return this.loadPackages(step.line);
+    if (step.burst) return this.burst(step.burst, step.line);
     await this.pace(step);
+    return this.act(step, step.line);
+  }
+
+  async act(step, line) {
     if (step.viewport) return this.viewport(step.viewport);
     if (step.pointer) return this.pointer(step.pointer);
     if (step.hover) return this.mouse('mouseMoved', step.hover[0], step.hover[1], [], { button: 'none' });
@@ -97,7 +128,7 @@ export class Live extends LiveChecks {
     if (step.type !== undefined) return this.type(step.type);
     if (step.ime) return this.ime(step.ime);
     if (step.preferences) return this.preferences(step.preferences);
-    if (step.frame !== undefined) return this.frame(step.frame, step.line);
-    throw new Error(`line ${step.line}: unknown step ${JSON.stringify(step)}`);
+    if (step.frame !== undefined) return this.frame(step.frame, line);
+    throw new Error(`line ${line}: unknown step ${JSON.stringify(step)}`);
   }
 }
