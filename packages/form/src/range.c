@@ -236,9 +236,16 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
     return 1;
 }
 
+static uint32_t word_of(SdkNode node) {
+    FormDayMarks marks = marks_of(node);
+    bool day = (sdk_state(node) & held_day) != 0;
+    return !opened(node) ? 1 : day ? 0 : form_month_word(&marks);
+}
+
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_part: return part_of(node, argument);
+    case sdk_event_parts: return word_of(node);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_release: return released(node, argument);
     case sdk_event_key: return keyed(node, argument);

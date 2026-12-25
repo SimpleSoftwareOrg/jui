@@ -1,0 +1,51 @@
+{"scenario": {"title": "What the person changes himself (next month, own choice, quick pair) is never refused as page changed (#1654)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000008000, "time": 8000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-10", "month": "2026-12", "milk": [], "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal"]}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/month"}}]}}
+{"expect": {}}
+{"pointer": ["down", 305, 18], "time": 8060000}
+{"pointer": ["up", 305, 18], "time": 8100000}
+{"pointer": ["down", 305, 18], "time": 8140000}
+{"pointer": ["up", 305, 18], "time": 8180000}
+{"expect": {"data": {"/month": "2027-02"}, "pageChanged": false}}
+{"pointer": ["down", 200, 170], "time": 8240000}
+{"pointer": ["up", 200, 170], "time": 8280000}
+{"expect": {"data": {"/day": "2027-02-18"}, "pageChanged": false}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/month", "value": "2027-02"}}
+{"expect": {"pageChanged": false}}
+{"pointer": ["down", 160, 170], "time": 8300000}
+{"pointer": ["up", 160, 170], "time": 8340000}
+{"expect": {"data": {"/day": "2027-02-17"}, "pageChanged": false}}
+{"frame": 1766000010000, "time": 10000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["milk"]}, {"id": "milk", "component": "ChoicePicker", "label": "Milk", "variant": "multipleSelection", "displayStyle": "chips", "options": [{"label": "Oat milk", "value": "oat"}, {"label": "Soy milk", "value": "soy"}, {"label": "No milk", "value": "none"}], "value": {"@path": "/milk"}}]}}
+{"expect": {}}
+{"pointer": ["down", 150, 40], "time": 10250000}
+{"pointer": ["up", 150, 40], "time": 10290000}
+{"pointer": ["down", 150, 40], "time": 10330000}
+{"pointer": ["up", 150, 40], "time": 10370000}
+{"expect": {"data": {"/milk": {"$count": 0}}, "pageChanged": false}}
+{"pointer": ["down", 150, 40], "time": 10430000}
+{"pointer": ["up", 150, 40], "time": 10470000}
+{"pointer": ["down", 40, 40], "time": 10510000}
+{"pointer": ["up", 40, 40], "time": 10550000}
+{"expect": {"data": {"/milk/0": "soy", "/milk/1": "oat"}, "pageChanged": false}}
+{"frame": 1766000012000, "time": 12000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pages"]}, {"id": "pages", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 10, "total": 500}]}}
+{"expect": {}}
+{"pointer": ["down", 270, 20], "time": 12250000}
+{"pointer": ["up", 270, 20], "time": 12290000}
+{"pointer": ["down", 270, 20], "time": 12330000}
+{"pointer": ["up", 270, 20], "time": 12370000}
+{"expect": {"data": {"/page": 4}, "pageChanged": false}}
+{"frame": 1766000014000, "time": 14000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "@accessibility": {"label": "Parts"}, "tabs": [{"title": "One", "child": "one"}, {"title": "Two", "child": "two"}, {"title": "Three", "child": "three"}]}, {"id": "one", "component": "Button", "child": "one_text", "action": {"event": {"name": "one"}}}, {"id": "two", "component": "Button", "child": "two_text", "action": {"event": {"name": "two"}}}, {"id": "three", "component": "Button", "child": "three_text", "action": {"event": {"name": "three"}}}, {"id": "one_text", "component": "Text", "text": "Panel one"}, {"id": "two_text", "component": "Text", "text": "Panel two"}, {"id": "three_text", "component": "Text", "text": "Panel three"}]}}
+{"expect": {}}
+{"pointer": ["down", 195, 20], "time": 14250000}
+{"pointer": ["up", 195, 20], "time": 14290000}
+{"pointer": ["down", 325, 20], "time": 14330000}
+{"pointer": ["up", 325, 20], "time": 14370000}
+{"expect": {"pageChanged": false}}
+{"tap": "three"}
+{"expect": {"actions": [{"name": "three"}]}}

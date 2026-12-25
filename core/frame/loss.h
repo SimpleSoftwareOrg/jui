@@ -23,6 +23,7 @@ typedef enum {
     jui_limit_marks,
     jui_limit_pictures,
     jui_limit_kept,
+    jui_limit_parts,
     jui_limit_rows,
     jui_limit_count
 } JuiLimit;

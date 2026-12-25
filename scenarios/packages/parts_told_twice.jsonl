@@ -1,0 +1,47 @@
+{"scenario": {"title": "A Calendar and a DataPager whose month and page never rest: the first press is refused, so is the second of a double click, and a press after the line was read counts (#1654)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [390, 600]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000018000, "time": 18000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal"]}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}}]}}
+{"expect": {}}
+{"frame": 1766000020000, "time": 20000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-03-10"}}
+{"expect": {}}
+{"pointer": ["down", 200, 170], "time": 20060000}
+{"pointer": ["up", 200, 170], "time": 20110000}
+{"expect": {"data": {"/day": "2027-03-10"}, "pageChanged": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-04-10"}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 200, 170], "time": 20260000}
+{"pointer": ["up", 200, 170], "time": 20310000}
+{"expect": {"data": {"/day": "2027-04-10"}, "pageChanged": true}}
+{"frame": 1766000021500, "time": 21500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-05-10"}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 200, 170], "time": 21560000}
+{"pointer": ["up", 200, 170], "time": 21610000}
+{"expect": {"data": {"/day": "2027-05-13"}}}
+{"frame": 1766000038000, "time": 38000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "from": "2026-12-24", "to": "2026-12-26", "page": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pages"]}, {"id": "pages", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": 10, "total": 500}]}}
+{"expect": {}}
+{"frame": 1766000040000, "time": 40000000}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 20}}
+{"expect": {}}
+{"pointer": ["down", 170, 20], "time": 40060000}
+{"pointer": ["up", 170, 20], "time": 40110000}
+{"expect": {"data": {"/page": 20}, "pageChanged": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 30}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 170, 20], "time": 40260000}
+{"pointer": ["up", 170, 20], "time": 40310000}
+{"expect": {"data": {"/page": 30}, "pageChanged": true}}
+{"frame": 1766000041500, "time": 41500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 40}}
+{"expect": {"pageChanged": true}}
+{"pointer": ["down", 170, 20], "time": 41560000}
+{"pointer": ["up", 170, 20], "time": 41610000}
+{"expect": {"data": {"/page": 41}}}

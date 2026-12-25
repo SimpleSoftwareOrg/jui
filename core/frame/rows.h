@@ -7,6 +7,7 @@
 
 enum {
     jui_a11y_row_cap = sdk_a11y_row_cap,
+    jui_a11y_row_unseen_cap = 64,
     jui_a11y_row_positions = 5
 };
 
@@ -28,6 +29,7 @@ typedef struct {
 typedef struct {
     JuiA11yRow rows[jui_a11y_row_cap];
     uint32_t count;
+    uint32_t unseen;
 } JuiA11yRows;
 
 typedef struct {

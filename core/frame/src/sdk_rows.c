@@ -1,6 +1,7 @@
 #include "context.h"
 
 #include "core/frame/refuse.h"
+#include "core/frame/scroll.h"
 #include <string.h>
 
 _Static_assert(jui_frame_text_bytes < jui_name_unread && (uint32_t)jui_name_unread <= UINT16_MAX, "a row's text length holds the whole frame text");
@@ -24,13 +25,57 @@ uint32_t sdk_a11y_row_from(SdkNode node) {
     return jui_frame_stands(&engine->frame, node, engine->drag.moved) ? engine->drag.told : 0;
 }
 
+static bool row_unseen(const JuiFrame *frame, const JuiA11yRow *entry) {
+    return entry->size != 0 && jui_frame_unseen(frame, entry->node, (JuiRect){entry->point, entry->size});
+}
+
+static uint32_t unseen_row(const JuiFrame *frame) {
+    uint32_t index = frame->a11y_rows.unseen > 0 ? frame->a11y_rows.count : 0;
+    while (index > 0 && !row_unseen(frame, &frame->a11y_rows.rows[index - 1])) {
+        index--;
+    }
+    return index > 0 ? index - 1 : jui_a11y_row_cap;
+}
+
+static uint32_t row_of_others(const JuiFrame *frame, uint32_t node) {
+    uint32_t index = frame->a11y_rows.count;
+    while (index > 0 && frame->a11y_rows.rows[index - 1].node == node) {
+        index--;
+    }
+    return index > 0 ? index - 1 : jui_a11y_row_cap;
+}
+
+static uint32_t row_to_leave(const JuiEngine *engine, uint32_t node) {
+    uint32_t index = unseen_row(&engine->frame);
+    bool focused = jui_frame_stands(&engine->frame, node, (JuiPlace){engine->focus.row, engine->focus.item});
+    return index >= jui_a11y_row_cap && focused ? row_of_others(&engine->frame, node) : index;
+}
+
+static bool row_room(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    JuiA11yRows *kept = &frame->a11y_rows;
+    if (kept->count < jui_a11y_row_cap) {
+        return true;
+    }
+    uint32_t index = row_to_leave(engine, node);
+    if (index < jui_a11y_row_cap && row_unseen(frame, &kept->rows[index])) {
+        kept->unseen--;
+    } else {
+        jui_frame_refuse(frame, jui_limit_parts, jui_a11y_row_cap, node);
+    }
+    if (index < jui_a11y_row_cap) {
+        kept->count--;
+        memmove(&kept->rows[index], &kept->rows[index + 1], (kept->count - index) * sizeof kept->rows[0]);
+    }
+    return index < jui_a11y_row_cap;
+}
+
 uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role) {
     if (!context_node(node)) {
         return sdk_node_none;
     }
     JuiFrame *frame = &context_engine()->frame;
-    if (frame->a11y_rows.count >= jui_a11y_row_cap) {
-        jui_frame_refuse(frame, jui_limit_elements, jui_a11y_row_cap, node);
+    if (!row_room(context_engine(), node)) {
         return sdk_node_none;
     }
     JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count];
@@ -45,9 +90,16 @@ uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role
 
 void sdk_a11y_row_box(uint32_t entry, SdkPoint point, SdkSize size) {
     JuiA11yRow *kept = row_entry(entry);
-    if (kept != 0) {
-        kept->point = point;
-        kept->size = size;
+    if (kept == 0) {
+        return;
+    }
+    kept->point = point;
+    kept->size = size;
+    JuiA11yRows *rows = &context_engine()->frame.a11y_rows;
+    if (row_unseen(&context_engine()->frame, kept)) {
+        bool full = rows->unseen >= jui_a11y_row_unseen_cap && entry + 1 == rows->count;
+        rows->count -= full ? 1 : 0;
+        rows->unseen += full ? 0 : 1;
     }
 }
 

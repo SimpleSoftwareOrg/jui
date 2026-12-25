@@ -8,6 +8,9 @@
 //              rows   one more entry in front of every bound list and of all options         lift     in one batch before the lift
 //              other  every row keeps its id and gets other contents; only the action is compared
 //              anew   the surface is deleted and built again; doing nothing is right too
+//              turn   a Calendar or DateRangePicker gets a day of another month and a DataPager another page: a press on it does what it did,
+//                     or nothing, and the page says so (#1654). Which of the Tabs is chosen stands neither in the data nor in an action, so
+//                     this sweep cannot see it: scenarios/packages/parts_changed.jsonl does
 //              log    three lines for every LogView                                          drawn    drawn 60 ms before the press, too late
 //                                                                                                     for the person (#1284)
 //   quick    five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers each one with the values
@@ -79,14 +82,14 @@ const short = 'One line';
 const long = 'One line\nand another\nand one more';
 const offWindow = 'out of the window';
 const version = '1.0';
-const whats = ['front', 'grow', 'rows', 'other', 'anew', 'log'];
+const whats = ['front', 'grow', 'rows', 'other', 'turn', 'anew', 'log'];
 const whens = { touch: ['drawn', 'before', 'between', 'lift'], mouse: ['drawn', 'before', 'between', 'lift'] };
 const pointers = { touch: 'a finger', mouse: 'a mouse' };
 // Openings that have shown a fault of this kind, one or two for each fault.
 const watched = [
   'basic/choice_pressed_moves_touch', 'basic/disabled', 'basic/hover_parts', 'basic/list', 'basic/surface_anew', 'basic/targets_touch', 'basic/textfield',
   'basic/scroll_caret', 'basic/shared_template', 'basic/tabs', 'basic/weight_fits', 'packages/a11y_menu', 'packages/chart_kinds',
-  'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_table',
+  'packages/chart_touch', 'packages/cursor', 'packages/form_dates_today', 'packages/form_reach', 'packages/hover_parts_dates', 'packages/hover_parts_table',
   'packages/keyboard_editors', 'packages/overlay_popover_press', 'packages/overlay_toast_held', 'packages/overlay_toast_menu', 'packages/slide_off',
   'packages/finger_edge', 'packages/finger_rows', 'packages/grid_text_columns_stay', 'packages/table_grid_pair',
   'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
@@ -99,9 +102,10 @@ const known = [
   { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
   // One digit more in a number column: the row stays, the column gets the few pixels it needs, so the number stands elsewhere across.
   { issue: 1977, covers: ({ id }, finding) => id === 'root' && finding === 'read: a finger is on "9" of a page scrolled by the wheel, rows: it is gone' },
-  { issue: 1654, covers: ({ type }, finding) => type === 'ChoicePicker' && /^press, a (finger|mouse), rows (drawn|before): another data$/.test(finding) },
   { issue: 1328, covers: ({ id }, finding) => id === 'send' && /^press, a finger, (front|grow|anew) .*: another data$/.test(finding) },
 ];
+// As many options with a label and a value fit into one message (256 values, docs/limits.md); a browser refuses a longer list whole.
+const optionsFit = 51;
 const names = new Set(['id', 'key', 'value', 'label', 'name', 'title']);
 
 const keys = new Set(['id', 'key']);
@@ -129,6 +133,8 @@ export const changed = (entry, own = keys) => Object.fromEntries(Object.entries(
 const isNew = (text) => text.startsWith(newer) || text === short;
 
 const plotted = ['labels', 'values', 'rowLabels', 'columnLabels'];
+// What the agent turns to another month or page, by component: the bound properties and their new values.
+const turned = { Calendar: { value: '2031-10-20' }, DateRangePicker: { start: '2031-10-20', end: '2031-10-22' }, DataPager: { page: 1 } };
 const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry);
 
 export class Both extends Press {
@@ -197,6 +203,13 @@ export class Both extends Press {
     return messages.length > 0 ? messages : null;
   }
 
+  turn(surfaceId) {
+    const messages = [...this.components(surfaceId).values()].flatMap((each) => Object.entries(turned[each.component] ?? {})
+      .filter(([name]) => each[name]?.['@path']?.startsWith('/'))
+      .map(([name, value]) => ({ version, updateDataModel: { surfaceId, path: each[name]['@path'], value } })));
+    return messages.length > 0 ? messages : null;
+  }
+
   // Arrays that take no entry in front: one of which only a window is here, and one whose entries a component names by their number.
   fixed(surfaceId, all) {
     const windows = this.sent(surfaceId).filter(({ updateDataModel }) => updateDataModel?.juiWindow).map(({ updateDataModel }) => updateDataModel.path);
@@ -224,7 +237,7 @@ export class Both extends Press {
     if (each.component === 'List' && Array.isArray(each.children) && each.children.length > 0) return { ...each, children: [olderId, ...each.children] };
     if (each.component === 'Dock') return { ...each, tabs: [fresh(each.tabs), ...each.tabs], children: [each.children[0], olderId, ...each.children.slice(1)] };
     if (Array.isArray(each.tabs) && each.tabs.length > 0) return { ...each, tabs: [{ ...fresh(each.tabs), child: olderId }, ...each.tabs] };
-    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options), ...each.options] } : null;
+    return Array.isArray(each.options) && each.options.length > 0 ? { ...each, options: [fresh(each.options), ...each.options].slice(0, optionsFit) } : null;
   }
 
   // The data model as the page's messages leave it.
@@ -346,7 +359,7 @@ export class Both extends Press {
       // The text of one line that grows has moved the control already; what no longer shows there cannot be pressed.
       const moved = await this.tap(control, pointer, page, 'grow', null);
       const there = moved && this.differing(quiet.lifted, moved.lifted).length === 0;
-      for (const what of whats.filter((each) => each !== 'grow' || there)) for (const when of whens[pointer]) await this.judged(control, pointer, page, { what, when, quiet });
+      for (const what of whats.filter((each) => (each !== 'grow' || there) && (each !== 'turn' || turned[control.type]))) for (const when of whens[pointer]) await this.judged(control, pointer, page, { what, when, quiet });
       await this.quick(control, pointer, page, quiet);
       await this.double(control, pointer, page, quiet);
       if (pointer === 'touch' && control.text) await this.letters(control, page);
@@ -424,6 +437,7 @@ export class Both extends Press {
   async judged(control, pointer, page, { what, when, quiet }) {
     const busy = await this.tap(control, pointer, page, what, when);
     if (!busy) return;
+    if (what === 'turn') return this.judgedTurn(control, pointer, when, quiet, busy);
     // What the action carries was changed under the press: nothing is sent, and the page says so (#1334). Where nothing is sent anyway, nothing is refused.
     const [silent, unsent] = [quiet, busy].map(({ lifted }) => this.facts(lifted).action === '[]');
     if (['rows', 'other'].includes(what) && !silent && unsent && saysNote(busy.lifted, 'pageChanged')) return;
@@ -442,6 +456,17 @@ export class Both extends Press {
     }
     const where = nothing && busy.gone ? `, its place was pushed ${offWindow}` : '';
     this.note(control, `${nothing ? 'nothing happens' : `another ${words.join(' and ')}`}${where}`, `press, ${pointers[pointer]}, ${what} ${when}:`);
+  }
+
+  // What the press writes and sends is the same; where it writes nothing, the agent's value may stand.
+  judgedTurn(control, pointer, when, quiet, busy) {
+    const agent = new Map(this.turn(control.surfaceId).map(({ updateDataModel: { path, value } }) => [path, JSON.stringify(value)]));
+    const [rest, wanted, got] = [quiet.rest, quiet.lifted, busy.lifted].map(({ data }) => new Map(Object.entries(data).map(([path, value]) => [path, JSON.stringify(dataValue(value))])));
+    const kept = [...new Set([...wanted.keys(), ...got.keys()])].every((path) => got.get(path) === wanted.get(path)
+      || (rest.get(path) === wanted.get(path) && got.get(path) === agent.get(path)));
+    const same = kept && this.facts(quiet.lifted).action === this.facts(busy.lifted).action;
+    if (same || saysNote(busy.lifted, 'pageChanged')) return;
+    this.note(control, 'takes another part than the one that was seen', `press, ${pointers[pointer]}, turn ${when}:`);
   }
 
   // Two actions, and between them one more entry comes in front of all that has places. What was chosen, where the keyboard stands and what a

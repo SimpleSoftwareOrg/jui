@@ -37,7 +37,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Targets (hit test) | `jui_target_cap` | 256 | 5,120 | 60 (gallery) |
 | Clips | `jui_clip_cap` | 64 | 512 | 7 |
 | Accessibility entries | `jui_a11y_cap` | 512 | 14,336 | 238 |
-| Rows and cells told to a screen reader, on the whole page: a DataGrid, a LogView, the parts of a Toast (`sdk_a11y_row`). A DataGrid leaves 32 of them to the others. When its rows and cells are more than the rest, it tells whole rows around the one the cursor is on and hides the others (#1405) | `core/frame/rows.h` `jui_a11y_row_cap` (`sdk_a11y_row_cap`) | 192 | 7,680 | 158 (`table_rows_told`) |
+| Rows and cells told to a screen reader, on the whole page: a DataGrid, a LogView, the options of a ChoicePicker, the parts of a Toast (`sdk_a11y_row`). Parts in view come first: those scrolled out of view share 64 (`jui_a11y_row_unseen_cap`). When all are taken, the control with the focus takes the place of another's last ones; a part without an entry is still pressed (#982). The core does not know where a reader stands that only reads: on a page with more parts than entries its part can lose the entry when the focus goes to another control. A DataGrid leaves 32 of them to the others. When its rows and cells are more than the rest, it tells whole rows around the one the cursor is on and hides the others (#1405) | `core/frame/rows.h` `jui_a11y_row_cap` (`sdk_a11y_row_cap`) | 192 | 7,680 | 158 (`table_rows_told`) |
 | Ink (text style of a subtree) | `jui_ink_cap` | 64 | 512 | |
 | List window (items laid out per List) | `jui_list_window` | 48 items, fewer when the frame nodes run out ([windowing.md](windowing.md)) | | |
 | Outbox (action records until the driver takes them) | `jui_outbox_bytes` | 16 KiB | 16,384 | |
@@ -61,7 +61,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Pictures a press is judged by (#1284, #1440, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
-| The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 120 | |
+| The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 128 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
 | Words a component keeps for itself (`sdk_set_word`, [sdk.md](sdk.md)): 18 of 32 bits, such as the tabs a person opened in a Dock | `core/tables/tables.h` `jui_kept_cap`, `jui_kept_words` | 4 components, each item of a List counts | 320 | |
@@ -97,7 +97,7 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 `frame.refused`, and unless the node is scrolled out of view, two are told:
 
 - **The person**: the line "Some content is not shown" at the lower edge. The page is laid out again in the same frame, as much shorter as the
-  line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, or marks
+  line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, entries of parts inside controls (`jui_limit_parts`), or marks
   of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen. Nor does one that
   lost only pictures: each keeps its grey box.
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".

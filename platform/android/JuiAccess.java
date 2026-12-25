@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -57,6 +58,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int ROLE_TEXTBOX = 6;
     private static final int ROLE_LIST = 7;
     private static final int NOBODY = 0;
+    private static final long SCROLL_MS = 2000;
     private static final int FOCUS = 1;
     private static final int ACTIVATE = 2;
     private static final int DISMISS = 6;
@@ -111,6 +113,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private int active = NOBODY;
     private int hovered = NOBODY;
     private int scrolled = NOBODY;
+    private long scrolledAt;
     private boolean moved;
     private int insetLeft;
     private int insetTop;
@@ -124,6 +127,9 @@ final class JuiAccess extends AccessibilityNodeProvider {
         ByteBuffer words = ByteBuffer.wrap(update).order(ByteOrder.LITTLE_ENDIAN);
         int count = update.length >= WORD ? words.getInt(0) : 0;
         int at = WORD;
+        if (!moved && SystemClock.uptimeMillis() - scrolledAt > SCROLL_MS) {
+            scrolled = NOBODY;
+        }
         for (int index = 0; index < count && at + NODE_WORDS * WORD <= update.length; index++) {
             at = read(words, update, at);
         }
@@ -423,6 +429,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private boolean scroll(Node node, int action) {
         Log.i(TAG, "accessibility action " + action + " on " + node.id + " role " + node.role);
         scrolled = node.id;
+        scrolledAt = SystemClock.uptimeMillis();
         return JuiInput.act(node.id, action);
     }
 

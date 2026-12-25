@@ -11,7 +11,8 @@ enum {
     icon_down = 59,
     changer_total = 50,
     changer_cells = 2,
-    size_choices = 4
+    size_choices = 4,
+    count_shift = 16
 };
 
 static const uint64_t pager_gap = UINT64_MAX;
@@ -364,6 +365,9 @@ static uint32_t released(SdkNode node, uint32_t inside) {
 }
 
 uint32_t table_pager_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_parts) {
+        return (page_count(node) << count_shift | (current_page(node) + 1)) & UINT32_MAX;
+    }
     if (kind == sdk_event_key) {
         return keyed(node, argument);
     }

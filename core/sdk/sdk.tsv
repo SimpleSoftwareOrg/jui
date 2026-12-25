@@ -270,7 +270,8 @@ enum	sdk_event	route	11
 enum	sdk_event	part	12
 enum	sdk_event	rows	13
 enum	sdk_event	across	14
-enum	sdk_event	count	15
+enum	sdk_event	parts	15
+enum	sdk_event	count	16
 enum	sdk_key	enter	1
 enum	sdk_key	space	2
 enum	sdk_key	backspace	3
