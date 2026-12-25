@@ -27,9 +27,9 @@ below the field and in the summary, so that nothing stands there twice. With `su
 For assistive tech a Calendar is a `grid` named by its month: each shown week is an a11y row entry (`sdk_a11y_row`, core #457)
 with its week index (counting the weekday heading row as 1) and 7 columns, and each day is a `cell` named by its ISO date,
 `selected` inside the chosen range, `disabled` outside `min`/`max`, and `active` (the active descendant) at the cursor day.
-A full month emits at most 37 entries (6 weeks and 31 days); in `week` view only the cursor's week is emitted. A
-DateRangePicker's open month shares the same row and cell entries (closed, the picker is an expandable `button`; while
-open, its role becomes `grid` with `expanded` state so its rows and cells sit inside a grid). Each day cell sets
+A full month emits at most 37 entries (6 weeks and 31 days); in `week` view only the cursor's week is emitted. A DateRangePicker's open month shares `form_month_a11y` and the same row and cell entries (closed, the picker is an
+expandable `button` named by its `label`; while open, its node becomes a `grid` named by the shown month's title, without
+`hasExpanded`/`expanded`, so the rows and cells sit inside a valid grid without `aria-expanded` on it). Each day cell sets
 `hasSelected` alongside `selected` so assistive tech exposes `aria-selected` on the web, `selectable` on AT-SPI, and
 `selected` on Android.
 

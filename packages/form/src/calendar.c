@@ -69,7 +69,7 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_card);
     form_month_paint(node, sdk_point(sdk_left(point) + form_month_inset(node), sdk_top(point)), &marks);
     sdk_focus(node, point, size);
-    form_month_a11y(node, &marks);
+    form_month_a11y(node, &marks, form_calendar_value);
 }
 
 static void finish(SdkNode node, uint32_t state) {

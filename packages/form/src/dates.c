@@ -285,12 +285,12 @@ void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
     }
 }
 
-void form_month_a11y(SdkNode node, const FormDayMarks *marks) {
+void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t value_slot) {
     uint32_t chosen = marks->cursor >= marks->first && marks->cursor <= marks->last && marks->first != 0 ? sdk_a11y_selected : 0;
     title_text(marks->shown);
     sdk_a11y(node, sdk_role_grid, sdk_ref_scratch);
     form_scratch_date(marks->cursor);
-    uint32_t locked = sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only;
+    uint32_t locked = sdk_writes(node, value_slot) != 0 ? 0 : sdk_a11y_read_only;
     sdk_a11y_state(node, sdk_a11y_has_selected | chosen | locked, sdk_ref_scratch);
 }
 

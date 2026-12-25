@@ -104,15 +104,14 @@ static uint32_t grid_hit(SdkNode node, SdkPoint where) {
     return form_month_hit(&marks, sdk_point(sdk_left(where), sdk_top(where) - top));
 }
 
-static void paint_grid(SdkNode node, SdkPoint point, uint32_t width) {
-    FormDayMarks marks = marks_of(node);
+static void paint_grid(SdkNode node, SdkPoint point, uint32_t width, FormDayMarks *marks) {
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node, width));
     SdkPoint where = sdk_hover_point(node);
     if (where != sdk_hover_none && sdk_top(where) >= field_height(node, width)) {
-        form_month_point(node, &marks, grid_hit(node, where));
+        form_month_point(node, marks, grid_hit(node, where));
     }
     sdk_rect(corner, form_month_size(width), sdk_box_card);
-    form_month_paint(node, corner, &marks);
+    form_month_paint(node, corner, marks);
 }
 
 static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
@@ -125,26 +124,24 @@ static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_icon(sdk_point(right, sdk_top(inside) + form_centered(sdk_token(sdk_token_line_height_body), icon)), sdk_size(icon, icon), form_icon_calendar, style);
 }
 
-static void announce(SdkNode node) {
+static void announce_closed(SdkNode node) {
     uint8_t text[range_bytes];
-    bool open = opened(node);
-    uint32_t flags = sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0);
-    sdk_a11y(node, open ? sdk_role_grid : sdk_role_button, form_date_range_picker_label);
-    if (open) {
-        form_scratch_date(cursor(node));
-    } else {
-        form_scratch_of(text, range_text(node, text));
-    }
-    sdk_a11y_state(node, flags, sdk_ref_scratch);
+    sdk_a11y(node, sdk_role_button, form_date_range_picker_label);
+    form_scratch_of(text, range_text(node, text));
+    sdk_a11y_state(node, sdk_a11y_has_expanded, sdk_ref_scratch);
 }
 
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     paint_field(node, point, size);
     if (opened(node)) {
-        paint_grid(node, point, sdk_width(size));
+        FormDayMarks marks = marks_of(node);
+        paint_grid(node, point, sdk_width(size), &marks);
+        sdk_focus(node, point, size);
+        form_month_a11y(node, &marks, form_date_range_picker_end);
+        return;
     }
     sdk_focus(node, point, size);
-    announce(node);
+    announce_closed(node);
 }
 
 static void set_open(SdkNode node, bool open) {
