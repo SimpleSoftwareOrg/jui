@@ -39,8 +39,9 @@ uint32_t dock_pick(const DockLayout *layout, uint32_t state, uint32_t tab) {
 }
 
 uint32_t dock_current(const DockLayout *layout, uint32_t tab) {
-    uint32_t known = dock_group_with(layout, tab) != dock_nothing ? tab : dock_first_tab(layout, 0);
-    return known != dock_nothing ? dock_open_tab(layout, dock_group_with(layout, known)) : dock_nothing;
+    uint32_t group = dock_group_with(layout, tab);
+    group = group != dock_nothing ? group : dock_group_with(layout, dock_first_tab(layout, 0));
+    return group != dock_nothing ? dock_open_tab(layout, group) : dock_nothing;
 }
 
 bool dock_stands(const DockLayout *layout, uint32_t place) {

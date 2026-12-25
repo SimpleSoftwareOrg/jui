@@ -135,6 +135,7 @@ uint32_t dock_bar_number(const DockLayout *layout, uint32_t bar);
 uint32_t dock_bar_of(const DockLayout *layout, uint32_t place);
 uint32_t dock_bar_beside(const DockLayout *layout, uint32_t place, bool back);
 bool dock_bar_row(const DockLayout *layout, uint32_t bar);
+uint32_t dock_bar_start(const DockLayout *layout, uint32_t bar);
 DockSpot dock_bar_spot(const DockLayout *layout, uint32_t bar, uint32_t reach);
 uint32_t dock_bar_at(const DockLayout *layout, SdkPoint point, uint32_t reach);
 uint32_t dock_place_at(const DockLayout *layout, SdkPoint point);
