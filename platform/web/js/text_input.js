@@ -39,7 +39,13 @@ export function createTextInput(textarea, batch, add, life) {
   let writing = false;
   // The composition: the text and the selection before it, the word it began on, and what of the text lies before and after it. Until a letter
   // changes, `partBase` is null.
-  let part = null;
+  let composing = false;
+  let partBefore = '';
+  let partWord = '';
+  let partUpdate;
+  let partCaret;
+  let partBase = null;
+  let partTail = 0;
   const masked = textarea.type === 'password';
   const tell = (write) => { add(write); asked = batch.sequence; };
   const text = (phase, start, end, string = '') => tell(() => batch.text(clock(), phase, start, end, string));
@@ -55,7 +61,7 @@ export function createTextInput(textarea, batch, add, life) {
 
   // An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
   // Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
-  const busy = () => part !== null && (part.base !== null || (!writing && textarea.value !== part.before));
+  const busy = () => composing && (partBase !== null || (!writing && textarea.value !== partBefore));
 
   // The browser tells of a new selection only later (`selectionchange`): one that is there already goes to the core first, or this answer would
   // put the old one over it, and the next key would change what the person did not choose (#1394).
@@ -69,7 +75,7 @@ export function createTextInput(textarea, batch, add, life) {
     mirrored = true;
     stateStart = start;
     stateEnd = end;
-    if (part) Object.assign(part, { before: edit.text, caret: [start, end] });
+    if (composing) { partBefore = edit.text; partCaret = [start, end]; }
     write(edit.text, start, end);
   };
 
@@ -77,7 +83,7 @@ export function createTextInput(textarea, batch, add, life) {
     const { selectionStart, selectionEnd, selectionDirection } = textarea;
     if (writing || document.activeElement !== textarea || (selectionStart === stateStart && selectionEnd === stateEnd)) return;
     [stateStart, stateEnd] = [selectionStart, selectionEnd];
-    if (part) part.caret = [selectionStart, selectionEnd];
+    if (composing) partCaret = [selectionStart, selectionEnd];
     const [anchor, caret] = [at(selectionStart), at(selectionEnd)];
     text(textPhase.selection, ...(selectionDirection === 'backward' ? [caret, anchor] : [anchor, caret]));
   };
@@ -105,25 +111,25 @@ export function createTextInput(textarea, batch, add, life) {
 
   // An obscured field leaves nothing behind when it is left or the page goes into the background.
   const forget = () => {
-    part = null;
+    composing = false;
     mirror = '';
     stateStart = stateEnd = 0;
     write('', 0, 0);
   };
 
   const settle = (value) => {
-    const { before, word, caret: [start, end] } = part;
-    let [from, to] = regionOf(before, word, start, end);
-    if (!keeps(before, value, from, to)) [from, to] = changedRegion(before, value, start, end);
-    [part.base, part.tail] = [from, before.length - to];
-    if (to > from) text(textPhase.compose_region, bytesBefore(before, from), bytesBefore(before, to));
+    const [start, end] = partCaret;
+    let [from, to] = regionOf(partBefore, partWord, start, end);
+    if (!keeps(partBefore, value, from, to)) [from, to] = changedRegion(partBefore, value, start, end);
+    [partBase, partTail] = [from, partBefore.length - to];
+    if (to > from) text(textPhase.compose_region, bytesBefore(partBefore, from), bytesBefore(partBefore, to));
   };
 
   const compose = () => {
     const { value, selectionStart, selectionEnd } = textarea;
-    if (part.base === null) settle(value);
-    const composed = value.slice(part.base, value.length - part.tail);
-    const within = (index) => bytesBefore(composed, index - part.base);
+    if (partBase === null) settle(value);
+    const composed = value.slice(partBase, value.length - partTail);
+    const within = (index) => bytesBefore(composed, index - partBase);
     text(textPhase.preedit, within(selectionStart), within(selectionEnd), composed);
   };
 
@@ -143,27 +149,33 @@ export function createTextInput(textarea, batch, add, life) {
   if (masked) document.addEventListener('visibilitychange', () => document.hidden && forget(), life);
   // A keyboard deletes beside the caret by selecting the letters first; that selection is not the person's, and the core need not hear of it.
   const besideCaret = ({ inputType }) => inputType.startsWith('delete') && stateStart === stateEnd && textarea.selectionStart <= stateStart && textarea.selectionEnd >= stateEnd;
-  textarea.addEventListener('beforeinput', (event) => part || besideCaret(event) || select());
+  textarea.addEventListener('beforeinput', (event) => composing || besideCaret(event) || select());
   textarea.addEventListener('compositionstart', (event) => {
     select();
-    part = { before: textarea.value, word: event.data || '', caret: [textarea.selectionStart, textarea.selectionEnd], base: null, tail: 0 };
+    composing = true;
+    partBefore = textarea.value;
+    partWord = event.data || '';
+    partUpdate = undefined;
+    partCaret = [textarea.selectionStart, textarea.selectionEnd];
+    partBase = null;
+    partTail = 0;
   });
   textarea.addEventListener('compositionupdate', (event) => {
-    if (part?.base === null) [part.word, part.update] = [part.update ?? part.word, event.data];
+    if (partBase === null) [partWord, partUpdate] = [partUpdate ?? partWord, event.data];
   });
   textarea.addEventListener('compositionend', () => {
     const { value } = textarea;
     if (busy()) {
-      if (part.base === null) settle(value);
-      const composed = value.slice(part.base, value.length - part.tail);
+      if (partBase === null) settle(value);
+      const composed = value.slice(partBase, value.length - partTail);
       if (composed) commit(composed);
       else text(textPhase.preedit, 0, 0);
-      keep(value.length - part.tail);
+      keep(value.length - partTail);
     }
-    part = null;
+    composing = false;
   });
   // What a browser or an extension puts into an element that nobody edits is not the person's: it goes away again.
   const edited = () => document.activeElement === textarea && !textarea.readOnly;
-  textarea.addEventListener('input', () => (!edited() ? write(mirror, stateStart, stateEnd) : part ? compose() : type()));
-  return { show, forget, composing: () => part !== null, mirrors: () => mirrored && part === null };
+  textarea.addEventListener('input', () => (!edited() ? write(mirror, stateStart, stateEnd) : composing ? compose() : type()));
+  return { show, forget, composing: () => composing, mirrors: () => mirrored && !composing };
 }
