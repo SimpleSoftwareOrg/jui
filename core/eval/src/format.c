@@ -21,7 +21,7 @@ typedef struct {
 enum { currency_count = 15 };
 
 static const char currency_codes[] =
-    "USD\0EUR\0GBP\0JPY\0CAD\0AUD\0CNY\0INR\0KRW\0BRL\0MXN\0HKD\0NZD\0TWD\0ILS\0";
+    "usd\0eur\0gbp\0jpy\0cad\0aud\0cny\0inr\0krw\0brl\0mxn\0hkd\0nzd\0twd\0ils\0";
 
 static const char currency_symbols[] =
     "$\0\xe2\x82\xac\0\xc2\xa3\0\xc2\xa5\0CA$\0A$\0CN\xc2\xa5\0\xe2\x82\xb9\0\xe2\x82\xa9\0R$\0MX$\0HK$\0NZ$\0NT$\0\xe2\x82\xaa\0";
