@@ -97,7 +97,7 @@ JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiV
 void jui_expr_keep_raw(JuiExpr *expr, const uint8_t *program, uint32_t length, const JuiValue *list);
 uint32_t jui_expr_flat_count_raw(const uint8_t *program, uint32_t length);
 bool jui_expr_flat_item(JuiExpr *expr, const JuiExprInput *input, uint32_t index, JuiValue *item);
-bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *program, uint32_t length, JuiValue *list);
+bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *program, JuiValue *list);
 bool jui_expr_forget(JuiExpr *expr);
 JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value);
 JuiExprStatus jui_expr_text_raw(JuiExpr *expr, const JuiValue *value, JuiBytes *text);
@@ -133,7 +133,7 @@ static inline uint32_t jui_expr_flat_count(JuiBytes program) {
 }
 
 static inline bool jui_expr_kept(JuiExpr *expr, JuiBytes program, JuiValue *list) {
-    return jui_expr_kept_raw(expr, program.bytes, program.length, list);
+    return jui_expr_kept_raw(expr, program.bytes, list);
 }
 
 static inline JuiExprStatus jui_expr_answer(JuiExpr *expr, JuiValue value) {

@@ -16,8 +16,7 @@ void jui_expr_keep_raw(JuiExpr *expr, const uint8_t *bytes, uint32_t length, con
     }
 }
 
-bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *bytes, uint32_t length, JuiValue *list) {
-    (void)length;
+bool jui_expr_kept_raw(JuiExpr *expr, const uint8_t *bytes, JuiValue *list) {
     for (uint32_t i = 0; i < expr->kept_used; i++) {
         const JuiKeptList *kept = &expr->kept[i];
         if (kept->program == bytes) {
