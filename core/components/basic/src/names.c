@@ -21,7 +21,7 @@ const char jui_basic_names_text[] =
     "checkbox\0" "chips\0"
     "Text\0" "Row\0" "Column\0" "List\0" "Card\0" "Divider\0" "Button\0" "TextField\0" "CheckBox\0" "Icon\0" "Image\0" "Slider\0" "DateTimeInput\0"
     "ChoicePicker\0" "Tabs\0" "Modal\0" "Video\0" "AudioPlayer\0" "text\0" "variant\0" "juiVerbatim\0" "justify\0" "align\0" "direction\0" "axis\0"
-    "action\0" "@checks\0" "juiBusy\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0" "url\0" "description\0"
+    "action\0" "@checks\0" "juiBusy\0" "juiBusyOnPress\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0" "url\0" "description\0"
     "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0" "posterUrl\0";
 
 enum {
@@ -65,7 +65,8 @@ enum {
     name_action = name_axis + 5,
     name_at_checks = name_action + 7,
     name_jui_busy = name_at_checks + 8,
-    name_label = name_jui_busy + 8,
+    name_jui_busy_on_press = name_jui_busy + 8,
+    name_label = name_jui_busy_on_press + 15,
     name_value = name_label + 6,
     name_placeholder = name_value + 6,
     name_read_only = name_placeholder + 12,
@@ -103,6 +104,7 @@ const JuiBasicProperty jui_basic_properties[] = {
     {name_action, jui_basic_button_action, 0, 0},
     {name_at_checks, jui_basic_button_checks, 0, 0},
     {name_jui_busy, jui_basic_button_busy, 0, 0},
+    {name_jui_busy_on_press, jui_basic_button_busy_on_press, 0, 0},
     {name_label, jui_basic_field_label, 0, 0},
     {name_value, jui_basic_field_value, 0, 0},
     {name_placeholder, jui_basic_field_placeholder, 0, 0},
@@ -157,16 +159,16 @@ const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_list] = {type_list, 5, 2},
     [jui_basic_card] = {type_card, 0, 0},
     [jui_basic_divider] = {type_divider, 7, 1},
-    [jui_basic_button] = {type_button, 8, 4},
-    [jui_basic_text_field] = {type_text_field, 12, 8},
-    [jui_basic_check_box] = {type_check_box, 20, 4},
-    [jui_basic_icon] = {type_icon, 24, 1},
-    [jui_basic_image] = {type_image, 25, 4},
-    [jui_basic_slider] = {type_slider, 29, 7},
-    [jui_basic_date_time] = {type_date_time_input, 36, 8},
-    [jui_basic_choice_picker] = {type_choice_picker, 44, 8},
-    [jui_basic_tabs] = {type_tabs, 52, 1},
+    [jui_basic_button] = {type_button, 8, 5},
+    [jui_basic_text_field] = {type_text_field, 13, 8},
+    [jui_basic_check_box] = {type_check_box, 21, 4},
+    [jui_basic_icon] = {type_icon, 25, 1},
+    [jui_basic_image] = {type_image, 26, 4},
+    [jui_basic_slider] = {type_slider, 30, 7},
+    [jui_basic_date_time] = {type_date_time_input, 37, 8},
+    [jui_basic_choice_picker] = {type_choice_picker, 45, 8},
+    [jui_basic_tabs] = {type_tabs, 53, 1},
     [jui_basic_modal] = {type_modal, 0, 0},
-    [jui_basic_video] = {type_video, 53, 2},
-    [jui_basic_audio] = {type_audio_player, 55, 2},
+    [jui_basic_video] = {type_video, 54, 2},
+    [jui_basic_audio] = {type_audio_player, 56, 2},
 };

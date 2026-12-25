@@ -268,7 +268,7 @@
     org_simplesoftware_jui_basic:
       TextField: ["readOnly", "maxLength", "disabled"]
       Text: ["juiVerbatim"]
-      Button: ["juiShortcut", "juiBusy"]
+      Button: ["juiShortcut", "juiBusy", "juiBusyOnPress"]
       List: ["juiSelection", "juiSelectionMode"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]
