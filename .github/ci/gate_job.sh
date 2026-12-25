@@ -38,6 +38,7 @@ check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/a
 check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
 check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
 check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'
+check "The fonts' pinned files are held to their SHA-256, kept or fetched (tools/fonts/tests)" 'tools/fonts/tests/fetch_test.sh'
 check "signs.json says what the fonts' table says" 'tools/fonts/signs_check.sh'
 check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'
 check "Minifier of the web JS (tools/web/tests)" 'tools/web/tests/minify_test.sh'

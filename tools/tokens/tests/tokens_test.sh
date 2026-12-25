@@ -150,6 +150,12 @@ done
 for file in "$work"/generated/src/*_*.c "$work"/generated/src/registry.c; do
   expect "src/$(basename "$file") is current" 0 diff "$root/theme/src/$(basename "$file")" "$file"
 done
+for slot in motionDurationFast motionDurationSlow; do
+  awk -v target="$slot" '$1 == "metric" && $2 == target && $NF == "spare" { sub(/ spare$/, "") } { print }' "$root/theme/slots.txt" > "$work/generated/slots.txt"
+  expect "un-sparing $slot is refused because theme.c only zeroes motionDurationMid" 2 "$tools/generate.sh" "$work/generated/matrix.json"
+  cp "$work/out" "$work/gen-out"
+  expect "un-sparing $slot fails the motion invariant check" 0 grep -q 'metrics differ across motion' "$work/gen-out"
+done
 
 # A slot that no program reads costs its bytes in every mode, so it is marked `spare` in slots.txt and has no place in the tables.
 grep -oP '^    \KJUI_THEME_(COLOUR|RATIO|METRIC|SHADOW)_\w+' "$root/theme/theme_slots.h" | grep -v '_COUNT$' | sort > "$work/placed"

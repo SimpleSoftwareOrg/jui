@@ -38,14 +38,17 @@ enum breaks_cluster_class { breaks_cluster_other, breaks_cluster_cr, breaks_clus
 
 enum breaks_pair_action { breaks_prohibited = 0, breaks_indirect = 1, breaks_direct = 2 };
 
-struct breaks_range {
-    uint32_t first;
-    uint8_t line;
-    uint8_t cluster;
+enum {
+    breaks_point_mask = 0x1FFFFFu,
+    breaks_line_shift = 21,
+    breaks_line_mask = 0x1Fu,
+    breaks_cluster_shift = 26,
+    breaks_pair_bits = 2,
+    breaks_pair_mask = 3
 };
 
-extern const struct breaks_range breaks_ranges[];
+extern const uint32_t breaks_ranges[];
 extern const uint32_t breaks_range_count;
-extern const uint8_t breaks_pairs[breaks_line_count][breaks_line_count];
+extern const uint64_t breaks_pairs[breaks_line_count];
 
 #endif

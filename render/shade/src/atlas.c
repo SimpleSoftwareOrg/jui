@@ -3,6 +3,8 @@
 static const float byte_maximum = 255.0f;
 static const uint32_t texel_bytes = 4;
 static const float half = 0.5f;
+static const float texel_steps = 1024.0f;
+enum { step_shift = 10, step_count = 1024, step_mask = step_count - 1 };
 
 struct texel_axis {
     uint32_t low;
@@ -21,8 +23,9 @@ static struct texel_axis axis_of(float coordinate, uint32_t size) {
     float texel = coordinate * (float)size - half;
     float bound = (float)size + 1.0f;
     texel = texel < -1.0f ? -1.0f : (texel > bound ? bound : texel);
-    int32_t low = shade_floor(texel);
-    struct texel_axis axis = {clamped_index(low, size), clamped_index(low + 1, size), texel - (float)low};
+    uint32_t shifted = (uint32_t)(shade_floor(texel * texel_steps + half) + step_count);
+    int32_t low = (int32_t)(shifted >> step_shift) - 1;
+    struct texel_axis axis = {clamped_index(low, size), clamped_index(low + 1, size), (float)(shifted & step_mask) / texel_steps};
     return axis;
 }
 

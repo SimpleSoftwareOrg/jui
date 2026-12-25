@@ -197,6 +197,12 @@ static bool on_target(JuiEngine *engine, const Place *place, const RecordsA11yAc
     return true;
 }
 
+bool jui_engine_a11y_reaches(const JuiEngine *engine, uint32_t identity) {
+    Place place;
+    return place_of(&engine->frame, identity, &place) && parts_reachable(&engine->frame, place.node) &&
+           target_around(&engine->frame, &place) != jui_row_none;
+}
+
 JuiApplyStatus access_action(JuiEngine *engine, const RecordsA11yAction *record) {
     Place place;
     engine->text_refused = record->action == records_a11y_set_value;

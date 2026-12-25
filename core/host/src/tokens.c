@@ -12,8 +12,8 @@ enum {
 };
 
 typedef struct {
-    uint32_t kind;
-    uint32_t slot;
+    uint8_t kind;
+    uint8_t slot;
 } TokenSource;
 
 static const TokenSource token_sources[sdk_token_count] = {

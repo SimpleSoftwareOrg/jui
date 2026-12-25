@@ -124,6 +124,19 @@ uint32_t linux_input_paste(LinuxInput *input, const uint8_t *text, uint32_t leng
     return done(input);
 }
 
+uint32_t linux_input_a11y_action(LinuxInput *input, uint32_t node, uint32_t action, uint64_t time) {
+    restart(input);
+    RecordsA11yAction *record = records_writer_start(&input->writer, records_kind_a11y_action, RECORDS_NONE);
+    if (record != NULL) {
+        record->time = time;
+        record->node = node;
+        record->action = action;
+        record->argument = 0;
+        (void)records_writer_finish(&input->writer);
+    }
+    return done(input);
+}
+
 static bool typed(const struct wayland_input *event) {
     uint8_t first = (uint8_t)event->text[0];
     bool command = (event->modifiers & command_modifiers) != 0;
