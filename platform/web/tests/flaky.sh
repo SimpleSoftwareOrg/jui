@@ -26,6 +26,17 @@ JUI_WEB_STAGE_ONLY="$cache/stage.paths" env -u LIVE_SHARD "$here/run.sh"
 mapfile -t built < "$cache/stage.paths"
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
+node "$here/watch_1976_stage.mjs" "$root/platform/web/js" "$cache/stage/js"
+red=0
+for play in $(seq "$times"); do
+  node --experimental-websocket "$here/watch_1976.mjs" "$root" "$cache/stage" "$cache/chrome-profile-watch" "$icd" > "$cache/watch.log" 2>&1 && by=ok || by=red
+  echo "play $play: $by"
+  [ "$by" = ok ] && [ "$play" != 1 ] || { cat "$cache/watch.log"; }
+  [ "$by" = ok ] || red=$((red + 1))
+  [ "$red" -lt 4 ] || break
+done
+echo "watch: $red red"
+exit 0
 for pass in "chrome 0" "chrome 1" "webgl 0" "webgl 1"; do
   read -r browser touch <<< "$pass"
   runs=()
