@@ -118,17 +118,17 @@ typedef struct {
     bool unread;
 } JuiRouted;
 
-JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result);
+JuiExprStatus jui_eval_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result);
 JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data);
 enum { jui_eval_no_regex = 0x40000000 };
 
 void jui_eval_regex_set(const JuiRegexPart *part);
 bool jui_eval_regex_here(void);
 bool jui_eval_regex_missed(void);
-bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value);
+bool jui_eval_boolean_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *value);
 JuiBytes jui_eval_reason(void);
 
-uint32_t jui_eval_function_bit(JuiBytes name);
+uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length);
 JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result);
 uint32_t jui_eval_route_scope(JuiRouting *routing);
 void jui_eval_route_release(JuiRouting *routing, uint32_t scope);
@@ -143,9 +143,29 @@ void jui_eval_route_reset(JuiRouting *routing);
 uint32_t jui_eval_route_open_state(const JuiRouting *routing);
 bool jui_eval_route_take_open(JuiRouting *routing, JuiBytes *url);
 bool jui_eval_route_valid(const JuiRouting *routing);
-bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name);
-void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name);
+bool jui_eval_names_has_raw(const JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length);
+void jui_eval_names_add_raw(JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length);
 void jui_eval_names_drop(JuiRouteNames *names, uint32_t slot);
 uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionCall *call, RecordsWriter *writer);
+
+static inline JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+    return jui_eval_raw(expr, &input, result);
+}
+
+static inline bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {
+    return jui_eval_boolean_raw(expr, data, &value);
+}
+
+static inline uint32_t jui_eval_function_bit(JuiBytes name) {
+    return jui_eval_function_bit_raw(name.bytes, name.length);
+}
+
+static inline bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name) {
+    return jui_eval_names_has_raw(names, slot, name.bytes, name.length);
+}
+
+static inline void jui_eval_names_add(JuiRouteNames *names, uint32_t slot, JuiBytes name) {
+    jui_eval_names_add_raw(names, slot, name.bytes, name.length);
+}
 
 #endif

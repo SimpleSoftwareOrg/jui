@@ -43,8 +43,8 @@ typedef struct {
 JuiValue eval_argument(const EvalCall *call, const char *key);
 JuiValue eval_blank(JuiType type);
 JuiValue eval_flag(bool flag);
-bool eval_missing(JuiValue value);
-bool eval_listed(const EvalCall *call, JuiValue value);
+bool eval_missing_raw(const JuiValue *value);
+bool eval_listed_raw(const EvalCall *call, const JuiValue *value);
 JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result);
 JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text);
 JuiExprStatus eval_validity(const EvalCall *call, bool valid, JuiValue *result);
@@ -52,10 +52,10 @@ JuiValue eval_string(const char *text);
 bool eval_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length);
 bool eval_put_text(JuiExpr *expr, const char *text);
 JuiValue eval_since(const JuiExpr *expr, uint32_t start);
-bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text);
-bool eval_number(JuiValue value, JuiNumber *number);
-bool eval_parse_number(JuiBytes text, JuiNumber *number);
-JuiExprStatus eval_fail(const char *reason, JuiBytes detail);
+bool eval_text_raw(const EvalCall *call, const JuiValue *value, JuiBytes *text);
+bool eval_number_raw(const JuiValue *value, JuiNumber *number);
+bool eval_parse_number_raw(const uint8_t *bytes, uint32_t length, JuiNumber *number);
+JuiExprStatus eval_fail_raw(const char *reason, const uint8_t *bytes, uint32_t length);
 
 bool eval_bounds_hold(const EvalCall *call, double number);
 bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals);
@@ -80,11 +80,39 @@ void route_open_ready(JuiRouting *routing, JuiBytes url);
 void route_open_refused(JuiRouting *routing, uint32_t surface, JuiBytes message);
 bool eval_letter(uint8_t byte);
 bool eval_alphanumeric(uint8_t byte);
-bool eval_same_folded(JuiBytes text, const char *word);
+bool eval_same_folded_raw(const uint8_t *bytes, uint32_t length, const char *word);
 uint32_t eval_folded_among(JuiBytes text, const char *words, uint32_t width, uint32_t count);
 bool eval_scan_digit(const EvalScan *scan);
 int32_t eval_scan_number(EvalScan *scan, uint32_t digits);
 bool eval_scan_take(EvalScan *scan, uint8_t byte);
 bool eval_put_number(JuiExpr *expr, int32_t value, uint32_t width);
+
+static inline bool eval_missing(JuiValue value) {
+    return eval_missing_raw(&value);
+}
+
+static inline bool eval_listed(const EvalCall *call, JuiValue value) {
+    return eval_listed_raw(call, &value);
+}
+
+static inline bool eval_text(const EvalCall *call, JuiValue value, JuiBytes *text) {
+    return eval_text_raw(call, &value, text);
+}
+
+static inline bool eval_number(JuiValue value, JuiNumber *number) {
+    return eval_number_raw(&value, number);
+}
+
+static inline bool eval_parse_number(JuiBytes text, JuiNumber *number) {
+    return eval_parse_number_raw(text.bytes, text.length, number);
+}
+
+static inline JuiExprStatus eval_fail(const char *reason, JuiBytes detail) {
+    return eval_fail_raw(reason, detail.bytes, detail.length);
+}
+
+static inline bool eval_same_folded(JuiBytes text, const char *word) {
+    return eval_same_folded_raw(text.bytes, text.length, word);
+}
 
 #endif

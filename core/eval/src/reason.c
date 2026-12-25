@@ -32,7 +32,7 @@ void eval_note_reset(const char *text, JuiBytes detail) {
     note(detail);
 }
 
-JuiExprStatus eval_fail(const char *text, JuiBytes detail) {
-    eval_note_reset(text, detail);
+JuiExprStatus eval_fail_raw(const char *text, const uint8_t *bytes, uint32_t length) {
+    eval_note_reset(text, (JuiBytes){bytes, length});
     return jui_expr_type_error;
 }

@@ -2,8 +2,8 @@
 
 #include "route.h"
 
-uint32_t jui_eval_function_bit(JuiBytes name) {
-    EvalFunction function = eval_function_of(name);
+uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length) {
+    EvalFunction function = eval_function_of((JuiBytes){bytes, length});
     return function == eval_function_count ? 0 : 1u << function;
 }
 
@@ -49,7 +49,7 @@ static JuiExprStatus evaluate(JuiExpr *expr, JuiExprInput input, JuiValue *resul
     return eval_explained(status);
 }
 
-JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
-    JuiExprStatus status = evaluate(expr, input, result);
-    return status == jui_expr_full && jui_expr_forget(expr) ? evaluate(expr, input, result) : status;
+JuiExprStatus jui_eval_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result) {
+    JuiExprStatus status = evaluate(expr, *input, result);
+    return status == jui_expr_full && jui_expr_forget(expr) ? evaluate(expr, *input, result) : status;
 }
