@@ -149,7 +149,7 @@ Keys stay with JUI: Page Down at the end of a list does not move the page. `plat
 Chrome on Android and Safari on iOS lay the on-screen keyboard over the page. The window and the layout keep their size; only `visualViewport` gets shorter, and
 the browser may move the page up inside it (`offsetTop`). A canvas that is the page (`page`, as for the wheel above) then takes the part of its place that can
 still be seen: `main.js` sets `max-height` and `translate` in the canvas's `style`, the core gets the smaller window as from any other change of size, brings the
-field into view and lets the page scroll to its last button. When the keyboard goes both are empty again, so a site gives a canvas values of its own for the two in its style sheet.
+field into view and lets the page scroll to its last button. When the keyboard goes, and with `stop()`, both are empty again, so a site gives a canvas values of its own for the two in its style sheet.
 
 - A page with `interactive-widget=resizes-content` in its viewport tag gets a smaller window from Chrome itself, and nothing is covered. Safari does not know that word.
 - A zoom by two fingers shortens `visualViewport` too, but `height * scale` stays: that is no keyboard. While the page is zoomed a keyboard moves nothing.

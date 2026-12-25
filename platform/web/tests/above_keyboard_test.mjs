@@ -135,8 +135,10 @@ async function again(session) {
   await tell(session, 'resize', { keyboard });
   await settled(session, `0 0 ${wide} ${high - keyboard}`);
   await evaluate(session, 'jui.stop()');
+  check('stop() with the keyboard open gives the canvas its place back', await evaluate(session, canvas) === `0 0 ${wide} ${high}`, await evaluate(session, canvas));
+  await tell(session, 'resize', { keyboard });
+  check('a stopped canvas hears of no keyboard', await evaluate(session, canvas) === `0 0 ${wide} ${high}`, await evaluate(session, canvas));
   await tell(session, 'resize', { keyboard: 0 });
-  check('a stopped canvas hears of no keyboard', await evaluate(session, canvas) === `0 0 ${wide} ${high - keyboard}`, await evaluate(session, canvas));
   await evaluate(session, `import('./demo.js?again').then(() => juiReady)`);
   await stands(session, 'started again without a keyboard it is the page', `0 0 ${wide} ${high}`);
 }

@@ -1003,6 +1003,7 @@ function watchKeyboard({ canvas, input, a11y, life }) {
     a11y.apply(new Uint8Array());
   };
   for (const type of ['resize', 'scroll']) view.addEventListener(type, fit, life);
+  life.signal.addEventListener('abort', () => put('', ''));
   fit();
 }
 
