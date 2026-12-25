@@ -625,6 +625,42 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     assert.equal(reverseResults[1].status, 'rejected', 'second instance with broken shader resolved instead of rejecting');
     assert.match(String(reverseResults[1].reason), /broken-second-shader/);
     assert.ok(!frames.revBad.some((message) => message.type === 'drawn'), 'second instance with broken shader posted drawn');
+    // Memory-importing core awaits its manifest before createPackageLoader destructures catalogs, packages, and sha256.
+    {
+      const memoryModule = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 0, 1]));
+      const emptyBytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', emptyBytes));
+      const basicHash = digest.reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '');
+      const manifestBody = JSON.stringify({
+        layout: { memoryPages: 1, tableSlots: 1 },
+        catalogs: { 'jui/basic/v1': { slot: 0, package: 'basic' } },
+        packages: { basic: 'basic.wasm' },
+        sha256: { basic: basicHash },
+      });
+      const registered = [];
+      globalThis.fetch = async (url) => {
+        if (String(url).endsWith('packages.json')) return new Response(manifestBody, { status: 200 });
+        if (String(url).endsWith('basic.wasm')) return new Response(emptyBytes, { status: 200 });
+        return new Response(String(url), { status: 200 });
+      };
+      WebAssembly.compileStreaming = async () => memoryModule;
+      WebAssembly.instantiate = async (mod) => (mod === memoryModule
+        ? { exports: { ...makeExports(), jui_web_package_register: (slot, descriptor) => { registered.push([slot, descriptor]); return 0; } } }
+        : { exports: { basic_package: () => 42 } });
+      deviceQueue.push(makeDevice('packages', () => null));
+      const port = () => ({ onmessage: null, postMessage: nothing });
+      const pkgConfig = { core: 'http://t/core.wasm', packages: 'http://t/packages.json', shader: 'http://t/a.wgsl', debug: false };
+      const pkgState = await startRender(
+        { canvas: fakeCanvas(), config: pkgConfig, records: port(), input: port(), actions: port() },
+        nothing,
+        (callback) => callback(),
+      );
+      const loaded = await pkgState.packages.load('jui/basic/v1');
+      assert.equal(loaded.loaded, true);
+      assert.equal(loaded.reason, 'ok');
+      assert.deepEqual(registered, [[0, 42]]);
+      console.log('ok   startRender awaits the manifest for memory-importing cores');
+    }
   } finally {
     globalThis.fetch = realFetch;
     WebAssembly.compileStreaming = realCompile;

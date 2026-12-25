@@ -627,8 +627,8 @@ export async function startRender(message, post, raf) {
   let manifest = null;
   if (importsMemory(await module)) {
     if (!loadedManifest) throw new Error('jui: no layout');
-    state.windows = createWindows((await loadedManifest).layout);
-    manifest = loadedManifest;
+    manifest = await loadedManifest;
+    state.windows = createWindows(manifest.layout);
   }
   state.partsOnly = !config.packages;
   const shader = await shaderText;

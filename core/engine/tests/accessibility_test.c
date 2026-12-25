@@ -28,7 +28,17 @@ enum {
     pair_label
 };
 
+enum {
+    desc_catalog = 1,
+    desc_hash = 0x5eed0009,
+    desc_slot = 0,
+    desc_side = 10
+};
+
 static JuiEngine engine;
+static uint32_t desc_evals_before;
+static uint32_t desc_evals_after;
+static bool desc_heading_kept;
 
 static void put_media(void) {
     jui_engine_init(&engine);
@@ -286,6 +296,56 @@ static void an_identity_that_is_gone_does_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, engine.focus.item, item);
 }
 
+static SdkSize desc_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(desc_side, desc_side) : 0;
+}
+
+static void desc_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    (void)point;
+    (void)size;
+    for (uint32_t i = 0; i < jui_description_cap; i++) {
+        sdk_a11y_description(node, desc_slot);
+    }
+    desc_evals_before = engine.frame.text_evals;
+    engine.frame.heading.kept = true;
+    sdk_a11y_description(node, desc_slot);
+    desc_evals_after = engine.frame.text_evals;
+    desc_heading_kept = engine.frame.heading.kept;
+    sdk_a11y(node, sdk_role_textbox, sdk_slot_count);
+}
+
+static void put_descriptions(void) {
+    static const SdkComponent components[] = {{0, desc_measure, desc_paint, 0, 0}};
+    static const SdkPackage package = {.abi_hash = sdk_abi_hash, .catalog_hash = desc_hash, .component_count = 1, .components = components};
+    static const uint32_t children[] = {slot_button};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 200, 200);
+    kit_catalog(&engine, desc_catalog, "https://example.org/desc.json", desc_hash);
+    kit_data_text(&engine, "/note", "x");
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 1);
+    kit_typed(&engine, slot_button, desc_catalog, 0);
+    kit_slot_bound(&engine, slot_button, desc_slot, "/note");
+    jui_engine_register(&engine, &package);
+    desc_evals_before = 0;
+    desc_evals_after = 0;
+    desc_heading_kept = false;
+    jui_engine_frame(&engine);
+}
+
+static void a_description_past_the_cap_skips_text_eval(ctest_t *test) {
+    put_descriptions();
+    const JuiA11y *entry = entry_of(slot_button);
+    CHECK_EQ_U64(test, engine.frame.description_count, jui_description_cap);
+    CHECK(test, desc_evals_before >= jui_description_cap);
+    CHECK_EQ_U64(test, desc_evals_after, desc_evals_before);
+    CHECK(test, desc_heading_kept);
+    CHECK(test, (engine.frame.losses & (1u << jui_limit_descriptions)) != 0);
+    CHECK_EQ_U64(test, engine.frame.refused, 1);
+    CHECK(test, entry != 0 && (entry->flags & sdk_a11y_shortened) != 0);
+}
+
 CTEST_SUITE("accessibility",
             { "a_label_replaces_the_name", a_label_replaces_the_name },
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
@@ -296,4 +356,5 @@ CTEST_SUITE("accessibility",
             { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption },
             { "lists_that_share_a_template_have_no_twins", lists_that_share_a_template_have_no_twins },
             { "an_identity_two_nodes_share_is_refused", an_identity_two_nodes_share_is_refused },
-            { "an_identity_that_is_gone_does_nothing", an_identity_that_is_gone_does_nothing })
+            { "an_identity_that_is_gone_does_nothing", an_identity_that_is_gone_does_nothing },
+            { "a_description_past_the_cap_skips_text_eval", a_description_past_the_cap_skips_text_eval })

@@ -209,9 +209,12 @@ void sdk_wake_after(SdkNode node, uint32_t delay) {
 }
 
 void sdk_a11y_description(SdkNode node, uint32_t slot) {
-    if (context_node(node)) {
-        context_describe(node, context_text(node, slot), true);
+    if (!context_node(node)) {
+        return;
     }
+    bool full = context_engine()->frame.description_count >= jui_description_cap;
+    JuiBytes text = full ? (JuiBytes){0, 0} : context_text(node, slot);
+    context_describe(node, text, true);
 }
 
 void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing) {
