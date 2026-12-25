@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "core/frame/calls.h"
+#include "platform/android/fetch/fetch.h"
 #include "platform/android/input/input.h"
 #include "platform/android/lifecycle/lifecycle.h"
 #include "render/render.h"
@@ -28,7 +29,7 @@ enum android_font_limits {
 
 struct android_chunk {
     const char *name;
-    const char *digest;
+    uint8_t digest[fetch_digest_bytes];
 };
 
 struct android_mapped {
