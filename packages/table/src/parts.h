@@ -49,11 +49,17 @@ void table_put_scratch(const uint8_t *bytes, uint32_t length);
 uint32_t table_middle_width(SdkNode grid, uint32_t index);
 
 typedef struct {
+    uint32_t first;
+    uint32_t last;
+} TableRows;
+
+typedef struct {
     uint64_t identity;
     uint32_t key;
     uint32_t count;
     uint32_t recent;
     uint32_t revision;
+    uint32_t texts;
     uint32_t followed_state;
     uint32_t followed_mark;
     bool followed;
@@ -77,7 +83,8 @@ bool table_holds_figures(SdkNode column);
 bool table_free_column(SdkNode column);
 uint32_t table_figure_text(int64_t number, uint32_t type);
 bool table_figures_known(SdkNode grid);
-void table_size_figures(SdkNode grid);
+bool table_texts_known(SdkNode grid);
+void table_size_columns(SdkNode grid);
 uint32_t table_figure_width(SdkNode grid, SdkNode column);
 uint32_t table_figure_shape(SdkNode column);
 void table_set_figure_shape(SdkNode column, uint32_t shape);
@@ -90,7 +97,7 @@ uint32_t table_rows_height(SdkNode grid, SdkSize size);
 void table_set_content(SdkNode column, uint32_t width);
 void table_widen(SdkNode column, uint32_t width);
 uint32_t table_content_width(SdkNode column);
-uint32_t table_cell_width(SdkNode grid, SdkNode column);
+uint32_t table_cell_width(SdkNode grid, SdkNode column, TableRows rows);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
@@ -134,6 +141,10 @@ uint32_t table_export_csv(SdkNode node, uint32_t grid_text, uint32_t name_text);
 uint32_t table_column_sort(SdkNode column);
 void table_set_column_sort(SdkNode column, uint32_t sort);
 uint32_t table_resized_width(SdkNode column);
+
+uint32_t table_kept_width(SdkNode column);
+
+void table_keep_width(SdkNode column, uint32_t width);
 void table_resize_area(SdkNode column, SdkPoint point, SdkSize size);
 bool table_resizing(SdkNode column, uint32_t kind, uint32_t argument);
 
