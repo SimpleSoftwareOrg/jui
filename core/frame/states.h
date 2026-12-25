@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 enum {
+    jui_hold_cap = 2,
     jui_item_state_cap = 256,
     jui_local_text_cap = 2,
     jui_local_text_bytes = 256
@@ -20,6 +21,12 @@ typedef struct {
     uint32_t row;
     uint32_t item;
 } JuiPlace;
+
+typedef struct {
+    JuiPlace part;
+    int64_t place;
+    uint32_t lines;
+} JuiHold;
 
 typedef struct {
     uint32_t index;
