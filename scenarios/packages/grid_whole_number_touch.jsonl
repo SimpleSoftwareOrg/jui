@@ -1,0 +1,76 @@
+{"scenario": {"title": "The box with the whole number of a DataGrid belongs to the row that was pressed, by a finger: it moves with its row, and is gone for good when the row leaves the view at the top or at the bottom, when the row is deleted, also in a grid without keys, and after a press on the header or beside the number (#1812)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [300, 224]}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1", "dataModel": {"rows": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r2", "name": "Hall 3", "sold": 3000000002}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "children": ["name", "sold"], "@accessibility": {"label": "Tickets"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Hall", "width": 200}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Nr", "type": "number", "width": 60}]}}
+{"expect": {"golden": "rest"}}
+{"scroll": [230, 112, 128]}
+{"expect": {"golden": "four"}}
+{"scroll": [230, 112, -128]}
+{"expect": {"golden": "rest"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "gone"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r2", "name": "Hall 3", "sold": 3000000002}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 3000000}
+{"pointer": ["up", 230, 112], "time": 3060000}
+{"expect": {"golden": "open"}}
+{"scroll": [230, 112, 32]}
+{"expect": {"golden": "followed"}}
+{"scroll": [230, 112, 96]}
+{"expect": {"golden": "four"}}
+{"scroll": [230, 112, -32]}
+{"expect": {}}
+{"scroll": [230, 112, -96]}
+{"expect": {"golden": "rest"}}
+{"scroll": [230, 112, 128]}
+{"expect": {"golden": "four"}}
+{"pointer": ["down", 230, 208], "time": 5000000}
+{"pointer": ["up", 230, 208], "time": 5060000}
+{"expect": {}}
+{"scroll": [230, 112, -32]}
+{"expect": {}}
+{"scroll": [230, 112, 32]}
+{"expect": {"golden": "four"}}
+{"scroll": [230, 112, -128]}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 7000000}
+{"pointer": ["up", 230, 112], "time": 7060000}
+{"expect": {"golden": "open"}}
+{"pointer": ["down", 100, 112], "time": 9000000}
+{"pointer": ["up", 100, 112], "time": 9060000}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 11000000}
+{"pointer": ["up", 230, 112], "time": 11060000}
+{"expect": {"golden": "open"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "gone"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r2", "name": "Hall 3", "sold": 3000000002}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 13000000}
+{"pointer": ["up", 230, 112], "time": 13060000}
+{"expect": {"golden": "open"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r11", "name": "Hall 12", "sold": 12000000011}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r2", "name": "Hall 3", "sold": 3000000002}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r0", "name": "Hall 1", "sold": 1000000000}]}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r2", "name": "Hall 3", "sold": 3000000002}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 15000000}
+{"pointer": ["up", 230, 112], "time": 15060000}
+{"expect": {"golden": "open"}}
+{"pointer": ["down", 230, 16], "time": 17000000}
+{"pointer": ["up", 230, 16], "time": 17060000}
+{"expect": {}}
+{"pointer": ["down", 230, 16], "time": 19000000}
+{"pointer": ["up", 230, 16], "time": 19060000}
+{"expect": {}}
+{"pointer": ["down", 230, 16], "time": 21000000}
+{"pointer": ["up", 230, 16], "time": 21060000}
+{"expect": {}}
+{"expect": {"golden": "rest"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "none", "children": ["name", "sold"], "@accessibility": {"label": "Tickets"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Hall", "width": 200}, {"id": "sold", "component": "DataColumn", "field": "sold", "title": "Nr", "type": "number", "width": 60}]}}
+{"expect": {"golden": "rest"}}
+{"pointer": ["down", 230, 112], "time": 23000000}
+{"pointer": ["up", 230, 112], "time": 23060000}
+{"expect": {"golden": "open"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Hall 1", "sold": 1000000000}, {"id": "r1", "name": "Hall 2", "sold": 2000000001}, {"id": "r3", "name": "Hall 4", "sold": 4000000003}, {"id": "r4", "name": "Hall 5", "sold": 5000000004}, {"id": "r5", "name": "Hall 6", "sold": 6000000005}, {"id": "r6", "name": "Hall 7", "sold": 7000000006}, {"id": "r7", "name": "Hall 8", "sold": 8000000007}, {"id": "r8", "name": "Hall 9", "sold": 9000000008}, {"id": "r9", "name": "Hall 10", "sold": 10000000009}, {"id": "r10", "name": "Hall 11", "sold": 11000000010}, {"id": "r11", "name": "Hall 12", "sold": 12000000011}]}}
+{"expect": {"golden": "gone"}}
