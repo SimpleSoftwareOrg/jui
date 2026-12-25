@@ -247,6 +247,27 @@ static void focus_without_its_node(ctest_t *test) {
     CHECK(test, broke("focus_in_tree"));
 }
 
+static void a_focus_from_the_keyboard_is_drawn(ctest_t *test) {
+    fresh(0);
+    engine.frame.row[second_node] = focus_row;
+    engine.frame.targets[engine.frame.target_count++].node = second_node;
+    entry(second_node, sdk_role_button, 0);
+    engine.focus.row = focus_row;
+    engine.focus.keyboard = jui_focus_shown;
+    rect(second_node, sdk_box_button | sdk_variant_hover << sdk_variant_shift);
+    CHECK(test, broke("focus_shown"));
+    engine.frame.point[second_node] = sdk_point(0, far_down);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.point[second_node] = sdk_point(0, side);
+    engine.frame.draws[0].style = sdk_box_button | sdk_variant_focused << sdk_variant_shift;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.draws[0].style = sdk_box_focus_ring;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.draws[0].style = sdk_box_button;
+    engine.focus.keyboard = jui_focus_pointed;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 static void focused_scope(uint32_t role, uint32_t flags) {
     fresh(0);
     engine.focus.row = focus_row;
@@ -573,6 +594,7 @@ CTEST_SUITE("invariants",
             { "pressed_and_hover_are_exclusive", pressed_and_hover_are_exclusive },
             { "focus_moved_off_the_viewport", focus_moved_off_the_viewport },
             { "focus_without_its_node", focus_without_its_node },
+            { "a_focus_from_the_keyboard_is_drawn", a_focus_from_the_keyboard_is_drawn },
             { "a_dialog_has_the_focus_itself", a_dialog_has_the_focus_itself },
             { "a_page_opens_without_red", a_page_opens_without_red },
             { "a_list_without_rows_has_the_focus_itself", a_list_without_rows_has_the_focus_itself },
