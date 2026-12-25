@@ -160,14 +160,9 @@ typedef struct {
 } RegexParser;
 
 typedef struct {
-    uint32_t low;
-    uint32_t high;
+    uint16_t low;
+    uint16_t high;
 } RegexRange;
-
-typedef struct {
-    const RegexRange *ranges;
-    uint32_t count;
-} RegexTableView;
 
 bool regex_utf8_valid(JuiBytes text);
 uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
@@ -185,7 +180,7 @@ bool regex_member(const RegexSpace *space, uint32_t index, uint32_t point);
 RegexScanner regex_class_scanner(const RegexSpace *space, const RegexToken *token);
 bool regex_both(const RegexSpace *space, uint32_t left, uint32_t right, uint32_t point);
 bool regex_meet(const RegexSpace *space, uint32_t left, uint32_t right);
-const RegexTableView *regex_table_view(uint32_t table);
+const RegexRange *regex_table_ranges(uint32_t table, uint32_t *count);
 bool regex_table_has(uint32_t table, uint32_t point);
 bool regex_word(uint32_t point);
 

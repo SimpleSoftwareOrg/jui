@@ -319,6 +319,9 @@ extern const char limit_components[];
 extern const char limit_data[];
 extern const char limit_properties[];
 extern const char limit_component[];
+extern const char limit_value[];
+extern const char limit_window_length[];
+extern const char limit_pending_calls[];
 extern const char limit_message[];
 extern const char extension_window_key[];
 extern const char extension_log_key[];
@@ -409,13 +412,9 @@ uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 bool template_wanted(const ProtocolText *text);
 
-enum {
-    xid_none = 0,
-    xid_continue = 1,
-    xid_start = 2
-};
+enum { xid_none = 0, xid_continue = 1, xid_start = 2 };
 
-extern const uint32_t xid_size;
+extern const uint32_t xid_runs;
 extern const uint8_t xid_steps[];
 uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
 bool xid_identifier(const uint8_t *bytes, uint32_t length);

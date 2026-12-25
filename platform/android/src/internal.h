@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "core/frame/calls.h"
+#include "platform/android/fetch/fetch.h"
 #include "platform/android/input/input.h"
 #include "platform/android/lifecycle/lifecycle.h"
 #include "render/render.h"
@@ -28,7 +29,7 @@ enum android_font_limits {
 
 struct android_chunk {
     const char *name;
-    const char *digest;
+    uint8_t digest[fetch_digest_bytes];
 };
 
 struct android_mapped {
@@ -66,6 +67,8 @@ void android_listen_end(int *ends);
 bool android_cleared(JNIEnv *env, const char *what);
 jobject android_call_object(JNIEnv *env, jobject target, const char *name, const char *signature);
 uint32_t android_call_number(JNIEnv *env, jobject target, const char *name);
+const char *android_load_symbols(void *library, const char *names, void *table, uint32_t count);
+bool android_find_methods(JNIEnv *env, jclass type, const char *pairs, void *table);
 
 bool android_thread_start(void);
 void android_thread_post(uint32_t kind, uint32_t width, uint32_t height);
@@ -132,6 +135,7 @@ void android_unmap(struct android_mapped *mapped);
 
 bool android_agent_start(bool session);
 void android_agent_show(bool shown);
+void android_agent_upload(const char *screen);
 void android_agent_stop(void);
 
 void frame_start(void);

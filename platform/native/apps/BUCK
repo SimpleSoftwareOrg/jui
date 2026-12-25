@@ -3,21 +3,11 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 packages = ["chart", "code", "display", "dock", "edit", "form", "log", "mark", "nav", "overlay", "pos", "table", "track", "work"]
 
 c_library(
-    name = "names",
-    srcs = ["src/names.c"],
-    headers = ["apps.h"],
-    exported_deps = [
-        "//core/components/basic:basic",
-        "//platform/native/packages:packages",
-    ],
-    visibility = ["//platform/..."],
-)
-
-c_library(
     name = "gallery",
     srcs = ["src/gallery.c"],
+    headers = ["apps.h"],
     deps = [
-        ":names",
+        "//core/components/basic:basic",
         "//packages/nav:nav",
         "//protocol/catalogs:nav",
     ],
@@ -28,7 +18,8 @@ c_library(
 c_library(
     name = "desktop",
     srcs = ["src/desktop.c"],
-    deps = [":names"] + ["//packages/{}:{}".format(name, name) for name in packages] + ["//protocol/catalogs:{}".format(name) for name in packages],
+    headers = ["apps.h"],
+    deps = ["//core/components/basic:basic"] + ["//packages/{}:{}".format(name, name) for name in packages] + ["//protocol/catalogs:{}".format(name) for name in packages],
     exported_deps = ["//platform/native/packages:packages"],
     visibility = ["//platform/..."],
 )
@@ -39,7 +30,6 @@ c_library(
         srcs = ["tests/apps_test.c"],
         deps = [
             ":" + app,
-            ":names",
             "//core/components/basic:basic",
             "//core/engine:engine",
             "//core/host:text",

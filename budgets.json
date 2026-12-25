@@ -511,7 +511,7 @@
     "arm64_android_protocol": {
       "platform": "toolchains//:android_release",
       "artefact": "//platform/android/agent:agent",
-      "ram_from": ["//platform/android/agent:agent", "//platform/native/apps:gallery", "//platform/native/apps:names", "//protocol/catalogs:nav", "//platform/android/fetch:fetch", "//platform/native/packages:packages", "//protocol:protocol", "//protocol/json:json", "//records:records"],
+      "ram_from": ["//platform/android/agent:agent", "//platform/native/apps:gallery", "//protocol/catalogs:nav", "//platform/android/fetch:fetch", "//platform/native/packages:packages", "//protocol:protocol", "//protocol/json:json", "//records:records"],
       "budgets": {
         "owned_ram_bytes": 1048576
       }

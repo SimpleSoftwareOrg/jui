@@ -43,25 +43,17 @@ struct matcher_slot {
     bool loaded;
 };
 
+enum { matcher_symbol_count = 7 };
+
+_Static_assert(sizeof(struct matcher_table) == matcher_symbol_count * sizeof(void *), "matcher_table holds function pointers");
+
 static struct matcher_slot slot;
 
-static bool find(const char *name, void *target, size_t size) {
-    void *symbol = dlsym(slot.library, name);
-    if (symbol == NULL) {
-        return false;
-    }
-    memcpy(target, &symbol, size);
-    return true;
-}
-
 static bool load_table(void) {
-    struct matcher_table *table = &slot.table;
-    return find("AFontMatcher_create", &table->create, sizeof table->create) &&
-           find("AFontMatcher_setStyle", &table->style, sizeof table->style) &&
-           find("AFontMatcher_match", &table->match, sizeof table->match) &&
-           find("AFontMatcher_destroy", &table->destroy, sizeof table->destroy) &&
-           find("AFont_getFontFilePath", &table->path, sizeof table->path) &&
-           find("AFont_getCollectionIndex", &table->index, sizeof table->index) && find("AFont_close", &table->close, sizeof table->close);
+    static const char names[] =
+        "AFontMatcher_create\0AFontMatcher_setStyle\0AFontMatcher_match\0AFontMatcher_destroy\0"
+        "AFont_getFontFilePath\0AFont_getCollectionIndex\0AFont_close\0";
+    return android_load_symbols(slot.library, names, &slot.table, matcher_symbol_count) == NULL;
 }
 
 static bool load(void) {

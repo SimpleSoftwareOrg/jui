@@ -26,7 +26,9 @@ typedef struct {
 
 uint8_t template_peek(const Template *template, uint32_t ahead);
 void template_space(Template *template);
-void template_fail(Template *template, uint32_t code, const char *message);
+void template_fail(Template *template, const char *message);
 void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length);
+bool template_starts(const Template *template, const char *text);
+uint32_t template_identifier_size(const Template *template, uint32_t place, uint32_t wanted);
 
 #endif
