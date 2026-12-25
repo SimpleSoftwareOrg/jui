@@ -281,13 +281,9 @@ static void check_catch_at_idle(ctest_t *test, uint32_t profile, uint64_t idle) 
     CHECK(test, idle < 1200000 || before < jui_scroll_bar_opaque);
     uint32_t top = thumb_now().start + 5;
     touch(records_pointer_down, bar_x, top, 0);
-    if (profile == records_scroll_ios) {
-        CHECK(test, engine.drag.bar_hold);
-        CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
-        hold_with_tremble(test, bar_x, top, offset_now());
-    } else {
-        CHECK(test, engine.drag.thumb);
-    }
+    CHECK(test, engine.drag.bar_hold);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    hold_with_tremble(test, bar_x, top, offset_now());
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     touch(records_pointer_up, bar_x, top, step_time);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
@@ -311,6 +307,7 @@ static void holding_thumb_past_fade_stays_opaque_on_release(ctest_t *test) {
     tick(50000);
     uint32_t top = thumb_now().start + 5;
     touch(records_pointer_down, bar_x, top, 0);
+    tick(160000);
     CHECK(test, engine.drag.thumb);
     tick(300000);
     tick(1200000);
@@ -408,7 +405,47 @@ static void widen_steps_match_on_even_and_odd_clocks(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock);
 }
 
+static uint32_t turned_share(uint32_t frames) {
+    items_screen(records_scroll_desktop);
+    clock_now = 16384;
+    kit_tick(&engine, clock_now);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){395, 100, clock_now});
+    tick(0);
+    for (uint32_t i = 0; i < frames; i++) {
+        tick(96000 / frames);
+    }
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){100, 100, clock_now});
+    tick(0);
+    return engine.drag.bar_wide_share;
+}
+
+static void turned_width_does_not_depend_on_the_frames_drawn(ctest_t *test) {
+    uint32_t often = turned_share(6);
+    CHECK(test, often > 0 && often < jui_motion_full);
+    clock_now = 16384;
+    items_screen(records_scroll_desktop);
+    kit_tick(&engine, clock_now);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){395, 100, clock_now});
+    tick(0);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){100, 100, clock_now + 96000});
+    tick(96000);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, often);
+    CHECK_EQ_U64(test, turned_share(1), often);
+}
+
+static void a_mouse_catches_only_the_bar_itself(ctest_t *test) {
+    show_bar_at_rest(records_scroll_android);
+    tick(300000);
+    uint32_t top = thumb_now().start + 5;
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){bar_x, top, clock_now});
+    CHECK(test, !engine.drag.thumb && !engine.drag.bar_hold);
+    kit_pointer_at(&engine, records_pointer_cancel, (KitPlace){bar_x, top, clock_now});
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){395, top, clock_now});
+    CHECK(test, engine.drag.thumb);
+}
+
 CTEST_SUITE("bar_glide",
+            { "a_mouse_catches_only_the_bar_itself", a_mouse_catches_only_the_bar_itself },
             { "caught_during_glide_with_tremble", caught_during_glide_with_tremble },
             { "caught_during_spring_with_tremble", caught_during_spring_with_tremble },
             { "released_before_hold_during_glide", released_before_hold_during_glide },
@@ -418,4 +455,5 @@ CTEST_SUITE("bar_glide",
             { "drag_off_fading_bar_keeps_full_opacity", drag_off_fading_bar_keeps_full_opacity },
             { "early_release_on_fading_bar_fades_out", early_release_on_fading_bar_fades_out },
             { "hidden_bar_drag_fades_in", hidden_bar_drag_fades_in },
-            { "widen_steps_match_on_even_and_odd_clocks", widen_steps_match_on_even_and_odd_clocks })
+            { "widen_steps_match_on_even_and_odd_clocks", widen_steps_match_on_even_and_odd_clocks },
+            { "turned_width_does_not_depend_on_the_frames_drawn", turned_width_does_not_depend_on_the_frames_drawn })

@@ -61,7 +61,12 @@ static uint32_t offset_now(void) {
 
 static void pointer(uint32_t phase, uint32_t left, uint32_t top) {
     clock_now += step_time;
-    kit_pointer_at(&engine, phase, (KitPlace){left, top, clock_now});
+    KitPlace place = {left, top, clock_now};
+    if (engine.preferences_record.scroll == records_scroll_desktop) {
+        kit_pointer_at(&engine, phase, place);
+    } else {
+        kit_touch_at(&engine, phase, place);
+    }
 }
 
 static void tick(uint64_t elapsed) {
@@ -148,7 +153,7 @@ static void desktop_hover_marks_the_bar_not_the_row(ctest_t *test) {
     CHECK(test, engine.focus.hover_row != jui_row_none);
 }
 
-static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
+static void android_holds_the_shown_thumb_but_not_the_track(ctest_t *test) {
     items_screen(records_scroll_android);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
     pointer(records_pointer_down, bar_x - 6, thumb_now().start + 3);
@@ -169,6 +174,8 @@ static void android_drags_the_shown_thumb_but_not_the_track(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), offset);
     pointer(records_pointer_cancel, bar_x - 6, 190);
     pointer(records_pointer_down, bar_x - 6, before.start + 3);
+    CHECK(test, engine.drag.bar_hold && !engine.drag.thumb);
+    tick(160000);
     CHECK(test, engine.drag.thumb);
     pointer(records_pointer_move, bar_x - 6, before.start + 43);
     CHECK(test, distance(thumb_now().start, before.start + 40) <= 1);
@@ -187,8 +194,8 @@ static bool late_press_holds(uint32_t since_move) {
     uint64_t moved = clock_now;
     JuiThumb thumb = thumb_now();
     tick(late_us);
-    kit_pointer_at(&engine, records_pointer_down, (KitPlace){bar_x - 6, thumb.start + 3, moved + since_move});
-    return engine.drag.thumb;
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){bar_x - 6, thumb.start + 3, moved + since_move});
+    return engine.drag.bar_hold;
 }
 
 static void a_press_taken_late_holds_the_bar_that_it_saw(ctest_t *test) {
@@ -237,14 +244,18 @@ static void hold_the_indicator(ctest_t *test, uint32_t top) {
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock);
 }
 
-static void show_ios_bar(void) {
-    items_screen(records_scroll_ios);
+static void show_bar(uint32_t profile) {
+    items_screen(profile);
     pointer(records_pointer_down, 100, 150);
     pointer(records_pointer_move, 100, 120);
     pointer(records_pointer_move, 100, 110);
     pointer(records_pointer_up, 100, 110);
     tick(200000);
     jui_engine_outbox_clear(&engine);
+}
+
+static void show_ios_bar(void) {
+    show_bar(records_scroll_ios);
 }
 
 static void check_wide_release(ctest_t *test) {
@@ -338,8 +349,8 @@ static uint32_t target_top_on_bar(uint32_t left, uint32_t start, uint32_t length
     return start;
 }
 
-static void ios_edge_flicks_and_tap_keep_working(ctest_t *test) {
-    show_ios_bar();
+static void edge_flicks_and_tap(ctest_t *test, uint32_t profile) {
+    show_bar(profile);
     uint32_t before = offset_now();
     pointer(records_pointer_down, 372, thumb_now().start + 4);
     pointer(records_pointer_move, 372, thumb_now().start + 24);
@@ -356,6 +367,11 @@ static void ios_edge_flicks_and_tap_keep_working(ctest_t *test) {
     CHECK(test, jui_engine_outbox(&engine).length > 0);
 }
 
+static void edge_flicks_and_tap_keep_working(ctest_t *test) {
+    edge_flicks_and_tap(test, records_scroll_ios);
+    edge_flicks_and_tap(test, records_scroll_android);
+}
+
 static void reduced_motion_widens_and_thins_at_once(ctest_t *test) {
     items_screen(records_scroll_android);
     kit_preferences(&engine, records_motion_reduced, records_scroll_android);
@@ -364,7 +380,7 @@ static void reduced_motion_widens_and_thins_at_once(ctest_t *test) {
     pointer(records_pointer_up, 100, 100);
     tick(100000);
     pointer(records_pointer_down, 370, thumb_now().start + 3);
-    jui_engine_frame(&engine);
+    tick(160000);
     CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_motion_full);
     CHECK(test, jui_engine_wake_at(&engine) != engine.clock);
     pointer(records_pointer_up, 370, thumb_now().start + 3);
@@ -410,14 +426,14 @@ CTEST_SUITE("bar",
            { "thumb_stops_at_the_ends", thumb_stops_at_the_ends },
            { "desktop_track_press_pages_toward_it", desktop_track_press_pages_toward_it },
            { "desktop_hover_marks_the_bar_not_the_row", desktop_hover_marks_the_bar_not_the_row },
-           { "android_drags_the_shown_thumb_but_not_the_track", android_drags_the_shown_thumb_but_not_the_track },
+           { "android_holds_the_shown_thumb_but_not_the_track", android_holds_the_shown_thumb_but_not_the_track },
            { "a_press_taken_late_holds_the_bar_that_it_saw", a_press_taken_late_holds_the_bar_that_it_saw },
            { "ios_indicator_shows_only_while_scrolling", ios_indicator_shows_only_while_scrolling },
            { "ios_long_press_on_the_indicator_drags_fast", ios_long_press_on_the_indicator_drags_fast },
            { "touch_reach_and_thumb_ends", touch_reach_and_thumb_ends },
            { "hold_catches_a_bouncing_bar", hold_catches_a_bouncing_bar },
            { "desktop_hover_eases_width", desktop_hover_eases_width },
-           { "ios_edge_flicks_and_tap_keep_working", ios_edge_flicks_and_tap_keep_working },
+           { "edge_flicks_and_tap_keep_working", edge_flicks_and_tap_keep_working },
            { "reduced_motion_widens_and_thins_at_once", reduced_motion_widens_and_thins_at_once },
            { "widening_reverses_and_stops_on_reduced_motion", widening_reverses_and_stops_on_reduced_motion },
            { "ios_drag_from_the_indicator_scrolls_the_content", ios_drag_from_the_indicator_scrolls_the_content })
