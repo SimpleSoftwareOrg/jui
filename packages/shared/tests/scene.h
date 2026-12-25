@@ -25,6 +25,8 @@ void scene_number(uint32_t slot, double number);
 void scene_bound(uint32_t slot, const char *path);
 void scene_data_text(const char *path, const char *text);
 void scene_data_number(const char *path, double number);
+void scene_data_texts(const char *path, const char *const *texts, uint32_t count);
+bool scene_route_changed(JuiRouteChange *change);
 void scene_rows(const char *field, const char *const *words, uint32_t count);
 SdkNode scene_node(void);
 void scene_holds(const char *key, const char *const *texts, uint32_t count);

@@ -25,10 +25,11 @@ static bool flat_item(SdkNode node, uint32_t slot, uint32_t index, JuiValue *ite
 }
 
 uint32_t sdk_list_count(SdkNode node, uint32_t slot) {
-    if (!context_node(node) || slot >= sdk_slot_count) {
+    bool own = slot < sdk_slot_count;
+    if (!context_node(node) || (!own && (slot & sdk_option_slot_mask) != sdk_ref_model)) {
         return 0;
     }
-    uint32_t flat = jui_expr_flat_count(context_slot_input(node, slot).program);
+    uint32_t flat = own ? jui_expr_flat_count(context_slot_input(node, slot).program) : 0;
     return flat > 0 ? flat : count_of(context_eval(node, slot));
 }
 
