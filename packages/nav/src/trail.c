@@ -1,11 +1,7 @@
 #include "parts.h"
 
-static uint32_t mark_size(void) {
-    return sdk_token(sdk_token_icon_size);
-}
-
 static uint32_t crumb_spacer(void) {
-    return mark_size() + sdk_token(sdk_token_gap) * nav_halves;
+    return nav_icon_side() + sdk_token(sdk_token_gap) * nav_halves;
 }
 
 SdkSize nav_crumbs_measure(SdkNode node, SdkSize max) {
@@ -16,11 +12,11 @@ SdkSize nav_crumbs_measure(SdkNode node, SdkSize max) {
         }
         (void)nav_flow_next(&flow, nav_fitted(&flow, sdk_width(sdk_child_size(sdk_child(node, i)))));
     }
-    return sdk_size(nav_fitted(&flow, flow.widest), (flow.line + 1) * nav_flow_line(node, mark_size()));
+    return sdk_size(nav_fitted(&flow, flow.widest), (flow.line + 1) * nav_flow_line(node, nav_icon_side()));
 }
 
 static void crumb_separator(SdkNode node, uint32_t left, uint32_t top, uint32_t height) {
-    uint32_t mark = mark_size();
+    uint32_t mark = nav_icon_side();
     uint32_t gap = sdk_token(sdk_token_gap);
     if (sdk_number(node, nav_breadcrumb_separator) == nav_breadcrumb_separator_chevron) {
         sdk_icon(sdk_point(left + gap, top + nav_centered(height, mark)), sdk_size(mark, mark), nav_icon_chevron, sdk_style_caption);
@@ -40,7 +36,7 @@ static void crumb_level(SdkNode child, bool last) {
 
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size) {
     TrailFlow flow = {sdk_width(size), 0, 0, 0, 0};
-    uint32_t line = nav_flow_line(node, mark_size());
+    uint32_t line = nav_flow_line(node, nav_icon_side());
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize measured = sdk_child_size(child);
@@ -96,7 +92,7 @@ static void step_number(uint32_t index, SdkPoint point, uint32_t style) {
 
 static void step_icon(SdkPoint point, uint32_t icon, uint32_t style) {
     uint32_t side = nav_marker_side();
-    uint32_t inner = mark_size();
+    uint32_t inner = nav_icon_side();
     sdk_icon(sdk_point(sdk_left(point) + nav_centered(side, inner), sdk_top(point) + nav_centered(side, inner)), sdk_size(inner, inner), icon, style);
 }
 

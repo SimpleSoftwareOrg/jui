@@ -334,7 +334,9 @@ values and named children, give every row other contents under the same id, or d
 - `glide`: the message comes while a page glides after a flick;
 - `then`: a tap and perhaps a key, then the message, then a second key. What was chosen, the keyboard's place and what a tab or a card shows
   stay the same, and the second key does the same. In a List that gets a new item in front this is judged item by item, without the new one;
-- `read`: a page was scrolled, then the message comes. What stands in the window stays there.
+- `read`: a page was scrolled, then the message comes. What stands in the window stays there. When the new entry comes into the window something
+  has to move: then what is below it stays (#1912). What a finger is on stays always, and so does what it tapped when the tap sent an action,
+  except in a List at its very start, where new entries show. Played on the first and on the last text in the window.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
 issue in `known` in the script, so a new kind is red; each entry must excuse something in an opening of `watched`, or the run fails.

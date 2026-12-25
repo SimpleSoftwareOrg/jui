@@ -20,7 +20,7 @@ static SdkSize label_size(SdkNode node) {
 }
 
 SdkSize nav_item_measure(SdkNode node, SdkSize max) {
-    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t icon = nav_icon_side();
     uint32_t beside = icon + sdk_token(sdk_token_gap);
     uint32_t padding = sdk_token(sdk_token_control_padding);
     SdkSize label = label_size(node);
@@ -49,12 +49,12 @@ typedef struct {
 static SdkSize badge_size(SdkNode node) {
     SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t height = nav_minus(sdk_height(text), gap / nav_halves);
+    uint32_t height = sdk_token(sdk_token_font_size_caption) + gap / nav_halves;
     return sdk_size(nav_more(sdk_width(text) + gap, height), height);
 }
 
 static void place_row(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize label) {
-    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t icon = nav_icon_side();
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t left = sdk_left(point) + padding;
     uint32_t right = sdk_left(point) + nav_minus(sdk_width(size), padding + sdk_width(plan->pill));
@@ -64,18 +64,18 @@ static void place_row(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize labe
 }
 
 static void place_stacked(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize label) {
-    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t icon = nav_icon_side();
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t lift = gap / nav_badge_lift;
+    uint32_t half = icon / nav_halves;
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), icon);
     uint32_t top = sdk_top(point) + nav_centered(sdk_height(size), icon + gap + sdk_height(label));
     plan->sign = sdk_point(left, top + gap / nav_halves);
     plan->label = sdk_point(sdk_left(point) + nav_centered(sdk_width(size), sdk_width(label)), top + icon + gap);
-    plan->badge = sdk_point(left + icon - lift / nav_halves, nav_minus(top, lift));
+    plan->badge = sdk_point(left + half, nav_more(top + gap / nav_halves + half - sdk_height(plan->pill), sdk_top(point)));
 }
 
 static void paint_ring(SdkPoint sign, SdkPoint point, SdkSize size) {
-    uint32_t icon = sdk_token(sdk_token_icon_size);
+    uint32_t icon = nav_icon_side();
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t width = nav_less(icon * nav_halves + gap, sdk_width(size));
     uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), width);
@@ -83,7 +83,7 @@ static void paint_ring(SdkPoint sign, SdkPoint point, SdkSize size) {
 }
 
 static void paint_sign(SdkNode node, SdkPoint corner) {
-    uint32_t side = sdk_token(sdk_token_icon_size);
+    uint32_t side = nav_icon_side();
     int32_t icon = sdk_number(node, nav_nav_item_icon);
     if (icon > 0) {
         uint32_t style = selected(node) ? sdk_style_chosen : sdk_style_body;

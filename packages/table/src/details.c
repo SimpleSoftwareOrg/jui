@@ -241,6 +241,7 @@ void table_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static const int32_t usual_figure = 9999999;
+static const uint32_t trend_half = 5;
 static const char trend_up[] = "up";
 static const char trend_down[] = "down";
 
@@ -262,12 +263,8 @@ static bool trended(SdkNode node) {
     return trend == table_statistic_trend_up || trend == table_statistic_trend_down;
 }
 
-static uint32_t trend_mark(void) {
-    return sdk_token(sdk_token_line_height_body);
-}
-
-static uint32_t trend_gap(SdkNode node) {
-    return trended(node) ? sdk_token(sdk_token_gap) / table_halves : 0;
+static uint32_t trend_room(SdkNode node) {
+    return trended(node) ? sdk_token(sdk_token_gap) / table_halves + trend_half * table_halves : 0;
 }
 
 static bool counting(SdkNode node) {
@@ -291,7 +288,7 @@ static uint32_t figure_width(SdkNode node, uint32_t style) {
 
 static uint32_t sides_width(SdkNode node, uint32_t style) {
     return sdk_width(sdk_text_size(node, table_statistic_prefix, style, 0)) + sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0)) +
-           trend_gap(node) + (trended(node) ? trend_mark() : 0);
+           trend_room(node);
 }
 
 static uint32_t figure_style(SdkNode node) {
@@ -304,19 +301,27 @@ static uint32_t figure_style(SdkNode node) {
     return large ? sdk_style_heading : sdk_style_strong;
 }
 
+static uint32_t whole_width(SdkNode node, uint32_t style) {
+    return figure_width(node, style) + sides_width(node, style);
+}
+
+static bool trend_below(SdkNode node, uint32_t style, uint32_t width) {
+    return trended(node) && width > 0 && whole_width(node, style) > width;
+}
+
 SdkSize table_figure_measure(SdkNode node, SdkSize max) {
     uint32_t style = figure_style(node);
+    uint32_t below = trend_below(node, style, sdk_width(max)) ? sdk_token(sdk_token_line_height_caption) : 0;
     uint32_t title = sdk_width(sdk_text_size(node, table_statistic_title, sdk_style_caption, sdk_width(max)));
     uint32_t height = caption_room(node, sdk_width(max)) + sdk_height(sdk_value_size(0, 0, style));
-    return sdk_size(table_more(title, figure_width(node, style) + sides_width(node, style) + (trended(node) ? 0 : trend_mark())), height);
+    return sdk_size(table_more(title, whole_width(node, style) - trend_room(node) + sdk_token(sdk_token_line_height_body)), height + below);
 }
 
 static void paint_trend(SdkNode node, SdkPoint point, uint32_t line) {
-    int32_t trend = sdk_number(node, table_statistic_trend);
-    if (trend == table_statistic_trend_up || trend == table_statistic_trend_down) {
-        table_triangle(sdk_point(sdk_left(point) + trend_gap(node) + trend_mark() / table_halves, sdk_top(point) + line / table_halves),
-                       trend_mark() / table_halves,
-                       trend == table_statistic_trend_up, sdk_token(sdk_token_color_primary));
+    if (trended(node)) {
+        bool rises = sdk_number(node, table_statistic_trend) == table_statistic_trend_up;
+        SdkPoint middle = sdk_point(sdk_left(point) + trend_half, sdk_top(point) + line / table_halves);
+        table_triangle(middle, sdk_size(trend_half, trend_half), rises, sdk_token(rises ? sdk_token_color_success_text : sdk_token_color_error_text));
     }
 }
 
@@ -371,6 +376,11 @@ void table_figure_paint(SdkNode node, SdkPoint point, SdkSize size) {
     draw_figure(node, sdk_point(sdk_left(point) + prefix, top), style);
     uint32_t suffix = sdk_width(sdk_text_size(node, table_statistic_suffix, style, 0));
     sdk_text_draw_width(node, table_statistic_suffix, sdk_point(sdk_left(point) + prefix + digits, top), style | sdk_text_one_line | sdk_text_uncut);
-    paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix, top), sdk_height(sdk_value_size(0, 0, style)));
+    uint32_t line = sdk_height(sdk_value_size(0, 0, style));
+    if (trend_below(node, style, sdk_width(size))) {
+        paint_trend(node, sdk_point(sdk_left(point), top + line), sdk_token(sdk_token_line_height_caption));
+    } else {
+        paint_trend(node, sdk_point(sdk_left(point) + prefix + digits + suffix + sdk_token(sdk_token_gap) / table_halves, top), line);
+    }
     expose_figure(node);
 }
