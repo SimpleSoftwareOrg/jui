@@ -195,7 +195,7 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger)
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
-bool scroll_key(JuiEngine *engine, uint32_t key);
+void scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
 bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
