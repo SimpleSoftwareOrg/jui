@@ -162,6 +162,11 @@ The package builds for the web and natively, registers with the core and runs in
   of the height for itself, and a drag of it or a press on its track moves to the nearest whole column. A header scrolled out of view takes no focus. The scroll position lives in the grid's state word
   next to the first row and the cursor (first row 20 bits, cursor 6, columns 6), so replay keeps it; rows past 1,048,575 are not
   reached.
+- **Pins on a narrow grid (#965).** Pinned columns stay at their edge only while the widest of the other columns fits beside them. Where
+  it does not, as on a phone with large text, no column is pinned: all of them scroll in the order of `children`, so each can be reached. A
+  column that is wider than the whole grid gets the width there is, and its cells are cut there. Only the widths of the
+  columns and of the grid decide, never a scroll or which rows are there; a width changes only as #1538 lets it, and a kept width only grows,
+  so pins do not come and go. The selection boxes always stay. `scenarios/packages/grid_narrow_pins.jsonl`, `grid_pins_stay.jsonl`.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
   its neighbours, an ellipsis for each gap), next. The current page is a box with a border in the primary colour in Ant, a
   filled one in Material, with the corners of the size changer (#1777). A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the

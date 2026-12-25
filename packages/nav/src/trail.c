@@ -184,4 +184,5 @@ void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size) {
         steps_stack_paint(node, point);
     }
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
+    sdk_a11y_state(node, sdk_a11y_positioned, sdk_slot_count);
 }

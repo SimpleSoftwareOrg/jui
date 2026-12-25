@@ -1,5 +1,7 @@
 // every text a component draws is told to a screen reader by that component, by one it lies in or by a part of its own: its name, value,
-// description or one of its rows (#1438). Bullets of a masked field are not judged. The detail is the first four bytes of the text.
+// description or one of its rows (#1438). The number in the mark of a step is told as the place of the step, "2 of 4": in its name it would
+// be heard twice (#1641). It counts as told only in a list that numbers its items, and only for an item that is told.
+// Bullets of a masked field are not judged. The detail is the first four bytes of the text.
 // It has no picture: the table below excuses findings the runner has already made, and drawing a picture moves the glyphs of the later ones
 export default (detail) => `drawn and not told: a text that begins "${Buffer.from([0, 8, 16, 24].map((at) => (detail >>> at) & 255).filter((byte) => byte)).toString()}"`;
 
@@ -21,5 +23,4 @@ export const untold = {
   Keypad: 982,
   Tabs: 982,
   DataGrid: 1405,
-  Steps: 1641,
 };
