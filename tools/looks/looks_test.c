@@ -27,6 +27,8 @@ enum {
     text_on_mark = 1 << sdk_style_chosen | 1 << sdk_style_chosen_caption,
     text_in_field = 1 << sdk_style_body | 1 << sdk_style_placeholder,
     text_on_primary = 1 << sdk_style_inverse,
+    red = sdk_variant_error << sdk_variant_shift,
+    every_tone = 1 << sdk_tone_quiet | 1 << sdk_tone_accent | 1 << sdk_tone_success | 1 << sdk_tone_warning | 1 << sdk_tone_error,
     plain_text = 100,
     ink_tenths = 70,
     alpha_mask = 255
@@ -48,6 +50,7 @@ typedef struct {
     const char *name;
     uint32_t box;
     uint32_t styles;
+    uint32_t tones;
     bool interactive;
 } Ground;
 
@@ -64,11 +67,14 @@ static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};
 static const char *const style_names[sdk_style_count] = {"body", "caption", "strong", "inverse", "placeholder", "link", "error", "borderless", "code",
                                                          "added", "removed", "heading", "note", "title", "heading_error", "chosen", "chosen_caption", "badge", "quiet", "page"};
+static const char *const tone_names[sdk_tone_count] = {"plain", "quiet", "accent", "success", "warning", "error", "on_error"};
 
 static const Control controls[] = {
     {"button", sdk_box_button, true},
     {"button_primary", sdk_box_button_primary, true},
     {"button_borderless", sdk_box_button_borderless, true},
+    {"button_red", sdk_box_button | red, true},
+    {"button_primary_red", sdk_box_button_primary | red, true},
     {"field", sdk_box_field, false},
     {"check_off", sdk_box_check_off, true},
     {"check_on", sdk_box_check_on, true},
@@ -78,19 +84,21 @@ static const Control controls[] = {
 };
 
 static const Ground grounds[] = {
-    {"surface", sdk_box_surface, text_on_page | text_on_mark, false},
-    {"card", sdk_box_card, text_on_page, false},
-    {"popup", sdk_box_popup, text_on_item, false},
-    {"button", sdk_box_button, text_on_button | 1 << sdk_style_link, true},
-    {"button_borderless", sdk_box_button_borderless, text_on_borderless, true},
-    {"field", sdk_box_field, text_in_field, true},
-    {"selection", sdk_box_selection, text_on_button, true},
-    {"button_primary", sdk_box_button_primary, text_on_primary, true},
-    {"badge", sdk_box_button_primary, 1 << sdk_style_badge, false},
-    {"mark", sdk_box_mark, text_on_mark, false},
-    {"mark_sign", sdk_box_mark_sign, text_on_mark, false},
-    {"page", sdk_box_page, 1 << sdk_style_page, false},
-    {"item", sdk_box_item, text_on_button | text_on_mark, true},
+    {"surface", sdk_box_surface, text_on_page | text_on_mark, every_tone, false},
+    {"card", sdk_box_card, text_on_page, every_tone, false},
+    {"popup", sdk_box_popup, text_on_item, every_tone, false},
+    {"button", sdk_box_button, text_on_button | 1 << sdk_style_link, 0, true},
+    {"button_borderless", sdk_box_button_borderless, text_on_borderless, 0, true},
+    {"field", sdk_box_field, text_in_field, 0, true},
+    {"selection", sdk_box_selection, text_on_button, 0, true},
+    {"button_primary", sdk_box_button_primary, text_on_primary, 0, true},
+    {"button_red", sdk_box_button | red, 0, 1 << sdk_tone_error, true},
+    {"button_borderless_red", sdk_box_button_borderless | red, 0, 1 << sdk_tone_error, true},
+    {"button_primary_red", sdk_box_button_primary | red, 0, 1 << sdk_tone_on_error, true},
+    {"mark", sdk_box_mark, text_on_mark, 0, false},
+    {"mark_sign", sdk_box_mark_sign, text_on_mark, 0, false},
+    {"page", sdk_box_page, 1 << sdk_style_page, 0, false},
+    {"item", sdk_box_item, text_on_button | text_on_mark, 0, true},
 };
 
 static Known known[known_cap] = {
@@ -100,7 +108,7 @@ static Known known[known_cap] = {
     {"ant light normal text inverse on button_primary: *", 525, false},
     {"ant * normal text inverse on button_primary hover: *", 525, false},
     {"ant * normal text link on *: *", 525, false},
-    {"ant light normal text badge on badge: *", 525, false},
+    {"ant * normal text accent on *: *", 525, false},
     {0, 0, false},
 };
 
@@ -274,14 +282,32 @@ static void focus_visible(ctest_t *test, const char *where) {
     }
 }
 
+static const char *ink_name(uint32_t style) {
+    uint32_t tone = style >> sdk_text_tone_shift;
+    return tone != sdk_tone_plain ? tone_names[tone] : style_names[style];
+}
+
 static void text_on(ctest_t *test, const char *where, uint32_t style, const char *ground, LooksShade under) {
     LooksShade ink = looks_over(looks_ink(style), under);
     uint32_t ratio = looks_ratio_tenths(ink, under);
     uint32_t wanted = looks_wanted_tenths(style);
     if (ratio < wanted) {
-        int written = snprintf(name, sizeof name, "%s text %s on %s: %u.%u:1, under %u.%u:1", where, style_names[style], ground,
+        int written = snprintf(name, sizeof name, "%s text %s on %s: %u.%u:1, under %u.%u:1", where, ink_name(style), ground,
                                ratio / looks_tenths, ratio % looks_tenths, wanted / looks_tenths, wanted % looks_tenths);
         report(test, written > 0 ? name : "?");
+    }
+}
+
+typedef struct {
+    const char *label;
+    LooksShade fill;
+} Under;
+
+static void tones_on(ctest_t *test, const char *where, const Ground *ground, Under under) {
+    for (uint32_t tone = 0; tone < sdk_tone_count; tone++) {
+        if ((ground->tones & 1u << tone) != 0) {
+            text_on(test, where, tone << sdk_text_tone_shift, under.label, under.fill);
+        }
     }
 }
 
@@ -298,6 +324,7 @@ static void text_contrast(ctest_t *test, const char *where) {
                     text_on(test, where, style, label, look.fill);
                 }
             }
+            tones_on(test, where, &grounds[ground], (Under){label, look.fill});
         }
     }
 }

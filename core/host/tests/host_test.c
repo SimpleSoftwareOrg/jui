@@ -25,6 +25,7 @@ static void wraps_at_spaces(ctest_t *test) {
 static void counts_code_points(ctest_t *test) {
     SdkSize size = jui_host_text_size(text("\xd0\x9a\xd0\xb0"), sdk_style_caption, 0);
     CHECK_EQ_U64(test, sdk_width(size), 14);
+    CHECK_EQ_U64(test, jui_host_text_size(text("\xd0\x9a\xd0\xb0"), sdk_style_caption | sdk_tone_warning << sdk_text_tone_shift, 0), size);
     CHECK_EQ_U64(test, jui_host_text_offset(text("\xd0\x9a\xd0\xb0"), sdk_style_body, 1), 8);
 }
 

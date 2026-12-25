@@ -1,6 +1,7 @@
 #include "edit.h"
 
 #include "core/frame/refuse.h"
+#include "core/frame/selection.h"
 #include <string.h>
 
 #include "core/host/host.h"
@@ -40,19 +41,6 @@ void sdk_ink(SdkNode node, uint32_t style) {
     frame->ink_node[frame->ink_count] = node;
     frame->ink_style[frame->ink_count] = style;
     frame->ink_count++;
-}
-
-static uint32_t ink_of(const JuiFrame *frame, SdkNode node) {
-    uint32_t current = node;
-    for (uint32_t depth = 0; depth < jui_frame_level_cap && current < frame->nodes; depth++) {
-        for (uint32_t i = 0; i < frame->ink_count; i++) {
-            if (frame->ink_node[i] == current) {
-                return frame->ink_style[i];
-            }
-        }
-        current = frame->parent[current] != current ? frame->parent[current] : frame->nodes;
-    }
-    return sdk_style_body;
 }
 
 static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
@@ -158,7 +146,7 @@ void sdk_text_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t style) 
     JuiBytes text = scrolled(node, slot, point, style);
     uint32_t width = (style & sdk_text_one_line) != 0 ? 0 : room(frame, node, point);
     JuiRect rect = {point, jui_host_text_size(text, plain(style), width)};
-    uint32_t drawn = plain(style) == sdk_style_body ? ink_of(frame, node) : plain(style);
+    uint32_t drawn = jui_frame_inked(context_engine(), node, plain(style));
     if (text.length > 0) {
         context_draw(jui_draw_text, rect, drawn, text);
     }
@@ -172,7 +160,7 @@ static void draw_whole(SdkNode node, JuiRect rect, uint32_t style_width, JuiByte
     uint32_t style = plain(style_width & sdk_pack_mask);
     uint32_t clip = frame->clip[frame->current];
     frame->clip[frame->current] = slid ? frame->inner[node] : clip;
-    context_draw(jui_draw_text, rect, (style == sdk_style_body ? ink_of(frame, node) : style) | moved, text);
+    context_draw(jui_draw_text, rect, jui_frame_inked(context_engine(), node, style) | moved, text);
     frame->clip[frame->current] = clip;
 }
 

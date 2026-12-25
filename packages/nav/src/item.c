@@ -97,9 +97,10 @@ static void paint_badge(SdkNode node, SdkPoint corner, SdkSize pill) {
     }
     SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
     uint32_t above = (sdk_height(text) - sdk_height(pill)) / nav_halves;
-    sdk_rect(corner, pill, sdk_box_button_primary);
+    sdk_rect(corner, pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
     SdkPoint start = sdk_point(sdk_left(corner) + nav_centered(sdk_width(pill), sdk_width(text)), nav_minus(sdk_top(corner), above));
-    sdk_text_draw_width(node, nav_nav_item_badge, start, sdk_style_badge | sdk_text_one_line | sdk_text_uncut);
+    uint32_t style = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
+    sdk_text_draw_width(node, nav_nav_item_badge, start, style | sdk_text_one_line | sdk_text_uncut);
     sdk_a11y_description(node, nav_nav_item_badge);
 }
 

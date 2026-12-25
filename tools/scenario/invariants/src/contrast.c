@@ -250,14 +250,14 @@ static bool excused_525(uint32_t style, struct render_colour ink, uint32_t groun
         return false;
     }
     bool light = theme.mode == JUI_THEME_MODE_LIGHT;
-    if (style == sdk_style_inverse) {
+    uint32_t tone = (style & sdk_text_tones) >> sdk_text_tone_shift;
+    uint32_t words = style & (sdk_text_masked - 1);
+    if (words == sdk_style_inverse && tone == sdk_tone_plain) {
         return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
     }
-    if (style == sdk_style_badge) {
-        return light && ink_is_525(ink, ant_white_525) && within_rgb(ground, ant_light_primary_525, exact_step_525);
-    }
     uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
-    return style == sdk_style_link && ink_is_525(ink, link) && link_ground_525(light, ground);
+    bool links = tone == sdk_tone_accent || (words == sdk_style_link && tone == sdk_tone_plain);
+    return links && ink_is_525(ink, link) && link_ground_525(light, ground);
 }
 
 static uint32_t judge(const Pass *pass, const InvariantRaster *raster, uint32_t index) {

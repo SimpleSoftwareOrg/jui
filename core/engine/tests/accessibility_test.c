@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "ctest/ctest.h"
@@ -151,6 +153,31 @@ static void a_busy_button_is_marked_and_takes_no_press(ctest_t *test) {
     CHECK(test, targets_of(slot_button) > 0);
 }
 
+static void a_tone_and_a_weight_say_nothing(ctest_t *test) {
+    static JuiA11y plain[8];
+    put_screen();
+    uint32_t count = engine.frame.a11y_count;
+    CHECK(test, count > 1 && count <= sizeof plain / sizeof plain[0]);
+    if (count > sizeof plain / sizeof plain[0]) {
+        return;
+    }
+    memcpy(plain, engine.frame.a11y, count * sizeof plain[0]);
+    uint64_t drawn = engine.frame.digest;
+    kit_text(&engine, slot_label, "juiTone", "warning");
+    kit_number(&engine, slot_label, "juiStrong", 1);
+    kit_text(&engine, slot_button, "juiTone", "error");
+    jui_engine_frame(&engine);
+    CHECK(test, engine.frame.digest != drawn);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, count);
+    for (uint32_t i = 0; i < count; i++) {
+        const JuiA11y *entry = &engine.frame.a11y[i];
+        CHECK_EQ_U64(test, entry->role, plain[i].role);
+        CHECK_EQ_U64(test, entry->flags, plain[i].flags);
+        CHECK_EQ_U64(test, entry->text_length, plain[i].text_length);
+    }
+    CHECK(test, kit_text_is(text_of(entry_of(slot_button)), "Close order"));
+}
+
 static void media_keeps_not_playable_after_a_label(ctest_t *test) {
     put_media();
     const JuiA11y *video = entry_of(media_named_video);
@@ -264,6 +291,7 @@ CTEST_SUITE("accessibility",
             { "a_label_names_a_silent_component", a_label_names_a_silent_component },
             { "a_description_is_bound", a_description_is_bound },
             { "a_busy_button_is_marked_and_takes_no_press", a_busy_button_is_marked_and_takes_no_press },
+            { "a_tone_and_a_weight_say_nothing", a_tone_and_a_weight_say_nothing },
             { "media_keeps_not_playable_after_a_label", media_keeps_not_playable_after_a_label },
             { "media_without_a_label_is_named_by_its_caption", media_without_a_label_is_named_by_its_caption },
             { "lists_that_share_a_template_have_no_twins", lists_that_share_a_template_have_no_twins },
