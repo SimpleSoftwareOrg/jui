@@ -21,12 +21,14 @@ static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
 }
 
 static JuiApplyStatus from_tables(JuiTablesStatus status) {
-    static const uint8_t told[] = {
-        [jui_tables_ok] = jui_apply_ok,           [jui_tables_full] = jui_apply_full,        [jui_tables_invalid] = jui_apply_malformed,
-        [jui_tables_missing] = jui_apply_integrity, [jui_tables_exists] = jui_apply_integrity, [jui_tables_unknown_catalog] = jui_apply_catalog,
-    };
-    _Static_assert(sizeof told / sizeof told[0] == jui_tables_unknown_catalog + 1, "a new status of the tables gets its answer here");
-    return told[status];
+    switch (status) {
+    case jui_tables_ok: return jui_apply_ok;
+    case jui_tables_full: return jui_apply_full;
+    case jui_tables_unknown_catalog: return jui_apply_catalog;
+    case jui_tables_exists:
+    case jui_tables_missing: return jui_apply_integrity;
+    default: return jui_apply_malformed;
+    }
 }
 
 static uint32_t catalog_for(const JuiEngine *engine, uint32_t slot, JuiBytes name) {
