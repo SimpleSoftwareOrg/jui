@@ -18,41 +18,35 @@ enum {
     date_long_from_august = 3,
     date_leap = 4,
     date_century = 100,
-    date_era = 400,
+    date_leap_centuries = 16,
     date_hour_limit = 24,
     date_minute_limit = 60,
     date_ten = 10,
-    date_clock_minutes = 3
+    date_clock_minutes = 3,
+    date_day = 1,
+    date_clock = 2,
+    date_moment = 3,
+    date_shapes = 4,
+    date_format_cap = 17,
+    date_unreal_cap = 20
 };
+
+static const char formats[date_shapes][date_format_cap] = {"", "YYYY-MM-DD", "HH:MM", "YYYY-MM-DDTHH:MM"};
+static const char examples[date_shapes][date_format_cap] = {"", "2026-12-31", "14:30", "2026-12-31 14:30"};
+static const char unreals[date_shapes][date_unreal_cap] = {"", "No such day", "No such time", "No such day or time"};
+static const uint8_t lengths[date_shapes] = {0, sizeof "YYYY-MM-DD" - 1, sizeof "HH:MM" - 1, sizeof "YYYY-MM-DDTHH:MM" - 1};
 
 typedef struct {
     uint32_t length;
     uint8_t bytes[date_text_cap];
 } DateText;
 
-static const char *const date_day = "YYYY-MM-DD";
-static const char *const date_clock = "HH:MM";
-static const char *const date_moment = "YYYY-MM-DDTHH:MM";
-static const char *const date_moment_shown = "YYYY-MM-DD HH:MM";
-
-const char *basic_date_format(SdkNode node) {
-    bool date = sdk_number(node, jui_basic_date_enable_date) != 0;
-    bool time = sdk_number(node, jui_basic_date_enable_time) != 0;
-    if (date && time) {
-        return date_moment;
-    }
-    if (date) {
-        return date_day;
-    }
-    return time ? date_clock : 0;
-}
-
 uint32_t basic_date_keyboard(SdkNode node) {
-    const char *format = basic_date_format(node);
-    if (format == date_day) {
+    uint32_t shape = basic_date_shape(node);
+    if (shape == date_day) {
         return sdk_editor_date;
     }
-    return format == date_clock ? sdk_editor_time : 0;
+    return shape == date_clock ? sdk_editor_time : 0;
 }
 
 static void read_text(SdkNode node, uint32_t slot, DateText *text) {
@@ -67,7 +61,7 @@ static bool digit(uint8_t byte) {
     return byte >= '0' && byte <= '9';
 }
 
-static uint32_t held(const DateText *text, const char *format, size_t length) {
+static uint32_t held(const DateText *text, const char *format, uint32_t length) {
     uint32_t i = 0;
     for (; i < length && i < text->length; i++) {
         bool number = format[i] == 'Y' || format[i] == 'M' || format[i] == 'D' || format[i] == 'H';
@@ -90,7 +84,7 @@ static bool real_day(const DateText *text) {
     uint32_t year = number_at(text, 0, date_year_digits);
     uint32_t month = number_at(text, date_month_at, date_pair);
     uint32_t day = number_at(text, date_day_at, date_pair);
-    bool leap = year % date_leap == 0 && (year % date_century != 0 || year % date_era == 0);
+    bool leap = year % (year % date_century != 0 ? date_leap : date_leap_centuries) == 0;
     uint32_t days = date_short_month + ((month ^ (month >> date_long_from_august)) & 1);
     days = month == date_february ? date_february_days + (leap ? 1 : 0) : days;
     return month > 0 && month <= date_months && day > 0 && day <= days;
@@ -100,7 +94,7 @@ static bool real_clock(const DateText *text, uint32_t first) {
     return number_at(text, first, date_pair) < date_hour_limit && number_at(text, first + date_clock_minutes, date_pair) < date_minute_limit;
 }
 
-static bool zone_tail(const DateText *text, size_t place) {
+static bool zone_tail(const DateText *text, uint32_t place) {
     if (place < text->length && text->bytes[place] != ':' && text->bytes[place] != 'Z' && text->bytes[place] != '+' && text->bytes[place] != '-') {
         return false;
     }
@@ -110,58 +104,57 @@ static bool zone_tail(const DateText *text, size_t place) {
     return place == text->length;
 }
 
-static bool well_formed(const DateText *text, const char *format) {
-    size_t length = strlen(format);
-    if (text->length > sizeof text->bytes || held(text, format, length) != length) {
+static bool well_formed(const DateText *text, uint32_t shape) {
+    uint32_t length = lengths[shape];
+    if (text->length > sizeof text->bytes || held(text, formats[shape], length) != length) {
         return false;
     }
-    return format == date_day ? text->length == length : zone_tail(text, length);
+    return shape == date_day ? text->length == length : zone_tail(text, length);
 }
 
-static bool exists(const DateText *text, const char *format) {
-    if (format != date_clock && !real_day(text)) {
+static bool exists(const DateText *text, uint32_t shape) {
+    if (shape != date_clock && !real_day(text)) {
         return false;
     }
-    return format == date_day || real_clock(text, format == date_clock ? 0 : date_day_length + 1);
+    return shape == date_day || real_clock(text, shape == date_clock ? 0 : date_day_length + 1);
 }
 
-static uint32_t bound_length(SdkNode node, uint32_t slot, const char *format, DateText *bound) {
+static uint32_t bound_length(SdkNode node, uint32_t slot, uint32_t shape, DateText *bound) {
     read_text(node, slot, bound);
-    size_t length = format == date_moment && bound->length == date_day_length ? date_day_length : strlen(format);
-    uint32_t matched = held(bound, format, length);
-    return matched == length ? matched : 0;
+    uint32_t length = shape == date_moment && bound->length == date_day_length ? date_day_length : lengths[shape];
+    return held(bound, formats[shape], length) == length ? length : 0;
 }
 
-static bool outside_bounds(SdkNode node, const DateText *value, const char *format) {
+static bool outside_bounds(SdkNode node, const DateText *value, uint32_t shape) {
     DateText bound;
-    uint32_t low = bound_length(node, jui_basic_date_min, format, &bound);
+    uint32_t low = bound_length(node, jui_basic_date_min, shape, &bound);
     bool outside = low > 0 && memcmp(value->bytes, bound.bytes, low) < 0;
-    uint32_t high = bound_length(node, jui_basic_date_max, format, &bound);
+    uint32_t high = bound_length(node, jui_basic_date_max, shape, &bound);
     return outside || (high > 0 && memcmp(value->bytes, bound.bytes, high) > 0);
 }
 
 uint32_t basic_date_fault(SdkNode node) {
-    const char *format = basic_date_format(node);
+    uint32_t shape = basic_date_shape(node);
     DateText value;
-    if (format == 0) {
+    if (shape == 0) {
         return basic_date_fine;
     }
     read_text(node, jui_basic_date_value, &value);
     if (value.length == 0) {
         return basic_date_fine;
     }
-    if (!well_formed(&value, format)) {
+    if (!well_formed(&value, shape)) {
         return basic_date_unshaped;
     }
-    if (!exists(&value, format)) {
+    if (!exists(&value, shape)) {
         return basic_date_unreal;
     }
-    return outside_bounds(node, &value, format) ? basic_date_outside : basic_date_fine;
+    return outside_bounds(node, &value, shape) ? basic_date_outside : basic_date_fine;
 }
 
 bool basic_date_judged(SdkNode node) {
-    const char *format = basic_date_format(node);
-    return format != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= strlen(format));
+    uint32_t shape = basic_date_shape(node);
+    return shape != 0 && (sdk_quiet(node, jui_basic_date_value) == 0 || sdk_text_length(node, jui_basic_date_value) >= lengths[shape]);
 }
 
 void basic_put_text(const char *text) {
@@ -174,9 +167,9 @@ static uint32_t shown(uint32_t byte) {
     return byte == 'T' ? ' ' : byte;
 }
 
-static bool put_bound(SdkNode node, uint32_t slot, const char *format, const char *before) {
+static bool put_bound(SdkNode node, uint32_t slot, uint32_t shape, const char *before) {
     DateText bound;
-    uint32_t length = bound_length(node, slot, format, &bound);
+    uint32_t length = bound_length(node, slot, shape, &bound);
     if (length > 0) {
         basic_put_text(before);
     }
@@ -186,16 +179,9 @@ static bool put_bound(SdkNode node, uint32_t slot, const char *format, const cha
     return length > 0;
 }
 
-static void put_range(SdkNode node, const char *format) {
-    bool low = put_bound(node, jui_basic_date_min, format, "From ");
-    put_bound(node, jui_basic_date_max, format, low ? " to " : "Up to ");
-}
-
-static const char *example_of(const char *format) {
-    if (format == date_day) {
-        return "2026-12-31";
-    }
-    return format == date_clock ? "14:30" : "2026-12-31 14:30";
+static void put_range(SdkNode node, uint32_t shape) {
+    bool low = put_bound(node, jui_basic_date_min, shape, "From ");
+    put_bound(node, jui_basic_date_max, shape, low ? " to " : "Up to ");
 }
 
 static bool undotted(const DateText *typed, DateText *taken) {
@@ -216,12 +202,12 @@ void basic_date_from_typed(SdkNode node) {
     DateText typed;
     DateText taken;
     read_text(node, jui_basic_date_value, &typed);
-    const char *format = basic_date_format(node);
+    uint32_t shape = basic_date_shape(node);
     const DateText *written = &typed;
-    if (format == date_day && undotted(&typed, &taken)) {
+    if (shape == date_day && undotted(&typed, &taken)) {
         sdk_history_step(node);
         written = &taken;
-    } else if (format == 0 || !well_formed(&typed, format) ||
+    } else if (shape == 0 || !well_formed(&typed, shape) ||
                sdk_text_byte(node, jui_basic_date_value, date_day_length) != ' ') {
         return;
     }
@@ -232,35 +218,30 @@ void basic_date_from_typed(SdkNode node) {
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
 
-static const char *unreal_of(const char *format) {
-    if (format == date_day) {
-        return "No such day";
-    }
-    return format == date_clock ? "No such time" : "No such day or time";
-}
-
 bool basic_date_note(SdkNode node, uint32_t fault) {
-    const char *format = basic_date_format(node);
+    uint32_t shape = basic_date_shape(node);
     sdk_scratch_clear();
-    if (format == 0) {
+    if (shape == 0) {
         return false;
     }
     if (fault == basic_date_fine) {
-        basic_put_text(format == date_moment ? date_moment_shown : format);
+        for (uint32_t i = 0; i < lengths[shape]; i++) {
+            sdk_scratch_put(shown((uint8_t)formats[shape][i]));
+        }
     } else if (fault == basic_date_outside) {
-        put_range(node, format);
+        put_range(node, shape);
     } else if (fault == basic_date_unreal) {
-        basic_put_text(unreal_of(format));
+        basic_put_text(unreals[shape]);
     } else {
         basic_put_text("Write it as ");
-        basic_put_text(example_of(format));
+        basic_put_text(examples[shape]);
     }
     return true;
 }
 
 bool basic_date_worded(SdkNode node) {
     uint32_t fault = basic_date_fault(node);
-    if (basic_date_format(node) != date_moment || fault == basic_date_unshaped || fault == basic_date_unreal) {
+    if (basic_date_shape(node) != date_moment || fault == basic_date_unshaped || fault == basic_date_unreal) {
         return false;
     }
     sdk_scratch_clear();

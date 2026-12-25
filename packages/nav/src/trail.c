@@ -96,11 +96,16 @@ static void step_icon(SdkPoint point, uint32_t icon, uint32_t style) {
     sdk_icon(sdk_point(sdk_left(point) + nav_centered(side, inner), sdk_top(point) + nav_centered(side, inner)), sdk_size(inner, inner), icon, style);
 }
 
+static bool step_done(SdkNode node, uint32_t index) {
+    int32_t current = sdk_number(node, nav_steps_current);
+    return (int32_t)index < current || ((int32_t)index == current && sdk_number(node, nav_steps_status) == nav_steps_status_finish);
+}
+
 static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
     int32_t current = sdk_number(node, nav_steps_current);
     int32_t status = sdk_number(node, nav_steps_status);
     uint32_t side = nav_marker_side();
-    bool done = (int32_t)index < current || ((int32_t)index == current && status == nav_steps_status_finish);
+    bool done = step_done(node, index);
     bool here = (int32_t)index == current && !done;
     bool failed = here && status == nav_steps_status_error;
     sdk_rect(point, sdk_size(side, side), here && !failed ? sdk_box_button_primary : sdk_box_button);
@@ -113,11 +118,23 @@ static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
     }
 }
 
+static void say_done(SdkNode title) {
+    static const char word[] = "Done";
+    sdk_scratch_clear();
+    for (uint32_t i = 0; i + 1 < sizeof word; i++) {
+        (void)sdk_scratch_put((uint8_t)word[i]);
+    }
+    sdk_a11y_description(title, sdk_ref_scratch);
+}
+
 static void step_state(SdkNode node, uint32_t index) {
     int32_t current = sdk_number(node, nav_steps_current);
     bool failed = sdk_number(node, nav_steps_status) == nav_steps_status_error;
     if ((int32_t)index == current) {
         sdk_a11y_child_state(sdk_child(node, index), sdk_a11y_current | (failed ? sdk_a11y_invalid : 0));
+    }
+    if (step_done(node, index)) {
+        say_done(sdk_child(node, index));
     }
 }
 

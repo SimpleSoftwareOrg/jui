@@ -1,4 +1,4 @@
-{"scenario": {"title": "A NavHost whose route is bound to another path than /nav/route (#1197): its bar moves it, and the way back of the platform (a route record) writes the path the host reads", "matrix": ["ant-light-comfortable"], "notLive": {"mouse,touch,webgl,webkit": "#1163 the live player does not send its route record, the way back of the host"}}}
+{"scenario": {"title": "A NavHost whose route is bound to another path than /nav/route (#1197): its bar moves it, and the way back of the platform (a route record) writes the path the host reads", "matrix": ["ant-light-comfortable"], "notLive": {"mouse,touch,webgl,webkit": "#1956 a host with a path of its own makes no history entry in the browser, so its Back leaves the page"}}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"shown": "home"}}}

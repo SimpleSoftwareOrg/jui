@@ -7,12 +7,15 @@ const surfaceId = 'skeleton';
 const maxSocketPathBytes = 107;
 
 const socketPath = process.argv[2];
-const closeAfterArgument = process.argv.length === 5 && process.argv[3] === '--close-after' ? process.argv[4] : null;
-const closeAfter = closeAfterArgument !== null && /^[1-9][0-9]*$/.test(closeAfterArgument) ? Number(closeAfterArgument) : null;
-if (!socketPath || (process.argv.length !== 3 && closeAfter === null) || !isAbsolute(socketPath) || Buffer.byteLength(socketPath, 'utf8') > maxSocketPathBytes) {
-  process.stderr.write(`usage: node tools/stub/server.mjs <absolute-socket-path (at most ${maxSocketPathBytes} bytes)> [--close-after N]\n`);
+const numberAfter = (option) => (process.argv.length === 5 && process.argv[3] === option && /^[1-9][0-9]*$/.test(process.argv[4]) ? Number(process.argv[4]) : null);
+const closeAfter = numberAfter('--close-after');
+const enableAfter = numberAfter('--enable-after');
+if (!socketPath || (process.argv.length !== 3 && closeAfter === null && enableAfter === null) || !isAbsolute(socketPath) || Buffer.byteLength(socketPath, 'utf8') > maxSocketPathBytes) {
+  process.stderr.write(`usage: node tools/stub/server.mjs <absolute-socket-path (at most ${maxSocketPathBytes} bytes)> [--close-after N | --enable-after MS]\n`);
   process.exit(2);
 }
+
+const checks = enableAfter !== null ? { checks: [{ condition: { '@path': '/ready' }, message: 'Not ready' }] } : {};
 
 const initialMessages = [
   { version: '1.0', createSurface: { surfaceId, catalogId } },
@@ -23,7 +26,7 @@ const initialMessages = [
       components: [
         { id: 'root', component: 'Column', children: ['count_text', 'add_button'] },
         { id: 'count_text', component: 'Text', text: { '@call': 'formatString', args: { value: 'Count: ${/count}' } } },
-        { id: 'add_button', component: 'Button', child: 'add_label', action: { event: { name: 'add' } } },
+        { id: 'add_button', component: 'Button', child: 'add_label', action: { event: { name: 'add' } }, ...checks },
         { id: 'add_label', component: 'Text', text: 'Add' },
       ],
     },
@@ -49,6 +52,7 @@ const server = createServer((socket) => {
   let buffer = '';
 
   for (const message of initialMessages) sendLine(socket, message);
+  const enabling = enableAfter !== null ? setTimeout(() => sendLine(socket, { version: '1.0', updateDataModel: { surfaceId, path: '/ready', value: true } }), enableAfter) : null;
 
   socket.on('data', (chunk) => {
     if (closing) return;
@@ -80,6 +84,7 @@ const server = createServer((socket) => {
   });
 
   const release = () => {
+    clearTimeout(enabling);
     if (activeSocket === socket) activeSocket = null;
   };
   socket.on('close', release);

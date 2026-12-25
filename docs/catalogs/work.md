@@ -14,7 +14,8 @@ its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/sc
 stand between blank lines, which stay: so two branches that fill two parts merge without a conflict (`tools/packages/tests/windows_test.sh`
 tries it for every two neighbours). A part that is filled loses its name in `undrawn.c` and the `refusedMessages` of its scenario, and its lines in `settings.tsv`, and then often needs more in its base: a
 property that is a list of objects, or one that shows only in another state (`emptyText` without rows), changes nothing until the base has
-`values`, or with `judgedWith` the data, that let it act.
+`values`, or with `judgedWith` the data, that let it act. Then each field of such a list is judged too (`steps.wait`):
+the entries of the base need every field once.
 
 ## Tones and signs
 

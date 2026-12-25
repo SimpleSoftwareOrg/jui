@@ -68,12 +68,13 @@ static const char names[] = "JanuaryFebruaryMarchAprilMayJuneJulyAugustSeptember
 static const uint8_t name_starts[] = {0, 7, 15, 20, 25, 28, 32, 36, 42, 51, 58, 66, 74, 80, 87, 96, 104, 110, 118, 124, 126, 128};
 static const uint8_t month_days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 static const int32_t leap_cycle = 4;
+static const int32_t leap_centuries = 16;
 static const int32_t century = 100;
 static const int32_t era_years = 400;
 static const uint8_t month_shifts[] = {6, 2, 1, 4, 6, 2, 4, 0, 3, 5, 1, 3};
 
 static bool leap(int32_t year) {
-    return year % leap_cycle == 0 && (year % century != 0 || year % era_years == 0);
+    return year % (year % century != 0 ? leap_cycle : leap_centuries) == 0;
 }
 
 static int32_t days_in(int32_t year, int32_t month) {
@@ -144,15 +145,15 @@ static bool parse_moment(JuiBytes text, Moment *moment) {
 
 static void move_day(Moment *moment, int32_t days) {
     moment->day += days;
-    int32_t months = moment->day < 1 ? -1 : (moment->day > days_in(moment->year, moment->month) ? 1 : 0);
-    if (months == 0) {
-        return;
-    }
-    moment->month += months;
-    int32_t years = moment->month < 1 ? -1 : (moment->month > month_count ? 1 : 0);
-    moment->month -= years * month_count;
+    int32_t last = days_in(moment->year, moment->month);
+    int32_t months = moment->day < 1 ? -1 : (moment->day > last ? 1 : 0);
+    int32_t month = moment->month + months;
+    int32_t years = month < 1 ? -1 : (month > month_count ? 1 : 0);
+    moment->month = month - years * month_count;
     moment->year += years;
-    moment->day = months < 0 ? days_in(moment->year, moment->month) : 1;
+    if (months != 0) {
+        moment->day = months < 0 ? days_in(moment->year, moment->month) : 1;
+    }
 }
 
 static void to_utc(Moment *moment) {

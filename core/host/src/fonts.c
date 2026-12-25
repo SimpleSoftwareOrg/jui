@@ -10,7 +10,8 @@ enum {
     families = 2,
     icon_font = families * weights,
     code_font = icon_font + 1,
-    font_count = code_font + families
+    font_count = code_font + families,
+    pixel_limit = 65535
 };
 
 typedef struct {
@@ -101,4 +102,20 @@ struct paint_fonts jui_fonts_current(void) {
     uint32_t family = jui_host_theme_id() == JUI_THEME_ID_MATERIAL ? 1 : 0;
     struct paint_fonts chosen = {pick(family * weights), pick(family * weights + 1), pick(icon_font), pick(code_font + family)};
     return chosen;
+}
+
+int32_t fonts_subpixels(uint32_t pixels_wide) {
+    uint32_t bounded = pixels_wide < pixel_limit ? pixels_wide : pixel_limit;
+    return (int32_t)(bounded * render_subpixels);
+}
+
+struct text_style fonts_style(uint32_t style) {
+    struct paint_fonts current = jui_fonts_current();
+    const struct render_colour no_colour = {0, 0, 0, 0};
+    struct text_style result = {paint_font_of(&current, style), fonts_subpixels(jui_host_token(paint_words_of(style)->size)), no_colour};
+    return result;
+}
+
+uint32_t fonts_line(uint32_t style) {
+    return jui_host_token(paint_words_of(style)->line);
 }

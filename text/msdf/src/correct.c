@@ -1,5 +1,7 @@
 #include "internal.h"
 
+enum { halves = 2 };
+
 static const double protection_tolerance = 1.001;
 
 static float edge_distance(float value) {
@@ -83,10 +85,9 @@ static void protect_corners(const struct msdf_shape *shape, struct msdf_tile *ti
         }
         int32_t left = msdf_whole(segment->points[point_first].horizontal - unit_half);
         int32_t bottom = msdf_whole(segment->points[point_first].vertical - unit_half);
-        protect_texel(tile, left, bottom);
-        protect_texel(tile, left + 1, bottom);
-        protect_texel(tile, left, bottom + 1);
-        protect_texel(tile, left + 1, bottom + 1);
+        for (int32_t corner = 0; corner < corner_count; corner++) {
+            protect_texel(tile, left + corner % halves, bottom + corner / halves);
+        }
     }
 }
 

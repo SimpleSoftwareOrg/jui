@@ -148,9 +148,18 @@ static void class_hit(struct msdf_probe *probe, int32_t colour_class) {
     }
 }
 
-static const struct msdf_hit *closer_of(const struct msdf_hit *first, const struct msdf_hit *second) {
-    return is_closer(second, first) ? second : first;
-}
+enum { round_warm = 4, round_cool = 5, round_count = 6, place_count = 10 };
+
+struct round {
+    uint8_t first;
+    uint8_t second;
+};
+
+static const struct round rounds[round_count] = {
+    {class_white, class_yellow}, {class_white, class_cyan},
+    {round_warm, class_other},   {round_warm, class_cyan},
+    {round_cool, class_other},   {round_count + channel_red, class_cyan},
+};
 
 void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile) {
     probe->shape = shape;
@@ -166,11 +175,15 @@ void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double v
     for (int32_t index = 0; index < msdf_colour_classes; index++) {
         class_hit(probe, index);
     }
-    const struct msdf_hit *warm = closer_of(&found[class_white], &found[class_yellow]);
-    hits[channel_red] = closer_of(warm, &found[class_other]);
-    hits[channel_green] = closer_of(warm, &found[class_cyan]);
-    hits[channel_blue] = closer_of(closer_of(&found[class_white], &found[class_cyan]), &found[class_other]);
-    hits[hit_nearest] = closer_of(hits[channel_red], &found[class_cyan]);
+    const struct msdf_hit *places[place_count] = {&found[class_white], &found[class_yellow], &found[class_cyan], &found[class_other]};
+    for (int32_t index = 0; index < round_count; index++) {
+        const struct msdf_hit *first = places[rounds[index].first];
+        const struct msdf_hit *second = places[rounds[index].second];
+        places[msdf_colour_classes + index] = is_closer(second, first) ? second : first;
+    }
+    for (int32_t index = 0; index < hit_count; index++) {
+        hits[index] = places[round_count + index];
+    }
 }
 
 static struct msdf_point prepared_end(const struct msdf_segment *segment) {

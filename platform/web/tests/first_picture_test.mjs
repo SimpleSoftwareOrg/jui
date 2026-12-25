@@ -76,7 +76,7 @@ const filled = async (session) => {
   await until(session, 'document.querySelector(\'[data-jui-a11y]\')?.textContent.includes("Press") ? "x" : null', 20000, 'the page');
   await sleep(200);
 };
-const figure = (session) => until(session, 'document.querySelector(\'[data-jui-a11y] [aria-valuetext="312"]\') ? "x" : null', 20000, 'the figure');
+const figure = (session) => until(session, '[...document.querySelectorAll("[data-jui-a11y] span")].some((each) => each.textContent === "Guests, 312") ? "x" : null', 20000, 'the figure');
 
 async function comes(session, server, after = false) {
   const label = after ? ' (on an empty page that was drawn)' : '';

@@ -23,63 +23,74 @@ const alignment = layout.alignment;
 const sizes = layout.sizes;
 const fields = layout.fields;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
-export function RecordBatch(capacity) {
-  const bytes = new Uint8Array(capacity);
-  const view = new DataView(bytes.buffer);
-  let length = 0;
-  let sequence = 0;
-  const begin = (recordKind, size) => {
-    const start = length;
-    if (start + size > bytes.length) return -1;
-    bytes.fill(0, start, length += size);
-    [size, recordKind, ++sequence].forEach((word, index) => view.setUint32(start + 4 * index, word, true));
+export class RecordBatch {
+  constructor(capacity) {
+    this.bytes = new Uint8Array(capacity);
+    this.view = new DataView(this.bytes.buffer);
+    this.length = 0;
+    this.sequence = 0;
+  }
+
+  begin(recordKind, size) {
+    const start = this.length;
+    if (start + size > this.bytes.length) return -1;
+    this.bytes.fill(0, start, this.length += size);
+    [size, recordKind, ++this.sequence].forEach((word, index) => this.view.setUint32(start + 4 * index, word, true));
     return start;
-  };
-  const record = (name, values, tail = 0) => {
-    const start = begin(kind[name], Math.ceil((sizes[name] + tail) / alignment) * alignment);
+  }
+
+  record(name, values, tail = 0) {
+    const start = this.begin(kind[name], Math.ceil((sizes[name] + tail) / alignment) * alignment);
     if (start < 0) return -1;
     values.forEach((value, index) => {
       const [offset, type] = fields[name][index];
-      view[setters[type]](start + offset, type === 'u64' ? BigInt(value) : value, true);
+      this.view[setters[type]](start + offset, type === 'u64' ? BigInt(value) : value, true);
     });
     return start;
-  };
-  const spanned = (name, values, string) => {
+  }
+
+  take() {
+    const batch = this.bytes.slice(0, this.length);
+    this.length = 0;
+    return batch;
+  }
+
+  hello(selfRole) {
+    return this.record('hello', [layoutHash, layoutVersion, selfRole]) >= 0;
+  }
+
+  spanned(name, values, string) {
     const body = encoder.encode(string);
-    const start = record(name, values, body.length);
+    const start = this.record(name, values, body.length);
     if (start < 0) return false;
     const [offset] = fields[name].at(-1);
-    view.setUint32(start + offset, body.length ? sizes[name] : 0, true);
-    view.setUint32(start + offset + 4, body.length, true);
-    bytes.set(body, start + sizes[name]);
+    this.view.setUint32(start + offset, body.length ? sizes[name] : 0, true);
+    this.view.setUint32(start + offset + 4, body.length, true);
+    this.bytes.set(body, start + sizes[name]);
     return true;
-  };
-  const batch = {
-    get length() { return length; },
-    get sequence() { return sequence; },
-    begin,
-    spanned,
-    take: () => {
-      const taken = bytes.slice(0, length);
-      length = 0;
-      return taken;
-    },
-    hello: (selfRole) => record('hello', [layoutHash, layoutVersion, selfRole]) >= 0,
-    text: (time, phase, cursorStart, cursorEnd, string) => spanned('text', [time, phase, cursorStart, cursorEnd], string),
-    route: (time, string) => spanned('route', [time], string),
-    setValue: (time, node, value) => {
-      const end = encoder.encode(value).length;
-      return batch.a11yAction(time, node, layout.enum_a11y.set_value, end) && batch.text(time, textPhase.commit, end, end, value);
-    },
-  };
-  // Plain records take their fields in layout order (records_layout.js); a field left out is zero.
-  for (const [method, name = method] of [['pointer'], ['key'], ['viewport'], ['preferences'], ['frame'], ['a11yAction', 'a11y_action']]) {
-    batch[method] = (...values) => record(name, values) >= 0;
   }
-  return batch;
+
+  text(time, phase, cursorStart, cursorEnd, string) {
+    return this.spanned('text', [time, phase, cursorStart, cursorEnd], string);
+  }
+
+  route(time, string) {
+    return this.spanned('route', [time], string);
+  }
+
+  setValue(time, node, value) {
+    const length = encoder.encode(value).length;
+    return this.a11yAction(time, node, layout.enum_a11y.set_value, length) && this.text(time, textPhase.commit, length, length, value);
+  }
+}
+
+// Plain records take their fields in layout order (records_layout.js); a field left out is zero: pointer(time, phase, id, x, y, deltaX,
+// deltaY, buttons, modifiers), key(time, phase, code, modifiers, flags), viewport(time, width, height, scale, device),
+// preferences(time, scheme, contrast, motion, textScale, scroll), a11yAction(time, node, action, argument), frame(time, wall, frame).
+for (const [method, name = method] of [['pointer'], ['key'], ['viewport'], ['preferences'], ['frame'], ['a11yAction', 'a11y_action']]) {
+  RecordBatch.prototype[method] = function (...values) { return this.record(name, values) >= 0; };
 }
 
 export function recordLength(bytes, offset) {
@@ -108,11 +119,11 @@ export function now() {
   return performance.timeOrigin + performance.now();
 }
 
-export function canShare() {
+function canShare() {
   return self.crossOriginIsolated === true;
 }
 
-export function isRing(end) {
+function isRing(end) {
   return typeof SharedArrayBuffer === 'function' && end instanceof SharedArrayBuffer;
 }
 
@@ -129,82 +140,97 @@ export function transferables(...ends) {
   return ends.filter((end) => !isRing(end));
 }
 
-function openRing(buffer, writer) {
-  const control = new Int32Array(buffer, 0, controlBytes / 4);
-  const data = new Uint8Array(buffer, controlBytes);
-  const size = data.length;
-  const mask = size - 1;
-  let armed = false;
-  const load = (slot) => Atomics.load(control, slot);
-  const store = (slot, value) => Atomics.store(control, slot, value);
-  const send = (bytes) => {
-    const head = load(headSlot);
-    if (bytes.length > size - ((head - load(tailSlot)) >>> 0)) return false;
-    const start = head & mask;
-    const first = Math.min(bytes.length, size - start);
-    data.set(bytes.subarray(0, first), start);
-    data.set(bytes.subarray(first), 0);
-    store(headSlot, (head + bytes.length) | 0);
-    Atomics.notify(control, headSlot);
-    return true;
-  };
-  const drain = (target) => {
-    const head = load(headSlot);
-    const tail = load(tailSlot);
-    const length = Math.min((head - tail) >>> 0, target.length);
-    const start = tail & mask;
-    const first = Math.min(length, size - start);
-    target.set(data.subarray(start, start + first), 0);
-    target.set(data.subarray(0, length - first), first);
-    store(tailSlot, (tail + length) | 0);
-    return length;
-  };
-  const arm = (callback) => {
-    if (armed) return;
-    armed = true;
-    const wait = Atomics.waitAsync(control, headSlot, load(tailSlot));
-    Promise.resolve(wait.async ? wait.value : null).then(() => { armed = false; callback(); });
-  };
-  return writer ? { send } : { drain, arm };
+class Ring {
+  constructor(buffer) {
+    this.control = new Int32Array(buffer, 0, controlBytes / 4);
+    this.data = new Uint8Array(buffer, controlBytes);
+    this.mask = this.data.length - 1;
+  }
 }
 
-function openPort(port, writer) {
-  const queue = [];
-  let callback = null;
-  const wake = () => {
-    const next = callback;
-    callback = null;
-    if (next) queueMicrotask(next);
-  };
-  port.onmessage = ({ data }) => {
-    queue.push(writer ? data.buffer : data);
-    if (!writer) wake();
-  };
-  const send = (bytes) => {
-    const index = queue.findIndex((buffer) => buffer.byteLength >= bytes.length);
-    const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : queue.splice(index, 1)[0];
-    new Uint8Array(buffer).set(bytes);
-    port.postMessage({ buffer, length: bytes.length }, [buffer]);
+class RingWriter extends Ring {
+  send(bytes) {
+    const head = Atomics.load(this.control, headSlot);
+    const used = (head - Atomics.load(this.control, tailSlot)) >>> 0;
+    if (bytes.length > this.data.length - used) return false;
+    const start = head & this.mask;
+    const first = Math.min(bytes.length, this.data.length - start);
+    this.data.set(bytes.subarray(0, first), start);
+    this.data.set(bytes.subarray(first), 0);
+    Atomics.store(this.control, headSlot, (head + bytes.length) | 0);
+    Atomics.notify(this.control, headSlot);
     return true;
-  };
-  const drain = (target) => {
+  }
+}
+
+class RingReader extends Ring {
+  drain(target) {
+    const head = Atomics.load(this.control, headSlot);
+    const tail = Atomics.load(this.control, tailSlot);
+    const length = Math.min((head - tail) >>> 0, target.length);
+    const start = tail & this.mask;
+    const first = Math.min(length, this.data.length - start);
+    target.set(this.data.subarray(start, start + first), 0);
+    target.set(this.data.subarray(0, length - first), first);
+    Atomics.store(this.control, tailSlot, (tail + length) | 0);
+    return length;
+  }
+
+  arm(callback) {
+    if (this.armed) return;
+    this.armed = true;
+    const wait = Atomics.waitAsync(this.control, headSlot, Atomics.load(this.control, tailSlot));
+    Promise.resolve(wait.async ? wait.value : null).then(() => { this.armed = false; callback(); });
+  }
+}
+
+class PortWriter {
+  constructor(port) {
+    this.port = port;
+    this.pool = [];
+    port.onmessage = ({ data }) => this.pool.push(data.buffer);
+  }
+
+  send(bytes) {
+    const index = this.pool.findIndex((buffer) => buffer.byteLength >= bytes.length);
+    const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : this.pool.splice(index, 1)[0];
+    new Uint8Array(buffer).set(bytes);
+    this.port.postMessage({ buffer, length: bytes.length }, [buffer]);
+    return true;
+  }
+}
+
+class PortReader {
+  constructor(port) {
+    this.port = port;
+    this.queue = [];
+    port.onmessage = ({ data }) => { this.queue.push(data); this.wake(); };
+  }
+
+  drain(target) {
     let length = 0;
-    while (queue.length && length + queue[0].length <= target.length) {
-      const message = queue.shift();
+    while (this.queue.length && length + this.queue[0].length <= target.length) {
+      const message = this.queue.shift();
       target.set(new Uint8Array(message.buffer, 0, message.length), length);
       length += message.length;
-      port.postMessage({ buffer: message.buffer }, [message.buffer]);
+      this.port.postMessage({ buffer: message.buffer }, [message.buffer]);
     }
     return length;
-  };
-  const arm = (next) => {
-    callback = next;
-    if (queue.length) wake();
-  };
-  return writer ? { send } : { drain, arm };
+  }
+
+  arm(callback) {
+    this.callback = callback;
+    if (this.queue.length) this.wake();
+  }
+
+  wake() {
+    const callback = this.callback;
+    this.callback = null;
+    if (callback) queueMicrotask(callback);
+  }
 }
 
-export const openWriter = (end) => (isRing(end) ? openRing(end, true) : openPort(end, true));
+export const openWriter = (end) => (isRing(end) ? new RingWriter(end) : new PortWriter(end));
 // One waiting line for a writer: what does not fit into a full channel stays, in its order, until the reader has made room.
 // A line that is not empty has its timer already.
 export function inLine(writer) {
@@ -216,7 +242,7 @@ export function inLine(writer) {
   return (bytes) => { if (queue.push(bytes) === 1) pump(); };
 }
 
-export const openReader = (end) => (isRing(end) ? openRing(end, false) : openPort(end, false));
+export const openReader = (end) => (isRing(end) ? new RingReader(end) : new PortReader(end));
 
 // Input and the hidden textarea, the accessibility mirror.
 // Logical keys: a Unicode scalar, or 0x110000 plus the index of a named key (the table of platform/native/keys/keys.h).
@@ -250,6 +276,7 @@ const still = { preventScroll: true };
 const maskedEdit = 1;
 const numberEdit = 8;
 const ownKeysEdit = 16;
+const decoder = new TextDecoder();
 export const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 export const committed = (batch, time, text) => {
   const end = encoder.encode(text).length;
@@ -271,213 +298,110 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
   const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
-  let scheduled = false;
-  let selection = '';
-  let buttons = 0;
-  let press = null;
-  let last = null;
-  let editing = false;
-  let finger;
-  let tabbed;
-  let activeText;
+  const state = { buttons: 0, selection: '' };
   const flush = () => {
-    scheduled = false;
+    state.scheduled = false;
     if (batch.length) send(batch.take());
   };
   const schedule = () => {
-    if (scheduled) return;
-    scheduled = true;
+    if (state.scheduled) return;
+    state.scheduled = true;
     queueMicrotask(flush);
   };
   const add = (write) => {
     if (!write()) { flush(); write(); }
     schedule();
   };
+  const input = { batch, state, add, flush };
   const life = new AbortController();
-  const listenPointer = (target) => {
-    const byTouch = (event) => event.pointerType === 'touch';
-    const sendPointer = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
-      const box = canvas.getBoundingClientRect();
-      add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-        buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
-      if (phase === pointerPhase.down) press = last = event;
-      else if (phase !== pointerPhase.scroll) last = phase === pointerPhase.move && last && rests(press, event) ? event : null;
-    };
-    // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
-    // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
-    // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
-    // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
-    // A finger that rests on the field being edited is the browser's (#290): it answers with its own word and its own edit menu, and an answer of
-    // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
-    const stillDown = (down, due, tries, phase) => {
-      const now = performance.now();
-      if (press !== down || !last || now < due - lateMs) return;
-      if (now - due < lateMs || tries === 0) sendPointer(phase, last, 0, 0, clock());
-      else setTimeout(stillDown, graceMs, down, now + graceMs, tries - 1, phase);
-    };
-    target.addEventListener('pointerdown', (event) => {
-      target.setPointerCapture(event.pointerId);
-      buttons = event.buttons;
-      editor.caught = editor.word & 256;
-      sendPointer(pointerPhase.down, event);
-      finger = event.pointerType !== 'mouse';
-      const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
-      times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
-    });
-    target.addEventListener('pointerup', (event) => { buttons = event.buttons; sendPointer(pointerPhase.up, event); });
-    // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
-    target.addEventListener('pointermove', (event) => {
-      const merged = byTouch(event) && event.getCoalescedEvents?.();
-      (merged?.length ? merged : [event]).forEach((each) => sendPointer(pointerPhase.move, each));
-    });
-    const cancel = (event) => sendPointer(pointerPhase.cancel, event);
-    target.addEventListener('pointercancel', cancel);
-    target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
-    target.addEventListener('wheel', (event) => {
-      if (event.ctrlKey || editor.passes) return; // the browser's zoom, a pinch on a touchpad too (#1396)
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? wheelLineScale : 1;
-      sendPointer(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
-    }, { passive: false });
-    target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
-  };
-  const listenKeys = (target) => {
-    const plain = !('value' in target); // nothing of the browser's takes the letters
-    const sendKey = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
-    const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
-    const typed = (event) => !chord(event) && [...event.key].length === 1;
-    // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
-    // text box everything but Tab.
-    const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
-      || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
-    target.addEventListener('keydown', (event) => {
-      if (event.isComposing || activeText.composing() || own(event)) return;
-      // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
-      // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
-      // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
-      const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
-      const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
-      editor.tab = leaves ? 0 : tab;
-      if (leaves) return canvas.focus(still);
-      if (!typed(event) || plain) event.preventDefault();
-      sendKey(keyPhase.down, event);
-      if (tab) {
-        tabbed = batch.sequence;
-        editor.ahead?.(tab);
-        editor.waits ||= event.timeStamp + answerMs;
-      }
-      if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
-    });
-    target.addEventListener('keyup', (event) => {
-      if (event.isComposing || activeText.composing() || own(event)) return;
-      sendKey(keyPhase.up, event);
-    });
-  };
-  const listenClipboard = (target) => {
-    // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
-    // there too, or the next key would meet the text from before the paste (#1199).
-    const leads = () => target !== canvas && activeText.mirrors();
-    const answer = (event) => {
-      if (leads()) return '';
-      event.clipboardData.setData('text/plain', selection);
-      event.preventDefault();
-      return selection;
-    };
-    target.addEventListener('copy', answer);
-    target.addEventListener('cut', (event) => {
-      const text = answer(event);
-      if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
-    });
-    target.addEventListener('paste', (event) => {
-      if (leads()) return;
-      event.preventDefault();
-      const text = event.clipboardData.getData('text/plain').slice(0, longestText);
-      if (text) add(() => committed(batch, microseconds(event), text));
-    });
-  };
-  const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target));
-  // The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
-  // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}.jui-input{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1}' }));
-  const made = (element) => {
-    element.addEventListener('mousedown', () => editing && element.focus(still));
+  const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
+  const editor = input.editor = createEditor(canvas, (element) => {
+    element.addEventListener('mousedown', () => editor.editing && element.focus(still));
     listen(element);
-    return [element, createTextInput(element, batch, add, life)];
-  };
-  const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
-  let secret = null;
-  activeText = plain[1];
-  const editor = {
-    element: plain[0],
-    round: tabGoesRound,
-    take: (masked) => {
-      if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
-      const [prior, next] = [editor.element, masked ? secret : plain];
-      if (next[0] === prior) return;
-      const focused = document.activeElement === prior;
-      [editor.element, activeText] = next;
-      next[0].readOnly = prior.readOnly;
-      next[0].setAttribute('aria-label', prior.getAttribute('aria-label') ?? '');
-      editor.place?.();
-      if (focused) next[0].focus(still);
-      if (masked) plain[1].forget();
-      prior.readOnly = true;
-      Object.assign(prior.style, { pointerEvents: 'none', zIndex: '-1' });
-    },
-  };
-  const follow = (edit) => {
-    if (edit) editor.take(edit.flags & maskedEdit);
-    const { element } = editor;
-    editing = !!edit;
-    element.readOnly = !edit;
-    const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
-    const reopens = edit && element.inputMode !== mode && document.activeElement === element;
-    element.inputMode = mode;
-    if (reopens) element.blur();
-    if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
-  };
+    return createTextInput(element, batch, add, life);
+  });
+  editor.round = tabGoesRound;
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
     if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => editing && editor.element.focus(still));
-  return [
+  canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
+  return {
     editor,
     fills,
-    listenKeys,
-    (write) => add(() => write(batch)),
-    () => add(() => batch.hello(role.platform)),
-    (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
-    (prefs) => add(() => batch.preferences(clock(), ...prefs)),
-    (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
-    (node, value) => add(() => batch.setValue(clock(), node, value)),
-    (text) => { selection = text; },
-    (requests, text) => {
+    keys: (target) => listenKeys(target, input, canvas),
+    inject: (write) => add(() => write(batch)),
+    hello: () => add(() => batch.hello(role.platform)),
+    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
+    preferences: (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
+    a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
+    setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
+    selection: (text) => { state.selection = text; },
+    clipboard: (requests, text) => {
       if (requests & copyRequest) navigator.clipboard?.writeText(text).catch(() => {});
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
-    (x, y, width, height, edit, seen) => {
-      if (seen < tabbed) return;
+    imeArea: (x, y, width, height, edit, seen) => {
+      if (seen < editor.tabbed) return;
       editor.waits = 0;
-      follow(edit);
-      editor.place = () => placeEditor(editor.element, editing, finger, editor.field, canvas, dpr(), x, y, width, height);
+      follow(canvas, editor, edit);
+      editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
       editor.place();
-      if (edit.text !== undefined) activeText.show(edit, seen);
+      if (edit.text !== undefined) editor.text.show(edit, seen);
     },
-    (text) => add(() => batch.route(clock(), text)),
-    () => { life.abort(); [plain, secret].forEach((each) => each?.[0].remove()); },
-  ];
+    route: (text) => add(() => batch.route(clock(), text)),
+    destroy: () => { life.abort(); editor.remove(); },
+  };
+}
+
+function follow(canvas, editor, edit) {
+  if (edit) editor.take(edit.flags & maskedEdit);
+  const { element } = editor;
+  editor.editing = !!edit;
+  element.readOnly = !edit;
+  const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
+  const reopens = edit && element.inputMode !== mode && document.activeElement === element;
+  element.inputMode = mode;
+  if (reopens) element.blur();
+  if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
 }
 
 function createHidden(canvas, tag, more) {
   const element = Object.assign(document.createElement(tag), { spellcheck: false, readOnly: true, tabIndex: -1, className: 'jui-input' }, more);
   for (const name of ['autocorrect', 'autocapitalize']) element.setAttribute(name, 'off');
+  Object.assign(element.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
+    color: 'transparent', background: 'transparent', caretColor: 'transparent', touchAction: 'none', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
   canvas.after(element);
   return element;
 }
 
-function placeEditor(element, editing, finger, over, canvas, scale, x, y, width, height) {
+// The hidden element that takes the keyboard: a textarea, and for an obscured field a password input (#1225), since nothing else keeps a
+// keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
+function createEditor(canvas, listen) {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
+  const made = (element) => ({ element, text: listen(element) });
+  const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
+  let secret;
+  const editor = { ...plain, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
+  editor.take = (masked) => {
+    if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
+    const [last, next] = [editor.element, masked ? secret : plain];
+    if (next.element === last) return;
+    const focused = document.activeElement === last;
+    Object.assign(editor, next);
+    next.element.readOnly = last.readOnly;
+    next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
+    editor.place?.();
+    if (focused) next.element.focus(still);
+    if (masked) plain.text.forget();
+    last.readOnly = true;
+    Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
+  };
+  return editor;
+}
+
+function placeEditor({ element, editing, finger, field: over }, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
@@ -487,8 +411,116 @@ function placeEditor(element, editing, finger, over, canvas, scale, x, y, width,
     zIndex: field ? '1' : '-1' });
 }
 
+function listenPointer(target, input, canvas) {
+  const { batch, add, state } = input;
+  const byTouch = (event) => event.pointerType === 'touch';
+  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
+    const box = canvas.getBoundingClientRect();
+    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      state.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
+    if (phase === pointerPhase.down) state.press = state.last = event;
+    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+  };
+  // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
+  // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
+  // after the page has answered its start. A finger that has left its place drags or scrolls: a further record would only slow its flick.
+  // One that comes too early by the clock the core reads says nothing: a test holds that clock while the timers run on.
+  // A finger that rests on the field being edited is the browser's (#290): it answers with its own word and its own edit menu, and an answer of
+  // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
+  const stillDown = (press, due, tries, phase) => {
+    const now = performance.now();
+    if (state.press !== press || !state.last || now < due - lateMs) return;
+    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock());
+    else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
+  };
+  target.addEventListener('pointerdown', (event) => {
+    target.setPointerCapture(event.pointerId);
+    state.buttons = event.buttons;
+    input.editor.caught = input.editor.word & 256;
+    send(pointerPhase.down, event);
+    const finger = input.editor.finger = event.pointerType !== 'mouse';
+    const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
+    times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
+  });
+  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event); });
+  // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
+  target.addEventListener('pointermove', (event) => {
+    const merged = byTouch(event) && event.getCoalescedEvents?.();
+    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each));
+  });
+  const cancel = (event) => send(pointerPhase.cancel, event);
+  target.addEventListener('pointercancel', cancel);
+  target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
+  target.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || input.editor.passes) return; // the browser's zoom, a pinch on a touchpad too (#1396)
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? wheelLineScale : 1;
+    send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
+  }, { passive: false });
+  target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
+}
+
 const copyRequest = 1;
 const pasteRequest = 2;
+
+function listenKeys(target, input, canvas) {
+  const { batch, add } = input;
+  const plain = !('value' in target); // nothing of the browser's takes the letters
+  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
+  const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
+  const typed = (event) => !chord(event) && [...event.key].length === 1;
+  // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
+  // text box everything but Tab.
+  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
+    || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
+  target.addEventListener('keydown', (event) => {
+    const { editor } = input;
+    if (event.isComposing || editor.text.composing() || own(event)) return;
+    // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
+    // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
+    // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
+    const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
+    const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
+    editor.tab = leaves ? 0 : tab;
+    if (leaves) return canvas.focus(still);
+    if (!typed(event) || plain) event.preventDefault();
+    send(keyPhase.down, event);
+    if (tab) {
+      editor.tabbed = batch.sequence;
+      editor.ahead?.(tab);
+      editor.waits ||= event.timeStamp + answerMs;
+    }
+    if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
+  });
+  target.addEventListener('keyup', (event) => {
+    if (event.isComposing || input.editor.text.composing() || own(event)) return;
+    send(keyPhase.up, event);
+  });
+}
+
+function listenClipboard(target, input, canvas) {
+  const { batch, add, state } = input;
+  // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
+  // there too, or the next key would meet the text from before the paste (#1199).
+  const leads = () => target !== canvas && input.editor.text.mirrors();
+  const answer = (event) => {
+    if (leads()) return '';
+    event.clipboardData.setData('text/plain', state.selection);
+    event.preventDefault();
+    return state.selection;
+  };
+  target.addEventListener('copy', answer);
+  target.addEventListener('cut', (event) => {
+    const text = answer(event);
+    if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+  });
+  target.addEventListener('paste', (event) => {
+    if (leads()) return;
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain').slice(0, longestText);
+    if (text) add(() => committed(batch, microseconds(event), text));
+  });
+}
 
 const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected drawnOrder shortened'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
@@ -506,6 +538,7 @@ const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 8, 10, 11, 14, 17, 19, 20]);
 const liveText = new Set([1, 10, 11]);
+const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
@@ -554,7 +587,7 @@ function applyState(element, node) {
   toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
   tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has ? String(!!(flags & on)) : null));
-  if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
+  if (flags & flag.mixed) toggle(element, 'aria-checked', 'mixed');
   toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) ? 'plaintext-only' : null);
@@ -575,9 +608,6 @@ function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
   Object.assign(element.style, { left: `${(x - left) / scale}px`, top: `${(y - top) / scale}px`, width: `${Math.max(1, width / scale)}px`, height: `${Math.max(1, height / scale)}px` });
 }
 
-const boxReset = { margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' };
-const boxStyle = { ...boxReset, position: 'absolute', color: 'transparent', whiteSpace: 'pre' };
-
 function createElement(role) {
   const element = document.createElement(role === 1 ? 'span' : 'div');
   if (roles[role]) element.setAttribute('role', roles[role]);
@@ -588,27 +618,23 @@ function createElement(role) {
 export function createA11y(canvas, send, editor, setValue, keys) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
-  Object.assign(host.style, boxReset, { position: 'fixed' });
+  Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
   canvas.after(host);
   keys?.(host);
-  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { leads = 1; }, true);
+  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
   const entries = new Map();
-  let scale = 1;
-  let focusedId;
-  let leads = 0;
-  let nextStop;
-  const entryOf = (element) => entries.get(Number(element.dataset.id));
-  const covered = ([element, node], [x, y, width, height] = node.rect) => [...entries.values()].some(([other, { flags, rect: [left, top, across, down] }]) =>
+  const state = { scale: 1 };
+  const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
-  editor.focused = () => entries.get(focusedId)?.[1].flags & flag.focused;
+  editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
   // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
   // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
   // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
   editor.ahead = (tab) => {
     const stops = [...host.querySelectorAll('[tabindex]')];
     if (tab > 1) stops.reverse();
-    nextStop = stops[stops.indexOf(editor.waits ? nextStop : editor.focused() && entries.get(focusedId)[0]) + 1] || stops[editor.round - 1];
-    if (nextStop?.getAttribute('aria-roledescription')) editor.take(1);
+    state.next = stops[stops.indexOf(editor.waits ? state.next : editor.focused() && entries.get(state.focused).element) + 1] || stops[editor.round - 1];
+    if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
   };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
@@ -625,31 +651,31 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     element.addEventListener('click', (event) => answer(event, id, action.activate));
     element.addEventListener('focus', () => {
       if (element.isContentEditable) getSelection().selectAllChildren(element);
-      else if (entries.get(id)[1].role === textboxRole) canvas.focus(still);
-      if (leads > 1) return;
-      leads = 0;
+      else if (entries.get(id).node.role === textboxRole) canvas.focus(still);
+      if (state.leads > 1) return;
+      state.leads = 0;
       send(id, action.focus, 0);
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
     element.addEventListener('keydown', (event) => {
-      const kindOfAction = actionForKey(entries.get(id)?.[1].role, event.key);
+      const kindOfAction = actionForKey(entries.get(id)?.node.role, event.key);
       if (kindOfAction) answer(event, id, kindOfAction);
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
-  const parentElement = (node) => (node.parent && entries.get(node.parent)?.[0]) || host;
-  const placeEntry = ([element, node]) => place(element, node.rect, scale, entryOf(element.parentElement)?.[1].rect);
+  const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
+  const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
   const reorder = (parent) => {
-    const children = [...parent.children].sort((first, second) => entryOf(first)[1].order - entryOf(second)[1].order);
+    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
-    const element = entries.get(id)?.[0];
+    const element = entries.get(id)?.element;
     element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
-    const owner = element && entryOf(element.parentElement);
+    const owner = entries.get(Number(element?.parentElement.dataset.id));
     element?.remove();
     entries.delete(id);
-    if (owner) applyName(owner[0], owner[1]);
+    if (owner) applyName(owner.element, owner.node);
   };
   const build = ({ id, role }) => {
     const element = createElement(role);
@@ -659,32 +685,32 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const rebuild = (entry, node) => {
     const element = build(node);
-    element.append(...entry[0].childNodes);
-    entry[0].replaceWith(element);
-    entry[0] = element;
+    element.append(...entry.element.childNodes);
+    entry.element.replaceWith(element);
+    entry.element = element;
   };
   const upsert = (node) => {
     let entry = entries.get(node.id);
     if (!entry) {
-      entry = [build(node), node];
+      entry = { element: build(node), node };
       entries.set(node.id, entry);
-    } else if (entry[1].role !== node.role) rebuild(entry, node);
-    entry[1] = node;
+    } else if (entry.node.role !== node.role) rebuild(entry, node);
+    entry.node = node;
     const parent = parentElement(node);
-    if (entry[0].parentElement !== parent) {
-      parent.append(entry[0]);
+    if (entry.element.parentElement !== parent) {
+      parent.append(entry.element);
       const owner = entries.get(node.parent);
-      if (owner) applyName(owner[0], owner[1]);
+      if (owner) applyName(owner.element, owner.node);
     }
-    applyState(entry[0], node);
-    applyPosition(entry[0], node);
-    [entry[0], ...entry[0].querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entryOf(element)));
+    applyState(entry.element, node);
+    applyPosition(entry.element, node);
+    [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
     return parent;
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
-    const [column, row] = [offsetX * scale, offsetY * scale];
+    const [column, row] = [offsetX * state.scale, offsetY * state.scale];
     for (const entry of entries.values()) {
-      const { role, flags, rect: [x, y, width, height] } = entry[1];
+      const { role, flags, rect: [x, y, width, height] } = entry.node;
       if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
         editor.take(flags & flag.protected);
@@ -694,7 +720,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     }
   });
   return {
-    scale: (value) => { scale = value; alignHost(); entries.forEach(placeEntry); },
+    scale: (value) => { state.scale = value; alignHost(); entries.forEach(placeEntry); },
     apply: (bytes) => {
       alignHost();
       const held = !away();
@@ -702,7 +728,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const touched = new Set();
       nodes.forEach((node) => {
         if (node.flags & flag.removed) {
-          if (node.id === focusedId) editor.tab = 0;
+          if (node.id === state.focused) editor.tab = 0;
           remove(node.id);
         } else touched.add(upsert(node));
       });
@@ -710,18 +736,18 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-        focusedId = focused.id;
+        state.focused = focused.id;
       }
-      const field = entries.get(focusedId);
-      editor.field = field?.[1].flags & flag.focused && roles[field[1].role] === 'textbox' && !covered(field) && field[1].rect;
+      const field = entries.get(state.focused);
+      editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
       editor.place?.();
       // After a key or a click on the mirror the browser's focus goes where the core's goes, and to the canvas when its element is gone (#1630).
       // Not after a focus that assistive technology set (0): the core may still answer the one before it.
-      if (held && (away() || focused && leads)) {
-        leads = 2;
-        field?.[0].focus(still);
+      if (held && (away() || focused && state.leads)) {
+        state.leads = 2;
+        field?.element.focus(still);
         if (away()) canvas.focus(still);
-        leads = 1;
+        state.leads = 1;
       }
     },
     destroy: () => host.remove(),
@@ -729,19 +755,19 @@ export function createA11y(canvas, send, editor, setValue, keys) {
 }
 
 const defaults = { core: 'jui.wasm', recordingCore: 'jui.recording.wasm', renderIn: 'auto' };
-const queries = [
-  '(prefers-color-scheme: dark)',
-  '(prefers-contrast: more)',
-  '(forced-colors: active)',
-  '(prefers-reduced-motion: reduce)',
-  '(pointer:fine)',
-];
+const queries = {
+  dark: '(prefers-color-scheme: dark)',
+  more: '(prefers-contrast: more)',
+  forced: '(forced-colors: active)',
+  reduce: '(prefers-reduced-motion: reduce)',
+  fine: '(pointer:fine)',
+};
 
 const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const phoneSide = 600;
 
-export const deviceClass = () => (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < phoneSide ? device.phone : device.other);
+const deviceClass = () => (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < phoneSide ? device.phone : device.other);
 
 export const scrollProfile = () => (touchApple() ? scroll.ios : matchMedia('(pointer:fine)').matches ? scroll.desktop : scroll.android);
 
@@ -753,32 +779,32 @@ function createProbe() {
   return probe;
 }
 
-function readPreferences([dark, more, forced, reduce], probe) {
-  return [
-    dark.matches ? scheme.dark : scheme.light,
-    more.matches || forced.matches ? contrast.high : contrast.normal,
-    reduce.matches ? motion.reduced : motion.full,
-    Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
-    scrollProfile(),
-  ];
+function readPreferences(lists, probe) {
+  return {
+    scheme: lists.dark.matches ? scheme.dark : scheme.light,
+    contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
+    motion: lists.reduce.matches ? motion.reduced : motion.full,
+    textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
+    scroll: scrollProfile(),
+  };
 }
 
 function watchPreferences(report, life) {
   const probe = createProbe();
-  const lists = queries.map((query) => matchMedia(query));
+  const lists = Object.fromEntries(Object.entries(queries).map(([name, query]) => [name, matchMedia(query)]));
   let last = '';
   const check = () => {
     const current = readPreferences(lists, probe);
-    const key = current.join();
+    const key = JSON.stringify(current);
     if (key === last) return;
     last = key;
     report(current);
   };
-  lists.forEach((list) => list.addEventListener('change', check, life));
+  Object.values(lists).forEach((list) => list.addEventListener('change', check, life));
   const observer = new ResizeObserver(check);
   observer.observe(probe);
   check();
-  return () => { observer.disconnect(); probe.remove(); };
+  return { destroy: () => { observer.disconnect(); probe.remove(); } };
 }
 
 // The files of the start (docs/web-driver.md): what does not come is asked for again after a pause, and not while the page is hidden or
@@ -787,15 +813,14 @@ function watchPreferences(report, life) {
 const quiet = 10000;
 const tries = 5;
 export const firstPause = 500;
-let isAway = false;
-const back = [];
+const held = { back: [] };
 
 export function setAway(away) {
-  isAway = away;
-  if (!away) back.splice(0).forEach((call) => call());
+  held.away = away;
+  if (!away) held.back.splice(0).forEach((call) => call());
 }
 
-export const whenBack = (call) => back.push(call);
+export const whenBack = (call) => held.back.push(call);
 
 export async function again(name, attempt) {
   let come;
@@ -814,7 +839,7 @@ export async function again(name, attempt) {
       clearTimeout(timer);
     }
     await new Promise((done) => setTimeout(done, firstPause << tried));
-    if (isAway) await new Promise((done) => back.push(done));
+    if (held.away) await new Promise(whenBack);
   }
 }
 
@@ -838,9 +863,20 @@ async function worker() {
 // Another canvas to draw on, over the page's own, which keeps the input, the focus and the place (#1370).
 let covers = 0;
 
+function coverCanvas(session, render) {
+  const { canvas } = session;
+  const name = canvas.style.anchorName ||= `--jui${covers++}`;
+  session.cover?.remove();
+  session.cover = document.createElement('canvas');
+  session.cover.style = `position:absolute;pointer-events:none;z-index:${getComputedStyle(canvas).zIndex};position-anchor:${name};left:anchor(left);top:anchor(top);width:anchor-size(width,0px);height:anchor-size(height,0px)`;
+  canvas.after(session.cover);
+  const drawn = session.cover.transferControlToOffscreen();
+  render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
+}
+
 function chooseRenderer(render) {
   return new Promise((resolve) => {
-    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu === true); };
+    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu); };
     setTimeout(resolve, 10000, false);
     render.postMessage({ type: 'probe' });
   });
@@ -876,6 +912,15 @@ function startLine(canvas, signal) {
   };
 }
 
+function connect(canvas, config, listener) {
+  const shared = canShare();
+  const [inputOut, inputIn] = link(shared);
+  const [recordsOut, recordsIn] = link(shared);
+  const [actionsOut, actionsIn] = link(shared);
+  const input = createInput(canvas, inLine(openWriter(inputOut)), config);
+  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+}
+
 export function openLink(host, url) {
   try {
     host.open(url, '_blank', 'noopener,noreferrer');
@@ -888,13 +933,63 @@ export function openLink(host, url) {
 let asks = 0;
 const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(asks++)}`, import.meta.url))).catch(() => new Promise(whenBack).then(bringTile));
 
+function hostMessage(session, data) {
+  const { canvas, input, listener } = session;
+  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
+  else if (data.type === 'selection') input.selection(data.text);
+  else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
+  else if (data.type === 'cursor') {
+    canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
+    input.editor.word = data.code;
+    // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
+    if (data.code > 1023) (session.tile ??= bringTile()).then(({ tile }) => tile(session));
+  }
+  else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
+  else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
+  else if (data.type === 'save') save(session, data);
+  else if (data.type === 'open_url') openLink(window, data.url);
+  else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
+  else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
+  listener('render', data);
+}
+
+// Host calls (docs/web-driver.md): a save's chunks become one Blob, downloaded under its name; a route change is a history entry, and
+// the way back (popstate) a route record.
+const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
+
+function save(session, { mime, name, bytes, end }) {
+  if (name !== undefined) session.saving = { name, type: mimes[mime], parts: [] };
+  const saving = session.saving;
+  if (bytes) saving?.parts.push(bytes);
+  if (!end || !saving) return;
+  session.saving = null;
+  const link = Object.assign(document.createElement('a'), { download: saving.name, href: URL.createObjectURL(new Blob(saving.parts, { type: saving.type })) });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function startProtocol(session, protocol) {
+  const { recordsOut, actionsIn } = session.ends;
+  protocol.onmessage = ({ data }) => session.listener('protocol', data);
+  protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
+    transferables(recordsOut, actionsIn));
+}
+
+async function startOnMainThread(session, canvas) {
+  const { startRender, uploadReplay } = await import('./render_host.js');
+  const { inputIn, recordsIn, actionsOut } = session.ends;
+  const state = await startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
+    (data) => hostMessage(session, data), (callback) => requestAnimationFrame(callback));
+  return Object.assign(state, { upload: uploadReplay });
+}
+
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
 // moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
-function watchSize(canvas, viewport, session, resize) {
+function watchSize(canvas, session, resize) {
   const apply = () => {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
-    viewport(width, height);
+    session.input.viewport(width, height);
     session.a11y?.scale(dpr());
   };
   const observer = new ResizeObserver(apply);
@@ -908,7 +1003,7 @@ function watchSize(canvas, viewport, session, resize) {
 // place that can still be seen, and the core lays out for that; not where the page around it can scroll by as much as the keyboard covers.
 // Two fingers that zoom shorten that viewport too, but by the scale they give it: that is no keyboard. 40 CSS px are more than rounding and
 // less than any keyboard or its bar.
-function watchKeyboard(canvas, fills, a11y, life) {
+function watchKeyboard({ canvas, input, a11y, life }) {
   const view = visualViewport;
   const put = (maxHeight, translate) => Object.assign(canvas.style, { maxHeight, translate });
   const fit = () => {
@@ -917,7 +1012,7 @@ function watchKeyboard(canvas, fills, a11y, life) {
     const covered = page.clientHeight - height * scale;
     if (covered > 40 && scale > 1) return;
     put('', '');
-    if (covered > 40 && fills() && page.scrollHeight - page.clientHeight < covered) {
+    if (covered > 40 && input.fills() && page.scrollHeight - page.clientHeight < covered) {
       const { top, bottom } = canvas.getBoundingClientRect();
       const from = Math.max(top, offsetTop);
       put(`${Math.min(bottom, offsetTop + height) - from}px`, `0 ${from - top}px`);
@@ -928,10 +1023,6 @@ function watchKeyboard(canvas, fills, a11y, life) {
   life.signal.addEventListener('abort', () => put('', ''));
   fit();
 }
-
-// Host calls (docs/web-driver.md): a save's chunks become one Blob, downloaded under its name; a route change is a history entry, and
-// the way back (popstate) a route record.
-const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
 
 export async function startJui(canvas, options = {}) {
   const { onMessage, ...rest } = options;
@@ -947,101 +1038,46 @@ export async function startJui(canvas, options = {}) {
     onMessage?.(source, data);
   };
   const failed = (error) => listener('render', { type: 'error', start: true, error: String(error.stack || error) });
-  const shared = canShare();
-  const [inputOut, inputIn] = link(shared);
-  const [recordsOut, recordsIn] = link(shared);
-  const [actionsOut, actionsIn] = link(shared);
-  const [editor, fills, keys, inject, hello, viewport, onPreferences, a11yAction, setValue, setSelection, clipboard, imeArea, route, destroyInput] = createInput(canvas, inLine(openWriter(inputOut)), config);
-  const session = { canvas, config, life, input: { editor } };
+  const session = connect(canvas, config, listener);
   let helpers = [];
-  let saving = null;
-  let popping = false;
-  let tiled;
-  let cover;
-  const follow = () => {
+  const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
-    helpers.forEach((each) => each.postMessage({ type: 'away', away: isAway }));
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
   };
-  const coverCanvas = (render) => {
-    const name = canvas.style.anchorName ||= `--jui${covers++}`;
-    cover?.remove();
-    cover = document.createElement('canvas');
-    cover.style = `position:absolute;pointer-events:none;z-index:${getComputedStyle(canvas).zIndex};position-anchor:${name};left:anchor(left);top:anchor(top);width:anchor-size(width,0px);height:anchor-size(height,0px)`;
-    canvas.after(cover);
-    const drawn = cover.transferControlToOffscreen();
-    render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
-  };
-  const save = ({ mime, name, bytes, end }) => {
-    if (name !== undefined) saving = [name, mimes[mime], []];
-    if (bytes) saving?.[2].push(bytes);
-    if (!end || !saving) return;
-    const [file, type, parts] = saving;
-    saving = null;
-    const link = Object.assign(document.createElement('a'), { download: file, href: URL.createObjectURL(new Blob(parts, { type })) });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  };
-  const hostMessage = (data) => {
-    const { type } = data;
-    if (type === 'ime') imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
-    else if (type === 'selection') setSelection(data.text);
-    else if (type === 'clipboard') clipboard(data.requests, data.text);
-    else if (type === 'cursor') {
-      canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
-      editor.word = data.code;
-      // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-      if (data.code > 1023) (tiled ??= bringTile()).then(({ tile }) => tile(session));
-    }
-    else if (type === 'a11y') session.a11y?.apply(data.bytes);
-    else if (data.lost) addEventListener('pointerdown', follow, { once: true });
-    else if (type === 'save') save(data);
-    else if (type === 'open_url') openLink(window, data.url);
-    else if (type === 'route') {
-      if (data.how > 1) { popping = true; history.back(); }
-      else history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
-    }
-    listener('render', data);
-  };
-  const startOnMainThread = async () => {
-    const { startRender, uploadReplay } = await import('./render_host.js');
-    const state = await startRender({ canvas, config, records: recordsIn, input: inputIn, actions: actionsOut },
-      hostMessage, (callback) => requestAnimationFrame(callback));
-    return Object.assign(state, { upload: uploadReplay });
-  };
+  session.life = life;
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
   follow();
   helpers = await Promise.all([worker(), worker()]).catch((error) => { failed(error); throw error; });
   follow();
   const [protocol, render] = helpers;
-  protocol.onmessage = ({ data }) => listener('protocol', data);
-  protocol.postMessage({ type: 'protocol', config, records: recordsOut, actions: actionsIn },
-    transferables(recordsOut, actionsIn));
+  startProtocol(session, protocol);
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
-  let resize = () => {};
-  let mainState = null;
+  const { inputIn, recordsIn, actionsOut } = session.ends;
+  let resize;
+  let mainState;
   const waiting = [];
   const [width, height] = sizeOf(canvas);
   canvas.width = width;
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
-    mainState = startOnMainThread();
+    mainState = startOnMainThread(session, canvas);
     mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
-  hello();
-  viewport(width, height);
-  session.a11y = createA11y(canvas, a11yAction, editor, setValue, keys);
+  session.input.hello();
+  session.input.viewport(width, height);
+  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
   session.a11y.scale(dpr());
-  const destroyPreferences = watchPreferences(onPreferences, life);
-  const observer = watchSize(canvas, viewport, session, resize);
-  watchKeyboard(canvas, fills, session.a11y, life);
+  const preferences = watchPreferences(session.input.preferences, life);
+  const observer = watchSize(canvas, session, resize);
+  watchKeyboard(session);
   const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
   const debug = async (message) => {
     if (inWorker) return ask({ type: 'debug', ...message });
@@ -1052,8 +1088,8 @@ export async function startJui(canvas, options = {}) {
     return mainState.then((state) => state.upload(state, url, keepalive));
   };
   if (config.replay) addEventListener('pagehide', () => { uploadReplay(true); }, life);
-  const back = (event) => popping ? (popping = false) : route(event.state ?? decodeURIComponent(location.hash.slice(1)));
+  const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
-  return { debug, inject, uploadReplay, shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
-    stop: () => { life.abort(); observer.disconnect(); destroyPreferences(); session.a11y.destroy(); destroyInput(); cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
+  return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+    stop: () => { life.abort(); observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }

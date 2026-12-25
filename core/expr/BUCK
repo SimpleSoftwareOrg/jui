@@ -8,6 +8,7 @@ c_library(
         "src/format.c",
         "src/functions.c",
         "src/integer.c",
+        "src/rounded.c",
         "src/kept.c",
         "src/spell.c",
         "src/stringify.c",

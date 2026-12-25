@@ -1,5 +1,5 @@
 // The live player's own rules, without a browser (#1875): how a page is excused, where an excused one ends, which finger a line moves, and
-// what the check of the element that takes the keys waits for (#1917).
+// what the check of the element that takes the keys waits for (#1917), and the steps of a burst and of raw records (#1163).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -91,3 +91,40 @@ assert.match(astray.failures[0], /^the textarea at 10,90,1,20 is not on the care
 assert.equal(never.asked, 10, 'the deadline is that of a digest, 5 s');
 assert.deepEqual((await follows({ ...plainField, keyboard: false })).failures, ['the keyboard is down while a text field edits']);
 console.log('ok   the element that takes the keys is compared once it agrees with the last answer, or at the deadline');
+
+// A page that writes down what it is asked and answers a burst's frame with these kinds of record.
+const kinds = { frame: 17, pointer: 13, key: 14, text: 15 };
+async function burst(entries, came, { heldFrom, clock } = { heldFrom: 0, clock: 0 }) {
+  const live = new Live(null, null, 'planted');
+  const asked = [];
+  Object.assign(live, { heldFrom, clock });
+  live.page = async (call) => { asked.push(call); return call.startsWith('still(false') ? came.map((name) => kinds[name]) : { textarea: false }; };
+  for (const name of ['pointer', 'key', 'type']) live[name] = async (value) => { asked.push(`${name} ${value}`); };
+  await live.step({ line: 7, burst: entries });
+  return { asked, clock: live.clock, wall: live.wall, failures: live.failures.map((failure) => failure.replace(/^.*line 7: /, '')) };
+}
+const late = [{ frame: 1766000000700, time: 2700000 }, { pointer: ['up', 40, 66], time: 2016000 }];
+assert.deepEqual(await burst(late, ['frame', 'pointer'], { heldFrom: 0, clock: 2000000 }), {
+  asked: ['still(true)', 'hold(2700)', 'hold(2016)', 'pointer up,40,66', 'hold(2700)', 'still(false, 1766000000700)'],
+  clock: 2700000, wall: 1766000000700, failures: [] }, 'each event at its own time, the frame at the latest');
+const keys = [{ key: 'Tab' }, { type: 'X' }];
+assert.deepEqual((await burst(keys, ['frame', 'key', 'key', 'text'], { clock: 0 })).asked, ['still(true)', 'key Tab', 'type X', 'still(false, undefined)'], 'a clock that runs is not held for keys');
+assert.deepEqual((await burst(keys, ['frame', 'key'])).failures, ['1 records of the 2 events of the burst came with its frame']);
+await assert.rejects(burst([{ record: 'key', values: {} }], []), /line 7: unknown step/);
+console.log('ok   a burst comes in with no frame between, and all of it with the next one');
+
+async function returning(came, route) {
+  const live = new Live({ send: async () => ({ result: { result: { value: came } } }) }, null, 'planted');
+  await live.act({ record: 'route', values: { route } }, 7);
+  return live.failures.map((failure) => failure.replace(/^.*line 7: /, ''));
+}
+assert.deepEqual(await returning('orders', 'orders'), []);
+assert.deepEqual(await returning('staff', 'orders'), ['the way back led to "staff", expected "orders"']);
+assert.deepEqual(await returning(false, 'orders'), ['the way back led to false, expected "orders"'], 'no answer in time');
+assert.deepEqual(await returning(null, 'orders'), ['the page made no history entry to go back to']);
+const turned = [];
+const wheel = new Live({ send: async (method, event) => { turned.push([method, event.type, event.x, event.y, event.deltaX, event.deltaY, event.modifiers]); } }, null, 'planted');
+await wheel.act({ record: 'pointer', values: { phase: 5, pos_x: 6208, pos_y: 23168, delta_y: 3840, modifiers: 1 } }, 7);
+assert.deepEqual(turned, [['Input.dispatchMouseEvent', 'mouseWheel', 97, 362, 0, 60, 8]], 'Shift and the wheel');
+await assert.rejects(wheel.act({ record: 'pointer', values: { phase: 1 } }, 7), /line 7: unknown step/);
+console.log('ok   a raw record is played as what makes it: the way back, and a wheel with a modifier');
