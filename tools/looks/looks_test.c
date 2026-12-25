@@ -88,7 +88,7 @@ static const Ground grounds[] = {
     {"button_primary", sdk_box_button_primary, text_on_primary, true},
     {"mark", sdk_box_mark, text_on_mark, false},
     {"mark_sign", sdk_box_mark_sign, text_on_mark, false},
-    {"item", sdk_box_item, text_on_button, true},
+    {"item", sdk_box_item, text_on_button | text_on_mark, true},
 };
 
 static Known known[known_cap] = {

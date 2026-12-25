@@ -195,7 +195,7 @@ in both modes and contrasts, and these are the only places JUI's Ant departs fro
 | `colorError` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 2.9:1 on the light page (#386) |
 | `colorSuccessText` | `#52c41a` light, `#49aa19` dark | mixed toward the text colour to 4.5:1 on page and container: `#357f11` light, `#49aa19` dark | 2.3:1 on the light container (#1031) |
 | `colorErrorText` | `#ff4d4f` light, `#dc4446` dark | mixed toward the text colour to 4.5:1 on page and container: `#bf3a3b` light, `#de4d4f` dark | 3.3:1 on the light container (#1031) |
-| `colorMarkText` | the link colour, `#1677ff` light | the link colour, mixed toward the text colour to 4.5:1 on `controlItemBgActive` | the words of the current destination stand on that ground (#1474) |
+| `colorMarkText` | the link colour, `#1677ff` light | the link colour, mixed toward the text colour to 4.5:1 on `controlItemBgActive` and on the hover fill over the page | the words of the current destination stand on that ground (#1474) |
 | `colorTextPlaceholder` | text at 25 % alpha | the same colour made opaque on the container, then mixed toward the text colour to 4.5:1: `#737373` light, `#848484` dark | 1.8:1; WCAG has no placeholder exemption (#386) |
 
 Material keeps its roles. The exception is the selection fill (`colorPrimaryBgHover`) in high contrast. It is mixed toward the container until

@@ -398,6 +398,7 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   T["colorSuccessText"] = legible(legible(T["colorSuccessText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorMarkSign"] = mk(0, 0, 0, 0)
   T["colorMarkText"] = legible(T["colorLink"], setalpha(T["colorTextBase"], 1), T["controlItemBgActive"], ratio)
+  T["colorMarkText"] = legible(T["colorMarkText"], setalpha(T["colorTextBase"], 1), overlaid(T["colorFillTertiary"], T["colorBgLayout"]), ratio)
   T["colorErrorText"] = legible(legible(T["colorErrorText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
 }
