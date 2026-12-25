@@ -62,7 +62,7 @@ LooksShade looks_over(struct render_colour colour, LooksShade under) {
 }
 
 static uint32_t known_style(uint32_t style) {
-    return style < sdk_style_count ? style : sdk_style_body;
+    return (style & (sdk_text_masked - 1)) < sdk_style_count ? style & (sdk_text_masked - 1) : sdk_style_body;
 }
 
 bool looks_large(uint32_t style) {
@@ -76,5 +76,5 @@ uint32_t looks_wanted_tenths(uint32_t style) {
 }
 
 struct render_colour looks_ink(uint32_t style) {
-    return paint_colour(paint_styles[known_style(style)].colour);
+    return paint_ink(style);
 }

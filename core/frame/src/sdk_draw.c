@@ -53,8 +53,10 @@ void sdk_image(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size) {
 void sdk_icon(SdkPoint point, SdkSize size, uint32_t icon, uint32_t style) {
     JuiRect rect = {point, size};
     JuiBytes none = {0, 0};
-    if (context_engine() != 0) {
-        context_draw(jui_draw_icon, rect, icon << sdk_pack_shift | (style & sdk_pack_mask), none);
+    const JuiEngine *engine = context_engine();
+    if (engine != 0) {
+        uint32_t ink = jui_frame_inked(engine, engine->frame.current, style & sdk_pack_mask);
+        context_draw(jui_draw_icon, rect, icon << sdk_pack_shift | ink, none);
     }
 }
 
