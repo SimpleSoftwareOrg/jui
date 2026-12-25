@@ -19,7 +19,8 @@ int32_t text_line_height(const struct text_style *style) {
     return walk_scale(face->ascender - face->descender + face->line_gap, walk_size(style), (int32_t)face->units_per_em);
 }
 
-int32_t text_width(const struct text_style *style, struct text_span span) {
+int32_t text_width_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length) {
+    struct text_span span = {bytes, length};
     struct text_walk walk;
     walk_open(&walk, style, span);
     while (walk_next(&walk)) {
@@ -27,7 +28,8 @@ int32_t text_width(const struct text_style *style, struct text_span span) {
     return walk.pen + walk.advance;
 }
 
-int32_t text_caret(const struct text_style *style, struct text_span span, uint32_t index) {
+int32_t text_caret_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length, uint32_t index) {
+    struct text_span span = {bytes, length};
     struct text_walk walk;
     walk_open(&walk, style, span);
     while (walk_next(&walk)) {
@@ -42,7 +44,8 @@ static int32_t distance(int32_t first, int32_t second) {
     return first > second ? first - second : second - first;
 }
 
-uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t offset) {
+uint32_t text_hit_raw(const struct text_style *style, const uint8_t *bytes, uint32_t length, int32_t offset) {
+    struct text_span span = {bytes, length};
     struct text_walk walk;
     walk_open(&walk, style, span);
     uint32_t best = 0;
@@ -56,5 +59,5 @@ uint32_t text_hit(const struct text_style *style, struct text_span span, int32_t
             return best;
         }
     }
-    return distance(walk.pen + walk.advance, offset) < best_distance ? span.length : best;
+    return distance(walk.pen + walk.advance, offset) < best_distance ? length : best;
 }
