@@ -80,9 +80,9 @@ enum {
     jui_scroll_bar_least = 24,
     jui_scroll_bar_opaque = 255,
     jui_hover_rest_us = 100000,
-    jui_scroll_bar_hold_us = 250000,
+    jui_scroll_bar_hold_us = 150000,
     jui_scroll_bar_appear_us = 100000,
-    jui_scroll_bar_still_us = 500000,
+    jui_scroll_bar_still_us = 1000000,
     jui_scroll_bar_fade_us = 300000
 };
 

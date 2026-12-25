@@ -306,6 +306,7 @@ bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
         parts_cancel_press(engine);
     }
     drag->dragging = true;
+    drag->bar_hold = false;
     follow(engine, scroll, position);
     return true;
 }

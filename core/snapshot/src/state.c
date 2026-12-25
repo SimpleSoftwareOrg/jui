@@ -75,6 +75,7 @@ static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->drag = engine->drag;
     state->drag.place.row = slot_of(engine, engine->drag.place.row);
     state->drag.bar.row = slot_of(engine, engine->drag.bar.row);
+    state->drag.bar_was.row = slot_of(engine, engine->drag.bar_was.row);
     state->drag.moved.row = slot_of(engine, engine->drag.moved.row);
 }
 
@@ -334,6 +335,7 @@ static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->drag = state->drag;
     engine->drag.place.row = row_of(engine, state->drag.place.row);
     engine->drag.bar.row = row_of(engine, state->drag.bar.row);
+    engine->drag.bar_was.row = row_of(engine, state->drag.bar_was.row);
     engine->drag.moved.row = row_of(engine, state->drag.moved.row);
 }
 

@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/frame/motion.h"
 #include "ctest/ctest.h"
 #include "kit.h"
 
@@ -12,7 +13,7 @@ enum {
     start_time = 1000000,
     step_time = 8000,
     early_us = 200000,
-    late_us = 900000
+    late_us = 1400000
 };
 
 static JuiEngine engine;
@@ -212,7 +213,9 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
     for (uint32_t i = 0; i < 400 && (engine.drag.gliding || engine.drag.springing); i++) {
         tick(step_time);
     }
-    tick(650000);
+    tick(950000);
+    CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
+    tick(200000);
     uint32_t fading = jui_scroll_bar_shown(&engine, only_scroll(), engine.clock);
     CHECK(test, fading > 0 && fading < jui_scroll_bar_opaque);
     CHECK(test, jui_engine_animating(&engine));
@@ -222,15 +225,37 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
 }
 
 static void hold_the_indicator(ctest_t *test, uint32_t top) {
-    pointer(records_pointer_down, bar_x - 8, top);
+    pointer(records_pointer_down, bar_x - 25, top);
     CHECK(test, engine.drag.bar_hold);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.drag.bar_hold_at);
     tick(100000);
-    pointer(records_pointer_move, bar_x - 8, top);
+    pointer(records_pointer_move, bar_x - 21, top + 4);
     CHECK(test, !engine.drag.thumb);
-    tick(200000);
-    CHECK(test, !engine.drag.thumb);
-    pointer(records_pointer_move, bar_x - 8, top);
+    tick(60000);
     CHECK(test, engine.drag.thumb);
+    CHECK(test, engine.drag.bar_wide_share > 0 && engine.drag.bar_wide_share < jui_motion_full);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock);
+}
+
+static void show_ios_bar(void) {
+    items_screen(records_scroll_ios);
+    pointer(records_pointer_down, 100, 150);
+    pointer(records_pointer_move, 100, 120);
+    pointer(records_pointer_move, 100, 110);
+    pointer(records_pointer_up, 100, 110);
+    tick(200000);
+    jui_engine_outbox_clear(&engine);
+}
+
+static void check_wide_release(ctest_t *test) {
+    tick(200000);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_motion_full);
+    pointer(records_pointer_up, bar_x - 25, thumb_now().start + 60);
+    CHECK(test, !engine.drag.thumb);
+    tick(16000);
+    CHECK(test, engine.drag.bar_wide_share > 0 && engine.drag.bar_wide_share < jui_motion_full);
+    tick(200000);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
 }
 
 static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
@@ -240,22 +265,116 @@ static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
     tick(400000);
     CHECK(test, !engine.drag.thumb);
     pointer(records_pointer_up, bar_x, hidden.start + 3);
-    pointer(records_pointer_down, 100, 150);
-    pointer(records_pointer_move, 100, 120);
-    pointer(records_pointer_move, 100, 110);
-    pointer(records_pointer_up, 100, 110);
-    tick(200000);
-    jui_engine_outbox_clear(&engine);
+    show_ios_bar();
     JuiThumb shown = thumb_now();
     uint32_t glided = offset_now();
     hold_the_indicator(test, shown.start + 3);
     CHECK(test, !engine.press.active);
-    pointer(records_pointer_move, bar_x - 8, shown.start + 63);
+    pointer(records_pointer_move, bar_x - 25, shown.start + 63);
     CHECK(test, distance(thumb_now().start, shown.start + 60) <= 1);
     CHECK(test, offset_now() > glided + 60);
-    pointer(records_pointer_up, bar_x - 8, shown.start + 63);
-    CHECK(test, !engine.drag.thumb);
+    check_wide_release(test);
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+}
+
+static void drag_from_end_pad(ctest_t *test, uint32_t from, uint32_t end) {
+    uint32_t start = thumb_now().start;
+    uint32_t held = offset_now();
+    pointer(records_pointer_down, 370, from);
+    tick(160000);
+    CHECK(test, engine.drag.thumb);
+    pointer(records_pointer_move, 370, end);
+    CHECK(test, distance(thumb_now().start, start + end - from) <= 1);
+    CHECK(test, offset_now() > held);
+    pointer(records_pointer_up, 370, end);
+}
+
+static void touch_reach_and_thumb_ends(ctest_t *test) {
+    show_ios_bar();
+    JuiThumb shown = thumb_now();
+    pointer(records_pointer_down, 369, shown.start + 3);
+    CHECK(test, !engine.drag.bar_hold);
+    pointer(records_pointer_up, 369, shown.start + 3);
+    drag_from_end_pad(test, shown.start + shown.length + 9, shown.start + shown.length + 29);
+    JuiThumb moved = thumb_now();
+    CHECK(test, moved.start >= 11);
+    drag_from_end_pad(test, moved.start - 9, moved.start + 11);
+}
+
+static void hold_catches_a_bouncing_bar(ctest_t *test) {
+    items_screen(records_scroll_ios);
+    pointer(records_pointer_down, 100, 50);
+    pointer(records_pointer_move, 100, 100);
+    pointer(records_pointer_up, 100, 100);
+    tick(16000);
+    CHECK(test, engine.drag.springing);
+    pointer(records_pointer_down, 370, thumb_now().start + 3);
+    CHECK(test, engine.drag.bar_hold);
+    tick(160000);
+    CHECK(test, engine.drag.thumb && !engine.drag.springing && engine.drag.over == 0);
+    pointer(records_pointer_up, 370, thumb_now().start + 3);
+}
+
+static void desktop_hover_eases_width(ctest_t *test) {
+    items_screen(records_scroll_desktop);
+    pointer(records_pointer_move, bar_x, 100);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.drag.bar_wide_share > 0 && engine.drag.bar_wide_share < jui_motion_full);
+    tick(200000);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_motion_full);
+    pointer(records_pointer_move, 100, 100);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.drag.bar_wide_share > 0 && engine.drag.bar_wide_share < jui_motion_full);
+    tick(200000);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
+}
+
+static void ios_edge_flicks_and_tap_keep_working(ctest_t *test) {
+    show_ios_bar();
+    uint32_t before = offset_now();
+    pointer(records_pointer_down, 372, thumb_now().start + 4);
+    pointer(records_pointer_move, 372, thumb_now().start + 24);
+    tick(200000);
+    CHECK(test, !engine.drag.thumb);
+    CHECK(test, offset_now() < before);
+    pointer(records_pointer_up, 372, thumb_now().start + 24);
+    jui_engine_outbox_clear(&engine);
+    pointer(records_pointer_down, 372, thumb_now().start + 4);
+    pointer(records_pointer_up, 372, thumb_now().start + 4);
+    CHECK(test, !engine.drag.thumb);
+    CHECK(test, jui_engine_outbox(&engine).length > 0);
+}
+
+static void reduced_motion_widens_and_thins_at_once(ctest_t *test) {
+    items_screen(records_scroll_android);
+    kit_preferences(&engine, records_motion_reduced, records_scroll_android);
+    pointer(records_pointer_down, 100, 150);
+    pointer(records_pointer_move, 100, 100);
+    pointer(records_pointer_up, 100, 100);
+    tick(100000);
+    pointer(records_pointer_down, 370, thumb_now().start + 3);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_motion_full);
+    CHECK(test, jui_engine_wake_at(&engine) != engine.clock);
+    pointer(records_pointer_up, 370, thumb_now().start + 3);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
+}
+
+static void widening_reverses_and_stops_on_reduced_motion(ctest_t *test) {
+    show_ios_bar();
+    pointer(records_pointer_down, 370, thumb_now().start + 3);
+    tick(160000);
+    tick(32000);
+    uint32_t mid = engine.drag.bar_wide_share;
+    CHECK(test, mid > 0 && mid < jui_motion_full);
+    pointer(records_pointer_up, 370, thumb_now().start + 3);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.drag.bar_wide_share <= mid + 20);
+    kit_preferences(&engine, records_motion_reduced, records_scroll_ios);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
+    CHECK(test, jui_engine_wake_at(&engine) != engine.clock);
 }
 
 static void ios_drag_from_the_indicator_scrolls_the_content(ctest_t *test) {
@@ -284,4 +403,10 @@ CTEST_SUITE("bar",
            { "a_press_taken_late_holds_the_bar_that_it_saw", a_press_taken_late_holds_the_bar_that_it_saw },
            { "ios_indicator_shows_only_while_scrolling", ios_indicator_shows_only_while_scrolling },
            { "ios_long_press_on_the_indicator_drags_fast", ios_long_press_on_the_indicator_drags_fast },
+           { "touch_reach_and_thumb_ends", touch_reach_and_thumb_ends },
+           { "hold_catches_a_bouncing_bar", hold_catches_a_bouncing_bar },
+           { "desktop_hover_eases_width", desktop_hover_eases_width },
+           { "ios_edge_flicks_and_tap_keep_working", ios_edge_flicks_and_tap_keep_working },
+           { "reduced_motion_widens_and_thins_at_once", reduced_motion_widens_and_thins_at_once },
+           { "widening_reverses_and_stops_on_reduced_motion", widening_reverses_and_stops_on_reduced_motion },
            { "ios_drag_from_the_indicator_scrolls_the_content", ios_drag_from_the_indicator_scrolls_the_content })
