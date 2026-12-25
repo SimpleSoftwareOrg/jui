@@ -188,6 +188,18 @@ async function actions() {
   check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5000), opened);
   const again = ask('Drink', expand);
   check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
+  check('the picker dialog shows', await open('picker', 'Trip'));
+  const expanded = ask("'Stay, 2026-12-24 - 2026-12-27'", expand);
+  check('ACTION_EXPAND opens the DateRangePicker', expanded === 'done' && await until(() => shows('Stay, 2026-12-24') && !shows('Stay, 2026-12-24 - 2026-12-27'), 5000), expanded);
+  const collapsed = ask("'Stay, 2026-12-24'", collapse);
+  check('ACTION_COLLAPSE closes the open DateRangePicker and keeps its Dialog open', collapsed === 'done' && await until(() => shows('Stay, 2026-12-24 - 2026-12-27'), 5000) && shows('Trip'), collapsed);
+  check('the collapse dialog shows', await open('collapse', 'Choices'));
+  const treeCollapse = ask('Folder', collapse);
+  await sleep(1000);
+  check('ACTION_COLLAPSE on an expanded TreeItem leaves its Dialog open', treeCollapse === 'done' && shows('Choices'), treeCollapse);
+  const fixedCollapse = ask("'Fixed, 2026-12-10'", collapse);
+  await sleep(1000);
+  check('ACTION_COLLAPSE on a read-only open DateRangePicker is refused and leaves its Dialog open', fixedCollapse === 'refused' && shows('Choices'), fixedCollapse);
 }
 
 const told = (pattern) => tree().map(([text]) => pattern.exec(text)).filter(Boolean).map(([, number]) => Number(number)).sort((one, two) => one - two);

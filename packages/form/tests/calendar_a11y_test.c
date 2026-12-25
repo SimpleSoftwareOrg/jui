@@ -10,6 +10,8 @@
 
 enum {
     form_slot = 1,
+    catcher_slot = 2,
+    catcher_hash = 0x51a7c300,
     buffer_bytes = 256,
     program_bytes = 64,
     snapshot_cap = 40,
@@ -29,11 +31,37 @@ typedef struct {
 } A11ySnapshot;
 
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
+static const char catcher_id[] = "https://example.org/catcher.json";
 static JuiEngine engine;
 static uint8_t buffer[buffer_bytes];
 static RecordsProgramWriter program_writer;
 static uint32_t sequence;
+static uint32_t current_component;
+static uint32_t catcher_escapes;
 static A11ySnapshot before_hover;
+
+static SdkSize catcher_measure(SdkNode node, SdkSize max) {
+    (void)max;
+    return sdk_child_count(node) > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+}
+
+static void catcher_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    if (sdk_child_count(node) > 0) {
+        sdk_place(sdk_child(node, 0), point, size);
+    }
+}
+
+static uint32_t catcher_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    (void)node;
+    if (kind == sdk_event_key && argument == sdk_key_escape) {
+        catcher_escapes++;
+        return 1;
+    }
+    return 0;
+}
+
+static const SdkComponent catcher_components[] = {{0, catcher_measure, catcher_paint, catcher_event, 0}};
+static const SdkPackage catcher_package = {.abi_hash = sdk_abi_hash, .catalog_hash = catcher_hash, .component_count = 1, .components = catcher_components};
 
 static void apply(RecordsWriter *writer) {
     JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
@@ -69,23 +97,29 @@ static void start_surface(void) {
     apply(&writer);
 }
 
-static void open_component(uint32_t type) {
+static void add_component(uint32_t slot, uint32_t catalog, uint32_t type, const char *name) {
     RecordsWriter writer;
-    start_surface();
+    current_component = slot;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
     component->surface = 0;
-    component->component = 0;
-    component->catalog = form_slot;
+    component->component = slot;
+    component->catalog = catalog;
     component->type = type;
-    component->component_id = records_writer_tail(&writer, "root", 4);
+    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
     apply(&writer);
+}
+
+static void open_component(uint32_t type) {
+    start_surface();
+    add_component(0, form_slot, type, "root");
 }
 
 static void text_property(uint32_t key, const char *text) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->component = current_component;
     record->key = key;
     record->value = records_value_string;
     record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
@@ -96,6 +130,7 @@ static void number_property(uint32_t key, double amount) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->component = current_component;
     record->key = key;
     record->value = records_value_number;
     record->number = amount;
@@ -110,6 +145,7 @@ static void bind_property(uint32_t key, const char *path) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->component = current_component;
     record->key = key;
     record->value = records_value_program;
     record->text = records_writer_tail(&writer, program, length);
@@ -318,8 +354,7 @@ static void picker_hover_preview_keeps_a11y(ctest_t *test) {
     hover_after_first_pick(test, 3);
 }
 
-static void open_bound_picker(const char *start, const char *end, bool bind_end) {
-    open_component(3);
+static void bind_picker(const char *start, const char *end, bool bind_end) {
     text_property(0, "Stay");
     data_text("/start", start);
     data_bool("/open", true);
@@ -332,6 +367,11 @@ static void open_bound_picker(const char *start, const char *end, bool bind_end)
     }
     bind_property(5, "/open");
     jui_engine_frame(&engine);
+}
+
+static void open_bound_picker(const char *start, const char *end, bool bind_end) {
+    open_component(3);
+    bind_picker(start, end, bind_end);
 }
 
 static void check_collapsed(ctest_t *test, const char *start, const char *end) {
@@ -399,8 +439,54 @@ static void picker_with_fixed_end_refuses_input(ctest_t *test) {
     CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_read_only) != 0);
 }
 
+static void register_catcher(void) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
+    catalog->catalog = catcher_slot;
+    catalog->catalog_hash = catcher_package.catalog_hash;
+    catalog->catalog_id = records_writer_tail(&writer, catcher_id, (uint32_t)strlen(catcher_id));
+    apply(&writer);
+    (void)jui_engine_register(&engine, &catcher_package);
+}
+
+static void open_wrapped_picker(bool bind_end) {
+    RecordsWriter writer;
+    uint32_t child = 1;
+    catcher_escapes = 0;
+    start_surface();
+    register_catcher();
+    add_component(0, catcher_slot, 0, "root");
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->component = 0;
+    children->key = RECORDS_NONE;
+    children->template = RECORDS_NONE;
+    children->count = 1;
+    children->key_name = records_writer_tail(&writer, "children", 8);
+    children->list = records_writer_tail(&writer, &child, sizeof child);
+    apply(&writer);
+    add_component(1, form_slot, 3, "stay");
+    bind_picker("2026-12-24", "2026-12-27", bind_end);
+}
+
+static void picker_dismiss_bubbles_only_when_fixed(ctest_t *test) {
+    open_wrapped_picker(true);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    a11y_action(jui_frame_identity(&engine.frame, engine.frame.a11y[0].node), records_a11y_dismiss);
+    CHECK_EQ_U64(test, catcher_escapes, 0);
+    check_collapsed(test, "2026-12-24", "2026-12-27");
+    open_wrapped_picker(false);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_read_only) != 0);
+    a11y_action(jui_frame_identity(&engine.frame, engine.frame.a11y[0].node), records_a11y_dismiss);
+    CHECK_EQ_U64(test, catcher_escapes, 1);
+    check_data_bool(test, "/open", true);
+}
+
 CTEST_SUITE("calendar_a11y",
             { "calendar_hover_preview_keeps_a11y", calendar_hover_preview_keeps_a11y },
             { "picker_hover_preview_keeps_a11y", picker_hover_preview_keeps_a11y },
             { "picker_dismiss_collapses_without_picking", picker_dismiss_collapses_without_picking },
-            { "picker_with_fixed_end_refuses_input", picker_with_fixed_end_refuses_input })
+            { "picker_with_fixed_end_refuses_input", picker_with_fixed_end_refuses_input },
+            { "picker_dismiss_bubbles_only_when_fixed", picker_dismiss_bubbles_only_when_fixed })

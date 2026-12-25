@@ -47,7 +47,51 @@ function createUnlinked(surfaceId = 'unlinked') {
 }
 
 const basicCatalog = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
-const extraScreens = { unlinked: createUnlinked, scripts: createScripts, toast: createToast };
+const extraScreens = { unlinked: createUnlinked, scripts: createScripts, toast: createToast, picker: createPicker, collapse: createCollapse };
+
+function createPicker(surfaceId = 'picker') {
+  const dialog = { id: 'dialog', '@catalogId': 'io.github.simplesoftwareorg.jui.overlay.v1', component: 'Dialog', title: 'Trip', open: { '@path': '/open' }, children: ['stay'] };
+  const stay = { id: 'stay', '@catalogId': 'io.github.simplesoftwareorg.jui.form.v1', component: 'DateRangePicker', label: 'Stay', start: { '@path': '/from' }, end: { '@path': '/to' }, open: { '@path': '/stayOpen' } };
+  return {
+    start() {
+      return [
+        { version: '1.0', createSurface: { surfaceId, catalogId: basicCatalog } },
+        { version: '1.0', updateDataModel: { surfaceId, value: { open: true, stayOpen: false, from: '2026-12-24', to: '2026-12-27' } } },
+        { version: '1.0', updateComponents: { surfaceId, components: [{ id: 'root', component: 'Column', children: ['dialog'] }, dialog, stay] } },
+      ];
+    },
+    act() {
+      return [];
+    },
+  };
+}
+
+function createCollapse(surfaceId = 'collapse') {
+  const overlay = 'io.github.simplesoftwareorg.jui.overlay.v1';
+  const display = 'io.github.simplesoftwareorg.jui.display.v1';
+  const form = 'io.github.simplesoftwareorg.jui.form.v1';
+  const components = [
+    { id: 'root', component: 'Column', children: ['dialog'] },
+    { id: 'dialog', '@catalogId': overlay, component: 'Dialog', title: 'Choices', open: { '@path': '/open' }, children: ['body'] },
+    { id: 'body', component: 'Column', children: ['tree', 'fixed'] },
+    { id: 'tree', '@catalogId': display, component: 'Tree', children: ['folder'] },
+    { id: 'folder', '@catalogId': display, component: 'TreeItem', label: 'Folder', key: 'folder', expanded: true, children: ['leaf'] },
+    { id: 'leaf', '@catalogId': display, component: 'TreeItem', label: 'Leaf', key: 'leaf' },
+    { id: 'fixed', '@catalogId': form, component: 'DateRangePicker', label: 'Fixed', start: '2026-12-10', end: '2026-12-12', open: true },
+  ];
+  return {
+    start() {
+      return [
+        { version: '1.0', createSurface: { surfaceId, catalogId: basicCatalog } },
+        { version: '1.0', updateDataModel: { surfaceId, value: { open: true } } },
+        { version: '1.0', updateComponents: { surfaceId, components } },
+      ];
+    },
+    act() {
+      return [];
+    },
+  };
+}
 
 function createToast(surfaceId = 'toast') {
   const toast = { id: 'toast', '@catalogId': 'io.github.simplesoftwareorg.jui.overlay.v1', component: 'Toast', message: 'Order 42 sent', open: { '@path': '/open' }, duration: 15000 };
