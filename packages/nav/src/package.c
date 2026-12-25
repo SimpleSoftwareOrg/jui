@@ -23,19 +23,12 @@ const SdkPackage *nav_package(void) {
     return &nav_descriptor;
 }
 
-uint32_t nav_choice(SdkNode node, uint32_t slot, uint32_t count) {
-    int32_t value = sdk_number(node, slot);
-    uint32_t result = 0;
-    int32_t probe = 1;
-    for (uint32_t i = 0; i < count; i++) {
-        result = probe == value ? i : result;
-        probe++;
-    }
-    return result;
-}
-
 uint32_t nav_less(uint32_t first, uint32_t second) {
     return first < second ? first : second;
+}
+
+uint32_t nav_minus(uint32_t whole, uint32_t part) {
+    return whole > part ? whole - part : 0;
 }
 
 uint32_t nav_more(uint32_t first, uint32_t second) {
