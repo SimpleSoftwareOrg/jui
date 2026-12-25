@@ -160,7 +160,9 @@ The package builds for the web and natively, registers with the core and runs in
   reached.
 - **Pins on a narrow grid (#965).** Pinned columns stay at their edge only while the widest of the other columns fits beside them. Where
   it does not, as on a phone with large text, no column is pinned: all of them scroll in the order of `children`, so each can be reached. A
-  column that is wider than the whole grid gets the width there is, and its cells are cut there. `scenarios/packages/grid_narrow_pins.jsonl`.
+  column that is wider than the whole grid gets the width there is, and its cells are cut there. Only the widths of the
+  columns and of the grid decide, never a scroll or which rows are there; a width changes only as #1538 lets it, and a kept width only grows,
+  so pins do not come and go. The selection boxes always stay. `scenarios/packages/grid_narrow_pins.jsonl`, `grid_pins_stay.jsonl`.
 - **DataPager (#51).** Numbered pages as Ant and Material draw them: previous, up to seven page cells (first, last, the current page with
   its neighbours, an ellipsis for each gap), next. A tap on a cell goes to its page; Left and Right turn pages, Home and End go to the
   ends; each turn writes `page` and sends `action`. Over 50 rows (Ant's `showSizeChanger` default) a size changer follows the pages:
