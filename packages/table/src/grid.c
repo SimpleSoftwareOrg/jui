@@ -97,6 +97,7 @@ static void measure_columns(SdkNode grid, uint32_t room) {
         table_set_content(column, table_holds_figures(column) ? table_content_width(column) : 0);
     }
     spread_spare(grid, room);
+    table_weigh_pins(grid);
 }
 
 void table_grid_constrain(SdkNode node, SdkSize max) {
@@ -131,16 +132,21 @@ static void show_whole(SdkNode grid, SdkNode column, SdkPoint point, uint32_t ro
     }
 }
 
-static void show_column(SdkNode grid, SdkNode column, SdkPoint point, uint32_t row) {
+static uint32_t picked_width(SdkNode column, const RowPick *pick) {
+    return table_less(table_column_width(column), pick->room);
+}
+
+static void show_column(SdkNode grid, SdkNode column, SdkPoint point, const RowPick *pick) {
+    uint32_t row = pick->row;
     bool shown = column_shown(point);
     if (row == header_row) {
         if (shown) {
             table_a11y_column();
         }
-        sdk_place(column, point, shown ? sdk_size(table_column_width(column), table_row_height()) : 0);
+        sdk_place(column, point, shown ? sdk_size(picked_width(column, pick), table_row_height()) : 0);
     } else if ((row & press_row) != 0) {
         uint32_t place = row & ~press_row;
-        bool pressed = place >= sdk_left(point) && place < sdk_left(point) + table_column_width(column);
+        bool pressed = place >= sdk_left(point) && place < sdk_left(point) + picked_width(column, pick);
         sdk_set_mark(column, pressed && table_holds_figures(column) ? table_cell_name(grid, table_data_row(grid, table_cursor_row(grid)), column) : 0);
     } else if ((row & whole_row) != 0) {
         show_whole(grid, column, point, row & ~whole_row);
@@ -163,7 +169,7 @@ static uint32_t walk_side(SdkNode grid, uint32_t pin, SdkPoint point, RowPick pi
         bool fits = open && seen >= pick.skip && (left - start + width <= pick.room || left == start);
         open = fits || seen < pick.skip;
         seen++;
-        show_column(grid, column, fits ? sdk_point(left, sdk_top(point)) : sdk_point(table_hidden, table_hidden), pick.row);
+        show_column(grid, column, fits ? sdk_point(left, sdk_top(point)) : sdk_point(table_hidden, table_hidden), &pick);
         left += fits ? width : 0;
     }
     return left;
@@ -347,8 +353,8 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     table_build_view(node);
     table_follow_rows(node);
     uint32_t width = table_rows_width(node, size);
-    SdkSize inner = sdk_size(width, table_rows_height(node, size));
     measure_columns(node, width);
+    SdkSize inner = sdk_size(width, table_rows_height(node, size));
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
