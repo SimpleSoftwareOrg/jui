@@ -19,15 +19,25 @@ static bool check_missing(const JuiFrame *frame, uint32_t node, uint32_t slot) {
     return slot_filled(node, slot) && (!pair || slot_filled(node, slot - 1));
 }
 
-uint32_t sdk_missing(SdkNode node) {
+static uint32_t first_asked(const JuiFrame *frame, uint32_t node, uint32_t item, uint32_t required) {
+    if (sdk_number(item, required) == 0) {
+        return jui_asks_free;
+    }
+    return check_missing(frame, node, frame->marks.values[node] - sdk_value_slot) ? jui_asks_filled : jui_asks_missing;
+}
+
+uint32_t sdk_missing(SdkNode node, SdkNode item, uint32_t required) {
     JuiFrame *frame = &context_engine()->frame;
     JuiMarks *marks = &frame->marks;
     uint32_t noted = context_node(node) && !jui_frame_disabled(frame, node) ? marks->values[node] : 0;
     if (noted == 0) {
         return 0;
     }
-    if ((marks->asks[node] & (jui_asks_filled | jui_asks_missing)) == 0) {
-        marks->asks[node] |= check_missing(frame, node, noted - sdk_value_slot) ? jui_asks_filled : jui_asks_missing;
+    if ((marks->asks[node] & (jui_asks_filled | jui_asks_missing | jui_asks_free)) == 0) {
+        marks->asks[node] |= first_asked(frame, node, item, required) & UINT8_MAX;
+    }
+    if ((marks->asks[node] & jui_asks_free) != 0) {
+        return 0;
     }
     bool empty = (marks->asks[node] & jui_asks_missing) != 0;
     return context_quiet(node, empty) || !empty ? 0 : 1;
@@ -122,7 +132,7 @@ void jui_frame_keep_wrong(JuiEngine *engine, uint32_t node) {
     }
     uint32_t asks = frame->marks.asks[node] & (jui_asks_quiet | jui_asks_missing);
     bool wrong = (entry->flags & sdk_a11y_invalid) != 0 || asks == jui_asks_missing;
-    if ((wrong || jui_frame_hinted_invalid(frame, node)) && engine->tried.waits && read_by(node, engine->tried.reader)) {
+    if (engine->tried.waits && (wrong || jui_frame_hinted_invalid(frame, node)) && read_by(node, engine->tried.reader)) {
         frame->marks.asks[node] |= jui_asks_mending;
     }
     if (!context_in_hand(node)) {

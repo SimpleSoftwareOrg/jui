@@ -38,7 +38,8 @@ enum {
     jui_asks_mending = 8,
     jui_asks_filled = 16,
     jui_asks_hinted = 32,
-    jui_asks_pair = 64
+    jui_asks_pair = 64,
+    jui_asks_free = 128
 };
 
 typedef struct {

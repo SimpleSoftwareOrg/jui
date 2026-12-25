@@ -23,11 +23,15 @@ static SdkNode field_of(SdkNode item) {
     return sdk_child_count(item) > 0 ? sdk_child(item, 0) : sdk_node_none;
 }
 
+static bool missing(SdkNode item) {
+    return sdk_missing(field_of(item), item, form_form_item_required) != 0;
+}
+
 static uint32_t hint_slot(SdkNode item) {
     SdkNode field = field_of(item);
-    bool missing = sdk_number(item, form_form_item_required) != 0 && sdk_missing(field) != 0;
+    bool lacking = missing(item);
     bool failed = sdk_text_length(item, form_form_item_error) > 0 && sdk_changed(item) == 0 && sdk_changed(field) == 0;
-    if ((!missing && !failed) || sdk_check_notes(field) != 0) {
+    if ((!lacking && !failed) || sdk_check_notes(field) != 0) {
         return form_form_item_help;
     }
     return failed ? form_form_item_error : sdk_ref_required;
@@ -126,7 +130,7 @@ static uint32_t item_height(SdkNode node, SdkNode item, uint32_t width) {
     uint32_t spare = help + apart;
     uint32_t own = sdk_check_notes(field_of(item)) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
     uint32_t kept = own > 0 ? 0 : text_height(item, form_form_item_error, sdk_style_error, inner);
-    uint32_t lacking = hint_slot(item) == sdk_ref_required ? text_height(item, sdk_ref_required, sdk_style_error, inner) : 0;
+    uint32_t lacking = own == 0 && missing(item) ? text_height(item, sdk_ref_required, sdk_style_error, inner) : 0;
     uint32_t message = form_more(kept, form_more(help, lacking));
     uint32_t below = own + message <= spare ? spare - own : message + sdk_token(sdk_token_gap);
     return above(node, item, width) + form_more(field, sdk_token(sdk_token_line_height_body)) + below;
