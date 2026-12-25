@@ -198,30 +198,54 @@ static bool holds(VText line, VText part) {
     return false;
 }
 
-static uint32_t judge_error(VText line, uint32_t wanted) {
+static bool error_matches(VText line, uint32_t wanted) {
     bool matched = true;
     for (uint32_t pair = tree_of()->first[wanted]; pair != 0 && matched; pair = tree_of()->next[pair]) {
         matched = holds(line, vtree_text(tree_of(), pair));
     }
-    return matched ? outcome_pass : runner_fail("the renderer sent another message to the agent: ", "");
+    return matched;
 }
 
-static uint32_t judge_errors(uint32_t list) {
+static bool same_member(uint32_t actual, uint32_t wanted, const char *key) {
+    uint32_t want = member(wanted, key);
+    uint32_t have = member(actual, key);
+    bool empty = want != 0 && tree_of()->kind[want] == vtree_object && tree_of()->first[want] == 0 && have == 0;
+    return want == 0 || empty || (have != 0 && vtree_equal(tree_of(), have, want));
+}
+
+static bool action_matches(VText line, uint32_t wanted) {
+    static const char *const keys[] = {"name", "surfaceId", "sourceComponentId", "context", "userMessage"};
+    uint32_t parsed = vtree_parse(tree_of(), line.bytes, line.length);
+    uint32_t action = parsed == 0 ? 0 : member(parsed, "action");
+    bool same = action != 0;
+    for (uint32_t i = 0; same && i < sizeof keys / sizeof keys[0]; i++) {
+        same = same_member(action, wanted, keys[i]);
+    }
+    if (parsed != 0) {
+        vtree_release(tree_of(), parsed);
+    }
+    return same;
+}
+
+static uint32_t judge_lines(uint32_t list, bool (*matches)(VText line, uint32_t wanted)) {
+    if (list == 0 || tree_of()->kind[list] == vtree_null) {
+        return outcome_pass;
+    }
     uint32_t length = 0;
     const uint8_t *bytes = protocol_json(&runner.protocol, &length);
     uint32_t start = 0;
-    uint32_t item = list == 0 ? 0 : tree_of()->first[list];
-    for (uint32_t end = 0; list != 0 && end < length; end++) {
+    uint32_t item = tree_of()->first[list];
+    for (uint32_t end = 0; end < length; end++) {
         if (bytes[end] != '\n') {
             continue;
         }
-        if (item == 0 || judge_error((VText){bytes + start, end - start}, item) != outcome_pass) {
-            return runner_fail("an outbound message differs from the expected errors", "");
+        if (item == 0 || !matches((VText){bytes + start, end - start}, item)) {
+            return runner_fail("an outbound message differs from the expected ones", "");
         }
         item = tree_of()->next[item];
         start = end + 1;
     }
-    return item == 0 ? outcome_pass : runner_fail("the renderer did not report an expected error", "");
+    return item == 0 ? outcome_pass : runner_fail("the renderer did not send an expected message", "");
 }
 
 static uint32_t judge_data(uint32_t list) {
@@ -263,11 +287,46 @@ static uint32_t judge_removed(uint32_t spec) {
     return empty ? judge_gone(member(spec, "gone")) : runner_fail("the deleted surface still has mounted nodes", "");
 }
 
+static uint32_t resolved_attr(uint32_t value) {
+    uint32_t path = member(value, "@path");
+    uint32_t node = 0;
+    uint32_t surface = path == 0 ? RECORDS_NONE : model_surface(&runner.model, surface_ident);
+    if (path == 0 || surface == RECORDS_NONE || model_data(&runner.model, surface, vtree_text(tree_of(), path), &node) != model_found) {
+        return path == 0 ? value : 0;
+    }
+    return node;
+}
+
+static uint32_t judge_declared(uint32_t node, uint32_t wanted) {
+    uint32_t held = member(nodes_model(node), "@accessibility");
+    for (uint32_t pair = wanted == 0 ? 0 : tree_of()->first[wanted]; pair != 0; pair = tree_of()->next[pair]) {
+        uint32_t actual = held == 0 ? 0 : vtree_member(tree_of(), held, vtree_key(tree_of(), pair));
+        if (actual == 0 || !vtree_equal(tree_of(), resolved_attr(actual), pair)) {
+            return node_fail("accessibility attribute differs: ", node, vtree_key(tree_of(), pair));
+        }
+    }
+    return outcome_pass;
+}
+
+static uint32_t judge_a11y(uint32_t list) {
+    uint32_t outcome = outcome_pass;
+    for (uint32_t item = list == 0 ? 0 : tree_of()->first[list]; item != 0 && outcome == outcome_pass; item = tree_of()->next[item]) {
+        VText ident = vtree_text(tree_of(), member(item, "id"));
+        uint32_t node = node_named(ident);
+        uint32_t core = member(item, "core");
+        outcome = node == UINT32_MAX ? runner_fail("no node for an accessibility entry", "") : judge_declared(node, member(item, "model"));
+        outcome = outcome == outcome_pass && core != 0 ? runner_match_core_text(ident, core) : outcome;
+    }
+    return outcome;
+}
+
 static uint32_t judge_outbound(uint32_t spec) {
     uint32_t outcome = judge_silent(member(spec, "silent"));
-    outcome = outcome == outcome_pass ? judge_errors(member(spec, "errors")) : outcome;
+    outcome = outcome == outcome_pass ? judge_lines(member(spec, "errors"), error_matches) : outcome;
+    outcome = outcome == outcome_pass ? judge_lines(member(spec, "actions"), action_matches) : outcome;
     outcome = outcome == outcome_pass && nodes_watched_seen() ? runner_fail("a record carries the dropped theme", "") : outcome;
-    return outcome == outcome_pass ? judge_removed(spec) : outcome;
+    outcome = outcome == outcome_pass ? judge_removed(spec) : outcome;
+    return outcome == outcome_pass ? judge_a11y(member(spec, "a11y")) : outcome;
 }
 
 static uint32_t judge_step(uint32_t spec) {
@@ -327,6 +386,11 @@ static uint32_t invoke(uint32_t spec) {
     return runner_invoke(model_surface(&runner.model, surface_ident), ident, spec);
 }
 
+static uint32_t tap(uint32_t target) {
+    uint32_t node = node_named(vtree_text(tree_of(), target));
+    return node != UINT32_MAX && nodes_tap(node) ? outcome_pass : runner_fail("no node on screen to tap", "");
+}
+
 static uint32_t prepare_step(uint32_t spec) {
     uint32_t write = member(spec, "write") != 0 ? member(spec, "write") : member(spec, "input");
     uint32_t outcome = outcome_pass;
@@ -338,6 +402,7 @@ static uint32_t prepare_step(uint32_t spec) {
         outcome = compose_write(write) ? feed_one(message_text) : runner_fail("no binding to write through", "");
     }
     outcome = outcome == outcome_pass && member(spec, "invoke") != 0 ? invoke(member(spec, "invoke")) : outcome;
+    outcome = outcome == outcome_pass && member(spec, "tap") != 0 ? tap(member(spec, "tap")) : outcome;
     nodes_watch(member(spec, "absent") != 0 ? vtree_text(tree_of(), member(spec, "absent")) : vtree_cstring(""));
     return outcome;
 }

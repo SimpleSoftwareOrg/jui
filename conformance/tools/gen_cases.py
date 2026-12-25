@@ -1457,17 +1457,21 @@ def build_nodes_case(case, record, catalogs):
 VIEW_KEYS = {"id", "type", "children", "state", "occupiesLayout"}
 VIEW_STATES = {"pending", "resolved", "unknown-type", "cyclic"}
 VIEW_EXPECTS = {"expectViewTree", "expectDataModel", "expectOutbound", "expectSameViewIdentity", "expectNewViewIdentity",
-                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions"}
+                "expectThemeAbsent", "expectErrors", "expectDisposedNodes", "expectSurfaceRemoved", "expectActiveSubscriptions",
+                "expectActions", "expectAccessibilityTree"}
 VIEW_REASONS = {
-    "user_gesture": "a gesture on a Button runs its action through the render core's input path, which the runner does not drive",
     "programmatic_invoke": "a programmatic invoke is an SDK call; JUI runs an action only from user input",
     "unmount_surface": "unmounting a view is a UI framework call; JUI's tree lives as long as its surface",
-    "expectAccessibilityTree": "the role and state mapping and inferred labels are core/a11y's (see accessibility)",
     "checks": "a node's validation state (isValid, validationErrors) is the component's, read through @checks, which the "
               "runner does not yet expose per node",
 }
 VIEW_CHECKS = {"isValid", "validationErrors", "validationResults"}
-VIEW_CORE = {}
+VIEW_CORE = {
+    "accessibility_attributes_and_implicit_label_override":
+        "the core does not name a button, link, tab, menu item, option or tree item without a name from its content "
+        "(core/components/basic/src/controls.c gives Button sdk_slot_count; core/frame/src/names.c names only menu, group and "
+        "dialog triggers; #544 would cost +560 stripped bytes on arm64_android and +212 gz bytes on wasm32)",
+}
 VIEW_LOCAL = ("the input changes the component's own state (a selected tab), not a bound value; the runner writes inputs through "
               "a value binding only")
 
@@ -1509,6 +1513,16 @@ def view_target(case, ident):
     return next((item for item in components if item.get("id") == ident), {})
 
 
+def view_a11y_reason(tree):
+    for ident, expected in tree.items():
+        extra = sorted(set(expected) - ACCESSIBILITY_ATTRIBUTES - CORE_ATTRIBUTES)
+        if extra:
+            return f"the accessibility tree's {extra[0]} is not in the core's frame entries (core/a11y)"
+        if expected.get("role", "none") not in CORE_ROLES:
+            return f"the core has no {expected['role']} role (sdk_role_*) for {ident}"
+    return None
+
+
 def view_reason(case):
     if case.get("name") in VIEW_CORE:
         return VIEW_CORE[case["name"]]
@@ -1518,6 +1532,9 @@ def view_reason(case):
         for key in [step.get("op")] + [key for key in step if key.startswith("expect") and key not in VIEW_EXPECTS]:
             if key in VIEW_REASONS:
                 return VIEW_REASONS[key]
+        a11y_reason = view_a11y_reason(step.get("expectAccessibilityTree") or {})
+        if a11y_reason:
+            return a11y_reason
         flat, _ = view_flat(step.get("expectViewTree") or {})
         if any(VIEW_CHECKS & set(node) for node, _, _ in flat):
             return VIEW_REASONS["checks"]
@@ -1527,9 +1544,19 @@ def view_reason(case):
             return "a non-zero listener count is an SDK's reactive bookkeeping; the core re-reads a mounted node's bindings each frame"
         if step.get("expectErrors") and view_errors(step) is None:
             return "the errors a step expects come without their outbound error messages"
-        if step.get("expectOutbound") and (step.get("op") != "process_messages" or view_errors(step) is None):
-            return VIEW_REASONS["user_gesture"]
+        gesture = step.get("op") == "user_gesture" and "expectActions" in step
+        if step.get("expectOutbound") and not gesture and (step.get("op") != "process_messages" or view_errors(step) is None):
+            return "the outbound messages of this step are neither errors nor the actions of a gesture"
     return None
+
+
+def view_a11y(tree):
+    entries = []
+    for ident, expected in tree.items():
+        core = {key: value for key, value in expected.items() if key in ("label", "role", "checked")}
+        model = {key: value for key, value in expected.items() if key not in core}
+        entries.append({"id": ident, "model": model, **({"core": core} if core else {})})
+    return entries
 
 
 def view_expect(step):
@@ -1543,6 +1570,12 @@ def view_expect(step):
               for key in ((message.get("createSurface") or {}).get("theme") or {})]
     if step.get("expectThemeAbsent") and themes:
         spec["absent"] = themes[0]
+    if "expectAccessibilityTree" in step:
+        spec["a11y"] = view_a11y(step["expectAccessibilityTree"])
+    if step.get("op") == "user_gesture":
+        spec["tap"] = step.get("targetNode")
+    if "expectActions" in step:
+        spec["actions"] = step["expectActions"]
     spec.update(gone=step.get("expectDisposedNodes") or [], removed=bool(step.get("expectSurfaceRemoved"))
                 or step.get("expectActiveSubscriptions") == 0)
     if step.get("op") == "user_input":

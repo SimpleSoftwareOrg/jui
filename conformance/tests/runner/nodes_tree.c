@@ -3,9 +3,10 @@
 #include "conformance/tests/runner/nodes.h"
 #include "core/engine/engine.h"
 #include "core/eval/eval.h"
+#include "core/frame/names.h"
 #include "protocol/src/internal.h"
 
-enum { nodes_constant_bytes = 65536 };
+enum { nodes_constant_bytes = 65536, tap_record_bytes = 128, tap_viewport_width = 1024, tap_viewport_height = 768 };
 
 static const uint64_t hash_basis = 14695981039346656037ull;
 static const uint64_t hash_prime = 1099511628211ull;
@@ -26,6 +27,9 @@ static NodeKey keys[nodes_key_cap];
 static uint32_t key_count;
 static _Alignas(8) uint8_t constant[nodes_constant_bytes];
 static uint8_t pointer_text[nodes_pointer_bytes];
+static uint32_t tap_sequence;
+static uint64_t tap_time;
+static _Alignas(8) uint8_t tap_bytes[tap_record_bytes];
 
 static VTree *tree_of(void) {
     return &runner.model.tree;
@@ -33,6 +37,8 @@ static VTree *tree_of(void) {
 
 void nodes_begin(void) {
     typed = 0;
+    tap_sequence = 1;
+    tap_time = 0;
     jui_engine_init(&engine);
     memset(&current, 0, sizeof current);
     key_count = 0;
@@ -41,6 +47,7 @@ void nodes_begin(void) {
 
 void nodes_end(void) {
     active = false;
+    current.count = 0;
 }
 
 const NodeFrame *nodes_frame(void) {
@@ -260,9 +267,10 @@ bool nodes_a11y(uint32_t node, uint32_t *role, uint32_t *flags, VText *label) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
         if (entry->node == node) {
+            JuiBytes text = jui_frame_name(&engine, node, entry->text_offset, entry->text_length);
             *role = entry->role;
             *flags = entry->flags;
-            *label = (VText){frame->text + entry->text_offset, entry->text_length};
+            *label = (VText){text.bytes, text.length};
             return true;
         }
     }
@@ -275,12 +283,62 @@ bool nodes_occupies(uint32_t node) {
     return node < frame->nodes && !hidden && sdk_height(frame->size[node]) > 0;
 }
 
+static bool ensure_viewport(void) {
+    if (engine.viewport != 0) {
+        return true;
+    }
+    RecordsWriter writer;
+    records_writer_open(&writer, tap_bytes, sizeof tap_bytes, tap_sequence++);
+    RecordsViewport *record = records_writer_start(&writer, records_kind_viewport, 0);
+    if (record == NULL) {
+        return false;
+    }
+    record->width = tap_viewport_width;
+    record->height = tap_viewport_height;
+    record->scale = jui_scale_unit;
+    JuiBytes bytes = {tap_bytes, records_writer_finish(&writer)};
+    if (jui_engine_apply(&engine, bytes) != jui_apply_ok) {
+        return false;
+    }
+    jui_engine_frame(&engine);
+    return true;
+}
+
+static void pointer(uint32_t phase, uint32_t left, uint32_t top) {
+    RecordsWriter writer;
+    records_writer_open(&writer, tap_bytes, sizeof tap_bytes, tap_sequence++);
+    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
+    if (record == NULL) {
+        return;
+    }
+    record->phase = phase;
+    record->pos_x = (int32_t)(left * jui_pointer_unit);
+    record->pos_y = (int32_t)(top * jui_pointer_unit);
+    record->time = tap_time;
+    JuiBytes bytes = {tap_bytes, records_writer_finish(&writer)};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
 static void pump_outbox(void) {
     JuiBytes outbox = jui_engine_outbox(&engine);
     if (outbox.length > 0) {
         (void)protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
     }
     jui_engine_outbox_clear(&engine);
+}
+
+bool nodes_tap(uint32_t node) {
+    if (!ensure_viewport() || !nodes_occupies(node)) {
+        return false;
+    }
+    const JuiFrame *frame = &engine.frame;
+    uint32_t left = sdk_left(frame->point[node]) + sdk_width(frame->size[node]) / 2;
+    uint32_t top = sdk_top(frame->point[node]) + sdk_height(frame->size[node]) / 2;
+    tap_time = (engine.clock > tap_time ? engine.clock : tap_time) + jui_shown_us;
+    pointer(records_pointer_down, left, top);
+    pointer(records_pointer_up, left, top);
+    nodes_settle();
+    return true;
 }
 
 void nodes_settle(void) {
