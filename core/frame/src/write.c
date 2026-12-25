@@ -78,12 +78,16 @@ void context_batch_put_raw(LocalBatch *batch, const uint8_t *path, uint32_t path
 }
 
 static void note_change(const LocalBatch *batch) {
-    const JuiFrame *frame = &context_engine()->frame;
+    const JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
     const JuiA11y *entry = context_a11y(batch->node);
     if (batch->turned && (entry == 0 || (entry->flags & sdk_a11y_has_checked) == 0)) {
         return;
     }
     context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
+    if (batch->surface < jui_surface_cap && engine->notices[batch->surface].sent) {
+        context_set_late(batch->node, jui_frame_hinted_by(frame, batch->node));
+    }
     uint32_t node = batch->node;
     while (context_node(node) && !jui_frame_hinted_invalid(frame, node)) {
         node = frame->parent[node];

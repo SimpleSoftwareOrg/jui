@@ -28,7 +28,8 @@ function session(name) {
   return { directory, started, tapped, keyed };
 }
 
-rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+for (const name of readdirSync(out)) rmSync(join(out, name), { recursive: true, force: true });
 const one = session('one');
 const two = session('two');
 expect(one.started.code === 0 && one.started.text.includes('button "Pay" #pay:Button'), `start does not print the till's tree:\n${one.started.text}`);

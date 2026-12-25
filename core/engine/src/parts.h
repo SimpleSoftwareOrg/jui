@@ -178,6 +178,8 @@ void rows_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset);
 void rows_follow(JuiEngine *engine, const JuiScroll *scroll, int64_t way);
 uint32_t rows_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
 const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);
+enum { scroll_step_back = 1, scroll_step_keep = 2 };
+uint32_t scroll_step(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, uint32_t flags);
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
 uint32_t scroll_along(uint32_t packed, uint32_t axis);
 void scroll_mark(JuiEngine *engine, uint32_t node);
@@ -246,7 +248,7 @@ typedef struct {
 
 bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
 JuiLeft scopes_left_by_tab(const JuiEngine *engine, uint32_t node);
-uint32_t input_first_within(const JuiEngine *engine, uint32_t node);
+uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
 bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);

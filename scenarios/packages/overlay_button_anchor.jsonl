@@ -26,6 +26,8 @@
 {"tap": "pb"}
 {"expect": {"data": {"/p": false}, "actions": []}}
 {"key": "Tab"}
+{"expect": {"focus": "bd", "actions": []}}
+{"key": "Tab"}
 {"expect": {"focus": "after", "actions": []}}
 {"tap": "bd"}
 {"expect": {"data": {"/md": false}, "actions": []}}

@@ -40,6 +40,21 @@ static bool record_aligned(const uint8_t *bytes) {
     return address % records_align == 0;
 }
 
+static void tries_settle(JuiEngine *engine) {
+    if (!engine->tried.waits) {
+        return;
+    }
+    frame_now(engine);
+    engine->tried.waits = false;
+    engine->input_unsettled = true;
+    uint32_t area = jui_frame_find(&engine->frame, engine->tried.area.row, engine->tried.area.item);
+    uint32_t first = area != jui_row_none ? input_first_within(engine, area, true) : jui_row_none;
+    if (first != jui_row_none) {
+        engine->focus.keyboard = jui_focus_shown;
+        input_focus_shown(engine, first);
+    }
+}
+
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     if (record.length == 0 || !record_aligned(record.bytes) || records_check(record.bytes, record.length) != record.length) {
         return jui_apply_malformed;
@@ -52,6 +67,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     note_input(engine, header);
     jui_expr_forget(&engine->expr);
     JuiApplyStatus status = record_applied(engine, view, header->kind);
+    tries_settle(engine);
     shown_applied(engine, header);
     if (status == jui_apply_ok && engine->awaits.count != 0) {
         jui_frame_awaits_written(engine, view, header->kind);

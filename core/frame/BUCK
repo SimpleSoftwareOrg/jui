@@ -9,6 +9,7 @@ c_library(
         "src/await.c",
         "src/call.c",
         "src/checks.c",
+        "src/tries.c",
         "src/context.c",
         "src/edit.c",
         "src/edit_input.c",

@@ -59,6 +59,8 @@
 {"key": "Tab"}
 {"expect": {"golden": "borderless-focus", "focus": "flat"}}
 {"key": "Tab"}
+{"expect": {"golden": "disabled-focus", "focus": "off"}}
+{"key": "Tab"}
 {"expect": {"golden": "checkbox-focus", "focus": "check"}}
 {"key": "Tab"}
 {"expect": {"golden": "textfield-focus", "focus": "field"}}

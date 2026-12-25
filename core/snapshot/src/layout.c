@@ -69,6 +69,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("open_count", open_count) +
     LAYOUT_MEMBER("kept_lengths", kept_lengths) +
     LAYOUT_MEMBER("await_count", await_count) +
+    LAYOUT_MEMBER("sent_surfaces", sent_surfaces) +
     LAYOUT_ITEM("state", JuiSnapshotState) +
     LAYOUT_ITEM("move", JuiMotionKept) +
     LAYOUT_ITEM("open overlay", JuiOpenOverlay) +

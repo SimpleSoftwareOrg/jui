@@ -30,6 +30,12 @@ typedef struct {
 } JuiHold;
 
 typedef struct {
+    JuiPlace area;
+    uint32_t reader;
+    bool waits;
+} JuiTried;
+
+typedef struct {
     uint32_t index;
     uint32_t key;
     uint32_t place;

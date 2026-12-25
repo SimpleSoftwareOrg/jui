@@ -79,6 +79,9 @@ static uint32_t unsent_for(const JuiEngine *engine) {
 static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
+    if (sent) {
+        context_judge_anew(engine);
+    }
     jui_frame_typed_end(engine, node);
     engine->awaits.sent_node = sent ? node + 1 : 0;
     engine->frame.refused += sent ? 0 : 1;

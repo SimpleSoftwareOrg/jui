@@ -122,7 +122,7 @@ static JuiValue own_text(uint32_t node, uint32_t slot) {
 }
 
 static bool package_text(uint32_t base) {
-    return base == sdk_ref_row || base == sdk_ref_scratch || base == sdk_ref_figure;
+    return base == sdk_ref_row || base == sdk_ref_scratch || base == sdk_ref_figure || base == sdk_ref_required;
 }
 
 JuiValue context_eval(uint32_t node, uint32_t slot) {

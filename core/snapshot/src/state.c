@@ -356,6 +356,9 @@ static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *stat
 
 static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->say_next = state->say_next;
+    for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
+        engine->notices[surface].sent = (state->sent_surfaces >> surface & 1u) != 0;
+    }
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];
         notice->said = state->said & UINT8_MAX;

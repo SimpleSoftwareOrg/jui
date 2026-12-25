@@ -258,10 +258,11 @@ JuiApplyStatus notice_refused(JuiEngine *engine, const RecordsError *record) {
 }
 
 void notice_window(JuiEngine *engine, SdkSize viewport) {
-    if (viewport == jui_frame_window(engine)) {
+    SdkSize was = jui_frame_window(engine);
+    if (viewport == was) {
         return;
     }
-    engine->focus.caret_reveal = jui_reveal_field;
+    engine->focus.caret_reveal = sdk_width(viewport) != sdk_width(was) ? jui_reveal_turn : jui_reveal_field;
     engine->viewport = viewport;
     engine->notice_height = 0;
     engine->press.turned = true;

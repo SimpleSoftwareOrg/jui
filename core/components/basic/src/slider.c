@@ -10,6 +10,7 @@ static uint32_t label_height(SdkNode node) {
 }
 
 SdkSize basic_slider_measure(SdkNode node, SdkSize max) {
+    basic_mark_disabled(node, jui_basic_slider_disabled);
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
     return sdk_size(width, label_height(node) + sdk_token(sdk_token_control_height));
 }
@@ -51,7 +52,7 @@ static void paint_track(SdkNode node, SdkPoint row, uint32_t width) {
 void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t above = label_height(node);
     SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + above);
-    basic_disable(node, jui_basic_slider_disabled);
+    basic_disable(node);
     if (above > 0) {
         sdk_text_draw(node, jui_basic_slider_label, point, sdk_style_caption | sdk_text_one_line);
     }

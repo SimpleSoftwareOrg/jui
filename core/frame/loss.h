@@ -50,6 +50,7 @@ typedef struct {
     bool incomplete;
     uint8_t said;
     bool refused;
+    bool sent;
 } JuiNotice;
 
 enum { jui_told_bytes = 256 };

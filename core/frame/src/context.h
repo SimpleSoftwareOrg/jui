@@ -10,8 +10,11 @@ enum {
     context_flag_emptied = 16,
     context_flag_wrong = 17,
     context_flag_changed = 18,
-    context_flag_hushed = 19
+    context_flag_hushed = 19,
+    context_flag_late = 20
 };
+
+static const uint32_t context_changed_flags = (1u << context_flag_changed) | (1u << context_flag_late);
 
 typedef struct {
     uint32_t kind;
@@ -48,6 +51,8 @@ JuiValue context_action_value(uint32_t node, uint32_t slot);
 bool context_slot_unbound(uint32_t node, uint32_t slot);
 uint32_t context_local_flags(uint32_t node);
 void context_set_local_flag(uint32_t node, uint32_t slot, bool value);
+void context_set_late(uint32_t node, uint32_t owner);
+void context_judge_anew(JuiEngine *engine);
 JuiValue context_eval(uint32_t node, uint32_t slot);
 JuiValue context_local_text(uint32_t node);
 JuiValue context_log_text(uint32_t node, uint32_t slot);
@@ -68,6 +73,8 @@ bool context_shortened(uint32_t node);
 void context_box_raw(JuiEngine *engine, SdkPoint point, SdkSize size, uint32_t box);
 bool context_in_hand(uint32_t node);
 const JuiA11y *context_a11y(uint32_t node);
+bool context_empty(uint32_t node, uint32_t slot, bool number_counts);
+bool context_quiet(uint32_t node, bool empty);
 void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text);
 bool context_whole_path_raw(uint32_t node, const uint8_t *bytes, uint32_t length, JuiBytes *path);
 bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path);

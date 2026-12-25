@@ -382,7 +382,7 @@
         },
         "required": {
           "type": "boolean",
-          "description": "Marks the label; an empty field is an error when the form's action runs (with the field's own `checks`).",
+          "description": "Marks the label. While the field is empty the form's send is held: the press shows \"This field is required\" and sends nothing. 0 is a value, a CheckBox that is off is empty. Held is the primary Button of the Form, or the only component in it that sends an action; another Button beside a primary one (\"Save draft\") is not, and neither of two without a primary one.",
           "default": false
         },
         "help": {

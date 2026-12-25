@@ -318,7 +318,7 @@ static bool tab_step(JuiEngine *engine, uint32_t index, uint32_t skip, Leap *lea
 static uint32_t opener_of(const JuiEngine *engine, const JuiLeft *left) {
     const JuiFrame *frame = &engine->frame;
     bool own = left->opener != jui_row_none && jui_frame_within(frame, frame->targets[left->opener].node, left->caller);
-    return left->items || own ? left->opener : input_first_within(engine, left->caller);
+    return left->items || own ? left->opener : input_first_within(engine, left->caller, false);
 }
 
 static bool tab_leaves(JuiEngine *engine, const JuiLeft *left, uint32_t *index, bool backward) {
@@ -371,14 +371,15 @@ bool tab_resume(JuiEngine *engine) {
     return pending != 0;
 }
 
-uint32_t input_first_within(const JuiEngine *engine, uint32_t node) {
+uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong) {
     const JuiFrame *frame = &engine->frame;
     uint32_t layer_rank[jui_overlay_cap + 1];
     rank_paint_order(engine, layer_rank);
     Order best = {0, jui_row_none};
     for (uint32_t i = 0; i < frame->target_count; i++) {
         Order candidate = {order_key(frame, layer_rank, i), i};
-        bool inside = jui_frame_within(frame, frame->targets[i].node, node);
+        bool asked = !wrong || (frame->marks.asks[frame->targets[i].node] & jui_asks_mending) != 0;
+        bool inside = asked && jui_frame_within(frame, frame->targets[i].node, node);
         best = inside && better(candidate, best, 0, false) ? candidate : best;
     }
     return best.index;

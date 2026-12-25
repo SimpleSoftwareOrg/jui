@@ -433,6 +433,7 @@ typedef struct {
     JuiTyped typed;
     uint32_t primary_modifier;
     JuiItemStates item_states;
+    JuiTried tried;
     JuiLocalTexts local_texts;
     JuiLogs logs;
     JuiShown shown;

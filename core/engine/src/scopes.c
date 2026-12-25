@@ -67,7 +67,7 @@ static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
         engine->frame.refused++;
         return;
     }
-    uint32_t first = input_first_within(engine, mark->node);
+    uint32_t first = input_first_within(engine, mark->node, false);
     bool alone = first == jui_row_none;
     if (alone && mark->trap == 0) {
         return;
@@ -129,7 +129,7 @@ bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked) {
 static bool around_text(const JuiEngine *engine, uint32_t node, uint32_t mark) {
     const JuiFrame *frame = &engine->frame;
     uint32_t owner = jui_frame_owner(frame, mark);
-    return owner < jui_overlay_cap && jui_frame_within(frame, node, frame->overlays[owner].caller) && input_first_within(engine, mark) == jui_row_none;
+    return owner < jui_overlay_cap && jui_frame_within(frame, node, frame->overlays[owner].caller) && input_first_within(engine, mark, false) == jui_row_none;
 }
 
 static JuiLeft left_scope(const JuiFrame *frame, const JuiScope *scope, uint32_t mark) {
