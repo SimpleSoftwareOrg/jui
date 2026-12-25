@@ -40,6 +40,12 @@ const short = `<!doctype html><meta charset="utf-8"><meta name="viewport" conten
 <style>body{margin:0;height:600px}#box{position:absolute;left:20px;top:100px;width:300px;height:${tall}px}canvas{display:block;width:300px;height:${tall}px;touch-action:none}</style>
 <div id="box"><canvas id="screen" tabindex="0"></canvas><div id="more"></div></div><script type="module" src="demo.js"></script>`;
 
+// The canvas fills an <iframe> from another origin, whose own page has nothing to scroll.
+const inner = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%}canvas{display:block;width:100%;height:100%;touch-action:none}</style><canvas id="screen" tabindex="0"></canvas><script type="module" src="demo.js"></script>`;
+const outer = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
+<style>body{margin:0;height:3000px}iframe{position:absolute;left:20px;top:${above}px;width:300px;height:${tall}px;border:0}</style><iframe></iframe>`;
+
 let failures = 0;
 function check(what, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} tile: ${what}${ok ? '' : `: ${detail}`}`);
@@ -273,11 +279,44 @@ async function restored(session, server) {
   check('a page that scrolled before tile.js came: the mirror stands on the canvas', Math.abs(first - then) < 1, `${without} without the file, ${first} with it, then ${then} from the canvas's top`);
 }
 
+// Only the framed page can say that the page around it scrolls (`outerScrolls`): then JUI leaves it what it has no use for itself.
+async function framed(session, server, other, how, act) {
+  const { port } = other.address();
+  const query = `debug&protocol=protocol.wasm&stream=tile.jsonl&render=${webgl ? 'auto' : 'worker&adapter=swiftshader'}`;
+  for (const says of [true, false]) {
+    session.events.length = 0;
+    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/outer.html` });
+    await until(session, `document.querySelector('iframe') ? true : null`, wait, 'the outer page');
+    await evaluate(session, `document.querySelector('iframe').src = 'http://127.0.0.1:${port}/plain/inner.html?${query}${says ? '&outer' : ''}'; scrollTo(0, ${start})`);
+    const inside = async (expression) => {
+      const context = session.events.filter(({ method, params }) => method === 'Runtime.executionContextCreated' && params.context.origin.endsWith(`:${port}`)).at(-1);
+      const reply = context && await session.send('Runtime.evaluate', { contextId: context.params.context.id, expression, awaitPromise: true, returnByValue: true });
+      return reply?.result?.result?.value;
+    };
+    for (const end = Date.now() + wait; !await inside(`/Line 0/.test(document.querySelector('[data-jui-a11y]')?.textContent) && !!${atWork}`) && Date.now() < end;) await sleep(25);
+    const state = async () => { await sleep(pause); return { page: await evaluate(session, scrolled), list: await inside(place('Line')) }; };
+    const run = async (what, spot, judge) => {
+      await evaluate(session, `scrollTo(0, ${start})`);
+      const box = await inside(boxOf(spots[spot]));
+      const at = spot === 'list' ? [60, above - start + tall - 60] : [20 + box.x + 20, above - start + box.y + box.height / 2];
+      const before = await state();
+      await act(at);
+      const after = await state();
+      check(`${how} in a frame${says ? '' : ' that says nothing'}: ${what}`, before.list && judge(before, after), told(before, after));
+    };
+    await run(`over a text ${says ? 'the outer page moves' : 'JUI keeps it'}`, 'note', (a, b) => same(a, b, 'list') && b.page > a.page === says);
+    await run('over a list the list moves', 'list', (a, b) => same(a, b, 'page') && b.list !== a.list);
+  }
+}
+
 async function main() {
   writeFileSync(join(stage, 'tile.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   writeFileSync(join(stage, 'tile.html'), page);
   writeFileSync(join(stage, 'short.html'), short);
+  writeFileSync(join(stage, 'inner.html'), inner);
+  writeFileSync(join(stage, 'outer.html'), outer);
   const server = await serve(stage);
+  const other = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   const it = new Page(session);
   const loads = () => server.requests.filter((url) => url.includes('/tile.js?') || url.endsWith('/tile.js')).length;
@@ -294,6 +333,8 @@ async function main() {
     await opened(session, server, 'short.html');
     await ready(session);
     await grows(it, 'wheel', async (at, [across, down], fresh) => { await it.hover(at); await sleep(pause); await fresh(); await it.wheel(at, -down, -across); });
+    const turns = async (at, down) => { await it.hover(at); await sleep(pause); await it.wheel(at, down); };
+    await framed(session, server, other, 'the wheel', (at) => turns(at, step));
     session.events.length = 0;
     await opened(session, server, 'tile.html', 'main');
     await ready(session);
@@ -306,6 +347,7 @@ async function main() {
     await opened(session, server, 'short.html');
     await ready(session);
     await grows(it, 'finger', async (at, way, fresh) => { await fresh(); await it.swipe(at, way); });
+    await framed(session, server, other, 'a finger', (at) => it.swipe(at, [0, -80]));
     server.absent = /tile\.js$/;
     session.events.length = 0;
     const asked = loads();
@@ -318,6 +360,7 @@ async function main() {
   } finally {
     chrome.kill('SIGTERM');
     server.close();
+    other.close();
   }
   process.exit(failures ? 1 : 0);
 }
