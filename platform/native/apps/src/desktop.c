@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "core/components/basic/basic.h"
 #include "packages/chart/chart.h"
 #include "packages/code/code.h"
 #include "packages/display/display.h"
@@ -15,6 +16,7 @@
 #include "packages/track/track.h"
 #include "packages/work/work.h"
 #include "platform/native/apps/apps.h"
+#include "platform/native/packages/packages.h"
 #include "protocol/catalogs/catalogs.h"
 
 static const char *const overlay_names[] = {"Dialog", "Sheet", "Popover", "Tooltip", "Toast", "Menu", "MenuItem", "ContextMenu"};

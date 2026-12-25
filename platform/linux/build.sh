@@ -52,7 +52,7 @@ libraries=(records protocol protocol/json core/a11y core/arena core/bytes core/c
   platform/linux/transport platform/linux/input platform/linux/access platform/linux/atspi platform/linux/client platform/linux/fallback platform/linux/launch platform/native/save
   packages/nav packages/overlay packages/table packages/form packages/display packages/pos packages/chart packages/edit packages/log packages/dock
   packages/shared packages/work packages/code packages/track packages/mark)
-sources=("$root/platform/native/apps/src/desktop.c" "$root/platform/native/apps/src/names.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
+sources=("$root/platform/native/apps/src/desktop.c" "$root/protocol/catalogs/"*.c "$here/wayland/src/"*.c "$here/vulkan/src/device.c"
   "$here/vulkan/src/resources.c" "$here/vulkan/src/pipeline.c" "$here/vulkan/src/frame.c" "$here/vulkan/src/tiles.c"
   "$here/vulkan/src/variant_plain.c")
 sources+=("$here/wayland/open/xkb_open.c")

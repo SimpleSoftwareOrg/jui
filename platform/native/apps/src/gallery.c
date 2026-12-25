@@ -1,7 +1,9 @@
 #include <stddef.h>
 
+#include "core/components/basic/basic.h"
 #include "packages/nav/nav.h"
 #include "platform/native/apps/apps.h"
+#include "platform/native/packages/packages.h"
 #include "protocol/catalogs/catalogs.h"
 
 static const PackagesEntry gallery_entries[] = {
