@@ -25,6 +25,7 @@ static bool described(const char *needle) {
 #define TABLE "io.github.simplesoftwareorg.jui.table.v1"
 #define MARK "io.github.simplesoftwareorg.jui.mark.v1"
 #define TRACK "io.github.simplesoftwareorg.jui.track.v1"
+#define CHART "io.github.simplesoftwareorg.jui.chart.v1"
 #define EDIT "io.github.simplesoftwareorg.jui.edit.v1"
 #define CREATE(surface, catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"" surface "\",\"catalogId\":\"" catalog "\"}}\n"
 #define SURFACE(catalog) "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"" catalog "\",\"components\":["
@@ -90,11 +91,11 @@ typedef struct {
 static const KnownCatalog known_catalogs[] = {
     {NAV, &protocol_catalog_nav, 7, 2, 0xfe6bd19281498684u},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x317f7ddf0d776f49u},
-    {TABLE, &protocol_catalog_table, 6, 2, 0x33a81c45c6b05fd8u},
+    {TABLE, &protocol_catalog_table, 6, 2, 0x8b8579a449f36f2cu},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xe868d01952618473u},
     {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0xbf026a88b4ade21eu},
-    {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x86a71ca431c09ab9u},
+    {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x0d0774c2ad6d9934u},
     {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x4b5182bb1ebbdabbu},
     {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0x9df62e8f2b716001u},
     {"io.github.simplesoftwareorg.jui.dock.v1", &protocol_catalog_dock, 2, 0, 0x56d1e8a9a153019fu},
@@ -346,6 +347,22 @@ static void catalogs_are_added_later(ctest_t *test) {
     CHECK(test, described("create 2 2 0 'e' '" EDIT "'"));
 }
 
+#define STATISTIC(precision) SURFACE(TABLE) "{\"id\":\"root\",\"component\":\"Statistic\",\"value\":1,\"precision\":" precision "}" END
+#define KPI(decimals) SURFACE(CHART) "{\"id\":\"root\",\"component\":\"Kpi\",\"value\":1,\"decimals\":" decimals "}" END
+
+static void decimals_that_cannot_be_written_are_refused(ctest_t *test) {
+    run_known(false, STATISTIC("15"));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    run_known(false, KPI("15"));
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    run_known(false, STATISTIC("16") KPI("16"));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/precision", "root (Statistic): \\\"precision\\\" is 16; at most 15")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/decimals", "root (Kpi): \\\"decimals\\\" is 16; at most 15")));
+    run_known(false, STATISTIC("-1") KPI("-1"));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/precision", "root (Statistic): \\\"precision\\\" is -1; at least 0")));
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/decimals", "root (Kpi): \\\"decimals\\\" is -1; at least 0")));
+}
+
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
             {"catalogs_are_added_later", catalogs_are_added_later},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
@@ -359,4 +376,5 @@ CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known
             {"a_former_property_is_left_out_and_told", a_former_property_is_left_out_and_told},
             {"a_part_that_is_not_drawn_yet_is_told_once_for_its_type", a_part_that_is_not_drawn_yet_is_told_once_for_its_type},
             {"a_component_named_as_the_undrawn_type_is_told_for_its_weight", a_component_named_as_the_undrawn_type_is_told_for_its_weight},
-            {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals})
+            {"table_surface_passes", table_surface_passes}, {"table_refusals", table_refusals},
+            {"decimals_that_cannot_be_written_are_refused", decimals_that_cannot_be_written_are_refused})

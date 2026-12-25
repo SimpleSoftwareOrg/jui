@@ -9,7 +9,7 @@ data, not by sending the chart again.
 
 ## Numbers
 
-Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
+Values are integers. `decimals`, 0 to 15, says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents); any other is refused (#1896). Axes pick
 ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. A figure (a Kpi, the
 tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543). Axes, bars, lines, dots, slices, shades and the
 trend of a Kpi read the same 64 bits (#1778): a bar of 3,000,000,000 ends beside `3G`. Only a value past ±(2^53 − 1), whose figure is "–", is drawn at that bound; the sum of a
