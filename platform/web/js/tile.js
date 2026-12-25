@@ -23,7 +23,7 @@ addEventListener('pointermove', follow, true);
 // Can a box around the canvas scroll along that axis? What is around an <iframe> only its page can say (`outerScrolls`, #1808).
 // The document's scroller does, unless a site has locked it with `overflow: hidden` on the body.
 const room = (box, side, axis, page = box === document.scrollingElement) => box && (box['scroll' + side] > box['client' + side]
-  && (page ? /visible|auto|scroll/ : /auto|scroll/).test(getComputedStyle(page ? document.body : box)[axis]) || room(box.parentElement, side, axis));
+  && (page ? /visible|auto|scroll/ : /auto|scroll/).test(getComputedStyle(page ? document.body : box)[axis]) ? box : room(box.parentElement, side, axis));
 
 export const tile = ({ canvas, a11y, config, life: { signal }, input: { editor } }) => [canvas, editor.element].forEach((target) => {
   // A canvas can be started again after stop(): then it has another editor. A password field brings another element.
@@ -32,13 +32,12 @@ export const tile = ({ canvas, a11y, config, life: { signal }, input: { editor }
   // All of it ends with stop().
   const options = { capture: true, signal };
   if (target === canvas) {
+    editor.around = () => room(canvas, 'Height', 'overflowY');
     // The text field and the accessibility mirror lie over the canvas; an empty update puts them there again, also when the page has scrolled
     // before this file came.
     const follows = () => a11y.apply(new Uint8Array());
     follows();
     addEventListener('scroll', follows, options);
-    // main.js's own listener stays on the canvas: a stopped one leaves the wheel to the page.
-    signal.addEventListener('abort', () => (editor.passes = true));
   }
   target.style.touchAction = 'manipulation';
   // Before main.js's own listener on the same element. Only on the window, the document and the body a browser takes a listener for passive.
@@ -46,7 +45,7 @@ export const tile = ({ canvas, a11y, config, life: { signal }, input: { editor }
   const open = (way, bit) => way && !(editor.word & (way < 0 ? bit : 2 * bit));
   // A thumb begins in an arc: a way across is the page's only when JUI has nothing up or down either.
   const ours = (across, down) => open(down, 1024) || (across ** 2 > down ** 2
-    ? open(across, 4096) || !(config.outerScrolls || room(canvas, 'Width', 'overflowX')) : !(config.outerScrolls || room(canvas, 'Height', 'overflowY')));
+    ? open(across, 4096) || !config.outerScrolls && !room(canvas, 'Width', 'overflowX') : !config.outerScrolls && !room(canvas, 'Height', 'overflowY'));
   let from, swipe;
   // Another listener may want an event that is the page's: main.js leaves it alone, nobody stops it.
   listen('wheel', (event) => {
@@ -54,7 +53,7 @@ export const tile = ({ canvas, a11y, config, life: { signal }, input: { editor }
     // The browser scrolls with it already, and may have brought the tile under the pointer by that: the whole turn is the page's.
     editor.passes = !(mine &&= event.cancelable);
   });
-  listen('touchstart', ({ targetTouches }) => { if (!targetTouches[1]) [from, swipe] = targetTouches; });
+  listen('touchstart', (event) => { if (!event.targetTouches[1]) [from, swipe] = event.targetTouches; });
   listen('touchmove', (event) => {
     const [at, second] = event.targetTouches;
     swipe ??= !second && ours(from.clientX - at.clientX, from.clientY - at.clientY);
