@@ -91,15 +91,18 @@ SdkSize basic_modal_measure(SdkNode node, SdkSize max) {
     return basic_is_dialog(node) ? sdk_size(width_in(max), above(node) + sdk_height(first) + inset(node)) : first;
 }
 
+static void paint_states(SdkPoint point, SdkSize size, uint32_t states) {
+    if (states != 0) {
+        sdk_rect(point, size, sdk_box_button_borderless | states << sdk_variant_shift);
+    }
+}
+
 static void paint_close(SdkNode node, SdkPoint corner) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t ground = icon + sdk_token(sdk_token_gap);
     uint32_t edge = basic_centered(strip(), ground);
-    uint32_t states = basic_states(node);
     SdkPoint point = sdk_point(sdk_left(corner) - edge - ground, sdk_top(corner) + edge);
-    if (states != 0) {
-        sdk_rect(point, sdk_size(ground, ground), sdk_box_button_borderless | states << sdk_variant_shift);
-    }
+    paint_states(point, sdk_size(ground, ground), basic_states(node));
     uint32_t within = basic_centered(ground, icon);
     sdk_icon(sdk_point(sdk_left(point) + within, sdk_top(point) + within), sdk_size(icon, icon), icon_close, sdk_style_body);
 }
@@ -134,8 +137,8 @@ static void dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
 static void trigger_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkNode trigger = sdk_child(node, modal_trigger);
     sdk_focus(node, point, size);
-    if (sdk_hovered(node) != 0 && sdk_kind(trigger) != jui_basic_button) {
-        sdk_rect(point, size, sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
+    if (sdk_kind(trigger) != jui_basic_button) {
+        paint_states(point, size, basic_states(node) & ~(uint32_t)sdk_variant_pressed);
     }
     sdk_place(trigger, point, size);
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
