@@ -135,15 +135,20 @@ static int32_t split_teardrop(struct msdf_shape *shape, int32_t count) {
     return total;
 }
 
-static void colour_teardrop(struct msdf_shape *shape, int32_t count) {
+static void teardrop_colours(int32_t colours[thirds]) {
     uint64_t seed = colouring_seed;
-    struct msdf_segment *segments = shape->segments + shape->contour_first;
-    int32_t colours[thirds] = {colour_white, colour_white, colour_white};
     int32_t colour = colour_white;
+    colours[point_second] = colour_white;
     for (int32_t index = point_first; index < thirds; index += point_third) {
         colour = switch_colour(colour, &seed, colour_black);
         colours[index] = colour;
     }
+}
+
+static void colour_teardrop(struct msdf_shape *shape, int32_t count) {
+    struct msdf_segment *segments = shape->segments + shape->contour_first;
+    int32_t colours[thirds];
+    teardrop_colours(colours);
     if (count <= teardrop_split_limit) {
         int32_t pieces_per_colour = count;
         int32_t pieces = split_teardrop(shape, count);

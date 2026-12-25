@@ -236,6 +236,15 @@ static void count_one(JuiA11yMirror *mirror) {
     memcpy(mirror->bytes, &count, sizeof count);
 }
 
+static void put_texts(uint8_t *out, const Node *node) {
+    for (uint32_t text = 0; text < text_count; text++) {
+        if (node->texts[text].length > 0) {
+            memcpy(out, node->texts[text].bytes, node->texts[text].length);
+            out += node->texts[text].length;
+        }
+    }
+}
+
 static bool emit(JuiA11yMirror *mirror, const Node *node) {
     uint32_t head = node->word_count * word_bytes;
     uint32_t size = head + padded(node->texts[text_name].length + node->texts[text_value].length + node->texts[text_description].length);
@@ -246,13 +255,7 @@ static bool emit(JuiA11yMirror *mirror, const Node *node) {
     uint8_t *out = mirror->bytes + mirror->length;
     memset(out, 0, size);
     memcpy(out, node->words, head);
-    out += head;
-    for (uint32_t text = 0; text < text_count; text++) {
-        if (node->texts[text].length > 0) {
-            memcpy(out, node->texts[text].bytes, node->texts[text].length);
-            out += node->texts[text].length;
-        }
-    }
+    put_texts(out + head, node);
     mirror->length += size;
     count_one(mirror);
     return true;

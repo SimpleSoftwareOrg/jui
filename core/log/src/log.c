@@ -46,10 +46,14 @@ void jui_log_forget(JuiLogs *logs, uint32_t surface) {
     forget(logs, surface, false);
 }
 
+static bool owned(const JuiLog *ring, uint32_t surface, uint32_t component) {
+    return ring->surface == surface && ring->component == component;
+}
+
 const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t component) {
     for (uint32_t i = 0; i < jui_log_cap; i++) {
         const JuiLog *ring = &logs->logs[i];
-        if (surface != RECORDS_NONE && ring->surface == surface && ring->component == component) {
+        if (surface != RECORDS_NONE && owned(ring, surface, component)) {
             return ring;
         }
     }
@@ -61,7 +65,7 @@ static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component, bo
     JuiLog *vacant = 0;
     for (uint32_t i = 0; i < jui_log_cap && found == 0; i++) {
         JuiLog *ring = &logs->logs[i];
-        found = ring->surface == surface && ring->component == component ? ring : 0;
+        found = owned(ring, surface, component) ? ring : 0;
         vacant = vacant == 0 && ring->surface == RECORDS_NONE ? ring : vacant;
     }
     JuiLog *taken = found != 0 ? found : vacant;

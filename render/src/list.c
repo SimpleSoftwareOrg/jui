@@ -1,5 +1,8 @@
 #include "render/src/internal.h"
 
+#include <stddef.h>
+#include <string.h>
+
 static const uint64_t digest_basis = 14695981039346656037u;
 static const uint64_t digest_prime = 1099511628211u;
 static const float subpixel_scale = 1.0f / (float)render_subpixels;
@@ -26,11 +29,11 @@ static void set_vector(float *vector, const float *values) {
     list_set_vector(vector, values);
 }
 
+_Static_assert(offsetof(struct render_colour, red) == render_red && offsetof(struct render_colour, green) == render_green, "red and green lie in order");
+_Static_assert(offsetof(struct render_colour, blue) == render_blue && offsetof(struct render_colour, alpha) == render_alpha, "blue and alpha lie in order");
+
 void list_set_colour(uint8_t *target, struct render_colour colour) {
-    target[render_red] = colour.red;
-    target[render_green] = colour.green;
-    target[render_blue] = colour.blue;
-    target[render_alpha] = colour.alpha;
+    memcpy(target, &colour, sizeof colour);
 }
 
 static void set_colour(uint8_t *target, struct render_colour colour) {
@@ -39,11 +42,6 @@ static void set_colour(uint8_t *target, struct render_colour colour) {
 
 static void set_rect(float *vector, const struct render_area *area) {
     const float values[render_vector_size] = {pixels_of(area->left), pixels_of(area->top), pixels_of(area->width), pixels_of(area->height)};
-    set_vector(vector, values);
-}
-
-static void set_params(float *vector, enum render_kind kind, float border, float scale) {
-    const float values[render_vector_size] = {(float)kind, border, scale, 0.0f};
     set_vector(vector, values);
 }
 
@@ -190,7 +188,7 @@ static void round_corners(struct render_instance *instance, const int32_t *radii
 static struct render_instance *coloured(struct render_list *list, const struct render_area *area, enum render_kind kind, struct render_colour colour) {
     struct render_instance *instance = list_next(list, area);
     if (instance != NULL) {
-        set_params(instance->params, kind, 0.0f, 0.0f);
+        instance->params[render_param_kind] = (float)kind;
         set_colour(instance->fill, colour);
         set_colour(instance->edge, colour);
     }
@@ -247,33 +245,27 @@ static bool beside_clip(const struct render_list *list, const struct render_area
     return pixels_of(left) >= list->clip[render_right] || pixels_of(left + area->width) <= list->clip[render_left];
 }
 
-static struct render_instance *textured(struct render_list *list, const struct render_area *area, const struct render_area *texels,
-                                        enum render_kind kind, struct render_colour colour) {
-    if (list->surface.atlas_width == 0 || list->surface.atlas_height == 0) {
-        return NULL;
-    }
-    struct render_instance *instance = coloured(list, area, kind, colour);
-    if (instance != NULL) {
-        set_texture_rect(instance->extra, texels, &list->surface);
-    }
-    return instance;
+static bool drawable(const struct render_list *list) {
+    return list->surface.atlas_width != 0 && list->surface.atlas_height != 0;
 }
 
 bool render_list_glyph(struct render_list *list, const struct render_area *area, const struct render_glyph_style *style) {
-    struct render_instance *instance = beside_clip(list, area) ? NULL : textured(list, area, &style->texels, render_kind_glyph, style->colour);
+    struct render_instance *instance = !drawable(list) || beside_clip(list, area) ? NULL : coloured(list, area, render_kind_glyph, style->colour);
     if (instance == NULL) {
         return false;
     }
+    set_texture_rect(instance->extra, &style->texels, &list->surface);
     instance->params[render_param_scale] = pixels_of(style->range);
     return true;
 }
 
 bool render_list_image(struct render_list *list, const struct render_area *area, const struct render_image_style *style) {
     const struct render_colour tint = {opaque, opaque, opaque, style->opacity};
-    struct render_instance *instance = textured(list, area, &style->texels, render_kind_image, tint);
+    struct render_instance *instance = drawable(list) ? coloured(list, area, render_kind_image, tint) : NULL;
     if (instance == NULL) {
         return false;
     }
+    set_texture_rect(instance->extra, &style->texels, &list->surface);
     round_corners(instance, style->radii, area);
     instance->params[render_param_picture] = (float)style->picture;
     return true;
