@@ -175,7 +175,8 @@ static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
     }
 }
 
-static uint32_t run_event(JuiEngine *engine, uint32_t node, const SdkComponent *part, uint32_t kind, uint32_t argument) {
+static uint32_t run_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    const SdkComponent *part = part_of(engine, node);
     bool before = engine->activating;
     bool acts = activates(kind, argument);
     engine->activating = acts && !engine->key_repeated;
@@ -199,7 +200,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
         jui_frame_call_close(outer);
         return refuse_input(engine, node, kind, argument);
     }
-    uint32_t used = run_event(engine, node, part, kind, argument);
+    uint32_t used = run_event(engine, node, kind, argument);
     jui_frame_call_close(outer);
     return used;
 }

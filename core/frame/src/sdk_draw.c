@@ -251,7 +251,7 @@ static uint64_t mix_effect(uint64_t hash, const JuiWayEffect *effect) {
     if (effect->kind == jui_way_effect_none) {
         return hash;
     }
-    const uint32_t words[] = {effect->draw, effect->kind, effect->progress, effect->alpha};
+    const uint32_t words[] = {effect->draw, effect->point, effect->kind, effect->progress, effect->alpha};
     return mix(hash, words, sizeof words / sizeof words[0]);
 }
 

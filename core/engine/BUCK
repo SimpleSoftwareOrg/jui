@@ -1062,6 +1062,8 @@ c_test(
         "//core/host:host",
         "//core/host:text",
         "//core/snapshot:snapshot",
+        "//render/paint:paint",
+        "//render/raster:raster",
         "//theme:theme",
     ],
 )

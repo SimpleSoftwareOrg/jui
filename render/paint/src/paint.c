@@ -5,11 +5,10 @@
 enum {
     half = 2,
     wave_spread = 6,
-    wave_alpha = 51,
-    ripple_alpha = 26,
     ripple_borderless_alpha = 24,
     ripple_primary_alpha = 14,
-    ripple_start_share = 5
+    ripple_start_share = 5,
+    ripple_error_bit = 4
 };
 
 struct render_area paint_area(const JuiRect *rect, int32_t scale) {
@@ -70,27 +69,24 @@ static int32_t clamped_axis(int32_t value, int32_t low, int32_t span) {
     return value < low ? low : (value > high ? high : value);
 }
 
-static struct render_colour scaled_colour(uint32_t token, uint32_t base, uint32_t share) {
-    struct render_colour colour = paint_colour(token);
-    uint32_t alpha = base * share / jui_motion_full;
-    colour.alpha = (uint8_t)(colour.alpha * alpha / UINT8_MAX);
-    return colour;
-}
-
 static int32_t ripple_axis(int32_t origin, int32_t span, uint32_t point, int32_t scale) {
     return point == UINT32_MAX ? origin + span / half : clamped_axis(origin + paint_scaled(point, scale), origin, span);
 }
 
-static uint32_t ripple_token(uint32_t box, uint32_t *base) {
+static struct render_colour effect_colour(bool ripple, uint32_t box, uint32_t share) {
+    static const uint8_t tokens[] = {
+        sdk_token_color_text, sdk_token_color_text_button, sdk_token_color_text_inverse, sdk_token_color_text_inverse,
+        sdk_token_color_error, sdk_token_color_error, sdk_token_color_text_on_error, sdk_token_color_text_on_error
+    };
+    static const uint8_t alphas[] = {jui_ripple_alpha, ripple_borderless_alpha, ripple_primary_alpha, ripple_primary_alpha};
     uint32_t kind = box & UINT8_MAX;
-    bool error = (box & (uint32_t)sdk_variant_error << sdk_variant_shift) != 0;
-    bool primary = kind == sdk_box_button_primary || kind == sdk_box_check_mark || kind == sdk_box_check_mixed;
-    bool borderless = kind == sdk_box_button_borderless;
-    *base = primary ? ripple_primary_alpha : (borderless ? ripple_borderless_alpha : ripple_alpha);
-    if (primary) {
-        return error ? sdk_token_color_text_on_error : sdk_token_color_text_inverse;
-    }
-    return error ? sdk_token_color_error : (borderless ? sdk_token_color_text_button : sdk_token_color_text);
+    uint32_t error = (box & (uint32_t)sdk_variant_error << sdk_variant_shift) != 0 ? ripple_error_bit : 0;
+    uint32_t slot = (kind == sdk_box_button_borderless) + half * (kind == sdk_box_button_primary || kind == sdk_box_check_mark || kind == sdk_box_check_mixed);
+    uint32_t token = ripple ? tokens[slot | error] : (error ? sdk_token_color_error : sdk_token_color_primary);
+    uint32_t base = ripple ? alphas[slot] : jui_wave_alpha;
+    struct render_colour colour = paint_colour(token);
+    colour.alpha = colour.alpha * (base * share / jui_motion_full) / UINT8_MAX & UINT8_MAX;
+    return colour;
 }
 
 static float ripple_radius(const struct render_area *area, struct render_point centre, uint32_t progress) {
@@ -108,18 +104,19 @@ struct effect_box {
     uint32_t box;
 };
 
-static uint32_t effect_colour_token(const JuiWayEffect *effect, uint32_t box, uint32_t *base) {
-    if (effect->kind == jui_way_effect_ripple) {
-        return ripple_token(box, base);
-    }
-    *base = wave_alpha;
-    return (box & (uint32_t)sdk_variant_error << sdk_variant_shift) != 0 ? sdk_token_color_error : sdk_token_color_primary;
+static void paint_ripple_extra(struct render_list *list, const JuiWayEffect *effect, const struct render_area *area, int32_t scale) {
+    struct render_point centre = {
+        ripple_axis(area->left, area->width, effect->point == UINT32_MAX ? UINT32_MAX : sdk_left(effect->point), scale),
+        ripple_axis(area->top, area->height, effect->point == UINT32_MAX ? UINT32_MAX : sdk_top(effect->point), scale)};
+    struct render_instance *item = &list->items[list->count - 1];
+    item->extra[render_left] = (float)(centre.left + list->shift_left) / (float)render_subpixels;
+    item->extra[render_top] = (float)(centre.top + list->shift_top) / (float)render_subpixels;
+    item->extra[render_right] = ripple_radius(area, centre, effect->progress);
 }
 
 static void paint_effect(struct paint_target *target, const JuiWayEffect *effect, const struct effect_box *box) {
-    uint32_t base = wave_alpha;
-    struct render_colour colour = scaled_colour(effect_colour_token(effect, box->box, &base), base, effect->alpha);
     bool ripple = effect->kind == jui_way_effect_ripple;
+    struct render_colour colour = effect_colour(ripple, box->box, effect->alpha);
     int32_t grow = ripple ? 0 : paint_scaled(wave_spread, target->scale) * (int32_t)effect->progress / jui_motion_full;
     int32_t corner = box->style.radii[0] + grow;
     struct render_area area = {box->area.left - grow, box->area.top - grow, box->area.width + grow + grow, box->area.height + grow + grow};
@@ -127,13 +124,7 @@ static void paint_effect(struct paint_target *target, const JuiWayEffect *effect
     struct render_list *list = target->canvas.list;
     uint32_t before = list->count;
     if ((ripple || grow > 0) && colour.alpha > 0 && render_list_box(list, &area, &style) && ripple && list->count > before) {
-        struct render_point centre = {
-            ripple_axis(area.left, area.width, effect->point == UINT32_MAX ? UINT32_MAX : sdk_left(effect->point), target->scale),
-            ripple_axis(area.top, area.height, effect->point == UINT32_MAX ? UINT32_MAX : sdk_top(effect->point), target->scale)};
-        struct render_instance *item = &list->items[list->count - 1];
-        item->extra[render_left] = (float)(centre.left + list->shift_left) / (float)render_subpixels;
-        item->extra[render_top] = (float)(centre.top + list->shift_top) / (float)render_subpixels;
-        item->extra[render_right] = ripple_radius(&area, centre, effect->progress);
+        paint_ripple_extra(list, effect, &area, target->scale);
     }
 }
 
@@ -150,8 +141,7 @@ static void paint_rect(struct paint_target *target, const JuiFrame *frame, const
     paint_lift(target->canvas.list, draw->style, target->scale, &area);
     render_list_box(target->canvas.list, &area, &style);
     if (frame->ways.effect.kind != jui_way_effect_none && frame->ways.effect.draw == index) {
-        struct effect_box box = {area, style, draw->style};
-        paint_effect(target, &frame->ways.effect, &box);
+        paint_effect(target, &frame->ways.effect, &(struct effect_box){area, style, draw->style});
     }
     paint_check_mark(target, draw->style, &area);
     if (paint_outline(draw->style, target->scale, &area, &style)) {

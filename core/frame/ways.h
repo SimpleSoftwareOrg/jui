@@ -10,6 +10,11 @@ enum {
     jui_way_effect_ripple = 2
 };
 
+enum {
+    jui_wave_alpha = 51,
+    jui_ripple_alpha = 26
+};
+
 typedef struct {
     uint32_t draw;
     uint32_t point;
