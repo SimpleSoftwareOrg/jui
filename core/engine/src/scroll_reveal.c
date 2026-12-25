@@ -39,8 +39,35 @@ static void reveal_kept(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect
     (void)scroll_step(engine, scroll, delta, flags);
 }
 
-static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
-    reveal_kept(engine, scroll, rect, false);
+static uint32_t seen_place(uint32_t place, const JuiScroll *scroll, uint32_t offset) {
+    int64_t seen = (int64_t)place - scroll->remainder - offset + scroll->offset;
+    return parts_min(jui_unsigned_part(seen), sdk_pack_mask);
+}
+
+static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset) {
+    uint32_t left = sdk_left(rect.point);
+    uint32_t top = sdk_top(rect.point);
+    bool across = scroll->axis == sdk_axis_horizontal;
+    rect.point = sdk_point(across ? seen_place(left, scroll, offset) : left, across ? top : seen_place(top, scroll, offset));
+    return rect;
+}
+
+static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t mode) {
+    const JuiFrame *frame = &engine->frame;
+    const JuiScroll *scroll = scroll_around(frame, node);
+    bool moved = false;
+    bool outer_box = mode == jui_reveal_none;
+    if (outer_box) {
+        engine->drag.gliding = false;
+    }
+    for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
+        reveal_kept(engine, scroll, rect, mode == jui_reveal_turn);
+        uint32_t offset = outer_box ? 0 : jui_frame_scrolled(engine, scroll->node);
+        moved = moved || (!outer_box && offset != scroll->offset);
+        rect = outer_box ? scroll->rect : seen_from(scroll, rect, offset);
+        scroll = scroll_outside(frame, scroll);
+    }
+    return moved;
 }
 
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
@@ -49,15 +76,7 @@ void scroll_reveal(JuiEngine *engine, uint32_t index) {
 }
 
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {
-    JuiRect rect = {point, size};
-    const JuiFrame *frame = &engine->frame;
-    const JuiScroll *scroll = scroll_around(frame, node);
-    engine->drag.gliding = false;
-    for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        reveal_rect(engine, scroll, rect);
-        rect = scroll->rect;
-        scroll = scroll_outside(frame, scroll);
-    }
+    (void)reveal_up(engine, node, (JuiRect){point, size}, jui_reveal_none);
 }
 
 static bool spans_meet(int64_t start, int64_t extent, int64_t other_start, int64_t other_extent) {
@@ -89,19 +108,6 @@ bool scroll_target_shown(const JuiEngine *engine, uint32_t index) {
     return shown;
 }
 
-static uint32_t seen_place(uint32_t place, const JuiScroll *scroll, uint32_t offset) {
-    int64_t seen = (int64_t)place - scroll->remainder - offset + scroll->offset;
-    return parts_min(jui_unsigned_part(seen), sdk_pack_mask);
-}
-
-static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset) {
-    uint32_t left = sdk_left(rect.point);
-    uint32_t top = sdk_top(rect.point);
-    bool across = scroll->axis == sdk_axis_horizontal;
-    rect.point = sdk_point(across ? seen_place(left, scroll, offset) : left, across ? top : seen_place(top, scroll, offset));
-    return rect;
-}
-
 static JuiRect item_around(const JuiFrame *frame, uint32_t node) {
     uint32_t item = node;
     for (uint32_t i = 0; i < frame->marks.name_count; i++) {
@@ -113,20 +119,10 @@ static JuiRect item_around(const JuiFrame *frame, uint32_t node) {
 bool scroll_reveal_caret(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     uint32_t reveal = engine->focus.caret_reveal;
-    bool keep = reveal == jui_reveal_turn;
     bool field = reveal == jui_reveal_field;
     bool editing = reveal != jui_reveal_none && jui_frame_editor_at(engine, frame->editor_node);
     JuiRect rect = editing && field ? item_around(frame, frame->editor_node) : frame->caret_rect;
     bool due = editing && sdk_height(rect.size) > 0;
     engine->focus.caret_reveal = field ? jui_reveal_caret : jui_reveal_none;
-    const JuiScroll *scroll = due ? scroll_around(frame, frame->editor_node) : 0;
-    bool moved = false;
-    for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        reveal_kept(engine, scroll, rect, keep);
-        uint32_t offset = jui_frame_scrolled(engine, scroll->node);
-        moved = moved || offset != scroll->offset;
-        rect = seen_from(scroll, rect, offset);
-        scroll = scroll_outside(frame, scroll);
-    }
-    return moved;
+    return due && reveal_up(engine, frame->editor_node, rect, reveal);
 }
