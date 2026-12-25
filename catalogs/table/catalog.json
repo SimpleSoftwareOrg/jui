@@ -269,6 +269,7 @@
           "type": "integer",
           "description": "Digits after the decimal separator.",
           "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "prefix": {
