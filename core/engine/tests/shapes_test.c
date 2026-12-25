@@ -19,6 +19,7 @@ static JuiEngine engine;
 static uint32_t extra_points;
 static bool layered;
 static uint32_t listed;
+static uint32_t unlisted;
 static int32_t values[4];
 static bool wide;
 
@@ -52,6 +53,10 @@ static void figures_paint(SdkNode node, SdkPoint point) {
 
 static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     listed = sdk_list_count(node, 0) + sdk_list_count(node, 1) + sdk_list_count(node, sdk_slot_count);
+    unlisted = 0;
+    for (uint32_t base = sdk_slot_count; base <= sdk_option_slot_mask; base++) {
+        unlisted += sdk_list_count(node, base) + sdk_list_count(node, base | ~(uint32_t)sdk_option_slot_mask) + sdk_list_count(sdk_node_none, base);
+    }
     for (uint32_t index = 0; index < 4; index++) {
         values[index] = sdk_list_value(node, 0, index);
     }
@@ -201,6 +206,7 @@ static void a_layer_lifts_the_rest_of_the_paint(ctest_t *test) {
 static void a_slot_bound_to_a_list_reads_its_numbers(ctest_t *test) {
     screen(0, false);
     CHECK_EQ_U64(test, listed, 5);
+    CHECK_EQ_U64(test, unlisted, 0);
     CHECK(test, values[0] == 12 && values[1] == -3 && values[2] == 8 && values[3] == 0);
 }
 

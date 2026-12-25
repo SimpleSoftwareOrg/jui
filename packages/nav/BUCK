@@ -12,7 +12,7 @@ c_library(
         "src/routes.c",
         "src/trail.c",
     ],
-    headers = ["nav.h"],
+    headers = ["nav.h", "src/catalog.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
@@ -26,6 +26,7 @@ c_test(
         ":nav",
         "//core/engine:engine",
         "//core/host:text",
+        "//packages/shared:scene",
         "//records:records",
     ],
 )
