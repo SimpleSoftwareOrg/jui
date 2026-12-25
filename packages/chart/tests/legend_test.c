@@ -50,8 +50,8 @@ static void pie_in(uint32_t width, uint32_t height, uint32_t count) {
 
 static bool ends_cut(const JuiDraw *draw) {
     static const uint8_t dots[] = {0xe2, 0x80, 0xa6};
-    const uint8_t *text = (const uint8_t *)engine.frame.text + draw->text_offset;
-    return draw->text_length >= sizeof dots && memcmp(text + draw->text_length - sizeof dots, dots, sizeof dots) == 0;
+    JuiBytes text = jui_frame_text(&engine.frame, draw->text_offset, draw->text_length);
+    return text.length >= sizeof dots && memcmp(text.bytes + text.length - sizeof dots, dots, sizeof dots) == 0;
 }
 
 static Seen look(void) {
