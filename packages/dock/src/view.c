@@ -126,8 +126,8 @@ static void place_mark(SdkNode node, const DockLayout *layout) {
 
 static void take_focus(SdkNode node, const DockLayout *layout) {
     const DockNode *dock = &layout->nodes[0];
-    uint32_t height = sdk_height(dock->size);
-    height = layout->node_count == 1 ? dock_less(dock_strips_height(layout), height) : height;
+    uint32_t strips = layout->node_count == 1 ? dock_strips_height(layout) : sdk_pack_mask;
+    uint32_t height = dock_less(strips, sdk_height(dock->size));
     if (dock->parts > 0) {
         sdk_focus(node, dock->point, sdk_size(sdk_width(dock->size), height));
     }

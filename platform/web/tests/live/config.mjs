@@ -48,7 +48,6 @@ export const keyDown = 1;
 export const webkit = Boolean(process.env.JUI_WEBKIT);
 export const browserName = webkit ? 'WebKit' : 'Chrome';
 export const touch = webkit || process.env.LIVE_TOUCH === '1';
-export const passName = webkit ? 'webkit' : webgl ? 'webgl' : touch ? 'touch' : 'mouse';
 export const scenarioLimit = Number(process.env.LIVE_LIMIT || 300) * 1000;
 export const desktopScreen = [1280, 800];
 export const slack = 1;

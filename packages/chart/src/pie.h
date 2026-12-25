@@ -7,7 +7,7 @@ typedef struct {
     SdkNode node;
     uint32_t count;
     uint32_t listed;
-    uint32_t total;
+    int64_t total;
     SdkPoint middle;
     uint32_t radius;
     uint32_t inner;
@@ -21,7 +21,7 @@ typedef struct {
 } ChartPie;
 
 typedef struct {
-    uint32_t done;
+    int64_t done;
     uint32_t start;
     uint32_t sweep;
 } ChartSlice;

@@ -5,6 +5,8 @@ import { Pace } from '../../../../tools/scenario/js/pace.mjs';
 import { webkit, touch } from './config.mjs';
 import { failureLine } from './report.mjs';
 import { LiveChecks } from './checks.mjs';
+import { StillFails } from './excuse.mjs';
+import { Fingers } from './fingers.mjs';
 
 // What may wait in real time while nothing is pressed: the 250 ms render_host.js waits for the next part of a message and the browser's
 // 300 ms for a double tap. The timers of a press (main.js, stillDown) end with it, and the core's own wake-ups read the held clock.
@@ -13,12 +15,13 @@ const longestUnpressed = 500000;
 export class Live extends LiveChecks {
   constructor(session, native, name) {
     super();
-    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, gaps: new Pace(), taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [] });
+    Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, gaps: new Pace(), taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [], fingers: new Fingers(), excused: false });
   }
 
   fail(message) {
     this.firstFailed ??= this.checks;
     this.failures.push(failureLine(this.name, this.touch, this.checks, this.firstFailed, message));
+    if (this.excused) throw new StillFails(message);
   }
 
   page(call) {
