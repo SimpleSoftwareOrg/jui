@@ -24,7 +24,7 @@ typedef struct {
 
 typedef struct {
     JuiPlace part;
-    uint32_t place;
+    int64_t place;
     uint32_t lines;
 } JuiHold;
 
