@@ -66,25 +66,29 @@ static uint32_t any_surface(const JuiTables *tables) {
     return jui_row_none;
 }
 
+static void clear_active_surface(JuiEngine *engine, uint32_t surface) {
+    if (engine->surface == surface) {
+        parts_page_gone(engine);
+        shown_gone(engine);
+        notice_forget(engine, surface);
+        engine->surface = any_surface(&engine->tables);
+    }
+}
+
 static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDelete *record) {
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
     jui_frame_item_states_forget(engine, record->surface);
     jui_frame_local_texts_forget(engine, record->surface);
-    jui_frame_awaits_forget(engine, record->surface);
+    jui_frame_awaits_forget(engine, record->surface, jui_row_none);
     jui_log_forget(&engine->logs, record->surface);
     jui_surface_delete(&engine->tables, record->surface);
     jui_data_close(&engine->data, record->surface);
     jui_eval_route_forget(&engine->routing, record->surface);
     jui_frame_history_forget(engine, record->surface);
     jui_frame_typed_end(engine, jui_row_none);
-    if (engine->surface == record->surface) {
-        parts_page_gone(engine);
-        shown_gone(engine);
-        notice_forget(engine, record->surface);
-        engine->surface = any_surface(&engine->tables);
-    }
+    clear_active_surface(engine, record->surface);
     return jui_apply_ok;
 }
 
@@ -99,6 +103,7 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
     jui_frame_moved_states_forget(engine, record->component, record->surface);
+    jui_frame_awaits_moved(engine, &definition);
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
 }
 

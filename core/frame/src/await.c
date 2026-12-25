@@ -11,6 +11,7 @@ enum {
 
 _Static_assert(records_kind_data_delete - records_kind_component == 4 && records_kind_data_write == records_kind_data_delete - 1,
                "surface write record kinds are contiguous");
+_Static_assert(jui_await_path_bytes <= UINT8_MAX, "await path length fits in a byte");
 
 static JuiAwait *await_of(uint32_t node) {
     JuiEngine *engine = context_engine();
@@ -30,30 +31,29 @@ static void drop(JuiAwaits *awaits, JuiAwait *entry) {
     memmove(entry, entry + 1, (size_t)(awaits->entries + awaits->count - entry) * sizeof *entry);
 }
 
-static JuiAwait *await_add(uint32_t node) {
-    JuiEngine *engine = context_engine();
-    JuiAwaits *awaits = &engine->awaits;
+static JuiAwait *await_add(void) {
+    JuiAwaits *awaits = &context_engine()->awaits;
     if (awaits->count == jui_await_cap) {
         drop(awaits, awaits->entries);
     }
-    JuiAwait *entry = &awaits->entries[awaits->count++];
-    entry->component = jui_component_slot_id(&engine->tables, engine->frame.row[node]);
-    entry->item = engine->frame.item[node];
-    return entry;
+    return &awaits->entries[awaits->count++];
 }
 
 void sdk_await(SdkNode node, uint32_t slot) {
-    if (!context_node(node)) {
+    JuiEngine *engine = context_engine();
+    bool allowed = context_node(node) && engine->awaits.sent_node == node + 1;
+    engine->awaits.sent_node = 0;
+    if (!allowed) {
         return;
     }
     JuiAwait *entry = await_of(node);
-    entry = entry != 0 ? entry : await_add(node);
+    entry = entry != 0 ? entry : await_add();
+    memset(entry, 0, sizeof *entry);
+    entry->component = jui_component_slot_id(&engine->tables, engine->frame.row[node]);
+    entry->item = engine->frame.item[node];
     JuiBytes path = {0, 0};
-    entry->length = 0;
-    entry->flags = 0;
-    entry->since = 0;
-    if (context_slot_path(node, slot, &path) && path.length <= jui_await_path_bytes) {
-        entry->length = (uint8_t)path.length;
+    if (context_slot_path(node, slot, &path) && path.length > 0 && path.length <= jui_await_path_bytes) {
+        entry->length = path.length & UINT8_MAX;
         memcpy(entry->path, path.bytes, path.length);
     }
 }
@@ -108,14 +108,33 @@ void jui_frame_awaits_written(JuiEngine *engine, const void *view, uint32_t kind
     }
 }
 
-void jui_frame_awaits_forget(JuiEngine *engine, uint32_t surface) {
+static bool slot_replaced(const JuiTables *tables, uint32_t row, const JuiDefinition *definition) {
+    uint32_t type = (tables->catalog[row] ^ definition->catalog) | (tables->kind[row] ^ definition->kind);
+    uint32_t place = (tables->surface[row] ^ definition->surface) | (tables->id_hash[row] ^ definition->id_hash);
+    return (type | place) != 0;
+}
+
+void jui_frame_awaits_forget(JuiEngine *engine, uint32_t surface, uint32_t component) {
     JuiAwaits *awaits = &engine->awaits;
     for (uint32_t i = 0; i < awaits->count;) {
-        uint32_t row = jui_component_row(&engine->tables, awaits->entries[i].component);
-        if (row == jui_row_none || jui_component_surface(&engine->tables, row) == surface) {
+        uint32_t slot = awaits->entries[i].component;
+        uint32_t row = jui_component_row(&engine->tables, slot);
+        bool gone = component == jui_row_none ? row == jui_row_none || jui_component_surface(&engine->tables, row) == surface
+                                              : slot == component;
+        if (gone) {
             drop(awaits, &awaits->entries[i]);
         } else {
             i++;
         }
+    }
+}
+
+void jui_frame_awaits_moved(JuiEngine *engine, const JuiDefinition *definition) {
+    if (engine->awaits.count == 0 || !jui_surface_live(&engine->tables, definition->surface)) {
+        return;
+    }
+    uint32_t row = jui_component_row(&engine->tables, definition->slot);
+    if (row != jui_row_none && slot_replaced(&engine->tables, row, definition)) {
+        jui_frame_awaits_forget(engine, 0, definition->slot);
     }
 }

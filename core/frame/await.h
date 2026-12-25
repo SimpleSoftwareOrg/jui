@@ -20,7 +20,7 @@ typedef struct {
 typedef struct {
     JuiAwait entries[jui_await_cap];
     uint32_t count;
-    uint32_t reserved;
+    uint32_t sent_node;
 } JuiAwaits;
 
 #endif

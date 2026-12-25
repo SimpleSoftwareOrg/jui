@@ -206,7 +206,10 @@ static void delete_surface_forgets_awaits(ctest_t *test) {
     setup_page(test, 0);
     tap_slot(test, slot_pay, second_us);
     CHECK_EQ_U64(test, engine.awaits.count, 1);
-    CHECK_EQ_U64(test, kit_delete(&engine), jui_apply_ok);
+    CHECK(test, kit_delete(&engine) == jui_apply_ok);
+    step_frame(test, second_us + 100 * ms_us);
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
     CHECK_EQ_U64(test, engine.awaits.count, 0);
     CHECK_EQ_U64(test, kit_create(&engine), jui_apply_ok);
     CHECK_EQ_U64(test, kit_component(&engine, slot_root, "root", "Column"), jui_apply_ok);
@@ -237,6 +240,126 @@ static void overflow_drops_oldest(ctest_t *test) {
     CHECK(test, is_busy(kids[jui_await_cap]));
 }
 
+static bool component_on(uint32_t surface, uint32_t slot, const char *name, const char *type) {
+    records_writer_open(&raw_writer, raw_buf, sizeof raw_buf, 910);
+    RecordsComponent *record = records_writer_start(&raw_writer, records_kind_component, 0);
+    record->surface = surface;
+    record->component = slot;
+    record->catalog = 0;
+    record->type = RECORDS_NONE;
+    record->component_id = records_writer_tail(&raw_writer, name, (uint32_t)strlen(name));
+    record->type_name = records_writer_tail(&raw_writer, type, (uint32_t)strlen(type));
+    return kit_raw(&engine, raw_buf, records_writer_finish(&raw_writer)) == jui_apply_ok;
+}
+
+static bool text_on(uint32_t surface, uint32_t slot, const char *words) {
+    records_writer_open(&raw_writer, raw_buf, sizeof raw_buf, 911);
+    RecordsProperty *record = records_writer_start(&raw_writer, records_kind_property, 0);
+    record->surface = surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->value = records_value_string;
+    record->key_name = records_writer_tail(&raw_writer, "text", 4);
+    record->text = records_writer_tail(&raw_writer, words, (uint32_t)strlen(words));
+    return kit_raw(&engine, raw_buf, records_writer_finish(&raw_writer)) == jui_apply_ok;
+}
+
+static bool child_on(uint32_t surface, uint32_t parent, const char *location, uint32_t child) {
+    records_writer_open(&raw_writer, raw_buf, sizeof raw_buf, 912);
+    RecordsChildren *record = records_writer_start(&raw_writer, records_kind_children, 0);
+    record->surface = surface;
+    record->component = parent;
+    record->key = RECORDS_NONE;
+    record->template = RECORDS_NONE;
+    record->count = 1;
+    record->key_name = records_writer_tail(&raw_writer, location, (uint32_t)strlen(location));
+    record->list = records_writer_tail(&raw_writer, &child, sizeof child);
+    return kit_raw(&engine, raw_buf, records_writer_finish(&raw_writer)) == jui_apply_ok;
+}
+
+static uint32_t action_program(const char *name) {
+    records_program_reset(&writer);
+    records_program_text(&writer, records_op_string, (const uint8_t *)"name", 4);
+    records_program_text(&writer, records_op_string, (const uint8_t *)name, (uint32_t)strlen(name));
+    records_program_text(&writer, records_op_string, (const uint8_t *)"context", 7);
+    records_program_text(&writer, records_op_string, (const uint8_t *)"total", 5);
+    records_program_text(&writer, records_op_path, (const uint8_t *)"", 0);
+    records_program_emit(&writer, records_op_object, 1, 0);
+    records_program_emit(&writer, records_op_object, 2, 0);
+    return records_program_finish(&writer, program_buf, sizeof program_buf);
+}
+
+static bool action_on(uint32_t surface, uint32_t slot, const char *name) {
+    uint32_t length = action_program(name);
+    records_writer_open(&raw_writer, raw_buf, sizeof raw_buf, 913);
+    RecordsProperty *record = records_writer_start(&raw_writer, records_kind_property, 0);
+    record->surface = surface;
+    record->component = slot;
+    record->key = RECORDS_NONE;
+    record->value = records_value_program;
+    record->flags |= records_property_event;
+    record->key_name = records_writer_tail(&raw_writer, "action", 6);
+    record->text = records_writer_tail(&raw_writer, program_buf, length);
+    return kit_raw(&engine, raw_buf, records_writer_finish(&raw_writer)) == jui_apply_ok;
+}
+
+static void plain_button_on_other(ctest_t *test) {
+    CHECK(test, component_on(surface_other, slot_other_root, "root", "Column"));
+    CHECK(test, component_on(surface_other, slot_pay, "pay", "Button"));
+    CHECK(test, component_on(surface_other, slot_other_text, "lbl", "Text"));
+    CHECK(test, text_on(surface_other, slot_other_text, "other"));
+    CHECK(test, child_on(surface_other, slot_pay, "child", slot_other_text));
+    CHECK(test, action_on(surface_other, slot_pay, "other"));
+    CHECK(test, child_on(surface_other, slot_other_root, "children", slot_pay));
+}
+
+static void redefined_slot_clears_await(ctest_t *test) {
+    setup_page(test, 0);
+    tap_slot(test, slot_pay, second_us);
+    CHECK(test, add_button(slot_pay, slot_pay_label, "pay", "/run/busy"));
+    step_frame(test, second_us + 100 * ms_us);
+    CHECK(test, is_busy(slot_pay));
+    CHECK_EQ_U64(test, kit_component(&engine, slot_pay, "pay", "Text"), jui_apply_ok);
+    CHECK(test, add_button(slot_pay, slot_pay_label, "pay", "/run/busy"));
+    step_frame(test, second_us + 200 * ms_us);
+    CHECK(test, !is_busy(slot_pay));
+    tap_slot(test, slot_pay, second_us + 300 * ms_us);
+    CHECK(test, is_busy(slot_pay));
+    CHECK_EQ_U64(test, kit_component(&engine, slot_pay, "other", "Button"), jui_apply_ok);
+    CHECK_EQ_U64(test, kit_child_at(&engine, slot_pay, "child", slot_pay_label), jui_apply_ok);
+    step_frame(test, second_us + 400 * ms_us);
+    CHECK(test, !is_busy(slot_pay));
+}
+
+static void reused_slot_on_other_surface_clears_await(ctest_t *test) {
+    setup_page(test, 0);
+    tap_slot(test, slot_pay, second_us);
+    CHECK(test, is_busy(slot_pay));
+    CHECK(test, add_other_surface());
+    plain_button_on_other(test);
+    engine.surface = surface_other;
+    step_frame(test, second_us + 100 * ms_us);
+    CHECK_EQ_U64(test, engine.awaits.count, 0);
+    CHECK(test, !is_busy(slot_pay));
+    jui_engine_outbox_clear(&engine);
+    tap_slot(test, slot_pay, second_us + 600 * ms_us);
+    CHECK_EQ_U64(test, engine.action_count, 1);
+}
+
+static void early_answer_clears_wake(ctest_t *test) {
+    setup_page(test, 0);
+    tap_slot(test, slot_pay, second_us);
+    step_frame(test, second_us + 10 * ms_us);
+    CHECK(test, is_busy(slot_pay));
+    CHECK(test, jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), second_us + 10001 * ms_us);
+    CHECK_EQ_U64(test, kit_data_flag(&engine, "/run/busy", 0), jui_apply_ok);
+    step_frame(test, second_us + 216 * ms_us);
+    CHECK(test, !is_busy(slot_pay));
+    CHECK(test, !jui_engine_animating(&engine));
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
+}
+
 CTEST_SUITE("busy_on_press",
             { "bound_ends_only_on_related_writes", bound_ends_only_on_related_writes },
             { "bound_ends_on_parent_child_and_delete", bound_ends_on_parent_child_and_delete },
@@ -244,4 +367,7 @@ CTEST_SUITE("busy_on_press",
             { "timeout_and_long_path_and_component_write", timeout_and_long_path_and_component_write },
             { "unseen_focus_does_not_await", unseen_focus_does_not_await },
             { "delete_surface_forgets_awaits", delete_surface_forgets_awaits },
-            { "overflow_drops_oldest", overflow_drops_oldest })
+            { "overflow_drops_oldest", overflow_drops_oldest },
+            { "redefined_slot_clears_await", redefined_slot_clears_await },
+            { "reused_slot_on_other_surface_clears_await", reused_slot_on_other_surface_clears_await },
+            { "early_answer_clears_wake", early_answer_clears_wake })
