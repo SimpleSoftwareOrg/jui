@@ -207,33 +207,41 @@ bool bar_release(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     bool held = drag->thumb;
     const JuiScroll *scroll = held ? held_bar(engine, drag->place) : 0;
-    drag->bar_hold = false;
-    drag->thumb = false;
     if (scroll != 0) {
         scroll_mark(engine, scroll->node);
     }
+    drag->bar_hold = false;
+    drag->thumb = false;
     return held;
+}
+
+static bool same_bar(const JuiDrag *drag, JuiPlace target) {
+    return target.row == drag->bar_was.row && target.item == drag->bar_was.item && drag->bar_across == drag->bar_was_across;
+}
+
+static uint32_t widen_start(JuiDrag *drag, JuiPlace target, uint32_t now, bool want) {
+    bool same = same_bar(drag, target);
+    if (want == drag->bar_wide && (!want || same)) {
+        return drag->bar_wide_at;
+    }
+    uint32_t share = drag->bar_wide_share;
+    uint32_t from = want ? (same ? share : 0) : jui_motion_full - share;
+    if (want) {
+        drag->bar_was = target;
+        drag->bar_was_across = drag->bar_across;
+    }
+    drag->bar_wide = want;
+    return jui_motion_start(now, from, JUI_THEME_WAY_OPENS) | 1u;
 }
 
 static void widen(JuiEngine *engine, JuiPlace target) {
     JuiDrag *drag = &engine->drag;
-    uint32_t now = (uint32_t)engine->clock;
+    uint32_t now = jui_low_half(engine->clock);
     bool want = target.row != jui_row_none;
-    bool same = target.row == drag->bar_was.row && target.item == drag->bar_was.item && drag->bar_across == drag->bar_was_across;
-    uint32_t since = drag->bar_wide_at;
-    if (want != drag->bar_wide || (want && !same)) {
-        uint32_t share = drag->bar_wide_share;
-        uint32_t from = want ? (same ? share : 0) : jui_motion_full - share;
-        since = jui_motion_start(now, from, JUI_THEME_WAY_OPENS) | 1u;
-        if (want) {
-            drag->bar_was = target;
-            drag->bar_was_across = drag->bar_across;
-        }
-        drag->bar_wide = want;
-    }
+    uint32_t since = widen_start(drag, target, now, want);
     if (since != 0) {
         uint32_t step = jui_motion_share(since, now, JUI_THEME_WAY_OPENS);
-        drag->bar_wide_share = (uint16_t)(want ? step : jui_motion_full - step);
+        drag->bar_wide_share = want ? step : jui_motion_full - step;
         drag->bar_wide_at = step == jui_motion_full ? 0 : since;
     }
 }

@@ -83,7 +83,7 @@ typedef struct {
     JuiPan pan;
     JuiPlace bar_was;
     uint32_t bar_wide_at;
-    uint16_t bar_wide_share;
+    uint32_t bar_wide_share;
     bool bar_was_across;
     bool bar_wide;
 } JuiDrag;

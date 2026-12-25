@@ -291,7 +291,8 @@ static void scrollbar_track_and_fade_come_from_the_theme(ctest_t *test) {
     CHECK(test, faint != NULL);
     CHECK_EQ_U64(test, faint->fill[render_alpha], 0x66 * half_shown / opaque);
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, sdk_variant_hover | (256u << paint_bar_wide_shift), opaque, {0, 0}}, unit);
+    uint32_t wide = sdk_variant_hover | (256u << paint_bar_wide_shift);
+    struct render_instance *rail = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, wide, opaque, {0, 0}}, unit);
     CHECK(test, placed(rail, (const float[]){86.0f, 2.0f, 12.0f, 196.0f}));
     CHECK(test, rail != NULL && rail->fill[render_alpha] > 0 && rail->fill[render_alpha] < 0x40);
     CHECK(test, placed(rail + 1, (const float[]){86.0f, 2.0f, 12.0f, 49.0f}));

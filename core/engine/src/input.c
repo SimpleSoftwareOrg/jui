@@ -196,7 +196,7 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
         return;
     }
     bool caught = catches(engine, pointer) && engine->focus.finger;
-    engine->drag.dragging = caught;
+    engine->drag.dragging = caught && !engine->drag.bar_hold;
     engine->drag.undecided = engine->drag.undecided && !caught;
     pan_press(engine, pointer->point);
     press_begin(engine, pointer);

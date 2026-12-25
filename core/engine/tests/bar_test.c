@@ -329,6 +329,15 @@ static void desktop_hover_eases_width(ctest_t *test) {
     CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
 }
 
+static uint32_t target_top_on_bar(uint32_t left, uint32_t start, uint32_t length) {
+    for (uint32_t top = start; top < start + length; top++) {
+        if (jui_engine_target_at(&engine, sdk_point(left, top)) != jui_row_none) {
+            return top;
+        }
+    }
+    return start;
+}
+
 static void ios_edge_flicks_and_tap_keep_working(ctest_t *test) {
     show_ios_bar();
     uint32_t before = offset_now();
@@ -339,8 +348,10 @@ static void ios_edge_flicks_and_tap_keep_working(ctest_t *test) {
     CHECK(test, offset_now() < before);
     pointer(records_pointer_up, 372, thumb_now().start + 24);
     jui_engine_outbox_clear(&engine);
-    pointer(records_pointer_down, 372, thumb_now().start + 4);
-    pointer(records_pointer_up, 372, thumb_now().start + 4);
+    JuiThumb shown = thumb_now();
+    uint32_t tap = target_top_on_bar(372, shown.start, shown.length);
+    pointer(records_pointer_down, 372, tap);
+    pointer(records_pointer_up, 372, tap);
     CHECK(test, !engine.drag.thumb);
     CHECK(test, jui_engine_outbox(&engine).length > 0);
 }

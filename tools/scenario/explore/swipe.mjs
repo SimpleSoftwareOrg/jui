@@ -43,7 +43,9 @@ const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 const barProfiles = ['ios', 'android'];
+const barModes = ['rest', 'glide'];
 const barDistances = [5, 12, 20, 28];
+const barTrembles = [[3, 3], [-3, -3], [3, -3], [-3, 3], [0, 0]];
 const barInset = 2;
 const barLeast = 24;
 const barHoldUs = 160000;
@@ -304,17 +306,29 @@ function barPoints(bar, all) {
   return [...raw.filter((point) => !all.some((other) => inside(other, point))), ...raw.filter((point) => all.some((other) => inside(other, point)))];
 }
 
-async function showBar(runner, target, find) {
+const wallOf = (runner) => Math.max(0, ...runner.opening.lines.map((line) => (typeof line.frame === 'number' ? line.frame : 0)));
+
+async function showBar(runner, target, find, mode) {
   const start = await runner.start();
   const base = find(start);
   if (!base) return null;
   const bar = thumbOf(base);
   if (!bar) return null;
+  const gliding = mode === 'glide';
   const all = (start.scrolls ?? []).map(thumbOf).filter(Boolean);
-  const dir = bar.offset < bar.room ? -1 : 1;
-  const move = bar.vertical ? [0, dir * 24] : [dir * 24, 0];
+  const dir = bar.offset < bar.room / 2 ? -1 : 1;
+  const step = gliding ? Math.max(24, Math.min(Math.floor(bar.room / 2), 96)) : 24;
+  const count = gliding ? 3 : moves;
+  const move = bar.vertical ? [0, dir * step] : [dir * step, 0];
+  const wall = wallOf(runner);
   for (const point of barPoints(bar, all)) {
-    const after = (await runner.play(runner.swipe(point, move))).at(-1);
+    const path = Array.from({ length: count }, (unused, index) => point.map((from, axis) => Math.round(from + (move[axis] * (index + 1)) / count)));
+    const end = path.at(-1);
+    const lines = [runner.at({ frame: wall }, restMicroseconds), runner.at({ pointer: ['down', ...point] })];
+    for (const at of path) lines.push(runner.at({ pointer: ['move', ...at] }));
+    if (!gliding) lines.push(runner.at({ pointer: ['move', ...end] }, 120000));
+    lines.push(runner.at({ pointer: ['up', ...end] }), runner.at({ frame: wall }, gliding ? 32000 : stepMicroseconds), runner.check);
+    const after = (await runner.play(lines)).at(-1);
     const entry = find(after);
     if (entry && thumbOf(entry)?.offset !== bar.offset) return { before: after, thumb: thumbOf(entry) };
     await runner.start();
@@ -322,9 +336,9 @@ async function showBar(runner, target, find) {
   return null;
 }
 
-async function catchBar(runner, target, profile, distance) {
+async function catchBar(runner, target, profile, distance, mode) {
   const find = (result) => result.scrolls?.find((entry) => sameBar(entry, target));
-  const shown = await showBar(runner, target, find);
+  const shown = await showBar(runner, target, find, mode);
   if (!shown?.thumb) return null;
   const { before, thumb } = shown;
   if (Math.min(28, Math.floor(thumb.breadth / barReachShare) + barInset) < distance) return null;
@@ -332,21 +346,16 @@ async function catchBar(runner, target, profile, distance) {
   const edgeSide = thumb.vertical ? thumb.left + thumb.width : thumb.top + thumb.height;
   const point = thumb.vertical ? [edgeSide - distance, along] : [along, edgeSide - distance];
   if (point[0] < 0 || point[0] >= viewport[0] || point[1] < 0 || point[1] >= viewport[1]) return null;
-  const hold = profile === 'ios' ? barHoldUs : stepMicroseconds;
-  const wall = Math.max(0, ...runner.opening.lines.map((line) => (typeof line.frame === 'number' ? line.frame : 0)));
+  const wait = profile === 'ios' ? barHoldUs - barTrembles.length * stepMicroseconds + stepMicroseconds : stepMicroseconds;
+  const wall = wallOf(runner);
   const atEnd = (value) => (thumb.vertical ? [point[0], value] : [value, point[1]]);
   const slide = (from, to) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }));
-  const [held, up, down, after] = await runner.play([
-    runner.at({ pointer: ['down', ...point] }),
-    runner.at({ frame: wall }, hold),
-    runner.check,
-    ...slide(along, thumb.trackStart),
-    runner.check,
-    ...slide(thumb.trackStart, thumb.trackStart + thumb.track),
-    runner.check,
-    runner.at({ pointer: ['up', ...atEnd(thumb.trackStart + thumb.track)] }),
-    runner.check,
-  ]);
+  const lines = [runner.at({ pointer: ['down', ...point] })];
+  for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
+  lines.push(runner.at({ frame: wall }, wait), runner.check, ...slide(along, thumb.trackStart), runner.check,
+    ...slide(thumb.trackStart, thumb.trackStart + thumb.track), runner.check,
+    runner.at({ pointer: ['up', ...atEnd(thumb.trackStart + thumb.track)] }), runner.check);
+  const [held, up, down, after] = await runner.play(lines);
   const [topBar, endBar] = [find(up), find(down)].map((entry) => entry && thumbOf(entry));
   const problems = [];
   if (topBar?.offset !== 0 || endBar?.offset !== endBar?.room) problems.push(`did not follow full length (${topBar?.offset ?? '?'}..${endBar?.offset ?? '?'} of 0..${endBar?.room ?? thumb.room}, start ${thumb.offset}/${thumb.room})`);
@@ -370,11 +379,13 @@ async function checkBars(context, enums, name, file, matrix) {
       const rest = await runner.start();
       const targets = (rest.scrolls ?? []).map(thumbOf).filter(Boolean);
       for (const target of targets) {
-        for (const distance of barDistances) {
-          const problems = await catchBar(runner, target, profile, distance);
-          if (problems === null) continue;
-          caught += 1;
-          if (problems.length > 0) findings.push(`scrollbar (${profile}, ${distance} px, ${runner.idOf(target.slot)}): ${problems.join('; ')}`);
+        for (const mode of barModes) {
+          for (const distance of barDistances) {
+            const problems = await catchBar(runner, target, profile, distance, mode);
+            if (problems === null) continue;
+            caught += 1;
+            if (problems.length > 0) findings.push(`scrollbar (${profile}, ${mode}, ${distance} px, ${runner.idOf(target.slot)}): ${problems.join('; ')}`);
+          }
         }
       }
     } catch (caughtError) {
