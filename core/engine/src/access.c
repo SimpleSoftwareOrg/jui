@@ -106,6 +106,7 @@ static SdkPoint centre_of(const JuiFrame *frame, const Place *place) {
 static bool one_part(uint32_t role) {
     switch (role) {
     case sdk_role_group:
+    case sdk_role_grid:
     case sdk_role_radiogroup:
     case sdk_role_tablist:
     case sdk_role_slider:
