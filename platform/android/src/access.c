@@ -47,6 +47,8 @@ static jboolean JNICALL act(JNIEnv *env, jclass owner, jint node, jint action) {
 }
 
 _Static_assert(records_a11y_focus == 1 && records_a11y_activate == 2, "JuiAccess.java names these two");
+_Static_assert(records_a11y_dismiss == 6, "JuiAccess.java names this too");
+_Static_assert(sdk_a11y_read_only == 512 && sdk_role_grid == 27, "JuiAccess.java names this flag and role");
 _Static_assert(records_a11y_scroll_forward == 7 && records_a11y_scroll_backward == 8, "JuiAccess.java names these two too");
 _Static_assert(sdk_a11y_reads_on == 33554432 && sdk_a11y_reads_back == 67108864, "JuiAccess.java names these flags");
 

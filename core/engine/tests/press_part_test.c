@@ -30,6 +30,7 @@ enum {
 typedef struct {
     uint32_t kind;
     uint32_t part;
+    uint32_t argument;
 } Told;
 
 static JuiEngine engine;
@@ -66,7 +67,7 @@ static uint32_t pad_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return argument;
     }
     if (told_count < log_cap) {
-        told[told_count++] = (Told){kind, sdk_pressed_part()};
+        told[told_count++] = (Told){kind, sdk_pressed_part(), argument};
     }
     return 1;
 }
@@ -133,6 +134,29 @@ static void a_press_on_nothing_has_no_part(ctest_t *test) {
     CHECK_EQ_U64(test, engine.press.part, 0);
 }
 
+static void check_lift(ctest_t *test, void (*point)(uint32_t phase, uint32_t top)) {
+    screen();
+    point(records_pointer_down, pad_top);
+    point(records_pointer_up, pad_top + further);
+    CHECK_EQ_U64(test, told[1].kind, sdk_event_release);
+    CHECK_EQ_U64(test, told[1].argument, (across << 16 | (inside + further)) | 1);
+}
+
+static void the_release_tells_where_the_pointer_lifted(ctest_t *test) {
+    check_lift(test, mouse);
+    check_lift(test, finger);
+}
+
+static void a_lift_outside_tells_nothing(ctest_t *test) {
+    screen();
+    mouse(records_pointer_down, pad_top);
+    mouse(records_pointer_up, below + pushed);
+    CHECK_EQ_U64(test, told[1].kind, sdk_event_release);
+    CHECK_EQ_U64(test, told[1].argument, 0);
+}
+
 CTEST_SUITE("press_part",
             { "the_part_is_asked_when_the_pointer_comes_down_only", the_part_is_asked_when_the_pointer_comes_down_only },
-            { "a_press_on_nothing_has_no_part", a_press_on_nothing_has_no_part })
+            { "a_press_on_nothing_has_no_part", a_press_on_nothing_has_no_part },
+            { "the_release_tells_where_the_pointer_lifted", the_release_tells_where_the_pointer_lifted },
+            { "a_lift_outside_tells_nothing", a_lift_outside_tells_nothing })

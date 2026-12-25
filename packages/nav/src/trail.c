@@ -30,13 +30,12 @@ static void crumb_separator(SdkNode node, uint32_t left, uint32_t top, uint32_t 
     sdk_rect(sdk_point(left + gap + nav_centered(mark, thin), top + nav_centered(height, mark)), sdk_size(thin, mark), sdk_box_divider);
 }
 
-static void crumb_level(SdkNode child, bool last, SdkPoint point, SdkSize size) {
+static void crumb_level(SdkNode child, bool last) {
     if (last) {
         sdk_a11y_child_state(child, sdk_a11y_current);
-        return;
+    } else {
+        sdk_ink(child, sdk_style_quiet);
     }
-    uint32_t thin = sdk_token(sdk_token_divider_thickness);
-    sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + sdk_height(size) - thin), sdk_size(sdk_width(size), thin), sdk_box_divider);
 }
 
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -53,7 +52,7 @@ void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t left = sdk_left(point) + nav_flow_next(&flow, sdk_width(room));
         SdkPoint corner = sdk_point(left, sdk_top(point) + flow.line * line + nav_centered(line, sdk_height(room)));
         sdk_place(child, corner, room);
-        crumb_level(child, i + 1 == sdk_child_count(node), corner, room);
+        crumb_level(child, i + 1 == sdk_child_count(node));
     }
     sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
 }

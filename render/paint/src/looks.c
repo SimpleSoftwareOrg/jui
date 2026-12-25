@@ -63,5 +63,6 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_chosen] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_chosen_caption] = {sdk_token_color_mark_text, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
     [sdk_style_badge] = {sdk_token_color_text_inverse, sdk_token_font_size_caption, sdk_token_line_height_caption, false, false},
+    [sdk_style_quiet] = {sdk_token_color_text_secondary, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
 };
