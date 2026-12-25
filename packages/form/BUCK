@@ -47,3 +47,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "calendar_a11y_test",
+    srcs = ["tests/calendar_a11y_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

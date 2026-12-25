@@ -154,7 +154,7 @@
         },
         "pageSize": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Rows per page, written by the pager when the user picks another size."
+          "description": "Rows per page, from 1 (10 when it is missing), written by the pager when the user picks another size."
         },
         "total": {
           "$ref": "common_types.json#/$defs/DynamicNumber",

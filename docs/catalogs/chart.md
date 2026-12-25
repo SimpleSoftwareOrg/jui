@@ -11,8 +11,10 @@ data, not by sending the chart again.
 
 Values are integers. `decimals` says where the point goes: with 2, the value 1250 shows as `12.50` (money in cents). Axes pick
 ticks of 1, 2 or 5 times a power of ten in those units, so the same data always gives the same ticks on every platform. A figure (a Kpi, the
-tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543); axes, bars, slices and colours stop at
-±(2^30 − 1) (#1778). Axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`).
+tooltip, the ends of a HeatMap's legend, what a screen reader hears) is right up to ±(2^53 − 1) and "–" beyond (#1543). Axes, bars, lines, dots, slices, shades and the
+trend of a Kpi read the same 64 bits (#1778): a bar of 3,000,000,000 ends beside `3G`. Only a value past ±(2^53 − 1), whose figure is "–", is drawn at that bound; the sum of a
+stack or a pie goes on to ±2^60. Axis labels past 10,000 units switch to the compact form (`12.3k`, `4.5M`, `3G`, `9007.1T`).
+A screen reader hears the share of a slice as its tooltip shows it, cut to whole percent.
 On a low or narrow plot, or with large text, an axis labels every second, third, … tick, so that the labels keep a readable gap; the
 lowest and the highest label always stay, one at zero goes first when it fits, and every tick keeps its grid line. The labels along the bottom of a line or bar chart stay inside the plot (#934).
 A line, bar or scatter chart takes the pointer from the top of its plot down to its lower edge, the labels included, so that large
@@ -32,7 +34,7 @@ labels the one above. The focus ring stays round the plot.
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend` |
 
 Lists (`values`, `labels`, `x`, `trend`, …) are arrays or `{"@path": "/…"}` bindings to arrays in the data model. `height` defaults to 200 px;
-the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %). `format` is `plain`, `compact` or `percent`.
+the width is what the parent gives. `delta` is in percent times 10 (125 is +12.5 %); 0 shows `0.0%` without an arrow, and a Kpi without a `delta` shows no change (#1776). `format` is `plain`, `compact` or `percent`.
 Every component also takes `weight` (slot 7), as Basic's do.
 
 ## Interaction
@@ -74,8 +76,11 @@ The eight colours of the series stand in each theme's `light.tokens.json` and `d
 Two that stand beside each other in this order, the eighth and the first too, differ by at least 8 (CIEDE2000) for people without red, green
 or blue cones, as Machado, Oliveira and Fernandes (2009) simulate them (#1701); the smallest difference is 8.9. A pie closes, so its last slice
 touches its first: with 7 slices (or 15, 23, …) it leaves out the green and ends in purple and red, and with 9 (or 17, 25, …) its last slice is
-cyan instead of a second blue. So the promise holds for a pie of any number of slices. It does not hold across a gap: a slice of zero is not
-drawn but keeps its colour, and the two slices on its sides may look alike. In high contrast a colour that
+cyan instead of a second blue. So the promise holds for a pie of any number of slices.
+Only the slices that are drawn take a colour and count for that ending (#1785): a value of zero, or one too small for 1/4,096 of the turn, is not in
+the ring and its mark in the legend and the tooltip is grey, the secondary text colour. When a live value becomes zero, the slices after it therefore
+take the colour before theirs, and take their own again when it comes back; that is accepted, because the legend and the tooltip change with the ring in
+the same frame, while two like colours side by side would stay as long as the zero does. In high contrast a colour that
 does not reach 4.5:1 against the container goes on until it does: in Ant toward the text colour, in Material to another tone of its hue.
 
 The heat map and the diverging colours come from the two hue seeds of `seed.tokens.json` (`color.chart.cool`, `color.chart.warm`): Ant takes
@@ -88,7 +93,8 @@ differences (`neighbours_stay_apart`, `apart_probe.awk`) for every theme and mod
 
 `packages/chart/tests/chart_test.c` builds each chart through the engine with the package registered, paints it and rasterises it
 on the CPU, and pins a frame digest and a pixel digest per chart in Ant light and Material dark (`CHART_PICTURES=dir` writes the
-pictures). `scale_test.c` pins the ticks, including the widest range. `axis_test.c` checks that
+pictures). `scale_test.c` pins the ticks, including the widest range. `wide_test.c` reads each axis as a person does and finds the end of a bar,
+the point of a line and a dot beside the label of its own size, for values from 1 to 2^53 − 1 on both sides of 0 (#1778). `axis_test.c` checks that
 no axis label touches another or leaves the chart at any of some 6,000 sizes. The web window is 2 KiB (1 KiB of stack); the package is
 about 4.8 KB gzipped.
 

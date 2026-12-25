@@ -1,9 +1,8 @@
 #include "parts.h"
 
 enum {
-    digits_largest = 10,
+    digits_largest = 20,
     decimal_base = 10,
-    share_limit = 33554431,
     label_limit = 96,
     lead_mask = 192,
     lead_inner = 128,
@@ -46,7 +45,7 @@ static void put_text(const char *text) {
     }
 }
 
-static uint32_t digit_count(uint32_t number) {
+static uint32_t digit_count(uint64_t number) {
     uint32_t count = 1;
     while (number >= decimal_base) {
         number /= decimal_base;
@@ -55,11 +54,11 @@ static uint32_t digit_count(uint32_t number) {
     return count;
 }
 
-static void put_digits(uint32_t number, uint32_t width) {
-    uint32_t digits[digits_largest];
+static void put_digits(uint64_t number, uint32_t width) {
+    uint8_t digits[digits_largest];
     uint32_t count = 0;
     do {
-        digits[count] = '0' + number % decimal_base;
+        digits[count] = ('0' + number % decimal_base) & UINT8_MAX;
         count++;
         number /= decimal_base;
     } while ((number > 0 || count < width) && count < digits_largest);
@@ -68,17 +67,17 @@ static void put_digits(uint32_t number, uint32_t width) {
     }
 }
 
-static uint32_t unit_of(uint32_t decimals) {
-    uint32_t unit = 1;
+static uint64_t unit_of(uint32_t decimals) {
+    uint64_t unit = 1;
     for (uint32_t index = 0; index < decimals; index++) {
         unit *= decimal_base;
     }
     return unit;
 }
 
-static void put_figure(int32_t value, uint32_t decimals, uint32_t suffix) {
-    uint32_t unit = unit_of(decimals);
-    uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
+static void put_figure(int64_t value, uint32_t decimals, uint32_t suffix) {
+    uint64_t unit = unit_of(decimals);
+    uint64_t magnitude = value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
     uint32_t length = digit_count(magnitude / unit) + (value < 0 ? 1u : 0u) + (unit > 1 ? decimals + 1 : 0) + (suffix != 0 ? 1u : 0u);
     if (!room_for(length)) {
         return;
@@ -209,18 +208,12 @@ void chart_expose_heat(SdkNode node, uint32_t chosen) {
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
-static void put_share(int32_t value, int32_t total) {
-    uint32_t part = value > 0 ? (uint32_t)value : 0;
-    uint32_t whole = (uint32_t)total;
-    while (whole > share_limit) {
-        part >>= 1;
-        whole >>= 1;
-    }
-    put_figure((int32_t)(part * chart_percent / chart_more(whole, 1)), 0, '%');
+static void put_share(int64_t value, int64_t total) {
+    put_figure(chart_share(value, total) / decimal_base, 0, '%');
 }
 
-static void selected_slice(SdkNode node, uint32_t index, int32_t total) {
-    int32_t value = sdk_list_value(node, chart_pie_chart_values, index);
+static void selected_slice(SdkNode node, uint32_t index, int64_t total) {
+    int64_t value = sdk_list_wide(node, chart_pie_chart_values, index);
     put_label(node, chart_pie_chart_labels, index);
     put_text(": ");
     put_item(node, chart_pie_chart_values, index, chart_format(node, chart_pie_chart_decimals));
@@ -229,13 +222,13 @@ static void selected_slice(SdkNode node, uint32_t index, int32_t total) {
 }
 
 void chart_expose_pie(SdkNode node, uint32_t chosen) {
-    int32_t total = chart_pie_total(node);
+    int64_t total = chart_pie_total(node);
     uint32_t count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap);
     expose(node, sdk_role_image);
     clear();
     for (uint32_t index = 0; index < count && total > 0 && chosen == 0; index++) {
         put_text(index > 0 ? ", " : "");
-        put_share(chart_bounded(sdk_list_value(node, chart_pie_chart_values, index)), total);
+        put_share(sdk_list_wide(node, chart_pie_chart_values, index), total);
     }
     if (chosen > 0) {
         selected_slice(node, chosen - 1, total);
@@ -243,7 +236,7 @@ void chart_expose_pie(SdkNode node, uint32_t chosen) {
     sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
-void chart_expose_total(SdkNode node, int32_t total) {
+void chart_expose_total(SdkNode node, int64_t total) {
     clear();
     put_text("Total: ");
     put_figure(total, chart_format(node, chart_pie_chart_decimals), 0);
@@ -255,8 +248,8 @@ void chart_expose_kpi(SdkNode node) {
     sdk_a11y(node, sdk_role_text, chart_kpi_label);
     clear();
     put_name(node, sdk_figure(node, chart_kpi_value, 0, chart_format(node, chart_kpi_decimals)));
-    if (change != 0) {
-        put_text(change > 0 ? " +" : " -");
+    if (chart_kpi_compared(node)) {
+        put_text(change > 0 ? " +" : (change < 0 ? " -" : " "));
         put_name(node, chart_kpi_change(node));
     }
     sdk_a11y_state(node, 0, sdk_ref_scratch);

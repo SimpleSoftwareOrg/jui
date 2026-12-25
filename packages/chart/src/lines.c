@@ -4,7 +4,7 @@ static uint32_t line_pen(void) {
     return chart_pen | sdk_cap_round << sdk_pen_cap_shift | sdk_join_round << sdk_pen_join_shift;
 }
 
-static int32_t baseline_value(const ChartScale *scale) {
+static int64_t baseline_value(const ChartScale *scale) {
     return scale->low > 0 ? scale->low : (scale->high < 0 ? scale->high : 0);
 }
 
@@ -12,7 +12,7 @@ static void one_line(SdkNode series, uint32_t order, const ChartPlot *plot, bool
     uint32_t count = chart_less(sdk_list_count(series, chart_series_values), plot->count);
     uint32_t first = sdk_path_none;
     for (uint32_t index = 0; index < count; index++) {
-        int32_t value = sdk_list_value(series, chart_series_values, index);
+        int64_t value = sdk_list_wide(series, chart_series_values, index);
         uint32_t added = sdk_path_point(sdk_point(chart_band_centre(plot, index), chart_value_top(plot, value)));
         first = index == 0 ? added : first;
     }
@@ -26,7 +26,7 @@ static void one_line(SdkNode series, uint32_t order, const ChartPlot *plot, bool
 
 static void one_dot(SdkNode series, uint32_t order, const ChartPlot *plot, uint32_t index) {
     if (chart_has_value(series, index)) {
-        uint32_t top = chart_value_top(plot, sdk_list_value(series, chart_series_values, index));
+        uint32_t top = chart_value_top(plot, sdk_list_wide(series, chart_series_values, index));
         chart_disc(chart_band_centre(plot, index), top, chart_dot, chart_series_colour(series, order));
     }
 }

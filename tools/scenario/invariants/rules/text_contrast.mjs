@@ -8,7 +8,8 @@
 // and style of every other draw that meets the text's box, the theme tokens and the scale. A look judged once is not rastered again, and a failing
 // look is still reported for each new component that shows it. Not judged: disabled text (a disabled box or a11y node at or above it), text over an
 // image or under a modal scrim, and text that leaves no ink in its box (clipped or covered). Placeholder text is judged as text, as in the looks
-// lint. The detail names the style and the ratio found.
+// lint. Excused for Ant in normal contrast only (#525): exact colorTextLightSolid on colorPrimary/colorPrimaryHover (#1677ff/#4096ff light,
+// #3c89e8 dark) and exact colorLink (#1677ff light, #1668dc dark) on its page, container, popup or hover fill. The detail names the style and the ratio found.
 const textStyles = ['body', 'caption', 'strong', 'inverse', 'placeholder', 'link', 'error', 'borderless', 'code', 'added', 'removed'];
 export default (detail) => {
   const kind = Math.floor(detail / 1000);

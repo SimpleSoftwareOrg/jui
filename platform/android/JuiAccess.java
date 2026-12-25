@@ -59,6 +59,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
     private static final int NOBODY = 0;
     private static final int FOCUS = 1;
     private static final int ACTIVATE = 2;
+    private static final int DISMISS = 6;
     private static final int SCROLL_FORWARD = 7;
     private static final int SCROLL_BACKWARD = 8;
     private static final String TAG = "jui";
@@ -304,7 +305,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         if (node.has(READS_BACK)) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
         }
-        if (node.has(HAS_EXPANDED)) {
+        if (node.has(HAS_EXPANDED) && !(node.has(EXPANDED) && node.role == ROLE_GRID && node.has(READ_ONLY))) {
             info.addAction(node.has(EXPANDED) ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
                                               : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
         }
@@ -401,7 +402,13 @@ final class JuiAccess extends AccessibilityNodeProvider {
             case AccessibilityNodeInfo.ACTION_EXPAND:
             case AccessibilityNodeInfo.ACTION_COLLAPSE:
                 boolean open = action == AccessibilityNodeInfo.ACTION_COLLAPSE;
-                return node.has(HAS_EXPANDED) && node.has(EXPANDED) == open && act(node, ACTIVATE);
+                if (!node.has(HAS_EXPANDED) || node.has(EXPANDED) != open) {
+                    return false;
+                }
+                if (open && node.role == ROLE_GRID) {
+                    return !node.has(READ_ONLY) && act(node, DISMISS);
+                }
+                return act(node, ACTIVATE);
             case AccessibilityNodeInfo.ACTION_FOCUS:
                 return !node.has(FOCUSED) && act(node, FOCUS);
             case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:

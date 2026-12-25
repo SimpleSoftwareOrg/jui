@@ -41,7 +41,7 @@
 // a frame at every frame the browser drew, every invariant on each (in the touch pass as a touch run, unless the scenario also sent mouse
 // events), and a violation fails the scenario with the browser frame, the input before it, and whether the native run shows it too or
 // only the browser's cadence does.
-// A scenario whose header's `notLive` names this pass is played too and must still fail: once it passes, it is red (a
+// A scenario whose header's `notLive` names how it is played here is played too, up to its first failing check, and must still fail: once it passes, it is red (a
 // `sometimes:` pass may pass or fail, and is counted). No line excuses a hang, and a `sometimes:` line no exception. Any other
 // scenario that fails is played twice more and is red only when one of those fails too; else it is named in the job summary. A
 // scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
@@ -55,26 +55,14 @@ import { readScenario } from '../../../tools/scenario/js/compile.mjs';
 import { consoleEvents, launch, serve, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
-import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, passName, scenarioLimit, core } from './live/config.mjs';
+import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, scenarioLimit, core } from './live/config.mjs';
 import { coreFiles } from './live/core_file.mjs';
 import { modeLabel, summaryOf, failureLine } from './live/report.mjs';
 import { Live } from './live/player.mjs';
+import { excuseOf } from './live/excuse.mjs';
 import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.mjs';
 
 const headerOf = (path) => readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
-
-// The reason why this pass does not play the scenario, from its header's `notLive`. A pass written `sometimes:PASS` names a difference
-// that comes and goes: such a run is played and may pass or fail, and says which. What cannot hold by touch cannot on WebGL2 by touch either.
-const passNames = webgl && touch ? [passName, 'touch'] : [passName];
-function excuseOf(path) {
-  const header = headerOf(path);
-  for (const [passes, why] of Object.entries(header.notLive ?? {})) {
-    const named = passes.split(',');
-    const sometimes = passNames.some((name) => named.includes(`sometimes:${name}`));
-    if (sometimes || passes === 'all' || passNames.some((name) => named.includes(name))) return { why: why.replace(' ', ': '), sometimes };
-  }
-  return undefined;
-}
 
 async function within(limit, name, run) {
   let timer;
@@ -126,16 +114,17 @@ async function main() {
   const flaky = [];
   try {
     // One run of one scenario in a new page; a hung one leaves a new browser behind.
-    const play = async (path) => {
+    const play = async (path, excused = false) => {
       let outcome;
       try {
-        outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path));
+        outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path, excused));
       } catch (error) {
         const hung = Boolean(error.hung);
         const nothing = error instanceof NothingDrawn;
         const failure = nothing || hung ? error.message : String(error.stack || error);
         const name = basename(path, '.jsonl');
         const live = running?.name === name ? running : new Live(null, null, name);
+        live.excused = false;
         live.fail(failure);
         if (!hung) await live.release().catch(() => {});
         if (!(error instanceof Unsupported)) {
@@ -160,10 +149,10 @@ async function main() {
         console.log(`left out: live scenario ${basename(path, '.jsonl')} by touch, a page of the mouse ("pointer": "mouse")`);
         continue;
       }
-      const excuse = excuseOf(path);
+      const excuse = excuseOf(headerOf(path), { webkit, webgl, touch });
       const sometimes = excuse?.sometimes === true;
       const started = Date.now();
-      let outcome = await play(path);
+      let outcome = await play(path, excuse !== undefined && !sometimes);
       let once = null;
       // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
       // passed both is named in the job summary and its first failure kept. A hang is red at once.
@@ -206,7 +195,7 @@ async function main() {
       if (broke) console.log(`${summary.replace(/^ok  /, 'FAIL')}, mode ${modeLabel(outcome.touch)}, ${failedAt}`);
       else if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
       else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
-      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${passName} out of the notLive in its header (${excuse.why})`);
+      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${excuse.name} out of the notLive in its header (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
