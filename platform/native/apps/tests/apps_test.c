@@ -16,7 +16,7 @@ static void basic_names_match_the_package(ctest_t *test) {
     const PackagesEntry *entry = &packages_of_app.entries[0];
     CHECK_EQ_U64(test, entry->type_count, jui_basic_kind_count);
     for (uint32_t type = 0; type < jui_basic_kind_count && type < entry->type_count; type++) {
-        CHECK_EQ_STR(test, entry->type_names[type], jui_basic_types[type].name);
+        CHECK_EQ_STR(test, entry->type_names[type], jui_basic_names_text + jui_basic_types[type].name);
     }
 }
 

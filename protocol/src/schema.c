@@ -71,7 +71,7 @@ bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property,
     if (!listed || shape != shape_string || property->count == 0) {
         return true;
     }
-    return catalog_listed(catalog, property->first, property->count, literal);
+    return catalog_listed(catalog_names_owner(catalog, property), property->first, property->count, literal);
 }
 
 ProtocolText record_key_text(const Protocol *protocol, uint32_t place) {
@@ -147,7 +147,7 @@ static void number_enum(Protocol *protocol, uint32_t place, const SchemaScope *s
     memcpy(&record, bytes, sizeof record);
     ProtocolText literal = {bytes + record.text.offset, record.text.length};
     bool named = record.value == records_value_string;
-    uint32_t index = named ? catalog_listed_at(scope->catalog, property->first, property->count, &literal) : RECORDS_NONE;
+    uint32_t index = named ? catalog_listed_at(catalog_names_owner(scope->catalog, property), property->first, property->count, &literal) : RECORDS_NONE;
     if (index == RECORDS_NONE) {
         return;
     }
