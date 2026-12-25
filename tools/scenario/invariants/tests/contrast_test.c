@@ -20,6 +20,8 @@ enum {
     ant_dark_hover = 0x3c89e8,
     ant_light_layout = 0xf5f5f5,
     ant_dark_container = 0x141414,
+    ant_dark_hover_fill = 0x262626,
+    ant_wrong_hover_fill = 0x3a3a3a,
     planted_blue = 0x5599ff,
     channel_shift_red = 16,
     channel_shift_green = 8,
@@ -150,6 +152,8 @@ static void ant_normal_525_excuses_only_exact_tokens(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_dark_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_container), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_hover_fill), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_wrong_hover_fill), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }

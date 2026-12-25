@@ -49,7 +49,7 @@ static const uint32_t hash_factor = 2654435761u;
 static const uint64_t mix_prime = 1099511628211u;
 static const uint64_t mix_basis = 14695981039346656037u;
 static const double ink_step = 8.0;
-static const double exact_step_525 = 2.0;
+static const double exact_step_525 = 1.0;
 static Slot slots[slot_count];
 
 static uint32_t device_of(uint32_t pixels, uint32_t scale) {
@@ -231,8 +231,8 @@ static bool ink_is_525(struct render_colour ink, uint32_t expected) {
 }
 
 static bool link_ground_525(bool light, uint32_t ground) {
-    static const uint32_t light_grounds[] = {0xf5f5f5, 0xffffff, 0xf0f0f0};
-    static const uint32_t dark_grounds[] = {0x000000, 0x141414, 0x1f1f1f, 0x303030, 0x3a3a3a};
+    static const uint32_t light_grounds[] = {0xf5f5f5, 0xffffff};
+    static const uint32_t dark_grounds[] = {0x000000, 0x141414, 0x1f1f1f, 0x262626, 0x313131};
     return light ? listed_rgb_525(ground, light_grounds, sizeof light_grounds / sizeof light_grounds[0])
                  : listed_rgb_525(ground, dark_grounds, sizeof dark_grounds / sizeof dark_grounds[0]);
 }
