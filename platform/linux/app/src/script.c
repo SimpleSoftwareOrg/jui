@@ -155,6 +155,10 @@ static bool value_matches(const struct app_state *app) {
     return same;
 }
 
+static bool still(const struct app_state *app) {
+    return !app->dirty && !app->again && client_next_at(true) == UINT64_MAX;
+}
+
 static bool waiting(const struct app_state *app) {
     if (strcmp(script.command, "wait") == 0) {
         return access_named(&app->access, script.argument, true) == NULL;
@@ -176,6 +180,9 @@ static bool waiting(const struct app_state *app) {
     }
     if (strcmp(script.command, "resized") == 0) {
         return app->size.buffer_width == script.before.buffer_width && app->size.buffer_height == script.before.buffer_height;
+    }
+    if (strcmp(script.command, "still") == 0) {
+        return !still(app);
     }
     return strcmp(script.command, "shot") == 0 && !script.shot_taken;
 }
@@ -204,7 +211,8 @@ static bool act(struct app_state *app) {
         return true;
     }
     script.done = script.done || strcmp(script.command, "quit") == 0;
-    bool waits = strcmp(script.command, "pasteable") == 0 || strcmp(script.command, "resized") == 0 || strcmp(script.command, "drawn") == 0;
+    bool waits = strcmp(script.command, "pasteable") == 0 || strcmp(script.command, "resized") == 0 || strcmp(script.command, "drawn") == 0 ||
+                 strcmp(script.command, "still") == 0;
     return waits || strcmp(script.command, "wait") == 0 || strcmp(script.command, "value") == 0 || strcmp(script.command, "shot") == 0 ||
            strcmp(script.command, "answered") == 0 || strcmp(script.command, "quit") == 0;
 }

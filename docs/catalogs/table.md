@@ -143,9 +143,10 @@ The package builds for the web and natively, registers with the core and runs in
   and `filter` are empty.
 - **Columns without `width`** are as wide as their widest cell of all rows (with more than 256 rows, of those in view so far) and never get
   narrower again, so the header stands still while the grid is scrolled, sorted or filtered; another `field`, theme or text size measures anew
-  (#1538). When the grid has not that much room, the columns of text give way,
-  down to their title; a column of `number` or `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways.
-  A column of numbers has room for the longest number. `scenarios/packages/grid_columns_stay.jsonl`, `grid_text_columns_stay.jsonl`.
+  (#1538). When the grid has not that much room, the columns of text give up
+  what is missing and no more, the widest first and those of the same width alike, down to their title (#1943); a column of `number` or
+  `money` does not, as a shortened number reads as another one (#1812). The rest is reached sideways. A column of numbers has room for the
+  longest number. `scenarios/packages/grid_columns_stay.jsonl`, `grid_text_columns_stay.jsonl`, `grid_one_digit_more.jsonl`.
 - **Columns with a `width`,** the agent's or one a person dragged, may be too narrow for a number. Then the cell shows it short with its unit (`4G`, `40M`), or
   `###` when that does not fit either or has no unit (999.99); never its first digits. The cell a person tapped, held or clicked last shows the whole number over its
   neighbours. It opens with the button of a mouse, and with the lift of a finger that tapped or while it holds; a finger that scrolls opens none. The box belongs to the row and the column that were pressed: it moves with its row when the grid scrolls a little or rows arrive in front, and it closes for

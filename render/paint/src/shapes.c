@@ -15,8 +15,7 @@ static struct render_packing packing_of(int32_t scale) {
     return packing;
 }
 
-static int32_t quarters(uint32_t value, int32_t scale) {
-    struct render_packing packing = packing_of(scale);
+static int32_t quarters(uint32_t value, struct render_packing packing) {
     return (int32_t)(value & render_packed_mask) * packing.multiplier / packing.divisor;
 }
 
@@ -35,7 +34,7 @@ static uint32_t chosen(uint32_t pen, uint32_t shift) {
 static void paint_stroke(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
     uint32_t pen = draw->size;
     struct render_path path = path_of(target, frame, draw, (pen & sdk_pen_closed) != 0);
-    struct render_stroke_style style = {quarters(pen & sdk_pen_width_mask, target->scale),
+    struct render_stroke_style style = {quarters(pen & sdk_pen_width_mask, path.packing),
                                         paint_scaled(pen >> sdk_pen_dash_shift & sdk_pen_length_mask, target->scale),
                                         paint_scaled(pen >> sdk_pen_gap_shift & sdk_pen_length_mask, target->scale),
                                         0,
@@ -56,7 +55,7 @@ static int32_t highest(const struct render_path *path) {
 
 static void paint_area_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
     struct render_path path = path_of(target, frame, draw, false);
-    int32_t baseline = quarters(draw->size, target->scale);
+    int32_t baseline = quarters(draw->size, path.packing);
     struct render_paint paint = render_paint_solid(paint_rgba(draw->style));
     paint.toward = paint_rgba(draw->style >> colour_shift << colour_shift | (draw->size >> sdk_area_fade_shift & alpha_mask));
     paint.start.top = highest(&path);
@@ -91,11 +90,12 @@ static void paint_fill_shape(struct paint_target *target, const JuiFrame *frame,
 }
 
 static void paint_arc(struct paint_target *target, const JuiDraw *draw) {
-    struct render_point centre = {quarters(draw->point >> sdk_pack_shift, target->scale), quarters(draw->point, target->scale)};
+    struct render_packing packing = packing_of(target->scale);
+    struct render_point centre = {quarters(draw->point >> sdk_pack_shift, packing), quarters(draw->point, packing)};
     uint32_t turns = draw->text_offset;
     struct render_arc_style style = {centre,
-                                     quarters(draw->size >> sdk_pack_shift, target->scale),
-                                     quarters(draw->size, target->scale),
+                                     quarters(draw->size >> sdk_pack_shift, packing),
+                                     quarters(draw->size, packing),
                                      (int32_t)(turns >> sdk_pack_shift) * turn_ratio,
                                      (int32_t)(turns & sdk_pack_mask) * turn_ratio,
                                      paint_rgba(draw->style)};

@@ -4,7 +4,7 @@
 # rasteriser. Each run follows platform/linux/gallery.script: it waits for the gallery, taps the Primary button (the action goes to the
 # agent through platform/linux/transport and the protocol, and the agent's answer is applied and drawn), types Cyrillic into a text
 # field and checks its value, cuts it to the Wayland clipboard and pastes it back twice, moves the focus, maximizes the window (the Vulkan
-# renderer resizes its target and keeps its device and glyph atlas) and saves the frame. Weston runs without its panel, so a maximized window
+# renderer resizes its target and keeps its device and glyph atlas), waits until nothing moves any more and saves the frame. Weston runs without its panel, so a maximized window
 # is the whole output in both runs, whenever the panel would have come up.
 # At the end of each run the window uploads its replay ring to the agent (#26), which keeps it with the session's messages; jui-linux
 # jui-replay then replays the ring into a fresh core and must reach every recorded frame digest.
@@ -94,16 +94,7 @@ atspi_covered_check() { # the overlay screen: a button under an open dialog is n
     "${PYTHON:-python3}" "$here/atspi/tests/live_covered.py" "$out/agent.log" \
     || { cat "$out/atspi-covered.log" >&2; echo "smoke: the AT-SPI covered button check failed" >&2; exit 1; }
 }
-JUI_VALIDATE=1 gallery vulkan
-JUI_RASTER=cpu gallery cpu
-[ -z "${JUI_NATIVE_TIMING:-}" ] || timing
-grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
-grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
-grep -qE "renderer starts 1, resizes [1-9]" "$out/vulkan.log" || { echo "smoke: the maximized window did not keep its Vulkan renderer" >&2; exit 1; }
-digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
-[ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; exit 1; }
-actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
-[ "$actions" = 2 ] || { echo "smoke: the agent received $actions Primary actions, not 2" >&2; cat "$out/agent.log" >&2; exit 1; }
+pictures() { # the two saved frames against each other, and where they differ
 python3 -I - "$out/vulkan.ppm" "$out/cpu.ppm" <<'PY'
 import sys
 def read(path):
@@ -116,8 +107,25 @@ differences = [abs(a - b) for a, b in zip(first[1], second[1])]
 largest = max(differences)
 share = sum(1 for value in differences if value > 2) / len(differences)
 print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {largest}, {share:.5%} of channels more than 2 apart")
+width = int(first[0].split()[1])
+apart = [divmod(index // 3, width) for index, value in enumerate(differences) if value > 2]
+if apart:
+    rows, columns = zip(*apart)
+    print(f"smoke: the pictures differ from {min(columns)},{min(rows)} to {max(columns)},{max(rows)}")
 sys.exit(0 if largest <= 8 and share < 0.001 else 1)
 PY
+}
+JUI_VALIDATE=1 gallery vulkan
+JUI_RASTER=cpu gallery cpu
+[ -z "${JUI_NATIVE_TIMING:-}" ] || timing
+grep -q "Vulkan on" "$out/vulkan.log" || { echo "smoke: the Vulkan run fell back to the CPU rasteriser" >&2; exit 1; }
+grep -qE "frame parts up to ([2-9]|[1-9][0-9])$" "$out/vulkan.log" || { echo "smoke: the gallery did not draw a frame in more than one part" >&2; exit 1; }
+grep -qE "renderer starts 1, resizes [1-9]" "$out/vulkan.log" || { echo "smoke: the maximized window did not keep its Vulkan renderer" >&2; exit 1; }
+digest() { sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' "$out/$1.log"; }
+[ "$(digest vulkan)" = "$(digest cpu)" ] || { echo "smoke: the runs ended on different digests: $(digest vulkan) $(digest cpu)" >&2; pictures >&2 || true; exit 1; }
+actions="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
+[ "$actions" = 2 ] || { echo "smoke: the agent received $actions Primary actions, not 2" >&2; cat "$out/agent.log" >&2; exit 1; }
+pictures
 "$here/skeleton.sh" "$out"
 [ -z "${JUI_ATSPI_CHECK:-}" ] || { atspi_check; atspi_value_check; atspi_covered_check; }
 bash "$here/disconnect.sh"
