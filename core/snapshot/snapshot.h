@@ -75,7 +75,7 @@ typedef struct {
     uint32_t item_state_dropped;
     uint32_t said;
     uint32_t say_next;
-    uint32_t refused;
+    uint32_t notice_flags;
     uint32_t told_bytes;
     JuiSnapshotWindow windows[jui_window_cap];
     uint32_t scope_count;
@@ -95,7 +95,6 @@ typedef struct {
     uint32_t open_count;
     uint32_t kept_lengths;
     uint32_t await_count;
-    uint64_t sent_surfaces;
 } JuiSnapshotState;
 
 typedef struct {

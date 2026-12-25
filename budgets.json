@@ -31,12 +31,12 @@
       "platform": "toolchains//:wasm32_release",
       "artefact": "//catalogs/core:recording",
       "over": "//catalogs/core:wasm",
-      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501); with letters that an answer must not take away (#1610), what the person was told (#1750) and the values of a page in one dense entry (#1627) it is 3,390, and 307 B more since a letter typed into an obscured field is a stand-in (#1072): 3,697, and 103 B to move in: what grows only here is seen",
+      "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501); with letters that an answer must not take away (#1610), what the person was told (#1750) and the values of a page in one dense entry (#1627) it is 3,390, and 307 B more since a letter typed into an obscured field is a stand-in (#1072): 3,697, and 103 B to move in: what grows only here is seen; 3,811 B since a snapshot also holds the presses that wait for an answer, the ring or ripple of a press and which surfaces have sent (#525, #299, #1583)",
       "ram_from": ["//core:core", "//core/replay:replay"],
-      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,800: this one must not hold the plain core below its own limit",
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,776 + 3,900: this one must not hold the plain core below its own limit",
       "budgets": {
-        "gz_bytes": 146576,
-        "over_gz_bytes": 3800
+        "gz_bytes": 146676,
+        "over_gz_bytes": 3900
       }
     },
     "webgl2": {

@@ -67,7 +67,7 @@ static StateMember state_members[] = {
     {STATE_NAME(item_state_dropped), STATE_OFFSET(item_state_dropped), STATE_SIZE(item_state_dropped), STATE_ALIGNMENT(item_state_dropped)},
     {STATE_NAME(said), STATE_OFFSET(said), STATE_SIZE(said), STATE_ALIGNMENT(said)},
     {STATE_NAME(say_next), STATE_OFFSET(say_next), STATE_SIZE(say_next), STATE_ALIGNMENT(say_next)},
-    {STATE_NAME(refused), STATE_OFFSET(refused), STATE_SIZE(refused), STATE_ALIGNMENT(refused)},
+    {STATE_NAME(notice_flags), STATE_OFFSET(notice_flags), STATE_SIZE(notice_flags), STATE_ALIGNMENT(notice_flags)},
     {STATE_NAME(told_bytes), STATE_OFFSET(told_bytes), STATE_SIZE(told_bytes), STATE_ALIGNMENT(told_bytes)},
     {STATE_NAME(windows), STATE_OFFSET(windows), STATE_SIZE(windows), STATE_ALIGNMENT(windows)},
     {STATE_NAME(scope_count), STATE_OFFSET(scope_count), STATE_SIZE(scope_count), STATE_ALIGNMENT(scope_count)},
@@ -87,7 +87,6 @@ static StateMember state_members[] = {
     {STATE_NAME(open_count), STATE_OFFSET(open_count), STATE_SIZE(open_count), STATE_ALIGNMENT(open_count)},
     {STATE_NAME(kept_lengths), STATE_OFFSET(kept_lengths), STATE_SIZE(kept_lengths), STATE_ALIGNMENT(kept_lengths)},
     {STATE_NAME(await_count), STATE_OFFSET(await_count), STATE_SIZE(await_count), STATE_ALIGNMENT(await_count)},
-    {STATE_NAME(sent_surfaces), STATE_OFFSET(sent_surfaces), STATE_SIZE(sent_surfaces), STATE_ALIGNMENT(sent_surfaces)},
 };
 
 enum { state_member_count = sizeof state_members / sizeof state_members[0] };
