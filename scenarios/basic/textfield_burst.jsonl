@@ -1,4 +1,4 @@
-{"scenario": {"title": "Keys that arrive before the field's first frame reach its editor: Tab then Home in one frame collapses Tab's select-all to the start, typing then inserts; Tab then typing in one frame replaces the selected text", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "notLive": {"mouse,touch,webgl,webkit": "#1163 the live player has no burst step"}}}
+{"scenario": {"title": "Keys that arrive before the field's first frame reach its editor: Tab then Home in one frame collapses Tab's select-all to the start, typing then inserts; Tab then typing in one frame replaces the selected text", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [320, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": "one", "second": "two", "third": "three"}}}

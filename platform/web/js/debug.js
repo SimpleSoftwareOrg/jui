@@ -116,6 +116,29 @@ async function nextFrame(state) {
   return state.frameCount > seen;
 }
 
+// A scenario's burst: no frame while `on`, then one with all that came in, whose records it answers with. A frame that was asked for before
+// the burst is drawn first.
+async function still(state, { on, wall }) {
+  if (on) {
+    if (!state.still) watchRecords(state, (state.still = { kinds: [] }).kinds);
+    const waiting = [];
+    Object.assign(state.still, { raf: state.raf, waiting });
+    state.raf = (callback) => waiting.push(callback);
+    for (let tries = 0; tries < frameTries && state.scheduled && !waiting.length; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+    state.still.kinds.length = 0;
+    return [];
+  }
+  const { kinds, raf, waiting } = state.still;
+  if (wall !== undefined) pinWall(state, wall);
+  state.exports.jui_web_redraw?.();
+  wake(state);
+  state.raf = raf;
+  return new Promise((resolve) => raf((stamp) => {
+    waiting.forEach((callback) => callback(stamp));
+    resolve(kinds.slice());
+  }));
+}
+
 // The wall clock a scenario pins ({"frame": wall}): every frame record from then on carries it, as the native runner's do until the
 // next such line, so a figure read from the wall (an Elapsed clock, today in a calendar) is the native one.
 function pinWall(state, wall) {
@@ -222,6 +245,7 @@ export async function run(state, message) {
     if (message.wall !== undefined) pinWall(state, message.wall);
     reply.framed = await nextFrame(state);
   }
+  if (message.command === 'still') reply.kinds = await still(state, message);
   if (message.command === 'stats') {
     reply.stats = Array.from({ length: message.count }, (_, index) => state.exports.jui_web_stat(index));
   }

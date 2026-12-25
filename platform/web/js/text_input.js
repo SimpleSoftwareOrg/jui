@@ -31,10 +31,10 @@ const difference = (before, value, start, end) => (keeps(before, value, start, e
 // last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
 // `mirror`, `start` and `end` are the text and the selection that the core was told last, or told the page last.
 export function createTextInput(textarea, batch, add, life) {
-  const state = { mirror: '', mirrored: false, start: 0, end: 0, asked: 0, writing: false };
+  const state = { mirror: '', start: 0, end: 0, asked: 0 };
   // The composition: the text and the selection before it, the word it began on, and what of the text lies before and after it. Until a letter
   // changes, `base` is null.
-  let part = null;
+  let part;
   const masked = textarea.type === 'password';
   const tell = (write) => { add(write); state.asked = batch.sequence; };
   const text = (phase, start, end, string = '') => tell(() => batch.text(clock(), phase, start, end, string));
@@ -50,7 +50,7 @@ export function createTextInput(textarea, batch, add, life) {
 
   // An Android keyboard marks the word at the caret as its composition before anything is typed, and gives it up when the caret moves (#1199).
   // Until a letter changes there is nothing to commit, and the text and the selection go on both ways as without a composition.
-  const busy = () => part !== null && (part.base !== null || (!state.writing && textarea.value !== part.before));
+  const busy = () => part && (part.base !== null || (!state.writing && textarea.value !== part.before));
 
   // The browser tells of a new selection only later (`selectionchange`): one that is there already goes to the core first, or this answer would
   // put the old one over it, and the next key would change what the person did not choose (#1394).
@@ -157,5 +157,5 @@ export function createTextInput(textarea, batch, add, life) {
   // What a browser or an extension puts into an element that nobody edits is not the person's: it goes away again.
   const edited = () => document.activeElement === textarea && !textarea.readOnly;
   textarea.addEventListener('input', () => (!edited() ? write(state.mirror, state.start, state.end) : part ? compose() : type()));
-  return { show, forget, composing: () => part !== null, mirrors: () => state.mirrored && part === null };
+  return { show, forget, composing: () => part, mirrors: () => state.mirrored && !part };
 }

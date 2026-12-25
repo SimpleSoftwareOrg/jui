@@ -5,7 +5,7 @@
 | Command | After command | Action or wait | Ends wait |
 | --- | --- | --- | --- |
 | `wait` | Node name prefix | Waits for an accessibility node whose name matches the prefix (`access_named(..., true)`). | Matching node appears, or 30 s timeout. |
-| `tap` | Exact node name | Waits for an accessibility node with that exact name (`access_named(..., false)`), records `actions_sent` and `driver.applied`, and calls `app_tap`. | Matching node appears, or 30 s timeout. |
+| `tap` | Exact node name | Waits until the accessibility node with that exact name (`access_named(..., false)`) can be pressed (`app_reach_of`: there, not disabled, not covered, in view, a control) at one place for 250 ms (`app_reach_rested`) and `!app->dirty`, then records `actions_sent` and `driver.applied`, and calls `app_tap`. | The node could be pressed for 250 ms, or 30 s timeout, which says why it cannot. |
 | `value` | `<name> =<val>` or `<name> = <val>` | Waits until the node with exact name `<name>` exists and `access_value` equals `<val>` (splits at first `" ="` and skips one space after `=`). | Exact node and value match, or 30 s timeout (also if `" ="` is missing). |
 | `type` | Text shorter than `sizeof text.text` | Sends a `wayland_input_text` event with `caret` at the end via `app_input`; fails if too long. | No wait. |
 | `key` | Optional `Control+` plus `a`–`z` or `Tab`, `Return`, `BackSpace`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Delete`, `Escape`, `space` | Sends press and release `wayland_input_key` events via `app_input` (`wayland_control` if `Control+`; `text` `" "` for `space`); fails if unrecognized. | No wait. |

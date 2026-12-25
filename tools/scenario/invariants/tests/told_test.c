@@ -91,6 +91,42 @@ static void a_number_without_a_place_is_found(ctest_t *test) {
     CHECK(test, untold());
 }
 
+static bool tells(const char *told, const char *words) {
+    list_of_two(0, sdk_role_text);
+    engine.frame.a11y[0].text_offset = engine.frame.text_used;
+    engine.frame.a11y[0].text_length = (uint32_t)strlen(told);
+    memcpy(engine.frame.text + engine.frame.text_used, told, strlen(told));
+    engine.frame.text_used += (uint32_t)strlen(told);
+    number_drawn(words[0]);
+    uint32_t more = (uint32_t)strlen(words) - 1;
+    memcpy(engine.frame.text + engine.frame.text_used, words + 1, more);
+    engine.frame.text_used += more;
+    engine.frame.draws[engine.frame.draw_count - 1].text_length += more;
+    return !untold();
+}
+
+static void a_short_figure_is_told_by_the_whole_one(ctest_t *test) {
+    CHECK(test, tells("Revenue 12345.67", "12.3k"));
+    CHECK(test, tells("Revenue 12345.67 +12.5%", "12k"));
+    CHECK(test, tells("Loss -128400 -112.3%", "-128k"));
+    CHECK(test, tells("Loss -128400 -112.3%", "-112%"));
+    CHECK(test, tells("Most 9007199254740991", "9007T"));
+    CHECK(test, tells("Share 42.10%", "42%"));
+}
+
+static void another_figure_is_not_told_by_it(ctest_t *test) {
+    CHECK(test, !tells("Revenue 12345.67", "12.4k"));
+    CHECK(test, !tells("Revenue 12345.67", "12.3M"));
+    CHECK(test, !tells("Revenue 12345.67", "2.3k"));
+    CHECK(test, !tells("Revenue 12345.67", "-12.3k"));
+    CHECK(test, !tells("Share 42.10", "42%"));
+    CHECK(test, !tells("Share 42.10", "42.10%"));
+    CHECK(test, !tells("Price 3.50", "4"));
+    CHECK(test, !tells("Pay 12000", "k"));
+}
+
 CTEST_SUITE("told",
+            { "a_short_figure_is_told_by_the_whole_one", a_short_figure_is_told_by_the_whole_one },
+            { "another_figure_is_not_told_by_it", another_figure_is_not_told_by_it },
             { "the_number_of_a_step_is_its_place", the_number_of_a_step_is_its_place },
             { "a_number_without_a_place_is_found", a_number_without_a_place_is_found })
