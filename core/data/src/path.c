@@ -101,7 +101,9 @@ bool path_forbidden(JuiBytes segment) {
            equals_word(segment, forbidden_prototype, sizeof forbidden_prototype - 1);
 }
 
-bool jui_data_paths_related(JuiBytes left, JuiBytes right) {
+bool jui_data_paths_related_raw(const uint8_t *left_bytes, uint32_t left_length, const uint8_t *right_bytes, uint32_t right_length) {
+    JuiBytes left = {left_bytes, left_length};
+    JuiBytes right = {right_bytes, right_length};
     uint32_t left_offset = 0;
     uint32_t right_offset = 0;
     JuiBytes left_segment = {0, 0};

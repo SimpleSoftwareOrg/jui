@@ -67,11 +67,12 @@ static uint32_t top_of(const JuiData *data, uint32_t node) {
     return node;
 }
 
-uint32_t jui_data_find(const JuiData *data, uint32_t base, JuiBytes path) {
+uint32_t jui_data_find_raw(const JuiData *data, uint32_t base, const uint8_t *bytes, uint32_t length) {
+    JuiBytes path = {bytes, length};
     if (base >= jui_data_node_cap || data->kind[base] == jui_kind_absent) {
         return jui_data_none;
     }
-    uint32_t node = path.length > 0 && path.bytes[0] == '/' ? top_of(data, base) : base;
+    uint32_t node = length > 0 && bytes[0] == '/' ? top_of(data, base) : base;
     uint32_t offset = 0;
     JuiBytes segment = {0, 0};
     while (node != jui_data_none && path_next(path, &offset, &segment)) {

@@ -75,8 +75,8 @@ bool jui_number_from_double(double value, JuiNumber *number) {
     return true;
 }
 
-double jui_number_to_double(JuiNumber number) {
-    int64_t magnitude = number.mantissa < 0 ? -number.mantissa : number.mantissa;
+double jui_number_to_double_raw(int64_t mantissa, uint32_t scale) {
+    int64_t magnitude = mantissa < 0 ? -mantissa : mantissa;
     double value = 0;
     for (uint32_t place = power_count; place > 0; place--) {
         while (magnitude >= whole_powers[place - 1]) {
@@ -84,6 +84,6 @@ double jui_number_to_double(JuiNumber number) {
             value += power_of(place - 1);
         }
     }
-    value = number.scale < power_count ? value / power_of(number.scale) : 0;
-    return number.mantissa < 0 ? -value : value;
+    value = scale < power_count ? value / power_of(scale) : 0;
+    return mantissa < 0 ? -value : value;
 }
