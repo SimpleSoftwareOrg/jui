@@ -29,17 +29,16 @@ static uint32_t noted(Place *place, uint32_t found, const Place *next) {
     return found + 1;
 }
 
-static Place place_on(const JuiFrame *frame, uint32_t node, uint32_t role, uint32_t flags) {
+static void place_on(const JuiFrame *frame, uint32_t node, uint32_t role, uint32_t flags, Place *place) {
     JuiRect rect = {frame->point[node], frame->size[node]};
-    return (Place){node, frame->row[node], frame->item[node], jui_row_none, jui_row_none, role, flags, rect};
+    *place = (Place){node, frame->row[node], frame->item[node], jui_row_none, jui_row_none, role, flags, rect};
 }
 
-static Place place_in_row(const JuiFrame *frame, const JuiA11yRow *entry) {
-    Place place = place_on(frame, entry->node, entry->role, entry->flags);
-    place.line = entry->row;
-    place.column = entry->column;
-    place.rect = (JuiRect){entry->point, entry->size};
-    return place;
+static void place_in_row(const JuiFrame *frame, const JuiA11yRow *entry, Place *place) {
+    place_on(frame, entry->node, entry->role, entry->flags, place);
+    place->line = entry->row;
+    place->column = entry->column;
+    place->rect = (JuiRect){entry->point, entry->size};
 }
 
 static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
@@ -47,14 +46,16 @@ static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];
         if (jui_frame_identity(frame, entry->node) == identity) {
-            Place next = place_on(frame, entry->node, entry->role, entry->flags);
+            Place next;
+            place_on(frame, entry->node, entry->role, entry->flags, &next);
             found = noted(place, found, &next);
         }
     }
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
         if (jui_frame_row_identity(frame, entry) == identity) {
-            Place next = place_in_row(frame, entry);
+            Place next;
+            place_in_row(frame, entry, &next);
             found = noted(place, found, &next);
         }
     }
