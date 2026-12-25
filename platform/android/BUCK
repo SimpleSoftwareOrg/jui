@@ -13,6 +13,12 @@ drivers = {
     "jui_recording": "driver",
 }
 
+uploaders = {
+    "jui": "src/upload_none.c",
+    "jui_all": "src/upload_none.c",
+    "jui_recording": "src/upload.c",
+}
+
 probes = {
     "jui": [],
     "jui_all": ["JuiProbe.java"],
@@ -42,6 +48,7 @@ probes = {
             "src/save.c",
             "src/thread.c",
             "src/vulkan.c",
+            uploaders[lib],
         ],
         deps = [
             "//core/a11y:a11y",

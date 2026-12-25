@@ -133,6 +133,7 @@ void android_unmap(struct android_mapped *mapped);
 
 bool android_agent_start(bool session);
 void android_agent_show(bool shown);
+void android_agent_upload(const char *screen);
 void android_agent_stop(void);
 
 void frame_start(void);

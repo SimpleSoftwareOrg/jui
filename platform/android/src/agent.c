@@ -108,23 +108,14 @@ void android_agent_show(bool shown) {
     agent_wake();
 }
 
-static void upload_ring(const JuiReplay *ring) {
-    uint32_t first = ring->used < jui_replay_ring_bytes - ring->start ? ring->used : jui_replay_ring_bytes - ring->start;
-    AgentBody pieces[agent_upload_pieces] = {
-        {(const uint8_t *)&ring->header, sizeof ring->header}, {ring->ring + ring->start, first}, {ring->ring, ring->used - first}};
-    bool sent = agent_upload(pieces, agent_upload_pieces);
-    android_note("replay ring uploaded at the session's end, bytes and status", (uint32_t)sizeof ring->header + ring->used, sent ? 1u : 0u);
-}
-
 void android_agent_stop(void) {
     atomic_store_explicit(&worker.stop, true, memory_order_release);
     agent_wake();
     if (worker.running && pthread_join(worker.thread, NULL) != 0) {
         android_note("agent thread join failed", 0, 0);
     }
-    const JuiReplay *ring = driver_replay();
-    if (ring != NULL && worker.running && worker.screen[0] != 0 && android_property_on(replay_property)) {
-        upload_ring(ring);
+    if (worker.running) {
+        android_agent_upload(worker.screen);
     }
     worker.running = false;
 }
