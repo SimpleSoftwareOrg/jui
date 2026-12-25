@@ -58,3 +58,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "form_required_test",
+    srcs = ["tests/form_required_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

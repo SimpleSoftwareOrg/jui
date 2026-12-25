@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include "context.h"
 #include "core/frame/acts.h"
-#include "core/frame/names.h"
 #include "core/frame/refuse.h"
 
 static bool named_action(JuiEngine *engine, JuiValue value) {
@@ -77,22 +76,11 @@ static uint32_t unsent_for(const JuiEngine *engine) {
     return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
 }
 
-static void judge_anew(JuiEngine *engine) {
-    const JuiFrame *frame = &engine->frame;
-    for (uint32_t node = 0; node < frame->nodes && engine->item_states.count > 0; node++) {
-        if ((context_local_flags(node) >> context_flag_late & 1) != 0) {
-            context_set_local_flag(node, context_flag_late, false);
-            context_set_local_flag(jui_frame_hinted_by(frame, node), context_flag_changed, true);
-        }
-    }
-    context_set_local_flag(0, context_flag_sent, true);
-}
-
 static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
     if (sent) {
-        judge_anew(engine);
+        context_judge_anew(engine);
     }
     jui_frame_typed_end(engine, node);
     engine->frame.refused += sent ? 0 : 1;

@@ -84,7 +84,9 @@ static void note_change(const LocalBatch *batch) {
         return;
     }
     context_set_local_flag(batch->node, context_flag_emptied, batch->emptied);
-    context_set_local_flag(batch->node, context_flag_late, (context_local_flags(0) >> context_flag_sent & 1) != 0);
+    if ((context_local_flags(0) >> context_flag_sent & 1) != 0) {
+        context_set_late(batch->node, jui_frame_hinted_by(frame, batch->node));
+    }
     uint32_t node = batch->node;
     while (context_node(node) && !jui_frame_hinted_invalid(frame, node)) {
         node = frame->parent[node];

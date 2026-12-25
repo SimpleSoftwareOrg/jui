@@ -24,6 +24,7 @@ enum	sdk_value	scrolls_all	32768
 enum	sdk_value	scrolls_rest	65536
 enum	sdk_value	open	131072
 enum	sdk_value	form	262144
+enum	sdk_value	pair	524288
 enum	sdk_style	body	0
 enum	sdk_style	caption	1
 enum	sdk_style	strong	2

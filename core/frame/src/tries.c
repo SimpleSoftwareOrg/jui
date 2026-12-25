@@ -1,6 +1,24 @@
 #include "context.h"
 #include "core/frame/names.h"
 
+static bool slot_filled(uint32_t node, uint32_t slot) {
+    JuiBytes path = {0, 0};
+    return !context_slot_path(node, slot, &path) || !context_empty(node, slot, true);
+}
+
+static bool paired(const JuiFrame *frame, uint32_t node, uint32_t slot) {
+    return (frame->marks.asks[node] & jui_asks_pair) != 0 && slot > 0;
+}
+
+static bool check_missing(const JuiFrame *frame, uint32_t node, uint32_t slot) {
+    JuiBytes path = {0, 0};
+    bool pair = paired(frame, node, slot);
+    if (pair && !context_slot_path(node, slot, &path)) {
+        return true;
+    }
+    return slot_filled(node, slot) && (!pair || slot_filled(node, slot - 1));
+}
+
 uint32_t sdk_missing(SdkNode node) {
     JuiFrame *frame = &context_engine()->frame;
     JuiMarks *marks = &frame->marks;
@@ -9,23 +27,29 @@ uint32_t sdk_missing(SdkNode node) {
         return 0;
     }
     if ((marks->asks[node] & (jui_asks_filled | jui_asks_missing)) == 0) {
-        uint32_t slot = noted - sdk_value_slot;
-        JuiBytes path = {0, 0};
-        bool filled = !context_slot_path(node, slot, &path) || !context_empty(node, slot, true);
-        marks->asks[node] |= filled ? jui_asks_filled : jui_asks_missing;
+        marks->asks[node] |= check_missing(frame, node, noted - sdk_value_slot) ? jui_asks_filled : jui_asks_missing;
     }
     bool empty = (marks->asks[node] & jui_asks_missing) != 0;
     return context_quiet(node, empty) || !empty ? 0 : 1;
+}
+
+static bool slot_read_by(uint32_t node, uint32_t slot, uint32_t reader) {
+    const JuiEngine *engine = context_engine();
+    JuiBytes path = {0, 0};
+    return context_slot_path(node, slot, &path) && jui_component_reads(&engine->tables, reader, path);
 }
 
 static bool read_by(uint32_t node, uint32_t reader) {
     if (reader == jui_row_none) {
         return true;
     }
-    const JuiEngine *engine = context_engine();
-    uint32_t noted = engine->frame.marks.values[node];
-    JuiBytes path = {0, 0};
-    return noted != 0 && context_slot_path(node, noted - sdk_value_slot, &path) && jui_component_reads(&engine->tables, reader, path);
+    const JuiFrame *frame = &context_engine()->frame;
+    uint32_t noted = frame->marks.values[node];
+    if (noted == 0) {
+        return false;
+    }
+    uint32_t slot = noted - sdk_value_slot;
+    return slot_read_by(node, slot, reader) || (paired(frame, node, slot) && slot_read_by(node, slot - 1, reader));
 }
 
 static bool sends(const JuiEngine *engine, uint32_t node) {

@@ -92,8 +92,19 @@ void context_set_local_flag(uint32_t node, uint32_t slot, bool value) {
     if (((flags & mask) != 0) != value) {
         JuiEngine *engine = context_engine();
         JuiItemState state = {engine->frame.row[node], engine->frame.item[node] ^ local_flag_bit, flags ^ mask};
-        keep_with(engine, &state, state.value != 0 ? flags_mark : (JuiAnchor){0, 0, 0, 0});
+        uint32_t index = context_state_index(&engine->item_states, (JuiPlace){state.row, state.item});
+        JuiAnchor anchor = index < jui_item_state_cap ? engine->item_states.anchors[index] : flags_mark;
+        keep_with(engine, &state, state.value != 0 ? anchor : (JuiAnchor){0, 0, 0, 0});
     }
+}
+
+void context_set_late(uint32_t node, uint32_t owner) {
+    JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
+    uint32_t flags = context_local_flags(node) | (1u << context_flag_late);
+    uint32_t key = owner != node ? jui_component_slot_id(&engine->tables, frame->row[owner]) + 1 : 0;
+    JuiAnchor anchor = {0, key, flags_mark.place, owner != node ? frame->item[owner] : 0};
+    keep_with(engine, &(JuiItemState){frame->row[node], frame->item[node] ^ local_flag_bit, flags}, anchor);
 }
 
 uint32_t sdk_state(SdkNode node) {
@@ -164,6 +175,49 @@ static uint32_t dropped_change(JuiItemStates *states, uint32_t index) {
 
 static bool on_surface(const JuiEngine *engine, uint32_t row, uint32_t surface) {
     return jui_component_surface(&engine->tables, row) == surface;
+}
+
+static void mark_owner(JuiEngine *engine, uint32_t slot_id, uint32_t item) {
+    uint32_t row = jui_component_row(&engine->tables, slot_id);
+    if (row == jui_row_none || !on_surface(engine, row, engine->surface)) {
+        return;
+    }
+    JuiItemStates *states = &engine->item_states;
+    JuiPlace place = {row, item ^ local_flag_bit};
+    uint32_t index = context_state_index(states, place);
+    if (index < jui_item_state_cap) {
+        states->items[index].value |= 1u << context_flag_changed;
+        return;
+    }
+    keep_with(engine, &(JuiItemState){place.row, place.item, 1u << context_flag_changed}, flags_mark);
+}
+
+static uint32_t judge_entry(JuiEngine *engine, uint32_t index) {
+    JuiItemStates *states = &engine->item_states;
+    JuiAnchor owner = states->anchors[index];
+    states->items[index].value &= ~(1u << context_flag_late);
+    if (owner.key == 0) {
+        states->items[index].value |= 1u << context_flag_changed;
+        return index + 1;
+    }
+    states->anchors[index] = flags_mark;
+    uint32_t left = states->items[index].value;
+    if (left == 0) {
+        context_state_drop(states, index);
+    }
+    bool full = states->count == jui_item_state_cap;
+    mark_owner(engine, owner.key - 1, owner.mean);
+    return full ? 0 : (left == 0 ? index : index + 1);
+}
+
+void context_judge_anew(JuiEngine *engine) {
+    JuiItemStates *states = &engine->item_states;
+    uint32_t i = 0;
+    while (i < states->count) {
+        bool is_late = states->anchors[i].place == flags_mark.place && (states->items[i].value >> context_flag_late & 1) != 0;
+        i = is_late && on_surface(engine, states->items[i].row, engine->surface) ? judge_entry(engine, i) : i + 1;
+    }
+    context_set_local_flag(0, context_flag_sent, true);
 }
 
 void jui_frame_agent_wrote(JuiEngine *engine, uint32_t surface, JuiBytes path) {

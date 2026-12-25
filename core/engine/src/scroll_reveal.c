@@ -34,9 +34,9 @@ static void reveal_kept(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect
         return;
     }
     uint32_t delta = back ? nearer(view_top - top, view_bottom - bottom) : nearer(bottom - view_bottom, top - view_top);
-    uint32_t flags = (back ? scroll_step_back : 0) | scroll_step_keep;
-    uint32_t left = keep ? scroll_step(engine, scroll, delta, flags) : scroll_by(engine, scroll, delta, back);
-    (void)left;
+    uint32_t flags = (back ? scroll_step_back : 0) | (keep ? scroll_step_keep : 0);
+    engine->drag.gliding = false;
+    (void)scroll_step(engine, scroll, delta, flags);
 }
 
 static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {

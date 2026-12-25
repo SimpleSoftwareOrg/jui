@@ -6,7 +6,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_select_option] = {0, form_option_measure, form_option_paint, form_option_event, 0},
     [form_auto_complete] = {form_suggest_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event,
                             sdk_value_scrolls_all | (sdk_value_slot + form_auto_complete_value)},
-    [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event, sdk_value_slot + form_date_range_picker_end},
+    [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event, sdk_value_pair | (sdk_value_slot + form_date_range_picker_end)},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event, sdk_value_open + sdk_value_slot + form_calendar_value},
     [form_money_input] = {form_money_constrain, form_money_measure, form_money_paint, form_money_event,
                           sdk_value_wide + sdk_value_slot + form_money_input_value},
