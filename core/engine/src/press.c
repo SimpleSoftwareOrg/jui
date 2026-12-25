@@ -206,25 +206,35 @@ static uint32_t let_go(JuiEngine *engine) {
     return active ? parts_target_of(&engine->frame, press->place.row, press->place.item) : jui_row_none;
 }
 
+static const JuiTarget *lifted_from(const JuiFrame *frame, uint32_t index, SdkPoint point) {
+    uint32_t under = input_target_of_at(frame, point, &frame->targets[index]);
+    return &frame->targets[under != jui_row_none ? under : index];
+}
+
+static uint32_t lift_of(const JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
+    const JuiPress *held = &engine->press;
+    bool stays = held->finger && pointer->time < held->down + jui_long_press_us && select_near(held->point, pointer->point);
+    bool inside = stays || reaches(&engine->frame, target->node, target->rect, pointer->point);
+    return inside ? input_relative(&engine->frame, target, pointer->point) | 1 : 0;
+}
+
 static bool release(JuiEngine *engine, uint32_t index, const PointerInput *pointer) {
     if (index == jui_row_none) {
         return false;
     }
-    const JuiTarget *target = &engine->frame.targets[index];
-    const JuiPress *held = &engine->press;
-    bool stays = held->finger && pointer->time < held->down + jui_long_press_us && select_near(held->point, pointer->point);
-    bool inside = stays || reaches(&engine->frame, target->node, target->rect, pointer->point);
-    uint32_t handled = parts_event(engine, target->node, sdk_event_release, inside ? 1 : 0);
-    if (handled == 0 && inside && jui_frame_opening(&engine->frame, target->node)) {
+    const JuiTarget *target = lifted_from(&engine->frame, index, pointer->point);
+    uint32_t lift = lift_of(engine, target, pointer);
+    uint32_t handled = parts_event(engine, target->node, sdk_event_release, lift);
+    if (handled == 0 && lift != 0 && jui_frame_opening(&engine->frame, target->node)) {
         handled = parts_bubble(engine, engine->frame.parent[target->node], sdk_event_release, 1);
     }
-    if (inside) {
+    if (lift != 0) {
         engine->acted = engine->press;
         engine->acted.down = pointer->time;
         engine->acted.active = true;
         collection_release(engine, target, pointer->modifiers);
     }
-    return inside;
+    return lift != 0;
 }
 
 void press_end(JuiEngine *engine, const PointerInput *pointer) {

@@ -296,7 +296,7 @@ static void a_press_with_no_news_is_as_before(ctest_t *test) {
     mouse(records_pointer_down, second_top);
     check_told(test, 0, second_told(sdk_event_press));
     mouse(records_pointer_up, second_top);
-    check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_release, 1});
+    check_told(test, 1, (Told){slot_second, jui_row_none, sdk_event_release, across << 16 | inside | 1});
 }
 
 static void an_item_with_an_id_is_followed(ctest_t *test) {
