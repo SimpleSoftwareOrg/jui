@@ -30,12 +30,11 @@ uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText
 }
 
 static uint32_t length_value(Protocol *protocol, uint32_t parsed, uint32_t value) {
-    const ProtocolLimit *limit = &protocol_limits[protocol_limit_window_length];
     if (parsed == index_invalid || (parsed == index_valid && value == 0)) {
         return protocol_fail(protocol, records_code_validation_failed, length_message);
     }
-    if (parsed == index_too_large || value > limit->value) {
-        return protocol_fail(protocol, limit->code, limit->message);
+    if (parsed == index_too_large || value > protocol_window_length_cap) {
+        return protocol_fail(protocol, records_code_validation_failed, limit_window_length);
     }
     protocol->message.window_length = value;
     return 0;

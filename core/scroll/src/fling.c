@@ -54,7 +54,7 @@ static int64_t log2_fixed(uint64_t value) {
     return result;
 }
 
-static uint64_t square_root(uint64_t value) {
+uint64_t jui_square_root(uint64_t value) {
     uint64_t result = 0;
     for (uint64_t bit = (uint64_t)1 << root_top; bit > 0; bit >>= halves) {
         bool fits = value >= result + bit;
@@ -70,7 +70,7 @@ static uint64_t exp2_fixed(int64_t power) {
     uint64_t result = (uint64_t)one;
     uint64_t root = (uint64_t)(halves * one);
     for (int64_t bit = fraction_bits; bit > 0; bit--) {
-        root = square_root(root << fraction_bits);
+        root = jui_square_root(root << fraction_bits);
         result = ((part >> (bit - 1)) & 1) != 0 ? result * root >> fraction_bits : result;
     }
     return whole >= 0 ? result << whole : result >> -whole;

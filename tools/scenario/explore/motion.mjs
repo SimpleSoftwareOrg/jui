@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { loadTable } from '../js/records.mjs';
 import { componentsOf } from './hover_table.mjs';
-import { frameMs, frameOf, judge, middleOf, sameItems, turnFault } from './motion_judge.mjs';
+import { frameMs, frameOf, judge, middleOf, sameItems, turnFault, withoutRipple } from './motion_judge.mjs';
 import { dataLine, linesOf } from './motion_pages.mjs';
 import { readWays } from './motion_course.mjs';
 import { flashOf, pixelsOf } from './motion_pictures.mjs';
@@ -36,6 +36,8 @@ const restMs = 1000;
 const firstFrames = 5;
 const moreFrames = 20;
 const mostFrames = 100;
+// The end of Ant's ring changes only every 65.5 ms (core/frame/src/motion.c, wave_calm_us): a page that asks for a picture this soon is not at rest.
+const calmMs = 66;
 const turnMs = 4;
 const none = 4294967295;
 const excused = ['jumps', 'moves'];
@@ -135,7 +137,7 @@ export class Scene {
       frames.push(...results.map((result, index) => frameOf(result, times[index])));
       this.now = results.at(-1);
       const [before, last] = frames.slice(-2);
-      quiet = sameItems(before, last) && !(last.wake && last.wake.after <= frameMs * 2000 && last.wake.cause !== 'scrollbar');
+      quiet = sameItems(before, last) && !(last.wake && last.wake.after <= calmMs * 1000 && last.wake.cause !== 'scrollbar');
     }
     return frames;
   }
@@ -220,7 +222,8 @@ async function rowFindings(context, row, theme) {
   const movers = changes.filter(({ moved }) => moved.length > 0);
   for (const [index, { step, frames, faults }] of (await played(context, row, theme, true)).entries()) {
     for (const { kind, text } of faults) if (kind === 'reduced') findings.push(told(step.text, text));
-    if (!sameItems(changes[index].frames.at(-1), frames.at(-1))) findings.push(told(step.text, 'end: its last picture is not the one with reduced motion'));
+    const endOf = (frame) => (step.word === 'down' && row.verdicts[theme].moves.includes('effect') ? withoutRipple(frame) : frame);
+    if (!sameItems(endOf(changes[index].frames.at(-1)), frames.at(-1))) findings.push(told(step.text, 'end: its last picture is not the one with reduced motion'));
   }
   for (const change of movers) {
     const fault = await turned(context, row, theme, change);

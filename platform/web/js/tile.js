@@ -20,12 +20,12 @@ const begins = (event) => {
 addEventListener('wheel', (event) => { if (begins(event)) mine = false; }, { passive: true });
 addEventListener('pointermove', follow, true);
 
-// Can a box around the canvas scroll along that axis? The document's scroller does, unless a site has locked it with `overflow: hidden` on the body.
-const room = (box, axis, side) => box && ((box[`scroll${side}`] > box[`client${side}`]
-  && (box === document.scrollingElement ? !/hidden|clip/.test(getComputedStyle(document.body)[`overflow${axis}`]) : /auto|scroll/.test(getComputedStyle(box)[`overflow${axis}`])))
-  || room(box.parentElement, axis, side));
+// Can a box around the canvas scroll along that axis? What is around an <iframe> only its page can say (`outerScrolls`, #1808).
+// The document's scroller does, unless a site has locked it with `overflow: hidden` on the body.
+const room = (box, side, axis, page = box === document.scrollingElement) => box && (box['scroll' + side] > box['client' + side]
+  && (page ? /visible|auto|scroll/ : /auto|scroll/).test(getComputedStyle(page ? document.body : box)[axis]) || room(box.parentElement, side, axis));
 
-export const tile = ({ canvas, a11y, life: { signal }, input: { editor } }) => [canvas, editor.element].forEach((target) => {
+export const tile = ({ canvas, a11y, config, life: { signal }, input: { editor } }) => [canvas, editor.element].forEach((target) => {
   // A canvas can be started again after stop(): then it has another editor. A password field brings another element.
   if (target.tile === editor) return;
   target.tile = editor;
@@ -38,15 +38,15 @@ export const tile = ({ canvas, a11y, life: { signal }, input: { editor } }) => [
     follows();
     addEventListener('scroll', follows, options);
     // main.js's own listener stays on the canvas: a stopped one leaves the wheel to the page.
-    signal.addEventListener('abort', () => { editor.passes = true; });
+    signal.addEventListener('abort', () => (editor.passes = true));
   }
   target.style.touchAction = 'manipulation';
   // Before main.js's own listener on the same element. Only on the window, the document and the body a browser takes a listener for passive.
   const listen = (type, listener) => target.addEventListener(type, listener, options);
   const open = (way, bit) => way && !(editor.word & (way < 0 ? bit : 2 * bit));
   // A thumb begins in an arc: a way across is the page's only when JUI has nothing up or down either.
-  const ours = (across, down) => open(down, 1024) || (Math.abs(across) > Math.abs(down)
-    ? open(across, 4096) || !room(canvas, 'X', 'Width') : !room(canvas, 'Y', 'Height'));
+  const ours = (across, down) => open(down, 1024) || (across ** 2 > down ** 2
+    ? open(across, 4096) || !(config.outerScrolls || room(canvas, 'Width', 'overflowX')) : !(config.outerScrolls || room(canvas, 'Height', 'overflowY')));
   let from, swipe;
   // Another listener may want an event that is the page's: main.js leaves it alone, nobody stops it.
   listen('wheel', (event) => {

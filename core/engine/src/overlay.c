@@ -75,6 +75,10 @@ static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
     JuiOpenOverlay open = {component, engine->frame.item[lifted->caller], lifted->layer, engine->open_sequence, since, 0};
     engine->open[engine->open_count] = open;
     engine->open_count++;
+    if (lifted->layer == sdk_overlay_modal) {
+        engine->effect.flags = 0;
+        engine->frame.ways.effect.kind = jui_way_effect_none;
+    }
 }
 
 void overlays_open(JuiEngine *engine) {

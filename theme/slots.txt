@@ -26,15 +26,15 @@ colour colorWarningHover spare
 colour colorWarning spare
 colour colorWarningActive spare
 colour colorWarningTextHover spare
-colour colorWarningText spare
+colour colorWarningText
 colour colorWarningTextActive spare
 colour colorErrorBg spare
 colour colorErrorBgHover spare
 colour colorErrorBorder spare
 colour colorErrorBorderHover spare
-colour colorErrorHover spare
+colour colorErrorHover
 colour colorError
-colour colorErrorActive spare
+colour colorErrorActive
 colour colorErrorTextHover spare
 colour colorErrorText
 colour colorErrorTextActive spare
@@ -90,6 +90,7 @@ colour colorTextHeading spare
 colour colorTextLabel spare
 colour colorTextDescription spare
 colour colorTextLightSolid
+colour colorErrorOnSolid
 colour colorHighlight spare
 colour colorBgTextHover spare
 colour colorBgTextActive spare

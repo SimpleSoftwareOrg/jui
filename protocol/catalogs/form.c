@@ -7,7 +7,7 @@ static const CatalogType protocol_catalog_form_types[] = {{61, 1, 0, 8, 0, 0, 0,
     {88, 1, 11, 6, 0, 0, 0, 0, 1, 1}, {191, 1, 17, 8, 0, 0, 0, 0, 2, 0}, {252, 1, 25, 11, 0, 0, 0, 0, 2, 0}, {277, 1, 36, 8, 0, 0, 0, 0, 2, 0},
     {341, 1, 44, 5, 0, 0, 0, 0, 2, 1}, {372, 1, 49, 6, 0, 0, 0, 0, 3, 1}};
 static const CatalogProperty protocol_catalog_form_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
-    {6, catalog_kind_dynamic_string_list, 1, 0, 0, 1}, {12, catalog_kind_enum, 8, 96, 2, 2}, {17, catalog_kind_dynamic_string, 0, 0, 0, 3},
+    {6, catalog_kind_dynamic_string_list, 1, 0, 0, 1}, {12, catalog_kind_enum, 8, 101, 2, 2}, {17, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {29, catalog_kind_dynamic_boolean, 0, 0, 0, 4}, {34, catalog_kind_boolean, 0, 0, 0, 5}, {45, catalog_kind_child_list, 1, 0, 0, 255},
     {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},
     {54, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0}, {6, catalog_kind_dynamic_string, 1, 0, 0, 1},

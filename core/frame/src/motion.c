@@ -1,11 +1,22 @@
 #include "context.h"
 
 #include "core/frame/motion.h"
+#include "core/frame/window.h"
 #include "core/host/host.h"
+#include "core/scroll/scroll.h"
+#include "theme/theme_axes.h"
 
 #include <string.h>
 
-enum { step_us = 16384 };
+enum {
+    step_us = 16384,
+    wave_spread_us = 400000,
+    wave_fade_us = 2000000,
+    wave_calm_us = 65536,
+    wave_min_alpha = 2,
+    ripple_us = 250000,
+    circ_unit = 1024
+};
 
 static bool same_box(const JuiFrame *frame, const JuiDraw *old, const JuiDraw *draw) {
     return old->kind == draw->kind && old->point == draw->point && old->node == frame->row[draw->node] && old->clip == frame->item[draw->node];
@@ -70,6 +81,103 @@ static void move(JuiEngine *engine, JuiDraw *way) {
     }
 }
 
+static uint32_t ease_out_circ(uint32_t elapsed, uint32_t duration) {
+    if (elapsed >= duration) {
+        return jui_motion_full;
+    }
+    uint32_t left = circ_unit - elapsed * circ_unit / duration;
+    uint32_t root = jui_square_root((uint64_t)(circ_unit * circ_unit - left * left)) & UINT32_MAX;
+    return root * jui_motion_full / circ_unit;
+}
+
+static uint32_t ease_out(uint32_t elapsed, uint32_t duration) {
+    if (elapsed >= duration) {
+        return jui_motion_full;
+    }
+    uint32_t left = jui_motion_full - elapsed * jui_motion_full / duration;
+    return jui_motion_full - left * left / jui_motion_full;
+}
+
+void jui_effect_start(JuiEngine *engine, JuiPlace place, uint32_t point, bool held) {
+    uint32_t now = engine->clock & UINT32_MAX;
+    bool moves = jui_host_token(sdk_token_motion_duration) != 0;
+    uint8_t flags = (moves ? jui_effect_live | (held ? jui_effect_held : jui_effect_counted) : 0) & UINT8_MAX;
+    engine->effect = (JuiPressEffect){place, point, now, held ? 0 : now, flags};
+}
+
+void jui_effect_end(JuiEngine *engine, bool counted) {
+    JuiPressEffect *effect = &engine->effect;
+    if ((effect->flags & jui_effect_held) != 0) {
+        effect->lifted = engine->clock & UINT32_MAX;
+        effect->flags = (jui_effect_live | (counted ? jui_effect_counted : 0)) & UINT8_MAX;
+    }
+}
+
+static bool effect_matches(const JuiEngine *engine, const JuiDraw *draw, uint32_t box) {
+    const JuiPressEffect *effect = &engine->effect;
+    bool off = (box & (uint32_t)sdk_variant_disabled << sdk_variant_shift) != 0;
+    bool live = (effect->flags & jui_effect_live) != 0 && jui_host_token(sdk_token_motion_duration) != 0;
+    return live && !off && effect->place.row == engine->frame.row[draw->node] && effect->place.item == engine->frame.item[draw->node];
+}
+
+static void wave_goes_on(JuiEngine *engine, uint32_t age, uint32_t past) {
+    if (age < wave_spread_us) {
+        engine->frame.ways.moving = true;
+    } else {
+        jui_frame_wake(engine, engine->clock + wave_calm_us - past);
+    }
+}
+
+static void effect_wave(JuiEngine *engine, uint32_t index, uint32_t now) {
+    JuiPressEffect *effect = &engine->effect;
+    if ((effect->flags & jui_effect_held) != 0) {
+        engine->frame.ways.effect.draw = index;
+        return;
+    }
+    uint32_t age = now - effect->lifted;
+    uint32_t past = age < wave_spread_us ? age % step_us : (age - wave_spread_us) % wave_calm_us;
+    uint32_t alpha = jui_motion_full - ease_out_circ(age - past, wave_fade_us);
+    if ((effect->flags & jui_effect_counted) == 0 || age >= wave_fade_us || jui_wave_alpha * alpha < wave_min_alpha * jui_motion_full) {
+        effect->flags = 0;
+        return;
+    }
+    uint32_t spread = ease_out_circ(age - past, wave_spread_us);
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, spread, alpha, spread > 0 ? jui_way_effect_wave : jui_way_effect_none};
+    wave_goes_on(engine, age, past);
+}
+
+static void effect_ripple(JuiEngine *engine, uint32_t index, uint32_t now) {
+    JuiPressEffect *effect = &engine->effect;
+    bool held = (effect->flags & jui_effect_held) != 0;
+    bool counted = (effect->flags & jui_effect_counted) != 0;
+    uint32_t grow_age = now - effect->down;
+    uint32_t fade_start = counted && effect->lifted - effect->down < ripple_us ? effect->down + ripple_us : effect->lifted;
+    uint32_t alpha = jui_motion_full;
+    if (!held && (int32_t)(now - fade_start) >= 0) {
+        uint32_t fade_age = now - fade_start;
+        alpha = jui_motion_full - ease_out(fade_age - fade_age % step_us, ripple_us);
+        if (fade_age >= ripple_us || jui_ripple_alpha * alpha < jui_motion_full) {
+            effect->flags = 0;
+            return;
+        }
+    }
+    uint32_t grown = grow_age < ripple_us ? ease_out(grow_age - grow_age % step_us, ripple_us) : jui_motion_full;
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, grown, alpha, jui_way_effect_ripple};
+    engine->frame.ways.moving = engine->frame.ways.moving || grow_age < ripple_us || !held;
+}
+
+static void effect_draw(JuiEngine *engine, uint32_t index, uint32_t box) {
+    if (!effect_matches(engine, &engine->frame.draws[index], box)) {
+        return;
+    }
+    uint32_t now = engine->clock & UINT32_MAX;
+    if (jui_host_theme_id() == JUI_THEME_ID_MATERIAL) {
+        effect_ripple(engine, index, now);
+    } else {
+        effect_wave(engine, index, now);
+    }
+}
+
 void context_box_raw(JuiEngine *engine, SdkPoint point, SdkSize size, uint32_t box) {
     JuiRect rect = {point, size};
     JuiFrame *frame = &engine->frame;
@@ -78,10 +186,13 @@ void context_box_raw(JuiEngine *engine, SdkPoint point, SdkSize size, uint32_t b
     context_draw(jui_draw_rect, rect, box & ~(uint32_t)sdk_rect_eases, (JuiBytes){0, 0});
     if ((box & sdk_rect_eases) != 0 && frame->draw_count > count) {
         move(engine, &old);
+        effect_draw(engine, count, box);
     }
 }
 
 void jui_motion_reset(JuiFrame *frame) {
+    frame->ways.effect.kind = jui_way_effect_none;
+    frame->ways.effect.draw = UINT32_MAX;
     if (frame->draw_count == 0 && !frame->ways.shown) {
         return;
     }

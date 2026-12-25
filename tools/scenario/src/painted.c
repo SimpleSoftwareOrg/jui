@@ -143,6 +143,7 @@ bool runner_painted(FILE *file, JuiEngine *engine) {
     JuiDraw first[] = {frame->draws[0], frame->draws[1]};
     JuiDraw way = {.kind = jui_draw_way, .style = jui_motion_full};
     uint32_t count = frame->draw_count;
+    uint32_t effect_draw = frame->ways.effect.draw;
     bool done = dump_wake(file, engine);
     for (uint32_t i = 0; i < count && done; i++) {
         JuiDraw draw = i < sizeof first / sizeof first[0] ? first[i] : frame->draws[i];
@@ -150,9 +151,11 @@ bool runner_painted(FILE *file, JuiEngine *engine) {
         frame->draws[0] = way;
         frame->draws[1] = draw;
         frame->draw_count = 2;
+        frame->ways.effect.draw = i == effect_draw ? 1 : UINT32_MAX;
         paint_one(engine, drawing);
         done = dump_items(file, i, 0);
     }
+    frame->ways.effect.draw = effect_draw;
     memcpy(frame->draws, first, sizeof first);
     frame->draw_count = count;
     return done && dump_bars(file, engine, drawing);

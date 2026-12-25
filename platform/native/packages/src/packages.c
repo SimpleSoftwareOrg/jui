@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "core/components/basic/basic.h"
 #include "core/engine/engine.h"
 
 static const char refusal_text[] = "Catalog not linked into this app: ";
@@ -13,11 +14,25 @@ static bool same_name(const char *catalog_id, JuiBytes name) {
     return length == name.length && (length == 0 || memcmp(catalog_id, name.bytes, length) == 0);
 }
 
+static const char *entry_id(const PackagesEntry *entry) {
+    return entry->catalog_id != NULL ? entry->catalog_id : entry->catalog != NULL ? entry->catalog->catalog_id : "";
+}
+
 const PackagesEntry *packages_find(const PackagesList *list, JuiBytes name) {
     for (uint32_t i = 0; i < list->count; i++) {
-        if (same_name(list->entries[i].catalog_id, name)) {
+        if (same_name(entry_id(&list->entries[i]), name)) {
             return &list->entries[i];
         }
+    }
+    return NULL;
+}
+
+static const char *type_name(const PackagesEntry *entry, uint32_t type) {
+    if (entry->catalog != NULL && type < entry->catalog->type_count) {
+        return entry->catalog->strings + entry->catalog->types[type].name;
+    }
+    if (strcmp(entry_id(entry), jui_basic_catalog_id) == 0 && type < jui_basic_kind_count) {
+        return jui_basic_names_text + jui_basic_types[type].name;
     }
     return NULL;
 }
@@ -27,7 +42,11 @@ static bool add_names(const PackagesEntry *entry, PackagesProtocol *out, uint32_
         return false;
     }
     for (uint32_t type = 0; type < entry->type_count; type++) {
-        out->names[*used + type] = entry->type_names[type];
+        const char *name = entry->type_names != NULL ? entry->type_names[type] : type_name(entry, type);
+        if (entry->type_names == NULL && name == NULL) {
+            return false;
+        }
+        out->names[*used + type] = name;
     }
     *used += entry->type_count;
     return true;
@@ -43,9 +62,10 @@ static const ProtocolCatalog *generated(const char *catalog_id) {
 }
 
 static const ProtocolCatalog *link_catalog(const PackagesEntry *entry, ProtocolCatalog *open) {
-    const ProtocolCatalog *known = entry->catalog != NULL ? entry->catalog : generated(entry->catalog_id);
+    const char *catalog_id = entry_id(entry);
+    const ProtocolCatalog *known = entry->catalog != NULL ? entry->catalog : generated(catalog_id);
     ProtocolCatalog catalog = {0};
-    catalog.catalog_id = entry->catalog_id;
+    catalog.catalog_id = catalog_id;
     catalog.version = "1.0";
     catalog.flags = catalog_open_components | catalog_open_functions;
     *open = catalog;
@@ -58,7 +78,7 @@ bool packages_protocol(const PackagesList *list, PackagesProtocol *out) {
     bool fits = list->count <= records_cap_catalog;
     for (uint32_t i = 0; fits && i < list->count; i++) {
         const PackagesEntry *entry = &list->entries[i];
-        fits = entry->type_names != NULL && add_names(entry, out, &used);
+        fits = add_names(entry, out, &used);
         out->linked[i] = link_catalog(entry, &out->catalogs[i]);
         count += fits ? 1 : 0;
     }

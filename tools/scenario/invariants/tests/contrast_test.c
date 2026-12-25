@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "ctest/ctest.h"
 #include "theme/theme_axes.h"
@@ -145,29 +146,20 @@ static void ant_normal_525_excuses_only_exact_tokens(ctest_t *test) {
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_layout), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_layout), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_primary), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_light_primary), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_caption, ant_light_primary), 1);
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_dark_hover), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_container), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_dark_container), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_hover_fill), 0);
     CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_wrong_hover_fill), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_tone_accent << sdk_text_tone_shift, ant_wrong_hover_fill), 1);
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
-    CHECK(test, jui_host_theme_restore(&saved));
-}
-
-static void the_badge_is_excused_by_525_on_the_light_primary_alone(ctest_t *test) {
-    JuiHostTheme saved = jui_host_theme_state();
-    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
-    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 0);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_hover), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, planted_blue), 1);
-    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
-    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_dark_hover), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
@@ -176,11 +168,9 @@ static void high_contrast_and_material_are_not_excused_by_525(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_FULL, 100));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 1);
     CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
     CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
-    CHECK_EQ_U64(test, judge_lower(sdk_style_badge, ant_light_primary), 1);
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
@@ -193,10 +183,75 @@ static void a_text_that_cannot_be_judged_is_named(ctest_t *test) {
     CHECK_EQ_U64(test, checks.looks.planned, 0);
 }
 
+static void box(uint32_t node) {
+    JuiDraw *draw = &engine.frame.draws[engine.frame.draw_count++];
+    memset(draw, 0, sizeof *draw);
+    draw->kind = jui_draw_rect;
+    draw->node = node;
+    draw->point = engine.frame.point[node];
+    draw->size = engine.frame.size[node];
+    draw->style = sdk_box_button;
+}
+
+static void paint_good_lower(void) {
+    LooksShade white = {top_level, top_level, top_level};
+    LooksShade letters = looks_over(looks_ink(sdk_style_caption), white);
+    for (uint32_t column = 0; column < ink_columns; column++) {
+        put(column, edge, letters);
+    }
+}
+
+static uint32_t check_lower(void) {
+    InvariantRaster below = {pixels + (size_t)side * raster_side * raster_bytes, raster_side, raster_side, raster_bytes, jui_scale_unit, side, side};
+    return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &below);
+}
+
+static void effect_progress_rechecks_contrast(ctest_t *test) {
+    fresh();
+    box(lower_node);
+    text(lower_node, sdk_style_caption);
+    paint_good_lower();
+    engine.frame.ways.effect = (JuiWayEffect){0, sdk_point(0, 0), 16, jui_motion_full, jui_way_effect_ripple};
+    CHECK_EQ_U64(test, check_lower(), 0);
+    paint_faint(sdk_style_caption);
+    engine.frame.ways.effect.progress = 200;
+    CHECK_EQ_U64(test, check_lower(), 1);
+    CHECK(test, checks.found[0].rule != 0 && strcmp(checks.found[0].rule, "text_contrast") == 0);
+}
+
+static void effect_draw_rechecks_contrast(ctest_t *test) {
+    fresh();
+    box(upper_node);
+    box(lower_node);
+    text(lower_node, sdk_style_caption);
+    paint_good_lower();
+    engine.frame.ways.effect = (JuiWayEffect){0, sdk_point(0, 0), 200, jui_motion_full, jui_way_effect_ripple};
+    CHECK_EQ_U64(test, check_lower(), 0);
+    paint_faint(sdk_style_caption);
+    engine.frame.ways.effect.draw = 1;
+    CHECK_EQ_U64(test, check_lower(), 1);
+    CHECK(test, checks.found[0].rule != 0 && strcmp(checks.found[0].rule, "text_contrast") == 0);
+}
+
+static void effect_point_rechecks_contrast(ctest_t *test) {
+    fresh();
+    box(lower_node);
+    text(lower_node, sdk_style_caption);
+    paint_good_lower();
+    engine.frame.ways.effect = (JuiWayEffect){0, sdk_point(0, 0), 120, jui_motion_full, jui_way_effect_ripple};
+    CHECK_EQ_U64(test, check_lower(), 0);
+    paint_faint(sdk_style_caption);
+    engine.frame.ways.effect.point = sdk_point(side, side);
+    CHECK_EQ_U64(test, check_lower(), 1);
+    CHECK(test, checks.found[0].rule != 0 && strcmp(checks.found[0].rule, "text_contrast") == 0);
+}
+
 CTEST_SUITE("contrast",
             { "a_text_outside_the_band_waits", a_text_outside_the_band_waits },
             { "a_text_across_the_edge_is_judged_by_the_next_band", a_text_across_the_edge_is_judged_by_the_next_band },
             { "ant_normal_525_excuses_only_exact_tokens", ant_normal_525_excuses_only_exact_tokens },
-            { "the_badge_is_excused_by_525_on_the_light_primary_alone", the_badge_is_excused_by_525_on_the_light_primary_alone },
             { "high_contrast_and_material_are_not_excused_by_525", high_contrast_and_material_are_not_excused_by_525 },
-            { "a_text_that_cannot_be_judged_is_named", a_text_that_cannot_be_judged_is_named })
+            { "a_text_that_cannot_be_judged_is_named", a_text_that_cannot_be_judged_is_named },
+            { "effect_progress_rechecks_contrast", effect_progress_rechecks_contrast },
+            { "effect_draw_rechecks_contrast", effect_draw_rechecks_contrast },
+            { "effect_point_rechecks_contrast", effect_point_rechecks_contrast })

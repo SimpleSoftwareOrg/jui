@@ -8,14 +8,14 @@ static const CatalogType protocol_catalog_display_types[] = {{39, 1, 0, 5, 0, 0,
 static const CatalogProperty protocol_catalog_display_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {10, catalog_kind_boolean, 0, 0, 0, 1}, {16, catalog_kind_action, 0, 0, 0, 2}, {23, catalog_kind_child_list, 1, 0, 0, 255},
     {32, catalog_kind_number, 0, 0, 0, 7}, {44, catalog_kind_dynamic_string, 1, 0, 0, 0}, {50, catalog_kind_string, 1, 0, 0, 1},
-    {54, catalog_kind_enum, 8, 13, 59, 2}, {59, catalog_kind_dynamic_boolean, 0, 0, 0, 3}, {23, catalog_kind_child_list, 0, 0, 0, 255},
+    {54, catalog_kind_enum, 8, 18, 59, 2}, {59, catalog_kind_dynamic_boolean, 0, 0, 0, 3}, {23, catalog_kind_child_list, 0, 0, 0, 255},
     {32, catalog_kind_number, 0, 0, 0, 7}, {93, catalog_kind_enum, 0, 0, 2, 0}, {98, catalog_kind_boolean, 0, 0, 0, 1},
     {106, catalog_kind_boolean, 0, 0, 0, 2}, {23, catalog_kind_child_list, 1, 0, 0, 255}, {32, catalog_kind_number, 0, 0, 0, 7},
     {123, catalog_kind_dynamic_string, 0, 0, 0, 0}, {128, catalog_kind_dynamic_string, 1, 0, 0, 1}, {164, catalog_kind_enum, 0, 2, 4, 2},
     {172, catalog_kind_component_id, 0, 0, 0, 255}, {32, catalog_kind_number, 0, 0, 0, 7}, {191, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {205, catalog_kind_enum, 0, 6, 4, 1}, {211, catalog_kind_number, 0, 0, 0, 2}, {44, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {32, catalog_kind_number, 0, 0, 0, 7}, {223, catalog_kind_dynamic_string, 1, 0, 0, 0}, {227, catalog_kind_dynamic_string, 0, 0, 0, 1},
-    {239, catalog_kind_dynamic_number, 0, 0, 0, 2}, {245, catalog_kind_enum, 8, 2, 5, 3}, {32, catalog_kind_number, 0, 0, 0, 7}};
+    {239, catalog_kind_dynamic_number, 0, 0, 0, 2}, {245, catalog_kind_enum, 8, 7, 5, 3}, {32, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_display_locations[] = {{23, catalog_kind_child_list, 3}, {23, catalog_kind_child_list, 4},
     {23, catalog_kind_child_list, 3}, {172, catalog_kind_component_id, 3}};
 static const uint16_t protocol_catalog_display_size_hints[] = {0, 0, 0, 0, 0, 0, 0, 0, 160, 160, 0, 0};

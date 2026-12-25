@@ -15,7 +15,8 @@ enum {
     basic_date_unreal = 3,
     basic_icon_unknown = 19,
     basic_icon_refresh = 38,
-    basic_icon_down = 59
+    basic_icon_down = 59,
+    basic_word_bytes = 16
 };
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
@@ -24,6 +25,7 @@ void basic_disable(SdkNode node, uint32_t slot);
 uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value);
 uint32_t basic_number_loss(SdkNode node);
 uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value);
+uint32_t basic_listed(SdkNode node, uint32_t slot, uint32_t values, uint32_t count);
 
 typedef struct {
     int32_t low;

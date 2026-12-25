@@ -1,3 +1,4 @@
+#include "core/frame/motion.h"
 #include "core/frame/panels.h"
 #include "press.h"
 #include "shown.h"
@@ -24,6 +25,16 @@ static bool context_press(JuiEngine *engine, const JuiTarget *target, SdkPoint p
     return parts_bubble(engine, target->node, sdk_event_context, input_relative(&engine->frame, target, point)) != 0;
 }
 
+static void effect_on_target(JuiEngine *engine, const JuiTarget *target, SdkPoint within) {
+    const JuiPressEffect *effect = &engine->effect;
+    bool same = (effect->flags & jui_effect_held) != 0 && effect->place.row == target->row && effect->place.item == target->item;
+    if (!engine->press.active) {
+        engine->effect.flags = 0;
+    } else if (!same) {
+        jui_effect_start(engine, engine->press.place, within, true);
+    }
+}
+
 static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
     uint32_t kept = engine->focus.row == target->row ? engine->focus.anchor : jui_row_none;
     input_focus_on(engine, target);
@@ -36,10 +47,12 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
     }
     engine->focus.caret_reveal = jui_reveal_caret;
     engine->press.active = true;
-    bool used = parts_bubble(engine, target->node, sdk_event_press, input_relative(&engine->frame, target, pointer->point)) != 0;
+    SdkPoint within = input_relative(&engine->frame, target, pointer->point);
+    bool used = parts_bubble(engine, target->node, sdk_event_press, within) != 0;
     if (!collection_press(engine, target, kept) && !used) {
         engine->press.active = false;
     }
+    effect_on_target(engine, target, within);
     select_press(engine, target, pointer, anchor);
 }
 
@@ -136,6 +149,14 @@ static bool strikes_another(JuiEngine *engine, const JuiTarget *target, const Po
     return again && !as_seen(engine, last, target) && !as_seen(engine, last, target_at(engine, last->point));
 }
 
+static void effect_finger(JuiEngine *engine) {
+    SdkPoint point = engine->press.point;
+    const JuiTarget *held = held_target(&engine->frame, &engine->press, &point);
+    if (engine->press.armed && !engine->meant.unseen && held != 0) {
+        jui_effect_start(engine, engine->press.place, input_relative(&engine->frame, held, point), true);
+    }
+}
+
 void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return;
@@ -150,6 +171,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || seen.item == shown_deleted));
     if (engine->press.finger) {
         hold_as_shown(engine, &seen);
+        effect_finger(engine);
     } else if (engine->press.armed) {
         press_mouse(engine, &seen, pointer);
     }
@@ -243,13 +265,16 @@ void press_end(JuiEngine *engine, const PointerInput *pointer) {
     bool clicks = engine->press.active && !engine->press.finger && !engine->press.turned && select_near(engine->press.point, pointer->point);
     const JuiTarget *now = target_at(engine, pointer->point);
     bool left = now == 0 || now->row != engine->press.place.row || now->item != engine->press.place.item;
-    if (!release(engine, let_go(engine), pointer) && clicks && left) {
+    bool counted = release(engine, let_go(engine), pointer);
+    jui_effect_end(engine, counted);
+    if (!counted && clicks && left) {
         refuse_unseen(engine);
     }
 }
 
 void parts_cancel_press(JuiEngine *engine) {
     uint32_t index = let_go(engine);
+    jui_effect_end(engine, false);
     if (index != jui_row_none) {
         uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_release, 0);
         (void)handled;
@@ -264,6 +289,9 @@ void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
     engine->press = press_of(&tap);
     hold_as_shown(engine, &seen);
     press_target(engine, target, &tap);
+    if ((engine->effect.flags & jui_effect_held) != 0) {
+        engine->effect.point = UINT32_MAX;
+    }
     shown_expect(engine, target->row, target->item, engine->clock);
     engine->press.armed = false;
     engine->press.unseen = false;

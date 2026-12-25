@@ -39,8 +39,13 @@ JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style) {
     return masked;
 }
 
+_Static_assert(sdk_style_count <= sdk_text_masked, "a style stays below the flags");
+_Static_assert((sdk_tone_count - 1) << sdk_text_tone_shift <= sdk_text_tones, "a tone stays within its bits");
+_Static_assert(sdk_text_masked - 1 + sdk_text_masked + sdk_text_one_line + sdk_text_uncut + sdk_text_slid + sdk_text_tones + sdk_text_strong == sdk_pack_mask,
+               "style, flags, tone and strong share no bit with each other or with the width");
+
 uint32_t edit_plain(uint32_t style) {
-    return style & (sdk_text_masked - 1);
+    return style & (sdk_text_masked - 1 + sdk_text_tones + sdk_text_strong);
 }
 
 uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style) {

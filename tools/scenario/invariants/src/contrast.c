@@ -250,14 +250,14 @@ static bool excused_525(uint32_t style, struct render_colour ink, uint32_t groun
         return false;
     }
     bool light = theme.mode == JUI_THEME_MODE_LIGHT;
-    if (style == sdk_style_inverse) {
+    uint32_t tone = (style & sdk_text_tones) >> sdk_text_tone_shift;
+    uint32_t words = style & (sdk_text_masked - 1);
+    if (words == sdk_style_inverse && tone == sdk_tone_plain) {
         return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
     }
-    if (style == sdk_style_badge) {
-        return light && ink_is_525(ink, ant_white_525) && within_rgb(ground, ant_light_primary_525, exact_step_525);
-    }
     uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
-    return style == sdk_style_link && ink_is_525(ink, link) && link_ground_525(light, ground);
+    bool links = tone == sdk_tone_accent || (words == sdk_style_link && tone == sdk_tone_plain);
+    return links && ink_is_525(ink, link) && link_ground_525(light, ground);
 }
 
 static uint32_t judge(const Pass *pass, const InvariantRaster *raster, uint32_t index) {
@@ -298,10 +298,18 @@ static uint64_t palette_of(const JuiEngine *engine) {
     return key;
 }
 
+static uint64_t mix_effect(uint64_t key, const JuiWayEffect *effect) {
+    if (effect->kind == jui_way_effect_none) {
+        return key;
+    }
+    key = mixed(mixed(key, effect->kind), effect->alpha);
+    return mixed(mixed(mixed(key, effect->draw), effect->progress), effect->point);
+}
+
 static uint64_t key_of(const JuiFrame *frame, uint32_t index, uint64_t palette) {
     const JuiDraw *text = &frame->draws[index];
     JuiRect shown = shown_of(frame, text);
-    uint64_t key = mixed(palette, text->style);
+    uint64_t key = mix_effect(mixed(palette, text->style), &frame->ways.effect);
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
         bool ground = i != index && draw->kind != jui_draw_text && pass_node(frame, draw->node);
