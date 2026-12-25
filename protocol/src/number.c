@@ -4,17 +4,13 @@
 #include "protocol/src/internal.h"
 
 enum {
-    exact_count = 23,
     exact_last = 22,
     significant_cap = 19,
     exponent_clamp = 100000,
     decimal_base = 10
 };
 
-static const double exact_powers[exact_count] = {
-    1.0,        10.0,       100.0,      1000.0,     10000.0,    100000.0,   1000000.0,  10000000.0,
-    100000000.0, 1000000000.0, 1e10,     1e11,       1e12,       1e13,       1e14,       1e15,
-    1e16,       1e17,       1e18,       1e19,       1e20,       1e21,       1e22};
+static const double max_exact = 1e22;
 
 typedef struct {
     uint64_t mantissa;
@@ -60,18 +56,31 @@ static int32_t read_exponent(const ProtocolText *text, uint32_t index) {
     return negative ? -value : value;
 }
 
+static double power_of_ten(uint32_t exponent) {
+    double factor = 1.0;
+    double step = 10.0;
+    for (uint32_t rest = exponent; rest > 0; rest >>= 1) {
+        if ((rest & 1u) != 0) {
+            factor *= step;
+        }
+        step *= step;
+    }
+    return factor;
+}
+
 static double scaled(double value, int32_t exponent) {
     double result = value;
     int32_t rest = exponent;
     while (rest > exact_last) {
-        result *= exact_powers[exact_last];
+        result *= max_exact;
         rest -= exact_last;
     }
     while (rest < -exact_last) {
-        result /= exact_powers[exact_last];
+        result /= max_exact;
         rest += exact_last;
     }
-    return rest >= 0 ? result * exact_powers[rest] : result / exact_powers[-rest];
+    double factor = power_of_ten((uint32_t)(rest < 0 ? -rest : rest));
+    return rest >= 0 ? result * factor : result / factor;
 }
 
 double number_parse(const ProtocolText *text) {
