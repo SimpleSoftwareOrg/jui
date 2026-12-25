@@ -71,6 +71,8 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 - `rowKey`: the field that names a row, `id` when it is not set. A grid whose rows may come in front or go while the person uses it needs
   it: a press stays with the row that has the key, wherever new rows push it, and does nothing when that row is gone. A row without a key
   counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.
+  A check box, also the one in the header, changes at the lift, and only when the press began in the check column and lifts there, on the
+  same row; with Shift held the range is chosen at the lift too (#1656).
   The keyboard's row, the start of a range and the rows in view stay with their keys too, between two actions as well: rows that arrive in
   front do not change which row Enter or Space takes, and a grid that is scrolled shows the same rows as before. At its first row it shows
   the new ones, except while a finger or button is down on it, and while it glides: then it too shows the

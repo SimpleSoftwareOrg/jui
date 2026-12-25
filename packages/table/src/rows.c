@@ -7,7 +7,8 @@ enum {
     skip_shift = 26,
     wheel_column = 120,
     near_steps = 256,
-    range_steps = 4096
+    range_steps = 4096,
+    header_part = 1
 };
 
 uint32_t table_first_row(SdkNode grid) {
@@ -221,10 +222,8 @@ static uint32_t select_all(SdkNode grid) {
     return count > 0 ? 1 : 0;
 }
 
-static uint32_t header_pressed(SdkNode grid, SdkPoint point) {
-    if (multiple(grid) && sdk_left(point) < table_check_column) {
-        table_select_every(grid, table_select_state(grid) != table_check_on);
-    }
+static uint32_t toggle_all(SdkNode grid) {
+    table_select_every(grid, table_select_state(grid) != table_check_on);
     return 1;
 }
 
@@ -234,7 +233,16 @@ static uint32_t row_at(SdkNode grid, SdkPoint point) {
 }
 
 static uint32_t part_of(SdkNode grid, SdkPoint point) {
-    return sdk_top(point) < table_row_height() ? 0 : name_at(grid, row_at(grid, point));
+    return sdk_top(point) < table_row_height() ? header_part : name_at(grid, row_at(grid, point));
+}
+
+static bool on_box(SdkNode grid, SdkPoint point) {
+    return sdk_left(point) < table_lead_width(grid);
+}
+
+static uint32_t hold_box(SdkNode grid, SdkPoint point) {
+    sdk_set_anchor(sdk_child(grid, 0), on_box(grid, point) ? 1 : 0);
+    return 1;
 }
 
 static bool to_pressed_row(SdkNode grid, uint32_t place) {
@@ -248,20 +256,21 @@ static bool to_pressed_row(SdkNode grid, uint32_t place) {
 
 static uint32_t pressed(SdkNode grid, SdkPoint point) {
     if (sdk_top(point) < table_row_height()) {
-        return header_pressed(grid, point);
+        return hold_box(grid, point);
     }
-    if (!to_pressed_row(grid, row_at(grid, point))) {
-        return 1;
-    }
-    bool check = multiple(grid) && (sdk_left(point) < table_check_column || table_shift_held());
-    if (check) {
-        (void)select_cursor(grid);
-    }
-    return 1;
+    (void)to_pressed_row(grid, row_at(grid, point));
+    return hold_box(grid, point);
 }
 
-static uint32_t released(SdkNode grid, uint32_t inside) {
-    bool picks = inside != 0 && mode_of(grid) == table_data_grid_selection_mode_single;
+static uint32_t released(SdkNode grid, SdkPoint lift) {
+    bool box = sdk_anchor(sdk_child(grid, 0)) != 0 && on_box(grid, lift);
+    if (lift == 0) {
+        return 0;
+    }
+    if (sdk_pressed_part() == header_part) {
+        return box ? toggle_all(grid) : 0;
+    }
+    bool picks = box || table_shift_held() || !multiple(grid);
     return picks && to_pressed_row(grid, table_cursor_row(grid)) ? select_cursor(grid) : 0;
 }
 

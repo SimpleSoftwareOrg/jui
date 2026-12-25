@@ -872,6 +872,18 @@ c_test(
 )
 
 c_test(
+    name = "overlay_access_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/overlay_access_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "shapes_test",
     srcs = [
         "tests/kit.c",
