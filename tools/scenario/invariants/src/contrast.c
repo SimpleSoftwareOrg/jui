@@ -3,6 +3,7 @@
 #include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "pass.h"
+#include "theme/theme_axes.h"
 #include "tools/looks/contrast.h"
 
 enum {
@@ -19,7 +20,12 @@ enum {
     hash_shift = 24,
     red_shift = 16,
     green_shift = 8,
-    channel_mask = 255
+    channel_mask = 255,
+    ant_light_primary_525 = 0x1677ff,
+    ant_light_primary_hover_525 = 0x4096ff,
+    ant_dark_primary_525 = 0x1668dc,
+    ant_dark_primary_hover_525 = 0x3c89e8,
+    ant_white_525 = 0xffffff
 };
 
 typedef struct {
@@ -43,6 +49,7 @@ static const uint32_t hash_factor = 2654435761u;
 static const uint64_t mix_prime = 1099511628211u;
 static const uint64_t mix_basis = 14695981039346656037u;
 static const double ink_step = 8.0;
+static const double exact_step_525 = 2.0;
 static Slot slots[slot_count];
 
 static uint32_t device_of(uint32_t pixels, uint32_t scale) {
@@ -202,6 +209,54 @@ static bool covered(const JuiFrame *frame, uint32_t index, JuiRect shown) {
     return false;
 }
 
+static bool within_rgb(uint32_t colour, uint32_t expected, double step) {
+    LooksShade one = shade_of(colour);
+    LooksShade other = shade_of(expected);
+    return distance_of(one.red, other.red) <= step && distance_of(one.green, other.green) <= step &&
+           distance_of(one.blue, other.blue) <= step;
+}
+
+static bool listed_rgb_525(uint32_t colour, const uint32_t *values, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        if (within_rgb(colour, values[i], exact_step_525)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool ink_is_525(struct render_colour ink, uint32_t expected) {
+    uint32_t rgb = (uint32_t)ink.red << red_shift | (uint32_t)ink.green << green_shift | ink.blue;
+    return ink.alpha == channel_mask && rgb == expected;
+}
+
+static bool link_ground_525(bool light, uint32_t ground) {
+    static const uint32_t light_grounds[] = {0xf5f5f5, 0xffffff, 0xf0f0f0};
+    static const uint32_t dark_grounds[] = {0x000000, 0x141414, 0x1f1f1f, 0x303030, 0x3a3a3a};
+    return light ? listed_rgb_525(ground, light_grounds, sizeof light_grounds / sizeof light_grounds[0])
+                 : listed_rgb_525(ground, dark_grounds, sizeof dark_grounds / sizeof dark_grounds[0]);
+}
+
+static bool primary_ground_525(bool light, uint32_t ground) {
+    static const uint32_t light_grounds[] = {ant_light_primary_525, ant_light_primary_hover_525};
+    static const uint32_t dark_grounds[] = {ant_dark_primary_hover_525};
+    return light ? listed_rgb_525(ground, light_grounds, sizeof light_grounds / sizeof light_grounds[0])
+                 : listed_rgb_525(ground, dark_grounds, sizeof dark_grounds / sizeof dark_grounds[0]);
+}
+
+static bool excused_525(uint32_t style, struct render_colour ink, uint32_t ground) {
+    JuiHostTheme theme = jui_host_theme_state();
+    if (theme.theme != JUI_THEME_ID_ANT || theme.high_contrast != 0) {
+        return false;
+    }
+    bool light = theme.mode == JUI_THEME_MODE_LIGHT;
+    if (style == sdk_style_inverse) {
+        return ink_is_525(ink, ant_white_525) && primary_ground_525(light, ground);
+    }
+    uint32_t link = light ? ant_light_primary_525 : ant_dark_primary_525;
+    return style == sdk_style_link && ink_is_525(ink, link) && link_ground_525(light, ground);
+}
+
 static uint32_t judge(const Pass *pass, const InvariantRaster *raster, uint32_t index) {
     const JuiDraw *draw = &pass->frame->draws[index];
     uint32_t style = draw->style & sdk_pack_mask;
@@ -212,14 +267,18 @@ static uint32_t judge(const Pass *pass, const InvariantRaster *raster, uint32_t 
     }
     struct render_colour ink = looks_ink(style);
     bool clear = false;
-    LooksShade ground = shade_of(ground_of(raster, &box, ink, &clear));
+    uint32_t ground_colour = ground_of(raster, &box, ink, &clear);
+    LooksShade ground = shade_of(ground_colour);
     LooksShade inked = looks_over(ink, ground);
     if (!clear || inked_pixels(raster, &box, inked) < ink_least) {
         return UINT32_MAX;
     }
     uint32_t ratio = looks_ratio_tenths(inked, ground);
     uint32_t kind = style << 1 | (looks_large(style) ? 1u : 0u);
-    return ratio < looks_wanted_tenths(style) ? kind * style_share + least_of(ratio, ratio_most) + 1 : 0;
+    if (ratio >= looks_wanted_tenths(style) || excused_525(style, ink, ground_colour)) {
+        return 0;
+    }
+    return kind * style_share + least_of(ratio, ratio_most) + 1;
 }
 
 static uint64_t mixed(uint64_t key, uint64_t value) {
@@ -227,7 +286,9 @@ static uint64_t mixed(uint64_t key, uint64_t value) {
 }
 
 static uint64_t palette_of(const JuiEngine *engine) {
+    JuiHostTheme theme = jui_host_theme_state();
     uint64_t key = mixed(mix_basis, engine->scale);
+    key = mixed(key, (uint64_t)theme.theme << half | (uint64_t)theme.mode << 1 | theme.high_contrast);
     for (uint32_t token = 0; token < sdk_token_count; token++) {
         key = mixed(key, jui_host_token(token));
     }

@@ -1,10 +1,30 @@
 #include <string.h>
 
+#include "core/host/host.h"
 #include "ctest/ctest.h"
+#include "theme/theme_axes.h"
 #include "tools/looks/contrast.h"
 #include "tools/scenario/invariants/invariants.h"
 
-enum { upper_node = 0, lower_node = 1, node_count = 2, side = 40, edge = 60, ink_columns = 20, raster_side = 100, raster_bytes = 4 };
+enum {
+    upper_node = 0,
+    lower_node = 1,
+    node_count = 2,
+    side = 40,
+    edge = 60,
+    ink_columns = 20,
+    raster_side = 100,
+    raster_bytes = 4,
+    ant_light_primary = 0x1677ff,
+    ant_light_hover = 0x4096ff,
+    ant_dark_hover = 0x3c89e8,
+    ant_light_layout = 0xf5f5f5,
+    ant_dark_container = 0x141414,
+    planted_blue = 0x5599ff,
+    channel_shift_red = 16,
+    channel_shift_green = 8,
+    channel_mask = 255
+};
 
 static const double top_level = 255.0;
 static const double near_step = 20.0;
@@ -96,6 +116,55 @@ static void a_text_across_the_edge_is_judged_by_the_next_band(ctest_t *test) {
     CHECK_EQ_U64(test, checks.looks.planned, 0);
 }
 
+static void paint_lower(uint32_t style, uint32_t rgb) {
+    LooksShade ground = {(double)(rgb >> channel_shift_red & channel_mask), (double)(rgb >> channel_shift_green & channel_mask),
+                         (double)(rgb & channel_mask)};
+    LooksShade letters = looks_over(looks_ink(style), ground);
+    for (uint32_t index = 0; index < side * raster_side; index++) {
+        put(index % raster_side, side + index / raster_side, ground);
+    }
+    for (uint32_t column = 0; column < ink_columns; column++) {
+        put(column, edge, letters);
+    }
+}
+
+static uint32_t judge_lower(uint32_t style, uint32_t rgb) {
+    InvariantRaster below = {pixels + (size_t)side * raster_side * raster_bytes, raster_side, raster_side, raster_bytes, jui_scale_unit, side, side};
+    fresh();
+    text(lower_node, style);
+    paint_lower(style, rgb);
+    return invariants_contrast_plan(&checks, &engine) == 0 ? checks.found_count : invariants_contrast(&checks, &engine, &below);
+}
+
+static void ant_normal_525_excuses_only_exact_tokens(ctest_t *test) {
+    JuiHostTheme saved = jui_host_theme_state();
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_hover), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_layout), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_light_primary), 1);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_caption, ant_light_primary), 1);
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_DARK, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE));
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_dark_hover), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_link, ant_dark_container), 0);
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, planted_blue), 1);
+    CHECK(test, jui_host_theme_restore(&saved));
+}
+
+static void high_contrast_and_material_are_not_excused_by_525(ctest_t *test) {
+    JuiHostTheme saved = jui_host_theme_state();
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_HIGH, JUI_THEME_MOTION_FULL, 100));
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
+    CHECK(test, jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 100));
+    CHECK_EQ_U64(test, judge_lower(sdk_style_inverse, ant_light_primary), 1);
+    CHECK(test, jui_host_theme_restore(&saved));
+}
+
 static void a_text_that_cannot_be_judged_is_named(ctest_t *test) {
     fresh();
     text(upper_node, sdk_style_body);
@@ -108,4 +177,6 @@ static void a_text_that_cannot_be_judged_is_named(ctest_t *test) {
 CTEST_SUITE("contrast",
             { "a_text_outside_the_band_waits", a_text_outside_the_band_waits },
             { "a_text_across_the_edge_is_judged_by_the_next_band", a_text_across_the_edge_is_judged_by_the_next_band },
+            { "ant_normal_525_excuses_only_exact_tokens", ant_normal_525_excuses_only_exact_tokens },
+            { "high_contrast_and_material_are_not_excused_by_525", high_contrast_and_material_are_not_excused_by_525 },
             { "a_text_that_cannot_be_judged_is_named", a_text_that_cannot_be_judged_is_named })
