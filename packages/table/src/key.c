@@ -132,6 +132,7 @@ static uint32_t view_index(uint64_t identity) {
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     slot->sized = false;
+    slot->texts = 0;
     slot->identity = sdk_identity(grid);
     slot->key = key;
     slot->ordered = total <= table_sort_cap;
@@ -199,6 +200,21 @@ bool table_figures_known(SdkNode grid) {
     TableView *slot = &views[view_active];
     bool known = slot->sized;
     slot->sized = slot->ordered;
+    return known;
+}
+
+bool table_texts_known(SdkNode grid) {
+    viewed(grid);
+    TableView *slot = &views[view_active];
+    uint32_t hash = table_hash_basis;
+    for (uint32_t i = 0; slot->ordered && i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (table_free_column(column) && !table_holds_figures(column)) {
+            hash = hash_column_cells(hash, grid, column, sdk_list_count(grid, table_data_grid_rows));
+        }
+    }
+    bool known = slot->ordered && slot->texts == hash;
+    slot->texts = hash;
     return known;
 }
 

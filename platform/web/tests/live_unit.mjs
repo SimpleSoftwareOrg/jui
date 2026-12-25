@@ -1,4 +1,5 @@
-// The live player's own rules, without a browser (#1875): how a page is excused, where an excused one ends, and which finger a line moves.
+// The live player's own rules, without a browser (#1875): how a page is excused, where an excused one ends, which finger a line moves, and
+// what the check of the element that takes the keys waits for (#1917).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -67,3 +68,26 @@ for (const [phase, x, y] of lines) {
 }
 assert.deepEqual([most, fingers.held.length], [2, 0], 'the scenario of two fingers plays with two and leaves none');
 console.log('ok   a second finger comes down, moves and lifts beside the first');
+
+// What the page says of its focus, one answer after the other, the last one again and again; the clock moves with every question.
+const plainField = { editing: true, textarea: true, keyboard: true, flags: 0, field: [10, 10, 1, 20], caret: [10, 10, 1, 20], visible: [0, 0, 300, 300], scroll: [0, 0], inputMode: 'text', type: 'textarea', autocomplete: 'off' };
+async function follows(...answers) {
+  const live = new Live(null, null, 'planted');
+  const [now, start] = [Date.now, Date.now()];
+  let asked = 0;
+  live.focusNow = async () => answers[Math.min(asked++, answers.length - 1)];
+  Date.now = () => start + asked * 500;
+  try { await live.keyboardFollows(9); } finally { Date.now = now; }
+  return { asked, failures: live.failures.map((failure) => failure.replace(/^.*line 9: /, '')) };
+}
+const between = { ...plainField, flags: 1 };
+const elsewhere = { ...plainField, field: [10, 90, 1, 20] };
+assert.deepEqual(await follows(plainField), { asked: 1, failures: [] });
+assert.deepEqual(await follows(between, between, plainField), { asked: 3, failures: [] }, 'the element is the new field\'s and the last answer the old one\'s');
+assert.deepEqual(await follows(elsewhere, plainField), { asked: 2, failures: [] });
+const [never, astray] = [await follows(between), await follows(elsewhere)];
+assert.deepEqual(never.failures, ['the element that takes the keys is a textarea, not a password; autocomplete off, not one-time-code']);
+assert.match(astray.failures[0], /^the textarea at 10,90,1,20 is not on the caret at 10,10,1,20$/);
+assert.equal(never.asked, 10, 'the deadline is that of a digest, 5 s');
+assert.deepEqual((await follows({ ...plainField, keyboard: false })).failures, ['the keyboard is down while a text field edits']);
+console.log('ok   the element that takes the keys is compared once it agrees with the last answer, or at the deadline');

@@ -72,9 +72,8 @@ uint32_t dock_take(SdkNode node, uint32_t place, SdkPoint point) {
     const DockLayout *layout = dock_drawn(node);
     uint32_t bar = dock_bar_of(layout, place);
     if (layout->phase != dock_asks && bar != 0) {
-        uint32_t start = dock_along(dock_bar_spot(layout, bar, 0).point, dock_bar_row(layout, bar));
         hold(node, layout, bar);
-        keep(node, dock_drags, dock_bar_share(layout, bar), reached(layout, bar, point) - start);
+        keep(node, dock_drags, dock_bar_share(layout, bar), reached(layout, bar, point) - dock_bar_start(layout, bar));
     }
     return 1;
 }
