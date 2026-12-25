@@ -299,6 +299,10 @@ bool driver_tiles_done(void) {
     return driver.more;
 }
 
+bool driver_access_reaches(uint32_t identity) {
+    return jui_engine_a11y_reaches(&driver.engine, identity);
+}
+
 const uint8_t *driver_access(uint32_t *length) {
     *length = jui_a11y_update(&driver.mirror, &driver.engine);
     if (*length > 0) {

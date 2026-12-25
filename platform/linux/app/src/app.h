@@ -138,6 +138,7 @@ void app_input(struct app_state *app, const struct wayland_input *input);
 void app_cursor(struct app_state *app);
 void app_secret(struct app_state *app);
 void app_tap(struct app_state *app, const AccessNode *node);
+void app_activate(struct app_state *app, uint32_t identity, uint32_t action);
 void app_set_text(struct app_state *app, const char *text, uint32_t length);
 void app_clipboard(struct app_state *app);
 void app_viewport(struct app_state *app);
