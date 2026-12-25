@@ -64,6 +64,28 @@ edge "a small number may grow by 0.05 M" 0 0.38 0.43
 edge "a small number may not grow by more" 1 0.38 0.431
 expect "a raise that main has caught up with is spent" 0 sh -c "RAISES='$work/raise' JUDGE_ALONE=1 '$tools/check.sh' '$work/dearer.json' '$work/work.json' '$work/dearer.json' 2>&1 >/dev/null | grep -qF 'spent, delete me'"
 
+# room NAME WANTED MAIN VALUE [NUMBER]: what a pull request alone says of a size with a budget of 6656; it passes in every case
+room() {
+  local number="${5:-gz_bytes}" said
+  echo "{\"targets\": {\"dock\": {\"budgets\": {\"$number\": 6656}}}}" > "$work/dock.json"
+  echo "{\"commit\": \"k\", \"targets\": {\"dock\": {\"$number\": $3}}}" > "$work/main.json"
+  echo "{\"commit\": \"l\", \"targets\": {\"dock\": {\"$number\": $4}}}" > "$work/pull.json"
+  expect "$1: passes" 0 env RAISES="$work/none" JUDGE_ALONE="${ALONE-1}" "$tools/check.sh" "$work/pull.json" "$work/dock.json" "$work/main.json"
+  said="$(RAISES="$work/none" JUDGE_ALONE="${ALONE-1}" GITHUB_ACTIONS=true "$tools/check.sh" "$work/pull.json" "$work/dock.json" "$work/main.json" 2>&1 > /dev/null)"
+  expect "$1: says ${2:-nothing}" 0 test "${said%% B left*}" = "${2:+::warning title=budget room::dock $number: $2}"
+}
+room "a size that changed and has 1 byte left (#1888)" 1 6656 6655
+room "a size at its budget that did not change (#1891)" "" 6656 6656
+room "a size that grew to its budget" 0 6000 6656
+room "a size with 16 bytes left" 16 6000 6640
+room "a size with 17 bytes left" "" 6000 6639
+room "a size new on main" "" null 6656
+room "a size whose name ends so" 1 6600 6655 tile_gz_bytes
+room "a stripped size" 1 6600 6655 stripped_bytes
+room "a file" 1 6600 6655 file_bytes
+room "a pool that is full on purpose" "" 6000 6656 window_bytes
+ALONE="" room "the merge queue" "" 6656 6655
+
 memory() { printf '%s\n' "$1" | awk -f "$tools/wasm_memory.awk"; }
 expect "wasm memory of 2 pages" 0 test "$(memory '0 97 115 109 1 0 0 0 1 4 1 96 0 0 5 4 1 1 2 2')" = 131072
 expect "wasm memory of 300 pages (two-byte LEB128)" 0 test "$(memory '0 97 115 109 1 0 0 0 5 4 1 0 172 2')" = 19660800

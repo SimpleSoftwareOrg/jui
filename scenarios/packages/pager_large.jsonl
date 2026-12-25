@@ -1,0 +1,28 @@
+{"scenario": {"title": "A DataPager with 2^31 - 1 rows, 2^31 and 2^53 - 1 (#1897): the number of pages is right with 10, 100 and 3,000,000,000 rows a page, page 65,536 is a page and no gap, and End, a press and a new page size write the right page", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [1100, 560]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"a": {"page": 0, "size": 10, "total": 2147483647}, "b": {"page": 0, "size": 10, "total": 2147483648}, "c": {"page": 0, "size": 100, "total": 2147483647}, "d": {"page": 0, "size": 100, "total": 2147483648}, "e": {"page": 90071992547409, "size": 100, "total": 9007199254740991}, "f": {"page": 900719925474098, "size": 10, "total": 9007199254740991}, "g": {"page": 65535, "size": 10, "total": 700000}, "h": {"page": 0, "size": 3000000000, "total": 9007199254740991}, "w": {"page": 0, "size": 10, "total": 18014398509481984}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["a", "b", "c", "d", "e", "f", "g", "h"]}, {"id": "a", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/a/page"}, "pageSize": {"@path": "/a/size"}, "total": {"@path": "/a/total"}}, {"id": "b", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/b/page"}, "pageSize": {"@path": "/b/size"}, "total": {"@path": "/b/total"}}, {"id": "c", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/c/page"}, "pageSize": {"@path": "/c/size"}, "total": {"@path": "/c/total"}}, {"id": "d", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/d/page"}, "pageSize": {"@path": "/d/size"}, "total": {"@path": "/d/total"}}, {"id": "e", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/e/page"}, "pageSize": {"@path": "/e/size"}, "total": {"@path": "/e/total"}}, {"id": "f", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/f/page"}, "pageSize": {"@path": "/f/size"}, "total": {"@path": "/f/total"}}, {"id": "g", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/g/page"}, "pageSize": {"@path": "/g/size"}, "total": {"@path": "/g/total"}}, {"id": "h", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/h/page"}, "pageSize": {"@path": "/h/size"}, "total": {"@path": "/h/total"}}]}}
+{"expect": {"golden": "pages", "a11y": {"a": {"value": "Page 1 of 214748365, per page 10"}, "b": {"value": "Page 1 of 214748365, per page 10"}, "c": {"value": "Page 1 of 21474837, per page 100"}, "d": {"value": "Page 1 of 21474837, per page 100"}, "e": {"value": "Page 90071992547410 of 90071992547410, per page 100"}, "f": {"value": "Page 900719925474099 of 900719925474100, per page 10"}, "g": {"value": "Page 65536 of 70000, per page 10"}, "h": {"value": "Page 1 of 3002400, per page 3000000000"}}}}
+{"pointer": ["move", 606, 56]}
+{"pointer": ["down", 606, 56]}
+{"pointer": ["up", 606, 56]}
+{"expect": {"data": {"/b/page": 214748364}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/b/page": 107374182, "/b/size": 20}}}
+{"pointer": ["move", 180, 176]}
+{"pointer": ["down", 180, 176]}
+{"pointer": ["up", 180, 176]}
+{"expect": {"data": {"/e/page": 0}}}
+{"key": "End"}
+{"expect": {"data": {"/e/page": 90071992547409}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/e/page": 90071992547408}}}
+{"pointer": ["move", 170, 256]}
+{"pointer": ["down", 170, 256]}
+{"pointer": ["up", 170, 256]}
+{"expect": {"data": {"/g/page": 65534}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/g/page": 65535}, "a11y": {"g": {"value": "Page 65536 of 70000, per page 10"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/h/total", "value": 9007199254740992}}
+{"expect": {"told": [{"componentId": "h", "message": "A value here is not shown: it is no number the component can use (up to 9007199254740991), or no date (YYYY-MM-DD)"}]}}
