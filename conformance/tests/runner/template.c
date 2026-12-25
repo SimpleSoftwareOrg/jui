@@ -148,7 +148,10 @@ static JuiValue text_value(const uint8_t *bytes, uint32_t length) {
 
 static JuiValue argument(const JuiExpr *expr, const JuiData *data) {
     JuiValue value = jui_expr_key(expr, data, expr->arguments, word_of("value"));
-    return value.type == jui_type_node ? jui_expr_at(data, value.node) : value;
+    if (value.type == jui_type_node) {
+        jui_expr_at(data, value.node, &value);
+    }
+    return value;
 }
 
 static JuiExprStatus tag_value(JuiExpr *expr, const JuiData *data) {

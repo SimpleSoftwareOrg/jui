@@ -199,7 +199,9 @@ static uint32_t data_at(uint32_t base, VText pointer, uint32_t *node) {
     JuiBytes path = {pointer.bytes, pointer.length};
     uint32_t found = jui_data_find(&engine.data, base, path);
     JuiSpace space = {constant, sizeof constant};
-    uint32_t size = found != jui_data_none ? jui_expr_constant(&engine.expr, &engine.data, jui_expr_at(&engine.data, found), space) : 0;
+    JuiValue value;
+    jui_expr_at(&engine.data, found, &value);
+    uint32_t size = found != jui_data_none ? jui_expr_constant_raw(&engine.expr, &engine.data, &value, &space) : 0;
     *node = size == 0 ? 0 : model_program_bytes(&runner.model, constant, size);
     return *node != 0 ? outcome_pass : outcome_fail;
 }
