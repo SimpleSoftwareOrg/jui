@@ -43,6 +43,7 @@ static uint32_t hash_columns(uint32_t hash, SdkNode grid) {
         SdkNode column = sdk_child(grid, i);
         hash = hash_bits(hash, sdk_text_hash(column, table_data_column_field));
         hash = hash_bits(hash, table_type(column));
+        hash = hash_bits(hash, table_decimals(column));
     }
     return hash;
 }

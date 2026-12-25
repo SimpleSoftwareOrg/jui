@@ -1,0 +1,24 @@
+{"scenario": {"title": "Two tabs, a grid of yen and one of euro at the same place of the page: each keeps the decimals of its own currency when one goes to and fro between them (#1600)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "amount": 25047}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Tabs", "tabs": [{"title": "Yen", "child": "yen"}, {"title": "Euro", "child": "euro"}], "@accessibility": {"label": "Currencies"}}, {"id": "yen", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["yen_a"], "@accessibility": {"label": "Amounts yen"}}, {"id": "yen_a", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "amount", "title": "Amount", "type": "money", "currency": "JPY", "width": 160}, {"id": "euro", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["euro_a"], "@accessibility": {"label": "Amounts euro"}}, {"id": "euro_a", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "amount", "title": "Amount", "type": "money", "currency": "EUR", "width": 160}]}}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"pointer": ["down", 292, 20]}
+{"pointer": ["up", 292, 20]}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"pointer": ["down", 97, 20]}
+{"pointer": ["up", 97, 20]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"pointer": ["down", 292, 20]}
+{"pointer": ["up", 292, 20]}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"pointer": ["down", 97, 20]}
+{"pointer": ["up", 97, 20]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"pointer": ["down", 292, 20]}
+{"pointer": ["up", 292, 20]}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"pointer": ["down", 97, 20]}
+{"pointer": ["up", 97, 20]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}

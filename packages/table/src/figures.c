@@ -58,6 +58,6 @@ uint32_t table_figure_width(SdkNode grid, SdkNode column) {
     for (uint32_t i = 0; i < (shape & digits_mask); i++) {
         number *= decimal_base;
     }
-    uint32_t text = table_figure_text((shape & minus_bit) != 0 ? -number : number, table_type(column));
+    uint32_t text = table_figure_text((shape & minus_bit) != 0 ? -number : number, table_decimals(column));
     return sdk_width(sdk_text_size(grid, text, sdk_style_body, 0)) + sdk_token(sdk_token_control_padding) * (table_halves + 1);
 }

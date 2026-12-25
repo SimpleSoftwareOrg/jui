@@ -1,7 +1,6 @@
 #include "parts.h"
 
 enum {
-    money_precision = 2,
     key_cap = 24
 };
 
@@ -92,13 +91,13 @@ static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
     return text_keyed(type) ? table_text_key(text) : table_digits_key(text);
 }
 
-static int64_t number_bound(TableBytes bound, uint32_t type) {
+static int64_t number_bound(TableBytes bound, SdkNode column) {
     int64_t value = 0;
-    if (type == table_data_column_type_boolean) {
+    if (table_type(column) == table_data_column_type_boolean) {
         TableBytes truth = {word_true, sizeof word_true};
         return table_text_passes(bound, table_filter_equal, truth) ? 1 : 0;
     }
-    return table_parse_fixed(bound, type == table_data_column_type_money ? money_precision : 0, &value) ? value : INT64_MIN;
+    return table_parse_fixed(bound, table_decimals(column), &value) ? value : INT64_MIN;
 }
 
 static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes text) {
@@ -107,7 +106,7 @@ static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes te
     TableBytes value = {text.bytes + clause.value_start, clause.value_length};
     uint32_t field = table_row_ref(grid, row, columns[index]);
     if (numeric(type) && clause.mark != table_filter_contains) {
-        int64_t limit = number_bound(value, type);
+        int64_t limit = number_bound(value, columns[index]);
         return limit != INT64_MIN && table_number_passes(sdk_number_wide(grid, field), clause.mark, limit);
     }
     if (clause.mark != table_filter_contains) {

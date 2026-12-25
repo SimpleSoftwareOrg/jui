@@ -39,7 +39,7 @@ uint32_t table_cell_name(SdkNode grid, uint32_t row, SdkNode column) {
     }
     uint32_t name = table_row_part(grid, row);
     if (!table_part_is_key(name)) {
-        name += sdk_text_hash(grid, table_figure_text(sdk_number_wide(grid, table_row_ref(grid, row, column)), table_type(column))) * table_halves;
+        name += sdk_text_hash(grid, table_figure_text(sdk_number_wide(grid, table_row_ref(grid, row, column)), table_decimals(column))) * table_halves;
     }
     return name;
 }
