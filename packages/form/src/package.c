@@ -10,7 +10,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event, sdk_value_open + sdk_value_slot + form_calendar_value},
     [form_money_input] = {form_money_constrain, form_money_measure, form_money_paint, form_money_event,
                           sdk_value_wide + sdk_value_slot + form_money_input_value},
-    [form_form] = {form_layout_constrain, form_layout_measure, form_layout_paint, 0, 0},
+    [form_form] = {form_layout_constrain, form_layout_measure, form_layout_paint, 0, sdk_value_form},
     [form_form_item] = {0, form_item_measure, form_item_paint, 0, 0},
 };
 

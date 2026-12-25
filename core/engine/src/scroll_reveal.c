@@ -24,18 +24,23 @@ static uint32_t nearer(int64_t first, int64_t second) {
     return parts_min(jui_unsigned_part(first), jui_unsigned_part(second));
 }
 
-static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
+static void reveal_kept(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect, bool keep) {
     int64_t top = scroll_along(rect.point, scroll->axis);
     int64_t bottom = top + scroll_along(rect.size, scroll->axis);
     int64_t view_top = scroll_along(scroll->rect.point, scroll->axis) + scroll->remainder + moved_since(engine, scroll);
     int64_t view_bottom = view_top + scroll_along(scroll->rect.size, scroll->axis);
-    uint32_t left = 0;
-    if (top < view_top && bottom < view_bottom) {
-        left = scroll_by(engine, scroll, nearer(view_top - top, view_bottom - bottom), true);
-    } else if (top > view_top && bottom > view_bottom) {
-        left = scroll_by(engine, scroll, nearer(bottom - view_bottom, top - view_top), false);
+    bool back = top < view_top && bottom < view_bottom;
+    if (!back && !(top > view_top && bottom > view_bottom)) {
+        return;
     }
+    uint32_t delta = back ? nearer(view_top - top, view_bottom - bottom) : nearer(bottom - view_bottom, top - view_top);
+    uint32_t flags = (back ? scroll_step_back : 0) | scroll_step_keep;
+    uint32_t left = keep ? scroll_step(engine, scroll, delta, flags) : scroll_by(engine, scroll, delta, back);
     (void)left;
+}
+
+static void reveal_rect(JuiEngine *engine, const JuiScroll *scroll, JuiRect rect) {
+    reveal_kept(engine, scroll, rect, false);
 }
 
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
@@ -107,14 +112,16 @@ static JuiRect item_around(const JuiFrame *frame, uint32_t node) {
 bool scroll_reveal_caret(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     uint32_t reveal = engine->focus.caret_reveal;
+    bool keep = reveal == jui_reveal_turn;
+    bool field = reveal == jui_reveal_field;
     bool editing = reveal != jui_reveal_none && jui_frame_editor_at(engine, frame->editor_node);
-    JuiRect rect = editing && reveal == jui_reveal_field ? item_around(frame, frame->editor_node) : frame->caret_rect;
+    JuiRect rect = editing && field ? item_around(frame, frame->editor_node) : frame->caret_rect;
     bool due = editing && sdk_height(rect.size) > 0;
-    engine->focus.caret_reveal = reveal == jui_reveal_field ? jui_reveal_caret : jui_reveal_none;
+    engine->focus.caret_reveal = field ? jui_reveal_caret : jui_reveal_none;
     const JuiScroll *scroll = due ? scroll_around(frame, frame->editor_node) : 0;
     bool moved = false;
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        reveal_rect(engine, scroll, rect);
+        reveal_kept(engine, scroll, rect, keep);
         uint32_t offset = jui_frame_scrolled(engine, scroll->node);
         moved = moved || offset != scroll->offset;
         rect = seen_from(scroll, rect, offset);

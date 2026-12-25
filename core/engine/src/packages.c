@@ -97,6 +97,7 @@ SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
     }
     JuiEngine *outer = call_part(engine, node, part);
     engine->frame.marks.values[node] = part->value & sdk_value_slots;
+    engine->frame.marks.asks[node] |= (engine->call_unheld ? jui_asks_filled : 0) | ((part->value & sdk_value_form) != 0 ? jui_asks_form : 0);
     SdkSize measured = part->measure(node, max);
     jui_frame_call_close(outer);
     return measured;

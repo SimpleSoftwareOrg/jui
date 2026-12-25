@@ -25,13 +25,14 @@ static SdkNode field_of(SdkNode item) {
 
 static uint32_t hint_slot(SdkNode item) {
     SdkNode field = field_of(item);
+    bool missing = sdk_number(item, form_form_item_required) != 0 && sdk_missing(field) != 0;
     if (sdk_check_notes(field) != 0) {
         return form_form_item_help;
     }
     if (sdk_text_length(item, form_form_item_error) > 0 && sdk_changed(item) == 0 && sdk_changed(field) == 0) {
         return form_form_item_error;
     }
-    return sdk_number(item, form_form_item_required) != 0 && sdk_missing(field) != 0 ? sdk_ref_required : form_form_item_help;
+    return missing ? sdk_ref_required : form_form_item_help;
 }
 
 static uint32_t hint_style(uint32_t slot) {
@@ -208,13 +209,16 @@ SdkSize form_item_measure(SdkNode node, SdkSize max) {
 }
 
 void form_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    (void)point;
-    (void)size;
     if (sdk_child_count(node) > 0) {
+        SdkNode child = sdk_child(node, 0);
+        SdkNode parent = sdk_parent(node);
         uint32_t slot = hint_slot(node);
         uint32_t flags = (sdk_number(node, form_form_item_required) != 0 ? sdk_a11y_required : 0) | (slot != form_form_item_help ? sdk_a11y_invalid : 0);
-        sdk_a11y_name_from(sdk_child(node, 0), node, form_form_item_label);
-        sdk_a11y_hint(sdk_child(node, 0), flags, node, slot);
+        if (parent != sdk_node_none && sdk_kind(parent) != form_form) {
+            sdk_place(child, point, size);
+        }
+        sdk_a11y_name_from(child, node, form_form_item_label);
+        sdk_a11y_hint(child, flags, node, slot);
     }
     sdk_a11y(node, sdk_role_group, form_form_item_label);
 }

@@ -56,10 +56,7 @@ static void tries_settle(JuiEngine *engine) {
 }
 
 JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
-    if (!record_aligned(record.bytes)) {
-        return jui_apply_malformed;
-    }
-    uint32_t length = records_check(record.bytes, record.length);
+    uint32_t length = record_aligned(record.bytes) ? records_check(record.bytes, record.length) : 0;
     if (length == 0 || length != record.length) {
         return jui_apply_malformed;
     }

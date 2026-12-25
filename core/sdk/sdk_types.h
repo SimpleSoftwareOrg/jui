@@ -34,6 +34,7 @@ enum {
     sdk_value_scrolls_all = 32768,
     sdk_value_scrolls_rest = 65536,
     sdk_value_open = 131072,
+    sdk_value_form = 262144,
     sdk_style_body = 0,
     sdk_style_caption = 1,
     sdk_style_strong = 2,

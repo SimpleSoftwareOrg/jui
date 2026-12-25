@@ -20,7 +20,8 @@ enum {
 
 uint32_t basic_centered(uint32_t outer, uint32_t inner);
 uint32_t basic_states(SdkNode node);
-void basic_disable(SdkNode node, uint32_t slot);
+void basic_mark_disabled(SdkNode node, uint32_t slot);
+void basic_disable(SdkNode node);
 uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value);
 uint32_t basic_number_loss(SdkNode node);
 uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value);

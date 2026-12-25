@@ -198,6 +198,7 @@ it shows and draws nothing beside it (NavHost). Where it holds the page, that ch
 `sdk_value_scrolls`: the component scrolls its own content and never measures higher than the place it gets (DataGrid), so the core does not ask for its
 whole height again in every frame to see whether it has to move as a whole.
 `sdk_value_open`: an input that goes on working without a path (Calendar turns its months): nothing is kept away from it, and the core still knows which value a required field asks for (`sdk_missing`).
+`sdk_value_form`: the component is a Form container whose subtree bounds `jui_frame_try` for required fields (#1583).
 
 Bits 15 and 16 of `value` say which
 children scroll in the component's own panel: `sdk_value_scrolls_all` (Select, AutoComplete) or `sdk_value_scrolls_rest`, all after the first (Menu, ContextMenu). The core

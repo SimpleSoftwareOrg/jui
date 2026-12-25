@@ -2,14 +2,16 @@
 #include "core/frame/names.h"
 
 uint32_t sdk_missing(SdkNode node) {
-    JuiMarks *marks = &context_engine()->frame.marks;
-    uint32_t noted = context_node(node) ? marks->values[node] : 0;
+    JuiFrame *frame = &context_engine()->frame;
+    JuiMarks *marks = &frame->marks;
+    uint32_t noted = context_node(node) && !jui_frame_disabled(frame, node) ? marks->values[node] : 0;
     if (noted == 0) {
         return 0;
     }
     if ((marks->asks[node] & (jui_asks_filled | jui_asks_missing)) == 0) {
         uint32_t slot = noted - sdk_value_slot;
-        bool filled = sdk_writes(node, slot) == 0 || !context_empty(node, slot, true);
+        JuiBytes path = {0, 0};
+        bool filled = !context_slot_path(node, slot, &path) || !context_empty(node, slot, true);
         marks->asks[node] |= filled ? jui_asks_filled : jui_asks_missing;
     }
     bool empty = (marks->asks[node] & jui_asks_missing) != 0;
@@ -34,24 +36,39 @@ static uint32_t asked(const JuiFrame *frame, uint32_t node) {
     return jui_frame_disabled(frame, node) ? 0 : frame->marks.asks[node] & (jui_asks_quiet | jui_asks_missing);
 }
 
-static bool walk_area(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
-    const JuiFrame *frame = &engine->frame;
-    uint32_t senders = how;
-    uint32_t asks = 0;
-    bool mark = how == jui_try_held;
-    for (uint32_t node = area; node < frame->nodes; node++) {
-        if (!jui_frame_within(frame, node, area)) {
-            continue;
-        }
-        uint32_t what = asked(frame, node);
-        asks |= what;
-        senders += how == jui_try_plain && sends(engine, node) ? 1 : 0;
-        if (mark && what != 0 && read_by(node, reader)) {
+static void mark_kept(const uint32_t *kept, uint32_t nodes) {
+    for (uint32_t node = 0; node < nodes; node++) {
+        if ((kept[node / jui_mark_bits] >> (node % jui_mark_bits) & 1) != 0) {
             context_set_local_flag(node, context_flag_wrong, true);
             context_set_local_flag(node, context_flag_emptied, true);
         }
     }
-    return senders == 1 && (asks & jui_asks_missing) != 0;
+}
+
+static uint32_t scan_node(const JuiEngine *engine, uint32_t node, uint32_t reader, uint32_t *kept) {
+    uint32_t what = asked(&engine->frame, node);
+    if (what != 0 && read_by(node, reader)) {
+        kept[node / jui_mark_bits] |= 1u << (node % jui_mark_bits);
+    }
+    return what;
+}
+
+static bool walk_area(const JuiEngine *engine, uint32_t area, uint32_t reader, uint32_t how) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t senders = how;
+    uint32_t asks = 0;
+    uint32_t kept[jui_mark_words] = {0};
+    for (uint32_t node = area; node < frame->nodes && (how != jui_try_plain || senders <= 1); node++) {
+        if (jui_frame_within(frame, node, area)) {
+            asks |= scan_node(engine, node, reader, kept);
+            senders += how == jui_try_plain && sends(engine, node) ? 1 : 0;
+        }
+    }
+    bool hit = how == jui_try_held || (senders == 1 && (asks & jui_asks_missing) != 0);
+    if (hit) {
+        mark_kept(kept, frame->nodes);
+    }
+    return hit;
 }
 
 bool jui_frame_try(uint32_t node, uint32_t how) {
@@ -66,10 +83,9 @@ bool jui_frame_try(uint32_t node, uint32_t how) {
     }
     bool form = (frame->marks.asks[area] & jui_asks_form) != 0;
     uint32_t reader = form ? jui_row_none : frame->row[node];
-    if (how != jui_try_held && (!form || !sends(engine, node) || !walk_area(engine, area, reader, how))) {
+    if ((how != jui_try_held && (!form || !sends(engine, node))) || !walk_area(engine, area, reader, how)) {
         return false;
     }
-    (void)walk_area(engine, area, reader, jui_try_held);
     engine->tried = (JuiTried){{frame->row[area], frame->item[area]}, reader, true};
     return true;
 }
@@ -82,7 +98,7 @@ void jui_frame_keep_wrong(JuiEngine *engine, uint32_t node) {
     }
     uint32_t asks = frame->marks.asks[node] & (jui_asks_quiet | jui_asks_missing);
     bool wrong = (entry->flags & sdk_a11y_invalid) != 0 || asks == jui_asks_missing;
-    if (wrong && engine->tried.waits && read_by(node, engine->tried.reader)) {
+    if ((wrong || jui_frame_hinted_invalid(frame, node)) && engine->tried.waits && read_by(node, engine->tried.reader)) {
         frame->marks.asks[node] |= jui_asks_mending;
     }
     if (!context_in_hand(node)) {
