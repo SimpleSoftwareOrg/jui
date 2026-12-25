@@ -25,7 +25,8 @@ void snapshot_ways_restore(JuiEngine *engine, const JuiSnapshotState *state, con
     uint32_t kept = 0;
     for (uint32_t i = 0; i < state->await_count; i++) {
         if (engine->awaits.entries[i].length <= jui_await_path_bytes) {
-            engine->awaits.entries[kept++] = engine->awaits.entries[i];
+            engine->awaits.entries[kept] = engine->awaits.entries[i];
+            kept++;
         }
     }
     engine->awaits.count = kept;

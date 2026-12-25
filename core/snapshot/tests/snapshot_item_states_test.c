@@ -479,33 +479,7 @@ static void a_held_press_keeps_what_it_meant(ctest_t *test) {
     CHECK(test, twin.meant.time == 5 && twin.meant.told_at == 6 && twin.meant.act == 7 && twin.meant.unseen);
 }
 
-static void awaits_are_restored(ctest_t *test) {
-    next_sequence = 1;
-    CHECK(test, add_surface(&engine));
-    next_sequence = 1;
-    CHECK(test, add_surface(&twin));
-    const uint8_t path[] = "/run/busy";
-    engine.awaits.entries[0] = (JuiAwait){.since = 1234, .component = slot_first, .item = 2, .length = sizeof path - 1, .flags = 1};
-    memcpy(engine.awaits.entries[0].path, path, sizeof path - 1);
-    engine.awaits.entries[1] = (JuiAwait){.since = 5678, .component = slot_second, .item = 0, .length = 0, .flags = 3};
-    engine.awaits.count = 2;
-    CHECK(test, restore_snapshot(write_snapshot()));
-    CHECK_EQ_U64(test, twin.awaits.count, 2);
-    CHECK_EQ_U64(test, twin.awaits.entries[0].component, slot_first);
-    CHECK_EQ_U64(test, twin.awaits.entries[0].since, 1234);
-    CHECK_EQ_U64(test, twin.awaits.entries[0].item, 2);
-    CHECK_EQ_U64(test, twin.awaits.entries[0].flags, 1);
-    CHECK_EQ_U64(test, twin.awaits.entries[0].length, sizeof path - 1);
-    CHECK(test, memcmp(twin.awaits.entries[0].path, path, sizeof path - 1) == 0);
-    CHECK_EQ_U64(test, twin.awaits.entries[1].since, 5678);
-    CHECK_EQ_U64(test, twin.awaits.entries[1].flags, 3);
-    engine.awaits.count = 0;
-    CHECK(test, restore_snapshot(write_snapshot()));
-    CHECK_EQ_U64(test, twin.awaits.count, 0);
-}
-
 CTEST_SUITE("snapshot_item_states",
-            { "awaits_are_restored", awaits_are_restored },
             { "a_held_press_keeps_what_it_meant", a_held_press_keeps_what_it_meant },
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },

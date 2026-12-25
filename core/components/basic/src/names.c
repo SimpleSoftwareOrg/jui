@@ -21,7 +21,8 @@ const char jui_basic_names_text[] =
     "checkbox\0" "chips\0"
     "Text\0" "Row\0" "Column\0" "List\0" "Card\0" "Divider\0" "Button\0" "TextField\0" "CheckBox\0" "Icon\0" "Image\0" "Slider\0" "DateTimeInput\0"
     "ChoicePicker\0" "Tabs\0" "Modal\0" "Video\0" "AudioPlayer\0" "text\0" "variant\0" "juiVerbatim\0" "justify\0" "align\0" "direction\0" "axis\0"
-    "action\0" "@checks\0" "juiBusy\0" "juiBusyOnPress\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0" "url\0" "description\0"
+    "action\0" "@checks\0" "juiBusy\0" "juiBusyOnPress\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0"
+    "name\0" "url\0" "description\0"
     "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0" "posterUrl\0";
 
 enum {
