@@ -282,25 +282,17 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static JuiA11y *entry_of(JuiFrame *frame, uint32_t node) {
-    for (uint32_t i = frame->a11y_count; i > 0; i--) {
-        if (frame->a11y[i - 1].node == node) {
-            return &frame->a11y[i - 1];
-        }
-    }
-    return 0;
-}
-
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t container = jui_frame_selection_container(engine, node);
     if (container == jui_row_none) {
         return;
     }
-    if (entry_of(frame, node) == 0) {
+    JuiA11y *entry = context_a11y_entry(frame, node, false);
+    if (entry == 0) {
         sdk_a11y(node, sdk_role_listitem, sdk_slot_count);
+        entry = context_a11y_entry(frame, node, false);
     }
-    JuiA11y *entry = entry_of(frame, node);
     if (entry != 0) {
         entry->role = sdk_role_listitem;
         entry->flags |= sdk_a11y_has_selected | (sdk_selected(container, frame->index[node]) != 0 ? sdk_a11y_selected : 0);

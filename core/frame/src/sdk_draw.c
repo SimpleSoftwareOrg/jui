@@ -178,21 +178,12 @@ void sdk_a11y(SdkNode node, uint32_t role, uint32_t slot) {
     frame->a11y_count++;
 }
 
-static JuiA11y *a11y_of(JuiFrame *frame, SdkNode node) {
-    for (uint32_t i = frame->a11y_count; i > 0; i--) {
-        if (frame->a11y[i - 1].node == node) {
-            return &frame->a11y[i - 1];
-        }
-    }
-    return 0;
-}
-
 const JuiA11y *context_a11y(uint32_t node) {
-    return a11y_of(&context_engine()->frame, node);
+    return context_a11y_entry(&context_engine()->frame, node, false);
 }
 
 void sdk_a11y_state(SdkNode node, uint32_t flags, uint32_t value_slot) {
-    JuiA11y *entry = context_node(node) ? a11y_of(&context_engine()->frame, node) : 0;
+    JuiA11y *entry = context_node(node) ? context_a11y_entry(&context_engine()->frame, node, false) : 0;
     if (entry == 0) {
         return;
     }

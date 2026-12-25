@@ -228,11 +228,9 @@ void context_mark_shortened(uint32_t node) {
     if (node < jui_frame_node_cap) {
         frame->marks.shortened[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     }
-    for (uint32_t i = frame->a11y_count; i > 0; i--) {
-        if (frame->a11y[i - 1].node == node) {
-            frame->a11y[i - 1].flags |= sdk_a11y_shortened;
-            return;
-        }
+    JuiA11y *entry = context_a11y_entry(frame, node, false);
+    if (entry != 0) {
+        entry->flags |= sdk_a11y_shortened;
     }
 }
 

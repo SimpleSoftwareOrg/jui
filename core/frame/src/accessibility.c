@@ -11,10 +11,11 @@ static uint32_t live_flags(JuiEngine *engine, const JuiValue *object) {
     return jui_bytes_is(live, "polite") ? sdk_a11y_live_polite : 0;
 }
 
-static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
-    if (text.length == 0) {
+void context_describe_raw(uint32_t node, const uint8_t *bytes, uint32_t length, bool keep_empty) {
+    if (length == 0 && !keep_empty) {
         return;
     }
+    JuiFrame *frame = &context_engine()->frame;
     if (frame->description_count >= jui_description_cap) {
         jui_frame_refuse(frame, jui_limit_descriptions, jui_description_cap, node);
         context_mark_shortened(node);
@@ -22,9 +23,9 @@ static void describe(JuiFrame *frame, uint32_t node, JuiBytes text) {
     }
     JuiDescription *description = &frame->descriptions[frame->description_count];
     description->node = node;
-    description->offset = context_keep_text(text);
+    description->offset = context_keep_text_raw(bytes, length);
     description->length = frame->text_used - description->offset;
-    if (description->length < text.length) {
+    if (description->length < length) {
         context_mark_shortened(node);
     }
     frame->description_count++;
@@ -91,7 +92,7 @@ void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node) {
     if (entry != 0) {
         entry->flags |= live_flags(engine, &object) | (hidden ? sdk_a11y_hidden : 0);
     }
-    describe(frame, node, context_member_text(engine, &object, "description"));
+    context_describe(node, context_member_text(engine, &object, "description"), false);
 }
 
 static JuiNameFrom *mark_for(JuiMarks *marks, uint32_t node) {
@@ -156,11 +157,11 @@ static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mar
     JuiBytes hint = mark->hint_slot != sdk_slot_count ? context_text(mark->hint_source, mark->hint_slot) : (JuiBytes){0, 0};
     JuiBytes format = {frame->text + mark->format_offset, mark->format_length};
     if (hint.length == 0) {
-        describe(frame, node, format);
+        context_describe(node, format, false);
         return;
     }
     uint32_t before = frame->description_count;
-    describe(frame, node, hint);
+    context_describe(node, hint, false);
     uint8_t last = hint.bytes[hint.length - 1];
     JuiBytes joint = jui_bytes_of(last == '.' || last == '!' || last == '?' || last == ':' ? " " : ". ");
     if (frame->description_count == before || format.length == 0 || joint.length + format.length > jui_frame_text_bytes - frame->text_used) {

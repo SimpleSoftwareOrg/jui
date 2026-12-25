@@ -98,6 +98,7 @@ JuiLocalText *context_local_for(uint32_t node);
 void context_member(JuiEngine *engine, const JuiValue *object, const char *key, JuiValue *value);
 JuiBytes context_member_text(JuiEngine *engine, const JuiValue *object, const char *key);
 JuiA11y *context_a11y_entry(JuiFrame *frame, uint32_t node, bool labelled);
+void context_describe_raw(uint32_t node, const uint8_t *bytes, uint32_t length, bool keep_empty);
 bool context_text_of_package(const SdkPackage *package, uint32_t index, JuiBytes *text);
 bool context_reference_text(uint32_t node, uint32_t reference, JuiBytes *text);
 void context_add_shape(uint32_t kind, JuiRect rect, uint32_t style, ShapeSpan points);
@@ -149,6 +150,10 @@ static inline void context_write(uint32_t node, JuiBytes path, const LocalValue 
 
 static inline uint32_t context_state_index(const JuiItemStates *states, JuiPlace place) {
     return context_state_index_raw(states, place.row, place.item);
+}
+
+static inline void context_describe(uint32_t node, JuiBytes text, bool keep_empty) {
+    context_describe_raw(node, text.bytes, text.length, keep_empty);
 }
 
 #endif

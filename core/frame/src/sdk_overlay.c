@@ -209,24 +209,9 @@ void sdk_wake_after(SdkNode node, uint32_t delay) {
 }
 
 void sdk_a11y_description(SdkNode node, uint32_t slot) {
-    JuiFrame *frame = context_node(node) ? &context_engine()->frame : 0;
-    if (frame == 0) {
-        return;
+    if (context_node(node)) {
+        context_describe(node, context_text(node, slot), true);
     }
-    if (frame->description_count >= jui_description_cap) {
-        jui_frame_refuse(frame, jui_limit_descriptions, jui_description_cap, node);
-        context_mark_shortened(node);
-        return;
-    }
-    JuiBytes text = context_text(node, slot);
-    JuiDescription *description = &frame->descriptions[frame->description_count];
-    description->node = node;
-    description->offset = context_keep_text(text);
-    description->length = frame->text_used - description->offset;
-    if (description->length < text.length) {
-        context_mark_shortened(node);
-    }
-    frame->description_count++;
 }
 
 void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing) {
