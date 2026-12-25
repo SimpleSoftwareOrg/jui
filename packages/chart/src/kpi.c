@@ -95,7 +95,7 @@ static void sparkline(SdkNode node, SdkPoint point, uint32_t width) {
     uint32_t first = sdk_path_none;
     for (uint32_t index = 0; index < count; index++) {
         uint32_t left = plot.left * chart_quarter + width * chart_quarter * index / chart_more(count - 1, 1);
-        uint32_t added = sdk_path_point(sdk_point(left, chart_value_top(&plot, sdk_list_value(node, chart_kpi_trend, index))));
+        uint32_t added = sdk_path_point(sdk_point(left, chart_value_top(&plot, sdk_list_wide(node, chart_kpi_trend, index))));
         first = index == 0 ? added : first;
     }
     uint32_t colour = chart_colour(chart_place_blue);

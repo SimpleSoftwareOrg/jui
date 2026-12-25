@@ -5,7 +5,7 @@
 
 enum { extent = 1000, plenty = 16 };
 
-static bool same(ChartScale scale, int32_t low, int32_t high, int32_t step) {
+static bool same(ChartScale scale, int64_t low, int64_t high, int64_t step) {
     return scale.low == low && scale.high == high && scale.step == step;
 }
 
@@ -23,13 +23,19 @@ static void reversed_and_flat_ranges_still_make_a_scale(ctest_t *test) {
 }
 
 static void the_widest_range_neither_overflows_nor_drifts(ctest_t *test) {
-    ChartScale scale = chart_scale_of(INT32_MIN, INT32_MAX);
-    CHECK(test, same(scale, -1500000000, 1500000000, 500000000));
+    ChartScale scale = chart_scale_of(chart_sum(INT64_MIN / 4, INT64_MIN / 4), chart_sum(INT64_MAX / 4, INT64_MAX / 4));
+    CHECK(test, same(scale, -1500000000000000000, 1500000000000000000, 500000000000000000));
     CHECK_EQ_U64(test, chart_tick_count(&scale, plenty), 7);
-    CHECK(test, chart_tick(&scale, 6) == 1500000000);
+    CHECK(test, chart_tick(&scale, 6) == scale.high);
     CHECK_EQ_U64(test, chart_offset(&scale, 0, extent), extent / 2);
-    CHECK_EQ_U64(test, chart_offset(&scale, INT32_MAX, extent), 0);
-    CHECK_EQ_U64(test, chart_offset(&scale, INT32_MIN, extent), extent);
+    CHECK_EQ_U64(test, chart_offset(&scale, INT64_MAX, extent), 0);
+    CHECK_EQ_U64(test, chart_offset(&scale, INT64_MIN, extent), extent);
+}
+
+static void values_past_thirty_two_bits_keep_their_scale(ctest_t *test) {
+    CHECK(test, same(chart_scale_of(0, 1073741824), 0, 1500000000, 500000000));
+    CHECK(test, same(chart_scale_of(0, 3000000000), 0, 3000000000, 1000000000));
+    CHECK(test, same(chart_scale_of(-9007199254740991, 0), -10000000000000000, 0, 2000000000000000));
 }
 
 static void tick_counts_respect_their_limit(ctest_t *test) {
@@ -43,4 +49,5 @@ CTEST_SUITE("chart_scale",
             {"ticks_land_on_one_two_five_steps", ticks_land_on_one_two_five_steps},
             {"reversed_and_flat_ranges_still_make_a_scale", reversed_and_flat_ranges_still_make_a_scale},
             {"the_widest_range_neither_overflows_nor_drifts", the_widest_range_neither_overflows_nor_drifts},
+            {"values_past_thirty_two_bits_keep_their_scale", values_past_thirty_two_bits_keep_their_scale},
             {"tick_counts_respect_their_limit", tick_counts_respect_their_limit})
