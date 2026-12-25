@@ -338,22 +338,42 @@ static bool entry_text_is(uint32_t offset, uint32_t length, const char *text) {
 
 static void check_day(ctest_t *test, uint32_t place, const char *date, uint32_t flags) {
     const JuiA11yRow *entry = find_a11y_row(place >> 8, place & 255);
-    CHECK(test, entry != 0 && entry->role == sdk_role_cell);
-    CHECK(test, entry != 0 && entry->across[0] == (place & 255) && entry->across[1] == 7);
-    CHECK(test, entry != 0 && entry_text_is(entry->text_offset, entry->text_length, date));
-    CHECK_EQ_U64(test, entry != 0 ? entry->flags & (sdk_a11y_active | sdk_a11y_selected | sdk_a11y_disabled) : 99, flags);
+    CHECK(test, entry != 0);
+    if (entry == 0) {
+        return;
+    }
+    CHECK_EQ_U64(test, entry->role, sdk_role_cell);
+    CHECK_EQ_U64(test, entry->across[0], place & 255);
+    CHECK_EQ_U64(test, entry->across[1], 7);
+    CHECK(test, entry_text_is(entry->text_offset, entry->text_length, date));
+    uint32_t mask = sdk_a11y_active | sdk_a11y_selected | sdk_a11y_has_selected | sdk_a11y_disabled;
+    CHECK_EQ_U64(test, entry->flags & mask, flags | sdk_a11y_has_selected);
+}
+
+static bool found_week_rows(const JuiA11yRow *first, const JuiA11yRow *week, const JuiA11yRow *day) {
+    return first != 0 && week != 0 && day != 0;
+}
+
+static void check_week_bounds(ctest_t *test, const JuiA11yRow *first, const JuiA11yRow *week, const JuiA11yRow *day) {
+    CHECK_EQ_U64(test, sdk_left(first->point), sdk_left(week->point));
+    CHECK_EQ_U64(test, sdk_width(week->size), sdk_width(day->size) * 7);
+    CHECK_EQ_U64(test, sdk_height(week->size), sdk_height(day->size));
+    CHECK_EQ_U64(test, sdk_left(day->point), sdk_left(week->point) + sdk_width(day->size) * 3);
+    CHECK_EQ_U64(test, sdk_top(day->point), sdk_top(week->point));
 }
 
 static void check_week_box(ctest_t *test) {
     const JuiA11yRow *first = find_a11y_row(1, 0);
     const JuiA11yRow *week = find_a11y_row(3, 0);
     const JuiA11yRow *day = find_a11y_row(3, 4);
-    CHECK(test, week != 0 && week->role == sdk_role_row && week->down[0] == 4 && week->across[1] == 7);
-    CHECK(test, first != 0 && week != 0 && sdk_left(first->point) == sdk_left(week->point));
-    CHECK(test, week != 0 && day != 0 && sdk_width(week->size) == sdk_width(day->size) * 7);
-    CHECK(test, week != 0 && day != 0 && sdk_height(week->size) == sdk_height(day->size));
-    CHECK(test, week != 0 && day != 0 && sdk_left(day->point) == sdk_left(week->point) + sdk_width(day->size) * 3);
-    CHECK(test, week != 0 && day != 0 && sdk_top(day->point) == sdk_top(week->point));
+    CHECK(test, found_week_rows(first, week, day));
+    if (!found_week_rows(first, week, day)) {
+        return;
+    }
+    CHECK_EQ_U64(test, week->role, sdk_role_row);
+    CHECK_EQ_U64(test, week->down[0], 4);
+    CHECK_EQ_U64(test, week->across[1], 7);
+    check_week_bounds(test, first, week, day);
 }
 
 static void calendar_is_a_grid_of_week_rows_and_day_cells(ctest_t *test) {
@@ -417,13 +437,22 @@ static void date_range_picker_shares_month_rows_when_open(ctest_t *test) {
     number_property(5, 0);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 0);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, 1);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_button);
     number_property(5, 1);
     jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, 1);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_grid);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_expanded | sdk_a11y_expanded), sdk_a11y_has_expanded | sdk_a11y_expanded);
     CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
     check_day(test, 2 << 8 | 4, "2026-12-10", sdk_a11y_active | sdk_a11y_selected);
     check_day(test, 2 << 8 | 6, "2026-12-12", sdk_a11y_selected);
     check_day(test, 2 << 8 | 7, "2026-12-13", 0);
     check_day(test, 4 << 8 | 1, "2026-12-21", sdk_a11y_disabled);
+    number_property(5, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 0);
+    CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_button);
 }
 
 CTEST_SUITE("form",

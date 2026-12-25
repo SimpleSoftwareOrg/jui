@@ -127,9 +127,10 @@ static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
 
 static void announce(SdkNode node) {
     uint8_t text[range_bytes];
-    uint32_t flags = sdk_a11y_has_expanded | (opened(node) ? sdk_a11y_expanded : 0);
-    sdk_a11y(node, sdk_role_button, form_date_range_picker_label);
-    if (opened(node)) {
+    bool open = opened(node);
+    uint32_t flags = sdk_a11y_has_expanded | (open ? sdk_a11y_expanded : 0);
+    sdk_a11y(node, open ? sdk_role_grid : sdk_role_button, form_date_range_picker_label);
+    if (open) {
         form_scratch_date(cursor(node));
     } else {
         form_scratch_of(text, range_text(node, text));

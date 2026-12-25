@@ -28,7 +28,10 @@ For assistive tech a Calendar is a `grid` named by its month: each shown week is
 with its week index (counting the weekday heading row as 1) and 7 columns, and each day is a `cell` named by its ISO date,
 `selected` inside the chosen range, `disabled` outside `min`/`max`, and `active` (the active descendant) at the cursor day.
 A full month emits at most 37 entries (6 weeks and 31 days); in `week` view only the cursor's week is emitted. A
-DateRangePicker's open month shares the same row and cell entries (the picker itself remains an expandable `button`).
+DateRangePicker's open month shares the same row and cell entries (closed, the picker is an expandable `button`; while
+open, its role becomes `grid` with `expanded` state so its rows and cells sit inside a grid). Each day cell sets
+`hasSelected` alongside `selected` so assistive tech exposes `aria-selected` on the web, `selectable` on AT-SPI, and
+`selected` on Android.
 
 **An amount in a text.** `formatMinorUnits(value, currency, decimals, grouping)` writes the integer a MoneyInput holds with its currency (#1580), so
 the same `/due` serves the field and a Text:

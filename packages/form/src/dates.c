@@ -236,7 +236,7 @@ static uint32_t leading(const FormDayMarks *marks, FormDate month) {
 
 static uint32_t day_flags(uint32_t serial, const FormDayMarks *marks) {
     bool inside = marks->first != 0 && serial >= marks->first && serial <= marks->last;
-    uint32_t flags = inside ? sdk_a11y_selected : 0;
+    uint32_t flags = sdk_a11y_has_selected | (inside ? sdk_a11y_selected : 0);
     flags |= form_allowed(marks, serial) ? 0 : sdk_a11y_disabled;
     return flags | (serial == marks->cursor ? sdk_a11y_active : 0);
 }
