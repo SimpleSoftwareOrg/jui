@@ -11,7 +11,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
-| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
+| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `currency` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
@@ -46,7 +46,7 @@ Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileNam
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
 `fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
 line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
-shown), every column, raw field text (numbers unformatted). A field holding a comma, quote or line break is quoted with its quotes
+shown), every column, raw field text (numbers unformatted, so an amount stays in minor units whatever its `currency`). A field holding a comma, quote or line break is quoted with its quotes
 doubled; lines end in CRLF. Bytes go out in chunks of up to 240 (the scratch); when the 8 KiB stage is full the export keeps its
 place (row, column, chunk) in the grid's local text (`sdk_ref_local`, core state, so snapshots and replay cover it) and goes on in
 the grid's paint on the next frames (`sdk_wake_after`). A second export of a grid that is still exporting, a grid with no
@@ -59,7 +59,7 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 |---|---|---|---|
 | `text` | as is | text | `contains`, `eq` |
 | `number` | grouped digits, end-aligned; right up to 2^53 - 1 either side of 0, "–" for anything else (#1543) | value | `eq`, `ge`, `le` |
-| `money` | minor units with two decimals, end-aligned | value | `eq`, `ge`, `le` |
+| `money` | minor units with the decimals of the column's `currency` (JPY 0, EUR 2, KWD 3), two without one; no sign, end-aligned (#1600). The filter reads its amounts the same way | value | `eq`, `ge`, `le` |
 | `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` |
 | `boolean` | yes is a tick in the colour of the text, no is empty, and assistive tech hears "yes" or "no" (#1477). A value that is not there is empty too, and assistive tech hears nothing | false first | `eq` |
 | `enum` | as is | text | `eq` |
@@ -118,8 +118,8 @@ The package builds for the web and natively, registers with the core and runs in
   a grid scrolled far down), the grid shows them from the top and reports that range; the cursor reads as the last row while it
   is past the end. The state word keeps its old value until the next move, which stores the clamped one.
 - **Typed cells (#49).** Each cell reads field `field` of its row through a row reference (`sdk_row_key`, `sdk_row_field`): `text`,
-  `enum` and `date` as they are; `number` and `money` as grouped digits made by the package (`table_format_fixed`, money with two
-  decimals from minor units) and drawn from the scratch text, end-aligned; `boolean` as a tick, which is no control and takes no press. `align` overrides the side. An
+  `enum` and `date` as they are; `number` and `money` as grouped digits made by the package (`table_format_fixed`, money from
+  minor units with the decimals of `currency`, `form_currency_digits` as in MoneyInput) and drawn from the scratch text, end-aligned; `boolean` as a tick, which is no control and takes no press. `align` overrides the side. An
   absent value (a row not loaded yet) draws nothing.
 - **A column whose `field` no row has (#1688)** stays empty under its title, and the agent is told once, for the column (of the first 31). All rows are
   read; with more than 256 rows, those in view when data comes, and a column found in one of them once is not told later. A row counts as there when it

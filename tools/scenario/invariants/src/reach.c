@@ -43,3 +43,21 @@ void rule_reach(const Pass *pass) {
         pass_found(pass, "focus_visible_after_move", node, detail);
     }
 }
+
+static bool focus_drawn(const JuiFrame *frame) {
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        bool ring = draw->kind == jui_draw_rect && pass_box(draw) == sdk_box_focus_ring;
+        if (ring || (pass_variant(draw) & sdk_variant_focused) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void rule_focus_shown(const Pass *pass) {
+    uint32_t node = pass->engine->focus.keyboard == jui_focus_shown ? pass_focused(pass->engine) : jui_row_none;
+    if (node != jui_row_none && reach_detail(pass->engine, node) == 0 && !focus_drawn(pass->frame)) {
+        pass_found(pass, "focus_shown", node, 0);
+    }
+}

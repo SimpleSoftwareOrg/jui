@@ -1,0 +1,34 @@
+{"scenario": {"title": "A list that is scrolled shows now one item more and now one less, and the grids behind it get other places in the frame while no data changes: each keeps the decimals of its own currency (#1600)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "amount": 25047}], "items": [{"word": "Item 0"}, {"word": "Item 1"}, {"word": "Item 2"}, {"word": "Item 3"}, {"word": "Item 4"}, {"word": "Item 5"}, {"word": "Item 6"}, {"word": "Item 7"}, {"word": "Item 8"}, {"word": "Item 9"}, {"word": "Item 10"}, {"word": "Item 11"}, {"word": "Item 12"}, {"word": "Item 13"}, {"word": "Item 14"}, {"word": "Item 15"}, {"word": "Item 16"}, {"word": "Item 17"}, {"word": "Item 18"}, {"word": "Item 19"}, {"word": "Item 20"}, {"word": "Item 21"}, {"word": "Item 22"}, {"word": "Item 23"}, {"word": "Item 24"}, {"word": "Item 25"}, {"word": "Item 26"}, {"word": "Item 27"}, {"word": "Item 28"}, {"word": "Item 29"}, {"word": "Item 30"}, {"word": "Item 31"}, {"word": "Item 32"}, {"word": "Item 33"}, {"word": "Item 34"}, {"word": "Item 35"}, {"word": "Item 36"}, {"word": "Item 37"}, {"word": "Item 38"}, {"word": "Item 39"}, {"word": "Item 40"}, {"word": "Item 41"}, {"word": "Item 42"}, {"word": "Item 43"}, {"word": "Item 44"}, {"word": "Item 45"}, {"word": "Item 46"}, {"word": "Item 47"}, {"word": "Item 48"}, {"word": "Item 49"}, {"word": "Item 50"}, {"word": "Item 51"}, {"word": "Item 52"}, {"word": "Item 53"}, {"word": "Item 54"}, {"word": "Item 55"}, {"word": "Item 56"}, {"word": "Item 57"}, {"word": "Item 58"}, {"word": "Item 59"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "yen", "euro"]}, {"id": "list", "component": "List", "weight": 1, "children": {"componentId": "item", "path": "/items"}}, {"id": "item", "component": "Row", "children": ["word"]}, {"id": "word", "component": "Text", "text": {"@path": "word"}}, {"id": "yen", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["yen_a"], "@accessibility": {"label": "Amounts yen"}}, {"id": "yen_a", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "amount", "title": "Amount", "type": "money", "currency": "JPY", "width": 160}, {"id": "euro", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "children": ["euro_a"], "@accessibility": {"label": "Amounts euro"}}, {"id": "euro_a", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "amount", "title": "Amount", "type": "money", "currency": "EUR", "width": 160}]}}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 300]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 20]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 200]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, -240]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 500]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, -100]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, -600]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 900]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
+{"scroll": [200, 60, 50]}
+{"expect": {"a11yRows": {"yen": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "25,047"}]}}}}
+{"expect": {"a11yRows": {"euro": {"entries": [{"row": 0, "column": 1, "role": "cell", "name": "250.47"}]}}}}
