@@ -160,10 +160,13 @@ static void effect_finger(JuiEngine *engine) {
     }
 }
 
-static bool turned_since(JuiEngine *engine) {
+static void press_finger(JuiEngine *engine, const JuiShownTarget *seen, const PointerInput *pointer) {
+    hold_as_shown(engine, seen);
+    shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
     SdkPoint point = engine->press.point;
     const JuiTarget *target = held_target(&engine->frame, &engine->press, &point);
-    return target != 0 && parts_moved(engine, target->node, false);
+    engine->meant.unseen |= target != 0 && parts_moved(engine, target->node, false);
+    effect_finger(engine);
 }
 
 void press_begin(JuiEngine *engine, const PointerInput *pointer) {
@@ -179,10 +182,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     engine->press.armed = !other || target != 0;
     engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || seen.item == shown_deleted));
     if (engine->press.finger) {
-        hold_as_shown(engine, &seen);
-        shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
-        engine->meant.unseen |= turned_since(engine);
-        effect_finger(engine);
+        press_finger(engine, &seen, pointer);
     } else if (engine->press.armed) {
         press_mouse(engine, &seen, pointer);
     } else {
