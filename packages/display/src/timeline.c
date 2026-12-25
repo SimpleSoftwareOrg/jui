@@ -4,7 +4,8 @@ enum {
     timeline_width = 320,
     rail_width = 32,
     dash_length = 4,
-    dash_count = 4
+    dash_count = 4,
+    said_most = 250
 };
 
 static uint32_t tail_height(SdkNode node) {
@@ -148,6 +149,33 @@ static void paint_texts(SdkNode node, SdkPoint point, uint32_t width) {
     }
 }
 
+static void say_slot(SdkNode node, uint32_t slot) {
+    uint32_t length = sdk_text_length(node, slot);
+    for (uint32_t place = 0; place < length; place++) {
+        sdk_scratch_put(sdk_text_byte(node, slot, place));
+    }
+}
+
+static void say_event(SdkNode node) {
+    uint32_t time = sdk_text_length(node, display_timeline_item_time);
+    uint32_t title = sdk_text_length(node, display_timeline_item_title);
+    if (time == 0 || title + time > said_most) {
+        sdk_a11y(node, sdk_role_listitem, display_timeline_item_title);
+        if (time > 0) {
+            sdk_a11y_description(node, display_timeline_item_time);
+        }
+        return;
+    }
+    sdk_scratch_clear();
+    say_slot(node, display_timeline_item_title);
+    if (title > 0) {
+        sdk_scratch_put(',');
+        sdk_scratch_put(' ');
+    }
+    say_slot(node, display_timeline_item_time);
+    sdk_a11y(node, sdk_role_listitem, sdk_ref_scratch);
+}
+
 void display_event_paint(SdkNode node, SdkPoint point, SdkSize size) {
     bool start = start_side(node);
     uint32_t room = sdk_width(size) - display_less(sdk_width(size), rail_width);
@@ -159,5 +187,5 @@ void display_event_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t left = start ? sdk_left(point) : sdk_left(point) + rail_width;
         sdk_place(body, sdk_point(left, top), sdk_size(room, sdk_height(sdk_child_size(body))));
     }
-    sdk_a11y(node, sdk_role_listitem, display_timeline_item_title);
+    say_event(node);
 }

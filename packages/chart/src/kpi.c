@@ -13,11 +13,13 @@ static const int64_t decimal_base = 10;
 static const int64_t thousand = 1000;
 static const uint32_t compact_steps = 4;
 
+uint32_t chart_kpi_exact(SdkNode node) {
+    uint32_t percent = sdk_number(node, chart_kpi_format) == chart_kpi_format_percent ? sdk_format_percent : 0;
+    return chart_format(node, chart_kpi_decimals) | percent;
+}
+
 static uint32_t kpi_format(SdkNode node) {
-    uint32_t decimals = chart_format(node, chart_kpi_decimals);
-    int32_t choice = sdk_number(node, chart_kpi_format);
-    uint32_t extra = choice == chart_kpi_format_compact ? sdk_format_compact : (choice == chart_kpi_format_percent ? sdk_format_percent : 0);
-    return decimals | extra;
+    return chart_kpi_exact(node) | (sdk_number(node, chart_kpi_format) == chart_kpi_format_compact ? sdk_format_compact : 0);
 }
 
 uint32_t chart_kpi_change(SdkNode node) {

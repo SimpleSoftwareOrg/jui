@@ -119,11 +119,11 @@ export function now() {
   return performance.timeOrigin + performance.now();
 }
 
-export function canShare() {
+function canShare() {
   return self.crossOriginIsolated === true;
 }
 
-export function isRing(end) {
+function isRing(end) {
   return typeof SharedArrayBuffer === 'function' && end instanceof SharedArrayBuffer;
 }
 
@@ -298,7 +298,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
   const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
-  const state = { scheduled: false, buttons: 0, selection: '' };
+  const state = { buttons: 0, selection: '' };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -382,8 +382,8 @@ function createEditor(canvas, listen) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
   const made = (element) => ({ element, text: listen(element) });
   const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
-  let secret = null;
-  const editor = { ...plain, editing: false, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
+  let secret;
+  const editor = { ...plain, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
   editor.take = (masked) => {
     if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
     const [last, next] = [editor.element, masked ? secret : plain];
@@ -587,7 +587,7 @@ function applyState(element, node) {
   toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
   attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
   tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has ? String(!!(flags & on)) : null));
-  if (flags & flag.mixed) element.setAttribute('aria-checked', 'mixed');
+  if (flags & flag.mixed) toggle(element, 'aria-checked', 'mixed');
   toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
   toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
   toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) ? 'plaintext-only' : null);
@@ -767,7 +767,7 @@ const touchApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.p
 
 const phoneSide = 600;
 
-export const deviceClass = () => (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < phoneSide ? device.phone : device.other);
+const deviceClass = () => (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < phoneSide ? device.phone : device.other);
 
 export const scrollProfile = () => (touchApple() ? scroll.ios : matchMedia('(pointer:fine)').matches ? scroll.desktop : scroll.android);
 
@@ -839,7 +839,7 @@ export async function again(name, attempt) {
       clearTimeout(timer);
     }
     await new Promise((done) => setTimeout(done, firstPause << tried));
-    if (held.away) await new Promise((done) => held.back.push(done));
+    if (held.away) await new Promise(whenBack);
   }
 }
 
@@ -876,7 +876,7 @@ function coverCanvas(session, render) {
 
 function chooseRenderer(render) {
   return new Promise((resolve) => {
-    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu === true); };
+    render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu); };
     setTimeout(resolve, 10000, false);
     render.postMessage({ type: 'probe' });
   });
@@ -973,7 +973,6 @@ function startProtocol(session, protocol) {
   protocol.onmessage = ({ data }) => session.listener('protocol', data);
   protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
     transferables(recordsOut, actionsIn));
-  return protocol;
 }
 
 async function startOnMainThread(session, canvas) {
@@ -1054,8 +1053,8 @@ export async function startJui(canvas, options = {}) {
   startProtocol(session, protocol);
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
   const { inputIn, recordsIn, actionsOut } = session.ends;
-  let resize = () => {};
-  let mainState = null;
+  let resize;
+  let mainState;
   const waiting = [];
   const [width, height] = sizeOf(canvas);
   canvas.width = width;
