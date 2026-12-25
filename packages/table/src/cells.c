@@ -4,7 +4,8 @@
 enum {
     usual_decimals = 2,
     code_bytes = 3,
-    decimals_kept = 8,
+    decimals_kept = 4,
+    component_shift = 32,
     icon_check = 8,
     dash_lead = 0xE2
 };
@@ -16,7 +17,8 @@ static const char word_no[] = "no";
 static const int64_t figure_most = 9007199254740991;
 
 typedef struct {
-    uint32_t known;
+    uint64_t identity;
+    uint32_t revision;
     uint32_t decimals;
 } KeptDecimals;
 
@@ -58,16 +60,12 @@ static uint32_t read_decimals(SdkNode column) {
     return code.length == code_bytes ? form_currency_digits(code.bytes) : usual_decimals;
 }
 
-void table_forget_decimals(void) {
-    for (uint32_t i = 0; i < decimals_kept; i++) {
-        kept[i].known = 0;
-    }
-}
-
 uint32_t table_decimals(SdkNode column) {
-    KeptDecimals *slot = &kept[column % decimals_kept];
-    if (slot->known != column + 1) {
-        *slot = (KeptDecimals){column + 1, read_decimals(column)};
+    uint64_t identity = sdk_identity(column);
+    uint32_t revision = sdk_content_revision();
+    KeptDecimals *slot = &kept[(identity >> component_shift) % decimals_kept];
+    if (slot->identity != identity || slot->revision != revision) {
+        *slot = (KeptDecimals){identity, revision, read_decimals(column)};
     }
     return slot->decimals;
 }
