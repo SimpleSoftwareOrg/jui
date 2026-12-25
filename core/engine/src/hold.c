@@ -13,7 +13,7 @@ static const JuiScroll *scroll_at(const JuiFrame *frame, uint32_t node, uint32_t
 }
 
 static uint32_t place_in(const JuiEngine *engine, const JuiScroll *scroll, uint32_t node) {
-    return scroll_along(engine->frame.point[node], scroll->axis) - (uint32_t)scroll_view_start(engine, scroll);
+    return scroll_along(engine->frame.point[node], scroll->axis) - (uint32_t)scroll_view_start(engine, scroll) - (uint32_t)scroll->over;
 }
 
 static uint32_t lines_of(const JuiFrame *frame, uint32_t node) {
