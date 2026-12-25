@@ -24,7 +24,10 @@ c_library(
         "src/view.c",
     ],
     headers = ["table.h", "src/catalog.h", "src/parts.h"],
-    deps = ["//core/frame:frame"],
+    deps = [
+        "//core/frame:frame",
+        "//packages/form:money",
+    ],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,
