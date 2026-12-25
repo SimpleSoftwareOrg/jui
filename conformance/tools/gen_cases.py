@@ -1621,6 +1621,51 @@ def view_surface(case):
 
 VIEW_NOT_APPLICABLE = ("not applicable: unmount_surface is a UI framework's view call with no A2UI message; a JUI surface has "
                        "no view apart from itself, and its mounted nodes go with deleteSurface (delete_surface_unmounts_view)")
+INCREMENT_FUNCTION = {
+    "type": "object",
+    "allowedCallers": "rendererOnly",
+    "properties": {
+        "@call": {"const": "incrementCounter"},
+        "args": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "step": {"type": "number"},
+                "amount": {"type": "number"},
+            },
+        },
+    },
+    "required": ["@call"],
+}
+
+
+def calls_function(value, target):
+    if isinstance(value, dict):
+        return value.get("@call") == target or any(calls_function(item, target) for item in value.values())
+    if isinstance(value, list):
+        return any(calls_function(item, target) for item in value)
+    return False
+
+
+def declares_function(case, target):
+    for catalog in case.get("catalogs") or []:
+        schema = catalog.get("catalogSchema", catalog) if isinstance(catalog, dict) else {}
+        if target in (schema.get("functions") or {}):
+            return True
+    return False
+
+
+def uses_increment_counter(case):
+    return not declares_function(case, "incrementCounter") and any(calls_function(message, "incrementCounter") for message in all_messages(case))
+
+
+def basic_with_increment(catalog):
+    document = copy.deepcopy(catalog["document"])
+    document.setdefault("functions", {})["incrementCounter"] = copy.deepcopy(INCREMENT_FUNCTION)
+    branches = ((document.get("$defs") or {}).get("anyFunction") or {}).get("oneOf")
+    if isinstance(branches, list):
+        branches.append({"$ref": "#/functions/incrementCounter"})
+    return dict(catalog, document=document, hash=catalog_gen.catalog_hash(to_json(document).encode("utf-8")))
 
 
 def build_view_case(case, record, catalogs):
@@ -1635,6 +1680,10 @@ def build_view_case(case, record, catalogs):
     if any(item.get("code") == "UNKNOWN_COMPONENT_TYPE" for step in case.get("steps") or [] for item in step.get("expectErrors") or []):
         catalog_list = [catalogs.inline({"catalogId": catalogs.basic_id}, catalogs.basic_id, "1.0") if item["id"] == catalogs.basic_id
                         else item for item in catalog_list]
+    increment = uses_increment_counter(case)
+    if increment:
+        catalog_list = [basic_with_increment(item) if item["id"] == catalogs.basic_id and item.get("document") is not None else item
+                        for item in catalog_list]
     steps = [node_step(node_messages(step), view_expect(step)) for step in case.get("steps") or []]
     cycles = any(item.get("code") == "CYCLIC_REFERENCE" for step in case.get("steps") or [] for item in step.get("expectErrors") or [])
     for step, _ in steps:
@@ -1643,6 +1692,8 @@ def build_view_case(case, record, catalogs):
     for catalog in catalog_list:
         booleans.update(node_booleans(catalog))
     expected = {"surface": view_surface(case), "booleans": booleans, "steps": [spec for _, spec in steps]}
+    if increment:
+        expected["increment"] = True
     record.update(action="nodes", catalogs=catalog_list, steps=[step for step, _ in steps], strict=case.get("strictMode", True),
                   expected=to_json(expected))
     return record

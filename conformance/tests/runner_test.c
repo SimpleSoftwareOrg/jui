@@ -5,16 +5,20 @@
 
 static ConformanceVerdict verdict;
 
-static const char strings[] = "Text\000Column\000text\000Field\000Button\000child\000action";
+static const char strings[] = "Text\000Column\000text\000Field\000Button\000child\000action\000Modal\000trigger\000content";
+static const CatalogLocation locations[] = {{49, catalog_kind_component_id, 0}, {57, catalog_kind_component_id, 1}};
 static const CatalogType types[] = {{0, catalog_type_declared, 0, 1, 0, 0, 0, 0, 0, 0},
                                     {5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
                                     {17, catalog_type_declared | catalog_type_checkable, 0, 0, 0, 0, 0, 0, 0, 0},
-                                    {23, catalog_type_declared, 1, 2, 0, 0, 0, 0, 0, 0}};
+                                    {23, catalog_type_declared, 1, 2, 0, 0, 0, 0, 0, 0},
+                                    {43, catalog_type_declared, 3, 2, 0, 0, 0, 0, 0, 2}};
 static const CatalogProperty properties[] = {{12, catalog_kind_dynamic_string, catalog_property_required, 0, 0, 0},
                                               {30, catalog_kind_component_id, catalog_property_required, 0, 0, 0},
-                                              {36, catalog_kind_action, catalog_property_required, 0, 0, 0}};
-static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 4, 0, catalog_open_functions,
-                                      NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
+                                              {36, catalog_kind_action, catalog_property_required, 0, 0, 0},
+                                              {49, catalog_kind_component_id, catalog_property_required, 0, 0, 0},
+                                              {57, catalog_kind_component_id, catalog_property_required, 0, 0, 0}};
+static const ProtocolCatalog basic = {"basic", "1.0", strings, NULL, types, properties, NULL, 5, 0, catalog_open_functions,
+                                      locations, 0, NULL, NULL, NULL, NULL, NULL, 0};
 static const ProtocolCatalog *const catalogs[] = {&basic};
 
 static const char *const create[] = {
@@ -245,8 +249,8 @@ static void growth_is_counted(ctest_t *test) {
 }
 
 static const ProtocolCatalog view_basic = {"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-                                           "1.0", strings, NULL, types, properties, NULL, 4, 0, catalog_open_functions,
-                                           NULL, 0, NULL, NULL, NULL, NULL, NULL, 0};
+                                           "1.0", strings, NULL, types, properties, NULL, 5, 0, catalog_open_functions,
+                                           locations, 0, NULL, NULL, NULL, NULL, NULL, 0};
 static const ProtocolCatalog *const view_catalogs[] = {&view_basic};
 
 static const char *const view_create[] = {
@@ -360,6 +364,20 @@ static void view_action_keys_are_strict(ctest_t *test) {
                      3, "outbound message differs");
 }
 
+static void view_action_match_any(ctest_t *test) {
+    ConformanceCase test_case = view_case(
+        "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn\","
+        "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\","
+        "\"context\":{\"who\":\"Ada\"},\"timestamp\":{\"$match\":\"any\"}}]}]}", 3);
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    expect_view_fail(test, "{\"surface\":\"s\",\"booleans\":{},\"steps\":[{},{},{\"tap\":\"btn\","
+                     "\"actions\":[{\"name\":\"press\",\"surfaceId\":\"s\",\"sourceComponentId\":\"btn\","
+                     "\"context\":{\"who\":\"Ada\"},\"userMessage\":{\"$match\":\"any\"}}]}]}",
+                     3, "outbound message differs");
+}
+
 static void check_both_case(ctest_t *test, const char *expected, uint32_t outcome) {
     ConformanceCase test_case = view_case(expected, 3);
     test_case.steps = view_both_steps;
@@ -417,6 +435,41 @@ static void view_unlabelled_button_has_no_content_label(ctest_t *test) {
     CHECK(test, strstr(verdict.text, "label") != NULL);
 }
 
+static const char *const modal_create[] = {
+    "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\","
+    "\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":["
+    "{\"id\":\"root\",\"component\":\"Modal\",\"trigger\":\"open\",\"content\":\"body\"},"
+    "{\"id\":\"open\",\"component\":\"Button\",\"child\":\"lbl\",\"action\":{\"event\":{\"name\":\"open_modal\"}}},"
+    "{\"id\":\"lbl\",\"component\":\"Text\",\"text\":\"Open\"},{\"id\":\"body\",\"component\":\"Text\",\"text\":\"Inside\"}]}}",
+    NULL};
+static const ConformanceStep modal_steps[] = {{modal_create, 1, NULL, NULL, 0, -1, NULL, 0, NULL, 0},
+                                              {NULL, 0, NULL, NULL, 0, -1, NULL, 0, NULL, 0}};
+
+static void view_modal_projects_content(ctest_t *test) {
+    const char *right =
+        "{\"surface\":\"s\",\"booleans\":{},\"steps\":["
+        "{\"nodes\":[{\"parent\":-1,\"id\":\"root\",\"type\":\"Modal\",\"props\":[],\"actions\":[]},"
+        "{\"parent\":0,\"id\":\"open\",\"type\":\"Button\",\"props\":[],\"actions\":[]},"
+        "{\"parent\":1,\"id\":\"lbl\",\"type\":\"Text\",\"props\":[{\"name\":\"text\",\"value\":\"Open\"}],\"actions\":[]}]},"
+        "{\"tap\":\"open\",\"actions\":[{\"name\":\"open_modal\",\"surfaceId\":\"s\",\"sourceComponentId\":\"open\",\"context\":{}}],"
+        "\"nodes\":[{\"parent\":-1,\"id\":\"root\",\"type\":\"Modal\",\"props\":[],\"actions\":[]},"
+        "{\"parent\":0,\"id\":\"open\",\"type\":\"Button\",\"props\":[],\"actions\":[]},"
+        "{\"parent\":0,\"id\":\"body\",\"type\":\"Text\",\"props\":[{\"name\":\"text\",\"value\":\"Inside\"}],\"actions\":[]},"
+        "{\"parent\":1,\"id\":\"lbl\",\"type\":\"Text\",\"props\":[{\"name\":\"text\",\"value\":\"Open\"}],\"actions\":[]}]}]}";
+    ConformanceCase test_case = view_case(right, 2);
+    test_case.steps = modal_steps;
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_STR(test, verdict.text, "");
+    CHECK_EQ_U64(test, verdict.outcome, outcome_pass);
+    test_case.expected =
+        "{\"surface\":\"s\",\"booleans\":{},\"steps\":["
+        "{\"nodes\":[{\"parent\":-1,\"id\":\"root\"},{\"parent\":0,\"id\":\"open\"},{\"parent\":1,\"id\":\"lbl\"},"
+        "{\"parent\":0,\"id\":\"body\"}]},{}]}";
+    runner_run(&test_case, &verdict);
+    CHECK_EQ_U64(test, verdict.outcome, outcome_fail);
+    CHECK(test, strstr(verdict.text, "mounted node count differs") != NULL);
+}
+
 CTEST_SUITE("conformance_runner",
             {"growth_is_counted", growth_is_counted},
             {"added_catalogs_are_judged", added_catalogs_are_judged},
@@ -427,7 +480,9 @@ CTEST_SUITE("conformance_runner",
             {"view_actions_are_judged", view_actions_are_judged},
             {"view_action_context_and_empty_are_judged", view_action_context_and_empty_are_judged},
             {"view_action_keys_are_strict", view_action_keys_are_strict},
+            {"view_action_match_any", view_action_match_any},
             {"view_errors_and_actions_share_step", view_errors_and_actions_share_step},
+            {"view_modal_projects_content", view_modal_projects_content},
             {"view_accessibility_is_judged", view_accessibility_is_judged},
             {"view_unlabelled_button_has_no_content_label", view_unlabelled_button_has_no_content_label},
             {"checks_are_judged", checks_are_judged},
