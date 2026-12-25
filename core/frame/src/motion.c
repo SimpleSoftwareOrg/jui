@@ -156,7 +156,8 @@ static void effect_ripple(JuiEngine *engine, uint32_t index, uint32_t now) {
             return;
         }
     }
-    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, ease_out(grow_age < ripple_us ? grow_age - grow_age % step_us : grow_age, ripple_us), alpha, jui_way_effect_ripple};
+    uint32_t grown = grow_age < ripple_us ? ease_out(grow_age - grow_age % step_us, ripple_us) : jui_motion_full;
+    engine->frame.ways.effect = (JuiWayEffect){index, effect->point, grown, alpha, jui_way_effect_ripple};
     engine->frame.ways.moving = engine->frame.ways.moving || grow_age < ripple_us || !held;
 }
 
