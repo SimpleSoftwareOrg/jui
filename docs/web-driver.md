@@ -501,7 +501,7 @@ transfer with the same code and about 25 microseconds more per batch (spike #92)
 
 ## Tests
 
-`platform/web/tests/run.sh` builds the stub, then runs `unit.mjs` (record layout, key codes, whole-record prefix) and `web_test.mjs` in
+`platform/web/tests/run.sh` builds the stub, then runs `unit.mjs` (record layout, key codes, whole-record prefix), `live_unit.mjs` (the live player's excuses and fingers) and `web_test.mjs` in
 headless Chrome on the SwiftShader adapter, never the machine's GPU (the page refuses any other adapter; `LVP_ICD` pins Vulkan to a CPU
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
@@ -538,7 +538,8 @@ failed, counted from 1, and the first failing one where that is another, or that
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   A page about the mouse (`"pointer": "mouse"` in its header) is left out by touch.
   A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,
-  `touch`, `webgl`, `webkit` (`touch` holds for WebGL2 by touch too). Such a scenario is played too and must still fail; once it passes, it is red. A pass
+  `touch`, `webgl`, `webkit` (the names come from how the page is played, `live/excuse.mjs`: `touch` holds wherever a finger plays it, so on WebGL2 by touch, and in every pass for a page whose header says
+  `"pointer": "touch"` or `"device": "phone"`; `mouse` is WebGPU by mouse). Such a scenario is played too, up to its first failing check, and must still fail; once it passes, it is red. A pass
   written `sometimes:PASS` names a difference that comes and goes: it may pass or fail, and the run counts which; a run that throws is red all the same, and a hang is red for
   such a scenario. A page that is hidden at a check or at the scenario's end counts as a hang
   (`the page went hidden at line N`). A scenario that has not
@@ -552,7 +553,8 @@ failed, counted from 1, and the first failing one where that is another, or that
   of them by mouse and `button`, `list`, `textfield`, `textedit` and `touch_keyboard` by touch. The touch pass sets a mobile viewport
   (`Emulation.setDeviceMetricsOverride` with `mobile: true`; `scenario.html` has a `width=device-width` viewport tag, so the layout
   viewport is the device's) and `Emulation.setTouchEmulationEnabled`, and turns `tap` and `pointer` lines into `Input.dispatchTouchEvent`
-  (`touchStart`, `touchMove`, `touchEnd`, `touchCancel`; a release away from the last point moves there first), so Chrome sends touch
+  (`touchStart`, `touchMove`, `touchEnd`, `touchCancel`; a release away from the last point moves there first; a `down` while a finger is down is a second finger, and a `move` or
+  an `up` is that of the finger nearest to it, `live/fingers.mjs`), so Chrome sends touch
   pointer events and then the compatibility mouse events as a phone does. Lines a finger cannot make stay mouse events: moves with no
   button down (`hover` too), wheels, and presses with modifiers (shift + press). `scenarios/basic/touch_keyboard.jsonl` taps a Button, a
   CheckBox, a ChoicePicker option, a List item, a tab and a Slider, then a TextField (and types), then the Button again: the keyboard is
