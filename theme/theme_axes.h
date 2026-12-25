@@ -35,7 +35,7 @@ enum {
 enum {
     JUI_THEME_SCALE_COUNT = 3,
     JUI_THEME_PALETTE_COUNT = 4,
-    JUI_THEME_METRICS_COUNT = 18
+    JUI_THEME_METRICS_COUNT = 9
 };
 
 #endif

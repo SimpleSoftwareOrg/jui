@@ -211,47 +211,56 @@ uint32_t parts_catalog_named(JuiBytes name) {
 
 uint32_t parts_kind_named(JuiBytes name) {
     for (uint32_t kind = 0; kind < jui_basic_kind_count; kind++) {
-        if (named(name, jui_basic_types[kind].name)) {
+        if (named(name, jui_basic_names_text + jui_basic_types[kind].name)) {
             return kind;
         }
     }
     return jui_basic_kind_count;
 }
 
-static const char *const selection_modes[] = {"single", "multiple"};
-
 typedef struct {
-    uint32_t kind;
-    JuiBasicProperty property;
+    uint8_t kind;
+    uint8_t slot;
+    uint8_t value_count;
+    const char *name;
+    const char *values;
 } Extension;
 
+typedef struct {
+    uint32_t slot;
+    const char *values;
+    uint32_t value_count;
+} FoundProperty;
+
 static const Extension extensions[] = {
-    {jui_basic_list, {"juiSelection", parts_list_selection, 0, 0}},
-    {jui_basic_list, {"juiSelectionMode", parts_list_selection_mode, selection_modes, sizeof selection_modes / sizeof selection_modes[0]}},
-    {jui_basic_button, {"juiShortcut", parts_button_shortcut, 0, 0}},
+    {jui_basic_list, parts_list_selection, 0, "juiSelection", 0},
+    {jui_basic_list, parts_list_selection_mode, 2, "juiSelectionMode", "single\0multiple"},
+    {jui_basic_button, parts_button_shortcut, 0, "juiShortcut", 0},
 };
 
-static const JuiBasicProperty *extension_property(uint32_t kind, JuiBytes key) {
+static bool extension_property(uint32_t kind, JuiBytes key, FoundProperty *out) {
     for (uint32_t i = 0; i < sizeof extensions / sizeof extensions[0]; i++) {
-        if (extensions[i].kind == kind && named(key, extensions[i].property.name)) {
-            return &extensions[i].property;
+        if (extensions[i].kind == kind && named(key, extensions[i].name)) {
+            *out = (FoundProperty){extensions[i].slot, extensions[i].values, extensions[i].value_count};
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
-static const JuiBasicProperty *parts_property(uint32_t kind, JuiBytes key) {
-    const JuiBasicProperty *extension = extension_property(kind, key);
-    if (extension != 0) {
-        return extension;
+static bool parts_property(uint32_t kind, JuiBytes key, FoundProperty *out) {
+    if (extension_property(kind, key, out)) {
+        return true;
     }
     const JuiBasicType *type = kind < jui_basic_kind_count ? &jui_basic_types[kind] : 0;
-    for (uint32_t i = 0; type != 0 && i < type->property_count; i++) {
-        if (named(key, type->properties[i].name)) {
-            return &type->properties[i];
+    for (uint32_t i = 0; type != 0 && i < type->count; i++) {
+        const JuiBasicProperty *property = &jui_basic_properties[type->first + i];
+        if (named(key, jui_basic_names_text + property->name)) {
+            *out = (FoundProperty){property->slot, jui_basic_names_text + property->values, property->value_count};
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 static const char accessibility_name[] = "@accessibility";
@@ -261,19 +270,24 @@ bool parts_accessibility_key(JuiBytes key) {
 }
 
 uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
-    const JuiBasicProperty *property = parts_property(kind, key);
-    if (property != 0) {
-        return property->slot;
+    FoundProperty property;
+    if (parts_property(kind, key, &property)) {
+        return property.slot;
     }
     return named(key, weight_name) ? sdk_slot_weight : sdk_slot_count;
 }
 
 uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text) {
-    const JuiBasicProperty *property = parts_property(kind, key);
-    for (uint32_t i = 0; property != 0 && i < property->value_count; i++) {
-        if (named(text, property->values[i])) {
+    FoundProperty property;
+    if (!parts_property(kind, key, &property)) {
+        return 0;
+    }
+    const char *word = property.values;
+    for (uint32_t i = 0; i < property.value_count; i++) {
+        if (named(text, word)) {
             return i + 1;
         }
+        word += strlen(word) + 1;
     }
     return 0;
 }

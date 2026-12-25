@@ -15,20 +15,28 @@ enum {
     flag_count = 26
 };
 
-static const struct breaks_range outside = {0, breaks_line_al, breaks_cluster_other};
+static const uint32_t outside = ((uint32_t)breaks_line_al << breaks_line_shift) | ((uint32_t)breaks_cluster_other << breaks_cluster_shift);
 
-static const struct breaks_range *range_of(uint32_t codepoint) {
+static uint32_t range_of(uint32_t codepoint) {
     uint32_t low = 0;
     uint32_t high = breaks_range_count;
     while (low < high) {
         uint32_t middle = low + (high - low) / halves;
-        if (breaks_ranges[middle].first <= codepoint) {
+        if ((breaks_ranges[middle] & breaks_point_mask) <= codepoint) {
             low = middle + 1;
         } else {
             high = middle;
         }
     }
-    return low == 0 ? &outside : &breaks_ranges[low - 1];
+    return low == 0 ? outside : breaks_ranges[low - 1];
+}
+
+static uint32_t line_of(uint32_t codepoint) {
+    return (range_of(codepoint) >> breaks_line_shift) & breaks_line_mask;
+}
+
+static uint32_t cluster_of(uint32_t codepoint) {
+    return range_of(codepoint) >> breaks_cluster_shift;
 }
 
 void breaks_line_reset(struct breaks_line *state) {
@@ -57,7 +65,7 @@ static enum breaks_kind after_hard(struct breaks_line *state, uint32_t line) {
 }
 
 static enum breaks_kind by_pair(struct breaks_line *state, uint32_t line) {
-    uint32_t action = breaks_pairs[state->before][line];
+    uint64_t action = (breaks_pairs[state->before] >> (line * breaks_pair_bits)) & breaks_pair_mask;
     bool allowed = !state->joined && (action == breaks_direct || (action == breaks_indirect && state->spaces));
     return settle(state, line, allowed ? breaks_allowed : breaks_none);
 }
@@ -78,7 +86,7 @@ static enum breaks_kind after_start(struct breaks_line *state, uint32_t line) {
 }
 
 enum breaks_kind breaks_line_next(struct breaks_line *state, uint32_t codepoint) {
-    uint32_t line = range_of(codepoint)->line;
+    uint32_t line = line_of(codepoint);
     if (!state->started) {
         state->started = true;
         return settle(state, is_mark(line) ? breaks_line_al : line, breaks_none);
@@ -94,7 +102,7 @@ bool breaks_cluster_boundary(uint32_t before, uint32_t after) {
     if (after < ascii_limit) {
         return before != '\r' || after != '\n';
     }
-    return range_of(after)->cluster != breaks_cluster_extend || is_control(range_of(before)->cluster);
+    return cluster_of(after) != breaks_cluster_extend || is_control(cluster_of(before));
 }
 
 bool breaks_pictured(uint32_t codepoint) {
@@ -122,6 +130,6 @@ bool breaks_word_part(uint32_t codepoint) {
     if (codepoint <= latin_symbols_last || codepoint == multiplication || codepoint == division) {
         return false;
     }
-    uint32_t line = range_of(codepoint)->line;
+    uint32_t line = line_of(codepoint);
     return line == breaks_line_al || line == breaks_line_nu || line == breaks_line_cm || line == breaks_line_zwj;
 }

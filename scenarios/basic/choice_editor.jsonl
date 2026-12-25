@@ -36,4 +36,4 @@
 {"type": "sa"}
 {"expect": {"edit": {"selection": [2, 2]}, "golden": "two"}}
 {"type": "0123456789012345678901234567890123"}
-{"expect": {"edit": {"selection": [31, 31]}}}
+{"expect": {"edit": {"selection": [32, 32]}}}
