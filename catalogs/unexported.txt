@@ -11,7 +11,6 @@ sdk_heading
 sdk_history_step
 sdk_list_toggle
 sdk_opens
-sdk_scroll
 sdk_select
 sdk_selected
 sdk_selection

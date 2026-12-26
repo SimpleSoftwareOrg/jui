@@ -131,6 +131,7 @@ _exports = [
     "sdk_save_write",
     "sdk_scratch_clear",
     "sdk_scratch_put",
+    "sdk_scroll",
     "sdk_scroll_across",
     "sdk_scroll_room",
     "sdk_scroll_rows",
