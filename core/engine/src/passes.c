@@ -363,6 +363,7 @@ static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
         return 0;
     }
     if (sure_gutter(engine, node) == 0 || width + page_space(engine, node) != sdk_width(frame->max[node])) {
+        frame->again[node] |= jui_round_narrow;
         measure_inside(engine, node, width - parts_min(side, width));
     }
     if (!list) {

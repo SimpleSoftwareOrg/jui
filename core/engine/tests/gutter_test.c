@@ -378,6 +378,32 @@ static void a_lower_window_is_right_in_its_first_frame(ctest_t *test) {
     }
 }
 
+static void heading_first_page(const char *kind) {
+    static const uint32_t root_children[] = {slot_card, slot_list};
+    uint32_t items[tall_copies + 1] = {slot_head};
+    for (uint32_t i = 0; i < tall_copies; i++) {
+        items[i + 1] = slot_words;
+    }
+    lower_parts();
+    kit_component(&engine, slot_list, "list", kind);
+    kit_number(&engine, slot_list, "weight", 1);
+    kit_children(&engine, slot_list, items, tall_copies + 1);
+    kit_children(&engine, slot_root, root_children, 2);
+    say(words_most);
+}
+
+static void a_heading_first_in_a_part_that_scrolls_stands_still(ctest_t *test) {
+    static const uint32_t heights[] = {480, 470, 400, 300, 480};
+    static const char *const kinds[] = {"List", "Column"};
+    for (uint32_t kind = 0; kind < 2; kind++) {
+        heading_first_page(kinds[kind]);
+        uint32_t head_height = sdk_height(size_of(slot_head));
+        for (uint32_t i = 0; i < sizeof heights / sizeof heights[0]; i++) {
+            check_lower_height(test, heights[i], head_height);
+        }
+    }
+}
+
 static void a_heading_past_a_scrolled_first_item_keeps_its_space(ctest_t *test) {
     lower_page(true);
     kit_preferences(&engine, records_motion_full, records_scroll_android);
@@ -408,4 +434,5 @@ CTEST_SUITE("gutter",
             {"the_bar_takes_only_its_strip", the_bar_takes_only_its_strip},
             {"a_list_with_more_items_than_built_gives_room", a_list_with_more_items_than_built_gives_room},
             {"a_lower_window_is_right_in_its_first_frame", a_lower_window_is_right_in_its_first_frame},
+            {"a_heading_first_in_a_part_that_scrolls_stands_still", a_heading_first_in_a_part_that_scrolls_stands_still},
             {"a_heading_past_a_scrolled_first_item_keeps_its_space", a_heading_past_a_scrolled_first_item_keeps_its_space})
