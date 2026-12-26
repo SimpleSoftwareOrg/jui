@@ -190,8 +190,5 @@ uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
         choose(node, cursor(node));
         return 1;
     }
-    if (kind == sdk_event_key && sdk_focused(node) == 0) {
-        return 0;
-    }
-    return kind == sdk_event_key ? keyed(node, argument) : 0;
+    return kind == sdk_event_key && sdk_focused(node) != 0 ? keyed(node, argument) : 0;
 }

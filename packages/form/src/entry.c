@@ -4,7 +4,13 @@ enum {
     quarters = 4, base_body = 14, sign_num = 6, sign_den = 7, bar_num = 5,
     min_sign = 12, min_dot = 6, min_bar_w = 14, min_bar_h = 5, min_gap = 2,
     stacked_factor = 4, max_lines = 2, max_shown = 3, keep_more = 2,
-    digits_cap = 10, inv_bit = 1, main_bit = 2, dot_bit = 4, byte_cap = 255
+    digits_cap = 10, inv_bit = 1, main_bit = 2, dot_bit = 4, byte_shift = 8,
+    rank_error = 1, rank_warning = 2, rank_other = 3, len_five = 5, len_six = 6,
+    len_seven = 7, tone_limit = sdk_tone_count - 1, icon_limit = form_icon_count,
+    word_half = 28, quiet_lo = 0x5697571, quiet_hi = 0x0000746,
+    accent_lo = 0x5636361, accent_hi = 0x00746e6, success_lo = 0x3637573,
+    success_hi = 0x7373656, warning_lo = 0xe726177, warning_hi = 0x676e696,
+    error_lo = 0xf727265, error_hi = 0x0000726
 };
 
 typedef struct {
@@ -16,12 +22,15 @@ typedef struct {
     bool stacked;
 } NarrowRow;
 
-static uint8_t clamp_byte(uint32_t value) {
-    return (uint8_t)form_less(value, byte_cap);
+static uint8_t byte_of(uint32_t value) {
+    return form_less(value, UINT8_MAX) & UINT8_MAX;
 }
 
 void form_entry_put_slice(const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length && sdk_scratch_put(bytes[i]) != 0; i++) {
+    for (uint32_t i = 0; i < length; i++) {
+        if (sdk_scratch_put(bytes[i]) == 0) {
+            break;
+        }
     }
 }
 
@@ -29,11 +38,13 @@ void form_entry_put_decimal(uint32_t value) {
     uint8_t digits[digits_cap];
     uint32_t used = 0;
     do {
-        digits[used++] = (uint8_t)('0' + value % form_decimal);
+        digits[used] = byte_of('0' + value % form_decimal);
+        used++;
         value /= form_decimal;
     } while (value > 0 && used < digits_cap);
     while (used > 0) {
-        (void)sdk_scratch_put(digits[--used]);
+        used--;
+        (void)sdk_scratch_put(digits[used]);
     }
 }
 
@@ -42,42 +53,38 @@ void form_entry_put_comma(void) {
     (void)sdk_scratch_put(' ');
 }
 
-static bool match_word(SdkNode entry, uint32_t len, uint64_t packed) {
+static bool match_word(SdkNode entry, uint32_t len, uint32_t low, uint32_t high) {
     if (sdk_text_length(entry, form_calendar_entry_jui_tone) != len) {
         return false;
     }
+    uint64_t packed = (uint64_t)low | ((uint64_t)high << word_half);
     for (uint32_t i = 0; i < len; i++) {
-        if (sdk_text_byte(entry, form_calendar_entry_jui_tone, i) != ((packed >> (i * 8)) & byte_cap)) {
+        if (sdk_text_byte(entry, form_calendar_entry_jui_tone, i) != ((packed >> (i * byte_shift)) & UINT8_MAX)) {
             return false;
         }
     }
     return true;
 }
 
+static uint32_t tone_from_text(SdkNode entry) {
+    if (match_word(entry, len_five, quiet_lo, quiet_hi)) { return sdk_tone_quiet; }
+    if (match_word(entry, len_six, accent_lo, accent_hi)) { return sdk_tone_accent; }
+    if (match_word(entry, len_seven, success_lo, success_hi)) { return sdk_tone_success; }
+    if (match_word(entry, len_seven, warning_lo, warning_hi)) { return sdk_tone_warning; }
+    return match_word(entry, len_five, error_lo, error_hi) ? sdk_tone_error : sdk_tone_plain;
+}
+
 uint32_t form_entry_tone(SdkNode entry) {
     int32_t listed = sdk_number(entry, form_calendar_entry_jui_tone);
-    if (listed > 0 && listed < (int32_t)sdk_tone_count - 1) {
+    if (listed > 0 && listed < tone_limit) {
         return (uint32_t)listed;
     }
-    uint32_t len = sdk_text_length(entry, form_calendar_entry_jui_tone);
-    if (len == 5 && match_word(entry, 5, 0x7465697571ULL)) {
-        return sdk_tone_quiet;
-    }
-    if (len == 6 && match_word(entry, 6, 0x746e65636361ULL)) {
-        return sdk_tone_accent;
-    }
-    if (len == 7 && match_word(entry, 7, 0x73736563637573ULL)) {
-        return sdk_tone_success;
-    }
-    if (len == 7 && match_word(entry, 7, 0x676e696e726177ULL)) {
-        return sdk_tone_warning;
-    }
-    return len == 5 && match_word(entry, 5, 0x726f727265ULL) ? sdk_tone_error : sdk_tone_plain;
+    return tone_from_text(entry);
 }
 
 uint32_t form_entry_icon(SdkNode entry) {
     int32_t listed = sdk_number(entry, form_calendar_entry_icon);
-    if (listed > 0 && listed <= (int32_t)form_icon_count) {
+    if (listed > 0 && listed <= icon_limit) {
         return (uint32_t)listed - 1;
     }
     uint32_t tone = form_entry_tone(entry);
@@ -99,15 +106,15 @@ uint32_t form_entry_tone_colour(uint32_t tone, bool inverse) {
 void form_entry_metrics(FormEntriesMetrics *metrics) {
     uint32_t body = sdk_token(sdk_token_font_size_body);
     uint32_t sign = form_more(body * sign_num / sign_den, min_sign);
-    metrics->body = clamp_byte(body);
-    metrics->sign = clamp_byte(sign);
-    metrics->dot = clamp_byte(form_more(sign / form_halves, min_dot));
-    metrics->bar_width = clamp_byte(form_more(body, min_bar_w));
-    metrics->bar_height = clamp_byte(form_more(body * bar_num / base_body, min_bar_h));
-    metrics->sign_gap = clamp_byte(form_more(body / sign_den, min_gap));
-    metrics->gap = clamp_byte(sdk_token(sdk_token_gap));
-    metrics->line_body = clamp_byte(sdk_token(sdk_token_line_height_body));
-    metrics->line_caption = clamp_byte(sdk_token(sdk_token_line_height_caption));
+    metrics->body = byte_of(body);
+    metrics->sign = byte_of(sign);
+    metrics->dot = byte_of(form_more(sign / form_halves, min_dot));
+    metrics->bar_width = byte_of(form_more(body, min_bar_w));
+    metrics->bar_height = byte_of(form_more(body * bar_num / base_body, min_bar_h));
+    metrics->sign_gap = byte_of(form_more(body / sign_den, min_gap));
+    metrics->gap = byte_of(sdk_token(sdk_token_gap));
+    metrics->line_body = byte_of(sdk_token(sdk_token_line_height_body));
+    metrics->line_caption = byte_of(sdk_token(sdk_token_line_height_caption));
 }
 
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial) {
@@ -145,7 +152,7 @@ static uint32_t rank_of(SdkNode entry) {
         return 0;
     }
     uint32_t tone = form_entry_tone(entry);
-    return tone == sdk_tone_error ? 1u : (tone == sdk_tone_warning ? 2u : 3u);
+    return tone == sdk_tone_error ? rank_error : (tone == sdk_tone_warning ? rank_warning : rank_other);
 }
 
 static int32_t compare_time(SdkNode first, SdkNode second, uint32_t first_idx, uint32_t second_idx) {
@@ -306,7 +313,9 @@ void form_entry_bar(SdkPoint point, uint32_t height, SdkSize bar, uint32_t colou
     sdk_stroke(first, form_halves, colour, (bar_h * quarters) | (uint32_t)sdk_cap_round << sdk_pen_cap_shift);
 }
 
-void form_entry_sign(SdkNode entry, SdkPoint point, uint32_t height, uint32_t flags, const FormEntriesMetrics *metrics) {
+void form_entry_sign(SdkNode entry, SdkPoint point, SdkSize height_flags, const FormEntriesMetrics *metrics) {
+    uint32_t height = sdk_width(height_flags);
+    uint32_t flags = sdk_height(height_flags);
     uint32_t tone = form_entry_tone(entry);
     bool inverse = (flags & inv_bit) != 0;
     if ((flags & main_bit) != 0) {
@@ -327,12 +336,18 @@ static uint32_t state_style(SdkNode entry) {
     return sdk_style_caption | (tone == sdk_tone_plain ? sdk_tone_quiet : tone) << sdk_text_tone_shift;
 }
 
+static uint32_t state_room_of(SdkNode entry, const FormEntriesMetrics *metrics) {
+    if (sdk_text_length(entry, form_calendar_entry_state) == 0) {
+        return 0;
+    }
+    uint32_t icon = form_entry_icon(entry) < form_icon_count ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
+    return icon + sdk_width(sdk_text_size(entry, form_calendar_entry_state, state_style(entry), 0));
+}
+
 static void measure_narrow(SdkNode entry, uint32_t width, NarrowRow *row, const FormEntriesMetrics *metrics) {
     uint32_t inner = width > (uint32_t)metrics->gap * form_halves ? width - metrics->gap * form_halves : 0;
     row->time_room = metrics->time_column > 0 ? (uint32_t)metrics->time_column + metrics->gap : 0;
-    uint32_t state_len = sdk_text_length(entry, form_calendar_entry_state);
-    uint32_t icon = state_len > 0 && form_entry_icon(entry) < form_icon_count ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
-    row->state_room = state_len > 0 ? icon + sdk_width(sdk_text_size(entry, form_calendar_entry_state, state_style(entry), 0)) : 0;
+    row->state_room = state_room_of(entry, metrics);
     uint32_t taken = row->time_room + row->state_room + (row->state_room > 0 ? metrics->gap : 0);
     row->text_room = inner > taken ? inner - taken : 0;
     row->stacked = row->text_room < (uint32_t)metrics->body * stacked_factor && (row->time_room > 0 || row->state_room > 0);
@@ -375,7 +390,8 @@ static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const Fo
     uint32_t state = sdk_state(node);
     bool is_main = (state & form_entry_main_bit) != 0;
     bool inverse = (state & form_entry_inverse_bit) != 0;
-    form_entry_sign(node, point, sdk_height(size), (inverse ? inv_bit : 0) | (is_main ? main_bit : dot_bit), metrics);
+    uint32_t flags = (inverse ? inv_bit : 0) | (is_main ? main_bit : dot_bit);
+    form_entry_sign(node, point, sdk_size(sdk_height(size), flags), metrics);
     uint32_t shift = (is_main ? metrics->bar_width : metrics->sign) + metrics->sign_gap;
     uint32_t room = sdk_width(size) > shift ? sdk_width(size) - shift : 0;
     uint32_t base = inverse ? sdk_style_inverse : (sdk_style_caption | form_entry_tone(node) << sdk_text_tone_shift);
@@ -383,8 +399,17 @@ static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const Fo
     sdk_text_draw_width(node, form_calendar_entry_text, where, base | (is_main ? sdk_text_strong : 0) | sdk_text_one_line | room << sdk_text_width_shift);
 }
 
+static void paint_state_meta(SdkNode node, SdkPoint right_point, const FormEntriesMetrics *metrics) {
+    uint32_t icon = form_entry_icon(node) < form_icon_count ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
+    if (icon > 0) {
+        form_entry_sign(node, right_point, sdk_size(metrics->line_caption, 0), metrics);
+    }
+    sdk_text_draw_width(node, form_calendar_entry_state, sdk_point(sdk_left(right_point) + icon, sdk_top(right_point)),
+                        state_style(node) | sdk_text_one_line | sdk_text_uncut);
+}
+
 static void paint_narrow_text(SdkNode node, SdkPoint point, SdkSize size, FormEntriesMetrics *metrics) {
-    metrics->time_column = (uint16_t)(sdk_state(node) >> form_entry_time_shift);
+    metrics->time_column = (sdk_state(node) >> form_entry_time_shift) & UINT16_MAX;
     NarrowRow row;
     measure_narrow(node, sdk_width(size), &row, metrics);
     uint32_t top = sdk_top(point) + form_centered(sdk_height(size), row.content_h), left = sdk_left(point) + metrics->gap;
@@ -394,10 +419,7 @@ static void paint_narrow_text(SdkNode node, SdkPoint point, SdkSize size, FormEn
                             sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line | sdk_text_uncut);
     }
     if (row.state_room > 0) {
-        uint32_t right_x = sdk_left(point) + sdk_width(size) - metrics->gap - row.state_room;
-        uint32_t icon = form_entry_icon(node) < form_icon_count ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
-        if (icon > 0) { form_entry_sign(node, sdk_point(right_x, meta_top), metrics->line_caption, 0, metrics); }
-        sdk_text_draw_width(node, form_calendar_entry_state, sdk_point(right_x + icon, meta_top), state_style(node) | sdk_text_one_line | sdk_text_uncut);
+        paint_state_meta(node, sdk_point(sdk_left(point) + sdk_width(size) - metrics->gap - row.state_room, meta_top), metrics);
     }
     SdkPoint text_at = sdk_point(left + (row.stacked ? 0 : row.time_room), top + (row.stacked ? metrics->line_caption + metrics->sign_gap : 0));
     uint32_t text_style = sdk_style_body | ((sdk_state(node) & form_entry_main_bit) != 0 ? sdk_text_strong : 0) | row.text_room << sdk_text_width_shift;

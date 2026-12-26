@@ -162,7 +162,7 @@ uint32_t form_entry_tone(SdkNode entry);
 uint32_t form_entry_icon(SdkNode entry);
 uint32_t form_entry_tone_colour(uint32_t tone, bool inverse);
 void form_entry_bar(SdkPoint point, uint32_t height, SdkSize bar, uint32_t colour);
-void form_entry_sign(SdkNode entry, SdkPoint point, uint32_t height, uint32_t flags, const FormEntriesMetrics *metrics);
+void form_entry_sign(SdkNode entry, SdkPoint point, SdkSize height_flags, const FormEntriesMetrics *metrics);
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial);
 uint32_t form_entry_day_worst(SdkNode node, uint32_t serial, uint32_t *main_tone, bool *has_main);
 uint32_t form_entry_sign_width(SdkNode child, const FormEntriesMetrics *metrics);
