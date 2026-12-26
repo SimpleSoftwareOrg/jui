@@ -166,6 +166,7 @@ ant-light entry and checks a relation between their results. Every variant also 
 | `theme` (nightly) | `light`, `dark`, `contrast` (high), `dark_contrast` | the same actions, data model, draw geometry (kind, x, y, width, height) and targets; styles may differ |
 | `bound` | `written`, `data`: every setting written in the page that its catalog lets be bound comes from the data model instead, but for what an input writes (`js/inputs.mjs`): without a path it is read-only by design (#1500) | the same display list and accessibility tree at every `expect` (#1171) |
 | `desktop` | `desktop`: the scroll profile of a mouse, for a scenario that names none (one that names its own keeps it); phones hide their bar at rest, so only here `under_scroll_bar` sees most containers | nothing is compared; the variant keeps the invariants (#1093) |
+| `finger` (every scenario with a `tap` or a `pointer` that comes down) | `one`: every press is a finger's; `two`: right after it a second finger comes down 70 px beside and 40 px below it, moves with every move of the first, and lifts before it on every second press and after it on the others (`tools/scenario/src/beside.c`). Both on the first entry of the scenario's `matrix`, for which its places were written | the same actions, data model and display list at every `expect` (#1873): the page follows the first finger only ([gestures.md](gestures.md#a-second-finger)) |
 | `script` (every scenario that types letters or filters with `contains`) | `written`; `cyrillic`: every Latin letter a person reads or types becomes the Cyrillic one of the same place and case; ids, paths, enums, formats and addresses stay | with the letters told back, the same actions, data model, focus, tree of components, accessible rows and drawn words (a field's value only as data) at every `expect`. Pictures are not compared: the letters are wider, so lines break elsewhere. The last line says how many scenarios it judged |
 | `coalescing` (nightly) | `whole`; `moves`: each move of a held pointer as four moves over the same time; `characters`: each typed string one character at a time, but the commit that ends a composition stays whole; `ime`: each typed string composed one character at a time, then committed. A string of more than 1,000 characters, a paste, comes in 1,000 pieces in both | the same actions, data model and display list at every `expect` |
 
@@ -183,10 +184,10 @@ artifact. A nightly failure is a finding: an issue with a lane label, plus an op
 the text scale relation.
 `tools/scenario/tests/variants/opening_side.jsonl`, `opening_full.jsonl` and `opening_stale.jsonl` must break the opening relation: a
 Button cut at the side, more text than a frame holds, and a known violation that is gone.
-The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512) and a 16-bit seed from bit 16, in
+The runner options behind them (`runner.h`): `option_checks_only` (256), `option_extra_frames` (512), `option_beside` (32768) and a 16-bit seed from bit 16, in
 the options step.
 
-Every night all relations run on every scenario. A pull request gets cadence, density, textScale, opening, desktop and bound on every scenario, and all
+Every night all relations run on every scenario. A pull request gets cadence, density, textScale, opening, desktop, bound and finger on every scenario, and all
 relations on the scenario files it adds or changes (`tools/scenario/changed_variants.sh RANGE`), so a new scenario fails in its own
 pull request and an excuse in it that nothing needs is reported there. One that changes how typed text is handled (the script names the four files) also gets
 `coalescing` on every scenario with a `type` or an `ime` line (#1859).

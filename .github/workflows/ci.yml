@@ -236,13 +236,13 @@ jobs:
           echo "RING_CHECK=$(awk '$1 == "jui//tools/scenario:ring_check" { print $2 }' "$RUNNER_TEMP/scenario.listing")" >> "$GITHUB_ENV"
           [ -z "$BASE" ] || [ "$BASE" = 'HEAD^1' ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           took 'build runner'
-      - name: The cadence, density, textScale, opening, desktop, bound and script relations (tools/scenario, docs/scenarios.md)
+      - name: The cadence, density, textScale, opening, desktop, bound, finger and script relations (tools/scenario, docs/scenarios.md)
         if: matrix.checks == 'relations'
         run: |
           . .github/ci/took.sh
           reports="$RUNNER_TEMP/out/reports"
           code=0
-          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound,script tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound,finger,script tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           took 'relations'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"

@@ -1,4 +1,4 @@
-{"scenario": {"title": "A second finger that comes down while the first one drags a bar of a Dock ends the drag: nothing is sent, the bar goes back, whichever finger lifts first, and the next tap opens a tab and the next drag is sent", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "A second finger beside the one that drags a bar of a Dock changes nothing: it takes no bar and no tab, the bar follows the first finger alone, and the line is sent when that one lifts, whichever lifts first", "matrix": ["ant-light-touch"], "pointer": "touch"}}
 {"viewport": [1000, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 7}}}}}
@@ -11,80 +11,92 @@
 {"expect": {}}
 {"pointer": ["move", 460, 200], "time": 1600000}
 {"pointer": ["move", 400, 200], "time": 1700000}
-{"expect": {"actions": []}}
-{"pointer": ["down", 800, 250], "time": 1900000}
-{"expect": {"a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["up", 800, 250], "time": 2000000}
-{"pointer": ["up", 400, 200], "time": 2100000}
-{"expect": {"actions": [], "pageChanged": true}}
-{"frame": 1786000009000, "time": 9000000}
-{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 282]}}, "pageChanged": true}}
-{"pointer": ["down", 620, 24], "time": 9100000}
-{"expect": {"pageChanged": true}}
-{"pointer": ["up", 620, 24], "time": 9160000}
-{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open queue"}}]}}
-{"frame": 1786000010400, "time": 10400000}
-{"expect": {}}
-{"pointer": ["down", 500, 200], "time": 10500000}
-{"expect": {}}
-{"pointer": ["move", 460, 200], "time": 10600000}
-{"pointer": ["move", 400, 200], "time": 10700000}
-{"expect": {"actions": []}}
-{"pointer": ["down", 800, 250], "time": 10900000}
-{"expect": {"a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["up", 400, 200], "time": 11000000}
-{"pointer": ["up", 800, 250], "time": 11100000}
-{"expect": {"actions": []}}
-{"frame": 1786000018000, "time": 18000000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["down", 800, 250], "time": 1800000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["up", 800, 250], "time": 1900000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["move", 380, 200], "time": 2000000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 374, 312]}}}}
+{"pointer": ["up", 380, 200], "time": 2100000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 296 at 7"}}]}}
+{"frame": 1786000002500, "time": 2500000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 8}}}
 {"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["down", 540, 24], "time": 18100000}
+{"pointer": ["down", 620, 24], "time": 2900000}
 {"expect": {}}
-{"pointer": ["up", 540, 24], "time": 18160000}
-{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open cost"}}]}}
-{"frame": 1786000019400, "time": 19400000}
-{"expect": {}}
-{"pointer": ["down", 500, 200], "time": 19500000}
-{"expect": {}}
-{"pointer": ["move", 460, 200], "time": 19600000}
-{"pointer": ["move", 400, 200], "time": 19700000}
-{"expect": {"actions": []}}
-{"pointer": ["down", 800, 250], "time": 19900000}
-{"expect": {"a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["move", 380, 200], "time": 20000000}
-{"pointer": ["move", 780, 250], "time": 20100000}
-{"pointer": ["up", 380, 200], "time": 20200000}
-{"pointer": ["up", 780, 250], "time": 20300000}
-{"expect": {"actions": []}}
-{"frame": 1786000027000, "time": 27000000}
-{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["down", 620, 24], "time": 27100000}
-{"expect": {}}
-{"pointer": ["up", 620, 24], "time": 27160000}
+{"pointer": ["up", 620, 24], "time": 3000000}
 {"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open queue"}}]}}
-{"frame": 1786000028400, "time": 28400000}
+{"frame": 1786000004000, "time": 4000000}
 {"expect": {}}
-{"pointer": ["down", 500, 200], "time": 28500000}
+{"pointer": ["down", 500, 200], "time": 4100000}
 {"expect": {}}
-{"pointer": ["move", 460, 200], "time": 28600000}
-{"pointer": ["move", 400, 200], "time": 28700000}
+{"pointer": ["move", 460, 200], "time": 4200000}
+{"pointer": ["move", 400, 200], "time": 4300000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["down", 800, 250], "time": 4400000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["up", 400, 200], "time": 4500000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 330 at 8"}}]}}
+{"pointer": ["up", 800, 250], "time": 4600000}
 {"expect": {"actions": []}}
-{"pointer": ["down", 20, 20], "time": 28900000}
-{"expect": {"a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
-{"pointer": ["up", 20, 20], "time": 29000000}
-{"pointer": ["up", 400, 200], "time": 29100000}
-{"expect": {"actions": [], "pageChanged": true}}
-{"frame": 1786000036000, "time": 36000000}
-{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 282]}}, "pageChanged": true}}
-{"pointer": ["down", 540, 24], "time": 36100000}
-{"expect": {"pageChanged": true}}
-{"pointer": ["up", 540, 24], "time": 36160000}
+{"frame": 1786000005000, "time": 5000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 9}}}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
+{"pointer": ["down", 540, 24], "time": 5400000}
+{"expect": {}}
+{"pointer": ["up", 540, 24], "time": 5500000}
 {"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open cost"}}]}}
-{"frame": 1786000037400, "time": 37400000}
+{"frame": 1786000006500, "time": 6500000}
 {"expect": {}}
-{"pointer": ["down", 500, 200], "time": 37500000}
+{"pointer": ["down", 500, 200], "time": 6600000}
 {"expect": {}}
-{"pointer": ["move", 460, 200], "time": 37600000}
-{"pointer": ["move", 400, 200], "time": 37700000}
+{"pointer": ["move", 460, 200], "time": 6700000}
+{"pointer": ["move", 400, 200], "time": 6800000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["down", 800, 250], "time": 6900000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["move", 380, 200], "time": 7000000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 374, 312]}}}}
+{"pointer": ["move", 780, 250], "time": 7100000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 374, 312]}}}}
+{"pointer": ["up", 380, 200], "time": 7200000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 296 at 9"}}]}}
+{"pointer": ["move", 760, 250], "time": 7300000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 374, 312]}}}}
+{"pointer": ["up", 760, 250], "time": 7400000}
+{"expect": {"actions": []}}
+{"frame": 1786000007800, "time": 7800000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 10}}}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
+{"pointer": ["down", 620, 24], "time": 8200000}
 {"expect": {}}
-{"pointer": ["up", 400, 200], "time": 37800000}
-{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 330 at 7"}}]}}
+{"pointer": ["up", 620, 24], "time": 8300000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open queue"}}]}}
+{"frame": 1786000009300, "time": 9300000}
+{"expect": {}}
+{"pointer": ["down", 500, 200], "time": 9400000}
+{"expect": {}}
+{"pointer": ["move", 460, 200], "time": 9500000}
+{"pointer": ["move", 400, 200], "time": 9600000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["down", 20, 20], "time": 9700000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["up", 20, 20], "time": 9800000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"pointer": ["up", 400, 200], "time": 9900000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 330 at 10"}}]}}
+{"frame": 1786000010300, "time": 10300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/plan", "value": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 11}}}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
+{"pointer": ["down", 540, 24], "time": 10700000}
+{"expect": {}}
+{"pointer": ["up", 540, 24], "time": 10800000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open cost"}}]}}
+{"frame": 1786000011800, "time": 11800000}
+{"expect": {}}
+{"pointer": ["down", 500, 200], "time": 11900000}
+{"pointer": ["move", 460, 200], "time": 12000000}
+{"pointer": ["move", 400, 200], "time": 12100000}
+{"pointer": ["up", 400, 200], "time": 12200000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 330 at 11"}}]}}

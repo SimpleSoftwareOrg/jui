@@ -10,6 +10,7 @@ bool jui_engine_animating(const JuiEngine *engine);
 uint64_t jui_engine_wake_at(const JuiEngine *engine);
 bool jui_engine_due(const JuiEngine *engine);
 uint64_t jui_engine_hold_at(const JuiEngine *engine);
+bool jui_engine_follows(const JuiEngine *engine, const RecordsPointer *pointer);
 uint32_t jui_engine_take_requests(JuiEngine *engine);
 
 typedef enum {

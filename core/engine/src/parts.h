@@ -157,6 +157,7 @@ bool parts_holds_focus(const JuiEngine *engine, uint32_t row);
 uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
 bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact);
 bool settle_user_input(uint32_t kind);
+bool settle_beside(JuiEngine *engine, const RecordsPointer *pointer);
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
 uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent);
 uint32_t parts_listed_row_raw(const JuiEngine *engine, const uint8_t *bytes, uint32_t length, uint32_t index);

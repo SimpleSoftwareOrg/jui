@@ -1,0 +1,41 @@
+{"scenario": {"title": "A second finger while the first one takes the hint of a chart along (#1873): the hint stays with the first finger, whichever lifts first, and the second one marks nothing in the chart it touches", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [400, 420]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["line", "heat", "dots", "last"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"], "height": 200, "children": ["sold"]}, {"id": "sold", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": [1, 2, 3, 4, 5], "label": "Sold"}, {"id": "heat", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "HeatMap", "values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "columns": 4, "rowLabels": ["Mon", "Tue", "Wed"], "columnLabels": ["10", "11", "12", "13"], "height": 200}, {"id": "dots", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "ScatterChart", "height": 200, "children": ["guests"]}, {"id": "guests", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "x": [1, 2, 3], "values": [10, 30, 20], "label": "Guests"}, {"id": "last", "component": "Text", "text": "End of the page"}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 130, 100], "time": 1050000}
+{"pointer": ["move", 190, 104], "time": 1100000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["down", 60, 300], "time": 1150000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["move", 80, 305], "time": 1200000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["up", 80, 305], "time": 1250000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["move", 300, 104], "time": 1300000}
+{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["up", 300, 104], "time": 1350000}
+{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"frame": 1766000003350, "time": 3350000}
+{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["down", 300, 100], "time": 3400000}
+{"pointer": ["move", 190, 104], "time": 3450000}
+{"pointer": ["down", 30, 130], "time": 3500000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["move", 40, 130], "time": 3550000}
+{"pointer": ["move", 130, 104], "time": 3600000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["up", 130, 104], "time": 3650000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["move", 60, 130], "time": 3700000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["up", 60, 130], "time": 3750000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"frame": 1766000005750, "time": 5750000}
+{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["down", 300, 100], "time": 5800000}
+{"pointer": ["move", 190, 104], "time": 5850000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"pointer": ["up", 190, 104], "time": 5900000}
+{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}

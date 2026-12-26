@@ -975,6 +975,19 @@ c_test(
 )
 
 c_test(
+    name = "fingers_test",
+    srcs = [
+        "tests/fingers_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "lines_test",
     srcs = [
         "tests/kit.c",
