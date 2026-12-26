@@ -2,26 +2,46 @@
 
 #include "protocol/src/answer.h"
 
-static const char undrawn_prefix[] = "io.github.simplesoftwareorg.jui.";
-static const char undrawn_entries[] =
-    "work.v1\0StateRow\0Badge\0PaceBar\0Sparkline\0TreeList\0Palette\0MoveList\0\0"
-    "code.v1\0DiffView\0\0"
-    "track.v1\0Spans\0StepMap\0\0"
-    "mark.v1\0MarkLayer\0Compare\0\0";
+#define WORK "io.github.simplesoftwareorg.jui.work.v1"
+#define CODE "io.github.simplesoftwareorg.jui.code.v1"
+#define TRACK "io.github.simplesoftwareorg.jui.track.v1"
+#define MARK "io.github.simplesoftwareorg.jui.mark.v1"
+
+typedef struct {
+    const char *catalog;
+    const char *type;
+} UndrawnType;
+
+static const UndrawnType undrawn_types[] = {
+    {WORK, "StateRow"},
+
+    {WORK, "Badge"},
+
+    {WORK, "PaceBar"},
+
+    {WORK, "Sparkline"},
+
+    {WORK, "TreeList"},
+
+    {WORK, "Palette"},
+
+    {WORK, "MoveList"},
+
+    {CODE, "DiffView"},
+
+    {TRACK, "Spans"},
+
+    {TRACK, "StepMap"},
+
+    {MARK, "MarkLayer"},
+
+    {MARK, "Compare"},
+};
 
 bool type_is_undrawn(const char *catalog, const char *type) {
-    size_t prefix_length = sizeof undrawn_prefix - 1;
-    if (strlen(catalog) <= prefix_length || memcmp(catalog, undrawn_prefix, prefix_length) != 0) {
-        return false;
-    }
-    const char *rest = catalog + prefix_length;
-    for (const char *cursor = undrawn_entries; cursor[0] != 0; cursor++) {
-        bool matched = strcmp(rest, cursor) == 0;
-        cursor += strlen(cursor) + 1;
-        for (; cursor[0] != 0; cursor += strlen(cursor) + 1) {
-            if (matched && strcmp(cursor, type) == 0) {
-                return true;
-            }
+    for (uint32_t i = 0; i < sizeof undrawn_types / sizeof undrawn_types[0]; i++) {
+        if (strcmp(undrawn_types[i].type, type) == 0 && strcmp(undrawn_types[i].catalog, catalog) == 0) {
+            return true;
         }
     }
     return false;

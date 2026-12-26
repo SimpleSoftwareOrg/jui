@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-enum { arena_block_header_bytes = 8 };
+enum { arena_block_header_bytes = 8, core_block_align_bytes = 4 };
 
 static inline uint32_t text_size(const char *text) {
     return strlen(text) & UINT32_MAX;
@@ -117,7 +117,7 @@ static inline uint32_t node_free_count(const Protocol *protocol) {
 }
 
 static inline uint32_t room_text(uint32_t length) {
-    return arena_block_header_bytes + (length + 3u) / 4u * 4u;
+    return arena_block_header_bytes + (length + core_block_align_bytes - 1) / core_block_align_bytes * core_block_align_bytes;
 }
 
 static inline uint32_t data_error(Protocol *protocol, const char *detail) {
