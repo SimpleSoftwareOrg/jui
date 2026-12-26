@@ -160,11 +160,12 @@ export class Both extends Press {
     return new Map(this.sent(surfaceId).flatMap(({ updateComponents }) => updateComponents?.components ?? []).map((each) => [each.id, each]));
   }
 
-  // A page whose children may be any component; those of a DataGrid are its columns, and those of a NavHost its pages, by the place of their route.
+  // A page whose children may be any component; those of a DataGrid are its columns, those of a NavHost its pages, by the place of their route,
+  // and those of a ListDetail its list, its detail and what stands there without one.
   root(surfaceId) {
     const components = this.components(surfaceId);
     const first = components.get('root');
-    const root = first?.component === 'NavHost' ? first.children.map((id) => components.get(id)).find((page) => Array.isArray(page?.children)) : first;
+    const root = ['NavHost', 'ListDetail'].includes(first?.component) ? first.children.map((id) => components.get(id)).find((page) => Array.isArray(page?.children)) : first;
     return Array.isArray(root?.children) && root.component !== 'DataGrid' ? root : null;
   }
 
