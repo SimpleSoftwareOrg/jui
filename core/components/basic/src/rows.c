@@ -29,8 +29,9 @@ static uint32_t row_height(SdkNode child) {
 }
 
 static void place_row(SdkNode child, SdkPoint start, SdkSize size, bool line) {
-    uint32_t spare = pad_of(child) != 0 ? sdk_height(size) - sdk_height(sdk_child_size(child)) : 0;
-    jui_frame_row(child, spare / lead_halves, line);
+    uint32_t lead = pad_of(child) != 0 ? (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves : 0;
+    uint32_t answers = sdk_kind(child) == jui_basic_button ? jui_row_answers : 0;
+    jui_frame_row(child, (lead & jui_row_lead) | answers | (line ? jui_row_line : 0));
     sdk_place(child, start, size);
 }
 

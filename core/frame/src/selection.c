@@ -265,8 +265,17 @@ bool jui_frame_selection_chosen(const JuiEngine *engine, uint32_t node) {
     return container != jui_row_none && sdk_selected(container, engine->frame.index[node]) != 0;
 }
 
+static void row_line(const JuiFrame *frame, uint32_t node) {
+    uint32_t line = sdk_token(sdk_token_border_width);
+    SdkPoint start = frame->point[node] - sdk_point(frame->beside >> 1, line);
+    sdk_rect(start, sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
+}
+
 void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
+    if ((frame->rows[node] & jui_row_line) != 0) {
+        row_line(frame, node);
+    }
     uint32_t container = jui_frame_selection_container(engine, node);
     if (container == jui_row_none) {
         return;
@@ -275,7 +284,7 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     sdk_hover_takes(node, 1);
     if (sdk_selected(container, frame->index[node]) != 0) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_selection);
-    } else if (sdk_hovered(node) != 0) {
+    } else if (sdk_hovered(node) != 0 && (frame->rows[node] & jui_row_answers) == 0) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
     }
     if (sdk_focus_visible(node) != 0) {

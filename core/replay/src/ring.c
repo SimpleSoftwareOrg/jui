@@ -69,11 +69,12 @@ void jui_replay_put(JuiReplay *replay, const void *bytes, uint32_t length) {
 }
 
 static bool append(JuiReplay *replay, uint32_t kind, const void *bytes, uint32_t length) {
-    if (!jui_replay_open(replay, kind, length)) {
-        return false;
+    bool opened = jui_replay_open(replay, kind, length);
+    replay->lost |= !opened;
+    if (opened) {
+        jui_replay_put(replay, bytes, length);
     }
-    jui_replay_put(replay, bytes, length);
-    return true;
+    return opened;
 }
 
 void jui_replay_init(JuiReplay *replay, uint64_t build) {

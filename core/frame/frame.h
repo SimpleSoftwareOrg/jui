@@ -34,7 +34,8 @@
 enum {
     jui_frame_node_cap = JUI_FRAME_NODE_CAP,
     jui_frame_hidden_bits = 32,
-    jui_row_lead = 127,
+    jui_row_lead = 63,
+    jui_row_answers = 64,
     jui_row_line = 128,
     jui_frame_level_cap = 64,
     jui_dialog_bit = 134217728,

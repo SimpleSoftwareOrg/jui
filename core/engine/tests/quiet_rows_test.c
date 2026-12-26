@@ -356,6 +356,32 @@ static void selection_fills_the_whole_row(ctest_t *test) {
     CHECK(test, found);
 }
 
+static uint32_t hovered_grounds(const char *kind) {
+    start_root("List", true, view_height);
+    kit_data_container(&engine, "/items", records_value_array);
+    kit_data_container(&engine, "/picked", records_value_array);
+    kit_data_text(&engine, "/items/0/id", "a");
+    kit_component(&engine, slot_item, "item", kind);
+    kit_text(&engine, slot_item, "variant", "borderless");
+    kit_text(&engine, slot_item, "text", "Alpha");
+    kit_template(&engine, slot_root, slot_item, "/items");
+    kit_bound(&engine, slot_root, "juiSelection", "/picked");
+    jui_engine_frame(&engine);
+    (void)kit_pointer(&engine, records_pointer_move, 10, 4);
+    jui_engine_frame(&engine);
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        count += draw->kind == jui_draw_rect && (draw->style & sdk_variant_hover << sdk_variant_shift) != 0 ? 1 : 0;
+    }
+    return count;
+}
+
+static void a_hovered_row_has_one_ground(ctest_t *test) {
+    CHECK_EQ_U64(test, hovered_grounds("Button"), 1);
+    CHECK_EQ_U64(test, hovered_grounds("Text"), 1);
+}
+
 static void button_focus_ring_stays_inside_row(ctest_t *test) {
     static const uint32_t children[] = {slot_first, slot_second};
     start_root("Column", true, view_height);
@@ -453,6 +479,7 @@ static void rows_in_a_row_have_no_line_above_the_first(ctest_t *test) {
 }
 
 CTEST_SUITE("quiet_rows",
+            { "a_hovered_row_has_one_ground", a_hovered_row_has_one_ground },
             { "an_open_overlay_is_no_row", an_open_overlay_is_no_row },
             { "rows_in_a_row_have_no_line_above_the_first", rows_in_a_row_have_no_line_above_the_first },
             { "rows_touch_and_have_one_line_between", rows_touch_and_have_one_line_between },
