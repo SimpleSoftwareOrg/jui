@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_FORM_SRC_CATALOG_H
 #define JUI_PACKAGES_FORM_SRC_CATALOG_H
 
-#define form_catalog_hash 0x7fec0bc1u
+#define form_catalog_hash 0xf3a840bau
 
 enum {
     form_select = 0,
@@ -12,7 +12,8 @@ enum {
     form_money_input = 5,
     form_form = 6,
     form_form_item = 7,
-    form_kind_count = 8
+    form_calendar_entry = 8,
+    form_kind_count = 9
 };
 
 enum {
@@ -45,6 +46,8 @@ enum {
     form_calendar_min = 8,
     form_calendar_max = 9,
     form_calendar_first_day_of_week = 10,
+    form_calendar_today = 11,
+    form_calendar_empty_text = 12,
     form_money_input_label = 0,
     form_money_input_value = 1,
     form_money_input_currency = 2,
@@ -59,6 +62,14 @@ enum {
     form_form_item_required = 1,
     form_form_item_help = 2,
     form_form_item_error = 3,
+    form_calendar_entry_day = 0,
+    form_calendar_entry_text = 1,
+    form_calendar_entry_time = 2,
+    form_calendar_entry_state = 3,
+    form_calendar_entry_icon = 4,
+    form_calendar_entry_jui_tone = 5,
+    form_calendar_entry_main = 6,
+    form_calendar_entry_action = 8,
 };
 
 enum {
@@ -85,6 +96,11 @@ enum {
     form_form_layout_horizontal = 1,
     form_form_layout_vertical = 2,
     form_form_layout_inline = 3,
+    form_calendar_entry_jui_tone_quiet = 1,
+    form_calendar_entry_jui_tone_accent = 2,
+    form_calendar_entry_jui_tone_success = 3,
+    form_calendar_entry_jui_tone_warning = 4,
+    form_calendar_entry_jui_tone_error = 5,
 };
 
 #endif
