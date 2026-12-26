@@ -119,8 +119,11 @@ static void step_mark(SdkNode node, uint32_t index, SdkPoint point) {
 }
 
 static void say_done(SdkNode title) {
+    static const char word[] = "Done";
     sdk_scratch_clear();
-    nav_put_word("Done");
+    for (uint32_t i = 0; i + 1 < sizeof word; i++) {
+        (void)sdk_scratch_put((uint8_t)word[i]);
+    }
     sdk_a11y_description(title, sdk_ref_scratch);
 }
 

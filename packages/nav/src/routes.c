@@ -84,12 +84,6 @@ uint32_t nav_put_slot(SdkNode node, uint32_t slot) {
     return length;
 }
 
-void nav_put_word(const char *word) {
-    for (uint32_t i = 0; word[i] != 0; i++) {
-        (void)sdk_scratch_put((uint8_t)word[i]);
-    }
-}
-
 static bool own_route(SdkNode bar) {
     uint32_t kind = sdk_kind(bar);
     return kind >= nav_nav_bar && kind <= nav_drawer && sdk_writes(bar, nav_nav_bar_route) != 0;
