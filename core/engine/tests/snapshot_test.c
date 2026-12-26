@@ -320,6 +320,7 @@ static void a_held_press_survives_a_snapshot(ctest_t *test) {
     CHECK(test, twin.press.armed);
     CHECK_EQ_U64(test, twin.press.place.row, engine.press.place.row);
     CHECK_EQ_U64(test, twin.press.down, engine.press.down);
+    CHECK(test, engine.drag.follows != 0 && twin.drag.follows == engine.drag.follows);
     place.time += jui_long_press_us;
     kit_pointer_at(&engine, records_pointer_move, place);
     kit_pointer_at(&twin, records_pointer_move, place);

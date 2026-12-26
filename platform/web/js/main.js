@@ -298,7 +298,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
   const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
-  const state = { buttons: 0, selection: '' };
+  const state = { selection: '' };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -418,10 +418,12 @@ function placeEditor({ element, editing, finger, field: over }, canvas, scale, x
 function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
   const byTouch = (event) => event.pointerType === 'touch';
+  // The finger that comes down alone is number 0, on Android too: the core takes it even when it never heard the last one lift (#1873).
   const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
     const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      state.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
+    add(() => batch.pointer(time, phase, event.isPrimary ? 0 : event.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      event.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
+    if (!event.isPrimary) return;
     if (phase === pointerPhase.down) state.press = state.last = event;
     else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
   };
@@ -439,14 +441,13 @@ function listenPointer(target, input, canvas) {
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
-    state.buttons = event.buttons;
     input.editor.caught = input.editor.word & 256;
     send(pointerPhase.down, event);
     const finger = input.editor.finger = event.pointerType !== 'mouse';
     const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
     times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
-  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event); });
+  target.addEventListener('pointerup', (event) => send(pointerPhase.up, event));
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
   target.addEventListener('pointermove', (event) => {
     const merged = byTouch(event) && event.getCoalescedEvents?.();
