@@ -97,7 +97,15 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
 
 static bool blocked(const Edit *edit) {
     const JuiFocus *focus = &context_engine()->focus;
-    return focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
+    return edit->length > 0 && focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
+}
+
+static bool composes(JuiBytes text, JuiBytes read) {
+    if (read.length != text.length || memcmp(read.bytes, text.bytes, read.length) != 0) {
+        return false;
+    }
+    edit_read();
+    return true;
 }
 
 static bool readable(const Edit *edit, JuiTextInput *input) {
@@ -107,12 +115,10 @@ static bool readable(const Edit *edit, JuiTextInput *input) {
     JuiBytes read = number_read(input->text);
     bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit));
     if (input->phase == records_text_preedit) {
-        return good && read.length == input->text.length && memcmp(read.bytes, input->text.bytes, read.length) == 0;
+        return good && composes(input->text, read);
     }
-    if (good) {
-        input->text = read;
-    }
-    if (read.length > 0 && good) {
+    input->text = good ? read : input->text;
+    if (good && read.length > 0) {
         return true;
     }
     compose(0, 0, read);
@@ -136,15 +142,13 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     bool written = input->phase == records_text_commit;
     if (!written && input->phase != records_text_preedit) {
         cursor(&edit, input);
+    } else if (decimal && !readable(&edit, input)) {
         return 0;
-    }
-    if (decimal && !readable(&edit, input)) {
-        return 0;
-    }
-    if (written) {
+    } else if (written) {
         return committed(&edit, input->text, decimal);
+    } else {
+        preedit(&edit, input->text, input->start, input->end);
     }
-    preedit(&edit, input->text, input->start, input->end);
     return 0;
 }
 

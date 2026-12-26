@@ -961,8 +961,8 @@ RUNNER=... node tools/scenario/explore/settings.mjs [Component[.property[.field]
 `tools/scenario/explore/editors.mjs` (`editors`, #1471, #1507) goes through every component of every catalog with Tab; whoever asks for the platform keyboard is an
 editor. In each, "select all, type X" must leave X and nothing else, and a tap at the start and at the end of the text, by mouse and by finger, must put the caret
 there. Then three letters are typed and an older value comes back from the agent, the one after the first letter or the whole model of before it: the next letter
-goes behind the three (`late`, #1610). Then six amounts as people write them, such as `12,50 €` and `1/2`, are typed and pasted into each `variant`
-(`readings`, #1799): a field of text holds what was written, a number field holds the number that was meant or says that it did not read it. An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
+goes behind the three (`late`, #1610). Then ten amounts as people write them, such as `12,50 €` and `1/2`, are typed and pasted into each `variant`
+(`readings`, #1799): a field of text holds what was written, a number field holds the number that was meant or says that it did not read it, and then never holds digits joined over a refused sign. An editor without a line in the file is red, so is a line whose component asks for no keyboard. `known` names the issue of one that fails today, and is red
 once it does not. Not judged: a Keypad, which draws its own keys, and the first tap into a field at rest (`form_money`, `touch_first_long_press`).
 
 ```

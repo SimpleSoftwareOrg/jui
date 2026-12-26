@@ -58,9 +58,12 @@ static bool separated(Reading *reading, uint32_t sign) {
     return true;
 }
 
-static void put(Reading *reading, uint32_t byte) {
-    number_text[reading->used] = byte & UINT8_MAX;
+static void put(Reading *reading, uint32_t sign) {
+    number_text[reading->used] = sign & UINT8_MAX;
     reading->used += 1;
+    if (sign != '-') {
+        reading->run += sign == '0' && reading->run + reading->sign == 0 ? number_bytes : 1;
+    }
 }
 
 static bool taken(Reading *reading, uint32_t sign) {
@@ -69,19 +72,16 @@ static bool taken(Reading *reading, uint32_t sign) {
         return true;
     }
     bool digit = sign - '0' < decimal_digits;
-    bool minus = sign == '-' && reading->used == 0;
+    bool kept = digit || (sign == '-' && reading->used == 0);
     uint32_t gap = reading->used > 0 ? reading->gap : 0;
-    uint32_t mark = digit || minus ? gap : sign;
+    uint32_t mark = kept ? gap : sign;
     bool known = mark == 0 || (digit ? mark == sign_space : gap == 0 && (mark == ',' || mark == '.'));
     if (!known || (mark != 0 && !separated(reading, mark))) {
         return false;
     }
     reading->gap = 0;
-    if (digit || minus) {
+    if (kept) {
         put(reading, sign);
-    }
-    if (digit) {
-        reading->run += sign == '0' && reading->run + reading->sign == 0 ? number_bytes : 1;
     }
     return true;
 }
