@@ -1,6 +1,10 @@
 #include "platform/native/save/save.h"
 
+#include <fcntl.h>
 #include <string.h>
+#include <unistd.h>
+
+enum { save_file_mode = 0666 };
 
 static const char fallback_name[] = "jui-save";
 static const char downloads[] = "/Downloads";
@@ -13,10 +17,14 @@ bool native_save_folder(const char *chosen, const char *home, char *folder, uint
     bool own = chosen != NULL && chosen[0] == '/';
     const char *base = own ? chosen : home;
     const char *tail = own ? "" : downloads;
-    if (base == NULL || base[0] != '/' || !fits((uint32_t)strlen(base), strlen(tail), capacity)) {
+    size_t base_length = base == NULL ? 0 : strlen(base);
+    size_t tail_length = strlen(tail);
+    if (base == NULL || base[0] != '/' || !fits((uint32_t)base_length, tail_length, capacity)) {
         return false;
     }
-    return snprintf(folder, capacity, "%s%s", base, tail) > 0;
+    memcpy(folder, base, base_length);
+    memcpy(folder + base_length, tail, tail_length + 1);
+    return true;
 }
 
 static char safe(uint8_t byte, uint32_t index) {
@@ -39,28 +47,40 @@ bool native_save_path(const char *folder, JuiBytes name, char *path, uint32_t ca
     return true;
 }
 
-static bool open_file(struct native_save *save, const char *folder, JuiBytes name) {
-    if (save->file != NULL && fclose(save->file) != 0) {
-        save->file = NULL;
+static bool write_all(int descriptor, const uint8_t *bytes, size_t length) {
+    size_t written = 0;
+    while (written < length) {
+        ssize_t count = write(descriptor, bytes + written, length - written);
+        if (count <= 0) {
+            return false;
+        }
+        written += (size_t)count;
     }
-    save->file = NULL;
+    return true;
+}
+
+static bool open_file(struct native_save *save, const char *folder, JuiBytes name) {
+    if (save->slot > 0) {
+        (void)close(save->slot - 1);
+        save->slot = 0;
+    }
     save->written = 0;
     if (native_save_path(folder, name, save->path, sizeof save->path)) {
-        save->file = fopen(save->path, "wb");
+        save->slot = open(save->path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, save_file_mode) + 1;
     }
-    return save->file != NULL;
+    return save->slot > 0;
 }
 
 bool native_save_chunk(struct native_save *save, const char *folder, const JuiSaveChunk *chunk) {
-    bool open = (chunk->flags & jui_save_begun) == 0 || open_file(save, folder, chunk->name);
+    bool open_ok = (chunk->flags & jui_save_begun) == 0 || open_file(save, folder, chunk->name);
     size_t length = chunk->bytes.length;
-    bool wrote = save->file != NULL && (length == 0 || fwrite(chunk->bytes.bytes, 1, length, save->file) == length);
+    bool wrote = save->slot > 0 && write_all(save->slot - 1, chunk->bytes.bytes, length);
     save->written += wrote ? (uint32_t)length : 0u;
-    if ((chunk->flags & jui_save_ended) == 0 || save->file == NULL) {
-        return open && wrote;
+    if ((chunk->flags & jui_save_ended) == 0 || save->slot <= 0) {
+        return open_ok && wrote;
     }
-    bool closed = fclose(save->file) == 0;
-    save->file = NULL;
+    bool closed = close(save->slot - 1) == 0;
+    save->slot = 0;
     save->saved += closed && wrote ? 1u : 0u;
-    return open && wrote && closed;
+    return open_ok && wrote && closed;
 }
