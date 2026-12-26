@@ -114,14 +114,16 @@ another field (`runId`, `key`) stay with the position as before, until their dat
   - the editing keys: caret and word moves, selection, erase, select all, copy, cut, paste;
   - pointer selection: double and triple click, drag, long press;
   - IME and undo.
-- TextField itself keeps only two jobs:
-  - placing the caret on a single press;
-  - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes anything, and shows what is wrong (below).
-- In the `number` variant a comma is the decimal point and is shown as one (#1799); the value written is a text such as `12.5`. A space or a
+- TextField itself keeps only the placing of the caret on a single press. DateTimeInput takes any character, and shows what is wrong (below).
+- In the `number` variant a comma is the decimal point and is shown as a point (#1799); the value written is a text such as `12.5`. A space or a
   currency sign typed beside the number is left out. Any other sign is refused, and "Only digits and one point or comma" stands below the
-  field until something is deleted or pasted, or the field is left; it also stands there while the text has two points or a `-` inside. A paste
-  is taken as a whole: digits with one point or comma, and a `-` in front. Everything else, `12,50 €` and `1/2` too, is refused, and the old
-  value stays. So is `1,234`, which is one number in English and another in German. At its `maxLength` the field refuses without a word.
+  field until something is deleted or replaced, or the field is left. Until then nothing more goes in behind the number either, so that `1/2`
+  does not become 12. A second point stands in the text, `1.234.50`, and so does the note as long as it does: while one types nobody can tell
+  yet whether the first was a group or the decimal point.
+  A paste is taken as a whole. It may have a `-` in front, a currency sign at either end and groups of three digits, all parted by the same
+  point, comma or space: `12,50 €`, `1.234,50`, `1,234.50` and `1 234,5` are 12.50, 1234.50, 1234.50 and 1234.5. Everything else, `1/2` too, is
+  refused, and the old value stays. So is `1,234`, which is one number in English and another in German. `1.234` is taken as it stands: it is the
+  field's own way of writing. A paste longer than `maxLength` is refused as well, never cut; at its `maxLength` the field refuses without a word.
   What a keyboard is still composing is shown while it is digits with one point and a `-` in front, and left out otherwise. A refused commit
   leaves the text alone and ends the composition; an empty commit deletes the composed text, as in every field.
 - A TextField edits up to 4,096 bytes. A paste that is longer keeps what fits, cut between whole letters, and the field says "Too long: the rest

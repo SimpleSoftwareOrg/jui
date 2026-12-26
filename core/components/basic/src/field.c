@@ -1,15 +1,5 @@
 #include "parts.h"
 
-static const uint8_t number_characters[] = "0123456789.-";
-
-enum {
-    first_money = 0xA2,
-    last_money = 0xA5,
-    first_currency = 0x20A0,
-    last_currency = 0x20CF,
-    minus_sign = 0x2212
-};
-
 static bool is_date(SdkNode node) {
     return sdk_kind(node) == jui_basic_date_time;
 }
@@ -298,28 +288,6 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     field_semantics(node, fault);
 }
 
-static bool listed(const uint8_t *characters, uint32_t count, uint32_t code_point) {
-    bool found = false;
-    for (uint32_t i = 0; i + 1 < count; i++) {
-        found = found || characters[i] == code_point;
-    }
-    return found;
-}
-
-static bool beside_number(uint32_t code_point) {
-    bool money = (code_point >= first_money && code_point <= last_money) || (code_point >= first_currency && code_point <= last_currency);
-    return code_point == ' ' || code_point == '$' || money;
-}
-
-static uint32_t typed_number(SdkNode node, uint32_t slot, uint32_t code_point) {
-    if (beside_number(code_point)) {
-        return 1;
-    }
-    uint32_t sign = code_point == ',' ? '.' : code_point == minus_sign ? '-' : code_point;
-    bool part = listed(number_characters, sizeof number_characters, sign);
-    return part && sdk_text_edit(node, slot, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
-}
-
 uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoint where) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t above = text_inset();
@@ -331,9 +299,6 @@ uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoin
 }
 
 static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
-    if (kind_of_text(node) == jui_basic_field_number) {
-        return typed_number(node, slot, code_point);
-    }
     if (sdk_text_edit(node, slot, sdk_edit_insert, code_point) == sdk_node_none) {
         return 0;
     }

@@ -218,17 +218,14 @@ static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
     const uint8_t *bytes = records_span_bytes(&record->header, record->text);
     JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
     bool commit = record->phase == records_text_commit;
-    bool taken = true;
-    struct text_span span = {bytes, jui_frame_editor_text(engine, &input)};
+    uint32_t length = jui_frame_editor_text(engine, &input);
+    struct text_span span = {input.text.bytes, length};
     engine->focus.caret_reveal = jui_reveal_field;
     for (uint32_t offset = 0; commit && offset < span.length;) {
-        taken = input_text(engine, text_decode(span, &offset)) && taken;
+        input_text(engine, text_decode(span, &offset));
     }
-    if (commit && span.length < record->text.length) {
+    if (commit && length < input.text.length) {
         jui_frame_editor_cut(engine);
-    }
-    if (!taken) {
-        jui_frame_editor_unread(engine);
     }
     return jui_apply_ok;
 }
