@@ -1,5 +1,5 @@
 {
-  "commit": "cabab2ad75fe75d6f13ea6b0c759efb6a2ce1bc0",
+  "commit": "ed5f02b6192aa33dbed470169a8d9b41d06d30ad",
   "targets": {
     "arm64_android": {
       "platform": "toolchains//:android_release",
@@ -187,8 +187,8 @@
     "native_frame": {
       "frames": 203,
       "dropped": 0,
-      "frame_us_median": 3537,
-      "frame_us_max": 51246,
+      "frame_us_median": 2014,
+      "frame_us_max": 36935,
       "scenario": "rows"
     },
     "package_chart": {
@@ -371,44 +371,44 @@
     },
     "scenario_frames": {
       "form_states_material_batches": 1,
-      "form_states_material_cpu_us": 9926,
-      "form_states_material_input_ns": 109334,
-      "form_states_material_lavapipe_us": 983,
-      "form_states_material_message_ns": 87496,
+      "form_states_material_cpu_us": 5685,
+      "form_states_material_input_ns": 89613,
+      "form_states_material_lavapipe_us": 617,
+      "form_states_material_message_ns": 57543,
       "gallery_batches": 2,
-      "gallery_cpu_us": 17248,
-      "gallery_input_ns": 465419,
-      "gallery_lavapipe_us": 1672,
-      "gallery_message_ns": 939808,
+      "gallery_cpu_us": 9582,
+      "gallery_input_ns": 261779,
+      "gallery_lavapipe_us": 905,
+      "gallery_message_ns": 519221,
       "nav_states_batches": 1,
-      "nav_states_cpu_us": 8335,
-      "nav_states_input_ns": 78607,
-      "nav_states_lavapipe_us": 808,
-      "nav_states_message_ns": 118597,
+      "nav_states_cpu_us": 4605,
+      "nav_states_input_ns": 189953,
+      "nav_states_lavapipe_us": 430,
+      "nav_states_message_ns": 74942,
       "rows_batches": 1,
-      "rows_cpu_us": 882,
-      "rows_input_ns": 240589,
-      "rows_lavapipe_us": 378,
-      "rows_message_ns": 230553,
+      "rows_cpu_us": 548,
+      "rows_input_ns": 156743,
+      "rows_lavapipe_us": 198,
+      "rows_message_ns": 140940,
       "states_batches": 1,
-      "states_cpu_us": 3939,
-      "states_input_ns": 76974,
-      "states_lavapipe_us": 573,
+      "states_cpu_us": 2241,
+      "states_input_ns": 74461,
+      "states_lavapipe_us": 330,
       "states_material_batches": 1,
-      "states_material_cpu_us": 4695,
-      "states_material_input_ns": 81092,
-      "states_material_lavapipe_us": 623,
-      "states_material_message_ns": 99528,
-      "states_message_ns": 105172,
+      "states_material_cpu_us": 2627,
+      "states_material_input_ns": 74851,
+      "states_material_lavapipe_us": 365,
+      "states_material_message_ns": 71768,
+      "states_message_ns": 74852,
       "table_states_batches": 1,
-      "table_states_cpu_us": 5183,
-      "table_states_input_ns": 101990,
-      "table_states_lavapipe_us": 583,
-      "table_states_message_ns": 67196,
+      "table_states_cpu_us": 2869,
+      "table_states_input_ns": 88662,
+      "table_states_lavapipe_us": 346,
+      "table_states_message_ns": 47380,
       "till_batches": 1,
-      "till_cpu_us": 8815,
-      "till_lavapipe_us": 1087,
-      "till_message_ns": 189466
+      "till_cpu_us": 4891,
+      "till_lavapipe_us": 620,
+      "till_message_ns": 116876
     },
     "wasm32": {
       "platform": "toolchains//:wasm32_release",
@@ -419,9 +419,9 @@
       "gz_bytes": 140788,
       "br_bytes": 123001,
       "linear_memory_bytes": 1048576,
-      "js_bytes": 50592,
-      "js_gz_bytes": 21242,
-      "total_gz_bytes": 162030
+      "js_bytes": 47573,
+      "js_gz_bytes": 20072,
+      "total_gz_bytes": 160860
     },
     "wasm32_recording": {
       "platform": "toolchains//:wasm32_release",
@@ -437,8 +437,8 @@
     "web_frame": {
       "scenario": "rows",
       "frames": 8,
-      "frame_us_median": 1600,
-      "frame_us_max": 19400
+      "frame_us_median": 1300,
+      "frame_us_max": 27400
     },
     "webgl2": {
       "artefact": "platform/web/js/gl.js, minified",
@@ -449,7 +449,8 @@
       "start_line_gz_bytes": 376,
       "pictures_gz_bytes": 657,
       "tile_gz_bytes": 765,
-      "replay_gz_bytes": 378
+      "replay_gz_bytes": 378,
+      "text_input_gz_bytes": 1637
     },
     "work": {
       "work_chat_stream": 4.557,
