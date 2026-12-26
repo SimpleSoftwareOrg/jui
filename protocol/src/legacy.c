@@ -29,11 +29,6 @@ bool legacy_catalog(const Protocol *protocol, const ProtocolText *key) {
     return text_is(key, "catalogId") && !bare_declared(protocol, default_catalog(protocol), key);
 }
 
-uint32_t component_catalog(const Protocol *protocol) {
-    uint32_t slot = protocol->message.component.catalog_slot;
-    return slot != RECORDS_NONE ? slot : default_catalog(protocol);
-}
-
 const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key) {
     for (uint32_t i = 0; i < legacy_count; i++) {
         if (text_is(key, legacy_names[i])) {

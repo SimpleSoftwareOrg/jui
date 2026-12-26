@@ -466,4 +466,22 @@ static inline bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first
     return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
 }
 
+static inline uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
+    return segment_position(protocol, 0, segment, value);
+}
+
+static inline uint32_t container_kind_for(const Protocol *protocol, uint32_t segment) {
+    return segment_numeric(protocol, segment) ? node_array : node_object;
+}
+
+static inline OpMember op_member_last(const RecordsOp *ops, uint32_t object) {
+    OpMember member = {object, object, object};
+    return op_member_previous(ops, &member);
+}
+
+static inline uint32_t component_catalog(const Protocol *protocol) {
+    uint32_t slot = protocol->message.component.catalog_slot;
+    return slot != RECORDS_NONE ? slot : default_catalog(protocol);
+}
+
 #endif

@@ -250,13 +250,11 @@ bool shortage_tell(Protocol *protocol, uint32_t code);
 uint32_t path_parse(Protocol *protocol, const ProtocolText *source);
 bool segment_numeric(const Protocol *protocol, uint32_t segment);
 uint32_t text_index(const ProtocolText *text, uint32_t *value);
-uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value);
 uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *position);
 uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment);
 uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index);
 uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t *child);
 uint32_t walk_existing(Protocol *protocol, uint32_t *cursor, uint32_t *segment);
-uint32_t container_kind_for(const Protocol *protocol, uint32_t segment);
 uint32_t data_plan(Protocol *protocol, uint32_t cursor, uint32_t first);
 void data_apply(Protocol *protocol, uint32_t *root, uint32_t value);
 uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *segment);
@@ -337,11 +335,9 @@ void program_scalar(Protocol *protocol, const JsonEvent *event);
 uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame);
 
 uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end);
-OpMember op_member_last(const RecordsOp *ops, uint32_t object);
 OpMember op_member_previous(const RecordsOp *ops, const OpMember *after);
 bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length);
 
-uint32_t component_catalog(const Protocol *protocol);
 const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog);
 bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
 const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
