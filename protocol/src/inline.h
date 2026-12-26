@@ -206,4 +206,15 @@ static inline uint32_t slot_final(const Protocol *protocol, uint32_t slot) {
     return slot < records_cap_component ? protocol->slots.forward[slot] : slot;
 }
 
+static inline ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {
+    const RecordsOp *instruction = &tree->ops[node];
+    ProtocolText text = {tree->program + instruction->offset, instruction->length};
+    return text;
+}
+
+static inline const char *protocol_version_name(const Protocol *protocol) {
+    (void)protocol;
+    return "1.0";
+}
+
 #endif

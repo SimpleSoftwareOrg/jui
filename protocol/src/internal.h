@@ -396,7 +396,6 @@ uint32_t log_message_line(Protocol *protocol, const JsonEvent *event);
 uint32_t log_message_close(Protocol *protocol);
 
 uint32_t version_find(const ProtocolText *text);
-const char *protocol_version_name(const Protocol *protocol);
 uint32_t version_dispatch(Protocol *protocol);
 uint32_t commit_version_one(Protocol *protocol);
 uint32_t commit_message(Protocol *protocol);
@@ -417,7 +416,6 @@ void message_rollback(Protocol *protocol);
 
 bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
 bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
-ProtocolText constant_text(const ConstantTree *tree, uint32_t node);
 void constant_write(ProtocolWriter *writer, const ConstantTree *tree, uint32_t root);
 void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, const CatalogFunction *entry, const ConstantTree *tree);
 
