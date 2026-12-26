@@ -67,7 +67,9 @@ enum	sdk_box	mark	17
 enum	sdk_box	mark_sign	18
 enum	sdk_box	item	19
 enum	sdk_box	page	20
-enum	sdk_box	count	21
+enum	sdk_box	radio_off	21
+enum	sdk_box	radio_on	22
+enum	sdk_box	count	23
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2
@@ -161,7 +163,9 @@ enum	sdk_token	color_warning_text	68
 enum	sdk_token	color_error_hover	69
 enum	sdk_token	color_error_active	70
 enum	sdk_token	color_text_on_error	71
-enum	sdk_token	count	72
+enum	sdk_token	check_radius	72
+enum	sdk_token	radio_size	73
+enum	sdk_token	count	74
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

@@ -19,7 +19,9 @@ enum {
     line = sdk_token_border_width,
     ring = sdk_token_focus_width,
     round = sdk_token_radius,
-    pill = sdk_token_mark_radius
+    pill = sdk_token_mark_radius,
+    square = sdk_token_check_radius,
+    circle = sdk_token_radio_size
 };
 
 const struct paint_look paint_looks[sdk_box_count] = {
@@ -30,10 +32,12 @@ const struct paint_look paint_looks[sdk_box_count] = {
     [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, round},
     [sdk_box_button_borderless] = {none, none, fill, keep, fill, keep, keep, line, round},
     [sdk_box_field] = {container, border, keep, hover, keep, keep, primary, line, round},
-    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, round},
+    [sdk_box_check_off] = {container, border, keep, hover, keep, active, primary, line, square},
     [sdk_box_check_on] = {primary, primary, hover, hover, active, active, keep, line, round},
-    [sdk_box_check_mark] = {primary, primary, hover, hover, active, active, keep, line, round},
-    [sdk_box_check_mixed] = {primary, primary, hover, hover, active, active, keep, line, round},
+    [sdk_box_check_mark] = {primary, primary, hover, hover, active, active, keep, line, square},
+    [sdk_box_check_mixed] = {primary, primary, hover, hover, active, active, keep, line, square},
+    [sdk_box_radio_off] = {container, border, keep, hover, keep, active, primary, line, circle},
+    [sdk_box_radio_on] = {primary, primary, hover, hover, active, active, keep, line, circle},
     [sdk_box_focus_ring] = {none, focus, keep, keep, keep, keep, keep, ring, round},
     [sdk_box_caret] = {text, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_selection] = {selection, none, keep, keep, keep, keep, keep, line, 0},

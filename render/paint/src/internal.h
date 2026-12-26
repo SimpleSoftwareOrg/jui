@@ -27,6 +27,7 @@ void paint_faint(uint32_t share);
 struct render_colour paint_rgba(uint32_t value);
 struct render_colour paint_ink(uint32_t style);
 void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area);
+void paint_dot(struct paint_target *target, uint32_t box, const struct render_area *area);
 void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t index);
 void paint_scrim(struct paint_target *target);
