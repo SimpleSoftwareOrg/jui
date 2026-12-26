@@ -18,6 +18,8 @@ c_library(
         "src/date.c",
         "src/dates.c",
         "src/editing.c",
+        "src/entries.c",
+        "src/entry.c",
         "src/field.c",
         "src/layout.c",
         "src/package.c",
@@ -62,6 +64,17 @@ c_test(
 c_test(
     name = "form_required_test",
     srcs = ["tests/form_required_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "entries_test",
+    srcs = ["tests/entries_test.c"],
     deps = [
         ":form",
         "//core/engine:engine",
