@@ -44,14 +44,10 @@ SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) 
         if (!jui_frame_in_flow(child)) {
             continue;
         }
-        if (sdk_child_size(child) == 0) {
-            sdk_place(child, point + sdk_point(0, used), 0);
-            continue;
-        }
-        uint32_t height = row_height(child);
-        uint32_t line = used != 0 ? sdk_token(sdk_token_border_width) : 0;
+        uint32_t height = sdk_child_size(child) == 0 ? 0 : row_height(child);
+        uint32_t line = used != 0 && height != 0 ? sdk_token(sdk_token_border_width) : 0;
         if (place) {
-            place_row(child, point + sdk_point(0, used + line), sdk_size(sdk_width(size), height), line != 0);
+            place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), line != 0);
         }
         used += line + height;
         width = larger(width, sdk_width(sdk_child_size(child)));
