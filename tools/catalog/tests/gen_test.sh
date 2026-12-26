@@ -5,7 +5,7 @@
 # left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash; leaf $defs give
 # their bounds and member rows, and a constraint below a property's members stops gen.py. With A2UI_DIR, an
 # a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.py makes of its
-# basic catalog, with that file's hash. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
+# basic catalog, with that file's hash. Also runs tools/agent_index/tests/agent_index_test.py. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
 set -euo pipefail
 export LC_ALL=C
 [ $# -le 1 ] || { echo "usage: gen_test.sh [A2UI_DIR]" >&2; exit 2; }
@@ -170,6 +170,7 @@ sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi
 
+"$python" -I "$root/tools/agent_index/tests/agent_index_test.py" || fail "tools/agent_index"
 [ "$failures" = 0 ] || exit 1
 echo "gen_test: the catalog tables are current"
 cat "$work/summary"
