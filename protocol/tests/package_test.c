@@ -205,7 +205,7 @@ static void nav_surface_passes(ctest_t *test) {
     run_known(true, nav_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
     CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, described("catalog 0 7 '" NAV "'\n"));
+    CHECK(test, described("catalog 0 8 '" NAV "'\n"));
     CHECK(test, described("component 0 0 0 0 4 'root' 'NavHost'\nproperty 0 0 'route'#0 [ path:/nav/route ]\n"
                           "property 0 0 'routes'#1 [ s:home s:form list:2 ]\nproperty 0 0 'stack'#2 [ path:/nav/stack ]\n"
                           "children 0 0 'children' list 1 2\nproperty 0 0 'weight'#7 1\n"));

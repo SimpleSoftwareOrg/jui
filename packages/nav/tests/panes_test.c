@@ -228,11 +228,11 @@ static void open_inbox(bool bound) {
     kit_put_data("/chosen", "row1");
     jui_engine_frame(&kit_engine);
     kit_press_key(records_key_named_base + records_named_tab);
-    press_escape();
 }
 
 static void escape_closes_the_detail_before_the_page(ctest_t *test) {
     open_inbox(true);
+    press_escape();
     CHECK_EQ_U64(test, kit_refused, 0);
     CHECK(test, path_is("/chosen", "") && path_is("/nav/route", "inbox"));
     press_escape();
@@ -242,6 +242,7 @@ static void escape_closes_the_detail_before_the_page(ctest_t *test) {
 static void a_plain_chosen_word_leaves_escape_to_the_page(ctest_t *test) {
     open_inbox(false);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
+    press_escape();
     CHECK(test, path_is("/nav/route", "home"));
 }
 
