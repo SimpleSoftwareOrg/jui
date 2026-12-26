@@ -497,6 +497,8 @@ keeps the person's text, its caret and an open composition.
 - A row of a list is known by its `id`: put `id` before the row's other keys. A row that has moved to another index loses the letters
   typed since, as before.
 - A late value alone leaves the undo history as it is; a list or a whole model clears it, as every update does.
+- A `true` or `false` is never remembered: an overlay that Escape closes while the focus is in one of its fields opens again when the
+  agent says so (#1992).
 - A secret is remembered by its length only. A path of more than 80 bytes, a ninth field, and texts that together are longer than 4.6 KB
   are not protected.
 
