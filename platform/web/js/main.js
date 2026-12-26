@@ -419,11 +419,12 @@ function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
   const byTouch = (event) => event.pointerType === 'touch';
   // The finger that comes down alone is number 0, on Android too: the core takes it even when it never heard the last one lift (#1873).
-  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
+  // Whose finger it is says `whole`, the event the page was given: nothing is asked of the moves merged in it but place and time.
+  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event), whole = event) => {
     const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(time, phase, event.isPrimary ? 0 : event.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      event.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
-    if (!event.isPrimary) return; // a turn of the wheel has none either
+    add(() => batch.pointer(time, phase, whole.isPrimary ? 0 : whole.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      whole.buttons | (byTouch(whole) ? button.touch : 0), modifiersOf(whole)));
+    if (!whole.isPrimary) return; // a turn of the wheel has none either
     if (phase === pointerPhase.down) state.press = state.last = event;
     else state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
   };
@@ -436,7 +437,7 @@ function listenPointer(target, input, canvas) {
   const stillDown = (press, due, tries, phase) => {
     const now = performance.now();
     if (state.press !== press || !state.last || now < due - lateMs) return;
-    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock());
+    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock(), press);
     else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
@@ -451,7 +452,7 @@ function listenPointer(target, input, canvas) {
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
   target.addEventListener('pointermove', (event) => {
     const merged = byTouch(event) && event.getCoalescedEvents?.();
-    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each));
+    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, 0, 0, microseconds(each), event));
   });
   const cancel = (event) => send(pointerPhase.cancel, event);
   target.addEventListener('pointercancel', cancel);
