@@ -165,26 +165,22 @@ static uint32_t most_points(void) {
     return edit_flags() >> sdk_editor_limit_shift & limit_mask;
 }
 
-void edit_mark(uint32_t mark) {
-    JuiFocus *focus = &context_engine()->focus;
-    focus->cut_row = focus->row;
-    focus->cut_item = focus->item;
-    focus->cut_text = mark;
-}
-
 void edit_cut(void) {
     JuiEngine *engine = context_engine();
-    JuiBytes text = context_text(engine->frame.editor_node, engine->focus.slot);
+    JuiFocus *focus = &engine->focus;
+    JuiBytes text = context_text(engine->frame.editor_node, focus->slot);
     uint32_t limit = most_points();
     bool closed = (edit_flags() & (sdk_editor_read_only | sdk_editor_disabled)) != 0;
     if (!closed && (limit == 0 || jui_bytes_points(text) < limit)) {
-        edit_mark((edit_flags() & sdk_editor_decimal) != 0 ? edit_unread : jui_bytes_hash(text));
+        focus->cut_row = focus->row;
+        focus->cut_item = focus->item;
+        focus->cut_text = (edit_flags() & sdk_editor_decimal) != 0 ? edit_unread : jui_bytes_hash(text);
     }
 }
 
 void edit_read(void) {
     JuiFocus *focus = &context_engine()->focus;
-    focus->cut_text = focus->cut_text <= edit_beside ? 0 : focus->cut_text;
+    focus->cut_text = focus->cut_text == edit_unread ? 0 : focus->cut_text;
 }
 
 uint32_t edit_loss(uint32_t node, uint32_t slot) {
@@ -195,9 +191,10 @@ uint32_t edit_loss(uint32_t node, uint32_t slot) {
         return sdk_loss_closed;
     }
     bool here = engine->frame.row[node] == focus->cut_row && engine->frame.item[node] == focus->cut_item;
-    if (here && focus->cut_text <= edit_beside) {
-        focus->cut_text = sdk_focused(node) == 0 ? 0 : focus->cut_text;
-        return focus->cut_text == edit_unread ? sdk_loss_unread : sdk_loss_none;
+    if (here && focus->cut_text == edit_unread) {
+        bool left = sdk_focused(node) == 0;
+        focus->cut_text = left ? 0 : edit_unread;
+        return left ? sdk_loss_none : sdk_loss_unread;
     }
     return here && jui_bytes_hash(text) == focus->cut_text ? sdk_loss_cut : sdk_loss_none;
 }

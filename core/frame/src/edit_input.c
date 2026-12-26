@@ -95,52 +95,35 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
     return jui_bytes_point_at(text, jui_host_text_move(text, after, jui_motion_cluster_previous));
 }
 
-static bool marked(uint32_t mark) {
-    const JuiFocus *focus = &context_engine()->focus;
-    return focus->cut_text == mark && focus->cut_row == focus->row && focus->cut_item == focus->item;
-}
-
 static bool blocked(const Edit *edit) {
-    return edit_low(edit) == edit_high(edit) && (marked(edit_unread) || marked(edit_beside));
+    const JuiFocus *focus = &context_engine()->focus;
+    return focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
 }
 
-static bool beside(const Edit *edit, JuiBytes text) {
-    uint32_t offset = 0;
-    uint32_t sign = number_sign(text, &offset);
-    if (offset < text.length || (sign != number_space && sign != number_money)) {
-        return false;
+static bool readable(const Edit *edit, JuiTextInput *input) {
+    if (input->text.length == 0) {
+        return true;
     }
-    if (sign == number_money && edit_low(edit) > 0 && !marked(edit_unread)) {
-        edit_mark(edit_beside);
+    JuiBytes read = number_read(input->text);
+    bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit));
+    if (input->phase == records_text_preedit) {
+        return good && read.length == input->text.length && memcmp(read.bytes, input->text.bytes, read.length) == 0;
     }
-    return true;
+    if (good) {
+        input->text = read;
+    }
+    if (read.length > 0 && good) {
+        return true;
+    }
+    compose(0, 0, read);
+    return false;
 }
 
-static uint32_t committed(Edit *edit, JuiBytes text) {
+static uint32_t committed(Edit *edit, JuiBytes text, bool decimal) {
     edit_read();
     commit(edit, text);
-    return fitting(edit, text);
-}
-
-static uint32_t number_committed(Edit *edit, JuiTextInput *input) {
-    bool several = jui_bytes_points(input->text) > 1;
-    NumberRead read = number_read(input->text);
-    bool swallowed = beside(edit, input->text);
-    bool good = several ? read.whole : read.text.length > 0;
-    if (swallowed || !good || blocked(edit)) {
-        input->text.length = swallowed ? 0 : input->text.length;
-        compose(0, 0, input->text);
-        return 0;
-    }
-    input->text = several ? read.text : input->text;
-    uint32_t length = committed(edit, input->text);
-    return length < input->text.length ? 0 : length;
-}
-
-static bool composes(const Edit *edit, JuiBytes text) {
-    JuiBytes read = number_read(text).text;
-    bool same = read.length == text.length && memcmp(read.bytes, text.bytes, text.length) == 0;
-    return text.length == 0 || (same && !blocked(edit));
+    uint32_t length = fitting(edit, text);
+    return decimal && length < text.length ? 0 : length;
 }
 
 uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
@@ -150,14 +133,18 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
         return input->text.length;
     }
     bool decimal = (edit_flags() & sdk_editor_decimal) != 0;
-    if (input->phase == records_text_commit) {
-        return decimal && input->text.length > 0 ? number_committed(&edit, input) : committed(&edit, input->text);
-    }
-    if (input->phase != records_text_preedit) {
+    bool written = input->phase == records_text_commit;
+    if (!written && input->phase != records_text_preedit) {
         cursor(&edit, input);
-    } else if (!decimal || composes(&edit, input->text)) {
-        preedit(&edit, input->text, input->start, input->end);
+        return 0;
     }
+    if (decimal && !readable(&edit, input)) {
+        return 0;
+    }
+    if (written) {
+        return committed(&edit, input->text, decimal);
+    }
+    preedit(&edit, input->text, input->start, input->end);
     return 0;
 }
 
@@ -165,13 +152,6 @@ void jui_frame_editor_cut(JuiEngine *engine) {
     jui_frame_enter(engine);
     if (jui_frame_editor_at(engine, engine->frame.editor_node)) {
         edit_cut();
-    }
-}
-
-void jui_frame_editor_unread(JuiEngine *engine) {
-    jui_frame_enter(engine);
-    if ((edit_flags() & sdk_editor_decimal) != 0) {
-        jui_frame_editor_cut(engine);
     }
 }
 

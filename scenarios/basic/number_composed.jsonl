@@ -1,4 +1,4 @@
-{"scenario": {"title": "A keyboard that composes in a number TextField: its digits are seen at once, other signs wait for the commit; a refused commit leaves the text alone, an empty one deletes (#1799)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"title": "A keyboard that composes in a number TextField: its digits are seen at once, other signs wait for the commit; a refused commit leaves the text alone and what is composed after it waits, an empty one deletes, one with groups is read as in a paste (#1799)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [360, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"n": "7", "m": ""}}}
@@ -8,7 +8,7 @@
 {"type": "12", "time": 1300000}
 {"ime": {"phase": "compose_region", "text": "", "start": 0, "end": 2}, "time": 1400000}
 {"expect": {"data": {"/n": "12"}, "a11y": {"n": {"flags": {"invalid": false}}}, "edit": {"compose": [0, 2]}}}
-{"ime": {"phase": "commit", "text": "1.234,50", "start": 0, "end": 0}, "time": 1500000}
+{"ime": {"phase": "commit", "text": "1/2", "start": 0, "end": 0}, "time": 1500000}
 {"expect": {"data": {"/n": "12"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}, "edit": {"compose": [0, 0]}}}
 {"ime": {"phase": "compose_region", "text": "", "start": 0, "end": 2}, "time": 1600000}
 {"ime": {"phase": "commit", "text": "", "start": 0, "end": 0}, "time": 1700000}
@@ -35,14 +35,22 @@
 {"expect": {"data": {"/n": "1.57"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
 {"ime": {"phase": "preedit", "text": "2", "start": 1, "end": 1}, "time": 2800000}
 {"ime": {"phase": "commit", "text": "2", "start": 0, "end": 0}, "time": 2900000}
-{"expect": {"data": {"/n": "1.572"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"expect": {"data": {"/n": "1.57"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
 {"ime": {"phase": "preedit", "text": "", "start": 0, "end": 0}, "time": 3000000}
 {"key": "Tab", "time": 3100000}
-{"expect": {"data": {"/n": "1.572"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
+{"expect": {"data": {"/n": "1.57"}, "a11y": {"n": {"flags": {"invalid": false}}}}}
 {"tap": "n", "time": 3200000}
 {"key": ["a", "control"], "time": 3300000}
-{"ime": {"phase": "compose_region", "text": "", "start": 0, "end": 5}, "time": 3350000}
+{"ime": {"phase": "compose_region", "text": "", "start": 0, "end": 4}, "time": 3350000}
 {"ime": {"phase": "preedit", "text": "/2", "start": 2, "end": 2}, "time": 3400000}
-{"expect": {"data": {"/n": "1.572"}}}
+{"expect": {"data": {"/n": "1.57"}}}
 {"type": "/2", "time": 3500000}
-{"expect": {"data": {"/n": "1.572"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"expect": {"data": {"/n": "1.57"}, "a11y": {"n": {"description": "Only digits and one point or comma", "flags": {"invalid": true}}}}}
+{"key": ["a", "control"], "time": 3600000}
+{"ime": {"phase": "preedit", "text": "8", "start": 1, "end": 1}, "time": 3700000}
+{"expect": {"data": {"/n": "8"}, "a11y": {"n": {"flags": {"invalid": false}}}, "edit": {"compose": [0, 1]}}}
+{"ime": {"phase": "commit", "text": "1.234,50 €", "start": 0, "end": 0}, "time": 3800000}
+{"expect": {"data": {"/n": "1234.50"}, "a11y": {"n": {"flags": {"invalid": false}}}, "edit": {"compose": [0, 0]}}}
+{"ime": {"phase": "compose_region", "text": "", "start": 0, "end": 7}, "time": 3900000}
+{"ime": {"phase": "commit", "text": " ", "start": 0, "end": 0}, "time": 4000000}
+{"expect": {"data": {"/n": "1234.50"}, "a11y": {"n": {"flags": {"invalid": false}}}, "edit": {"compose": [0, 0]}}}
