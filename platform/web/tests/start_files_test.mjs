@@ -7,7 +7,7 @@
 //   drawn all the same;
 // - a file that is not there (404) is asked for once;
 // - a picture refused as often as it is asked for stays grey and comes when the person comes back to the page (#1397).
-// - the list of the fonts, a font, a package, signs.js and tile.js refused five times: left alone, also while the page is hidden, and asked for
+// - the list of the fonts, a font, a package, signs.js, tile.js and text_input.js refused five times: left alone, also while the page is hidden, and asked for
 //   again when the person comes back; five times more at most for each return, and never again after a 404.
 // The line of a page that does not start (start_line_test.mjs) is off: here an empty page is empty.
 // The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
@@ -62,6 +62,7 @@ const files = [
   { file: manifest.packages.chart, told: (all) => all.some(({ type, catalog, loaded, reason }) => type === 'package' && catalog === chart && !loaded && reason === 'fetch'), drawn: true },
   // The host is not told about a picture: its box stays grey (#1397).
   { file: 'photo.png', drawn: true },
+  { file: 'text_input.js', told: named('text_input.js'), drawn: true },
 ];
 
 // A file without which the page goes on.
@@ -69,6 +70,7 @@ const back = [
   ...files.filter(({ file }) => file === 'fonts.json' || file === fontFiles[0] || file === manifest.packages.chart),
   { file: 'signs.js', stream: 'party', told: named('signs.js'), holds: async (session, before) => ![before, ''].includes(await picture(session)) },
   { file: 'tile.js', page: 'quick_tile.html', holds: (session) => evaluate(session, `!!document.getElementById('screen').tile`) },
+  { file: 'text_input.js', told: named('text_input.js'), holds: (session) => evaluate(session, `performance.getEntriesByType('resource').some((entry) => entry.name.includes('/text_input.js') && entry.responseStatus === 200)`) },
 ];
 
 // The timers of the page and of its workers, `faster` times as fast. The module worker of the driver is started through this one.

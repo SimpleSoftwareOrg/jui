@@ -1,6 +1,7 @@
 import { bytesBefore, clock, committed, keyCode, keyPhase, longestText, textPhase } from './main.js';
 
-// The text input of the hidden textarea (docs/web-driver.md): what a keyboard does in it becomes text records.
+// The text input of the hidden textarea (docs/web-driver.md): what a keyboard does in it becomes text records. main.js loads this file after
+// the first picture; `last` is what the core said of the field before the file was there.
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -30,7 +31,7 @@ const difference = (before, value, start, end) => (keeps(before, value, start, e
 // The textarea leads (#1199): what the keyboard left in it stays there, and the core gets the piece that differs. Until the core has seen the
 // last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
 // `mirror`, `start` and `end` are the text and the selection that the core was told last, or told the page last.
-export function createTextInput(textarea, batch, add, life) {
+export function createTextInput(textarea, batch, add, life, last) {
   const state = { mirror: '', start: 0, end: 0, asked: 0 };
   // The composition: the text and the selection before it, the word it began on, and what of the text lies before and after it. Until a letter
   // changes, `base` is null.
@@ -157,5 +158,8 @@ export function createTextInput(textarea, batch, add, life) {
   // What a browser or an extension puts into an element that nobody edits is not the person's: it goes away again.
   const edited = () => document.activeElement === textarea && !textarea.readOnly;
   textarea.addEventListener('input', () => (!edited() ? write(state.mirror, state.start, state.end) : part ? compose() : type()));
+  // What the element got before this file came was never read: it goes, and the field's text takes its place.
+  write('', 0, 0);
+  if (last) show(...last);
   return { show, forget, composing: () => part, mirrors: () => state.mirrored && !part };
 }
