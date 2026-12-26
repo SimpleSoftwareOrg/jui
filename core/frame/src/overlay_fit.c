@@ -45,13 +45,14 @@ bool jui_frame_overlay_rect(const JuiFrame *frame, uint32_t overlay, JuiRect *re
         return false;
     }
     JuiRect own = {frame->point[lifted->node], frame->size[lifted->node]};
-    *rect = lifted->boxed != 0 ? lifted->box : own;
+    *rect = lifted->box.size != 0 ? lifted->box : own;
     return true;
 }
 
 static void move_roots(JuiFrame *frame, JuiOverlay *lifted, JuiShift step, uint32_t width) {
     uint32_t node = lifted->node;
     lifted->box.point = moved(lifted->box.point, step.across, step.down);
+    frame->size[node] = lifted->boxed != 0 ? frame->size[node] : lifted->box.size;
     frame->point[node] = moved(frame->point[node], step.across, step.down);
     for (uint32_t child = frame->first[node]; jui_frame_is_pane(frame, node) && child < frame->first[node] + frame->count[node]; child++) {
         frame->point[child] = moved(frame->point[child], step.across, step.down);
@@ -84,7 +85,8 @@ static int32_t shortened(Span box, Span anchor, int32_t room) {
 
 static Span upright(const JuiEngine *engine, Span box, Span anchor, bool pane) {
     int32_t room = (int32_t)sdk_height(engine->viewport);
-    box.length = pane ? shortened(box, anchor, room) : box.length;
+    int32_t whole = box.length >= room ? room - fit_margin * fit_halves : box.length;
+    box.length = pane ? shortened(box, anchor, room) : whole;
     box.start = fitted(box, anchor, room);
     return box;
 }
@@ -106,8 +108,8 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     wide.length += lifted->node > frame->first[lifted->caller] ? bar : 0;
     wide.start = fitted(wide, (Span){from.across, (int32_t)sdk_width(frame->size[lifted->caller])}, (int32_t)sdk_width(engine->viewport));
     JuiShift step = {wide.start - (int32_t)sdk_left(box.point), tall.start - (int32_t)sdk_top(box.point)};
+    lifted->box = (JuiRect){box.point, sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length))};
     move_roots(frame, lifted, step, jui_unsigned_part(wide.length - bar));
-    lifted->box.size = pane ? sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length)) : lifted->box.size;
 }
 
 static bool across(uint32_t start, uint32_t length, uint32_t from, uint32_t span) {

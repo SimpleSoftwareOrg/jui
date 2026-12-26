@@ -68,6 +68,7 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     align_rest(node, start);
     if (modal) {
         sdk_overlay_box(node, point, panel, sdk_box_surface);
+        sdk_scroll(node, point, sdk_size(width, nav_minus(sdk_height(size), inset)), sdk_axis_vertical);
     }
 }
 

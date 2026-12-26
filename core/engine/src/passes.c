@@ -173,6 +173,7 @@ static SdkSize less_wide(SdkSize size, uint32_t room) {
 static void constrain_in(JuiEngine *engine, uint32_t node, uint32_t space) {
     JuiFrame *frame = &engine->frame;
     SdkSize own = less_wide(frame->max[node], sure_gutter(engine, node) + space);
+    own = own != 0 && parts_says(engine, frame->row[node], sdk_value_lifted) ? sdk_size(sdk_width(own), sdk_height(engine->viewport)) : own;
     SdkSize max = given_height(engine, node) ? sdk_size(sdk_width(own), sdk_pack_mask) : own;
     default_constraints(frame, node, max);
     frame->current = node;
