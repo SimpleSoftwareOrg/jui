@@ -2,6 +2,7 @@
 
 #include "platform/native/save/save.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
@@ -53,6 +54,9 @@ static bool write_all(int descriptor, const uint8_t *bytes, size_t length) {
     size_t written = 0;
     while (written < length) {
         ssize_t count = write(descriptor, bytes + written, length - written);
+        if (count < 0 && errno == EINTR) {
+            continue;
+        }
         if (count <= 0) {
             return false;
         }
