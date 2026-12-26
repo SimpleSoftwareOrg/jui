@@ -8,6 +8,9 @@
 // 3. so does a tap on a field that a streaming answer above it pushes up and down.
 // 4. a filterable ChoicePicker (#1513): a tap on an option opens no keyboard, also as the very first touch of the page, and a tap on the
 //    filter opens it at the first tap; an option after that closes it again.
+// 5. text_input.js comes after the first picture (#1997). A tap within 100 ms of the picture opens the field. With the file held back for a
+//    second and more, a tap focuses the hidden field inside its mousedown all the same, letters typed then reach the field, also an obscured
+//    one, and once the file is there it takes over with the field's text.
 // The pages are opened over about:blank and each answers for its own console: Chrome once lost its GPU instance while one page took
 // over from another ("Invalid Texture"; that this was the cause is read, not proven).
 // KEYBOARD_LOG=1 prints each touch.
@@ -68,6 +71,13 @@ async function pushingAgent() {
   return agent;
 }
 
+const lone = surface({ name: '', code: '' }, [
+  { id: 'root', component: 'Column', children: ['name', 'code', 'shown'] },
+  { id: 'name', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+  { id: 'code', component: 'TextField', label: 'Code', variant: 'obscured', value: { '@path': '/code' } },
+  { id: 'shown', component: 'Text', text: { '@path': '/code' } },
+]);
+
 const input = "document.querySelector('.jui-input')";
 const box = "document.querySelector('[data-jui-a11y] [role=textbox]').getBoundingClientRect()";
 const typing = `document.activeElement === ${input}`;
@@ -83,14 +93,14 @@ function silent(session, page) {
   check(`no console warning or error on the page ${page}`, complaints.length === 0, complaints.slice(0, 5).join(' | '));
 }
 
-async function open(session, url) {
+async function open(session, url, ready = `document.querySelector('[data-jui-a11y] [role=textbox]') ? "x" : null`) {
   await session.send('Page.navigate', { url: 'about:blank' });
   await until(session, `location.href === 'about:blank' && document.readyState === 'complete' || null`, 20000, 'the blank page');
   judged = consoleLines(session).length;
   await session.send('Page.navigate', { url });
   await until(session, 'window.juiReady ? "x" : null', 20000, 'page');
   await until(session, 'window.juiReady.then(() => true)', 30000, 'jui');
-  await until(session, `document.querySelector('[data-jui-a11y] [role=textbox]') ? "x" : null`, 60000, 'a text field');
+  await until(session, ready, 60000, 'a text field');
   await evaluate(session, `addEventListener('mousedown', () => { window.typingInside = ${typing}; }); true`);
 }
 
@@ -146,6 +156,69 @@ async function rest(session) {
   }
 }
 
+const drawn = `window.juiMessages?.find((message) => message.type === 'drawn')?.at`;
+// The mirror never tells an obscured field's letters: the Text bound to the same value does.
+const valueOf = [`document.querySelector('[data-jui-a11y] [role=textbox]').textContent`,
+  `[...document.querySelectorAll('[data-jui-a11y] [data-id]')].filter((each) => each.role !== 'textbox' && !each.children.length).at(-1).textContent`];
+const focusedValue = 'document.activeElement.value';
+const came = `performance.getEntriesByType('resource').some((entry) => entry.name.includes('/text_input.js'))`;
+
+// The tap is sent as soon as the page has drawn, to where the field stands in every load; a machine too busy for 100 ms gets five loads.
+async function tapAtOnce(session, url) {
+  await open(session, url);
+  const y = await fieldBelow(session, 0);
+  let after = Infinity;
+  for (let load = 0; load < 5 && after >= 100; load++) {
+    await session.send('Page.navigate', { url: 'about:blank' });
+    await until(session, `location.href === 'about:blank' && document.readyState === 'complete' || null`, 20000, 'the blank page');
+    judged = consoleLines(session).length;
+    await session.send('Page.navigate', { url });
+    await evaluate(session, `new Promise((done) => { const look = () => ${drawn} && document.querySelector('[data-jui-a11y] [role=textbox]')
+      ? done(true) : setTimeout(look, 1); addEventListener('mousedown', () => { window.typingInside = ${typing}; }); addEventListener('touchstart', () => { window.touchedAt = performance.now(); }); look(); })`);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until(session, `window.typingInside && ${edited}.startsWith('true') || null`, 20000, 'the field to open').catch(() => {});
+    after = await evaluate(session, `window.touchedAt - ${drawn}`);
+    check(`a tap ${Math.round(after)} ms after the first picture opens the field`, await evaluate(session, `window.typingInside && ${typing} && ${edited}.startsWith('true')`), await evaluate(session, edited));
+  }
+  check('one tap came within 100 ms of the first picture', after < 100, `${Math.round(after)} ms`);
+  silent(session, 'of the early tap');
+}
+
+async function typeKeys(session, text) {
+  for (const key of text) {
+    await session.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+  }
+}
+
+async function beforeTheFile(session, server, url) {
+  for (const [index, name] of ['a text field', 'an obscured field'].entries()) {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    server.before = (path) => (path.endsWith('/text_input.js') ? held : null);
+    await open(session, url);
+    const began = Date.now();
+    const y = await evaluate(session, `(({ y, height }) => y + height / 2)(document.querySelectorAll('[data-jui-a11y] [role=textbox]')[${index}].getBoundingClientRect())`);
+    const tap = await tapAt(session, y, true);
+    check(`${name}, the file held back: the tap focuses inside its mousedown`, tap.inside && tap.edits, JSON.stringify(tap));
+    await typeKeys(session, 'ab');
+    const length = (count) => until(session, `${valueOf[index]}.length === ${count} || null`, 5000, `${count} letters`).then(() => true, () => false);
+    check(`${name}, the file held back: typed letters reach the field`, await length(2), await evaluate(session, valueOf[index]));
+    await sleep(Math.max(0, 1000 - (Date.now() - began)));
+    check(`${name}: the file was still held after a second`, !await evaluate(session, came), '');
+    release();
+    await until(session, `${came} || null`, 20000, 'text_input.js');
+    const mirrored = index ? '' : 'ab';
+    await until(session, `${focusedValue} === ${JSON.stringify(mirrored)} || null`, 5000, 'the mirror').catch(() => {});
+    check(`${name}: the file takes over with the field's text`, await evaluate(session, focusedValue) === mirrored, await evaluate(session, focusedValue));
+    await session.send('Input.insertText', { text: 'c' });
+    check(`${name}: what a soft keyboard puts in arrives`, await length(3), await evaluate(session, valueOf[index]));
+    server.before = null;
+    silent(session, `of ${name} with the file held back`);
+  }
+}
+
 async function stopByFinger(session, state) {
   let [swipes, stops, opened] = [0, 0, 0];
   for (; swipes < swipesMost && stops < stopsLeast; swipes++) {
@@ -173,6 +246,9 @@ async function main() {
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Emulation.setUserAgentOverride', { userAgent: iphone, platform: 'iPhone' });
     const page = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=`;
+    await writeFile(join(stage, 'lone.jsonl'), lone);
+    await tapAtOnce(session, `${page}lone.jsonl`);
+    await beforeTheFile(session, server, `${page}lone.jsonl`);
     await filterByFinger(session, `${page}picker.jsonl`);
     await open(session, `${page}fields.jsonl`);
     await rest(session);
