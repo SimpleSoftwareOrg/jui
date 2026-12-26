@@ -59,6 +59,8 @@ screen reader activates still counts: its nodes are there and say what they are.
 - **A frame that does not come.** The worker asks for one animation frame at a time. When the browser does not give it within 500 ms, the page gives it,
   and those after it at once until the worker's own come again; before, such a page stood still for good (#1700). `packages_asked_test.mjs` loses
   the first and the second frame on purpose.
+  The page's own frames (all of them on the main thread, and a worker's after a loss) are taken without the browser after 500 ms too; out of sight no
+  timer waits, the wait starts again when the page is shown, and a frame that comes late does nothing (#1980, `device_lost_test.mjs`).
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
