@@ -9,7 +9,7 @@ uint32_t snapshot_ways_size(const JuiSnapshotState *state) {
 
 void snapshot_ways(Sink *sink, const JuiEngine *engine, const JuiSnapshotState *state, const JuiMotionKept *moves) {
     JuiPressEffect effect = engine->effect;
-    effect.place.row = jui_component_slot_id(&engine->tables, effect.place.row);
+    snapshot_slot(engine, &effect.place.row);
     jui_replay_put(sink->replay, moves, state->move_count * sizeof *moves);
     jui_replay_put(sink->replay, engine->open, state->open_count * sizeof *engine->open);
     jui_replay_put(sink->replay, engine->awaits.entries, state->await_count * sizeof *engine->awaits.entries);

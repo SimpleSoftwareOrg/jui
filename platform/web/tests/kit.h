@@ -9,6 +9,7 @@ uint64_t kit_time(void);
 void kit_set_time(uint64_t time);
 void *kit_start(uint32_t kind);
 RecordsSpan kit_text(const char *value);
+RecordsSpan kit_tail(const uint8_t *bytes, uint32_t length);
 void kit_open(void);
 void kit_close(void);
 uint32_t kit_send(void);

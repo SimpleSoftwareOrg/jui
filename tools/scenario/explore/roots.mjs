@@ -49,9 +49,8 @@ const fits = {
   ContextMenu: 'as Select',
 };
 const known = [
-  { names: ['Dialog', 'Sheet', 'Drawer'], issue: '#930' },
-  { names: ['Popover'], issue: '#930 (wheel, finger) and #1704 (Tab)' },
   { names: ['Tabs'], holder: 'Modal', issue: '#1731' },
+  { names: ['Tabs'], holder: 'Sheet', issue: '#1731' },
 ];
 
 const overlays = ['Modal'];

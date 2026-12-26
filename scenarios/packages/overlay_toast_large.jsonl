@@ -1,0 +1,21 @@
+{"scenario": {"title": "A Toast on a 360 px phone at 200 % text whose message and action do not fit side by side (#1987): the message is whole, the action stands under it, and each is pressed where it is drawn", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [360, 400]}
+{"preferences": {"textScale": 200}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"toast": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "toast"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "toast", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Booking cancelled", "variant": "error", "open": {"@path": "/toast"}, "duration": 0, "actionLabel": "Undo cancellation", "action": {"event": {"name": "undo"}}}]}}
+{"expect": {"golden": "stacked", "a11y": {"toast": {"role": "alert", "description": "Undo cancellation"}}}}
+{"pointer": ["down", 100, 276]}
+{"pointer": ["up", 100, 276]}
+{"expect": {"actions": [], "data": {"/toast": true}}}
+{"pointer": ["down", 30, 344]}
+{"pointer": ["up", 30, 344]}
+{"expect": {"actions": [], "data": {"/toast": true}}}
+{"pointer": ["down", 320, 300]}
+{"pointer": ["up", 320, 300]}
+{"expect": {"actions": [], "data": {"/toast": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/toast", "value": true}}
+{"expect": {"data": {"/toast": true}}}
+{"pointer": ["down", 190, 344]}
+{"pointer": ["up", 190, 344]}
+{"expect": {"actions": [{"name": "undo"}], "data": {"/toast": false}}}

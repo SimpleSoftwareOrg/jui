@@ -68,7 +68,18 @@ static void make_room(JuiEngine *engine) {
     }
 }
 
+static void to_top(JuiEngine *engine, uint32_t node) {
+    static const JuiAnchor top = {0, 0, 0, 0};
+    uint32_t child = engine->frame.first[node];
+    for (uint32_t left = engine->frame.count[node] + 1; left > 0; left--) {
+        jui_frame_keep_scroll(engine, node, 0, &top);
+        node = child;
+        child++;
+    }
+}
+
 static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
+    to_top(engine, lifted->node);
     engine->open_sequence++;
     uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
     uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);

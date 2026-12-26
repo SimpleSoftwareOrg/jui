@@ -777,11 +777,13 @@ nothing. No URL is derived from `actions`.
 **What a recording holds of the person.** Everything typed into an ordinary field, letter by letter, and everything the page showed. So treat a
 recording as you treat the data of the page. Of a password (a TextField with `"variant": "obscured"`):
 
-- What is typed, pasted or composed there is not recorded, only how many letters it had. This holds also when the page crashes meanwhile.
-- **Still held (#1072):** the value itself, when the recording stores the state of the page, which it does when a page is made or removed, after an
-  action, and when it is full and the field is gone. A value the agent sent or got back is part of that state. So a recording can hold a password that was typed.
-- **Also held:** what is typed while the field shows its letters (another `variant` for a moment, a button "show password"), or before it has the
-  focus.
+- What is typed, pasted or composed there is not recorded, only how many letters it had. This holds also when the page crashes meanwhile,
+  and while the field shows its letters for a moment (a button "show password").
+- The value in the stored state of the page is a stand-in of the same length, also when the agent sent it (#1072). The page itself goes on with
+  the real value, and sends it, also after a lost graphics device.
+- A field that becomes obscured only later empties the recording, which then begins anew.
+- **Still held:** what a person types into a field that is never obscured, and copies of a password elsewhere: a message or a function's
+  answer that quotes it ([scenarios.md](scenarios.md#a-password-in-the-log)).
 
 **There are two core files**, built from the same sources (`core/BUCK`, `catalogs/core/BUCK`):
 

@@ -15,12 +15,14 @@ enum {
 static uint8_t masked_text[masked_bytes];
 static const uint8_t bullet[] = "\xe2\x80\xa2";
 
-static void note_masked(uint32_t node) {
-    context_engine()->frame.masked[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
+_Static_assert(sdk_slot_count < UINT8_MAX, "a masked node keeps its slot and one more in a byte");
+
+static void note_masked(uint32_t node, uint32_t slot) {
+    context_engine()->frame.masked[node] = (context_min(slot, sdk_slot_count) + 1) & UINT8_MAX;
 }
 
 static bool masked_node(const JuiFrame *frame, uint32_t node) {
-    return node < frame->nodes && (frame->masked[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+    return node < frame->nodes && frame->masked[node] != 0;
 }
 
 JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style) {
@@ -28,7 +30,7 @@ JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style) {
     if ((style & sdk_text_masked) == 0) {
         return text;
     }
-    note_masked(node);
+    note_masked(node, slot);
     uint32_t points = jui_bytes_points(text);
     uint32_t used = 0;
     for (uint32_t i = 0; i < points && used + sizeof bullet - 1 <= sizeof masked_text; i++) {
@@ -92,9 +94,9 @@ void edit_register(uint32_t node, uint32_t slot) {
     }
 }
 
-static void keep_flags(uint32_t node, uint32_t flags) {
+static void keep_flags(uint32_t node, uint32_t slot, uint32_t flags) {
     if ((flags & sdk_editor_masked) != 0) {
-        note_masked(node);
+        note_masked(node, slot);
     }
     if (sdk_focused(node) != 0) {
         context_engine()->frame.editor_flags = flags | (context_engine()->call_fixed ? sdk_editor_read_only : 0);
@@ -106,7 +108,7 @@ void sdk_text_editor(SdkNode node, uint32_t slot, uint32_t flags) {
         return;
     }
     context_engine()->frame.text_editors[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
-    keep_flags(node, flags);
+    keep_flags(node, slot, flags);
     context_local_yields(node, (flags & sdk_editor_yields) != 0);
     edit_register(node, slot);
 }
@@ -115,7 +117,7 @@ void sdk_key_editor(SdkNode node, uint32_t flags) {
     if (!context_node(node)) {
         return;
     }
-    keep_flags(node, flags | edit_key_editor);
+    keep_flags(node, sdk_slot_count, flags | edit_key_editor);
     edit_register(node, sdk_slot_count);
 }
 
@@ -132,6 +134,12 @@ bool jui_frame_wants_keyboard(JuiEngine *engine) {
 
 bool edit_masked(uint32_t node) {
     return masked_node(&context_engine()->frame, node);
+}
+
+uint32_t jui_frame_value_node(JuiEngine *engine, uint32_t node, uint32_t slot) {
+    jui_frame_enter(engine);
+    JuiBytes path = {0, 0};
+    return context_slot_path(node, slot, &path) ? jui_data_find(&engine->data, engine->frame.context[node], path) : jui_data_none;
 }
 
 bool edit_open(Edit *edit) {

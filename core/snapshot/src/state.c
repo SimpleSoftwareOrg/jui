@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "core/host/host.h"
 
+#include <stddef.h>
 #include <string.h>
 
 static const uint32_t scopes_end = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
@@ -34,10 +35,9 @@ static uint32_t kept_rows(const JuiEngine *engine) {
 static void fill_windows(const JuiEngine *engine, JuiSnapshotState *state) {
     state->windows_asked = engine->windows_asked;
     for (uint32_t i = 0; i < jui_window_cap; i++) {
-        state->windows[i].slot = slot_of(engine, engine->windows[i].row);
-        state->windows[i].item = engine->windows[i].item;
-        state->windows[i].first = engine->windows[i].first;
-        state->windows[i].count = engine->windows[i].count;
+        const JuiWindowReport *window = &engine->windows[i];
+        state->windows[i] = (JuiSnapshotWindow){window->row, window->item, window->first, window->count};
+        snapshot_slot(engine, &state->windows[i].slot);
     }
 }
 
@@ -52,7 +52,7 @@ static void fill_gutters(const JuiEngine *engine, JuiSnapshotState *state) {
     state->gutter_count = gutters_kept(frame->gutter_count);
     for (uint32_t i = 0; i < state->gutter_count; i++) {
         state->gutters[i] = frame->gutters[i];
-        state->gutters[i].row = slot_of(engine, frame->gutters[i].row);
+        snapshot_slot(engine, &state->gutters[i].row);
     }
 }
 
@@ -66,25 +66,25 @@ static void restore_gutters(JuiEngine *engine, const JuiSnapshotState *state) {
 
 static void fill_pointer(const JuiEngine *engine, JuiSnapshotState *state) {
     state->press = engine->press;
-    state->press.place.row = slot_of(engine, engine->press.place.row);
+    snapshot_slot(engine, &state->press.place.row);
     state->acted = engine->acted;
-    state->acted.place.row = slot_of(engine, engine->acted.place.row);
+    snapshot_slot(engine, &state->acted.place.row);
     state->meant = engine->meant;
-    state->meant.place.row = slot_of(engine, engine->meant.place.row);
-    state->meant.told.row = slot_of(engine, engine->meant.told.row);
+    snapshot_slot(engine, &state->meant.place.row);
+    snapshot_slot(engine, &state->meant.told.row);
     state->drag = engine->drag;
-    state->drag.place.row = slot_of(engine, engine->drag.place.row);
-    state->drag.bar.row = slot_of(engine, engine->drag.bar.row);
-    state->drag.bar_was.row = slot_of(engine, engine->drag.bar_was.row);
-    state->drag.moved.row = slot_of(engine, engine->drag.moved.row);
+    snapshot_slot(engine, &state->drag.place.row);
+    snapshot_slot(engine, &state->drag.bar.row);
+    snapshot_slot(engine, &state->drag.bar_was.row);
+    snapshot_slot(engine, &state->drag.moved.row);
 }
 
 static JuiScope scope_slots(const JuiEngine *engine, uint32_t index) {
     JuiScope scope = {0};
     if (index < engine->scope_count) {
         scope = engine->scopes[index];
-        scope.row = slot_of(engine, scope.row);
-        scope.opener_row = slot_of(engine, scope.opener_row);
+        snapshot_slot(engine, &scope.row);
+        snapshot_slot(engine, &scope.opener_row);
     }
     return scope;
 }
@@ -129,7 +129,8 @@ static void put_locals(Sink *sink, const JuiEngine *engine) {
     jui_replay_put(sink->replay, &texts->count, sizeof texts->count);
     for (uint32_t i = 0; i < texts->count && i < jui_local_text_cap; i++) {
         const JuiLocalText *text = &texts->texts[i];
-        SnapshotLocal head = {slot_of(engine, text->row), text->item, text->length};
+        SnapshotLocal head = {text->row, text->item, text->length};
+        snapshot_slot(engine, &head.slot);
         jui_replay_put(sink->replay, &head, sizeof head);
         jui_replay_put(sink->replay, text->bytes, text->length);
     }
@@ -164,13 +165,16 @@ static bool restore_locals(JuiEngine *engine, JuiBytes bytes) {
     return used == bytes.length;
 }
 
+_Static_assert(sizeof(JuiSnapshotItemState) == sizeof(JuiItemState) + sizeof(JuiAnchor), "an item state is written in two parts");
+
 static void put_item_states(Sink *sink, const JuiEngine *engine) {
     const JuiItemStates *states = &engine->item_states;
     uint32_t count = item_state_count(states);
     for (uint32_t i = 0; i < count; i++) {
-        const JuiItemState *item = &states->items[i];
-        JuiSnapshotItemState saved = {slot_of(engine, item->row), item->item, item->value, states->anchors[i]};
-        jui_replay_put(sink->replay, &saved, sizeof saved);
+        JuiItemState item = states->items[i];
+        snapshot_slot(engine, &item.row);
+        jui_replay_put(sink->replay, &item, sizeof item);
+        jui_replay_put(sink->replay, &states->anchors[i], sizeof states->anchors[i]);
     }
     (void)snapshot_kept(sink, engine);
 }
@@ -189,34 +193,20 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
     }
 }
 
-static void fill_focus(const JuiEngine *engine, JuiSnapshotState *state) {
-    state->focus_slot = slot_of(engine, engine->focus.row);
-    state->focus_item = engine->focus.item;
-    state->focus_list = engine->focus.list;
-    state->focus_index = engine->focus.index;
-    state->caret = engine->focus.caret;
-    state->anchor = engine->focus.anchor;
-    state->cut_slot = slot_of(engine, engine->focus.cut_row);
-    state->cut_item = engine->focus.cut_item;
-    state->cut_text = engine->focus.cut_text;
-    state->keyboard = engine->focus.keyboard;
-    state->caret_reveal = engine->focus.caret_reveal;
-    state->tab_pending = engine->focus.tab_pending;
-    state->focus_order = engine->focus.order;
-    state->hover_slot = slot_of(engine, engine->focus.hover_row);
-    state->hover_item = engine->focus.hover_item;
-    state->hover_at = engine->focus.hover_at;
+static void fill_focus(const JuiEngine *engine, JuiFocus *focus) {
+    *focus = engine->focus;
+    snapshot_slot(engine, &focus->row);
+    snapshot_slot(engine, &focus->cut_row);
+    snapshot_slot(engine, &focus->hover_row);
+    snapshot_slot(engine, &focus->click_row);
 }
+
+_Static_assert(sizeof(JuiSnapshotTheme) == sizeof(JuiHostTheme), "a snapshot holds the theme as the host has it");
+_Static_assert(offsetof(JuiSnapshotTheme, text_scale_percent) == offsetof(JuiHostTheme, text_scale_percent), "in the same places");
 
 static void fill_theme(JuiSnapshotTheme *target) {
     JuiHostTheme saved = jui_host_theme_state();
-    target->theme = saved.theme;
-    target->mode = saved.mode;
-    target->density = saved.density;
-    target->high_contrast = saved.high_contrast;
-    target->reduced_motion = saved.reduced_motion;
-    target->phone = saved.phone;
-    target->text_scale_percent = saved.text_scale_percent;
+    memcpy(target, &saved, sizeof saved);
 }
 
 static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
@@ -224,7 +214,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->layout_hash = jui_snapshot_layout_hash;
     state->sequence = engine->protocol_sequence;
     state->surface = engine->surface;
-    fill_focus(engine, state);
+    fill_focus(engine, &state->focus);
     state->input_cause = engine->input_cause;
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
@@ -248,14 +238,14 @@ uint32_t jui_snapshot_bound(const JuiEngine *engine) {
 
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
     bool noted = jui_replay_note_packages(replay, jui_snapshot_bound(engine));
-    replay->lost = replay->lost || !noted;
+    replay->lost |= !noted;
     return noted;
 }
 
 static void put_rows(Sink *sink, const JuiEngine *engine) {
     for (uint32_t row = 0; row < jui_row_cap; row++) {
-        JuiSnapshotRow kept_row = {slot_of(engine, row), jui_component_state(&engine->tables, row)};
         if (kept(engine, row)) {
+            JuiSnapshotRow kept_row = {slot_of(engine, row), jui_component_state(&engine->tables, row)};
             jui_replay_put(sink->replay, &kept_row, sizeof kept_row);
         }
     }
@@ -274,15 +264,26 @@ static void fill_history(const JuiEngine *engine, JuiSnapshotHistory *saved) {
     saved->hint_caret = line->hint_caret;
 }
 
+static void fill_logged(const JuiEngine *engine, const Sink *sink, JuiSnapshotState *state) {
+    state->records = sink->records;
+    if (sink->replay->secret) {
+        state->focus.cut_text = 0;
+        state->focus.compose_over = 0;
+    }
+    if (!sink->replay->exposed) {
+        fill_history(engine, &state->history);
+    }
+}
+
 static uint32_t history_size(const JuiSnapshotHistory *saved) {
     return saved->count * change_bytes + saved->used + snapshot_typed_size(saved);
 }
 
-static void put_history(Sink *sink, const JuiEngine *engine, uint32_t typed) {
+static void put_history(Sink *sink, const JuiEngine *engine, const JuiSnapshotHistory *saved) {
     const JuiHistory *line = &engine->history;
-    jui_replay_put(sink->replay, line->changes, line->count * change_bytes);
-    jui_replay_put(sink->replay, line->bytes, line->used);
-    jui_replay_put(sink->replay, &engine->typed, typed);
+    jui_replay_put(sink->replay, line->changes, saved->count * change_bytes);
+    jui_replay_put(sink->replay, line->bytes, saved->used);
+    jui_replay_put(sink->replay, &engine->typed, snapshot_typed_size(saved));
 }
 
 static void put_kept(Sink *sink, const JuiEngine *engine) {
@@ -294,7 +295,6 @@ static void fill_parts(JuiEngine *engine, JuiSnapshotState *state, JuiMotionKept
     state->packages = jui_snapshot_bound(engine);
     state->local_bytes = locals_size(&engine->local_texts);
     state->item_state_count = item_state_count(&engine->item_states);
-    fill_history(engine, &state->history);
     state->move_count = jui_motion_keep(engine, moves);
     state->open_count = engine->open_count;
     state->kept_lengths = snapshot_kept(0, engine);
@@ -315,7 +315,7 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     static JuiSnapshotState state;
     static JuiMotionKept moves[jui_motion_kept_cap];
     fill_state(engine, &state);
-    state.records = sink->records;
+    fill_logged(engine, sink, &state);
     fill_parts(engine, &state, moves);
     uint32_t length = parts_end(&state) + history_size(&state.history) + snapshot_routing_size(&engine->routing.book);
     if (!jui_replay_open(sink->replay, jui_replay_state, length)) {
@@ -328,7 +328,7 @@ void snapshot_state(Sink *sink, JuiEngine *engine) {
     put_rows(sink, engine);
     snapshot_ways(sink, engine, &state, moves);
     snapshot_told(sink, engine, state.told_bytes);
-    put_history(sink, engine, snapshot_typed_size(&state.history));
+    put_history(sink, engine, &state.history);
     snapshot_routing(sink, &engine->routing.book);
 }
 
@@ -338,22 +338,6 @@ static void restore_drag(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->drag.bar.row = row_of(engine, state->drag.bar.row);
     engine->drag.bar_was.row = row_of(engine, state->drag.bar_was.row);
     engine->drag.moved.row = row_of(engine, state->drag.moved.row);
-}
-
-static void restore_hover(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->focus.hover_row = row_of(engine, state->hover_slot);
-    engine->focus.hover_item = state->hover_item;
-    engine->focus.hover_at = state->hover_at;
-}
-
-static void restore_focused_item(JuiEngine *engine, const JuiSnapshotState *state) {
-    engine->focus.row = row_of(engine, state->focus_slot);
-    engine->focus.item = state->focus_item;
-    engine->focus.list = state->focus_list;
-    engine->focus.index = state->focus_index;
-    engine->focus.cut_row = row_of(engine, state->cut_slot);
-    engine->focus.cut_item = state->cut_item;
-    engine->focus.cut_text = state->cut_text;
 }
 
 static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
@@ -371,19 +355,16 @@ static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
 
 static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->surface = state->surface;
-    restore_focused_item(engine, state);
-    engine->focus.caret = state->caret;
-    engine->focus.anchor = state->anchor;
-    engine->focus.keyboard = state->keyboard & UINT8_MAX;
-    engine->focus.caret_reveal = state->caret_reveal & UINT8_MAX;
-    engine->focus.tab_pending = state->tab_pending;
-    engine->focus.order = state->focus_order;
+    engine->focus = state->focus;
+    engine->focus.row = row_of(engine, state->focus.row);
+    engine->focus.cut_row = row_of(engine, state->focus.cut_row);
+    engine->focus.hover_row = row_of(engine, state->focus.hover_row);
+    engine->focus.click_row = row_of(engine, state->focus.click_row);
     engine->input_cause = state->input_cause;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;
     restore_notice(engine, state);
-    restore_hover(engine, state);
     restore_drag(engine, state);
     engine->clock = state->clock;
 }
@@ -462,8 +443,8 @@ static JuiSnapshotStatus snapshot_header(JuiSnapshotState *state, JuiBytes bytes
 }
 
 static bool restore_theme(const JuiSnapshotTheme *saved) {
-    JuiHostTheme theme = {saved->theme, saved->mode, saved->density, saved->high_contrast,
-                          saved->reduced_motion, saved->phone, saved->text_scale_percent};
+    JuiHostTheme theme;
+    memcpy(&theme, saved, sizeof theme);
     return jui_host_theme_restore(&theme);
 }
 

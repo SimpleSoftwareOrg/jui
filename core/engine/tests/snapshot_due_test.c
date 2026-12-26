@@ -92,13 +92,25 @@ static void a_composition_is_not_cut_by_a_snapshot(ctest_t *test) {
     CHECK_EQ_U64(test, found(), jui_snapshot_ok);
 }
 
-static void a_page_with_a_password_gets_none_of_its_own(ctest_t *test) {
+static bool ring_holds(const char *word) {
+    uint32_t length = jui_replay_export(&replay, log_bytes, sizeof log_bytes);
+    uint32_t size = (uint32_t)strlen(word);
+    bool held = false;
+    for (uint32_t i = 0; i + size <= length; i++) {
+        held = held || memcmp(log_bytes + i, word, size) == 0;
+    }
+    return held;
+}
+
+static void a_page_with_a_password_gets_them_with_stand_ins(ctest_t *test) {
     start("obscured");
     kit_type(&engine, "hunter");
     for (uint32_t i = 0; i < rounds; i++) {
         frame_after(big_record);
     }
-    CHECK_EQ_U64(test, written, 1);
+    CHECK(test, written > 1);
+    CHECK_EQ_U64(test, found(), jui_snapshot_ok);
+    CHECK(test, ring_holds("xxxxxx") && !ring_holds("hunter"));
 }
 
 static void a_large_snapshot_is_not_written_with_every_frame(ctest_t *test) {
@@ -113,5 +125,5 @@ static void a_large_snapshot_is_not_written_with_every_frame(ctest_t *test) {
 CTEST_SUITE("snapshot_due",
             {"a_long_text_never_loses_its_snapshot", a_long_text_never_loses_its_snapshot},
             {"a_composition_is_not_cut_by_a_snapshot", a_composition_is_not_cut_by_a_snapshot},
-            {"a_page_with_a_password_gets_none_of_its_own", a_page_with_a_password_gets_none_of_its_own},
+            {"a_page_with_a_password_gets_them_with_stand_ins", a_page_with_a_password_gets_them_with_stand_ins},
             {"a_large_snapshot_is_not_written_with_every_frame", a_large_snapshot_is_not_written_with_every_frame})
