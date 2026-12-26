@@ -1,3 +1,5 @@
+#define _GNU_SOURCE 1
+
 #include "platform/native/save/save.h"
 
 #include <fcntl.h>
