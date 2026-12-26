@@ -7,7 +7,6 @@
 enum {
     icon_warning_index = 58,
     icon_error_index = 14,
-    bar_least = 48,
     bar_item_icon = 21,
     error_pill = sdk_box_button_primary | sdk_variant_error << sdk_variant_shift,
     warning_badge_style = sdk_style_badge | sdk_tone_warning << sdk_text_tone_shift,
@@ -219,30 +218,34 @@ static void the_chosen_word_in_a_bar_is_semibold(ctest_t *test) {
 
 static void check_only_slot(ctest_t *test, uint32_t kept, const char *const labels[]) {
     for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, kit_any_text(kit_node_for(i + 2)) == 0);
+        CHECK(test, (kit_find_text(kit_node_for(1), labels[i]) != 0) == (i + 2 == kept));
+    }
+}
+
+static void check_places(ctest_t *test) {
+    for (uint32_t i = 0; i < 5; i++) {
         uint32_t node = kit_node_for(i + 2);
-        const JuiDraw *word = kit_find_text(node, labels[i]);
-        CHECK(test, i + 2 == kept ? word != 0 : kit_any_text(node) == 0);
+        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[node]), 64 * i);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[node]), 64);
     }
 }
 
 static void words_that_do_not_fit_leave_the_chosen_one(ctest_t *test) {
-    const char *labels[] = {"One", "Alerts", "Longername", "Four", "Verylongentrynamehere"};
+    const char *labels[] = {"One", "Alerts", "Longername", "Four", "Verylongentryname"};
     add_five_bar(0, labels[4]);
     kit_put_data("/route", "c");
     jui_engine_frame(&kit_engine);
-    uint32_t gap = jui_host_token(sdk_token_gap);
-    uint32_t chosen_width = 10 * 8 + gap * 2;
     check_only_slot(test, 4, labels);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(4)]), chosen_width);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(2)]), (320 - chosen_width) / 4);
+    check_places(test);
+    const JuiDraw *middle = kit_find_text(kit_node_for(1), labels[2]);
+    CHECK(test, middle != 0 && sdk_left(middle->point) == 160 - 10 * 8 / 2);
     kit_put_data("/route", "e");
     jui_engine_frame(&kit_engine);
-    uint32_t last = kit_node_for(6);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[last]), 320 - bar_least * 4);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(2)]), bar_least);
-    CHECK(test, kit_find_text(last, labels[4]) == 0 && kit_any_text(last) != 0);
-    CHECK(test, kit_any_text(kit_node_for(4)) == 0);
-    CHECK(test, kit_words_end(last, 0) < sdk_left(kit_engine.frame.point[last]) + sdk_width(kit_engine.frame.size[last]));
+    check_only_slot(test, 6, labels);
+    check_places(test);
+    const JuiDraw *last = kit_find_text(kit_node_for(1), labels[4]);
+    CHECK(test, last != 0 && sdk_left(last->point) == 320 - jui_host_token(sdk_token_gap) / 2 - 17 * 8);
 }
 
 static void without_a_chosen_entry_only_icons(ctest_t *test) {
@@ -283,7 +286,6 @@ static void an_icon_alone_keeps_its_name_for_a_reader(ctest_t *test) {
     CHECK(test, kit_find_text(warned, "Alerts") == 0);
     CHECK(test, kit_a11y_is(warned, sdk_role_link, "Alerts"));
     CHECK(test, kit_description_is(warned, "3, needs you"));
-    CHECK(test, sdk_width(kit_engine.frame.size[warned]) >= bar_least);
     CHECK(test, kit_find_text(broken, "Five") == 0);
     CHECK(test, kit_a11y_is(broken, sdk_role_link, "Five"));
     CHECK(test, kit_description_is(broken, "trouble"));
@@ -313,15 +315,22 @@ static void icons_stand_on_one_line_whichever_is_chosen(ctest_t *test) {
     }
 }
 
-static void an_entry_without_icon_keeps_its_word(ctest_t *test) {
+static void a_bar_with_an_entry_without_icon_keeps_all_words(ctest_t *test) {
     add_five_bar("a", "Five");
     kit_set_num(3, nav_nav_item_icon, 0);
     jui_engine_frame(&kit_engine);
-    CHECK(test, kit_find_text(kit_node_for(2), "One") != 0);
-    CHECK(test, kit_any_text(kit_node_for(3)) != 0);
-    CHECK(test, kit_any_text(kit_node_for(4)) == 0);
-    CHECK(test, kit_any_text(kit_node_for(5)) == 0);
-    CHECK(test, kit_any_text(kit_node_for(6)) == 0);
+    for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, kit_any_text(kit_node_for(i + 2)) != 0);
+    }
+}
+
+static void a_press_leaves_the_chosen_word_free(ctest_t *test) {
+    add_five_bar("c", "Five");
+    jui_engine_frame(&kit_engine);
+    const JuiDraw *word = kit_find_text(kit_node_for(1), "Longername");
+    const JuiDraw *ground = kit_find_rect(kit_node_for(5), sdk_box_button_borderless);
+    CHECK(test, word != 0 && ground != 0);
+    CHECK(test, word != 0 && ground != 0 && sdk_top(ground->point) + sdk_height(ground->size) <= sdk_top(word->point));
 }
 
 CTEST_SUITE("menu",
@@ -338,4 +347,5 @@ CTEST_SUITE("menu",
             { "a_bar_that_fits_has_all_words", a_bar_that_fits_has_all_words },
             { "an_icon_alone_keeps_its_name_for_a_reader", an_icon_alone_keeps_its_name_for_a_reader },
             { "icons_stand_on_one_line_whichever_is_chosen", icons_stand_on_one_line_whichever_is_chosen },
-            { "an_entry_without_icon_keeps_its_word", an_entry_without_icon_keeps_its_word })
+            { "a_bar_with_an_entry_without_icon_keeps_all_words", a_bar_with_an_entry_without_icon_keeps_all_words },
+            { "a_press_leaves_the_chosen_word_free", a_press_leaves_the_chosen_word_free })

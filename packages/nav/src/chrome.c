@@ -1,12 +1,5 @@
 #include "parts.h"
 
-typedef struct {
-    uint32_t shown;
-    uint32_t widest;
-    uint32_t chosen_word;
-    SdkNode chosen;
-} BarScan;
-
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row) {
     uint32_t route = sdk_text_hash(node, slot);
     bool routed = sdk_text_length(node, slot) > 0;
@@ -33,63 +26,62 @@ SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
     return sdk_size(sdk_width(max) < sdk_pack_mask ? sdk_width(max) : sdk_width(items), sdk_height(items));
 }
 
+static uint32_t shown_items(SdkNode node) {
+    uint32_t shown = 0;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        shown += sdk_child_size(sdk_child(node, i)) != 0 ? 1 : 0;
+    }
+    return shown;
+}
+
 static uint32_t item_share(uint32_t width, uint32_t shown) {
     uint32_t share = shown > 0 ? width / shown : 0;
     return share < nav_bar_item_most ? share : nav_bar_item_most;
 }
 
-static void bar_scan(SdkNode node, uint32_t count, BarScan *scan) {
-    *scan = (BarScan){.chosen = sdk_node_none};
-    for (uint32_t i = 0; i < count; i++) {
+static bool icons_only(SdkNode node, uint32_t room) {
+    bool crowded = false;
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         if (sdk_child_size(child) == 0) {
             continue;
         }
-        uint32_t state = sdk_state(child);
-        bool current = (state & nav_item_current) != 0;
-        uint32_t style = current ? sdk_style_chosen_caption | sdk_text_strong : sdk_style_caption;
-        uint32_t word = (state & nav_item_bar) != 0 ? sdk_width(sdk_text_size(child, nav_nav_item_label, style, 0)) : 0;
-        scan->shown++;
-        scan->widest = nav_more(scan->widest, word);
-        if (current && scan->chosen == sdk_node_none) {
-            scan->chosen = child;
-            scan->chosen_word = word;
+        if (sdk_kind(child) != nav_nav_item || sdk_number(child, nav_nav_item_icon) <= 0) {
+            return false;
         }
+        crowded = crowded || sdk_width(sdk_text_size(child, nav_nav_item_label, nav_item_words(sdk_state(child)), 0)) > room;
     }
+    return crowded;
 }
 
-static uint32_t chosen_room(uint32_t width, uint32_t shown, uint32_t word, uint32_t equal) {
-    uint32_t others = (shown - 1) * nav_bar_item_least;
-    if (width < others + nav_bar_item_least) {
-        return equal;
+static void word_over_neighbours(SdkNode child, SdkPoint point, SdkSize size, uint32_t middle) {
+    uint32_t state = sdk_state(child);
+    sdk_set_state(child, state | nav_item_icon_only);
+    if ((state & nav_item_current) == 0) {
+        return;
     }
-    return nav_more(nav_less(word + sdk_token(sdk_token_gap) * nav_halves, width - others), nav_bar_item_least);
-}
-
-static void place_child(SdkNode child, SdkPoint spot, SdkSize box, bool overflow) {
-    uint32_t state = overflow && box != 0 ? sdk_state(child) : 0;
-    if ((state & (nav_item_bar | nav_item_current)) == nav_item_bar) {
-        sdk_set_state(child, state | nav_item_icon_only);
-    }
-    sdk_place(child, spot, box);
+    uint32_t inset = sdk_token(sdk_token_gap) / nav_halves;
+    uint32_t room = nav_minus(sdk_width(size), inset * nav_halves);
+    uint32_t word = nav_less(sdk_width(sdk_text_size(child, nav_nav_item_label, nav_item_words(state), 0)), room);
+    uint32_t least = sdk_left(point) + inset;
+    uint32_t left = nav_less(nav_more(nav_minus(middle, word / nav_halves), least), least + room - word);
+    sdk_text_draw_width(child, nav_nav_item_label, sdk_point(left, nav_item_words_top(point, size)),
+                        nav_item_words(state) | sdk_text_one_line | word << sdk_text_width_shift);
 }
 
 static void place_shares(SdkNode node, SdkPoint point, SdkSize size) {
-    BarScan scan;
-    uint32_t count = sdk_child_count(node);
-    uint32_t width = sdk_width(size);
-    bar_scan(node, count, &scan);
-    uint32_t equal = item_share(width, scan.shown);
-    bool overflow = scan.shown > 0 && scan.widest > nav_minus(equal, sdk_token(sdk_token_gap));
-    bool split = overflow && scan.chosen != sdk_node_none;
-    uint32_t picked = split ? chosen_room(width, scan.shown, scan.chosen_word, equal) : equal;
-    uint32_t rest = split ? item_share(width - picked, scan.shown - 1) : equal;
-    uint32_t left = sdk_left(point) + nav_centered(width, scan.shown > 0 ? picked + rest * (scan.shown - 1) : 0);
-    for (uint32_t i = 0; i < count; i++) {
+    uint32_t shown = shown_items(node);
+    uint32_t share = item_share(sdk_width(size), shown);
+    uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), share * shown);
+    bool alone = icons_only(node, nav_minus(share, sdk_token(sdk_token_gap)));
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
-        uint32_t part = sdk_child_size(child) != 0 ? (child == scan.chosen ? picked : rest) : 0;
-        place_child(child, sdk_point(left, sdk_top(point)), part != 0 ? sdk_size(part, sdk_height(size)) : 0, overflow);
-        left += part;
+        uint32_t width = sdk_child_size(child) != 0 ? share : 0;
+        if (alone && width != 0) {
+            word_over_neighbours(child, point, size, left + share / nav_halves);
+        }
+        sdk_place(child, sdk_point(left, sdk_top(point)), width != 0 ? sdk_size(width, sdk_height(size)) : 0);
+        left += width;
     }
 }
 
