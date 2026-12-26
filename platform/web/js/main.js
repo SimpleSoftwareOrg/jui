@@ -119,10 +119,6 @@ export function now() {
   return performance.timeOrigin + performance.now();
 }
 
-function canShare() {
-  return self.crossOriginIsolated === true;
-}
-
 function isRing(end) {
   return typeof SharedArrayBuffer === 'function' && end instanceof SharedArrayBuffer;
 }
@@ -569,10 +565,8 @@ function toggle(element, name, value) {
   if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
 }
 
-const isText = (child) => child.nodeType === 3;
-
 function writeOwnText(element, text) {
-  const own = [...element.childNodes].find(isText);
+  const own = [...element.childNodes].find((child) => child.nodeType === 3);
   if (own) own.data = text; else if (text) element.prepend(text);
 }
 
@@ -919,7 +913,7 @@ function startLine(canvas, signal) {
 }
 
 function connect(canvas, config, listener) {
-  const shared = canShare();
+  const shared = self.crossOriginIsolated === true;
   const [inputOut, inputIn] = link(shared);
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
@@ -981,11 +975,24 @@ function startProtocol(session, protocol) {
     transferables(recordsOut, actionsIn));
 }
 
+// The browser can fail to give the frame asked for, and only one is asked for at a time (#1980): after 500 ms it is taken without the browser.
+// Out of sight none comes and no timer waits: the wait starts again when the page is shown. A frame that comes after all does nothing.
+function nextFrame(call) {
+  let late;
+  const give = () => {
+    clearTimeout(late);
+    call?.(call = 0); // the function is read before it is cleared
+  };
+  const wait = () => { late = setTimeout(() => document.hidden ? whenBack(wait) : give(), 500); };
+  wait();
+  requestAnimationFrame(give);
+}
+
 async function startOnMainThread(session, canvas) {
   const { startRender, uploadReplay } = await import('./render_host.js');
   const { inputIn, recordsIn, actionsOut } = session.ends;
   const state = await startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
-    (data) => hostMessage(session, data), (callback) => requestAnimationFrame(callback));
+    (data) => hostMessage(session, data), nextFrame);
   return Object.assign(state, { upload: uploadReplay });
 }
 
@@ -1067,7 +1074,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? requestAnimationFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
