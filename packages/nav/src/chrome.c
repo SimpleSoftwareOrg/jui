@@ -63,53 +63,38 @@ uint32_t nav_child_inset(SdkNode child) {
     return sdk_kind(child) == nav_nav_item || sdk_child_count(child) > 0 ? 0 : sdk_token(sdk_token_control_padding);
 }
 
-static bool is_foot(SdkNode child) {
-    return sdk_kind(child) == nav_nav_item && sdk_number(child, nav_nav_item_foot) != 0;
-}
-
-static uint32_t space_before(bool dense, SdkNode child) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    return dense && sdk_kind(child) == nav_nav_item ? gap / nav_halves : gap;
-}
-
-static uint32_t between_groups(bool dense, uint32_t head, uint32_t foot) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    return head > 0 && foot > 0 ? (dense ? gap / nav_halves : gap) : 0;
-}
-
 static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_t flags) {
-    bool dense = (flags & nav_item_dense) != 0;
-    bool foot = (flags & nav_side_foot) != 0;
+    uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t used = 0;
-    bool started = false;
+    uint32_t seen = 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize size = sdk_child_size(child);
-        if (size == 0 || is_foot(child) != foot) {
+        bool item = sdk_kind(child) == nav_nav_item;
+        if (size == 0 || (item && sdk_number(child, nav_nav_item_foot) != 0) != ((flags & nav_side_foot) != 0)) {
             continue;
         }
-        used += started ? space_before(dense, child) : 0;
+        used += seen++ != 0 ? ((flags & nav_item_dense) != 0 && item ? gap / nav_halves : gap) : 0;
         if (width != 0) {
             uint32_t inset = (flags & nav_side_inset) != 0 ? nav_child_inset(child) : 0;
             sdk_place(child, sdk_point(sdk_left(start) + inset, sdk_top(start) + used), sdk_size(nav_minus(width, inset * nav_halves), sdk_height(size)));
         }
         used += sdk_height(size);
-        started = true;
     }
     return used;
 }
 
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
-    bool dense = (flags & nav_item_dense) != 0;
     uint32_t width = sdk_width(size);
     uint32_t head = walk_group(node, point, width, flags);
     uint32_t foot = walk_group(node, point, 0, flags | nav_side_foot);
-    uint32_t between = between_groups(dense, head, foot);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t between = head != 0 && foot != 0 ? gap >> ((flags & nav_item_dense) != 0 ? 1 : 0) : 0;
     if (width != 0) {
         uint32_t foot_top = sdk_top(point) + nav_more(head + between, nav_minus(sdk_height(size), foot));
         (void)walk_group(node, sdk_point(sdk_left(point), foot_top), width, flags | nav_side_foot);
         sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
-        if (foot > 0) {
+        if (foot != 0) {
             sdk_a11y_state(node, sdk_a11y_drawn_order, sdk_slot_count);
         }
     }
