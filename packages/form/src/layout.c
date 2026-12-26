@@ -50,23 +50,6 @@ static uint32_t text_height(SdkNode item, uint32_t slot, uint32_t style, uint32_
     return sdk_text_length(item, slot) > 0 ? sdk_height(sdk_text_size(item, slot, style, width)) : 0;
 }
 
-static uint32_t item_lines(SdkNode item) {
-    return (hint_slot(item) != form_form_item_help ? 1 : 0) + sdk_check_notes(field_of(item));
-}
-
-static uint32_t summary_lines(SdkNode node) {
-    uint32_t lines = 0;
-    for (uint32_t i = 0; sdk_number(node, form_form_summary) != 0 && i < sdk_child_count(node); i++) {
-        lines += is_item(sdk_child(node, i)) ? item_lines(sdk_child(node, i)) : 0;
-    }
-    return lines;
-}
-
-static uint32_t summary_height(SdkNode node) {
-    uint32_t lines = summary_lines(node);
-    return lines > 0 ? lines * sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_padding) : 0;
-}
-
 static void append_slot(SdkNode node, uint32_t slot) {
     for (uint32_t i = 0;; i++) {
         uint32_t byte = sdk_text_byte(node, slot, i);
@@ -83,36 +66,49 @@ static void summary_start(SdkNode item) {
     (void)sdk_scratch_put(' ');
 }
 
-static uint32_t summary_line(SdkNode node, SdkPoint point, uint32_t top) {
-    uint32_t line = sdk_token(sdk_token_line_height_body);
-    sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), top), sdk_style_error | sdk_text_one_line);
-    uint32_t entry = sdk_a11y_row(node, top, 0, sdk_role_text);
-    sdk_a11y_row_box(entry, sdk_point(sdk_left(point), top), sdk_size(sdk_width(sdk_child_size(node)), line));
-    sdk_a11y_row_text(entry, sdk_ref_scratch);
-    return top + line;
+static uint32_t summary_line(SdkNode node, FormBox box, bool draws) {
+    uint32_t width = sdk_width(box.size);
+    uint32_t height = form_text_lines(node, sdk_ref_scratch, sdk_style_error, width);
+    if (draws) {
+        sdk_text_draw_width(node, sdk_ref_scratch, box.point, sdk_style_error | width << sdk_text_width_shift);
+        uint32_t entry = sdk_a11y_row(node, sdk_top(box.point), 0, sdk_role_text);
+        sdk_a11y_row_box(entry, box.point, sdk_size(width, height));
+        sdk_a11y_row_text(entry, sdk_ref_scratch);
+    }
+    return sdk_top(box.point) + height;
 }
 
-static uint32_t paint_item_summary(SdkNode node, SdkNode item, SdkPoint point, uint32_t top) {
+static FormBox lower(FormBox box, uint32_t top) {
+    return (FormBox){sdk_point(sdk_left(box.point), top), box.size};
+}
+
+static uint32_t walk_item_summary(SdkNode node, SdkNode item, FormBox box, bool draws) {
     uint32_t slot = hint_slot(item);
     if (slot != form_form_item_help) {
         summary_start(item);
         append_slot(item, slot);
-        top = summary_line(node, point, top);
+        box = lower(box, summary_line(node, box, draws));
     }
     uint32_t notes = sdk_check_notes(field_of(item));
     for (uint32_t i = 0; i < notes; i++) {
         summary_start(item);
         (void)sdk_check_note(field_of(item), i);
-        top = summary_line(node, point, top);
+        box = lower(box, summary_line(node, box, draws));
     }
-    return top;
+    return sdk_top(box.point);
 }
 
-static void paint_summary(SdkNode node, SdkPoint point) {
-    uint32_t top = sdk_top(point);
+static uint32_t walk_summary(SdkNode node, FormBox box, bool draws) {
     for (uint32_t i = 0; sdk_number(node, form_form_summary) != 0 && i < sdk_child_count(node); i++) {
-        top = is_item(sdk_child(node, i)) ? paint_item_summary(node, sdk_child(node, i), point, top) : top;
+        SdkNode item = sdk_child(node, i);
+        box = is_item(item) ? lower(box, walk_item_summary(node, item, box, draws)) : box;
     }
+    return sdk_top(box.point);
+}
+
+static uint32_t summary_height(SdkNode node, uint32_t width) {
+    uint32_t lines = walk_summary(node, (FormBox){sdk_point(0, 0), sdk_size(width, 0)}, false);
+    return lines > 0 ? lines + sdk_token(sdk_token_padding) : 0;
 }
 
 static uint32_t above(SdkNode node, SdkNode item, uint32_t form) {
@@ -148,7 +144,7 @@ void form_layout_constrain(SdkNode node, SdkSize max) {
 
 SdkSize form_layout_measure(SdkNode node, SdkSize max) {
     uint32_t width = form_fill(max, form_field_width);
-    uint32_t height = summary_height(node);
+    uint32_t height = summary_height(node, width);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         height += child_height(node, sdk_child(node, i), width);
     }
@@ -194,8 +190,8 @@ static void paint_child(SdkNode node, SdkNode child, SdkPoint point, SdkSize siz
 }
 
 void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t top = sdk_top(point) + summary_height(node);
-    paint_summary(node, point);
+    uint32_t top = sdk_top(point) + summary_height(node, sdk_width(size));
+    (void)walk_summary(node, (FormBox){point, size}, true);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode item = sdk_child(node, i);
         uint32_t height = child_height(node, item, sdk_width(size));
