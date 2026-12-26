@@ -6,8 +6,6 @@
 
 enum { arena_block_header_bytes = 8, core_block_align_bytes = 4, single_value_ops = 2 };
 
-#define protocol_value_owner 0x80000000u
-
 static inline uint32_t text_size(const char *text) {
     return strlen(text) & UINT32_MAX;
 }
@@ -283,16 +281,18 @@ static inline bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t 
 }
 
 static inline bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~protocol_value_owner;
+    static const uint32_t value_owner = 0x80000000u;
+    uint32_t node = owner & ~value_owner;
     if (node == 0 || node > protocol_node_cap || protocol->data.kind[node] == node_free) {
         return false;
     }
-    return (owner & protocol_value_owner) != 0 ? protocol->data.value_block[node] == block : protocol->data.key_block[node] == block;
+    return (owner & value_owner) != 0 ? protocol->data.value_block[node] == block : protocol->data.key_block[node] == block;
 }
 
 static inline void node_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~protocol_value_owner;
-    if ((owner & protocol_value_owner) != 0) {
+    static const uint32_t value_owner = 0x80000000u;
+    uint32_t node = owner & ~value_owner;
+    if ((owner & value_owner) != 0) {
         protocol->data.value_block[node] = block;
     } else {
         protocol->data.key_block[node] = block;

@@ -3,6 +3,8 @@
 
 #include "protocol/src/internal.h"
 
+static const uint32_t value_owner = 0x80000000u;
+
 void nodes_open(Protocol *protocol) {
     ProtocolData *data = &protocol->data;
     data->free_head = 0;
@@ -159,7 +161,7 @@ uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolTe
 }
 
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value) {
-    uint32_t block = arena_store(protocol, arena_values, text, node | (is_value ? protocol_value_owner : 0));
+    uint32_t block = arena_store(protocol, arena_values, text, node | (is_value ? value_owner : 0));
     if (block == RECORDS_NONE) {
         return false;
     }
