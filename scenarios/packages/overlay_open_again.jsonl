@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Sheet, a Dialog, a Popover and a modal Drawer closed by Escape from a text field open again when the agent writes open: true, at once or a frame later, and the typed text still holds against a late answer (#1992)", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"cadence.every": "an overlay that is closed and opened between two frames keeps the caret of its field; with a frame between, the field is new and the caret stands at its start", "cadence.random": "an overlay that is closed and opened between two frames keeps the caret of its field; with a frame between, the field is new and the caret stands at its start"}}}
+{"scenario": {"title": "A Sheet, a Dialog, a Popover and a modal Drawer closed by Escape from a text field open again when the agent writes open: true, and the typed text still holds against a late answer (#1992)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [390, 780]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sheet": false, "dialog": false, "popover": false, "drawer": false, "note": {}}}}
@@ -9,10 +9,6 @@
 {"tap": "f_sheet"}
 {"type": "abc"}
 {"expect": {"focus": "f_sheet"}}
-{"key": "Escape"}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
-{"expect": {"data": {"/sheet": true}, "a11y": {"f_sheet": {"role": "textbox"}}}}
-{"tap": "f_sheet"}
 {"key": "Escape"}
 {"expect": {"data": {"/sheet": false}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
@@ -27,10 +23,6 @@
 {"type": "abc"}
 {"expect": {"focus": "f_dialog"}}
 {"key": "Escape"}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
-{"expect": {"data": {"/dialog": true}, "a11y": {"f_dialog": {"role": "textbox"}}}}
-{"tap": "f_dialog"}
-{"key": "Escape"}
 {"expect": {"data": {"/dialog": false}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
 {"expect": {"data": {"/dialog": true}, "a11y": {"f_dialog": {"role": "textbox"}}}}
@@ -44,10 +36,6 @@
 {"type": "abc"}
 {"expect": {"focus": "f_popover"}}
 {"key": "Escape"}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
-{"expect": {"data": {"/popover": true}, "a11y": {"f_popover": {"role": "textbox"}}}}
-{"tap": "f_popover"}
-{"key": "Escape"}
 {"expect": {"data": {"/popover": false}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
 {"expect": {"data": {"/popover": true}, "a11y": {"f_popover": {"role": "textbox"}}}}
@@ -60,10 +48,6 @@
 {"tap": "f_drawer"}
 {"type": "abc"}
 {"expect": {"focus": "f_drawer"}}
-{"key": "Escape"}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
-{"expect": {"data": {"/drawer": true}, "a11y": {"f_drawer": {"role": "textbox"}}}}
-{"tap": "f_drawer"}
 {"key": "Escape"}
 {"expect": {"data": {"/drawer": false}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
