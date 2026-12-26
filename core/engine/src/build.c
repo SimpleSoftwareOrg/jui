@@ -184,6 +184,7 @@ static void add_listed(JuiEngine *engine, uint32_t node, JuiBytes children) {
     for (uint32_t i = part.first; i < last; i++) {
         uint32_t row = i < part.end ? parts_listed_row(engine, children, i) : part.own;
         if (i < skipped && !stays(engine, row, held)) {
+            engine->frame.shift[node] = i == 0 ? 1 : engine->frame.shift[node];
             continue;
         }
         if (i < skipped) {
@@ -259,6 +260,7 @@ static void add_template(JuiEngine *engine, uint32_t node, uint32_t template_slo
         add_kept(engine, node, &source, held);
     }
     uint32_t end = window_end(engine, node, &source, first);
+    engine->frame.shift[node] = first > 0 && held != 0 ? 1 : 0;
     add_items(engine, node, &source, (Span){first, end});
     if (held != jui_row_none && held >= end) {
         add_kept(engine, node, &source, held);
