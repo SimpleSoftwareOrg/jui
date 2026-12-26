@@ -55,6 +55,9 @@ def parse_buck(buck_path):
     package = buck_path.parent
     found = []
 
+    def matches(patterns):
+        return {p for pat in patterns for p in glob.glob(pat, root_dir=package, recursive=True)}
+
     class Names(dict):
         def __missing__(self, name):
             def record(*args, **kwargs):
@@ -62,9 +65,7 @@ def parse_buck(buck_path):
             return record
 
     names = Names(
-        glob=lambda patterns, **_: sorted(
-            p for pat in patterns for p in glob.glob(pat, root_dir=package, recursive=True)
-        ),
+        glob=lambda patterns, exclude=(), **_: sorted(matches(patterns) - matches(exclude)),
         load=lambda *a, **k: None,
         select=select_values,
     )
