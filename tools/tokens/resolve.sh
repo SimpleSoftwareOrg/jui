@@ -28,7 +28,9 @@ for file in "${files[@]}"; do paths+=("$(dirname "$matrix")/tokens/$file.tokens.
 algorithm="$(jq -rs 'map(.["$extensions"]["org.jui"].algorithm // empty) | last // empty' "${paths[@]}")"
 script="$here/$theme.awk"
 if [ -z "$algorithm" ] || [ ! -f "$script" ]; then echo "resolve: no algorithm for $theme/$mode" >&2; exit 2; fi
+extra=()
+if [ "$theme" = work ]; then extra=(-f "$here/ant.awk"); fi
 flat="$(jq -rs -f "$here/flatten.jq" "${paths[@]}")" || refuse "the token files do not resolve"
 printf '%s\n' "$flat" \
-  | ${AWK:-awk} -f "$here/hct.awk" -f "$here/common.awk" -f "$script" -v algorithm="$algorithm" -v density="$density" -v axes="$axes" \
+  | ${AWK:-awk} -f "$here/hct.awk" -f "$here/common.awk" "${extra[@]}" -f "$script" -v algorithm="$algorithm" -v density="$density" -v axes="$axes" \
       -v slots="$(dirname "$matrix")/slots.txt" -v dump="${DUMP:-}" -v ported="${PORTED:-}"

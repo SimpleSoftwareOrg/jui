@@ -131,6 +131,22 @@
           "$ref": "common_types.json#/$defs/Action",
           "description": "What a press does. Without it, a press calls navigate with `route`."
         },
+        "mark": {
+          "description": "A mark saying where a person is needed (`warning`) or something is broken (`error`); also bound to the data model.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarkWord"
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            }
+          ]
+        },
+        "foot": {
+          "type": "boolean",
+          "description": "In a Drawer or NavigationRail higher than its entries, stand at the lower end in order; ignored in a NavBar.",
+          "default": false
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
@@ -223,6 +239,11 @@
         "open": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Whether a modal drawer is shown. The drawer writes false when it closes."
+        },
+        "dense": {
+          "type": "boolean",
+          "description": "Each entry is one control high and entries stand half a gap apart; a Text keeps a whole gap above itself.",
+          "default": false
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -397,6 +418,16 @@
     }
   },
   "$defs": {
+    "MarkWord": {
+      "type": "string",
+      "description": "Whether a NavItem asks for a person (`warning`) or reports trouble (`error`).",
+      "enum": [
+        "none",
+        "warning",
+        "error"
+      ],
+      "default": "none"
+    },
     "Weight": {
       "type": "number",
       "description": "The relative weight of this component within a Row or Column, as in the Basic catalog."

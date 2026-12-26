@@ -31,3 +31,37 @@ c_test(
         "//records:records",
     ],
 )
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [
+        ":nav",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+    exported_deps = ["//core/engine:engine"],
+)
+
+c_test(
+    name = "menu_test",
+    srcs = ["tests/menu_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/host:host",
+    ],
+)
+
+c_test(
+    name = "panes_test",
+    srcs = ["tests/panes_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/host:host",
+    ],
+)

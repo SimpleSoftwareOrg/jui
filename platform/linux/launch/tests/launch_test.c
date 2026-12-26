@@ -245,13 +245,22 @@ static void a_title_is_utf8(ctest_t *test) {
     CHECK(test, !titled("\xF4\x90\x80\x80"));
 }
 
+static void work_theme_parses(ctest_t *test) {
+    char *argv[] = {"jui-linux", "--theme", "work", "--dark"};
+    CHECK(test, launch_parse(&options, 4, argv));
+    CHECK_EQ_U64(test, options.theme, launch_theme_work);
+    CHECK_EQ_U64(test, options.mode, launch_mode_dark);
+    char *bad[] = {"jui-linux", "--theme", "unknown"};
+    CHECK(test, !launch_parse(&options, 3, bad));
+}
+
 static void usage_lists_every_option(ctest_t *test) {
     CHECK(test, strstr(launch_usage, "--agent") != NULL);
     CHECK(test, strstr(launch_usage, "--actions") != NULL);
     CHECK(test, strstr(launch_usage, "--connect unix:PATH") != NULL);
     CHECK(test, strstr(launch_usage, "--exit-on-disconnect") != NULL);
     CHECK(test, strstr(launch_usage, "--fonts") != NULL);
-    CHECK(test, strstr(launch_usage, "--theme ant|material") != NULL);
+    CHECK(test, strstr(launch_usage, "--theme ant|material|work") != NULL);
     CHECK(test, strstr(launch_usage, "--dark") != NULL);
     CHECK(test, strstr(launch_usage, "--frames") != NULL);
     CHECK(test, strstr(launch_usage, "--shot") != NULL);
@@ -278,4 +287,5 @@ CTEST_SUITE("linux_launch",
             {"a_title_has_a_length", a_title_has_a_length},
             {"a_title_has_no_control_characters", a_title_has_no_control_characters},
             {"a_title_is_utf8", a_title_is_utf8},
+            {"work_theme_parses", work_theme_parses},
             {"usage_lists_every_option", usage_lists_every_option})

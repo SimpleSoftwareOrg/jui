@@ -89,7 +89,7 @@ typedef struct {
 } KnownCatalog;
 
 static const KnownCatalog known_catalogs[] = {
-    {NAV, &protocol_catalog_nav, 8, 2, 0x58d28a9ecd83a415u},
+    {NAV, &protocol_catalog_nav, 8, 2, 0xd05aa081ff5eb926u},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x317f7ddf0d776f49u},
     {TABLE, &protocol_catalog_table, 6, 2, 0xa9edea0e9a00bf62u},
     {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xe40af3ca7fec0bc1u},
@@ -205,7 +205,7 @@ static void nav_surface_passes(ctest_t *test) {
     run_known(true, nav_surface);
     CHECK_EQ_U64(test, capture.json_used, 0);
     CHECK_EQ_U64(test, protocol.errors, 0);
-    CHECK(test, described("catalog 0 8 '" NAV "'\n"));
+    CHECK(test, described("catalog 0 7 '" NAV "'\n"));
     CHECK(test, described("component 0 0 0 0 4 'root' 'NavHost'\nproperty 0 0 'route'#0 [ path:/nav/route ]\n"
                           "property 0 0 'routes'#1 [ s:home s:form list:2 ]\nproperty 0 0 'stack'#2 [ path:/nav/stack ]\n"
                           "children 0 0 'children' list 1 2\nproperty 0 0 'weight'#7 1\n"));

@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_NAV_SRC_CATALOG_H
 #define JUI_PACKAGES_NAV_SRC_CATALOG_H
 
-#define nav_catalog_hash 0xcd83a415u
+#define nav_catalog_hash 0xff5eb926u
 
 enum {
     nav_nav_host = 0,
@@ -24,11 +24,14 @@ enum {
     nav_nav_item_route = 2,
     nav_nav_item_badge = 3,
     nav_nav_item_action = 4,
+    nav_nav_item_mark = 5,
+    nav_nav_item_foot = 6,
     nav_nav_bar_route = 0,
     nav_navigation_rail_route = 0,
     nav_drawer_route = 0,
     nav_drawer_variant = 1,
     nav_drawer_open = 2,
+    nav_drawer_dense = 3,
     nav_breadcrumb_separator = 0,
     nav_steps_current = 0,
     nav_steps_direction = 1,
@@ -38,6 +41,9 @@ enum {
 };
 
 enum {
+    nav_nav_item_mark_none = 1,
+    nav_nav_item_mark_warning = 2,
+    nav_nav_item_mark_error = 3,
     nav_drawer_variant_permanent = 1,
     nav_drawer_variant_modal = 2,
     nav_breadcrumb_separator_slash = 1,

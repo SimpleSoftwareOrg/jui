@@ -491,3 +491,62 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
   } finally { globalThis.setTimeout = real; }
   console.log('ok   a full channel is asked once a turn, however many pushes wait');
 }
+
+// Both waiting loops (main.js input via inLine and record_stream.js records, formerly render_host.js flush) keep one timer chain while a
+// shared ring is full, and deliver every queued record in order once the reader drains (#1091).
+{
+  const { inLine, link, openReader, openWriter } = await import('../js/main.js');
+  const { openTransport } = await import('../js/record_stream.js');
+  const pieces = Array.from({ length: 10 }, (_, index) => {
+    const records = new RecordBatch(64);
+    records.hello(index + 1);
+    return records.take().slice();
+  });
+  const wanted = Buffer.concat(pieces);
+  const [realTimeout, realFetch] = [globalThis.setTimeout, globalThis.fetch];
+  const drainAll = (reader, timers, name) => {
+    const chunks = [];
+    const scratch = new Uint8Array(64);
+    for (let turns = 0; turns < 20; turns++) {
+      let read = reader.drain(scratch);
+      while (read) { chunks.push(scratch.slice(0, read)); read = reader.drain(scratch); }
+      if (!timers.length) break;
+      assert.equal(timers.length, 1, `${name}: one timer while draining`);
+      timers.splice(0).forEach((callback) => callback());
+    }
+    assert.equal(timers.length, 0, `${name}: no timer after draining`);
+    assert.equal(Buffer.compare(Buffer.concat(chunks), wanted), 0, `${name}: all queued records arrive in order`);
+  };
+  for (const name of ['main.js input', 'record_stream.js records']) {
+    const [writeEnd, readEnd] = link(true, 64);
+    const writer = openWriter(writeEnd);
+    const reader = openReader(readEnd);
+    const timers = [];
+    globalThis.setTimeout = (callback) => timers.push(callback);
+    try {
+      if (name === 'main.js input') {
+        const push = inLine(writer);
+        for (const piece of pieces) push(piece);
+      } else {
+        let ended = false;
+        globalThis.fetch = async () => new Response(new ReadableStream({ start(out) {
+          for (const piece of pieces) out.enqueue(piece);
+          out.close();
+        } }));
+        openTransport({ stream: 'records', send: (bytes) => writer.send(bytes), onStatus: ({ state }) => { if (state === 'ended') ended = true; } });
+        for (let waits = 0; !ended && waits < 100; waits++) await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(ended, true, `${name}: stream ended`);
+      }
+      assert.equal(timers.length, 1, `${name}: one timer after filling ring`);
+      for (let tick = 0; tick < 3; tick++) {
+        timers.splice(0).forEach((callback) => callback());
+        assert.equal(timers.length, 1, `${name}: one timer after tick ${tick + 1} while full`);
+      }
+      drainAll(reader, timers, name);
+    } finally {
+      globalThis.setTimeout = realTimeout;
+      globalThis.fetch = realFetch;
+    }
+  }
+  console.log('ok   both loops keep one timer chain while a shared ring is full and deliver in order');
+}

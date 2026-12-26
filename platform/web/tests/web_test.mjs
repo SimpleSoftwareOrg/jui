@@ -133,6 +133,28 @@ async function preferencesScenario(jui, label) {
   check(`${label}: the preferences return to normal`, restored[stat.dark] === 0 && restored[stat.motion] === 0, JSON.stringify(restored));
 }
 
+async function fixedSchemeScenario(jui, base, label) {
+  const features = (scheme, contrast, motion) => [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-contrast', value: contrast },
+    { name: 'prefers-reduced-motion', value: motion }];
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&scheme=dark`, `${label} scheme=dark`);
+  const initial = await waitStat(jui, stat.dark, (value) => value === 1, 'fixed dark');
+  check(`${label}: scheme=dark overrides a light device`, initial[stat.dark] === 1, JSON.stringify(initial));
+  await scenePixels(jui, `${label} scheme=dark`, false);
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('dark', 'more', 'reduce') });
+  const high = await waitStat(jui, stat.contrast, (value) => value === 1, 'high contrast with fixed dark');
+  check(`${label}: contrast and motion still follow the device`, high[stat.dark] === 1 && high[stat.contrast] === 1 && high[stat.motion] === 1, JSON.stringify(high));
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
+  const light = await waitStat(jui, stat.contrast, (value) => value === 0, 'light device with fixed dark');
+  check(`${label}: scheme=dark stays dark when the device switches to light`, light[stat.dark] === 1 && light[stat.motion] === 0, JSON.stringify(light));
+  await scenePixels(jui, `${label} scheme=dark after change`, false);
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('dark', 'no-preference', 'no-preference') });
+  await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&scheme=other`, `${label} scheme=other`);
+  const fallback = await waitStat(jui, stat.dark, (value) => value === 1, 'unknown scheme follows a dark device');
+  check(`${label}: an unknown scheme value follows the device`, fallback[stat.dark] === 1, JSON.stringify(fallback));
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
+}
+
 async function axNodes(jui) {
   await jui.session.send('Accessibility.enable');
   const { result } = await jui.session.send('Accessibility.getFullAXTree');
@@ -404,6 +426,7 @@ async function main() {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
     const origin = `http://127.0.0.1:${server.address().port}`;
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
+    await fixedSchemeScenario(jui, `${origin}/plain`, 'transfer channel');
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);
     await advertisedExtensions(jui, `${origin}/coi`, server);

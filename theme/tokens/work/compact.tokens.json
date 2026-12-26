@@ -1,0 +1,21 @@
+{
+  "$description": "Work theme, compact density",
+  "given": {
+    "fontSize": { "$type": "dimension", "$value": { "value": 13, "unit": "px" } },
+    "fontHeight": { "$type": "dimension", "$value": { "value": 20, "unit": "px" } },
+    "fontSizeSM": { "$type": "dimension", "$value": { "value": 13, "unit": "px" } },
+    "fontHeightSM": { "$type": "dimension", "$value": { "value": 20, "unit": "px" } },
+    "typeTitleLargeSize": { "$type": "dimension", "$value": { "value": 13, "unit": "px" } },
+    "typeTitleLargeHeight": { "$type": "dimension", "$value": { "value": 20, "unit": "px" } },
+    "typeHeadlineSmallSize": { "$type": "dimension", "$value": { "value": 20, "unit": "px" } },
+    "typeHeadlineSmallHeight": { "$type": "dimension", "$value": { "value": 28, "unit": "px" } },
+    "controlHeight": { "$type": "dimension", "$value": { "value": 28, "unit": "px" } },
+    "borderRadius": { "$type": "dimension", "$value": { "value": 6, "unit": "px" } },
+    "markRadius": { "$type": "dimension", "$value": { "value": 6, "unit": "px" } },
+    "paddingLG": { "$type": "dimension", "$value": { "value": 12, "unit": "px" } },
+    "paddingSM": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } },
+    "paddingContentHorizontal": { "$type": "dimension", "$value": { "value": 12, "unit": "px" } },
+    "marginXS": { "$type": "dimension", "$value": { "value": 4, "unit": "px" } },
+    "iconSize": { "$type": "dimension", "$value": { "value": 16, "unit": "px" } }
+  }
+}

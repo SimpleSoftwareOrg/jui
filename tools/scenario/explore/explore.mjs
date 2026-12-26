@@ -13,7 +13,7 @@ import { shrink } from './shrink.mjs';
 import { Stepper } from './stepper.mjs';
 
 const areas = ['table', 'nav', 'overlay', 'form', 'pos', 'chart'];
-const usage = 'usage: explore.mjs --start gallery|till|rows|table|nav|overlay|form|pos|chart|SCENARIO.jsonl [--seed N] [--steps N | --seconds N] [--matrix ENTRY] '
+const usage = 'usage: explore.mjs --start gallery|till|rows|table|nav|overlay|form|pos|chart|SCENARIO.jsonl [--seed N] [--steps N | --seconds N | --until MS] [--matrix ENTRY] '
   + '[--viewport WIDTHxHEIGHT] [--scale N] [--text-scale 100|150|200] [--pointer mouse|touch] [--out DIR] [--trace FILE] [--episode N] [--shrink-runs N]';
 const wall = 1766000000000;
 const keepDull = 0.5;
@@ -22,7 +22,7 @@ const kindDetails = new Set(['one_line', 'paint_semantics', 'focus_visible_after
 
 function argumentsOf(list) {
   const options = {
-    start: null, seed: 1, steps: 200, seconds: null, matrix: 'ant-light-comfortable', viewport: '390x844', scale: 1, textScale: 100,
+    start: null, seed: 1, steps: 200, seconds: null, until: null, matrix: 'ant-light-comfortable', viewport: '390x844', scale: 1, textScale: 100,
     pointer: 'mouse', out: null, trace: null, episode: 60, shrinkRuns: 400,
   };
   const names = { '--text-scale': 'textScale', '--shrink-runs': 'shrinkRuns' };
@@ -79,8 +79,10 @@ function signature(finding) {
   return `${finding.rule}|${finding.type ?? finding.component}${mode}`;
 }
 
-function filled(context, header, lines) {
-  const run = play(context, [{ scenario: header }, ...lines]);
+function filled(context, header, lines, cached = null, until = null) {
+  const left = until == null ? undefined : until - Date.now();
+  const run = cached ?? (left !== undefined && left <= 0 ? { timedOut: true } : play(context, [{ scenario: header }, ...lines], left));
+  if (run.timedOut) return lines;
   let check = 0;
   return lines.map((line) => {
     if (!line.expect) return line;
@@ -90,15 +92,16 @@ function filled(context, header, lines) {
   });
 }
 
-function save(context, options, header, finding, lines) {
+function save(context, options, header, finding, lines, stopped = false, cached = null, until = null) {
   const folder = options.out;
   mkdirSync(folder, { recursive: true });
   const stem = `${finding.rule}-${(finding.type ?? finding.component ?? 'none').toLowerCase()}`;
   let number = 1;
   while (existsSync(join(folder, `${stem}-${number}.jsonl`))) number += 1;
   const path = join(folder, `${stem}-${number}.jsonl`);
-  const title = `Explorer: ${finding.rule} on ${finding.type ?? 'a component'} ${finding.component ?? ''} (seed ${options.seed}, generator ${generatorVersion}); file an issue and add it to known`;
-  const final = filled(context, header, lines);
+  const mark = stopped ? ' (not fully shortened)' : '';
+  const title = `Explorer: ${finding.rule} on ${finding.type ?? 'a component'} ${finding.component ?? ''} (seed ${options.seed}, generator ${generatorVersion})${mark}; file an issue and add it to known`;
+  const final = filled(context, header, lines, cached, until);
   writeFileSync(path, `${[{ scenario: { ...header, title } }, ...final].map((line) => JSON.stringify(line)).join('\n')}\n`);
   return path;
 }
@@ -127,8 +130,14 @@ class Explorer {
     this.touch = this.header.pointer === 'touch' || this.header.device === 'phone';
   }
 
+  until() {
+    if (this.options.until != null) return this.options.until;
+    return this.options.seconds ? this.started + this.options.seconds * 1000 : null;
+  }
+
   spent() {
-    return this.options.seconds ? (Date.now() - this.started) / 1000 >= this.options.seconds : this.steps >= this.options.steps;
+    const limit = this.until();
+    return limit != null ? Date.now() >= limit : this.steps >= this.options.steps;
   }
 
   fresh(finding) {
@@ -155,6 +164,7 @@ class Explorer {
       const next = [...lines, ...answer, ...action.lines, { expect: {} }];
       const tried = await step(this.context, this.stepper, [{ scenario: this.header }, ...next]);
       this.steps += 1;
+      if (this.options.onStep) await this.options.onStep(next, tried, this.stepping.out);
       if (tried.status !== 0) return this.report({ rule: 'runner_stopped', component: null, type: null, stderr: tried.stderr }, next);
       const finding = tried.findings.find((each) => this.fresh(each));
       if (finding) return this.report(finding, next);
@@ -170,22 +180,55 @@ class Explorer {
   async report(finding, lines) {
     await this.stepper?.close();
     this.stepper = null;
+    const shrinkUntil = this.options.until ?? null;
+    const remaining = () => (shrinkUntil == null ? undefined : shrinkUntil - Date.now());
     const matches = (run) => {
+      if (run.timedOut) return false;
       if (finding.rule === 'runner_stopped') return run.status !== 0 && run.stderr.split('\n')[0] === finding.stderr.split('\n')[0];
       return run.findings.some((each) => signature(each) === signature(finding));
     };
     const quiet = new Map();
+    let timedOut = false;
+    let lastMatch = null;
     const reproduces = (head, tail) => {
       const key = JSON.stringify(head);
-      if (!quiet.has(key)) quiet.set(key, !matches(play(this.context, [{ scenario: this.header }, ...head, { expect: {} }])));
-      return quiet.get(key) && matches(play(this.context, [{ scenario: this.header }, ...head, ...tail]));
+      if (!quiet.has(key)) {
+        const left = remaining();
+        if (left !== undefined && left <= 0) {
+          timedOut = true;
+          return false;
+        }
+        const check = play(this.context, [{ scenario: this.header }, ...head, { expect: {} }], left);
+        if (check.timedOut) {
+          timedOut = true;
+          return false;
+        }
+        quiet.set(key, !matches(check));
+      }
+      if (!quiet.get(key)) return false;
+      const left = remaining();
+      if (left !== undefined && left <= 0) {
+        timedOut = true;
+        return false;
+      }
+      const run = play(this.context, [{ scenario: this.header }, ...head, ...tail], left);
+      if (run.timedOut) {
+        timedOut = true;
+        return false;
+      }
+      if (!matches(run)) return false;
+      lastMatch = { lines: [...head, ...tail], run };
+      return true;
     };
     const fixed = this.lines.length - 1;
-    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns, this.touch);
+    const shrunk = shrink(lines.slice(0, fixed), lines.slice(fixed), reproduces, this.options.shrinkRuns, this.touch, shrinkUntil);
+    const stopped = shrunk.stopped || timedOut;
     this.reported.add(signature(finding));
-    const path = save(this.context, this.options, this.header, finding, shrunk.lines);
-    this.found.push({ ...finding, path, lines: shrunk.lines.length, runs: shrunk.runs, step: this.steps });
-    console.log(`found ${finding.rule} on ${finding.type ?? '-'} ${finding.component ?? ''} at step ${this.steps}: ${shrunk.lines.length} lines after ${shrunk.runs} shrink runs, ${path}`);
+    const reused = lastMatch && JSON.stringify(lastMatch.lines) === JSON.stringify(shrunk.lines) ? lastMatch.run : null;
+    const path = save(this.context, this.options, this.header, finding, shrunk.lines, stopped, reused, shrinkUntil);
+    this.found.push({ ...finding, path, lines: shrunk.lines.length, runs: shrunk.runs, step: this.steps, ...(stopped ? { notFullyShortened: true } : {}) });
+    const mark = stopped ? ' (not fully shortened)' : '';
+    console.log(`found ${finding.rule} on ${finding.type ?? '-'} ${finding.component ?? ''} at step ${this.steps}: ${shrunk.lines.length} lines after ${shrunk.runs} shrink runs${mark}, ${path}`);
     return finding;
   }
 
@@ -231,4 +274,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   });
 }
 
-export { Explorer, opening, signature };
+export { Explorer, coverageReport, opening, signature };
