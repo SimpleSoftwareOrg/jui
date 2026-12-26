@@ -1,0 +1,12 @@
+packages/code/src/diff_view.h
+packages/mark/src/compare.h
+packages/mark/src/mark_layer.h
+packages/track/src/spans.h
+packages/track/src/step_map.h
+packages/work/src/badge.h
+packages/work/src/move_list.h
+packages/work/src/pace_bar.h
+packages/work/src/palette.h
+packages/work/src/sparkline.h
+packages/work/src/state_row.h
+packages/work/src/tree_list.h
