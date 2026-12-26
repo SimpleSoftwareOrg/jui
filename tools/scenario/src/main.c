@@ -33,6 +33,10 @@ bool runner_input_frames(void) {
     return (run_options & option_checks_only) == 0;
 }
 
+bool runner_beside(void) {
+    return (run_options & option_beside) != 0;
+}
+
 bool runner_finger(void) {
     return (run_options & option_finger) != 0;
 }
@@ -91,7 +95,7 @@ static void apply_record(JuiBytes record, uint32_t kind) {
         runner_timing_input();
     }
     uint64_t started = runner_timing_now();
-    JuiApplyStatus status = session_apply(record);
+    JuiApplyStatus status = runner_person(record);
     if (kind < records_kind_pointer) {
         runner_timing_part(started);
     }

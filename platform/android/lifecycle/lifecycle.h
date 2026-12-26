@@ -54,10 +54,19 @@ struct lifecycle_mailbox {
     uint32_t dropped;
 };
 
-void lifecycle_reset(struct lifecycle_state *state);
+static inline void lifecycle_reset(struct lifecycle_state *state) {
+    *state = (struct lifecycle_state){0};
+}
+
 uint32_t lifecycle_apply(struct lifecycle_state *state, const struct lifecycle_event *event);
-bool lifecycle_balanced(const struct lifecycle_state *state);
-void lifecycle_mailbox_reset(struct lifecycle_mailbox *mailbox);
+
+static inline bool lifecycle_balanced(const struct lifecycle_state *state) {
+    return state->attaches - state->releases == (state->attached ? 1u : 0u);
+}
+
+static inline void lifecycle_mailbox_reset(struct lifecycle_mailbox *mailbox) {
+    *mailbox = (struct lifecycle_mailbox){0};
+}
 bool lifecycle_post(struct lifecycle_mailbox *mailbox, const struct lifecycle_event *event);
 bool lifecycle_take(struct lifecycle_mailbox *mailbox, struct lifecycle_event *event);
 

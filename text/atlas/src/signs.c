@@ -65,10 +65,6 @@ void atlas_forget_signs(struct text_atlas *atlas) {
     atlas->new_sign_bytes = 0;
 }
 
-int32_t text_atlas_height(const struct text_atlas *atlas) {
-    return atlas->sign_rows ? atlas->side + text_atlas_sign_pitch * text_atlas_sign_columns : atlas->side;
-}
-
 enum text_atlas_sign_state text_atlas_sign(struct text_atlas *atlas, struct text_atlas_words words, struct render_area *texels) {
     if (atlas == NULL || !atlas->sign_source) {
         return text_atlas_sign_none;

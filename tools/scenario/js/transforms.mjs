@@ -1,3 +1,5 @@
+import { nearest, numberOf } from './fingers.mjs';
+
 const step = 16000;
 const movePieces = 4;
 const openingWords = ['version', 'viewport', 'frame', 'preferences', 'expect'];
@@ -106,21 +108,17 @@ function splitMove(line, value, from, time, previous) {
 export function splitMoves(entries) {
   const out = [];
   let time = 0;
-  let position = null;
-  let pressed = false;
+  const held = [];
   for (const { line, value } of entries) {
     const previous = time;
     time = advance(time, value);
-    if (value.pointer) {
-      const [phase, x, y] = value.pointer;
-      if (phase === 'move' && pressed && position) out.push(...splitMove(line, value, position, time, previous));
-      else out.push({ line, value });
-      pressed = phase === 'down' ? true : phase === 'up' ? false : pressed;
-      position = [x, y];
-    } else {
-      out.push({ line, value });
-      pressed = value.leave || value.burst ? false : pressed;
-    }
+    const [phase, x, y] = value.pointer ?? [];
+    const finger = nearest(held, x, y);
+    const from = finger && [finger.x, finger.y];
+    if (phase) numberOf(held, phase, x, y);
+    if (phase === 'move' && from) out.push(...splitMove(line, value, from, time, previous));
+    else out.push({ line, value });
+    if (value.leave || value.burst) held.length = 0;
   }
   return out;
 }

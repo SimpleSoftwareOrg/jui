@@ -20,16 +20,6 @@ bool json_idle(const JsonTokenizer *tokenizer) {
     return tokenizer->mode == mode_between;
 }
 
-void json_emit(JsonEvent *event, uint32_t kind, const uint8_t *text, uint32_t length) {
-    event->kind = kind;
-    event->text = text;
-    event->length = length;
-}
-
-bool json_is_digit(uint8_t byte) {
-    return byte >= '0' && byte <= '9';
-}
-
 static bool is_whitespace(uint8_t byte) {
     return byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r';
 }
@@ -54,10 +44,6 @@ static void set_top_kind(JsonTokenizer *tokenizer, bool is_object) {
     } else {
         tokenizer->kinds[level / bits_per_word] &= ~bit;
     }
-}
-
-void json_value_finished(JsonTokenizer *tokenizer) {
-    tokenizer->mode = tokenizer->depth == 0 ? mode_end_pending : mode_after_value;
 }
 
 static uint32_t open_container(JsonTokenizer *tokenizer, bool is_object, JsonEvent *event) {

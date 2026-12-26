@@ -23,12 +23,29 @@ enum {
     mode_end_pending = 16
 };
 
-void json_emit(JsonEvent *event, uint32_t kind, const uint8_t *text, uint32_t length);
-void json_value_finished(JsonTokenizer *tokenizer);
-uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte);
-bool json_is_digit(uint8_t byte);
+static inline void json_emit(JsonEvent *event, uint32_t kind, const uint8_t *text, uint32_t length) {
+    event->kind = kind;
+    event->text = text;
+    event->length = length;
+}
 
-uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key);
+static inline void json_value_finished(JsonTokenizer *tokenizer) {
+    tokenizer->mode = tokenizer->depth == 0 ? mode_end_pending : mode_after_value;
+}
+
+static inline bool json_is_digit(uint8_t byte) {
+    return byte >= '0' && byte <= '9';
+}
+
+static inline uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key) {
+    tokenizer->mode = mode_string;
+    tokenizer->string_is_key = is_key;
+    tokenizer->text_length = 0;
+    tokenizer->utf8_pending = 0;
+    return json_error_none;
+}
+
+uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte);
 uint32_t json_begin_number(JsonTokenizer *tokenizer, uint8_t byte);
 uint32_t json_begin_literal(JsonTokenizer *tokenizer, uint8_t byte);
 uint32_t json_finish_number(JsonTokenizer *tokenizer, JsonEvent *event);

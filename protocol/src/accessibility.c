@@ -3,12 +3,11 @@
 
 #include "protocol/src/internal.h"
 
-enum { attribute_count = 4, live_count = 3 };
+enum { attribute_count = 4, live_count = 3, accessibility_name_cap = 32 };
 
-static const char *const attribute_names[attribute_count] = {"label", "description", "live", "hidden"};
-static const char *const record_names[attribute_count] = {"@accessibility/label", "@accessibility/description", "@accessibility/live",
-                                                          "@accessibility/hidden"};
-static const char *const live_names[live_count] = {"off", "polite", "assertive"};
+static const char accessibility_prefix[] = "@accessibility/";
+static const char attribute_names[] = "label\0description\0live\0hidden\0";
+static const char live_names[] = "off\0polite\0assertive\0";
 
 uint32_t accessibility_claim(Protocol *protocol) {
     ProtocolComponent *component = &protocol->message.component;
@@ -27,21 +26,27 @@ uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event) {
     return 0;
 }
 
-static uint32_t attribute_of(const ProtocolText *key) {
-    for (uint32_t i = 0; i < attribute_count; i++) {
-        if (text_is(key, attribute_names[i])) {
+static uint32_t find_packed(const ProtocolText *key, const char *names, uint32_t count) {
+    const char *cursor = names;
+    for (uint32_t i = 0; i < count; i++) {
+        if (text_is(key, cursor)) {
             return i;
         }
+        cursor += text_size(cursor) + 1;
     }
     return RECORDS_NONE;
 }
 
 uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
-    uint32_t attribute = attribute_of(key);
+    uint32_t attribute = find_packed(key, attribute_names, attribute_count);
     if (attribute == RECORDS_NONE) {
         return protocol_fail(protocol, records_code_validation_failed, "Unknown accessibility attribute");
     }
-    ProtocolText name = {(const uint8_t *)record_names[attribute], text_size(record_names[attribute])};
+    uint8_t full[accessibility_name_cap];
+    uint32_t prefix = sizeof accessibility_prefix - 1;
+    memcpy(full, accessibility_prefix, prefix);
+    memcpy(full + prefix, key->bytes, key->length);
+    ProtocolText name = {full, prefix + key->length};
     if (component_key_taken(protocol, &name)) {
         return protocol_fail(protocol, records_code_validation_failed, "Duplicate accessibility attribute");
     }
@@ -54,10 +59,7 @@ uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const Proto
 
 static uint32_t live_value(Protocol *protocol, const JsonEvent *event) {
     ProtocolText text = {event->text, event->length};
-    uint32_t live = RECORDS_NONE;
-    for (uint32_t i = 0; i < live_count && event->kind == json_event_string; i++) {
-        live = text_is(&text, live_names[i]) ? i : live;
-    }
+    uint32_t live = event->kind == json_event_string ? find_packed(&text, live_names, live_count) : RECORDS_NONE;
     if (live == RECORDS_NONE) {
         return protocol_fail(protocol, records_code_validation_failed, "live must be off, polite or assertive");
     }

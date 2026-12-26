@@ -24,7 +24,10 @@ typedef struct {
     TemplateFrame *frames;
 } Template;
 
-uint8_t template_peek(const Template *template, uint32_t ahead);
+static inline uint8_t template_peek(const Template *template, uint32_t ahead) {
+    return template->place + ahead < template->length ? template->text[template->place + ahead] : 0;
+}
+
 void template_space(Template *template);
 void template_fail(Template *template, const char *message);
 void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length);

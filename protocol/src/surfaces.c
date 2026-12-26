@@ -36,11 +36,6 @@ uint32_t surface_from(const Protocol *protocol, uint32_t first) {
     return first < records_cap_surface ? surface_that(protocol, first, true) : RECORDS_NONE;
 }
 
-ProtocolText surface_id(const Protocol *protocol, uint32_t slot) {
-    ProtocolText text = {protocol->surfaces.ids[slot], protocol->surfaces.id_lengths[slot]};
-    return text;
-}
-
 void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root) {
     ProtocolSurfaces *surfaces = &protocol->surfaces;
     const ProtocolMessage *message = &protocol->message;

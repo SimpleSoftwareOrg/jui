@@ -137,10 +137,6 @@ uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *t
     return slot;
 }
 
-bool slot_room(const Protocol *protocol) {
-    return protocol->slots.free_head != RECORDS_NONE || protocol->slots.high_water < records_cap_component;
-}
-
 void slot_release(Protocol *protocol, uint32_t slot) {
     remove_entry(protocol, slot);
     slot_give(protocol, slot);
@@ -148,10 +144,6 @@ void slot_release(Protocol *protocol, uint32_t slot) {
 
 bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
     return owner < records_cap_component && protocol->slots.surface[owner] != surface_free && protocol->slots.block[owner] == block;
-}
-
-void slot_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
-    protocol->slots.block[owner] = block;
 }
 
 void slot_rollback(Protocol *protocol) {
@@ -164,15 +156,6 @@ void slot_rollback(Protocol *protocol) {
         }
     }
     protocol->slots.fresh = 0;
-}
-
-void slot_commit(Protocol *protocol) {
-    protocol->slots.fresh = 0;
-    arena_commit(&protocol->slots.arena);
-}
-
-uint32_t slot_final(const Protocol *protocol, uint32_t slot) {
-    return slot < records_cap_component ? protocol->slots.forward[slot] : slot;
 }
 
 void slot_resolve_pending(Protocol *protocol, uint32_t surface) {

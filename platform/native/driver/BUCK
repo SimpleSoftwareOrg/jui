@@ -146,6 +146,12 @@ c_test(
 )
 
 c_test(
+    name = "fingers_test",
+    srcs = ["tests/fingers_test.c"],
+    deps = _turns + [":driver"],
+)
+
+c_test(
     name = "plain_test",
     srcs = ["tests/plain_test.c"],
     deps = _turns + [":plain"],

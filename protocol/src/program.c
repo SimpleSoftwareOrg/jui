@@ -7,12 +7,6 @@ enum { single_value_ops = 2 };
 
 static const char *const special_names[protocol_special_count] = {"@path", "@call", "args", "catalogId"};
 
-ProtocolText op_text(const Protocol *protocol, uint32_t entry) {
-    const RecordsOp *instruction = &protocol->program.ops[entry];
-    ProtocolText text = {protocol->program.pool + instruction->offset, instruction->length};
-    return text;
-}
-
 bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end) {
     return start != RECORDS_NONE && end == start + single_value_ops && protocol->program.ops[start + 1].code == records_op_string;
 }

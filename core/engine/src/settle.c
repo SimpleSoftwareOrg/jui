@@ -1,5 +1,25 @@
 #include "parts.h"
 
+enum { by_mouse = records_cap_pointer };
+
+static uint32_t who(const RecordsPointer *pointer) {
+    return (pointer->buttons & records_button_touch) != 0 ? pointer->pointer : by_mouse;
+}
+
+bool jui_engine_follows(const JuiEngine *engine, const RecordsPointer *pointer) {
+    return who(pointer) == engine->drag.follows;
+}
+
+bool settle_beside(JuiEngine *engine, const RecordsPointer *pointer) {
+    JuiDrag *drag = &engine->drag;
+    uint32_t came = who(pointer);
+    if (pointer->phase == records_pointer_down && (!drag->held || came == 0 || came == by_mouse)) {
+        drag->follows = came;
+    }
+    bool rests = came == by_mouse && !drag->held;
+    return came != drag->follows && !rests && pointer->phase != records_pointer_scroll;
+}
+
 bool settle_user_input(uint32_t kind) {
     return kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text || kind == records_kind_a11y_action;
 }

@@ -91,9 +91,9 @@ groups keep their sizes, and nothing becomes smaller than its least size.
 - **When the page changes in the drag.** The drag goes on under a new text as long as the bar stands between the same two parts (the same first
   tab before it and after it); the line then carries the share under the new text and the new revision. When the bar is gone, or the Dock became
   a stack, the drag ends and the line at the lower edge says "Not moved: the page has changed".
-- **A drag lasts as long as the Dock holds the press and the focus.** A second finger, a Tab, a new press after a lift that never came, or a
-  Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. The core
-  takes the second finger as a new press (#1873); when the first finger leads there, the drag goes on.
+- **A drag lasts as long as the Dock holds the press and the focus.** A Tab, a new press after a lift that never came, or a
+  Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. A second
+  finger does not: the core follows the first one only ([gestures.md](../gestures.md#a-second-finger), #1873).
 - **When the program writes `change` right before the lift,** the lift is held back like a press on a tab: `change` keeps what the program
   wrote, the bar goes back, the page says "Not sent: the page has just changed", and the next drag is sent.
 - **An arrow key is never held back:** it is a step from where the bar stands now, and its line carries the revision of that text. The first
@@ -161,7 +161,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_bars_written.jsonl`, `dock_bars_written_touch.jsonl`: the program writes in the middle of a drag;
   `dock_bars_keys_written.jsonl`: and right before an arrow key; `dock_bars_first_key.jsonl`: the first key in a Sheet.
 - `scenarios/packages/dock_bars_between.jsonl`: another panel comes between the two parts in the middle of a drag.
-- `scenarios/packages/dock_bars_stand.jsonl`: a click on a bar and a bar pulled back; `dock_bars_two_fingers.jsonl`: a second finger;
+- `scenarios/packages/dock_bars_stand.jsonl`: a click on a bar and a bar pulled back; `dock_bars_two_fingers.jsonl`: a second finger beside the one that drags;
+  `dock_bars_lift_lost.jsonl`: a finger whose lift never came;
   `dock_bars_away.jsonl`, `dock_bars_away_touch.jsonl`: the Dock leaves the page in a drag; `dock_bars_tab_key.jsonl`: Tab in a drag.
 - `scenarios/packages/dock_escape_sends_nothing.jsonl`, `dock_lost_pointer_sends_nothing.jsonl`: drags that are given up.
 - `scenarios/packages/dock_bars_past_the_end.jsonl`: letting go over a panel and over its Button.

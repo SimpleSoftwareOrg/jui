@@ -5,11 +5,6 @@
 
 enum { index_digits_cap = 9, decimal_base = 10 };
 
-uint32_t data_error(Protocol *protocol, const char *detail) {
-    protocol->path.detail = detail;
-    return records_code_data_error;
-}
-
 static bool segment_is(const ProtocolPath *path, uint32_t segment, const char *text) {
     uint32_t length = text_size(text);
     return path->length[segment] == length && memcmp(path->text + path->start[segment], text, length) == 0;
@@ -75,11 +70,6 @@ uint32_t path_parse(Protocol *protocol, const ProtocolText *source) {
         code = code == 0 ? begin_segment(protocol) : code;
     }
     return code == 0 ? finish_segment(protocol) : code;
-}
-
-ProtocolText path_segment(const Protocol *protocol, uint32_t segment) {
-    ProtocolText text = {protocol->path.text + protocol->path.start[segment], protocol->path.length[segment]};
-    return text;
 }
 
 bool segment_numeric(const Protocol *protocol, uint32_t segment) {

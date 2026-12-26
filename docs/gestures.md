@@ -8,6 +8,18 @@ RUNNER=... node tools/scenario/explore/gestures.mjs                    # the tab
 RUNNER=... node tools/scenario/explore/gestures.mjs --only CartLine    # the rows of one component
 ```
 
+## A second finger
+
+JUI follows one finger: the one that came down first, from its `down` to its `up` or `cancel` (#1873). What another finger does meanwhile starts nothing, moves
+nothing and ends nothing, and when the first one has lifted, a finger that stayed down is still nobody's until it lifts and comes again. So a thumb
+that rests on the edge does not disturb the hand that drags; a thumb that came down *before* the hand is the first finger, and nothing else moves until it lifts.
+Two quick taps of two thumbs count as two only when the first has lifted before the second comes down. A pinch and a scroll with two fingers are not built.
+
+- **Mouse and finger.** The newer press takes over: a mouse button pressed while a finger is down, or a lone finger (number 0) that comes down while a mouse
+  button is held. What the older one still sends is ignored, and so are a mouse's moves over a finger's drag. A wheel always scrolls.
+- **A lift that never came.** The drivers give the number 0 to a finger that comes down alone, and the core takes that one always. So a lost `up` or `cancel`, or a
+  page restored in the middle of a drag, costs at most the drag that was open. The number the core follows is part of the snapshot.
+
 ## The columns
 
 | Column | What it says |

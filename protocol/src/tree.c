@@ -90,11 +90,6 @@ bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree,
     return tree_build(tree, protocol->scratch) && constants_only(tree);
 }
 
-ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {
-    ProtocolText text = {tree->program + tree->ops[node].offset, tree->ops[node].length};
-    return text;
-}
-
 static bool is_container(const ConstantTree *tree, uint32_t node) {
     return tree->ops[node].code == records_op_list || tree->ops[node].code == records_op_object;
 }

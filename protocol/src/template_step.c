@@ -3,10 +3,6 @@
 #include <stddef.h>
 #include <string.h>
 
-uint8_t template_peek(const Template *template, uint32_t ahead) {
-    return template->place + ahead < template->length ? template->text[template->place + ahead] : 0;
-}
-
 void template_space(Template *template) {
     uint8_t byte = template_peek(template, 0);
     while (byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r') {

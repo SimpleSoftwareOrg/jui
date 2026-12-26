@@ -5,29 +5,9 @@ enum {
     group_mask = 0xFF
 };
 
-uint32_t regex_term_end(const RegexSpace *space, uint32_t index) {
-    const RegexToken *token = &space->tokens[index];
-    if (token->kind == regex_kind_open) {
-        return token->link + 1u;
-    }
-    return index + 1;
-}
-
-bool regex_charset(const RegexToken *token) {
-    return token->kind == regex_kind_point || token->kind == regex_kind_class || token->kind == regex_kind_escape;
-}
-
 bool regex_lookahead(const RegexToken *token) {
     uint32_t group = token->value & group_mask;
     return token->kind == regex_kind_open && (group == regex_group_ahead || group == regex_group_ahead_not);
-}
-
-bool regex_quantified(const RegexToken *token) {
-    return (token->flags & regex_flag_quantified) != 0;
-}
-
-bool regex_unbounded(const RegexToken *token) {
-    return (token->flags & regex_flag_unbounded) != 0;
 }
 
 bool regex_vanishes(const RegexToken *token) {
@@ -88,10 +68,6 @@ void regex_measure(RegexSpace *space) {
     }
 }
 
-void regex_fail(RegexParser *parser) {
-    parser->scanner.failed = true;
-}
-
 void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags) {
     RegexSpace *space = parser->space;
     if (space->count >= regex_token_cap) {
@@ -100,11 +76,6 @@ void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_
     }
     space->tokens[space->count] = (RegexToken){value, regex_unlinked, 0, 0, kind & regex_byte_mask, flags & regex_byte_mask};
     space->count++;
-}
-
-bool regex_ends_alternative(const RegexSpace *space, uint32_t index) {
-    uint8_t kind = space->tokens[index].kind;
-    return kind == regex_kind_bar || kind == regex_kind_close;
 }
 
 uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start) {
