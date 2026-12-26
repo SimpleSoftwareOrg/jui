@@ -31,13 +31,6 @@ bool outbox_room_for_message(ProtocolOutbox *outbox) {
     return waiting <= protocol_record_reserve_bytes;
 }
 
-void outbox_begin_message(ProtocolOutbox *outbox) {
-    outbox->used = outbox->committed;
-    outbox->limit = outbox->committed + outbox_bytes_total - protocol_record_reserve_bytes;
-    outbox->open = false;
-    outbox->failed = false;
-}
-
 void *outbox_start(ProtocolOutbox *outbox, uint32_t kind) {
     uint32_t size = records_layouts[kind].size;
     if (outbox->open || outbox->failed || size > outbox->limit - outbox->used) {
@@ -89,14 +82,6 @@ uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room) {
     return outbox_bytes(outbox) + outbox->used;
 }
 
-RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset) {
-    RecordsSpan span = {offset, outbox->used - outbox->record - offset};
-    if (span.length == 0) {
-        span.offset = 0;
-    }
-    return span;
-}
-
 RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length) {
     RecordsSpan empty = {0, 0};
     if (length == 0) {
@@ -137,9 +122,4 @@ void outbox_rotate(ProtocolOutbox *outbox, uint32_t start, uint32_t middle) {
     reverse(bytes, start, middle);
     reverse(bytes, middle, outbox->used);
     reverse(bytes, start, outbox->used);
-}
-
-void outbox_drain(ProtocolOutbox *outbox, uint32_t length) {
-    uint32_t waiting = outbox->committed - outbox->drained;
-    outbox->drained += length < waiting ? length : waiting;
 }

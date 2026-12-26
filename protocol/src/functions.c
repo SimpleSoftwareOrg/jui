@@ -21,10 +21,6 @@ static uint32_t fail_argument(Protocol *protocol, const char *message, const Pro
     return protocol_fail_value(protocol, records_code_validation_failed, message, argument);
 }
 
-uint32_t function_caller(const Protocol *protocol) {
-    return call_requested(protocol) ? catalog_function_agent : catalog_function_renderer;
-}
-
 const char *function_boundary(const Protocol *protocol) {
     return call_requested(protocol) ? "rendererOnly function called by the agent" : "agentOnly function called by the renderer";
 }

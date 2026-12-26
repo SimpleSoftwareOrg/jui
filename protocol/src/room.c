@@ -3,12 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-enum { core_block_head = 8, core_block_align = 4 };
-
-uint32_t room_text(uint32_t length) {
-    return core_block_head + (length + core_block_align - 1) / core_block_align * core_block_align;
-}
-
 static uint32_t room_key(const Protocol *protocol, uint32_t node) {
     return protocol->data.key_block[node] == RECORDS_NONE ? 0 : room_text(node_key(protocol, node).length);
 }

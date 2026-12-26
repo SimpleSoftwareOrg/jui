@@ -8,10 +8,6 @@ bool text_is(const ProtocolText *text, const char *expected) {
     return text->length == length && (length == 0 || memcmp(text->bytes, expected, length) == 0);
 }
 
-bool text_identifier(const ProtocolText *text) {
-    return xid_identifier(text->bytes, text->length);
-}
-
 bool name_set(ProtocolName *name, const ProtocolText *text) {
     if (text->length > protocol_id_cap) {
         return false;

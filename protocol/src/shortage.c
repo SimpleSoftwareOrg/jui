@@ -3,10 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-void shortage_open(Protocol *protocol) {
-    protocol->shortage.surface = RECORDS_NONE;
-}
-
 bool shortage_tell(Protocol *protocol, uint32_t code) {
     RecordsError *record = outbox_start(&protocol->outbox, records_kind_error);
     if (record == NULL) {

@@ -77,10 +77,6 @@ void catalog_rollback(Protocol *protocol) {
     }
 }
 
-const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot) {
-    return slot < protocol->catalogs.count ? protocol->catalogs.table[slot] : NULL;
-}
-
 ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
     ProtocolText text = {(const uint8_t *)catalog->strings + offset, text_size(catalog->strings + offset)};
     return text;
@@ -134,15 +130,6 @@ uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t
     return RECORDS_NONE;
 }
 
-uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index) {
-    uint32_t slot = catalog->properties[first + index].slot;
-    return slot < records_accessibility_label ? slot : RECORDS_NONE;
-}
-
-const ProtocolCatalog *catalog_names_owner(const ProtocolCatalog *catalog, const CatalogProperty *property) {
-    return (property->flags & catalog_property_basic_names) != 0 ? &protocol_catalog_basic : catalog;
-}
-
 uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
     for (uint32_t i = 0; i < count; i++) {
         ProtocolText name = catalog_text(catalog, catalog->names[first + i]);
@@ -182,10 +169,6 @@ bool catalog_announce(Protocol *protocol) {
         }
     }
     return true;
-}
-
-void catalog_commit(Protocol *protocol) {
-    protocol->catalogs.announced |= protocol->message.catalogs_used;
 }
 
 static bool named_earlier(const ProtocolCatalog *const *catalogs, uint32_t index) {
