@@ -61,14 +61,22 @@ static JuiTypedField *opened(JuiEngine *engine, const RecordsDataWrite *record, 
     return field;
 }
 
-static bool typed_over(const JuiEngine *engine, const JuiTypedField *field, uint32_t key) {
+static bool clears(const RecordsDataWrite *record) {
+    return record->text.length == 0 && (record->value == records_value_string || record->value == records_value_null);
+}
+
+static bool edits_text(const JuiFrame *frame, uint32_t node) {
+    return node < frame->nodes && (frame->text_editors[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
+}
+
+static bool typed_over(const JuiEngine *engine, const JuiTypedField *field, uint32_t key, bool cleared) {
     const JuiTyped *typed = &engine->typed;
     bool among = typed->told || engine->clock < field->time + jui_typed_us;
     bool found = key == field->before;
     for (uint32_t i = 0; i < jui_typed_over; i++) {
         found = found || (among && typed->over[i] == key);
     }
-    return found && key != field->newest && field->saved < jui_local_bytes;
+    return found && !(field->chosen && cleared) && key != field->newest && field->saved < jui_local_bytes;
 }
 
 static void note_newest(JuiEngine *engine, JuiTypedField *field, uint32_t key) {
@@ -77,6 +85,7 @@ static void note_newest(JuiEngine *engine, JuiTypedField *field, uint32_t key) {
     typed->next++;
     field->newest = key;
     field->time = engine->clock;
+    field->chosen = false;
 }
 
 static bool opens(const JuiEngine *engine, const RecordsDataWrite *record) {
@@ -95,7 +104,7 @@ const RecordsDataWrite *jui_frame_typed(JuiEngine *engine, const RecordsDataWrit
     }
     uint32_t key = key_in(field, record);
     if (!own) {
-        bool late = typed_over(engine, field, key);
+        bool late = typed_over(engine, field, key, clears(record));
         field->name = late ? name : 0;
         return late ? (const void *)(engine->local + field->saved) : record;
     }
@@ -119,8 +128,13 @@ void jui_frame_typed_note(JuiEngine *engine) {
 }
 
 void jui_frame_typed_end(JuiEngine *engine, uint32_t node) {
-    engine->typed.told = jui_frame_editor_at(engine, node);
+    bool at_editor = jui_frame_editor_at(engine, node);
+    bool chosen = !at_editor && edits_text(&engine->frame, node);
+    engine->typed.told = at_editor || chosen;
     if (!engine->typed.told) {
         memset(&engine->typed, 0, sizeof engine->typed);
+    }
+    for (uint32_t i = 0; chosen && i < jui_typed_fields; i++) {
+        engine->typed.fields[i].chosen = true;
     }
 }
