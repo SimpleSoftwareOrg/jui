@@ -374,6 +374,7 @@ static void reset_marks(JuiFrame *frame) {
     memset(frame->unmounted, 0, sizeof frame->unmounted);
     memset(frame->left_out, 0, sizeof frame->left_out);
     memset(frame->kept, 0, sizeof frame->kept);
+    memset(frame->rows, 0, sizeof frame->rows);
     memset(&frame->marks, 0, sizeof frame->marks);
 }
 

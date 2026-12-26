@@ -2,6 +2,7 @@
 
 #include "core/components/basic/basic.h"
 #include "core/frame/panels.h"
+#include "core/frame/window.h"
 
 enum {
     list_across = 2,
@@ -96,4 +97,16 @@ SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box) {
         frame->own_height = sdk_height(parts_measure(engine, node, box));
     }
     return frame->own_height < sdk_height(box) + page_least ? box : sdk_size(sdk_width(box), frame->own_height);
+}
+
+void page_paint(JuiEngine *engine, uint32_t node, SdkSize given) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t lead = frame->rows[node] & jui_row_lead;
+    SdkPoint start = frame->point[node] + sdk_point(0, page_edge(engine, node, false) + lead);
+    if (!parts_paint(engine, node, start, lead != 0 ? sdk_size(sdk_width(given), sdk_height(given) - lead - lead) : given)) {
+        sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
+        sdk_a11y(node, sdk_role_group, sdk_slot_count);
+        sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
+    }
+    jui_frame_missing(&engine->frame, node);
 }

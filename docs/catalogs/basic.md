@@ -35,7 +35,7 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
   a screen reader is told nothing about tone or weight (`a_tone_and_a_weight_say_nothing` in `core/engine/tests/accessibility_test.c`). Write "12 failed".
 - **From the data.** Both may be a path, as a row of a List needs it: `"juiTone": {"@path": "tone"}`. A word that is no tone leaves the part plain.
 - **The ground decides.** On a filled or disabled Button and in a chosen row of a List the words take the colour that can be read there; their tone
-  shows again when the row is no longer chosen. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
+  shows again when the row is no longer chosen. A borderless Button has no ground of its own, so a tone inside it stays. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
 - **A client that does not know the setting** shows the plain part.
 - Each colour reaches 4.5:1 on page, card and panel, in light, dark and high contrast ([theme.md](../theme.md)); `looks_test` holds that.
 
@@ -108,6 +108,18 @@ treated as if it had none. An `id` that changes is a new item, so do not bind a 
 another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
 `scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.
 
+### Rows
+
+`"juiRows": true` on a `List` or a `Column` (a plain boolean written in the page, not a path) makes its shown children touch, with one thin
+line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
+A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
+`max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
+Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package)
+takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
+`Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
+`scenarios/basic/rows.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
@@ -164,6 +176,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
+| Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer

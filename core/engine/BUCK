@@ -1174,3 +1174,30 @@ c_test(
         "//theme:theme",
     ],
 )
+
+c_test(
+    name = "quiet_rows_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/quiet_rows_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "row_children_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_children_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)

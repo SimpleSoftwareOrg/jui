@@ -21,3 +21,5 @@ Repository-specific additions:
    To take a new number, append it at the end of its group with the next free value past the current end (below `248` for downward-allocated `sdk_ref`),
    bump a sequential trailing `count` sentinel (`sdk_event`, `sdk_style`, `sdk_box`, `sdk_token`) or `icons_count`, update `tools/fonts/chunks/icons.tsv`
    for a new icon, regenerate the generated headers (`tools/records/gen.sh`, `tools/sdk/gen.sh`), and run `tools/registry/check.sh` against your base.
+9. **In the factory's box.** An agent that works in a box of the software factory reads [`.github/factory/brief.md`](.github/factory/brief.md) before it
+   changes anything: how to build there, which checks play the scenarios, and what often goes wrong.

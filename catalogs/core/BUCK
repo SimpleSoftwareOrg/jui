@@ -72,6 +72,7 @@ _exports = [
     "sdk_held",
     "sdk_hide",
     "sdk_history",
+    "sdk_history_quiet",
     "sdk_holds",
     "sdk_hover_point",
     "sdk_hover_takes",
