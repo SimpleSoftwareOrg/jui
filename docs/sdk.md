@@ -489,6 +489,8 @@ keeps the person's text, its caret and an open composition.
 
 - The value from before the first letter holds until 30 s after the last key in that field, the values in between for 3 s. In a field that
   sends an action with every letter (AutoComplete) those hold 30 s as well, because the agent was told them.
+- When the person chooses an option of an AutoComplete, the choice stays against the earlier letters for 30 s as well, but an empty text
+  from the agent clears the field (#1788); fields typed in after that are safe as before.
 - It ends when the agent sends the newest value, when any other component sends an action, and when a surface is deleted. So a chat that
   clears its field after a send is empty.
 - **A value the field never held shows at once,** and what was typed since is gone with it ("sofia b", and the agent corrects "sofia" to
