@@ -8,23 +8,19 @@ enum {
 };
 
 static void write_inputs(Sink *sink, const JuiEngine *engine) {
-    RecordsViewport viewport = engine->viewport_record;
-    RecordsPreferences preferences = engine->preferences_record;
     RecordsFrame tick;
     memset(&tick, 0, sizeof tick);
+    tick.header.kind = records_kind_frame;
     tick.wall = engine->wall;
-    if (viewport.header.kind == records_kind_viewport) {
-        sink_fixed(sink, &viewport.header, records_kind_viewport, sizeof viewport);
-    }
-    if (preferences.header.kind == records_kind_preferences) {
-        sink_fixed(sink, &preferences.header, records_kind_preferences, sizeof preferences);
-    }
-    sink_fixed(sink, &tick.header, records_kind_frame, sizeof tick);
+    sink_fixed(sink, &engine->viewport_record.header, sizeof engine->viewport_record);
+    sink_fixed(sink, &engine->preferences_record.header, sizeof engine->preferences_record);
+    sink_fixed(sink, &tick.header, sizeof tick);
 }
 
 bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay) {
     Sink sink = {.replay = replay, .whole = true};
     replay->since_snapshot = 0;
+    snapshot_hide(engine, replay);
     write_inputs(&sink, engine);
     for (uint32_t surface = 0; surface < jui_surface_cap && sink.whole; surface++) {
         if (jui_surface_live(&engine->tables, surface)) {
@@ -35,16 +31,8 @@ bool jui_snapshot_write(JuiEngine *engine, JuiReplay *replay) {
         snapshot_state(&sink, engine);
     }
     replay->snapshot_bytes = replay->since_snapshot;
-    replay->lost = replay->lost || !sink.whole;
+    replay->lost |= !sink.whole;
     return sink.whole;
-}
-
-static bool shows_secret(const JuiFrame *frame) {
-    uint32_t masked = 0;
-    for (uint32_t i = 0; i < sizeof frame->masked / sizeof frame->masked[0]; i++) {
-        masked |= frame->masked[i];
-    }
-    return masked != 0;
 }
 
 static bool nearly_dropped(const JuiReplay *replay) {
@@ -59,19 +47,37 @@ bool jui_snapshot_due(const JuiEngine *engine, const JuiReplay *replay) {
     if ((replay->boundaries & jui_replay_boundary_surface) != 0 || acted(engine, replay)) {
         return true;
     }
-    bool composing = engine->focus.compose_end > engine->focus.compose_start;
-    return nearly_dropped(replay) && !composing && !shows_secret(&engine->frame);
+    return nearly_dropped(replay) && engine->focus.compose_end <= engine->focus.compose_start;
+}
+
+static void forget_secret(JuiReplay *replay, uint32_t noted, bool older) {
+    if (replay->letters || older) {
+        replay->exposed |= replay->letters;
+        replay->secret = true;
+        jui_replay_restart(replay);
+    } else {
+        replay->used -= replay->snapshot_bytes;
+        replay->header.entries = noted - replay->header.dropped;
+        replay->snapshot_bytes = 0;
+    }
 }
 
 void jui_snapshot_frame(JuiEngine *engine, JuiReplay *replay) {
+    uint32_t noted = replay->header.entries + replay->header.dropped;
+    bool older = replay->snapshot_bytes > 0;
     if (jui_snapshot_due(engine, replay)) {
         (void)jui_snapshot_write(engine, replay);
     }
     jui_engine_frame(engine);
+    snapshot_hide(engine, replay);
+    if (replay->hid + (replay->letters ? 1 : 0) > 1) {
+        forget_secret(replay, noted, older);
+    }
+    replay->hid = 0;
     bool sent = acted(engine, replay);
     replay->actions_seen = engine->writer.sequence;
-    bool noted = jui_replay_note_digest(replay, engine->frame.digest, sent || jui_engine_outbox(engine).length > 0);
-    (void)noted;
+    bool same = jui_replay_note_digest(replay, engine->frame.digest, sent || jui_engine_outbox(engine).length > 0);
+    (void)same;
 }
 
 static bool other_layout(const JuiReplayEntry *entry) {

@@ -73,20 +73,10 @@ static bool append(JuiReplay *replay, uint32_t kind, const void *bytes, uint32_t
 }
 
 void jui_replay_init(JuiReplay *replay, uint64_t build) {
-    memset(&replay->header, 0, sizeof replay->header);
+    memset(replay, 0, sizeof *replay);
     replay->header.magic = jui_replay_magic;
     replay->header.format = jui_replay_format;
     replay->header.build = build;
-    replay->start = 0;
-    replay->used = 0;
-    memset(&replay->pending, 0, sizeof replay->pending);
-    replay->boundaries = 0;
-    replay->cursor = 0;
-    replay->actions_seen = 0;
-    replay->since_snapshot = 0;
-    replay->snapshot_bytes = 0;
-    replay->lost = false;
-    replay->secret = false;
 }
 
 void jui_replay_restart(JuiReplay *replay) {
@@ -99,6 +89,7 @@ void jui_replay_restart(JuiReplay *replay) {
     replay->used = 0;
     replay->since_snapshot = jui_replay_ring_bytes;
     replay->snapshot_bytes = 0;
+    replay->letters = false;
 }
 
 void jui_replay_set_catalog(JuiReplay *replay, uint32_t slot, uint64_t hash) {
@@ -119,6 +110,7 @@ bool jui_replay_note_input(JuiReplay *replay, JuiBytes record) {
 
 void jui_replay_unveil(JuiReplay *replay, JuiBytes record) {
     put(replay, replay->cursor - record.length, record.bytes, record.length);
+    replay->letters = true;
 }
 
 bool jui_replay_note_message(JuiReplay *replay, const JuiReplayMessage *message) {

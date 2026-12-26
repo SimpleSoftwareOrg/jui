@@ -24,6 +24,10 @@ void *kit_start(uint32_t kind) {
     return records_writer_start(&writer, kind, 0);
 }
 
+RecordsSpan kit_tail(const uint8_t *bytes, uint32_t length) {
+    return records_writer_tail(&writer, bytes, length);
+}
+
 RecordsSpan kit_text(const char *value) {
     return records_writer_tail(&writer, value, (uint32_t)strlen(value));
 }

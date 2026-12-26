@@ -100,7 +100,7 @@ static void an_erased_secret_is_not_in_a_snapshot(ctest_t *test) {
     select_all_and_erase();
     CHECK(test, log_holds(snapshot_log(), "hunter"));
     secret_session("obscured");
-    CHECK(test, log_holds(snapshot_log(), "hunter"));
+    CHECK(test, !log_holds(snapshot_log(), "hunter") && log_holds(snapshot_log(), "xxxxxx"));
     select_all_and_erase();
     CHECK(test, !log_holds(snapshot_log(), "hunter"));
     CHECK_EQ_U64(test, engine.history.count, 0);
