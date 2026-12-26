@@ -49,7 +49,9 @@ typedef struct {
     SdkPoint label;
     SdkPoint badge;
     SdkSize pill;
+    SdkSize text;
     uint32_t mark;
+    bool badged;
 } ItemPlan;
 
 static SdkSize badge_size(SdkSize text) {
@@ -136,17 +138,15 @@ static void draw_badge(SdkNode node, SdkPoint start, uint32_t tone) {
 static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
     bool row = in_row(node);
     bool warning = plan->mark == nav_nav_item_mark_warning;
-    bool badged = sdk_text_length(node, nav_nav_item_badge) != 0;
-    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
     uint32_t half = sdk_token(sdk_token_gap) / nav_halves;
     uint32_t icon = nav_icon_side();
     uint32_t side = row ? icon : icon / nav_halves + half;
     uint32_t right = sdk_left(plan->badge) + sdk_width(plan->pill);
-    uint32_t left = row ? nav_minus(right, badged && warning ? sdk_width(text) : (badged ? sdk_width(plan->pill) + half : 0) + side)
-                        : (badged && !warning ? right : sdk_left(plan->sign) + icon);
-    uint32_t top = row ? sdk_top(point) + nav_centered(sdk_height(size), badged && warning ? sdk_height(text) : side)
+    uint32_t drop = plan->badged && warning ? sdk_width(plan->text) : (plan->badged ? sdk_width(plan->pill) + half : 0) + side;
+    uint32_t left = row ? nav_minus(right, drop) : (plan->badged && !warning ? right : sdk_left(plan->sign) + icon);
+    uint32_t top = row ? sdk_top(point) + nav_centered(sdk_height(size), plan->badged && warning ? sdk_height(plan->text) : side)
                        : nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point));
-    if (badged && warning) {
+    if (plan->badged && warning) {
         draw_badge(node, sdk_point(left, top), sdk_tone_warning);
     } else if (plan->mark != nav_nav_item_mark_none) {
         sdk_icon(sdk_point(left, top), sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error,
@@ -154,19 +154,17 @@ static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, Sd
     }
 }
 
-static void paint_mark(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize size) {
-    bool badged = sdk_text_length(node, nav_nav_item_badge) != 0;
-    if (badged && plan->mark != nav_nav_item_mark_warning) {
-        SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
-        uint32_t left = sdk_left(plan->badge) + nav_centered(sdk_width(plan->pill), sdk_width(text));
-        uint32_t top = nav_minus(sdk_top(plan->badge), (sdk_height(text) - sdk_height(plan->pill)) / nav_halves);
+static void paint_mark(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
+    if (plan->badged && plan->mark != nav_nav_item_mark_warning) {
+        uint32_t left = sdk_left(plan->badge) + nav_centered(sdk_width(plan->pill), sdk_width(plan->text));
+        uint32_t top = nav_minus(sdk_top(plan->badge), (sdk_height(plan->text) - sdk_height(plan->pill)) / nav_halves);
         sdk_rect(plan->badge, plan->pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
         draw_badge(node, sdk_point(left, top), sdk_tone_on_error);
     }
     paint_mark_at(node, plan, point, size);
     if (plan->mark != nav_nav_item_mark_none) {
-        describe_mark(node, badged, plan->mark);
-    } else if (badged) {
+        describe_mark(node, plan->badged, plan->mark);
+    } else if (plan->badged) {
         sdk_a11y_description(node, nav_nav_item_badge);
     }
 }
@@ -174,7 +172,9 @@ static void paint_mark(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize siz
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     ItemPlan plan;
     plan.mark = mark_of(node);
-    plan.pill = badge_size(sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0));
+    plan.badged = sdk_text_length(node, nav_nav_item_badge) != 0;
+    plan.text = plan.badged ? sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0) : 0;
+    plan.pill = badge_size(plan.text);
     sdk_rect(point, size, ground_of(node));
     if (in_row(node)) {
         place_row(&plan, point, size, label_size(node));
