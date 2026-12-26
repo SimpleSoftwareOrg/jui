@@ -789,9 +789,9 @@ function createProbe() {
   return probe;
 }
 
-function readPreferences(lists, probe) {
+function readPreferences(lists, probe, fixed) {
   return {
-    scheme: lists.dark.matches ? scheme.dark : scheme.light,
+    scheme: scheme[fixed] >= 0 ? scheme[fixed] : lists.dark.matches ? scheme.dark : scheme.light,
     contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
     motion: lists.reduce.matches ? motion.reduced : motion.full,
     textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
@@ -799,12 +799,12 @@ function readPreferences(lists, probe) {
   };
 }
 
-function watchPreferences(report, life) {
+function watchPreferences(report, life, fixed) {
   const probe = createProbe();
   const lists = Object.fromEntries(Object.entries(queries).map(([name, query]) => [name, matchMedia(query)]));
   let last = '';
   const check = () => {
-    const current = readPreferences(lists, probe);
+    const current = readPreferences(lists, probe, fixed);
     const key = JSON.stringify(current);
     if (key === last) return;
     last = key;
@@ -1106,7 +1106,7 @@ export async function startJui(canvas, options = {}) {
   session.input.viewport(width, height);
   session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
   session.a11y.scale(dpr());
-  const preferences = watchPreferences(session.input.preferences, life);
+  const preferences = watchPreferences(session.input.preferences, life, config.scheme);
   const observer = watchSize(canvas, session, resize);
   watchKeyboard(session);
   const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });

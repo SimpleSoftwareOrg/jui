@@ -21,7 +21,7 @@ const density = 'comfortable';
 function matrixOf(root) {
   const matrix = JSON.parse(readFileSync(join(root, 'theme/matrix.json'), 'utf8'));
   return matrix.themes.flatMap((theme, themeId) => matrix.axes.modes.flatMap((mode, modeId) => matrix.axes.densities.map((named, densityId) => ({
-    name: `${theme.theme}-${mode}-${named}`, ids: [themeId, modeId, densityId], usual: named === density,
+    name: `${theme.theme}-${mode}-${named}`, ids: [themeId, modeId, densityId], usual: named === density && !theme.asked,
   }))));
 }
 

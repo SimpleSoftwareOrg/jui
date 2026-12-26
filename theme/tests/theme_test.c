@@ -148,6 +148,7 @@ static void eases_are_each_systems_own(ctest_t *test) {
     static const int32_t curves[JUI_THEME_ID_COUNT][4] = {
         [JUI_THEME_ID_ANT] = {645, 45, 355, 1000},
         [JUI_THEME_ID_MATERIAL] = {200, 0, 0, 1000},
+        [JUI_THEME_ID_WORK] = {645, 45, 355, 1000},
     };
     for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
         const jui_theme_mode *mode = pick_with(theme, JUI_THEME_MODE_LIGHT, (preferences){0, 0, 100});
@@ -183,6 +184,67 @@ static void a_focus_ring_has_a_colour_in_every_theme(ctest_t *test) {
     }
 }
 
+static double channel_linear(uint32_t value) {
+    double part = (double)value / 255.0;
+    double lifted = (part + 0.055) / 1.055;
+    double linear = lifted * lifted;
+    double root = 1.0;
+    for (uint32_t step = 0; step < 60; step++) {
+        double fourth = root * root * root * root;
+        root -= (fourth * root - linear) / (5.0 * fourth);
+    }
+    return part <= 0.04045 ? part / 12.92 : linear * root;
+}
+
+static uint32_t contrast_tenths(uint32_t first, uint32_t second) {
+    double lum_first = 0.2126 * channel_linear(first >> 24) + 0.7152 * channel_linear((first >> 16) & 255u) +
+                       0.0722 * channel_linear((first >> 8) & 255u) + 0.05;
+    double lum_second = 0.2126 * channel_linear(second >> 24) + 0.7152 * channel_linear((second >> 16) & 255u) +
+                        0.0722 * channel_linear((second >> 8) & 255u) + 0.05;
+    double ratio = lum_first > lum_second ? lum_first / lum_second : lum_second / lum_first;
+    return (uint32_t)(ratio * 10.0);
+}
+
+static void white_on_the_accent(ctest_t *test) {
+    for (uint32_t mode_id = 0; mode_id < JUI_THEME_MODE_COUNT; mode_id++) {
+        const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, mode_id, JUI_THEME_DENSITY_COMFORTABLE);
+        CHECK(test, contrast_tenths(0xffffffffu, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY)) >= 45u);
+    }
+}
+
+static void hint_on_a_chosen_row(ctest_t *test) {
+    for (uint32_t mode_id = 0; mode_id < JUI_THEME_MODE_COUNT; mode_id++) {
+        const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, mode_id, JUI_THEME_DENSITY_COMFORTABLE);
+        uint32_t hint = jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_PLACEHOLDER);
+        uint32_t row = jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY_BG_HOVER);
+        CHECK(test, contrast_tenths(hint, row) >= 45u);
+    }
+}
+
+static void given_is_what_was_given(ctest_t *test) {
+    const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_LAYOUT), 0x101113ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_CONTAINER), 0x18191cffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_POPUP), 0x25272cffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT), 0xe4e6eaffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_SECONDARY), 0xb0b5beffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_PLACEHOLDER), 0x979da8ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY), 0x2f6fdeffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0x82b1ffffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BORDER), 0x3c4047ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xf7817affu);
+}
+
+static void no_letter_under_13_px(ctest_t *test) {
+    for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
+        const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, JUI_THEME_MODE_DARK, density);
+        CHECK(test, jui_theme_metric(mode, JUI_THEME_METRIC_FONT_SIZE) >= 13);
+        CHECK(test, jui_theme_metric(mode, JUI_THEME_METRIC_FONT_SIZE_SM) >= 13);
+        CHECK(test, jui_theme_metric(mode, JUI_THEME_METRIC_TYPE_TITLE_LARGE_SIZE) >= 13);
+        CHECK(test, jui_theme_metric(mode, JUI_THEME_METRIC_TYPE_HEADLINE_SMALL_SIZE) >= 13);
+    }
+}
+
 CTEST_SUITE("theme",
             { "a_table_fits_its_budget", a_table_fits_its_budget },
             { "every_theme_mode_and_density_selects", every_theme_mode_and_density_selects },
@@ -200,4 +262,8 @@ CTEST_SUITE("theme",
             { "reduced_motion_zeroes_the_duration", reduced_motion_zeroes_the_duration },
             { "eases_are_each_systems_own", eases_are_each_systems_own },
             { "high_contrast_changes_colours_in_both_modes_of_both_themes", high_contrast_changes_colours_in_both_modes_of_both_themes },
-            { "a_focus_ring_has_a_colour_in_every_theme", a_focus_ring_has_a_colour_in_every_theme })
+            { "a_focus_ring_has_a_colour_in_every_theme", a_focus_ring_has_a_colour_in_every_theme },
+            { "white_on_the_accent", white_on_the_accent },
+            { "hint_on_a_chosen_row", hint_on_a_chosen_row },
+            { "given_is_what_was_given", given_is_what_was_given },
+            { "no_letter_under_13_px", no_letter_under_13_px })

@@ -79,8 +79,8 @@ static void only_the_marked_boxes_draw_a_tick_or_a_bar(ctest_t *test) {
 }
 
 static void a_radio_button_is_round_with_a_dot_and_a_check_box_is_not(ctest_t *test) {
-    static const int32_t corners[] = {4 * pixel, 2 * pixel};
-    static const float dots[] = {6.0f, 10.0f};
+    static const int32_t corners[JUI_THEME_ID_COUNT] = {4 * pixel, 2 * pixel, 4 * pixel};
+    static const float dots[JUI_THEME_ID_COUNT] = {6.0f, 10.0f, 6.0f};
     for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
         CHECK(test, jui_host_theme(theme, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
         CHECK_EQ_U64(test, instances_of(sdk_box_radio_off), 1);
