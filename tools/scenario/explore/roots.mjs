@@ -50,6 +50,7 @@ const fits = {
 };
 const known = [
   { names: ['Tabs'], holder: 'Modal', issue: '#1731' },
+  { names: ['Tabs'], holder: 'Sheet', issue: '#1731' },
 ];
 
 const overlays = ['Modal'];

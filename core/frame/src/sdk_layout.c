@@ -67,10 +67,10 @@ void sdk_place(SdkNode child, SdkPoint point, SdkSize size) {
     if (context_node(child)) {
         JuiFrame *frame = &context_engine()->frame;
         uint32_t overlay = jui_frame_overlay_of(frame, child);
+        bool cut = sdk_top(point) + sdk_height(frame->size[child]) > sdk_height(context_engine()->viewport);
         frame->point[child] = point;
         frame->size[child] = size;
         if (overlay < jui_overlay_cap) {
-            bool cut = sdk_top(point) + sdk_height(size) > sdk_height(context_engine()->viewport);
             frame->overlays[overlay].placed = cut && frame->overlays[overlay].layer == sdk_overlay_modal ? 0 : 1;
         }
     }
