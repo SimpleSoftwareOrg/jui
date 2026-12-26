@@ -309,4 +309,76 @@ static inline void surfaces_open(Protocol *protocol) {
     shortage_open(protocol);
 }
 
+static inline const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length) {
+    *length = 0;
+    if (block == RECORDS_NONE || block < arena_block_header_bytes) {
+        return arena->bytes;
+    }
+    memcpy(length, arena->bytes + block - arena_block_header_bytes, sizeof *length);
+    return arena->bytes + block;
+}
+
+static inline ProtocolText node_key(const Protocol *protocol, uint32_t node) {
+    ProtocolText text = {NULL, 0};
+    text.bytes = arena_text(&protocol->data.arena, protocol->data.key_block[node], &text.length);
+    return text;
+}
+
+static inline ProtocolText node_value(const Protocol *protocol, uint32_t node) {
+    ProtocolText text = {NULL, 0};
+    text.bytes = arena_text(&protocol->data.arena, protocol->data.value_block[node], &text.length);
+    return text;
+}
+
+static inline ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
+    ProtocolText text = {NULL, 0};
+    text.bytes = arena_text(&protocol->slots.arena, protocol->slots.block[slot], &text.length);
+    return text;
+}
+
+static inline bool call_at_root(const Protocol *protocol) {
+    const ProtocolMessage *message = &protocol->message;
+    return call_requested(protocol) && message->depth > 0 && message->frames[message->depth - 1].context == context_payload;
+}
+
+static inline uint32_t response_program(Protocol *protocol, uint32_t slot) {
+    protocol->message.has_value = protocol->message.has_value || slot == slot_response_value;
+    protocol->message.has_error = protocol->message.has_error || slot == slot_response_error;
+    return 0;
+}
+
+static inline void calls_release(Protocol *protocol, uint32_t entry) {
+    if (entry < protocol_pending_call_cap && protocol->calls.id_lengths[entry] > 0) {
+        protocol->calls.id_lengths[entry] = 0;
+        protocol->calls.used--;
+    }
+}
+
+static inline void calls_drop_surface(Protocol *protocol, uint32_t surface) {
+    for (uint32_t entry = 0; entry < protocol_pending_call_cap; entry++) {
+        if (protocol->calls.surface[entry] == surface) {
+            calls_release(protocol, entry);
+        }
+    }
+}
+
+static inline void response_settle(Protocol *protocol) {
+    ProtocolText ident = name_text(&protocol->message.call_id);
+    calls_release(protocol, calls_find(protocol, &ident));
+}
+
+static inline void error_count(Protocol *protocol, bool written) {
+    protocol->errors += written ? 1 : 0;
+    protocol->refused += written ? 0 : 1;
+    protocol->json.left_out = protocol->json.left_out || !written;
+}
+
+static inline void message_rollback(Protocol *protocol) {
+    outbox_rewind(&protocol->outbox, protocol->outbox.committed);
+    slot_rollback(protocol);
+    catalog_rollback(protocol);
+    node_free_tree(protocol, protocol->message.data_root);
+    protocol->message.data_root = 0;
+}
+
 #endif

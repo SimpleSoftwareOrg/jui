@@ -190,12 +190,6 @@ void json_tell_left_out(Protocol *protocol) {
     }
 }
 
-void error_count(Protocol *protocol, bool written) {
-    protocol->errors += written ? 1 : 0;
-    protocol->refused += written ? 0 : 1;
-    protocol->json.left_out = protocol->json.left_out || !written;
-}
-
 static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     const ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);

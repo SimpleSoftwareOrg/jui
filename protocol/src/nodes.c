@@ -148,18 +148,6 @@ void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node) {
     node_free_tree(protocol, old_node);
 }
 
-ProtocolText node_key(const Protocol *protocol, uint32_t node) {
-    ProtocolText text = {NULL, 0};
-    text.bytes = arena_text(&protocol->data.arena, protocol->data.key_block[node], &text.length);
-    return text;
-}
-
-ProtocolText node_value(const Protocol *protocol, uint32_t node) {
-    ProtocolText text = {NULL, 0};
-    text.bytes = arena_text(&protocol->data.arena, protocol->data.value_block[node], &text.length);
-    return text;
-}
-
 uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key) {
     for (uint32_t cursor = protocol->data.first_child[object]; cursor != 0; cursor = protocol->data.next_sibling[cursor]) {
         ProtocolText stored = node_key(protocol, cursor);

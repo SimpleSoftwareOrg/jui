@@ -167,7 +167,6 @@ typedef struct {
 } ConstantTree;
 
 uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner);
-const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length);
 uint32_t arena_next(const ProtocolArena *arena, uint32_t block, uint32_t *owner);
 uint32_t arena_move(ProtocolArena *arena, uint32_t block, uint32_t write);
 void arena_compact(Protocol *protocol, uint32_t which);
@@ -196,7 +195,6 @@ double number_parse(const ProtocolText *text);
 bool number_literal_valid(const ProtocolText *text);
 
 void slots_open(ProtocolSlots *slots);
-ProtocolText slot_text(const Protocol *protocol, uint32_t slot);
 uint32_t hash_text(uint32_t hash, const ProtocolText *text);
 uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
 uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
@@ -238,8 +236,6 @@ void node_append_child(Protocol *protocol, uint32_t parent, uint32_t child);
 void node_unlink(Protocol *protocol, uint32_t child);
 void node_free_tree(Protocol *protocol, uint32_t root);
 void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node);
-ProtocolText node_key(const Protocol *protocol, uint32_t node);
-ProtocolText node_value(const Protocol *protocol, uint32_t node);
 uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key);
 uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index);
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value);
@@ -398,7 +394,6 @@ ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t
 void patch_records(Protocol *protocol);
 void apply_components(Protocol *protocol);
 uint32_t commit_data(Protocol *protocol);
-void message_rollback(Protocol *protocol);
 
 bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
 bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
@@ -412,7 +407,6 @@ bool batch_event(Protocol *protocol, const JsonEvent *event);
 void batch_after(Protocol *protocol, const JsonEvent *event);
 void finish_message(Protocol *protocol);
 
-bool call_at_root(const Protocol *protocol);
 uint32_t call_id_value(Protocol *protocol, const JsonEvent *event);
 uint32_t commit_call(Protocol *protocol);
 uint32_t call_defer(Protocol *protocol);
@@ -425,12 +419,10 @@ enum { receive_ok = 0, receive_blocked = 1, receive_bad = 2, receive_wait = 3 };
 
 uint32_t agent_receive(Protocol *protocol, const uint8_t *record);
 uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident);
-void calls_release(Protocol *protocol, uint32_t entry);
-void calls_drop_surface(Protocol *protocol, uint32_t surface);
 uint32_t response_value(Protocol *protocol, const JsonEvent *event);
-uint32_t response_program(Protocol *protocol, uint32_t slot);
+
+
 uint32_t commit_response(Protocol *protocol);
-void response_settle(Protocol *protocol);
 
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);

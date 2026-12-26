@@ -9,7 +9,11 @@ enum {
     index_tombstone = UINT16_MAX
 };
 
-uint32_t slot_hash(uint32_t surface, const ProtocolText *text);
+#define protocol_fnv_offset 2166136261u
+
+static inline uint32_t slot_hash(uint32_t surface, const ProtocolText *text) {
+    return hash_text(protocol_fnv_offset ^ surface, text) & index_mask;
+}
 void slot_insert(Protocol *protocol, uint32_t slot);
 void slot_give(Protocol *protocol, uint32_t slot);
 

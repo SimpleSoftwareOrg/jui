@@ -20,12 +20,6 @@ void slots_open(ProtocolSlots *slots) {
     arena_open(&slots->arena, slots->arena_bytes, protocol_id_arena_bytes);
 }
 
-ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
-    ProtocolText text = {NULL, 0};
-    text.bytes = arena_text(&protocol->slots.arena, protocol->slots.block[slot], &text.length);
-    return text;
-}
-
 static bool slot_matches(const Protocol *protocol, uint32_t slot, uint32_t surface, const ProtocolText *text) {
     if (protocol->slots.surface[slot] != surface) {
         return false;
