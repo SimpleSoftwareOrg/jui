@@ -57,6 +57,11 @@ uint32_t form_field_line(SdkNode node, uint32_t label) {
     return labelled ? sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap) : 0;
 }
 
+uint32_t form_text_lines(SdkNode node, uint32_t slot, uint32_t style, uint32_t width) {
+    uint32_t line = sdk_token(style == sdk_style_note ? sdk_token_line_height_caption : sdk_token_line_height_body);
+    return form_more(line, sdk_height(sdk_text_size(node, slot, style, width)));
+}
+
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
     return sdk_size(form_fill(max, form_field_width), form_field_line(node, label) + sdk_token(sdk_token_control_height));
 }

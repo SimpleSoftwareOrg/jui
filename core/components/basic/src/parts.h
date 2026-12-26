@@ -23,6 +23,8 @@ uint32_t basic_centered(uint32_t outer, uint32_t inner);
 uint32_t basic_states(SdkNode node);
 void basic_mark_disabled(SdkNode node, uint32_t slot);
 void basic_disable(SdkNode node);
+uint32_t basic_note_height(SdkNode node, uint32_t slot, uint32_t width);
+void basic_note_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width);
 uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value);
 uint32_t basic_number_loss(SdkNode node);
 uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value);
