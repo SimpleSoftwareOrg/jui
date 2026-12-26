@@ -296,11 +296,3 @@ uint32_t commit_message(Protocol *protocol) {
     }
     return 0;
 }
-
-void message_rollback(Protocol *protocol) {
-    outbox_rewind(&protocol->outbox, protocol->outbox.committed);
-    slot_rollback(protocol);
-    catalog_rollback(protocol);
-    node_free_tree(protocol, protocol->message.data_root);
-    protocol->message.data_root = 0;
-}

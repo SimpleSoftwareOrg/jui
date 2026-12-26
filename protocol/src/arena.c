@@ -20,15 +20,6 @@ uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, u
     return block;
 }
 
-const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length) {
-    *length = 0;
-    if (block == RECORDS_NONE || block < block_header) {
-        return arena->bytes;
-    }
-    memcpy(length, arena->bytes + block - block_header, sizeof *length);
-    return arena->bytes + block;
-}
-
 void arena_rollback(ProtocolArena *arena) {
     arena->used = arena->mark;
 }

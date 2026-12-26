@@ -3,39 +3,6 @@
 
 #include "protocol/src/writing.h"
 
-enum { number_text_room = 16, decimal_base = 10 };
-
-uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *segment) {
-    uint32_t length = flat_put(protocol, place, '/');
-    for (uint32_t i = 0; i < segment->length; i++) {
-        uint8_t byte = segment->bytes[i];
-        if (byte == '~' || byte == '/') {
-            length = flat_put(protocol, length, '~');
-            byte = byte == '~' ? '0' : '1';
-        }
-        length = flat_put(protocol, length, byte);
-    }
-    return length;
-}
-
-uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index) {
-    static const uint8_t digit_text[] = "0123456789";
-    uint8_t digits[number_text_room];
-    uint32_t count = 0;
-    uint32_t rest = index;
-    do {
-        digits[count] = digit_text[rest % decimal_base];
-        rest /= decimal_base;
-        count++;
-    } while (rest > 0);
-    uint32_t length = flat_put(protocol, place, '/');
-    while (count > 0) {
-        count--;
-        length = flat_put(protocol, length, digits[count]);
-    }
-    return length;
-}
-
 static uint32_t flat_prefix(Protocol *protocol, uint32_t count) {
     uint32_t length = 0;
     for (uint32_t segment = 0; segment < count; segment++) {
