@@ -158,14 +158,6 @@ uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolTe
     return 0;
 }
 
-uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index) {
-    uint32_t cursor = protocol->data.first_child[array];
-    for (uint32_t i = 0; cursor != 0 && i < index; i++) {
-        cursor = protocol->data.next_sibling[cursor];
-    }
-    return cursor;
-}
-
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value) {
     uint32_t block = arena_store(protocol, arena_values, text, node | (is_value ? protocol_value_owner : 0));
     if (block == RECORDS_NONE) {

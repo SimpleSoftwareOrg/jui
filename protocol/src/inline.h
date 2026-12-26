@@ -1,6 +1,7 @@
 #ifndef JUI_PROTOCOL_SRC_INLINE_H
 #define JUI_PROTOCOL_SRC_INLINE_H
 
+#include <stddef.h>
 #include <string.h>
 
 enum { arena_block_header_bytes = 8, core_block_align_bytes = 4, single_value_ops = 2 };
@@ -379,6 +380,86 @@ static inline void message_rollback(Protocol *protocol) {
     catalog_rollback(protocol);
     node_free_tree(protocol, protocol->message.data_root);
     protocol->message.data_root = 0;
+}
+
+static inline uint32_t window_begin(Protocol *protocol, const JsonEvent *event) {
+    if (event->kind != json_event_object_begin) {
+        return protocol_fail(protocol, records_code_validation_failed, "juiWindow must be an object");
+    }
+    protocol->message.has_window = true;
+    frame_push(protocol, context_window, false);
+    return 0;
+}
+
+static inline uint32_t default_catalog(const Protocol *protocol) {
+    const ProtocolMessage *message = &protocol->message;
+    if (message->kind == message_create_surface) {
+        return message->catalog_slot;
+    }
+    if (message->surface < records_cap_surface && protocol->surfaces.active[message->surface]) {
+        return protocol->surfaces.catalog[message->surface];
+    }
+    return RECORDS_NONE;
+}
+
+static inline void outbox_open(ProtocolOutbox *outbox) {
+    outbox->drained = 0;
+    outbox->committed = 0;
+    outbox->used = 0;
+    outbox->limit = protocol_record_outbox_bytes;
+    outbox->sequence = 1;
+    outbox->messages = 0;
+    outbox->open = false;
+    outbox->failed = false;
+}
+
+static inline bool outbox_room_for_message(ProtocolOutbox *outbox) {
+    uint32_t waiting = outbox->committed - outbox->drained;
+    if (outbox->drained > 0) {
+        memmove(outbox_bytes(outbox), outbox_bytes(outbox) + outbox->drained, waiting);
+        outbox->drained = 0;
+        outbox->committed = waiting;
+        outbox->used = waiting;
+    }
+    return waiting <= protocol_record_reserve_bytes;
+}
+
+static inline void catalogs_open(Protocol *protocol, const ProtocolConfig *config) {
+    ProtocolCatalogs *catalogs = &protocol->catalogs;
+    catalogs->configured = config->catalogs;
+    catalogs->configured_count = config->catalogs == NULL ? 0 : config->catalog_count;
+    catalogs->count = 0;
+    catalogs->announced = 0;
+    memset(catalogs->table, 0, sizeof catalogs->table);
+    memset(catalogs->stamp, 0, sizeof catalogs->stamp);
+    memset(catalogs->name_lengths, 0, sizeof catalogs->name_lengths);
+}
+
+static inline bool template_wanted(const ProtocolText *text) {
+    for (uint32_t i = 0; i + 1 < text->length; i++) {
+        if (text->bytes[i] == '$' && text->bytes[i + 1] == '{') {
+            return true;
+        }
+    }
+    return false;
+}
+
+static inline uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index) {
+    uint32_t cursor = protocol->data.first_child[array];
+    for (uint32_t i = 0; cursor != 0 && i < index; i++) {
+        cursor = protocol->data.next_sibling[cursor];
+    }
+    return cursor;
+}
+
+static inline ProtocolText record_key_text(const Protocol *protocol, uint32_t place) {
+    RecordsSpan span = {0, 0};
+    uint32_t kind = outbox_record_kind(&protocol->outbox, place);
+    size_t offset = kind == records_kind_property ? offsetof(RecordsProperty, key_name) : offsetof(RecordsChildren, key_name);
+    const uint8_t *record = outbox_view(&protocol->outbox) + place;
+    memcpy(&span, record + offset, sizeof span);
+    ProtocolText text = {record + span.offset, span.length};
+    return text;
 }
 
 #endif

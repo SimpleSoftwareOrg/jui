@@ -5,17 +5,6 @@
 
 enum { size_hint_bytes = 4 };
 
-void catalogs_open(Protocol *protocol, const ProtocolConfig *config) {
-    ProtocolCatalogs *catalogs = &protocol->catalogs;
-    catalogs->configured = config->catalogs;
-    catalogs->configured_count = config->catalogs == NULL ? 0 : config->catalog_count;
-    catalogs->count = 0;
-    catalogs->announced = 0;
-    memset(catalogs->table, 0, sizeof catalogs->table);
-    memset(catalogs->stamp, 0, sizeof catalogs->stamp);
-    memset(catalogs->name_lengths, 0, sizeof catalogs->name_lengths);
-}
-
 ProtocolText catalog_name(const Protocol *protocol, uint32_t slot) {
     const ProtocolCatalogs *catalogs = &protocol->catalogs;
     ProtocolText text = {NULL, 0};

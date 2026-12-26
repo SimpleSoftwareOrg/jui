@@ -3,32 +3,8 @@
 
 #include "protocol/src/internal.h"
 
-enum { outbox_bytes_total = protocol_record_outbox_bytes };
-
 static uint32_t aligned(uint32_t value) {
     return (value + records_align - 1) / records_align * records_align;
-}
-
-void outbox_open(ProtocolOutbox *outbox) {
-    outbox->drained = 0;
-    outbox->committed = 0;
-    outbox->used = 0;
-    outbox->limit = outbox_bytes_total;
-    outbox->sequence = 1;
-    outbox->messages = 0;
-    outbox->open = false;
-    outbox->failed = false;
-}
-
-bool outbox_room_for_message(ProtocolOutbox *outbox) {
-    uint32_t waiting = outbox->committed - outbox->drained;
-    if (outbox->drained > 0) {
-        memmove(outbox_bytes(outbox), outbox_bytes(outbox) + outbox->drained, waiting);
-        outbox->drained = 0;
-        outbox->committed = waiting;
-        outbox->used = waiting;
-    }
-    return waiting <= protocol_record_reserve_bytes;
 }
 
 void *outbox_start(ProtocolOutbox *outbox, uint32_t kind) {

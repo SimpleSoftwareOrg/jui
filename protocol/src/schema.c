@@ -74,16 +74,6 @@ bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property,
     return catalog_listed(catalog_names_owner(catalog, property), property->first, property->count, literal);
 }
 
-ProtocolText record_key_text(const Protocol *protocol, uint32_t place) {
-    RecordsSpan span = {0, 0};
-    uint32_t kind = outbox_record_kind(&protocol->outbox, place);
-    size_t offset = kind == records_kind_property ? offsetof(RecordsProperty, key_name) : offsetof(RecordsChildren, key_name);
-    const uint8_t *record = outbox_view(&protocol->outbox) + place;
-    memcpy(&span, record + offset, sizeof span);
-    ProtocolText text = {record + span.offset, span.length};
-    return text;
-}
-
 static uint32_t program_shape(const uint8_t *record, RecordsSpan span) {
     RecordsProgram program = {0, 0};
     RecordsOp root = {0, 0, 0, 0, 0};

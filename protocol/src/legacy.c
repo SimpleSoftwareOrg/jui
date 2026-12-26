@@ -8,17 +8,6 @@ enum { legacy_count = 3 };
 static const char *const legacy_names[legacy_count] = {"metadata", "accessibility", "checks"};
 static const char *const envelope_names[legacy_count] = {"@metadata", "@accessibility", "@checks"};
 
-uint32_t default_catalog(const Protocol *protocol) {
-    const ProtocolMessage *message = &protocol->message;
-    if (message->kind == message_create_surface) {
-        return message->catalog_slot;
-    }
-    if (message->surface < records_cap_surface && protocol->surfaces.active[message->surface]) {
-        return protocol->surfaces.catalog[message->surface];
-    }
-    return RECORDS_NONE;
-}
-
 const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog) {
     const ProtocolComponent *component = &protocol->message.component;
     *catalog = catalog_usable(protocol, slot) ? catalog_table(protocol, slot) : NULL;

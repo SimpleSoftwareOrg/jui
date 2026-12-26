@@ -172,8 +172,6 @@ uint32_t arena_move(ProtocolArena *arena, uint32_t block, uint32_t write);
 void arena_compact(Protocol *protocol, uint32_t which);
 uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner);
 
-void outbox_open(ProtocolOutbox *outbox);
-bool outbox_room_for_message(ProtocolOutbox *outbox);
 void *outbox_start(ProtocolOutbox *outbox, uint32_t kind);
 uint32_t outbox_align(ProtocolOutbox *outbox);
 bool outbox_append(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
@@ -205,7 +203,6 @@ uint32_t slot_settled(const Protocol *protocol);
 void slot_apply_pending(Protocol *protocol, uint32_t surface);
 void slot_free_surface(Protocol *protocol, uint32_t surface);
 
-void catalogs_open(Protocol *protocol, const ProtocolConfig *config);
 ProtocolText catalog_name(const Protocol *protocol, uint32_t slot);
 bool catalog_configured(const Protocol *protocol, uint32_t slot);
 uint32_t catalog_add(Protocol *protocol, const ProtocolText *text);
@@ -237,7 +234,6 @@ void node_unlink(Protocol *protocol, uint32_t child);
 void node_free_tree(Protocol *protocol, uint32_t root);
 void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node);
 uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key);
-uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index);
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value);
 
 typedef struct {
@@ -346,7 +342,6 @@ OpMember op_member_last(const RecordsOp *ops, uint32_t object);
 OpMember op_member_previous(const RecordsOp *ops, const OpMember *after);
 bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length);
 
-uint32_t default_catalog(const Protocol *protocol);
 uint32_t component_catalog(const Protocol *protocol);
 const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog);
 bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
@@ -358,7 +353,6 @@ uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t
 uint32_t late_calls(Protocol *protocol);
 uint32_t references_convert(Protocol *protocol);
 uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
-bool template_wanted(const ProtocolText *text);
 
 enum { xid_none = 0, xid_continue = 1, xid_start = 2 };
 
@@ -371,7 +365,6 @@ uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t 
 uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t window_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t window_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 uint32_t window_apply(Protocol *protocol);
@@ -384,7 +377,6 @@ uint32_t commit_message(Protocol *protocol);
 uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
 uint32_t shape_of_op(uint32_t code);
 bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape, const ProtocolText *literal);
-ProtocolText record_key_text(const Protocol *protocol, uint32_t place);
 uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
 void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row);
 uint32_t graph_check(Protocol *protocol);
