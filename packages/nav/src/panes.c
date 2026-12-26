@@ -66,21 +66,26 @@ SdkSize nav_panes_measure(SdkNode node, SdkSize max) {
     return sdk_size(width < sdk_pack_mask ? width : natural, nav_more(sdk_height(one), sdk_height(two)));
 }
 
+static void panes_paint_wide(SdkNode node, SdkPoint point, SdkSize size, const PanesPlan *plan) {
+    uint32_t off = plan->left + plan->border;
+    uint32_t height = sdk_height(size);
+    if (plan->wide && plan->count > 1) {
+        sdk_rect(point + sdk_point(plan->left, 0), sdk_size(plan->border, height), sdk_box_divider);
+    }
+    if (plan->second != sdk_node_none) {
+        sdk_place(sdk_child(node, plan->second), point + sdk_point(off, 0), sdk_size(nav_minus(sdk_width(size), off), height));
+    }
+}
+
 void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PanesPlan plan;
-    uint32_t height = sdk_height(size);
     panes_plan(node, size, &plan);
     sdk_clip(node, point, size);
     sdk_set_state(node, plan.wide ? 0 : panes_narrow_bit);
     if (plan.count > 0) {
-        sdk_place(sdk_child(node, plan.first), point, sdk_size(plan.left, height));
+        sdk_place(sdk_child(node, plan.first), point, sdk_size(plan.left, sdk_height(size)));
     }
-    if (plan.wide && plan.count > 1) {
-        sdk_rect(sdk_point(sdk_left(point) + plan.left, sdk_top(point)), sdk_size(plan.border, height), sdk_box_divider);
-    }
-    if (plan.second != sdk_node_none) {
-        sdk_place(sdk_child(node, plan.second), point + sdk_point(plan.left + plan.border, 0), sdk_size(nav_minus(sdk_width(size), plan.left + plan.border), height));
-    }
+    panes_paint_wide(node, point, size, &plan);
     if (!plan.wide && plan.count > 1 && plan.chosen && sdk_writes(node, nav_list_detail_chosen) != 0) {
         sdk_escape_target(node);
     }
