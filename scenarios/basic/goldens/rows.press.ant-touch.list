@@ -29,6 +29,6 @@
 2 15 99 128 24 0 1 "Count linen bags"
 2 427 99 38 24 0 1 "2 left"
 2 15 148 121 24 7 1 "Sort return slips"
-2 393 148 72 24 4096 1 "one open"
+2 393 148 72 24 16384 1 "one open"
 2 15 197 109 24 7 1 "Lock tool shed"
-2 386 197 79 24 4096 1 "until 20:00"
+2 359 197 106 24 20480 1 "Key is missing"

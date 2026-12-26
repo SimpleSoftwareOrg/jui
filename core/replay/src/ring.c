@@ -6,9 +6,13 @@ static uint32_t padded(uint32_t length) {
     return length + (jui_replay_entry_bytes - length % jui_replay_entry_bytes) % jui_replay_entry_bytes;
 }
 
+static uint32_t before_end(uint32_t offset, uint32_t length) {
+    return length < jui_replay_ring_bytes - offset ? length : jui_replay_ring_bytes - offset;
+}
+
 static void put(JuiReplay *replay, uint32_t position, const void *bytes, uint32_t length) {
     uint32_t offset = position % jui_replay_ring_bytes;
-    uint32_t first = length < jui_replay_ring_bytes - offset ? length : jui_replay_ring_bytes - offset;
+    uint32_t first = before_end(offset, length);
     const uint8_t *source = bytes;
     memcpy(replay->ring + offset, source, first);
     memcpy(replay->ring, source + first, length - first);
@@ -16,7 +20,7 @@ static void put(JuiReplay *replay, uint32_t position, const void *bytes, uint32_
 
 static void get(const JuiReplay *replay, uint32_t position, void *bytes, uint32_t length) {
     uint32_t offset = position % jui_replay_ring_bytes;
-    uint32_t first = length < jui_replay_ring_bytes - offset ? length : jui_replay_ring_bytes - offset;
+    uint32_t first = before_end(offset, length);
     uint8_t *target = bytes;
     memcpy(target, replay->ring + offset, first);
     memcpy(target + first, replay->ring, length - first);
@@ -141,18 +145,17 @@ uint32_t jui_replay_size(const JuiReplay *replay) {
 }
 
 uint32_t jui_replay_slice(const JuiReplay *replay, uint32_t offset, uint8_t *out, uint32_t capacity) {
-    uint32_t total = jui_replay_size(replay);
     uint32_t head = sizeof replay->header;
+    uint32_t total = jui_replay_size(replay);
     uint32_t count = offset < total ? total - offset : 0;
     count = count < capacity ? count : capacity;
-    uint32_t from_header = offset < head ? head - offset : 0;
-    from_header = from_header < count ? from_header : count;
-    const uint8_t *header = (const void *)&replay->header;
-    if (from_header > 0) {
-        memcpy(out, header + offset, from_header);
+    uint32_t done = 0;
+    if (offset < head) {
+        const uint8_t *header = (const void *)&replay->header;
+        done = head - offset < count ? head - offset : count;
+        memcpy(out, header + offset, done);
     }
-    uint32_t skip = offset > head ? offset - head : 0;
-    get(replay, replay->start + skip, out + from_header, count - from_header);
+    get(replay, replay->start + offset + done - head, out + done, count - done);
     return count;
 }
 

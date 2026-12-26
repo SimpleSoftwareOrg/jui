@@ -15,7 +15,9 @@ enum {
     key_space = ' ',
     ink_catalog = 1,
     ink_hash = 0x5eed0002,
-    badge_height = 32
+    badge_height = 32,
+    slot_row = 40,
+    slot_sign = 41
 };
 
 static JuiEngine engine;
@@ -211,6 +213,35 @@ static void a_tone_of_its_own_stays_in_a_borderless_button(ctest_t *test) {
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)) & sdk_text_tones, 0);
 }
 
+static uint32_t icon_tone_of(uint32_t node) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_icon && draw->node == node) {
+            return draw->style & sdk_text_tones;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static void every_tone_reaches_words_and_signs_in_a_borderless_button(ctest_t *test) {
+    static const char *const words[] = {"quiet", "accent", "success", "warning", "error"};
+    static const uint32_t tones[] = {sdk_tone_quiet, sdk_tone_accent, sdk_tone_success, sdk_tone_warning, sdk_tone_error};
+    static const uint32_t both[] = {slot_item, slot_sign};
+    put_toned_button("borderless", 0);
+    kit_component(&engine, slot_row, "row", "Row");
+    kit_child_at(&engine, slot_list, "child", slot_row);
+    kit_component(&engine, slot_sign, "sign", "Icon");
+    kit_text(&engine, slot_sign, "name", "warning");
+    kit_children(&engine, slot_row, both, 2);
+    for (uint32_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        kit_text(&engine, slot_item, "juiTone", words[i]);
+        kit_text(&engine, slot_sign, "juiTone", words[i]);
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)) & sdk_text_tones, tones[i] << sdk_text_tone_shift);
+        CHECK_EQ_U64(test, icon_tone_of(kit_node_of(&engine, slot_sign)), tones[i] << sdk_text_tone_shift);
+    }
+}
+
 static void toned_caption_in_chosen_row_drops_only_its_tone(ctest_t *test) {
     uint32_t want_toned = sdk_style_caption | sdk_tone_warning << sdk_text_tone_shift;
     put_items("multiple", 2);
@@ -290,6 +321,7 @@ CTEST_SUITE("selection",
             { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history },
             { "toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size", toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size },
             { "a_tone_of_its_own_stays_in_a_borderless_button", a_tone_of_its_own_stays_in_a_borderless_button },
+            { "every_tone_reaches_words_and_signs_in_a_borderless_button", every_tone_reaches_words_and_signs_in_a_borderless_button },
             { "toned_caption_in_chosen_row_drops_only_its_tone", toned_caption_in_chosen_row_drops_only_its_tone },
             { "badge_keeps_its_tone_in_chosen_row", badge_keeps_its_tone_in_chosen_row },
             { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink })
