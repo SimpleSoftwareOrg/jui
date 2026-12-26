@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/names.h"
 
 #include <string.h>
 
@@ -76,8 +77,22 @@ void sdk_place(SdkNode child, SdkPoint point, SdkSize size) {
     }
 }
 
-static bool in_flow(SdkNode child) {
+bool jui_frame_in_flow(SdkNode child) {
     return !context_node(child) || jui_frame_overlay_of(&context_engine()->frame, child) == jui_overlay_cap;
+}
+
+void jui_frame_row(SdkNode child, uint32_t lead, bool line) {
+    if (context_node(child)) {
+        context_engine()->frame.rows[child] = (uint8_t)(context_min(lead, jui_row_lead) | (line ? jui_row_line : 0));
+    }
+}
+
+void jui_frame_row_line(const JuiFrame *frame, uint32_t node) {
+    if ((frame->rows[node] & jui_row_line) != 0) {
+        uint32_t line = sdk_token(sdk_token_border_width);
+        SdkPoint point = sdk_point(sdk_left(frame->point[node]) - frame->beside / 2, sdk_top(frame->point[node]) - line);
+        sdk_rect(point, sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
+    }
 }
 
 void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {
@@ -162,7 +177,7 @@ static void content_of(SdkNode node, const Stack *stack, Content *content) {
         SdkNode child = sdk_child(node, i);
         SdkSize size = sdk_child_size(child);
         uint32_t weight = weight_of(child);
-        if ((size == 0 && weight == 0) || !in_flow(child)) {
+        if ((size == 0 && weight == 0) || !jui_frame_in_flow(child)) {
             continue;
         }
         uint32_t least = weight > 0 ? floor_of(child, stack->axis) : 0;
@@ -284,7 +299,7 @@ static void break_lines(JuiFrame *frame, uint32_t node, uint32_t gap, uint32_t r
     uint32_t line = 0;
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
         frame->flow[child] = sdk_size(sdk_width(frame->flow[child]), line);
-        if (!in_flow(child) || vacant(child)) {
+        if (!jui_frame_in_flow(child) || vacant(child)) {
             continue;
         }
         uint32_t own = slack_of(child);
@@ -302,7 +317,7 @@ static uint32_t filler_of(const JuiFrame *frame, uint32_t node, const Stack *sta
     uint32_t filler = frame->first[node];
     uint32_t slack = 0;
     for (uint32_t child = frame->first[node] + stack->from; child < frame->first[node] + stack->end; child++) {
-        if (in_flow(child) && slack_of(child) > slack) {
+        if (jui_frame_in_flow(child) && slack_of(child) > slack) {
             filler = child;
             slack = slack_of(child);
         }
@@ -319,7 +334,7 @@ static void share_line(JuiFrame *frame, uint32_t node, const Stack *stack) {
     uint32_t filler = over > 0 ? filler_of(frame, node, stack) : 0;
     share_out(stack, room, &content, &spread);
     for (uint32_t child = frame->first[node] + stack->from; child < frame->first[node] + stack->end; child++) {
-        if (!in_flow(child)) {
+        if (!jui_frame_in_flow(child)) {
             continue;
         }
         uint32_t wide = sdk_width(frame->size[child]);
@@ -335,7 +350,7 @@ uint32_t jui_frame_row_width(const JuiFrame *frame, uint32_t node) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t width = 0;
     for (uint32_t child = frame->first[node]; child < frame->first[node] + frame->count[node]; child++) {
-        width += !vacant(child) && in_flow(child) ? sdk_width(frame->size[child]) + gap : 0;
+        width += !vacant(child) && jui_frame_in_flow(child) ? sdk_width(frame->size[child]) + gap : 0;
     }
     return width > 0 ? width - gap : 0;
 }
@@ -375,9 +390,9 @@ static void place_line(SdkNode node, SdkPoint point, SdkSize size, const Stack *
     for (uint32_t i = stack->from; i < stack->end; i++) {
         SdkNode child = sdk_child(node, i);
         SdkPoint start = oriented(cursor, cross_of(point, stack->axis), stack->axis);
-        if (in_flow(child) && vacant(child)) {
+        if (jui_frame_in_flow(child) && vacant(child)) {
             sdk_place(child, start, 0);
-        } else if (in_flow(child)) {
+        } else if (jui_frame_in_flow(child)) {
             uint32_t extent = extent_of(child, stack->axis, &content) + spread.stretch;
             cursor += place_child(child, start, stack, oriented(extent, cross_of(size, stack->axis), stack->axis)) + spread.between;
         }

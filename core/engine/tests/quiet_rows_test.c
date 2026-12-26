@@ -20,7 +20,9 @@ enum {
     window_fill = 50,
     page_items = 20,
     end_offset = 100000,
-    key_tab = records_key_named_base + records_named_tab
+    key_tab = records_key_named_base + records_named_tab,
+    own_catalog = 1,
+    own_hash = 0x5eed1736
 };
 
 static JuiEngine engine;
@@ -382,7 +384,77 @@ static void button_focus_ring_stays_inside_row(ctest_t *test) {
     CHECK(test, ring);
 }
 
+static SdkSize lifted_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(page_items, page_items) : 0;
+}
+
+static void lifted_constrain(SdkNode node, SdkSize max) {
+    (void)max;
+    sdk_overlay(node, sdk_overlay_modal);
+}
+
+static void lifted_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_overlay_box(node, point, size, sdk_box_card);
+}
+
+static const SdkComponent lifted[] = {{lifted_constrain, lifted_measure, lifted_paint, 0, sdk_value_lifted}};
+static const SdkPackage lifted_package = {.abi_hash = sdk_abi_hash, .catalog_hash = own_hash, .component_count = 1, .components = lifted};
+
+static void an_open_overlay_is_no_row(ctest_t *test) {
+    static const uint32_t children[] = {slot_first, slot_second, slot_third};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_catalog(&engine, own_catalog, "own", own_hash);
+    kit_viewport(&engine, view_width, view_height);
+    kit_component(&engine, slot_root, "root", "Column");
+    apply_flag(slot_root, "juiRows", 1);
+    add_text(slot_first, "first", "One");
+    kit_typed(&engine, slot_second, own_catalog, 0);
+    add_text(slot_third, "third", "Three");
+    kit_children(&engine, slot_root, children, 3);
+    jui_engine_register(&engine, &lifted_package);
+    jui_engine_frame(&engine);
+    const JuiFrame *frame = &engine.frame;
+    uint32_t over = kit_node_of(&engine, slot_second);
+    uint32_t line = jui_host_token(sdk_token_border_width);
+    CHECK_EQ_U64(test, frame->overlay_count, 1);
+    CHECK_EQ_U64(test, frame->point[over], 0);
+    CHECK_EQ_U64(test, frame->size[over], sdk_size(view_width, view_height));
+    CHECK_EQ_U64(test, divider_count(), 1);
+    CHECK_EQ_U64(test, sdk_top(frame->point[kit_node_of(&engine, slot_third)]), sdk_height(frame->size[kit_node_of(&engine, slot_first)]) + line);
+}
+
+static void a_group_in_a_row(const char *kind) {
+    static const uint32_t outer[] = {slot_first, slot_second};
+    static const uint32_t inner[] = {slot_label, slot_item};
+    start_root("Column", true, view_height);
+    add_text(slot_first, "first", "One");
+    kit_component(&engine, slot_second, "group", kind);
+    apply_flag(slot_second, "juiRows", 1);
+    add_text(slot_label, "label", "Two");
+    add_text(slot_item, "item", "Three");
+    kit_children(&engine, slot_root, outer, 2);
+    kit_children(&engine, slot_second, inner, 2);
+    jui_engine_frame(&engine);
+}
+
+static void rows_in_a_row_have_no_line_above_the_first(ctest_t *test) {
+    static const char *const kinds[] = {"Column", "List"};
+    for (uint32_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) {
+        a_group_in_a_row(kinds[i]);
+        const JuiFrame *frame = &engine.frame;
+        uint32_t group = kit_node_of(&engine, slot_second);
+        uint32_t top = sdk_top(frame->point[group]) + (i == 0 ? jui_host_token(sdk_token_gap) : 0);
+        CHECK_EQ_U64(test, divider_count(), 2);
+        CHECK_EQ_U64(test, sdk_top(frame->point[kit_node_of(&engine, slot_label)]), top);
+        const JuiScroll *scroll = jui_frame_scroll_of(frame, group);
+        CHECK(test, scroll == 0 || scroll->remainder == 0);
+    }
+}
+
 CTEST_SUITE("quiet_rows",
+            { "an_open_overlay_is_no_row", an_open_overlay_is_no_row },
+            { "rows_in_a_row_have_no_line_above_the_first", rows_in_a_row_have_no_line_above_the_first },
             { "rows_touch_and_have_one_line_between", rows_touch_and_have_one_line_between },
             { "a_row_is_as_high_as_a_finger_needs", a_row_is_as_high_as_a_finger_needs },
             { "a_hidden_child_is_no_row", a_hidden_child_is_no_row },

@@ -99,64 +99,14 @@ SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box) {
     return frame->own_height < sdk_height(box) + page_least ? box : sdk_size(sdk_width(box), frame->own_height);
 }
 
-static void note_rows(JuiEngine *engine, uint32_t node) {
-    uint32_t kind = page_basic_kind(engine, node);
-    bool vertical = kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_across);
-    uint32_t bit = (uint32_t)1 << (node % jui_frame_hidden_bits);
-    uint32_t *word = &engine->frame.rows[node / jui_frame_hidden_bits];
-    *word = vertical && sdk_number(node, jui_basic_column_rows) != 0 ? *word | bit : *word & ~bit;
-}
-
-static bool in_rows(const JuiFrame *frame, uint32_t node) {
-    uint32_t parent = frame->parent[node];
-    return parent != jui_row_none && frame->size[node] != 0 &&
-           (frame->rows[parent / jui_frame_hidden_bits] >> (parent % jui_frame_hidden_bits) & 1) != 0;
-}
-
-static SdkSize enter_row(JuiEngine *engine, uint32_t parent, uint32_t node, SdkSize given) {
-    JuiFrame *frame = &engine->frame;
-    SdkPoint point = frame->point[node];
-    uint32_t line = sdk_token(sdk_token_border_width);
-    uint32_t top = sdk_top(point);
-    if (top >= sdk_top(frame->point[parent]) + page_edge(engine, parent, false) + line) {
-        uint32_t left = sdk_left(point) - frame->beside / list_across;
-        sdk_rect(sdk_point(left, top - line), sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
-    }
-    if (page_basic_kind(engine, node) == jui_basic_button) {
-        return given;
-    }
-    SdkSize own = parts_measure(engine, node, sdk_size(sdk_width(given), sdk_height(frame->max[node])));
-    uint32_t height = parts_min(sdk_height(own), sdk_height(given));
-    frame->point[node] = point + sdk_point(0, (sdk_height(given) - height) / list_across);
-    frame->size[node] = sdk_size(sdk_width(given), height);
-    return frame->size[node];
-}
-
-static void draw_part(JuiEngine *engine, uint32_t node, SdkSize given) {
+void page_paint(JuiEngine *engine, uint32_t node, SdkSize given) {
     const JuiFrame *frame = &engine->frame;
-    if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false)), given)) {
+    uint32_t lead = frame->rows[node] & jui_row_lead;
+    SdkSize inside = sdk_size(sdk_width(given), sdk_height(given) - parts_min(lead + lead, sdk_height(given)));
+    if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false) + lead), inside)) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
     }
-}
-
-void page_paint(JuiEngine *engine, uint32_t node, SdkSize given) {
-    JuiFrame *frame = &engine->frame;
-    note_rows(engine, node);
-    if (!in_rows(frame, node)) {
-        draw_part(engine, node, given);
-    } else {
-        SdkPoint row_point = frame->point[node];
-        SdkSize row_size = frame->size[node];
-        SdkSize inner = enter_row(engine, frame->parent[node], node, given);
-        SdkPoint point = frame->point[node];
-        SdkSize size = frame->size[node];
-        draw_part(engine, node, inner);
-        if (frame->point[node] == point && frame->size[node] == size) {
-            frame->point[node] = row_point;
-            frame->size[node] = row_size;
-        }
-    }
-    jui_frame_missing(frame, node);
+    jui_frame_missing(&engine->frame, node);
 }
