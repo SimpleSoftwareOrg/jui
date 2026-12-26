@@ -92,10 +92,9 @@ void jui_frame_row(SdkNode child, uint32_t lead, bool line) {
 }
 
 void jui_frame_row_line(const JuiFrame *frame, uint32_t node) {
-    if ((frame->rows[node] & jui_row_line) != 0) {
-        uint32_t line = sdk_token(sdk_token_border_width);
-        sdk_rect(frame->point[node] - sdk_point(frame->beside / halves, line), sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
-    }
+    uint32_t line = sdk_token(sdk_token_border_width);
+    SdkPoint start = frame->point[node] - sdk_point(frame->beside / halves, line);
+    sdk_rect(start, sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
 }
 
 void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {

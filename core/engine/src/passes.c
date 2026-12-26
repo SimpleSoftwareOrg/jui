@@ -436,7 +436,9 @@ static void paint_node(JuiEngine *engine, uint32_t node) {
     frame->size[node] = less_wide(frame->size[node], space);
     frame->beside = space;
     jui_frame_selection_item(engine, node);
-    jui_frame_row_line(frame, node);
+    if ((frame->rows[node] & jui_row_line) != 0) {
+        jui_frame_row_line(frame, node);
+    }
     paint_whole(engine, node);
     after_paint(engine, node);
 }

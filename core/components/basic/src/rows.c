@@ -16,9 +16,11 @@ static uint32_t pad_of(SdkNode child) {
 }
 
 bool basic_has_rows(SdkNode node) {
+    if (sdk_number(node, jui_basic_column_rows) == 0) {
+        return false;
+    }
     uint32_t kind = sdk_kind(node);
-    bool vertical = kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
-    return vertical && sdk_number(node, jui_basic_column_rows) != 0;
+    return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
 }
 
 static uint32_t row_height(SdkNode child) {

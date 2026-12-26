@@ -319,13 +319,13 @@ static uint32_t ink_kept_size(uint32_t kind, uint32_t ink) {
 static bool step_ink(const JuiEngine *engine, uint32_t node, uint32_t style, uint32_t *out) {
     uint32_t ink = ink_of(&engine->frame, node);
     bool open = ink == sdk_style_borderless;
-    bool chosen = jui_frame_selection_chosen(engine, node);
     bool toned = (style & sdk_text_tones) != 0;
+    bool chosen = (open || toned) && jui_frame_selection_chosen(engine, node);
     if (open ? !toned && !chosen : ink != sdk_style_body) {
         *out = ink_kept_size(style & (sdk_text_masked - 1), ink) | (style & sdk_text_strong);
         return true;
     }
-    if (chosen && (open || toned)) {
+    if (chosen) {
         *out = (style & (sdk_text_masked - 1)) | (style & sdk_text_strong);
         return true;
     }

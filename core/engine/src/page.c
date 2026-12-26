@@ -102,8 +102,8 @@ SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box) {
 void page_paint(JuiEngine *engine, uint32_t node, SdkSize given) {
     const JuiFrame *frame = &engine->frame;
     uint32_t lead = frame->rows[node] & jui_row_lead;
-    SdkSize inside = sdk_size(sdk_width(given), sdk_height(given) - parts_min(lead + lead, sdk_height(given)));
-    if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false) + lead), inside)) {
+    SdkPoint start = frame->point[node] + sdk_point(0, page_edge(engine, node, false) + lead);
+    if (!parts_paint(engine, node, start, lead != 0 ? sdk_size(sdk_width(given), sdk_height(given) - lead - lead) : given)) {
         sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
         sdk_a11y(node, sdk_role_group, sdk_slot_count);
         sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
