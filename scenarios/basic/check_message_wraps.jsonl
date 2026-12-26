@@ -17,5 +17,6 @@
 {"pointer": ["up", 300, 880]}
 {"expect": {"golden": "wrapped"}}
 {"preferences": {"textScale": 200}}
+{"expect": {}}
 {"scroll": [180, 450, 700]}
 {"expect": {"golden": "big"}}
