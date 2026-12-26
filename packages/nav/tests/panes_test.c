@@ -114,6 +114,19 @@ static void one_pane_under_900(ctest_t *test) {
     kit_put_data("/chosen", "");
     jui_engine_frame(&kit_engine);
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
+    CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(empty_slot)));
+}
+
+static void without_a_width_there_is_one_pane(ctest_t *test) {
+    build(3, 1200, 600, false);
+    kit_add_basic(root_slot, "List");
+    kit_set_named_text(root_slot, "direction", "horizontal");
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, kit_refused, 0);
+    CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
+    CHECK(test, !has_a11y(kit_node_for(list_slot)));
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[kit_node_for(detail_slot)]), 0);
 }
 
 static void the_chosen_word_decides_the_pane(ctest_t *test) {
@@ -258,15 +271,20 @@ static void escape_closes_the_detail_only_when_narrow(ctest_t *test) {
     CHECK(test, path_is("/chosen", ""));
 }
 
-static void two_hundred_percent_text_leaves_half_to_the_detail(ctest_t *test) {
-    build(2, 1200, 600, false);
+static void check_half(ctest_t *test, uint32_t width) {
+    build(2, width, 600, false);
     kit_set_text_scale(200);
     kit_put_data("/chosen", "row1");
     jui_engine_frame(&kit_engine);
-    uint32_t list_wide = sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]);
-    uint32_t detail_wide = sdk_width(kit_engine.frame.size[kit_node_for(detail_slot)]);
+    uint32_t list = sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]);
+    uint32_t detail = sdk_width(kit_engine.frame.size[kit_node_for(detail_slot)]);
     kit_set_text_scale(100);
-    CHECK(test, list_wide > 384 && list_wide <= 600 && detail_wide >= 600);
+    CHECK(test, list > 384 && list <= width / 2 && detail >= width / 2 - 1);
+}
+
+static void two_hundred_percent_text_leaves_half_to_the_detail(ctest_t *test) {
+    check_half(test, 900);
+    check_half(test, 1200);
 }
 
 static void one_child_or_none_does_not_break(ctest_t *test) {
@@ -287,6 +305,7 @@ static void one_child_or_none_does_not_break(ctest_t *test) {
 CTEST_SUITE("panes",
             { "list_and_detail_side_by_side_from_900", list_and_detail_side_by_side_from_900 },
             { "one_pane_under_900", one_pane_under_900 },
+            { "without_a_width_there_is_one_pane", without_a_width_there_is_one_pane },
             { "the_chosen_word_decides_the_pane", the_chosen_word_decides_the_pane },
             { "nothing_chosen_shows_the_third_child", nothing_chosen_shows_the_third_child },
             { "list_width_is_held_between_its_limits", list_width_is_held_between_its_limits },

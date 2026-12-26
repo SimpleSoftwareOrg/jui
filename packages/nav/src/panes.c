@@ -30,7 +30,7 @@ static void panes_plan(SdkNode node, SdkSize size, PanesPlan *plan) {
     uint32_t width = sdk_width(size);
     plan->count = sdk_child_count(node);
     plan->chosen = sdk_text_length(node, nav_list_detail_chosen) > 0;
-    plan->wide = width >= panes_wide_min;
+    plan->wide = width >= panes_wide_min && width < sdk_pack_mask;
     plan->border = plan->wide ? sdk_token(sdk_token_border_width) : 0;
     plan->left = plan->wide ? panes_list_width(node, width, plan->border) : width;
     plan->first = !plan->wide && plan->chosen && plan->count > 1 ? 1 : 0;
@@ -58,8 +58,7 @@ SdkSize nav_panes_measure(SdkNode node, SdkSize max) {
     SdkSize one = sdk_child_size(sdk_child(node, plan.first));
     SdkSize two = plan.second != sdk_node_none ? sdk_child_size(sdk_child(node, plan.second)) : 0;
     uint32_t width = sdk_width(max);
-    uint32_t natural = plan.wide ? plan.left + plan.border + sdk_width(two) : sdk_width(one);
-    return sdk_size(width < sdk_pack_mask ? width : natural, nav_more(sdk_height(one), sdk_height(two)));
+    return sdk_size(width < sdk_pack_mask ? width : nav_less(sdk_width(one), panes_wide_min - 1), nav_more(sdk_height(one), sdk_height(two)));
 }
 
 static void panes_paint_wide(SdkNode node, SdkPoint point, SdkSize size, const PanesPlan *plan) {

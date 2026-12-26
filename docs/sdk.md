@@ -195,7 +195,7 @@ number frees it in the same frame. `sdk_holds(node)` is 0 meanwhile, for an inpu
 Only the low 8 bits of `value` (`sdk_value_slots`) name the property. The bits above are other facts about a component, one bit each; `sdk_value_number` and `sdk_value_wide` are two of them. `sdk_value_lifted`: the component
 lifts itself out of its place and stands over the page (`sdk_overlay`: Dialog, Sheet, Drawer, Toast); its `constrain` gets the height of the window, wherever it stands. A List builds only the rows from the first one in view on; such a
 row it builds always, so that it opens however far the List is scrolled (#1539). `sdk_value_passes`: the component gives its whole place to the one child
-it shows and draws nothing beside it (NavHost). Where it holds the page, that child scrolls and not the component, so each page keeps its own place (#1611).
+it shows and draws nothing beside it (NavHost), or its whole height to each of the children side by side (ListDetail). Where it holds the page, such a child scrolls and not the component, so each page or pane keeps its own place (#1611).
 `sdk_value_scrolls`: the component scrolls its own content and never measures higher than the place it gets (DataGrid), so the core does not ask for its
 whole height again in every frame to see whether it has to move as a whole.
 `sdk_value_open`: an input that goes on working without a path (Calendar turns its months): nothing is kept away from it, and the core still knows which value a required field asks for (`sdk_missing`).
