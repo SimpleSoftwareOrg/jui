@@ -1,8 +1,11 @@
 # Themes
 
 A theme is a set of `static const` tables built from DTCG 2025.10 token files by the build-time resolver (`tools/tokens`). Components read
-semantic **slots** by index (`theme/theme_slots.h`); Ant Design and Material 3 fill the same slots, so switching the theme at run time changes
-values and no component code.
+semantic **slots** by index (`theme/theme_slots.h`); Ant Design, Material 3 and `work` fill the same slots, so switching the theme at run time changes
+values and no component code. `work` is a calm dark theme with a light twin for daily team tools: its colours and key sizes are given in
+`theme/tokens/work/*.tokens.json` (as `given.<slot>` tokens) instead of computed from a seed, and `tools/tokens/work.awk` lays them over Ant's
+derivations, deriving high contrast by Ant's rules and restoring the given values in normal contrast. To write another given theme, add its
+directory under `theme/tokens/`, its entry in `theme/matrix.json` and its four lines in `theme/ways.tsv`, and run `tools/tokens/generate.sh`.
 
 ## Pipeline
 

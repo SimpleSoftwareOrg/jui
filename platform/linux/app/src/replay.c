@@ -58,6 +58,18 @@ static int replay(struct app_state *app) {
 
 static struct app_state app;
 
+static bool parse_theme(uint32_t *theme, const char *value) {
+    if (strcmp(value, "material") == 0) {
+        *theme = JUI_THEME_ID_MATERIAL;
+    } else if (strcmp(value, "work") == 0) {
+        *theme = JUI_THEME_ID_WORK;
+    } else {
+        *theme = JUI_THEME_ID_ANT;
+        return strcmp(value, "ant") == 0;
+    }
+    return true;
+}
+
 static bool option(const char *name, const char *value) {
     struct app_options *options = &app.options;
     if (strcmp(name, "--replay") == 0) {
@@ -67,7 +79,7 @@ static bool option(const char *name, const char *value) {
     } else if (strcmp(name, "--fonts") == 0) {
         options->fonts = value;
     } else if (strcmp(name, "--theme") == 0) {
-        options->theme = strcmp(value, "material") == 0 ? JUI_THEME_ID_MATERIAL : JUI_THEME_ID_ANT;
+        return parse_theme(&options->theme, value);
     } else {
         return false;
     }
@@ -81,7 +93,7 @@ int app_replay_main(int argc, char **argv) {
         bool dark = strcmp(argv[index], "--dark") == 0;
         app.options.mode = dark ? JUI_THEME_MODE_DARK : app.options.mode;
         if (!dark && (index + 1 >= argc || !option(argv[index], argv[index + 1]))) {
-            fputs("usage: jui-replay --replay LOG --session FILE.jsonl [--fonts DIR] [--theme ant|material] [--dark]\n", stderr);
+            fputs("usage: jui-replay --replay LOG --session FILE.jsonl [--fonts DIR] [--theme ant|material|work] [--dark]\n", stderr);
             return 2;
         }
         index += dark ? 0 : 1;
