@@ -232,7 +232,7 @@ static void given_is_what_was_given(ctest_t *test) {
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY), 0x2f6fdeffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0x82b1ffffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BORDER), 0x3c4047ffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xf5766fffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xf7817affu);
 }
 
 static void no_letter_under_13_px(ctest_t *test) {

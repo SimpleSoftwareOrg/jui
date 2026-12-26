@@ -59,7 +59,7 @@ function work_shadows() {
 
 function work_error_solid(    away) {
   T["colorErrorOnSolid"] = solidtext(T["colorError"])
-  away = luminance(T["colorErrorOnSolid"]) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
+  away = HIGH || luminance(T["colorErrorOnSolid"]) > 0.5 ? mk(0, 0, 0, 1) : mk(255, 255, 255, 1)
   T["colorErrorHover"] = mix(T["colorError"], away, 15)
   T["colorErrorActive"] = mix(T["colorError"], away, 30)
 }
@@ -93,10 +93,8 @@ function work_resolve(    saved_success, saved_warning, saved_error) {
     T["colorTextButton"] = T["colorText"]
   }
   accessible()
-  if (!HIGH) {
-    overlay_given_colours()
-    work_error_solid()
-  }
+  if (!HIGH) overlay_given_colours()
+  work_error_solid()
 }
 
 END {
