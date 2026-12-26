@@ -1,0 +1,10 @@
+{"scenario": {"title": "A NavBar with five entries, one with a warning count and one with an error sign, at 100 % and 200 % text, and with the warned entry current", "pointer": "touch", "matrix": ["ant-dark-touch", "material-light-touch"]}}
+{"viewport": [360, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "nights"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bar"]}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["for_you", "tonight", "nights", "posts", "team"]}, {"id": "for_you", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "For you", "icon": "notifications", "route": "for_you", "badge": "3", "mark": "warning"}, {"id": "tonight", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Tonight", "icon": "event", "route": "tonight"}, {"id": "nights", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Nights", "icon": "calendarToday", "route": "nights"}, {"id": "posts", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Posts", "icon": "mail", "route": "posts", "mark": "error"}, {"id": "team", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Team", "icon": "person", "route": "team"}]}}
+{"expect": {"golden": "shown", "a11y": {"for_you": {"role": "link", "description": "3, needs you"}, "posts": {"description": "trouble"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/nav/route", "value": "for_you"}}
+{"expect": {"golden": "warned-current"}}
+{"preferences": {"textScale": 200}, "time": 2000000}
+{"expect": {"golden": "large"}}

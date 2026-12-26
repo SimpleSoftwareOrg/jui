@@ -1,23 +1,5 @@
 #include "parts.h"
 
-static uint32_t child_inset(SdkNode child) {
-    return sdk_kind(child) == nav_nav_item || sdk_child_count(child) > 0 ? 0 : sdk_token(sdk_token_control_padding);
-}
-
-static void align_rest(SdkNode node, SdkPoint point) {
-    uint32_t top = sdk_top(point);
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        SdkNode child = sdk_child(node, i);
-        SdkSize size = sdk_child_size(child);
-        if (size == 0) {
-            continue;
-        }
-        uint32_t inset = child_inset(child);
-        sdk_place(child, sdk_point(sdk_left(point) + inset, top), sdk_size(nav_minus(sdk_width(size), inset * nav_halves), sdk_height(size)));
-        top += sdk_height(size) + sdk_token(sdk_token_gap);
-    }
-}
-
 static bool drawer_modal(SdkNode node) {
     return sdk_number(node, nav_drawer_variant) == nav_drawer_variant_modal;
 }
@@ -26,13 +8,17 @@ static bool drawer_shown(SdkNode node) {
     return !drawer_modal(node) || sdk_number(node, nav_drawer_open) != 0;
 }
 
+static uint32_t drawer_flags(SdkNode node) {
+    return nav_item_row | (sdk_number(node, nav_drawer_dense) != 0 ? nav_item_dense : 0);
+}
+
 SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
     if (!drawer_shown(node)) {
         return 0;
     }
     (void)max;
-    SdkSize items = nav_side_measure(node, nav_drawer_width);
-    return sdk_size(sdk_width(items), sdk_height(items) + sdk_token(sdk_token_padding) * nav_halves);
+    bool dense = sdk_number(node, nav_drawer_dense) != 0;
+    return sdk_size(nav_drawer_width, nav_side_height(node, dense) + sdk_token(sdk_token_padding) * nav_halves);
 }
 
 void nav_drawer_constrain(SdkNode node, SdkSize max) {
@@ -41,10 +27,10 @@ void nav_drawer_constrain(SdkNode node, SdkSize max) {
         sdk_overlay(node, sdk_overlay_modal);
         sdk_focus_scope(node, 1);
     }
-    nav_mark_items(node, nav_drawer_route, nav_item_row);
+    nav_mark_items(node, nav_drawer_route, drawer_flags(node));
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         if (shown) {
-            uint32_t aside = sdk_token(sdk_token_gap) + child_inset(sdk_child(node, i));
+            uint32_t aside = sdk_token(sdk_token_gap) + nav_child_inset(sdk_child(node, i));
             sdk_constrain(sdk_child(node, i), sdk_size(nav_drawer_width - aside * nav_halves, sdk_height(max)));
         } else {
             sdk_hide(sdk_child(node, i));
@@ -61,13 +47,16 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t side = sdk_token(sdk_token_gap);
     uint32_t inset = sdk_token(sdk_token_padding);
     SdkSize panel = sdk_size(width, sdk_height(size));
-    SdkPoint start = sdk_point(sdk_left(point) + side, sdk_top(point) + inset);
+    uint32_t flags = drawer_flags(node);
+    uint32_t content = nav_side_height(node, (flags & nav_item_dense) != 0);
     sdk_rect(point, panel, sdk_box_surface);
-    nav_mark_items(node, nav_drawer_route, nav_item_row);
-    nav_side_paint(node, start, sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset)));
-    align_rest(node, start);
+    nav_mark_items(node, nav_drawer_route, flags);
+    nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset),
+                   sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset * nav_halves)), flags | nav_side_inset);
     if (modal) {
         sdk_overlay_box(node, point, panel, sdk_box_surface);
+    }
+    if (modal || content + inset * nav_halves > sdk_height(size)) {
         sdk_scroll(node, point, sdk_size(width, nav_minus(sdk_height(size), inset)), sdk_axis_vertical);
     }
 }

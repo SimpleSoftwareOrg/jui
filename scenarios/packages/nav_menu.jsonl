@@ -1,0 +1,33 @@
+{"scenario": {"title": "A permanent dense Drawer beside a page: warning counts without a red pill, an error sign, a heading Text keeping a whole gap above itself, a foot entry at the bottom when there is room and following when low, hover, Tab through all, Enter navigation, and 200 % text", "matrix": ["ant-light-comfortable", "ant-dark-comfortable", "material-light-comfortable"]}}
+{"viewport": [640, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "nights", "stack": []}, "for_you_mark": "warning"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["side", "page"]}, {"id": "side", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "permanent", "dense": true, "route": {"@path": "/nav/route"}, "children": ["for_you", "tonight", "nights", "posts", "bar", "office", "team", "money", "vera"]}, {"id": "for_you", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "For you", "icon": "notifications", "route": "for_you", "badge": "3", "mark": {"@path": "/for_you_mark"}}, {"id": "tonight", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Tonight", "icon": "event", "route": "tonight"}, {"id": "nights", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Nights", "icon": "calendarToday", "route": "nights"}, {"id": "posts", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Posts", "icon": "mail", "route": "posts", "badge": "2", "mark": "warning"}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Bar", "icon": "warning", "route": "bar", "mark": "error"}, {"id": "office", "component": "Text", "text": "Office"}, {"id": "team", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Team", "icon": "person", "route": "team"}, {"id": "money", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Money", "icon": "payment", "route": "money"}, {"id": "vera", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Vera", "icon": "accountCircle", "route": "vera", "foot": true}, {"id": "page", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "weight": 1, "route": {"@path": "/nav/route"}, "stack": {"@path": "/nav/stack"}, "routes": ["for_you", "tonight", "nights", "posts", "bar", "team", "money", "vera"], "children": ["p_for_you", "p_tonight", "p_nights", "p_posts", "p_bar", "p_team", "p_money", "p_vera"]}, {"id": "p_for_you", "component": "Text", "text": "For you page"}, {"id": "p_tonight", "component": "Text", "text": "Tonight page"}, {"id": "p_nights", "component": "Text", "text": "Nights page"}, {"id": "p_posts", "component": "Text", "text": "Posts page"}, {"id": "p_bar", "component": "Text", "text": "Bar page"}, {"id": "p_team", "component": "Text", "text": "Team page"}, {"id": "p_money", "component": "Text", "text": "Money page"}, {"id": "p_vera", "component": "Text", "text": "Vera page"}]}}
+{"expect": {"golden": "rest", "a11y": {"for_you": {"role": "link", "description": "3, needs you"}, "posts": {"description": "2, needs you"}, "bar": {"description": "trouble"}}}}
+{"pointer": ["move", 128, 38]}
+{"expect": {"golden": "hover"}}
+{"pointer": ["move", 600, 10]}
+{"key": "Tab"}
+{"expect": {"focus": "for_you"}}
+{"key": "Tab"}
+{"expect": {"focus": "tonight"}}
+{"key": "Tab"}
+{"expect": {"focus": "nights"}}
+{"key": "Tab"}
+{"expect": {"focus": "posts", "golden": "focus"}}
+{"key": "Enter"}
+{"expect": {"data": {"/nav/route": "posts"}, "golden": "posts-current"}}
+{"key": "Tab"}
+{"expect": {"focus": "bar"}}
+{"key": "Tab"}
+{"expect": {"focus": "team"}}
+{"key": "Tab"}
+{"expect": {"focus": "money"}}
+{"key": "Tab"}
+{"expect": {"focus": "vera"}}
+{"preferences": {"textScale": 200}, "time": 2000000}
+{"viewport": [640, 700]}
+{"expect": {"golden": "large"}}
+{"preferences": {"textScale": 100}, "time": 3000000}
+{"viewport": [640, 240]}
+{"expect": {"golden": "low"}}

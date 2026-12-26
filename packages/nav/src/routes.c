@@ -17,7 +17,8 @@ enum {
     host_bit = 1073741824
 };
 
-const char *const nav_texts[nav_text_total] = {"navigate", "back", "/nav/route", "/nav/stack", "replace", "route"};
+const char *const nav_texts[nav_text_total] = {"navigate", "back", "/nav/route", "/nav/stack", "replace", "route",
+                                               "warning", "error", "needs you", "trouble"};
 
 static uint32_t navigate(SdkNode node) {
     uint32_t route = sdk_model(text_route_path);

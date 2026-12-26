@@ -18,11 +18,20 @@ enum {
     nav_icon_chevron = 3,
     nav_icon_check = 8,
     nav_icon_close = 9,
+    nav_icon_error = 14,
+    nav_icon_warning = 58,
     nav_icon_count = 59,
     nav_item_current = 2,
     nav_item_row = 4,
+    nav_item_dense = 8,
+    nav_side_inset = 16,
+    nav_side_foot = 32,
     nav_call_total = 2,
-    nav_text_total = 6
+    nav_text_warning = 6,
+    nav_text_error = 7,
+    nav_text_needs_you = 8,
+    nav_text_trouble = 9,
+    nav_text_total = 10
 };
 
 typedef struct {
@@ -63,8 +72,9 @@ uint32_t nav_icon_side(void);
 uint32_t nav_marker_side(void);
 uint32_t nav_step_width(SdkSize title);
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
-SdkSize nav_side_measure(SdkNode node, uint32_t width);
-void nav_side_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t nav_child_inset(SdkNode child);
+uint32_t nav_side_height(SdkNode node, bool dense);
+void nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags);
 void nav_host_history(SdkNode node);
 void nav_go(SdkNode item);
 void nav_host_constrain(SdkNode node, SdkSize max);
