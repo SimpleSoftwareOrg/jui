@@ -11,6 +11,13 @@ typedef struct {
     SdkSize size;
 } Area;
 
+typedef struct {
+    uint32_t text;
+    uint32_t head;
+    SdkSize label;
+    bool stacked;
+} Layout;
+
 static const char close_name[] = "Close";
 
 static uint32_t toast_icon(SdkNode node) {
@@ -52,29 +59,69 @@ static uint32_t close_left(SdkNode node, uint32_t width) {
     return closable(node) && width > taken ? width - taken : width;
 }
 
-static uint32_t label_left(SdkNode node, uint32_t width) {
-    uint32_t taken = close_room(node) + sdk_token(sdk_token_card_padding) + sdk_width(sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0));
+static uint32_t inner_width(uint32_t width) {
+    uint32_t taken = sdk_token(sdk_token_card_padding) * overlay_halves;
+    return width > taken ? width - taken : 0;
+}
+
+static uint32_t beside_width(SdkNode node, uint32_t width) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t taken = sdk_token(sdk_token_icon_size) + gap + close_room(node);
+    if (offered(node, part_action)) {
+        taken += sdk_width(sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0)) + gap;
+    }
+    return inner_width(width) > taken ? inner_width(width) - taken : 0;
+}
+
+static bool stacks(SdkNode node, uint32_t width) {
+    uint32_t beside = beside_width(node, width);
+    if (!offered(node, part_action) || beside >= inner_width(width) / overlay_halves) {
+        return false;
+    }
+    return sdk_width(sdk_text_size(node, overlay_toast_message, sdk_style_body, 0)) > beside;
+}
+
+static Layout layout_of(SdkNode node, uint32_t width) {
+    bool stacked = stacks(node, width);
+    uint32_t taken = sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) + close_room(node);
+    uint32_t text = stacked ? overlay_more(inner_width(width), taken + 1) - taken : beside_width(node, width);
+    SdkSize message = sdk_text_size(node, overlay_toast_message, sdk_style_body, text);
+    SdkSize label = sdk_text_size(node, overlay_toast_action_label, sdk_style_link, stacked ? inner_width(width) : 0);
+    Layout layout = {text, overlay_more(sdk_height(message), sdk_token(sdk_token_icon_size)), label, stacked};
+    return layout;
+}
+
+static uint32_t label_left(SdkNode node, uint32_t width, Layout layout) {
+    uint32_t taken = sdk_token(sdk_token_card_padding) + sdk_width(layout.label) + (layout.stacked ? 0 : close_room(node));
     return width > taken ? width - taken : 0;
 }
 
 static Area area_of(SdkNode node, uint32_t part, SdkSize card) {
-    uint32_t middle = close_left(node, sdk_width(card));
+    Layout layout = layout_of(node, sdk_width(card));
     uint32_t half = sdk_token(sdk_token_gap) / overlay_halves;
-    uint32_t label = label_left(node, sdk_width(card));
-    uint32_t least = middle > sdk_token(sdk_token_control_height) ? middle - sdk_token(sdk_token_control_height) : 0;
-    uint32_t start = overlay_less(label > half ? label - half : 0, least);
-    uint32_t left = part == part_close ? middle : start;
-    uint32_t right = part == part_close ? sdk_width(card) : middle;
-    Area area = {sdk_point(left, 0), sdk_size(right - left, sdk_height(card))};
-    return area;
+    uint32_t split = layout.stacked ? sdk_token(sdk_token_card_padding) + layout.head + half : 0;
+    uint32_t middle = close_left(node, sdk_width(card));
+    if (part == part_close) {
+        Area close = {sdk_point(middle, 0), sdk_size(sdk_width(card) - middle, layout.stacked ? split : sdk_height(card))};
+        return close;
+    }
+    uint32_t right = layout.stacked ? sdk_width(card) : middle;
+    uint32_t least = right > sdk_token(sdk_token_control_height) ? right - sdk_token(sdk_token_control_height) : 0;
+    uint32_t label = label_left(node, sdk_width(card), layout);
+    uint32_t left = overlay_less(label > half ? label - half : 0, least);
+    Area action = {sdk_point(left, split), sdk_size(right - left, sdk_height(card) - split)};
+    return action;
+}
+
+static bool covers(Area area, SdkPoint where) {
+    bool across = sdk_left(where) >= sdk_left(area.point) && sdk_left(where) - sdk_left(area.point) < sdk_width(area.size);
+    return across && sdk_top(where) >= sdk_top(area.point) && sdk_top(where) - sdk_top(area.point) < sdk_height(area.size);
 }
 
 static uint32_t part_at(SdkNode node, SdkPoint where) {
     SdkSize card = sdk_child_size(node);
     for (uint32_t part = part_action; part <= part_close; part++) {
-        Area area = area_of(node, part, card);
-        uint32_t left = sdk_left(area.point);
-        if (offered(node, part) && sdk_left(where) >= left && sdk_left(where) - left < sdk_width(area.size)) {
+        if (offered(node, part) && covers(area_of(node, part, card), where)) {
             return part;
         }
     }
@@ -87,24 +134,15 @@ void overlay_toast_constrain(SdkNode node, SdkSize max) {
     }
 }
 
-static uint32_t toast_message_width(SdkNode node, uint32_t width) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t taken = sdk_token(sdk_token_card_padding) * overlay_halves + sdk_token(sdk_token_icon_size) + gap + close_room(node);
-    if (sdk_text_length(node, overlay_toast_action_label) > 0) {
-        taken += sdk_width(sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0)) + gap;
-    }
-    return width > taken ? width - taken : 0;
-}
-
 SdkSize overlay_toast_measure(SdkNode node, SdkSize max) {
     if (!overlay_live(node, overlay_toast_open, max)) {
         return 0;
     }
     uint32_t padding = sdk_token(sdk_token_card_padding);
     uint32_t width = overlay_bounded(max, overlay_toast_width);
-    uint32_t text = toast_message_width(node, width);
-    SdkSize message = sdk_text_size(node, overlay_toast_message, sdk_style_body, text);
-    uint32_t height = overlay_more(sdk_height(message), sdk_token(sdk_token_icon_size)) + padding * overlay_halves;
+    Layout layout = layout_of(node, width);
+    uint32_t below = layout.stacked ? sdk_token(sdk_token_gap) + sdk_height(layout.label) : 0;
+    uint32_t height = layout.head + below + padding * overlay_halves;
     return sdk_size(width, height);
 }
 
@@ -115,7 +153,12 @@ static uint32_t states_of(SdkNode node, uint32_t part) {
     return states | (sdk_focus_visible(node) != 0 && active_part(node) == part ? sdk_variant_focused : 0);
 }
 
-static void paint_part(SdkNode node, uint32_t part, SdkPoint point, SdkSize size) {
+static void paint_action(SdkNode node, SdkPoint point, uint32_t wrap) {
+    uint32_t line = wrap != 0 ? wrap << sdk_text_width_shift : (uint32_t)sdk_text_one_line;
+    sdk_text_draw_width(node, overlay_toast_action_label, point, sdk_style_link | sdk_text_uncut | line);
+}
+
+static void paint_state(SdkNode node, uint32_t part, SdkPoint point, SdkSize size) {
     uint32_t around = sdk_token(sdk_token_gap) / (part == part_close ? overlay_halves * overlay_halves : overlay_halves);
     uint32_t states = states_of(node, part);
     if (states != 0) {
@@ -123,25 +166,29 @@ static void paint_part(SdkNode node, uint32_t part, SdkPoint point, SdkSize size
         sdk_rect(corner, sdk_size(sdk_width(size) + around * overlay_halves, sdk_height(size) + around * overlay_halves),
                  sdk_box_button_borderless | states << sdk_variant_shift);
     }
-    if (part == part_close) {
-        sdk_icon(point, size, overlay_icon_close, sdk_style_body);
-    } else {
-        sdk_text_draw_width(node, overlay_toast_action_label, point, sdk_style_link | sdk_text_one_line | sdk_text_uncut);
-    }
+}
+
+static void paint_label(SdkNode node, SdkPoint point, SdkSize card) {
+    Layout layout = layout_of(node, sdk_width(card));
+    uint32_t below = layout.stacked ? layout.head + sdk_token(sdk_token_gap) : 0;
+    uint32_t top = sdk_top(point) + sdk_token(sdk_token_card_padding) + below;
+    SdkPoint corner = sdk_point(sdk_left(point) + label_left(node, sdk_width(card), layout), top);
+    paint_state(node, part_action, corner, layout.label);
+    paint_action(node, corner, layout.stacked ? inner_width(sdk_width(card)) : 0);
 }
 
 static void paint_parts(SdkNode node, SdkPoint point, SdkSize card) {
     SdkPoint pointer = sdk_hover_point(node);
     sdk_hover_takes(node, pointer != sdk_hover_none && part_at(node, pointer) != part_card ? 1 : 0);
-    uint32_t top = sdk_top(point) + sdk_token(sdk_token_card_padding);
-    uint32_t icon = sdk_token(sdk_token_icon_size);
     if (offered(node, part_action)) {
-        SdkSize label = sdk_text_size(node, overlay_toast_action_label, sdk_style_link, 0);
-        paint_part(node, part_action, sdk_point(sdk_left(point) + label_left(node, sdk_width(card)), top), label);
+        paint_label(node, point, card);
     }
     if (closable(node)) {
+        uint32_t icon = sdk_token(sdk_token_icon_size);
         uint32_t right = sdk_left(point) + sdk_width(card) - sdk_token(sdk_token_card_padding);
-        paint_part(node, part_close, sdk_point(right - icon, top), sdk_size(icon, icon));
+        SdkPoint corner = sdk_point(right - icon, sdk_top(point) + sdk_token(sdk_token_card_padding));
+        paint_state(node, part_close, corner, sdk_size(icon, icon));
+        sdk_icon(corner, sdk_size(icon, icon), overlay_icon_close, sdk_style_body);
     }
     if (active_part(node) == part_card && sdk_focus_visible(node) != 0) {
         sdk_rect(point, card, sdk_box_focus_ring);
@@ -154,7 +201,7 @@ static void expose_part(SdkNode node, uint32_t part, SdkPoint point, SdkSize car
     }
     Area area = area_of(node, part, card);
     uint32_t entry = sdk_a11y_row(node, part, 0, sdk_role_button);
-    sdk_a11y_row_box(entry, sdk_point(sdk_left(point) + sdk_left(area.point), sdk_top(point)), area.size);
+    sdk_a11y_row_box(entry, sdk_point(sdk_left(point) + sdk_left(area.point), sdk_top(point) + sdk_top(area.point)), area.size);
     sdk_scratch_clear();
     for (uint32_t i = 0; i < sizeof close_name - 1; i++) {
         (void)sdk_scratch_put((uint8_t)close_name[i]);
@@ -181,7 +228,7 @@ static void toast_card(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
     sdk_icon(content, sdk_size(icon, icon), toast_icon(node), urgent(node) ? sdk_style_error : sdk_style_body);
     SdkPoint text = sdk_point(sdk_left(content) + icon + sdk_token(sdk_token_gap), sdk_top(content));
-    sdk_text_draw_width(node, overlay_toast_message, text, sdk_style_body | toast_message_width(node, sdk_width(size)) << sdk_text_width_shift);
+    sdk_text_draw_width(node, overlay_toast_message, text, sdk_style_body | layout_of(node, sdk_width(size)).text << sdk_text_width_shift);
     paint_parts(node, point, size);
     sdk_focus(node, point, size);
     expose_toast(node, point, size);
