@@ -4,7 +4,7 @@
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "vespera"}}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bar"]}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["vespera", "brindal", "calderon", "tarnish", "sorrell"]}, {"id": "vespera", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Vespera", "icon": "notifications", "route": "vespera", "badge": "12", "mark": "warning"}, {"id": "brindal", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Brindal", "icon": "event", "route": "brindal"}, {"id": "calderon", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Calderon", "icon": "calendarToday", "route": "calderon"}, {"id": "tarnish", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Tarnish", "icon": "mail", "route": "tarnish"}, {"id": "sorrell", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Sorrell", "icon": "person", "route": "sorrell", "mark": "error"}]}}
-{"expect": {"golden": "w390-100", "a11y": {"vespera": {"role": "link", "description": "3, needs you"}, "tarnish": {"role": "link", "description": "trouble"}}}}
+{"expect": {"golden": "w390-100", "a11y": {"vespera": {"role": "link", "description": "12, needs you"}, "sorrell": {"role": "link", "description": "trouble"}}}}
 {"preferences": {"textScale": 130}, "time": 1000000}
 {"expect": {"golden": "w390-130"}}
 {"preferences": {"textScale": 150}, "time": 2000000}
@@ -26,7 +26,7 @@
 {"preferences": {"textScale": 150}, "time": 8000000}
 {"expect": {"golden": "w320-150", "sameLook": "theme scales are 100, 150 and 200, so 130 % uses the 150 % scale"}}
 {"preferences": {"textScale": 200}, "time": 9000000}
-{"expect": {"golden": "w320-200-first", "a11y": {"vespera": {"role": "link", "description": "3, needs you"}, "brindal": {"role": "link"}, "calderon": {"role": "link"}, "tarnish": {"role": "link", "description": "trouble"}, "sorrell": {"role": "link"}}}}
+{"expect": {"golden": "w320-200-first", "a11y": {"vespera": {"role": "link", "description": "12, needs you"}, "brindal": {"role": "link"}, "calderon": {"role": "link"}, "sorrell": {"role": "link", "description": "trouble"}, "tarnish": {"role": "link"}}}}
 {"pointer": ["down", 200, 36], "time": 10000000}
 {"pointer": ["up", 200, 36], "time": 10100000}
 {"expect": {"golden": "w320-200-middle"}}
