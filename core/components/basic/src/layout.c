@@ -32,11 +32,15 @@ void basic_row_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 SdkSize basic_column_measure(SdkNode node, SdkSize max) {
-    return sdk_stack_measure(node, max, line_layout(node, sdk_axis_vertical));
+    return basic_has_rows(node) ? basic_rows_measure(node, max) : sdk_stack_measure(node, max, line_layout(node, sdk_axis_vertical));
 }
 
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_stack_place(node, point, size, line_layout(node, sdk_axis_vertical));
+    if (basic_has_rows(node)) {
+        basic_rows_place(node, point, size);
+    } else {
+        sdk_stack_place(node, point, size, line_layout(node, sdk_axis_vertical));
+    }
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
@@ -50,12 +54,16 @@ void basic_list_constrain(SdkNode node, SdkSize max) {
 }
 
 SdkSize basic_list_measure(SdkNode node, SdkSize max) {
-    return sdk_stack_measure(node, max, list_layout(node));
+    return basic_has_rows(node) ? basic_rows_measure(node, max) : sdk_stack_measure(node, max, list_layout(node));
 }
 
 void basic_list_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_clip(node, point, sdk_child_size(node));
-    sdk_stack_place(node, point, size, list_layout(node));
+    if (basic_has_rows(node)) {
+        basic_rows_place(node, point, size);
+    } else {
+        sdk_stack_place(node, point, size, list_layout(node));
+    }
     sdk_a11y(node, sdk_role_list, sdk_slot_count);
 }
 

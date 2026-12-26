@@ -190,7 +190,13 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
     uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label) + sign_room(sign));
     uint32_t before = sign == basic_icon_refresh ? sign_room(sign) : 0;
-    sdk_rect(point, size, button_box(node, off, (ink & sdk_text_tones) != 0, variant) | sdk_rect_eases);
+    bool in_rows = basic_has_rows(sdk_parent(node));
+    uint32_t box = button_box(node, off, (ink & sdk_text_tones) != 0, variant);
+    uint32_t ring = sdk_variant_focused << sdk_variant_shift;
+    sdk_rect(point, size, (in_rows ? box & ~ring : box) | sdk_rect_eases);
+    if (in_rows && (box & ring) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
     if (ink != sdk_style_body) {
         sdk_ink(node, ink);
     }
