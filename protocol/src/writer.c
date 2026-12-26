@@ -20,11 +20,11 @@ enum {
 static const uint8_t hex_digits[] = "0123456789abcdef";
 static const uint32_t escape_short = 2;
 static const uint8_t replacement[] = "\\ufffd";
-static const uint32_t lead_floor[utf8_room] = {0, 0xC2, 0xE0, 0xF0};
-static const uint32_t lead_ceiling[utf8_room] = {0, 0xDF, 0xEF, 0xF4};
+static const uint8_t lead_floor[utf8_room] = {0, 0xC2, 0xE0, 0xF0};
+static const uint8_t lead_ceiling[utf8_room] = {0, 0xDF, 0xEF, 0xF4};
 static const uint32_t code_floor[utf8_room] = {0, 0x80, 0x800, 0x10000};
 static const uint32_t code_ceiling[utf8_room] = {0, 0x7FF, 0xFFFF, 0x10FFFF};
-static const uint32_t lead_bits[utf8_room] = {0, 0x1F, 0x0F, 0x07};
+static const uint8_t lead_bits[utf8_room] = {0, 0x1F, 0x0F, 0x07};
 static const uint32_t utf8_shift = 6;
 static const uint32_t surrogate_first = 0xD800;
 static const uint32_t surrogate_last = 0xDFFF;

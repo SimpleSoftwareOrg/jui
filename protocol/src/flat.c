@@ -51,8 +51,8 @@ static bool write_kind(Protocol *protocol, uint32_t path_length, uint32_t kind) 
 }
 
 static bool write_node(Protocol *protocol, uint32_t node, uint32_t path_length) {
-    static const uint32_t kinds[] = {records_value_null, records_value_null, records_value_boolean, records_value_boolean,
-                                     records_value_number, records_value_string, records_value_object, records_value_array};
+    static const uint8_t kinds[] = {records_value_null, records_value_null, records_value_boolean, records_value_boolean,
+                                    records_value_number, records_value_string, records_value_object, records_value_array};
     uint32_t kind = protocol->data.kind[node];
     FlatValue value = {kinds[kind], kind == node_true ? 1.0 : 0.0, {NULL, 0}};
     if (kind == node_array) {

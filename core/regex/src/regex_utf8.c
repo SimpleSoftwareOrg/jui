@@ -17,7 +17,7 @@ enum {
     width_four = 4
 };
 
-static const uint32_t lead_masks[] = {0x00, 0x7F, 0x1F, 0x0F, 0x07};
+static const uint8_t lead_masks[] = {0x00, 0x7F, 0x1F, 0x0F, 0x07};
 
 static uint32_t sequence_width(uint32_t lead) {
     if (lead < regex_tail_mark) {
