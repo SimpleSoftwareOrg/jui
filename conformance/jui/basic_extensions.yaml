@@ -14,12 +14,13 @@
         surfaceId: "main"
         catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
         components:
-          - {id: "root", component: "Column", children: ["list", "field"]}
+          - {id: "root", component: "Column", children: ["list", "field"], juiRows: true}
           - id: "list"
             component: "List"
             children: ["save"]
             juiSelection: {"@path": "/selected"}
             juiSelectionMode: "multiple"
+            juiRows: true
           - id: "save"
             component: "Button"
             child: "label"
@@ -38,8 +39,8 @@
     surfaces:
       main:
         components:
-          root: {component: "Column"}
-          list: {component: "List", juiSelection: {"@path": "/selected"}, juiSelectionMode: "multiple"}
+          root: {component: "Column", juiRows: true}
+          list: {component: "List", juiSelection: {"@path": "/selected"}, juiSelectionMode: "multiple", juiRows: true}
           save: {component: "Button", juiShortcut: "Mod+S", juiBusy: {"@path": "/busy"}, juiTone: "error"}
           label: {component: "Text", text: "Save", juiTone: {"@path": "/tone"}, juiStrong: true}
           field: {component: "TextField", readOnly: true, maxLength: {"@path": "/max"}}
@@ -271,7 +272,8 @@
       Text: ["juiVerbatim", "juiTone", "juiStrong"]
       Button: ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"]
       Icon: ["juiTone"]
-      List: ["juiSelection", "juiSelectionMode"]
+      Column: ["juiRows"]
+      List: ["juiSelection", "juiSelectionMode", "juiRows"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]
       Slider: ["disabled"]
@@ -363,3 +365,26 @@
     rendererError:
       version: "1.0"
       error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiTone"}
+
+- name: test_jui_rows_refuses_a_path
+  description: juiRows is a plain boolean written in the page; a binding is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "List", children: ["item"], juiRows: {"@path": "/rows"}}
+          - {id: "item", component: "Text", text: "One"}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+    path: "/components/0/juiRows"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiRows"}

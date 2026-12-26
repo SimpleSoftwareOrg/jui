@@ -313,6 +313,12 @@ void sdk_history_step(SdkNode node) {
     }
 }
 
+void sdk_history_quiet(SdkNode node) {
+    if (context_node(node)) {
+        context_engine()->history_quiet = true;
+    }
+}
+
 uint32_t sdk_undo(SdkNode node) {
     return jui_frame_undo(context_engine(), surface_of(node)) ? 1 : 0;
 }

@@ -79,6 +79,7 @@ void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t excl
     if (context_node(node) && items_keep(node, option, &chosen)) {
         list_write(node, slot, &chosen, exclusive != 0);
     }
+    context_clear_quiet();
 }
 
 static bool keep_item(SdkNode item, SdkNode owner, uint32_t source, ItemText *chosen) {
@@ -95,6 +96,7 @@ void sdk_list_flip(SdkNode item, SdkNode owner, uint32_t target, uint32_t source
     if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, false);
     }
+    context_clear_quiet();
 }
 
 void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
@@ -102,6 +104,7 @@ void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source
     if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, true);
     }
+    context_clear_quiet();
 }
 
 void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
@@ -110,17 +113,20 @@ void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
         if (context_node(node) && !context_local_put(node, context_text(node, source))) {
             context_engine()->frame.refused++;
         }
+        context_clear_quiet();
         return;
     }
     if (context_target_path(node, target, &path)) {
         LocalValue value = {records_value_string, 0, context_text(node, source)};
         context_write(node, path, &value);
     }
+    context_clear_quiet();
 }
 
 void sdk_list_push(SdkNode node, uint32_t target, uint32_t source) {
     ListBatch list;
     if (!list_open(&list, node, target)) {
+        context_clear_quiet();
         return;
     }
     uint32_t count = sdk_option_count(node, target);
@@ -137,6 +143,7 @@ uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
     JuiBytes last = {0, 0};
     uint32_t count = sdk_option_count(node, target);
     if (count == 0 || !context_target_path(node, into, &destination) || !list_open(&list, node, target)) {
+        context_clear_quiet();
         return 0;
     }
     JuiValue items;

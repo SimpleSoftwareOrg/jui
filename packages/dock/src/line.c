@@ -28,6 +28,7 @@ void dock_put_slot(SdkNode node, uint32_t slot) {
 bool dock_tell(SdkNode node) {
     SdkTextSpan before = dock_text_room();
     uint32_t length = dock_less(sdk_text_copy(node, dock_dock_change, &before), before.capacity);
+    sdk_history_quiet(node);
     sdk_write_text(node, dock_dock_change, sdk_ref_scratch);
     if (sdk_action(node, dock_dock_action) != 0) {
         return true;
@@ -36,6 +37,7 @@ bool dock_tell(SdkNode node) {
     for (uint32_t i = 0; i < length; i++) {
         (void)sdk_scratch_put(before.buffer[i]);
     }
+    sdk_history_quiet(node);
     sdk_write_text(node, dock_dock_change, sdk_ref_scratch);
     return false;
 }

@@ -40,3 +40,21 @@ void android_listen_end(int *ends) {
         ends[end] = -1;
     }
 }
+
+void android_signal(int descriptor, uint8_t request) {
+    if (descriptor >= 0 && write(descriptor, &request, sizeof request) != (ssize_t)sizeof request) {
+        android_note("ime request dropped", request, 0);
+    }
+}
+
+void android_queue_post(struct android_queue *queue, const struct lifecycle_event *event, const bool *running) {
+    while (*running && queue->mailbox.count >= lifecycle_mailbox_cap) {
+        if (pthread_cond_wait(&queue->handled_signal, &queue->lock) != 0) {
+            android_note("condition wait failed", 0, 0);
+        }
+    }
+    if (*running && lifecycle_post(&queue->mailbox, event)) {
+        queue->posted++;
+        (void)pthread_cond_signal(&queue->wake);
+    }
+}

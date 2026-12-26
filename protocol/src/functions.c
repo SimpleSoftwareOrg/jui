@@ -21,10 +21,6 @@ static uint32_t fail_argument(Protocol *protocol, const char *message, const Pro
     return protocol_fail_value(protocol, records_code_validation_failed, message, argument);
 }
 
-const char *function_boundary(const Protocol *protocol) {
-    return call_requested(protocol) ? "rendererOnly function called by the agent" : "agentOnly function called by the renderer";
-}
-
 static uint32_t check_member(Protocol *protocol, CallScope *scope, const OpMember *member) {
     const RecordsOp *ops = protocol->scratch;
     ProtocolText key = {protocol->program.pool + ops[member->key].offset, ops[member->key].length};

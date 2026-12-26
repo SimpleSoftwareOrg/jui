@@ -26,11 +26,6 @@ uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end) {
     return start;
 }
 
-OpMember op_member_last(const RecordsOp *ops, uint32_t object) {
-    OpMember member = {object, object, object};
-    return op_member_previous(ops, &member);
-}
-
 OpMember op_member_previous(const RecordsOp *ops, const OpMember *after) {
     OpMember member = {RECORDS_NONE, RECORDS_NONE, RECORDS_NONE};
     if (after->key == 0 || after->key == RECORDS_NONE) {

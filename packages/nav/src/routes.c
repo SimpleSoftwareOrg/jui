@@ -17,7 +17,8 @@ enum {
     host_bit = 1073741824
 };
 
-const char *const nav_texts[nav_text_total] = {"navigate", "back", "/nav/route", "/nav/stack", "replace", "route"};
+const char *const nav_texts[nav_text_total] = {"navigate", "back", "/nav/route", "/nav/stack", "replace", "route",
+                                               "needs you", "trouble"};
 
 static uint32_t navigate(SdkNode node) {
     uint32_t route = sdk_model(text_route_path);
@@ -73,10 +74,10 @@ uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument) {
 
 const SdkFunction nav_calls[nav_call_total] = {{text_navigate, navigate}, {text_back, back}};
 
-static uint32_t wanted_route(SdkNode item) {
+uint32_t nav_put_slot(SdkNode node, uint32_t slot) {
     uint32_t length = 0;
     sdk_scratch_clear();
-    for (uint32_t byte = sdk_text_byte(item, nav_nav_item_route, 0); byte != sdk_byte_end; byte = sdk_text_byte(item, nav_nav_item_route, length)) {
+    for (uint32_t byte = sdk_text_byte(node, slot, 0); byte != sdk_byte_end; byte = sdk_text_byte(node, slot, length)) {
         length++;
         (void)sdk_scratch_put(byte);
     }
@@ -95,7 +96,7 @@ void nav_go(SdkNode item) {
     bool own = own_route(bar);
     SdkNode owner = own ? bar : item;
     uint32_t target = own ? nav_nav_bar_route : home;
-    if (wanted_route(item) == 0 || sdk_text_hash(owner, target) == sdk_text_hash(item, sdk_ref_scratch)) {
+    if (nav_put_slot(item, nav_nav_item_route) == 0 || sdk_text_hash(owner, target) == sdk_text_hash(item, sdk_ref_scratch)) {
         return;
     }
     uint32_t last = sdk_text_hash(item, home);

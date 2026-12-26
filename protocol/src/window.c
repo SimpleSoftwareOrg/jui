@@ -8,15 +8,6 @@ static const char offset_message[] = "juiWindow offset must be a non-negative in
 static const char length_path[] = "/juiWindow/length";
 static const char value_path[] = "/value";
 
-uint32_t window_begin(Protocol *protocol, const JsonEvent *event) {
-    if (event->kind != json_event_object_begin) {
-        return protocol_fail(protocol, records_code_validation_failed, "juiWindow must be an object");
-    }
-    protocol->message.has_window = true;
-    frame_push(protocol, context_window, false);
-    return 0;
-}
-
 uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     if (text_is(key, "offset")) {
         frame->current = slot_offset;
