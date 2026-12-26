@@ -99,10 +99,18 @@ SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box) {
     return frame->own_height < sdk_height(box) + page_least ? box : sdk_size(sdk_width(box), frame->own_height);
 }
 
-static bool has_rows(const JuiEngine *engine, uint32_t node) {
+static void note_rows(JuiEngine *engine, uint32_t node) {
     uint32_t kind = page_basic_kind(engine, node);
     bool vertical = kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_across);
-    return vertical && sdk_number(node, jui_basic_column_rows) != 0;
+    uint32_t bit = (uint32_t)1 << (node % jui_frame_hidden_bits);
+    uint32_t *word = &engine->frame.rows[node / jui_frame_hidden_bits];
+    *word = vertical && sdk_number(node, jui_basic_column_rows) != 0 ? *word | bit : *word & ~bit;
+}
+
+static bool in_rows(const JuiFrame *frame, uint32_t node) {
+    uint32_t parent = frame->parent[node];
+    return parent != jui_row_none && frame->size[node] != 0 &&
+           (frame->rows[parent / jui_frame_hidden_bits] >> (parent % jui_frame_hidden_bits) & 1) != 0;
 }
 
 static SdkSize enter_row(JuiEngine *engine, uint32_t parent, uint32_t node, SdkSize given) {
@@ -135,12 +143,20 @@ static void draw_part(JuiEngine *engine, uint32_t node, SdkSize given) {
 
 void page_paint(JuiEngine *engine, uint32_t node, SdkSize given) {
     JuiFrame *frame = &engine->frame;
-    uint32_t parent = frame->parent[node];
-    SdkPoint old_point = frame->point[node];
-    SdkSize old_size = frame->size[node];
-    bool in_rows = parent != jui_row_none && old_size != 0 && has_rows(engine, parent);
-    draw_part(engine, node, in_rows ? enter_row(engine, parent, node, given) : given);
-    frame->point[node] = old_point;
-    frame->size[node] = old_size;
+    note_rows(engine, node);
+    if (!in_rows(frame, node)) {
+        draw_part(engine, node, given);
+    } else {
+        SdkPoint row_point = frame->point[node];
+        SdkSize row_size = frame->size[node];
+        SdkSize inner = enter_row(engine, frame->parent[node], node, given);
+        SdkPoint point = frame->point[node];
+        SdkSize size = frame->size[node];
+        draw_part(engine, node, inner);
+        if (frame->point[node] == point && frame->size[node] == size) {
+            frame->point[node] = row_point;
+            frame->size[node] = row_size;
+        }
+    }
     jui_frame_missing(frame, node);
 }

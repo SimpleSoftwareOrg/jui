@@ -228,6 +228,7 @@ typedef struct {
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t kept[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint32_t rows[jui_frame_node_cap / jui_frame_hidden_bits];
     uint8_t again[jui_frame_node_cap];
     SdkSize flow[jui_frame_node_cap];
     JuiMarks marks;

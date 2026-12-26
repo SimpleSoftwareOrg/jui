@@ -178,12 +178,12 @@ static void a_scrolled_list_has_its_tab_stop(ctest_t *test) {
     }
 }
 
-static void put_toned_button(uint32_t strong) {
+static void put_toned_button(const char *variant, uint32_t strong) {
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, 200, 300);
     kit_component(&engine, slot_list, "root", "Button");
-    kit_text(&engine, slot_list, "variant", "primary");
+    kit_text(&engine, slot_list, "variant", variant);
     kit_child_at(&engine, slot_list, "child", slot_item);
     kit_component(&engine, slot_item, "label", "Text");
     kit_text(&engine, slot_item, "text", "Err");
@@ -196,10 +196,19 @@ static void put_toned_button(uint32_t strong) {
 }
 
 static void toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size(ctest_t *test) {
-    put_toned_button(0);
+    put_toned_button("primary", 0);
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge);
-    put_toned_button(1);
+    put_toned_button("primary", 1);
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_badge | sdk_text_strong);
+}
+
+static void a_tone_of_its_own_stays_in_a_borderless_button(ctest_t *test) {
+    put_toned_button("borderless", 0);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), sdk_style_caption | sdk_tone_error << sdk_text_tone_shift);
+    kit_text(&engine, slot_list, "juiTone", "error");
+    kit_text(&engine, slot_item, "juiTone", "quiet");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)) & sdk_text_tones, 0);
 }
 
 static void toned_caption_in_chosen_row_drops_only_its_tone(ctest_t *test) {
@@ -280,6 +289,7 @@ CTEST_SUITE("selection",
             { "single_mode_keeps_one", single_mode_keeps_one },
             { "selection_writes_stay_out_of_the_undo_history", selection_writes_stay_out_of_the_undo_history },
             { "toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size", toned_caption_in_primary_button_takes_its_ink_and_keeps_its_size },
+            { "a_tone_of_its_own_stays_in_a_borderless_button", a_tone_of_its_own_stays_in_a_borderless_button },
             { "toned_caption_in_chosen_row_drops_only_its_tone", toned_caption_in_chosen_row_drops_only_its_tone },
             { "badge_keeps_its_tone_in_chosen_row", badge_keeps_its_tone_in_chosen_row },
             { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink })
