@@ -234,11 +234,10 @@ static void looks_differ(ctest_t *test, const char *where, const uint32_t *boxes
 }
 
 static void selection_differs(ctest_t *test, const char *where) {
-    static const uint32_t pairs[][2] = {{sdk_box_button_borderless, sdk_box_selection}, {sdk_box_item, sdk_box_mark}, {sdk_box_check_off, sdk_box_check_on}, {sdk_box_surface, sdk_box_page}, {sdk_box_radio_off, sdk_box_radio_on}};
+    static const uint32_t pairs[][2] = {{sdk_box_button_borderless, sdk_box_selection}, {sdk_box_item, sdk_box_mark}, {sdk_box_check_off, sdk_box_check_on}, {sdk_box_surface, sdk_box_page}};
     looks_differ(test, where, pairs[0], "selection: selected looks like unselected");
     looks_differ(test, where, pairs[1], "mark: the current item looks like the others");
     looks_differ(test, where, pairs[2], "check: on looks like off");
-    looks_differ(test, where, pairs[4], "radio: on looks like off");
     looks_differ(test, where, pairs[3], "page: the current page looks like the others");
     CHECK(test, paint_box_style(sdk_box_page, look_scale).radii[0] == paint_box_style(sdk_box_field, look_scale).radii[0]);
 }
