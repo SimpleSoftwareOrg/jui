@@ -43,7 +43,7 @@ jobs:
   variants:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'variants' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     # a known line whose fault is cured is red here and a warning everywhere else (tools/scenario/explore/stale.mjs)
     env:
       JUI_STALE: red
