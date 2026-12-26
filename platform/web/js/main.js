@@ -294,7 +294,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
   const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
-  const state = { buttons: 0, selection: '' };
+  const state = { selection: '' };
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -414,12 +414,15 @@ function placeEditor({ element, editing, finger, field: over }, canvas, scale, x
 function listenPointer(target, input, canvas) {
   const { batch, add, state } = input;
   const byTouch = (event) => event.pointerType === 'touch';
-  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event)) => {
+  // The finger that comes down alone is number 0, on Android too: the core takes it even when it never heard the last one lift (#1873).
+  // Whose finger it is says `whole`, the event the page was given: nothing is asked of the moves merged in it but place and time.
+  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event), whole = event) => {
     const box = canvas.getBoundingClientRect();
-    add(() => batch.pointer(time, phase, event.pointerId & 0xf, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
-      state.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
+    add(() => batch.pointer(time, phase, whole.isPrimary ? 0 : whole.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
+      whole.buttons | (byTouch(whole) ? button.touch : 0), modifiersOf(whole)));
+    if (!whole.isPrimary) return; // a turn of the wheel has none either
     if (phase === pointerPhase.down) state.press = state.last = event;
-    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+    else state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
   };
   // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
   // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
@@ -430,23 +433,22 @@ function listenPointer(target, input, canvas) {
   const stillDown = (press, due, tries, phase) => {
     const now = performance.now();
     if (state.press !== press || !state.last || now < due - lateMs) return;
-    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock());
+    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock(), press);
     else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
     target.setPointerCapture(event.pointerId);
-    state.buttons = event.buttons;
     input.editor.caught = input.editor.word & 256;
     send(pointerPhase.down, event);
     const finger = input.editor.finger = event.pointerType !== 'mouse';
     const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
     times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
-  target.addEventListener('pointerup', (event) => { state.buttons = event.buttons; send(pointerPhase.up, event); });
+  target.addEventListener('pointerup', (event) => send(pointerPhase.up, event));
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
   target.addEventListener('pointermove', (event) => {
     const merged = byTouch(event) && event.getCoalescedEvents?.();
-    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each));
+    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, 0, 0, microseconds(each), event));
   });
   const cancel = (event) => send(pointerPhase.cancel, event);
   target.addEventListener('pointercancel', cancel);

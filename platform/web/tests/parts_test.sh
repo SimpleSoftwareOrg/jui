@@ -96,10 +96,14 @@ for pass in live mouse touch webgl; do
     || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }
 done
 
-# The sweeps of job scenarios, each once: two jobs run them.
-for sweep in tools/scenario/{run,variants,changed_variants}.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,twins,settings,swipe,finger,press,both,limits,many,rows,turn}.mjs; do
+# The sweeps of job scenarios, each once: the jobs `checks` share them.
+for sweep in tools/scenario/{run,variants,changed_variants}.sh tools/scenario/tests/self_test.sh tools/scenario/explore/{reach,hover,motion,smooth,twins,settings,editors,swipe,gestures,cut,finger,roots,nest,press,both,limits,fixed,many,rows,turn,over}.mjs; do
   [ "$(grep -v '^ *#' "$ci" | grep -cE "(^| )(node )?$sweep( |$)")" = 1 ] || fail "ci.yml does not run $sweep exactly once"
 done
+
+# A step for a check that the matrix does not start never runs, and a check without a step is a job that does nothing.
+checks="$(sed -n 's/^ *checks: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n' | grep . | sort)"
+[ "$(sed -n "s/^ *if: matrix\.checks == '\([a-z]*\)'$/\1/p" "$ci" | sort -u)" = "$checks" ] || fail "the steps of job scenarios are not those of its checks: $(echo $checks)"
 
 started="$( { sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; sed -n 's/^ *tests: \[\(.*\)\]$/\1/p' "$ci" | tr ', ' '\n\n'; } | grep . | sort)"
 [ "$started" = "$(printf '%s\n' "${parts[@]}" | sort)" ] || fail "ci.yml starts the parts '$(echo $started)', run.sh has '${parts[*]}'"

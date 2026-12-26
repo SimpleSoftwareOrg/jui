@@ -12,6 +12,7 @@ import { loadTable } from './records.mjs';
 import { bindableSettings, loadCatalogs } from './catalogs.mjs';
 import { boundSettings, openingAt, splitMoves, typeByCharacter, typeThroughIme, withDeviceScale, withPreferences } from './transforms.mjs';
 import { needsPath } from './inputs.mjs';
+import { matrixIds } from '../explore/play.mjs';
 import { inCyrillic, typesOrFilters, wordsDifference } from './script.mjs';
 import { createAgent } from '../../../demo/agent/agent.mjs';
 
@@ -28,6 +29,10 @@ const bindable = bindableSettings(fileURLToPath(new URL('../../..', import.meta.
 if (!bindable.get('Icon')?.has('name') || !bindable.get('Toast')?.has('message')) throw new Error('bound: the catalogs give no bindable settings');
 const narrow = openingAt({ textScale: 200 }, ([width, height, scale = 1]) => [Math.min(width, 320), height, scale]);
 const high = openingAt({}, ([, , scale = 1]) => [720, 2100, scale]);
+
+// Fingers press where the scenario says, so on the page it was written for.
+const asWritten = (scenario) => matrixIds(scenario.root, scenario.header.matrix?.[0] ?? 'ant-light-comfortable');
+const presses = (entries) => entries.some(({ value }) => (value.burst ?? [value]).some((each) => each.tap !== undefined || each.pointer?.[0] === 'down'));
 
 export const relations = {
   cadence: {
@@ -92,6 +97,14 @@ export const relations = {
       { name: 'ime', ids: at(comfortable), variant: {}, transform: typeThroughIme },
     ],
   },
+  finger: {
+    compare: sameResults,
+    fits: presses,
+    variants: [
+      { name: 'one', ids: asWritten, variant: { finger: true } },
+      { name: 'two', ids: asWritten, variant: { finger: true, beside: true } },
+    ],
+  },
   script: {
     compare: sameWords,
     fits: typesOrFilters,
@@ -153,7 +166,7 @@ async function runVariant(context, scenario, relation, { name, ids, variant, tra
   const out = outDirectory(context, scenario.path, relation, name);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const run = await played(context, scenario, compiled.steps, ids, out);
+  const run = await played(context, scenario, compiled.steps, typeof ids === 'function' ? ids({ ...scenario, root: context.root }) : ids, out);
   const results = compiled.checks.map((check, index) => {
     const file = join(out, `check-${index}.txt`);
     return { line: check.line, result: existsSync(file) ? parseResult(readFileSync(file, 'utf8')) : null };

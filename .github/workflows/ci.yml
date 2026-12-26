@@ -1,9 +1,9 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
 # LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
-# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests` and,
+# require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests`, `web input tests` and,
 # the live passes dealt out to eight runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
-# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in four jobs; `gate` runs
+# builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in five jobs; `gate` runs
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
 # `conformance` runs the A2UI conformance suites against the protocol; `ci green` waits for every job above (it needs only `gate`, tools/ci/green.sh), holds the numbers to
@@ -158,7 +158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [core, page]
+        tests: [core, page, input]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,6 +194,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.tests != 'input'
         with:
           name: budget-web-${{ matrix.tests }}
           overwrite: true
@@ -209,7 +210,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checks: [relations, changed, sweeps, gestures]
+        checks: [relations, changed, sweeps, gestures, presses]
     name: scenarios ${{ matrix.checks }}
     env:
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha }}
@@ -236,13 +237,13 @@ jobs:
           echo "RING_CHECK=$(awk '$1 == "jui//tools/scenario:ring_check" { print $2 }' "$RUNNER_TEMP/scenario.listing")" >> "$GITHUB_ENV"
           [ -z "$BASE" ] || [ "$BASE" = 'HEAD^1' ] || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE" || true
           took 'build runner'
-      - name: The cadence, density, textScale, opening, desktop, bound and script relations (tools/scenario, docs/scenarios.md)
+      - name: The cadence, density, textScale, opening, desktop, bound, finger and script relations (tools/scenario, docs/scenarios.md)
         if: matrix.checks == 'relations'
         run: |
           . .github/ci/took.sh
           reports="$RUNNER_TEMP/out/reports"
           code=0
-          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound,script tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
+          OUT="$RUNNER_TEMP/out/variants" RELATIONS=cadence,density,textScale,opening,desktop,bound,finger,script tools/scenario/variants.sh 2>&1 | tee "$reports/variants.txt" || code=1
           took 'relations'
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "cadence and density (variants.sh)=$reports/variants.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
@@ -255,7 +256,7 @@ jobs:
           [ -z "$BASE" ] || OUT="$RUNNER_TEMP/out/variants_changed" tools/scenario/changed_variants.sh "$BASE" HEAD 2>&1 \
             | tee "$reports/variants_changed.txt" || code=1
           took 'changed_variants'
-          # every page, and here only because this is the shortest of the four jobs
+          # every page, and here only because this is the shortest of the five jobs
           OUT="$RUNNER_TEMP/out/finger" node tools/scenario/explore/finger.mjs 2>&1 | tee "$reports/finger.txt" || code=1
           took 'finger'
           OUT="$RUNNER_TEMP/out/roots" node tools/scenario/explore/roots.mjs 2>&1 | tee "$reports/roots.txt" || code=1
@@ -313,7 +314,7 @@ jobs:
             "every screen twice on one page (twins.mjs)=$reports/twins.txt" \
             "self test (self_test.sh)=$reports/self_test.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
-      - name: settings, editors, swipe_scrolls, gesture_kept, hold_acts, both_at_once and nothing_lost
+      - name: settings, editors, swipe_scrolls, gesture_kept and cut
         if: matrix.checks == 'gestures'
         run: |
           . .github/ci/took.sh
@@ -329,6 +330,18 @@ jobs:
           took 'gestures'
           OUT="$RUNNER_TEMP/out/cut" node tools/scenario/explore/cut.mjs 2>&1 | tee "$reports/cut.txt" || code=1
           took 'cut'
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
+            "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
+            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
+            "a gesture does what its row promises (gestures.mjs)=$reports/gestures.txt" \
+            "a cut text can be read whole (cut.mjs)=$reports/cut.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - name: hold_acts, both_at_once, the limits and nothing_lost
+        if: matrix.checks == 'presses'
+        run: |
+          . .github/ci/took.sh
+          reports="$RUNNER_TEMP/out/reports"
+          code=0
           OUT="$RUNNER_TEMP/out/press" node tools/scenario/explore/press.mjs 2>&1 | tee "$reports/press.txt" || code=1
           took 'press'
           OUT="$RUNNER_TEMP/out/both" node tools/scenario/explore/both.mjs --since "${BASE:-HEAD}" 2>&1 | tee "$reports/both.txt" || code=1
@@ -337,12 +350,7 @@ jobs:
           took 'limits'
           OUT="$RUNNER_TEMP/out/fixed" node tools/scenario/explore/fixed.mjs 2>&1 | tee "$reports/fixed.txt" || code=1
           took 'fixed'
-          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "every setting changes something (settings.mjs)=$reports/settings.txt" \
-            "every field that takes text is the same editor (editors.mjs)=$reports/editors.txt" \
-            "a swipe from every control (swipe.mjs)=$reports/swipe.txt" \
-            "a gesture does what its row promises (gestures.mjs)=$reports/gestures.txt" \
-            "a cut text can be read whole (cut.mjs)=$reports/cut.txt" \
-            "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
+          node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} "a press that lasts is still a press (press.mjs)=$reports/press.txt" \
             "the agent writes while a person acts (both.mjs)=$reports/both.txt" \
             "a page that is too large says so (limits.mjs)=$reports/limits.txt" \
             "an input without a path says read-only (fixed.mjs)=$reports/fixed.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true

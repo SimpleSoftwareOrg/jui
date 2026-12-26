@@ -7,6 +7,7 @@ import { Compiler, Interner } from '../js/a2ui.mjs';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { NONE, loadTable } from '../js/records.mjs';
 import { compileScenario } from '../js/compile.mjs';
+import { numberOf } from '../js/fingers.mjs';
 import { unreadKeys } from '../js/forms.mjs';
 import { liveFailures } from '../js/refusals.mjs';
 import { Pace, readMicroseconds, stepMicroseconds } from '../js/pace.mjs';
@@ -106,6 +107,10 @@ const asks = { expect: { actions: [{ name: 'jui.visibleRange' }] } };
 const late = (...first) => compileScenario(table, [...first, { scroll: [1, 1, 100] }, { frame: 1766000001000 }, asks].map((value, index) => ({ line: index + 1, value }))).unpinned;
 assert.match(late(), /^line 3: a jui\.visibleRange after a "frame" line, and line 1 acts before any/);
 assert.equal(late({ frame: 1766000000000 }), null);
+
+const held = [];
+const numbers = [['down', 100, 50], ['down', 300, 90], ['move', 120, 50], ['move', 290, 90], ['up', 120, 50], ['down', 110, 50], ['up', 290, 90], ['up', 110, 50], ['down', 9, 9]];
+assert.deepEqual(numbers.map(([phase, x, y]) => numberOf(held, phase, x, y)), [0, 1, 0, 1, 0, 2, 1, 2, 0], 'a finger alone is number 0, one that joins it another (#1873)');
 
 console.log('compile_test: ok');
 

@@ -61,7 +61,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
     }
     const void *view = record.bytes;
     const RecordsHeader *header = view;
-    if (key_release(view, header->kind)) {
+    if (key_release(view, header->kind) || (header->kind == records_kind_pointer && settle_beside(engine, view))) {
         return jui_apply_ok;
     }
     note_input(engine, header);

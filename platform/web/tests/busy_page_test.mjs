@@ -5,6 +5,8 @@
 // 2. a finger that stays opens the menu, and its lift sends nothing. (A short tap on a busy page can still open it, too: #1125.)
 // 3. in a browser without getCoalescedEvents a flick still moves the list: each move goes in as it comes. (Whether it glides then depends
 //    on whether the browser merged moves, which is what 1 shows.)
+// 4. merged moves that hold only a place and a time (no finger's number, no touch) move the list too: whose they are says the event around them
+//    (#1873; what Safari puts in them is not known).
 // A run in which the browser merged no moves judged nothing and fails. BUSY_ROUNDS (default 4) flicks on the slowed page.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -147,6 +149,11 @@ async function main() {
     check('a debug command that fails is answered with its error', refused.includes('Error'), refused);
     await judge(session);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await evaluate(session, `PointerEvent.prototype.getCoalescedEvents = function () {
+      return [new PointerEvent('pointermove', { clientX: this.clientX, clientY: this.clientY })];
+    }`);
+    const { way: bare } = await flick(session, true);
+    check(`merged moves that do not say whose they are: a flick of ${finger} px moves the list (${bare} px)`, bare > finger / 2);
     await evaluate(session, 'delete PointerEvent.prototype.getCoalescedEvents');
     const { way } = await flick(session, true);
     check(`without getCoalescedEvents: a flick of ${finger} px moves the list (${way} px)`, way > finger / 2);

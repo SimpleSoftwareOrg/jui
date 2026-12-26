@@ -6,9 +6,10 @@ import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
 import { keyCode, modifierBits, named } from './keys.mjs';
 import { Pace } from './pace.mjs';
+import { numberOf } from './fingers.mjs';
 
 export const step = { records: 1, check: 2, tap: 3, options: 4, burst: 5, packages: 6, a11y: 7 };
-const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, seedShift: 16 };
+const option = { touch: 1, phone: 2, reach: 4, checksOnly: 256, extraFrames: 512, packagesLate: 1024, traceScroll: 2048, finger: 4096, beside: 32768, seedShift: 16 };
 const headerKeys = ['title', 'matrix', 'agent', 'device', 'page', 'browser', 'pointer', 'packages', 'trace', 'cadence', 'variants', 'known', 'knownInVariants',
   'knownAtOpening', 'cutAtOpening', 'knownLive', 'knownReach', 'knownTwins', 'noTwins', 'notLive', 'refusedMessages', 'session', 'explore', 'ux', 'unknownKeys', 'motion'];
 const preferenceKeys = ['scheme', 'contrast', 'motion', 'textScale', 'scroll'];
@@ -126,7 +127,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
     wall = value.frame ?? wall;
     if (input.motion === 'full' && value.frame === undefined) record('frame', { time, wall, frame: 0 });
   };
-  const input = { table, record, interner, now: (value) => { const pause = pace.before(value); time = value.time ?? time + pause; hostTick(value); return time; }, surface: null };
+  const input = { table, record, interner, fingers: [], now: (value) => { const pause = pace.before(value); time = value.time ?? time + pause; hostTick(value); return time; }, surface: null };
   const header = entries.find((entry) => entry.value.scenario)?.value.scenario ?? {};
   input.device = header.device === 'phone' ? table.enums.device_phone : table.enums.device_other;
   if (header.page) input.device |= table.enums.device_window;
@@ -136,7 +137,7 @@ export function compileScenario(table, entries, createAgent = null, variant = {}
   input.pinned = entries.some(({ value }) => value.frame !== undefined && value.time !== undefined);
   const agent = header.agent && createAgent ? createAgent(header.agent) : null;
   let lastActions = [];
-  const options = checkOptions(header) | (input.finger ? option.finger : 0) | cadenceOptions({ cadence: header.cadence, ...variant });
+  const options = checkOptions(header) | (input.finger ? option.finger : 0) | (variant.beside ? option.beside : 0) | cadenceOptions({ cadence: header.cadence, ...variant });
   if (options) steps.push({ tag: step.options, payload: words([options, 0]) });
   for (const { line, value } of entries) {
     current = input.line = line;
@@ -238,7 +239,7 @@ function checkOptions(header) {
 // A touch run presses with a finger. As in the browser (scenario_live.mjs), presses with a modifier and moves with nothing down are a mouse's.
 function buttonsOf(input, phase, names) {
   const finger = input.finger && !names.length && (phase !== 'move' || input.down);
-  if (phase !== 'move') input.down = phase === 'down';
+  if (phase !== 'move') input.down = phase === 'down' || (phase === 'up' && input.fingers.length > 1);
   input.tapped = finger; // a finger leaves no hover, so no mouse cursor, until a mouse moves or presses
   return (names.includes('right') ? rightButton : 0) | (finger ? input.table.enums.button_touch : 0);
 }
@@ -263,8 +264,10 @@ function inputRecord(input, entry) {
   } else if (entry.pointer) {
     const [phase, x, y, ...modifiers] = entry.pointer;
     watchClicks(input, phase, time, entry.time);
-    record('pointer', { time, phase: named(table, 'pointer', phase), pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit,
-      buttons: buttonsOf(input, phase, modifiers), modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
+    const buttons = buttonsOf(input, phase, modifiers);
+    const pointer = buttons & table.enums.button_touch ? numberOf(input.fingers, phase, x, y) : 0;
+    record('pointer', { time, phase: named(table, 'pointer', phase), pointer, pos_x: x * pointerUnit, pos_y: y * pointerUnit, buttons,
+      modifiers: modifierBits(table, modifiers.filter((name) => name !== 'right')) });
   } else if (entry.scroll) {
     const [x, y, delta, across = 0] = entry.scroll;
     record('pointer', { time, phase: table.enums.pointer_scroll, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit, delta_y: delta * pointerUnit,

@@ -541,7 +541,7 @@ driver when present). Three runs: transfer channel, ring channel (served with CO
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
 the live passes in shards dealt out by the length of each scenario (jobs `web`: by mouse and by touch together in `LIVE_PART=live` with `LIVE_SHARD=K/8`, WebGL2 `K/3`; the seconds in `live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in the
-jobs `web core tests` and `web page tests`.
+jobs `web core tests`, `web page tests` and `web input tests`.
 The last WebGL2 shard also plays three scenarios by touch in Chrome with the renderer on the page (`LIVE_RENDER_MAIN=1`), the path of a
 browser that cannot draw in a worker, and with a player that lags when it lets the held clock go (`LIVE_LAG=1000`).
 A wait of these tests follows the page: it gives up after 5 s only when the driver has sent nothing new (no frame, field or record),

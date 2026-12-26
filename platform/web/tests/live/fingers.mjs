@@ -1,11 +1,11 @@
-// The fingers of a live scenario as Chrome's DevTools take them. A `pointer` line has no finger's number: a `down` while a finger is down is
-// another finger, and a `move` or an `up` is that of the finger nearest to its point (#1875).
+// The fingers of a live scenario as Chrome's DevTools take them.
+import { freeNumber, nearest } from '../../../../tools/scenario/js/fingers.mjs';
+
 export class Fingers {
   held = [];
 
   nearest(x, y) {
-    const far = (finger) => Math.hypot(finger.x - x, finger.y - y);
-    return this.held.reduce((best, finger) => (best && far(best) <= far(finger) ? best : finger), undefined);
+    return nearest(this.held, x, y);
   }
 
   // What Chrome is sent for one line: a finger that lifts beside its last point moves there first.
@@ -15,8 +15,7 @@ export class Fingers {
       return [{ type, touchPoints: [] }];
     }
     if (type === 'touchStart') {
-      const id = [1, 2, 3, 4, 5].find((free) => !this.held.some((finger) => finger.id === free));
-      this.held.push({ x, y, id });
+      this.held.push({ x, y, id: freeNumber(this.held, 1) });
       return [this.all(type)];
     }
     const finger = this.nearest(x, y);
