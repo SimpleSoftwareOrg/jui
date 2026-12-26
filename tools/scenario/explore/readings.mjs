@@ -12,7 +12,7 @@ import { Stepper } from './stepper.mjs';
 
 const amounts = [['12,5', 12.5], ['12,50 €', 12.5], ['1.234,50', 1234.5], ['1 234,5', 1234.5], ['1/2', null], ['(5,00)', null],
   ['1,234.50', 1234.5], ['1,234', null, 1.234], ['12a5', null], ['-7,25', -7.25]];
-const known = { issue: 1799, faults: [
+const known = { issue: 2001, faults: [
   'MoneyInput "1/2" typed: 1200, and nothing is said',
   'MoneyInput "1/2" pasted: 1200, and nothing is said',
   'MoneyInput "12a5" typed: 12500, and nothing is said',
