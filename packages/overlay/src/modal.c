@@ -137,7 +137,7 @@ static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t footer = footer_height(node, sdk_width(size));
     uint32_t body = body_height(node);
     bool low = room < footer + overlay_less(body, sdk_token(sdk_token_control_height));
-    body = low ? body : overlay_less(body, room - footer);
+    body = overlay_less(body, low ? room : room - footer);
     sdk_place(sdk_child(node, 0), inner.point, sdk_size(sdk_width(inner.size), body));
     place_actions(node, inner.point, sdk_width(size), body);
     scroll_panel(node, inner);
