@@ -115,7 +115,8 @@ void jui_effect_end(JuiEngine *engine, bool counted) {
 
 static bool effect_matches(const JuiEngine *engine, const JuiDraw *draw, uint32_t box) {
     const JuiPressEffect *effect = &engine->effect;
-    bool off = (box & (uint32_t)sdk_variant_disabled << sdk_variant_shift) != 0;
+    bool field = (box & ((1u << sdk_variant_shift) - 1)) == sdk_box_field;
+    bool off = field || (box & (uint32_t)sdk_variant_disabled << sdk_variant_shift) != 0;
     bool live = (effect->flags & jui_effect_live) != 0 && jui_host_token(sdk_token_motion_duration) != 0;
     return live && !off && effect->place.row == engine->frame.row[draw->node] && effect->place.item == engine->frame.item[draw->node];
 }
