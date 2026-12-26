@@ -21,25 +21,33 @@ bool basic_has_rows(SdkNode node) {
     return vertical && sdk_number(node, jui_basic_column_rows) != 0;
 }
 
+static uint32_t row_height(SdkNode child) {
+    uint32_t pad = sdk_token(sdk_token_gap) * lead_halves;
+    uint32_t least = larger(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body) + pad);
+    return larger(least, sdk_height(sdk_child_size(child)) + (fills(child) ? 0 : pad));
+}
+
+static void place_row(SdkNode child, SdkPoint start, SdkSize size, bool line) {
+    uint32_t lead = fills(child) ? 0 : (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves;
+    jui_frame_row(child, lead, line);
+    sdk_place(child, start, size);
+}
+
 SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t least = larger(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body) + gap + gap);
     uint32_t used = 0;
     uint32_t width = 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
-        SdkSize own = sdk_child_size(child);
-        if (own == 0 || !jui_frame_in_flow(child)) {
+        if (sdk_child_size(child) == 0 || !jui_frame_in_flow(child)) {
             continue;
         }
-        uint32_t height = fills(child) ? larger(least, sdk_height(own)) : larger(least, sdk_height(own) + gap + gap);
-        used += used != 0 ? sdk_token(sdk_token_border_width) : 0;
+        uint32_t height = row_height(child);
+        uint32_t line = used != 0 ? sdk_token(sdk_token_border_width) : 0;
         if (place) {
-            jui_frame_row(child, fills(child) ? 0 : (height - sdk_height(own)) / lead_halves, used != 0);
-            sdk_place(child, sdk_point(sdk_left(point), sdk_top(point) + used), sdk_size(sdk_width(size), height));
+            place_row(child, point + sdk_point(0, used + line), sdk_size(sdk_width(size), height), line != 0);
         }
-        used += height;
-        width = larger(width, sdk_width(own));
+        used += line + height;
+        width = larger(width, sdk_width(sdk_child_size(child)));
     }
     return sdk_size(width < sdk_width(size) ? width : sdk_width(size), used < sdk_height(size) ? used : sdk_height(size));
 }

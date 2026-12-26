@@ -77,20 +77,26 @@ void sdk_place(SdkNode child, SdkPoint point, SdkSize size) {
     }
 }
 
+enum {
+    halves = 2
+};
+
 bool jui_frame_in_flow(SdkNode child) {
     return !context_node(child) || jui_frame_overlay_of(&context_engine()->frame, child) == jui_overlay_cap;
 }
 
 void jui_frame_row(SdkNode child, uint32_t lead, bool line) {
     if (context_node(child)) {
-        context_engine()->frame.rows[child] = (uint8_t)(context_min(lead, jui_row_lead) | (line ? jui_row_line : 0));
+        uint8_t *row = &context_engine()->frame.rows[child];
+        *row = line ? jui_row_line : 0;
+        *row |= context_min(lead, jui_row_lead);
     }
 }
 
 void jui_frame_row_line(const JuiFrame *frame, uint32_t node) {
     if ((frame->rows[node] & jui_row_line) != 0) {
         uint32_t line = sdk_token(sdk_token_border_width);
-        SdkPoint point = sdk_point(sdk_left(frame->point[node]) - frame->beside / 2, sdk_top(frame->point[node]) - line);
+        SdkPoint point = sdk_point(sdk_left(frame->point[node]) - frame->beside / halves, sdk_top(frame->point[node]) - line);
         sdk_rect(point, sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
     }
 }
@@ -224,10 +230,6 @@ typedef struct {
     uint32_t between;
     uint32_t stretch;
 } Spread;
-
-enum {
-    halves = 2
-};
 
 static uint32_t share(uint32_t total, uint32_t parts) {
     return parts > 0 ? total / parts : 0;
