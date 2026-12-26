@@ -104,7 +104,8 @@ async function countedLoad(profile, icd, stage) {
   try {
     await timedLoad(session, `https://127.0.0.1:${server.address().port}/plain`);
     const rounds = roundsOf(server.log);
-    const most = Math.max(...rounds.map((request) => request.round));
+    // js/text_input.js is asked for after the first picture (#1997), so the frame waits for no round of it.
+    const most = Math.max(...rounds.filter((request) => !request.url.split('?')[0].endsWith('/js/text_input.js')).map((request) => request.round));
     const list = rounds.map((request) => `${request.round} ${request.url.split('?')[0].replace('/plain/', '')}`).join(', ');
     check(`the first frame takes at most ${roundsAllowed} rounds of the network (preload lines, docs/web-driver.md)`, most <= roundsAllowed, `${most}: ${list}`);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
