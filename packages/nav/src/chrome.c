@@ -77,25 +77,10 @@ static uint32_t between_groups(bool dense, uint32_t head, uint32_t foot) {
     return head > 0 && foot > 0 ? (dense ? gap / nav_halves : gap) : 0;
 }
 
-static uint32_t group_height(SdkNode node, bool dense, bool foot) {
-    uint32_t total = 0;
-    bool started = false;
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        SdkNode child = sdk_child(node, i);
-        SdkSize size = sdk_child_size(child);
-        if (size == 0 || is_foot(child) != foot) {
-            continue;
-        }
-        total += (started ? space_before(dense, child) : 0) + sdk_height(size);
-        started = true;
-    }
-    return total;
-}
-
-static void place_group(SdkNode node, SdkPoint start, uint32_t width, uint32_t flags) {
+static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_t flags) {
     bool dense = (flags & nav_item_dense) != 0;
     bool foot = (flags & nav_side_foot) != 0;
-    uint32_t top = sdk_top(start);
+    uint32_t used = 0;
     bool started = false;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
@@ -103,41 +88,42 @@ static void place_group(SdkNode node, SdkPoint start, uint32_t width, uint32_t f
         if (size == 0 || is_foot(child) != foot) {
             continue;
         }
-        top += started ? space_before(dense, child) : 0;
-        uint32_t inset = (flags & nav_side_inset) != 0 ? nav_child_inset(child) : 0;
-        sdk_place(child, sdk_point(sdk_left(start) + inset, top), sdk_size(nav_minus(width, inset * nav_halves), sdk_height(size)));
-        top += sdk_height(size);
+        used += started ? space_before(dense, child) : 0;
+        if (width != 0) {
+            uint32_t inset = (flags & nav_side_inset) != 0 ? nav_child_inset(child) : 0;
+            sdk_place(child, sdk_point(sdk_left(start) + inset, sdk_top(start) + used), sdk_size(nav_minus(width, inset * nav_halves), sdk_height(size)));
+        }
+        used += sdk_height(size);
         started = true;
     }
+    return used;
 }
 
-uint32_t nav_side_height(SdkNode node, bool dense) {
-    uint32_t head = group_height(node, dense, false);
-    uint32_t foot = group_height(node, dense, true);
-    return head + between_groups(dense, head, foot) + foot;
-}
-
-void nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
+uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
     bool dense = (flags & nav_item_dense) != 0;
-    uint32_t head = group_height(node, dense, false);
-    uint32_t foot = group_height(node, dense, true);
-    uint32_t foot_top = sdk_top(point) + nav_more(head + between_groups(dense, head, foot), nav_minus(sdk_height(size), foot));
-    place_group(node, point, sdk_width(size), flags);
-    place_group(node, sdk_point(sdk_left(point), foot_top), sdk_width(size), flags | nav_side_foot);
-    sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
-    if (foot > 0) {
-        sdk_a11y_state(node, sdk_a11y_drawn_order, sdk_slot_count);
+    uint32_t width = sdk_width(size);
+    uint32_t head = walk_group(node, point, width, flags);
+    uint32_t foot = walk_group(node, point, 0, flags | nav_side_foot);
+    uint32_t between = between_groups(dense, head, foot);
+    if (width != 0) {
+        uint32_t foot_top = sdk_top(point) + nav_more(head + between, nav_minus(sdk_height(size), foot));
+        (void)walk_group(node, sdk_point(sdk_left(point), foot_top), width, flags | nav_side_foot);
+        sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
+        if (foot > 0) {
+            sdk_a11y_state(node, sdk_a11y_drawn_order, sdk_slot_count);
+        }
     }
+    return head + between + foot;
 }
 
 SdkSize nav_rail_measure(SdkNode node, SdkSize max) {
     (void)max;
     uint32_t width = nav_more(sdk_token(sdk_token_font_size_caption) * nav_rail_letters, nav_rail_width);
-    return sdk_size(width, nav_side_height(node, false));
+    return sdk_size(width, nav_side_place(node, 0, 0, 0));
 }
 
 void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, size, sdk_box_surface);
     nav_mark_items(node, nav_navigation_rail_route, 0);
-    nav_side_place(node, point, size, 0);
+    (void)nav_side_place(node, point, size, 0);
 }

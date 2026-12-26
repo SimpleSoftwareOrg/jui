@@ -17,8 +17,8 @@ SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
         return 0;
     }
     (void)max;
-    bool dense = sdk_number(node, nav_drawer_dense) != 0;
-    return sdk_size(nav_drawer_width, nav_side_height(node, dense) + sdk_token(sdk_token_padding) * nav_halves);
+    uint32_t flags = drawer_flags(node);
+    return sdk_size(nav_drawer_width, nav_side_place(node, 0, 0, flags) + sdk_token(sdk_token_padding) * nav_halves);
 }
 
 void nav_drawer_constrain(SdkNode node, SdkSize max) {
@@ -61,8 +61,8 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, panel, sdk_box_surface);
     nav_mark_items(node, nav_drawer_route, flags);
     SdkSize room = sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset * nav_halves));
-    nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset), room, flags | nav_side_inset);
-    finish_drawer(node, point, panel, nav_side_height(node, (flags & nav_item_dense) != 0));
+    uint32_t content = nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset), room, flags | nav_side_inset);
+    finish_drawer(node, point, panel, content);
 }
 
 uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument) {

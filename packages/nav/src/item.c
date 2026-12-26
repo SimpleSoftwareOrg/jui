@@ -48,11 +48,16 @@ typedef struct {
     SdkPoint sign;
     SdkPoint label;
     SdkPoint badge;
+    SdkPoint mark_at;
     SdkSize pill;
+    SdkSize text;
+    uint32_t mark;
+    uint32_t side;
+    uint32_t end;
+    bool badged;
 } ItemPlan;
 
-static SdkSize badge_size(SdkNode node) {
-    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
+static SdkSize badge_size(SdkSize text) {
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t height = sdk_token(sdk_token_font_size_caption) + gap / nav_halves;
     return sdk_size(nav_more(sdk_width(text) + gap, height), height);
@@ -96,29 +101,26 @@ static void paint_sign(SdkNode node, SdkPoint corner) {
     }
 }
 
-static bool matches_word(SdkNode node, uint32_t slot, const char *word) {
+static bool is_word(SdkNode node, const char *word) {
     uint32_t i = 0;
     while (word[i] != 0) {
-        if (sdk_text_byte(node, slot, i) != (uint8_t)word[i]) {
+        if (sdk_text_byte(node, nav_nav_item_mark, i) != (uint8_t)word[i]) {
             return false;
         }
         i++;
     }
-    return sdk_text_byte(node, slot, i) == sdk_byte_end;
+    return sdk_text_byte(node, nav_nav_item_mark, i) == sdk_byte_end;
 }
 
 static uint32_t mark_of(SdkNode node) {
     int32_t number = sdk_number(node, nav_nav_item_mark);
-    if (number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error) {
-        return (uint32_t)number;
-    }
     if (number != 0) {
-        return nav_nav_item_mark_none;
+        return number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error ? (uint32_t)number : nav_nav_item_mark_none;
     }
-    if (matches_word(node, nav_nav_item_mark, nav_texts[nav_text_warning])) {
+    if (is_word(node, nav_texts[nav_text_warning])) {
         return nav_nav_item_mark_warning;
     }
-    return matches_word(node, nav_nav_item_mark, nav_texts[nav_text_error]) ? nav_nav_item_mark_error : nav_nav_item_mark_none;
+    return is_word(node, nav_texts[nav_text_error]) ? nav_nav_item_mark_error : nav_nav_item_mark_none;
 }
 
 static void put_word(const char *word) {
@@ -127,111 +129,80 @@ static void put_word(const char *word) {
     }
 }
 
-static void describe_mark(SdkNode node, bool has_badge, const char *word) {
-    sdk_scratch_clear();
-    if (has_badge) {
-        uint32_t length = 0;
-        for (uint32_t byte = sdk_text_byte(node, nav_nav_item_badge, 0); byte != sdk_byte_end; byte = sdk_text_byte(node, nav_nav_item_badge, length)) {
-            length++;
-            (void)sdk_scratch_put(byte);
-        }
+static void describe_mark(SdkNode node, bool badged, uint32_t mark) {
+    if (badged) {
+        (void)nav_put_slot(node, nav_nav_item_badge);
         put_word(", ");
+    } else {
+        sdk_scratch_clear();
     }
-    put_word(word);
+    put_word(nav_texts[mark == nav_nav_item_mark_warning ? nav_text_needs_you : nav_text_trouble]);
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
-static uint32_t mark_side(bool row) {
-    uint32_t icon = nav_icon_side();
-    return row ? icon : icon / nav_halves + sdk_token(sdk_token_gap) / nav_halves;
-}
-
-static uint32_t stacked_top(const ItemPlan *plan, SdkPoint point) {
-    return nav_more(nav_minus(sdk_top(plan->sign), sdk_token(sdk_token_gap) / nav_halves), sdk_top(point));
-}
-
-static uint32_t mark_left(SdkNode node, const ItemPlan *plan, uint32_t side) {
-    bool has_badge = sdk_text_length(node, nav_nav_item_badge) != 0;
-    if (in_row(node)) {
-        uint32_t shift = has_badge ? sdk_width(plan->pill) + sdk_token(sdk_token_gap) / nav_halves : 0;
-        return sdk_left(plan->badge) + sdk_width(plan->pill) - shift - side;
+static uint32_t end_left(const ItemPlan *plan, bool row, SdkPoint point, SdkSize size) {
+    bool warn_count = plan->badged && plan->mark == nav_nav_item_mark_warning;
+    uint32_t half = sdk_token(sdk_token_gap) / nav_halves;
+    if (!row) {
+        return plan->badged && !warn_count ? sdk_left(plan->badge) + sdk_width(plan->pill) : sdk_left(plan->sign) + nav_icon_side();
     }
-    return has_badge ? sdk_left(plan->badge) + sdk_width(plan->pill) : sdk_left(plan->sign) + nav_icon_side();
+    if (warn_count) {
+        return sdk_left(point) + nav_minus(sdk_width(size), sdk_token(sdk_token_control_padding) + sdk_width(plan->text));
+    }
+    return sdk_left(plan->badge) + sdk_width(plan->pill) - (plan->badged ? sdk_width(plan->pill) + half : 0) - plan->side;
 }
 
-static void paint_warning_count(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
-    uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t left = in_row(node) ? sdk_left(point) + nav_minus(sdk_width(size), padding + sdk_width(text))
-                                 : sdk_left(plan->sign) + nav_icon_side();
-    uint32_t top = in_row(node) ? sdk_top(point) + nav_centered(sdk_height(size), sdk_height(text))
-                                : stacked_top(plan, point);
-    uint32_t style = sdk_style_badge | sdk_tone_warning << sdk_text_tone_shift;
-    sdk_text_draw_width(node, nav_nav_item_badge, sdk_point(left, top), style | sdk_text_one_line | sdk_text_uncut);
+static void place_end(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize size) {
+    bool row = in_row(node);
+    uint32_t icon = nav_icon_side();
+    uint32_t half = sdk_token(sdk_token_gap) / nav_halves;
+    plan->side = row ? icon : icon / nav_halves + half;
+    plan->end = sdk_left(point) + sdk_width(size);
+    if (!plan->badged && plan->mark == nav_nav_item_mark_none) {
+        return;
+    }
+    bool warn_count = plan->badged && plan->mark == nav_nav_item_mark_warning;
+    uint32_t top = row ? sdk_top(point) + nav_centered(sdk_height(size), warn_count ? sdk_height(plan->text) : plan->side)
+                       : nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point));
+    uint32_t left = end_left(plan, row, point, size);
+    plan->mark_at = sdk_point(left, top);
+    if (row) {
+        plan->end = plan->mark == nav_nav_item_mark_none ? sdk_left(plan->badge) : left;
+    }
 }
 
-static void paint_pill(SdkNode node, SdkPoint corner, SdkSize pill) {
-    SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
-    uint32_t above = (sdk_height(text) - sdk_height(pill)) / nav_halves;
-    sdk_rect(corner, pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
-    SdkPoint start = sdk_point(sdk_left(corner) + nav_centered(sdk_width(pill), sdk_width(text)), nav_minus(sdk_top(corner), above));
-    uint32_t style = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift;
+static void paint_badge_text(SdkNode node, SdkPoint start, uint32_t tone) {
+    uint32_t style = sdk_style_badge | tone << sdk_text_tone_shift;
     sdk_text_draw_width(node, nav_nav_item_badge, start, style | sdk_text_one_line | sdk_text_uncut);
 }
 
-static void say_mark(SdkNode node, uint32_t mark, bool has_badge) {
-    if (mark == nav_nav_item_mark_warning) {
-        describe_mark(node, has_badge, nav_texts[nav_text_needs_you]);
-    } else if (mark == nav_nav_item_mark_error) {
-        describe_mark(node, has_badge, nav_texts[nav_text_trouble]);
-    } else if (has_badge) {
+static void paint_mark(SdkNode node, const ItemPlan *plan) {
+    bool warning = plan->mark == nav_nav_item_mark_warning;
+    if (plan->badged && !warning) {
+        uint32_t above = (sdk_height(plan->text) - sdk_height(plan->pill)) / nav_halves;
+        uint32_t left = sdk_left(plan->badge) + nav_centered(sdk_width(plan->pill), sdk_width(plan->text));
+        sdk_rect(plan->badge, plan->pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
+        paint_badge_text(node, sdk_point(left, nav_minus(sdk_top(plan->badge), above)), sdk_tone_on_error);
+    }
+    if (plan->badged && warning) {
+        paint_badge_text(node, plan->mark_at, sdk_tone_warning);
+    } else if (plan->mark != nav_nav_item_mark_none) {
+        uint32_t tone = warning ? sdk_tone_warning : sdk_tone_error;
+        sdk_icon(plan->mark_at, sdk_size(plan->side, plan->side), warning ? nav_icon_warning : nav_icon_error, tone << sdk_text_tone_shift);
+    }
+    if (plan->mark != nav_nav_item_mark_none) {
+        describe_mark(node, plan->badged, plan->mark);
+    } else if (plan->badged) {
         sdk_a11y_description(node, nav_nav_item_badge);
     }
 }
 
-static void paint_mark_sign(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    bool warning = mark_of(node) == nav_nav_item_mark_warning;
-    uint32_t side = mark_side(in_row(node));
-    uint32_t icon = warning ? nav_icon_warning : nav_icon_error;
-    uint32_t tone = warning ? sdk_tone_warning : sdk_tone_error;
-    uint32_t top = in_row(node) ? sdk_top(point) + nav_centered(sdk_height(size), side) : stacked_top(plan, point);
-    sdk_icon(sdk_point(mark_left(node, plan, side), top), sdk_size(side, side), icon, sdk_style_body | tone << sdk_text_tone_shift);
-}
-
-static void paint_mark(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    uint32_t mark = mark_of(node);
-    bool has_badge = sdk_text_length(node, nav_nav_item_badge) != 0;
-    if (has_badge && mark != nav_nav_item_mark_warning) {
-        paint_pill(node, plan->badge, plan->pill);
-    }
-    if (has_badge && mark == nav_nav_item_mark_warning) {
-        paint_warning_count(node, plan, point, size);
-    } else if (mark == nav_nav_item_mark_warning || mark == nav_nav_item_mark_error) {
-        paint_mark_sign(node, plan, point, size);
-    }
-    say_mark(node, mark, has_badge);
-}
-
-static uint32_t label_limit(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    uint32_t edge = sdk_left(point) + sdk_width(size);
-    uint32_t mark = mark_of(node);
-    bool has_badge = sdk_text_length(node, nav_nav_item_badge) != 0;
-    if (!in_row(node) || (!has_badge && mark == nav_nav_item_mark_none)) {
-        return edge;
-    }
-    if (has_badge && mark == nav_nav_item_mark_warning) {
-        SdkSize text = sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0);
-        return edge - nav_less(sdk_token(sdk_token_control_padding) + sdk_width(text), sdk_width(size));
-    }
-    if (mark == nav_nav_item_mark_warning || mark == nav_nav_item_mark_error) {
-        return mark_left(node, plan, mark_side(true));
-    }
-    return sdk_left(plan->badge);
-}
-
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     ItemPlan plan;
-    plan.pill = badge_size(node);
+    plan.mark = mark_of(node);
+    plan.badged = sdk_text_length(node, nav_nav_item_badge) != 0;
+    plan.text = plan.badged ? sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0) : 0;
+    plan.pill = badge_size(plan.text);
     sdk_rect(point, size, ground_of(node));
     if (in_row(node)) {
         place_row(&plan, point, size, label_size(node));
@@ -241,13 +212,14 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
             paint_ring(plan.sign, point, size);
         }
     }
+    place_end(node, &plan, point, size);
     paint_sign(node, plan.sign);
-    uint32_t room = nav_minus(label_limit(node, &plan, point, size), sdk_left(plan.label));
+    uint32_t room = nav_minus(plan.end, sdk_left(plan.label));
     sdk_text_draw_width(node, nav_nav_item_label, plan.label, words_of(node) | sdk_text_one_line | room << sdk_text_width_shift);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_link, nav_nav_item_label);
     sdk_a11y_state(node, selected(node) ? sdk_a11y_current : 0, sdk_slot_count);
-    paint_mark(node, &plan, point, size);
+    paint_mark(node, &plan);
 }
 
 static void close_modal_drawer(SdkNode node) {
