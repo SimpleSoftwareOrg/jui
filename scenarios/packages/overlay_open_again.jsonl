@@ -9,7 +9,6 @@
 {"tap": "f_sheet"}
 {"type": "abc"}
 {"expect": {"focus": "f_sheet"}}
-{"tap": "f_sheet"}
 {"key": "Escape"}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
 {"expect": {"data": {"/sheet": true}, "a11y": {"f_sheet": {"role": "textbox"}}}}
@@ -27,7 +26,6 @@
 {"tap": "f_dialog"}
 {"type": "abc"}
 {"expect": {"focus": "f_dialog"}}
-{"tap": "f_dialog"}
 {"key": "Escape"}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
 {"expect": {"data": {"/dialog": true}, "a11y": {"f_dialog": {"role": "textbox"}}}}
@@ -45,7 +43,6 @@
 {"tap": "f_popover"}
 {"type": "abc"}
 {"expect": {"focus": "f_popover"}}
-{"tap": "f_popover"}
 {"key": "Escape"}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
 {"expect": {"data": {"/popover": true}, "a11y": {"f_popover": {"role": "textbox"}}}}
@@ -63,7 +60,6 @@
 {"tap": "f_drawer"}
 {"type": "abc"}
 {"expect": {"focus": "f_drawer"}}
-{"tap": "f_drawer"}
 {"key": "Escape"}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
 {"expect": {"data": {"/drawer": true}, "a11y": {"f_drawer": {"role": "textbox"}}}}
