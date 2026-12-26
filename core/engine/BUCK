@@ -1188,3 +1188,16 @@ c_test(
         "//theme:theme",
     ],
 )
+
+c_test(
+    name = "row_children_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_children_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)

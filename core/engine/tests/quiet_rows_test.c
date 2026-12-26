@@ -182,82 +182,6 @@ static void a_row_is_as_high_as_a_finger_needs(ctest_t *test) {
     (void)jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, records_motion_full, 100);
 }
 
-static void a_hidden_child_is_no_row(ctest_t *test) {
-    static const uint32_t children[] = {slot_first, slot_second, slot_third};
-    start_root("Column", true, view_height);
-    add_text(slot_first, "first", "First");
-    kit_component(&engine, slot_second, "empty", "Column");
-    add_text(slot_third, "third", "Third");
-    kit_children(&engine, slot_root, children, 3);
-    jui_engine_frame(&engine);
-    uint32_t first = kit_node_of(&engine, slot_first);
-    uint32_t third = kit_node_of(&engine, slot_third);
-    uint32_t line = jui_host_token(sdk_token_border_width);
-    CHECK_EQ_U64(test, divider_count(), 1);
-    CHECK_EQ_U64(test, sdk_top(engine.frame.point[third]), sdk_height(engine.frame.size[first]) + line);
-}
-
-static void check_empty_at(ctest_t *test, uint32_t empty, bool heading) {
-    static const uint32_t outer[] = {slot_item, slot_label};
-    uint32_t children[] = {slot_first, slot_second, slot_third};
-    start_root(heading ? "Column" : "List", !heading, view_height);
-    uint32_t list = slot_root;
-    if (heading) {
-        add_text(slot_item, "heading", "Heading");
-        kit_component(&engine, slot_label, "list", "List");
-        apply_flag(slot_label, "juiRows", 1);
-        kit_children(&engine, slot_root, outer, 2);
-        list = slot_label;
-    }
-    add_text(slot_first, "first", "First");
-    add_text(slot_second, "second", "Second");
-    kit_component(&engine, slot_third, "empty", "Column");
-    children[2] = children[empty];
-    children[empty] = slot_third;
-    kit_children(&engine, list, children, 3);
-    jui_engine_frame(&engine);
-    const JuiFrame *frame = &engine.frame;
-    uint32_t top = sdk_top(frame->point[kit_node_of(&engine, list)]);
-    uint32_t one = kit_node_of(&engine, children[empty == 0 ? 1 : 0]);
-    uint32_t two = kit_node_of(&engine, children[empty == 2 ? 1 : 2]);
-    uint32_t line = jui_host_token(sdk_token_border_width);
-    CHECK_EQ_U64(test, sdk_top(frame->point[one]), top);
-    CHECK_EQ_U64(test, sdk_top(frame->point[two]), top + sdk_height(frame->size[one]) + line);
-    CHECK(test, text_draw_of(one) != 0 && text_draw_of(two) != 0);
-    CHECK_EQ_U64(test, divider_count(), 1);
-    const JuiScroll *scroll = jui_frame_scroll_of(frame, kit_node_of(&engine, list));
-    CHECK(test, scroll == 0 || (scroll->remainder == 0 && scroll->content <= view_height));
-}
-
-static void an_empty_child_of_a_list_is_no_row(ctest_t *test) {
-    for (uint32_t empty = 0; empty < 3; empty++) {
-        check_empty_at(test, empty, false);
-        check_empty_at(test, empty, true);
-    }
-}
-
-static void a_card_stays_in_its_row(ctest_t *test) {
-    static const uint32_t cards[] = {slot_first, slot_second};
-    start_root("Column", true, view_height);
-    add_text(slot_label, "words", "In a card");
-    for (uint32_t i = 0; i < 2; i++) {
-        kit_component(&engine, cards[i], i == 0 ? "one" : "two", "Card");
-        kit_child_at(&engine, cards[i], "child", slot_label);
-    }
-    kit_children(&engine, slot_root, cards, 2);
-    jui_engine_frame(&engine);
-    uint32_t seen = 0;
-    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
-        const JuiDraw *draw = &engine.frame.draws[i];
-        if (draw->kind == jui_draw_rect && draw->style == sdk_box_card) {
-            CHECK_EQ_U64(test, draw->point, engine.frame.point[draw->node]);
-            CHECK_EQ_U64(test, draw->size, engine.frame.size[draw->node]);
-            seen++;
-        }
-    }
-    CHECK_EQ_U64(test, seen, 2);
-}
-
 static void send_rows(uint32_t from, uint32_t count) {
     static char path[48];
     kit_data_length(&engine, "/items", long_total);
@@ -545,9 +469,6 @@ CTEST_SUITE("quiet_rows",
             { "rows_in_a_row_have_no_line_above_the_first", rows_in_a_row_have_no_line_above_the_first },
             { "rows_touch_and_have_one_line_between", rows_touch_and_have_one_line_between },
             { "a_row_is_as_high_as_a_finger_needs", a_row_is_as_high_as_a_finger_needs },
-            { "a_hidden_child_is_no_row", a_hidden_child_is_no_row },
-            { "an_empty_child_of_a_list_is_no_row", an_empty_child_of_a_list_is_no_row },
-            { "a_card_stays_in_its_row", a_card_stays_in_its_row },
             { "a_long_list_of_rows_scrolls_to_its_end", a_long_list_of_rows_scrolls_to_its_end },
             { "without_the_property_nothing_moves", without_the_property_nothing_moves },
             { "horizontal_list_ignores_rows", horizontal_list_ignores_rows },
