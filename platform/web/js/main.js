@@ -516,10 +516,13 @@ function listenClipboard(target, input, canvas) {
   // there too, or the next key would meet the text from before the paste (#1199).
   const leads = () => target !== canvas && input.editor.text.mirrors();
   const answer = (event) => {
-    if (leads()) return '';
-    event.clipboardData.setData('text/plain', state.selection);
+    if (target.type === 'password' || leads()) return '';
     event.preventDefault();
-    return state.selection;
+    const part = target !== canvas && input.editor.text.composing();
+    if (part && event.type === 'cut' && part.base !== null) return '';
+    const text = part ? target.value.slice(target.selectionStart, target.selectionEnd) : state.selection;
+    if (text) event.clipboardData.setData('text/plain', text);
+    return text;
   };
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
@@ -999,7 +1002,7 @@ function nextFrame(call) {
   let late;
   const give = () => {
     clearTimeout(late);
-    call?.(call = 0); // the function is read before it is cleared
+    call?.(call = undefined); // the function is read before it is cleared
   };
   const wait = () => { late = setTimeout(() => document.hidden ? whenBack(wait) : give(), 500); };
   wait();
