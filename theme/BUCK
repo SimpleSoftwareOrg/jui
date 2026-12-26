@@ -10,6 +10,8 @@ c_library(
         "src/registry.c",
         "src/theme.c",
         "src/ways.c",
+        "src/work_metrics.c",
+        "src/work_palettes.c",
     ],
     headers = ["theme.h", "theme_axes.h", "theme_slots.h", "theme_ways.h", "tests/ways_lines.h"],
     visibility = ["PUBLIC"],

@@ -7,3 +7,7 @@ material	colour	150	0.31	0.94	0.34	1	m3.material.io	December 2026	motion, web: s
 material	opens	150	0.31	0.94	0.34	1	m3.material.io	December 2026	motion, web: standard scheme, fast effects
 material	covers	200	0.34	0.8	0.34	1	m3.material.io	December 2026	motion, web: standard scheme, default effects
 material	moves	350	0.27	1.06	0.18	1	m3.material.io	December 2026	motion, web: standard scheme, fast spatial; we stop at the end where the curve goes past it
+work	colour	120	0.645	0.045	0.355	1	jui	1	theme/tokens/work
+work	opens	120	0.23	1	0.32	1	jui	1	theme/tokens/work
+work	covers	120	0.08	0.82	0.17	1	jui	1	theme/tokens/work
+work	moves	120	0.25	0.1	0.25	1	jui	1	theme/tokens/work
