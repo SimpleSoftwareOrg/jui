@@ -108,6 +108,18 @@ treated as if it had none. An `id` that changes is a new item, so do not bind a 
 another field (`runId`, `key`) stay with the position as before, until their data has the same value in a field `id` too.
 `scenarios/basic/item_id.jsonl`, `scenarios/basic/item_id_open.jsonl`.
 
+### Rows
+
+`"juiRows": true` on a `List` or a `Column` (a plain boolean written in the page, not a path) makes its shown children touch, with one thin
+line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
+A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
+`max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text; a `Button` takes
+the full row (`max(least, its height)` and full width) and keeps its focus ring inside the row, while any other child stands in the middle
+with one gap above and below. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
+`Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
+`scenarios/basic/rows.jsonl`.
+
 ## TextField
 
 - Editing belongs to the core's text editor (#126). TextField calls `sdk_text_editor(node, value, flags)` in `paint`. The core handles:
@@ -164,6 +176,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
+| Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer
