@@ -2,23 +2,6 @@
 
 #include <string.h>
 
-enum {
-    code_bits = 4,
-    code_mask = 15
-};
-
-uint32_t regex_encode(uint32_t code, uint32_t operand) {
-    return code | (operand << code_bits);
-}
-
-uint32_t regex_code(uint32_t word) {
-    return word & code_mask;
-}
-
-uint32_t regex_operand(uint32_t word) {
-    return word >> code_bits;
-}
-
 void regex_emit(RegexMachine *machine, uint32_t word) {
     if (machine->size >= regex_program_cap) {
         machine->overflow = true;

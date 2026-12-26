@@ -36,7 +36,9 @@ enum {
     regex_flag_words = 2,
     regex_counter_words = 2,
     regex_surrogate_low = 0xD800,
-    regex_surrogate_high = 0xDFFF
+    regex_surrogate_high = 0xDFFF,
+    regex_code_bits = 4,
+    regex_code_mask = 15
 };
 
 static const uint32_t regex_none = UINT32_MAX;
@@ -184,17 +186,39 @@ const RegexRange *regex_table_ranges(uint32_t table, uint32_t *count);
 bool regex_table_has(uint32_t table, uint32_t point);
 bool regex_word(uint32_t point);
 
-void regex_fail(RegexParser *parser);
+static inline void regex_fail(RegexParser *parser) {
+    parser->scanner.failed = true;
+}
+
 void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags);
 bool regex_parse(RegexSpace *space, JuiBytes pattern);
 
-uint32_t regex_term_end(const RegexSpace *space, uint32_t index);
-bool regex_ends_alternative(const RegexSpace *space, uint32_t index);
+static inline uint32_t regex_term_end(const RegexSpace *space, uint32_t index) {
+    const RegexToken *token = &space->tokens[index];
+    return token->kind == regex_kind_open ? token->link + 1u : index + 1;
+}
+
+static inline bool regex_ends_alternative(const RegexSpace *space, uint32_t index) {
+    uint8_t kind = space->tokens[index].kind;
+    return kind == regex_kind_bar || kind == regex_kind_close;
+}
+
 uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start);
-bool regex_charset(const RegexToken *token);
+
+static inline bool regex_charset(const RegexToken *token) {
+    return token->kind == regex_kind_point || token->kind == regex_kind_class || token->kind == regex_kind_escape;
+}
+
 bool regex_lookahead(const RegexToken *token);
-bool regex_quantified(const RegexToken *token);
-bool regex_unbounded(const RegexToken *token);
+
+static inline bool regex_quantified(const RegexToken *token) {
+    return (token->flags & regex_flag_quantified) != 0;
+}
+
+static inline bool regex_unbounded(const RegexToken *token) {
+    return (token->flags & regex_flag_unbounded) != 0;
+}
+
 bool regex_vanishes(const RegexToken *token);
 uint32_t regex_body_length(const RegexSpace *space, uint32_t index);
 uint32_t regex_term_length(const RegexSpace *space, uint32_t index);
@@ -202,9 +226,17 @@ void regex_measure(RegexSpace *space);
 
 JuiRegexVerdict regex_check(RegexSpace *space);
 
-uint32_t regex_encode(uint32_t code, uint32_t operand);
-uint32_t regex_code(uint32_t word);
-uint32_t regex_operand(uint32_t word);
+static inline uint32_t regex_encode(uint32_t code, uint32_t operand) {
+    return code | (operand << regex_code_bits);
+}
+
+static inline uint32_t regex_code(uint32_t word) {
+    return word & regex_code_mask;
+}
+
+static inline uint32_t regex_operand(uint32_t word) {
+    return word >> regex_code_bits;
+}
 void regex_emit(RegexMachine *machine, uint32_t word);
 void regex_insert_slot(RegexMachine *machine, uint32_t place);
 uint32_t regex_allocate(RegexMachine *machine, uint32_t words);
