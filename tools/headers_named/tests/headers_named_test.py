@@ -76,6 +76,19 @@ def a_repaired_gap_must_leave_the_list():
         assert clean.returncode == 0, f"expected exit 0 after removing repaired gap: {clean.stdout}"
 
 
+def a_header_a_glob_excludes_is_found():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write(root / "pkg" / "BUCK", 'c_library(name = "pkg", headers = glob(["*.h"], exclude = ["left_out.h"]))\n')
+        write(root / "pkg" / "named.h", "")
+        write(root / "pkg" / "left_out.h", "")
+        write(root / "tools" / "headers_named" / "parts.txt", "")
+        result = run_check(root)
+        assert result.returncode == 1, f"expected exit 1, got {result.returncode}: {result.stdout}"
+        unlisted = [line for line in result.stdout.splitlines() if line.startswith("unlisted: ")]
+        assert unlisted == ["unlisted: pkg/left_out.h"], f"wrong gaps: {unlisted}"
+
+
 def a_header_in_two_lists_fails():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -92,6 +105,7 @@ def main():
         a_header_nobody_names_is_found,
         a_folder_nobody_listed_is_looked_at,
         a_repaired_gap_must_leave_the_list,
+        a_header_a_glob_excludes_is_found,
         a_header_in_two_lists_fails,
     ]
     for test in tests:

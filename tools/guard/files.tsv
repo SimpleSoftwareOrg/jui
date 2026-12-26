@@ -1,0 +1,35 @@
+# Files that judge a change. path, tab, how to compare. The program that reads this list is tools/guard of SimpleSoftwareOrg/Simple; it reads the list from before a change.
+# A change that makes one of them looser, or that nobody can compare (sealed), is not published by an agent: a person agrees first.
+.buckconfig	sealed
+.github	sealed
+.gitmodules	sealed
+AGENTS.md	sealed
+CLAUDE.md	sealed
+budgets.json	sealed
+catalogs/windows.tsv	sealed
+conformance/baseline.txt	lines_open
+conformance/run.sh	sealed
+core/tests/records_only.sh	sealed
+gate	judge
+render/shaders/check.sh	sealed
+tools/budget	sealed
+tools/build_globs_check.py	sealed
+tools/check_local.sh	sealed
+tools/ci	sealed
+tools/packages	sealed
+tools/registry	sealed
+tools/scenario/changed_variants.sh	sealed
+tools/scenario/explore/smooth_known.mjs	sealed
+tools/scenario/figures.tsv	lines_open
+tools/scenario/invariants/rules	sealed
+tools/scenario/invariants/src	sealed
+tools/scenario/limits.tsv	lines_open
+tools/scenario/rest.tsv	lines_open
+tools/scenario/run.sh	sealed
+tools/scenario/settings.tsv	lines_open
+tools/scenario/smooth_known.tsv	lines_open
+tools/scenario/variants.sh	sealed
+tools/style/check.sh	sealed
+tools/style/statics_allow.tsv	lines_open
+tools/style/style.awk	sealed
+tools/work	sealed
