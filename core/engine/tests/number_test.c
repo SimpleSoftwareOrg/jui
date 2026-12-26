@@ -28,7 +28,7 @@ static SdkSize editor_measure(SdkNode node, SdkSize max) {
 }
 
 static void editor_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    sdk_text_draw(node, 0, point, sdk_style_body);
+    sdk_text_draw(node, 0, point, sdk_style_body | sdk_text_one_line);
     sdk_text_editor(node, 0, flags_now);
     sdk_focus(node, point, size);
     loss = sdk_text_edit(node, 0, sdk_edit_loss, 0);
