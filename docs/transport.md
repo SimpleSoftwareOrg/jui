@@ -208,7 +208,7 @@ How it holds the native contract:
 
 Shipping: `transport.js` sits next to the protocol wasm's sources. The protocol worker imports it as `./transport.js`, so the page's
 staging puts it in `js/` beside `render_host.js`, whose protocol worker imports it (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
-12.8 KB as written, 6.0 KB minified, 2.8 KB with gzip -9.
+12.9 KB as written, 6.1 KB minified, 2.8 KB with gzip -9.
 
 Tests: `platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]` (Node 20.10 or later with
 `--experimental-websocket`; CI runs it in the `build wasm32` job against the module it built) runs the real protocol wasm against a local
@@ -227,11 +227,15 @@ Without `live` a page asks for its stream and sends its actions as above, and no
 - **Stream number.** Each connection makes 32 new hexadecimal digits with the browser's random numbers. They go as `stream=N` with the address
   of the stream and of every action of that connection; the address keeps its other words. After a cut the next connection has another number.
   What was in flight or waited at a cut is lost and told, never sent again under the new number. While the state is `connecting`, `waiting` or
-  `signin` no action is sent. A press that arrives when the page it was made on is already deleted makes no line, as without `live`: it is
-  neither sent nor counted.
+  `signin` no action is sent.
+- **A press on the old page that arrives late.** An action record names its component by slot, not by session. When it reaches the transport
+  after the old page was deleted and before the new one is built, it makes no line: it is neither sent nor counted. When the new page is
+  built, it is read as a press on the component that now has that slot, and goes out with the new number. A drawing that stalls over a cut or
+  `again()` can cause this, as it takes the person's waiting pointer input before the agent's records. The same holds without `live`.
 - **Sign-in.** An answer that asks for a sign-in gives the state `signin`: the stream and an action in flight are let go, what was not sent is
-  lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`; for a redirect a browser gives no number, so it
-  is `status 0`. Redirects are not followed. To its own origin the page sends `X-Requested-With: XMLHttpRequest` with every request, so that a
+  lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`. Redirects are not followed
+  (`fetch` with `redirect: 'manual'`): a browser then gives an answer of the type `opaqueredirect` without its number, so `error` is `status 0`;
+  Node gives the answer itself, `status 302`. To its own origin the page sends `X-Requested-With: XMLHttpRequest` with every request, so that a
   sign-in proxy can answer 401 instead of its own page. A server of another origin must allow the page to read its 401 (CORS), or the browser
   shows it as a network error, which is a cut.
 - **`again()`** starts anew from `signin` and `ended`: the surfaces of the old session are deleted, then one new connection opens. In any other
@@ -244,12 +248,12 @@ What the page does, for each status and each kind of end:
 | 200 to 299 with a body | `open` | sent; the answer is fed |
 | 200 without a byte | `open`, then `ended` | sent: a good answer |
 | 204, 205 | a cut | lost: answer 200 without a byte instead. Without `live` this holds only where the browser gives such an answer no body; Chrome gives it an empty one and takes it like 200 |
-| 401, 403, a redirect | with `live` `signin`; without it a cut (a redirect is followed) | with `live` `signin`, and it is lost; without it lost (a redirect is followed) |
+| 401, 403, a redirect (301, 302, 303, 307, 308; not 300 or 304) | with `live` `signin`; without it a cut (a redirect is followed) | with `live` `signin`, and it is lost; without it lost (a redirect is followed) |
 | any other status, no answer within `openTimeout`, a network error | a cut | lost; the stream stays |
 
 | End of the stream | |
 |---|---|
-| the body ends as HTTP says (its `Content-Length`, the last chunk, HTTP/2's end of the stream) | `ended`, told to the page's program as `{type: 'state', state: 'ended'}`; no new connection. Actions keep going, with `live` under the number of the stream that ended |
+| the body ends as HTTP says (its `Content-Length`, the last chunk, HTTP/2's end of the stream) | `ended`, told to `onStatus` as `{type: 'state', state: 'ended', ...}` and to `startJui`'s `onMessage` as `{type: 'transport', state: 'ended', ...}`; no new connection. Actions keep going, with `live` under the number of the stream that ended |
 | the connection breaks before that | a cut: `waiting`, then a new connection |
 | a body with neither length nor chunks, closed by the server | `ended`: nobody can tell it from a cut, so a live server sends chunks |
 

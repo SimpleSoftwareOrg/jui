@@ -142,7 +142,8 @@ async function writeSlowly(response, bytes, pieces) {
 const held = [];
 const pages = [];
 const requests = [];
-const signIns = ['/sign/401', '/sign/403', '/sign/302'];
+const signIns = [401, 403, 301, 302, 303, 307, 308].map((status) => `/sign/${status}`);
+const noSignIns = ['/sign/300', '/sign/304'];
 const refuseSignIn = (request, response) => response.writeHead(Number(request.url.slice(6, 9)), { location: '/sign/page' }).end();
 const routes = {
   '/odd.jsonl': (request, response) => { response.writeHead(200, jsonl); writeSlowly(response, encoder.encode(screen), [7, 1, 13, 31, 2, 97]).then(() => response.end()); },
@@ -189,7 +190,11 @@ const routes = {
     response.writeHead(200, jsonl).write(`\n${surface}\n\n${components}`);
     writeSlowly(response, encoder.encode('\n'.repeat(60)), [1]).then(() => pages.push(response));
   },
-  ...Object.fromEntries(signIns.map((path) => [path, refuseSignIn])),
+  '/half.jsonl': (request, response) => {
+    response.writeHead(200, jsonl).write(screen + late.slice(0, 50));
+    pages.push(response);
+  },
+  ...Object.fromEntries([...signIns, ...noSignIns].map((path) => [path, refuseSignIn])),
   '/sign/page': (request, response) => response.writeHead(200).end(),
 };
 
@@ -301,7 +306,7 @@ function start(url, options = {}) {
   };
   const transport = openTransport({ stream: url, actions: options.actions, exports: watched, send, retryFirst: 20, retryCap: 80,
     onStatus: (event) => (event.type === 'state' ? states : events).push(event), ...options.config });
-  return { transport, probe, states, events, chunks, bytes: () => join(chunks), state: () => transport.status().state };
+  return { transport, exports, probe, states, events, chunks, bytes: () => join(chunks), state: () => transport.status().state };
 }
 
 const same = (left, right) => left.length === right.length && left.every((byte, i) => byte === right[i]);
@@ -559,6 +564,31 @@ async function a_refused_sign_in_is_not_tried_again() {
   }
 }
 
+async function a_300_and_a_304_are_no_sign_in() {
+  const name = 'a_300_and_a_304_are_no_sign_in';
+  for (const path of noSignIns) {
+    const refused = live(path, '/live/actions');
+    check(`${name}: ${path} for the stream is a cut`, await until(() => refused.transport.status().failures === 2, 1000) && !stateNames(refused).includes('signin'), stateNames(refused));
+    refused.transport.close();
+    const run = live('/live.jsonl', path);
+    await until(() => run.bytes().length === reference(screen).length);
+    press(run);
+    check(`${name}: ${path} for an action loses it, the stream stays`, await until(() => lostRecords(run) === 1, 1000) && run.state() === 'open' && run.transport.status().actionsLost === 1);
+    run.transport.close();
+  }
+}
+
+async function a_sign_in_inside_a_message_is_told() {
+  const name = 'a_sign_in_inside_a_message_is_told';
+  const run = live('/half.jsonl', '/sign/401');
+  await until(() => run.bytes().length === reference(screen).length && !run.exports.proto_idle());
+  press(run);
+  await until(() => run.state() === 'signin');
+  check(`${name}: the core is told of the lost action`, await until(() => lostRecords(run) === 1, 1000) && run.transport.status().actionsLost === 1);
+  check(`${name}: nothing of the half message`, same(run.bytes().slice(0, reference(screen).length), reference(screen)) && run.exports.proto_idle() === 1);
+  run.transport.close();
+}
+
 async function a_redirect_as_a_browser_tells_it() {
   const own = globalThis.fetch;
   let calls = 0;
@@ -582,6 +612,14 @@ async function a_204_with_a_body_as_chrome_gives_it() {
   press(run);
   check('a_204_with_a_body_as_chrome_gives_it: loses the action', await until(() => lostRecords(run) === 1, 1000) && run.transport.status().actionsLost === 1);
   run.transport.close();
+  const before = live('/act.jsonl', '/live/none', { live: undefined });
+  await until(() => before.state() === 'ended');
+  press(before);
+  await until(() => before.transport.status().actionsSent + before.transport.status().actionsLost === 1);
+  await pause(50);
+  check('a_204_with_a_body_as_chrome_gives_it: without live it is taken like 200, as before', before.transport.status().actionsSent === 1
+    && before.transport.status().actionsLost === 0 && lostRecords(before) === 0, JSON.stringify(before.transport.status()));
+  before.transport.close();
   globalThis.fetch = own;
 }
 
@@ -778,7 +816,7 @@ async function a_page_can_close_while_it_asks_for_a_sign_in() {
 }
 
 for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_cut_stream_is_not_sent_again, an_action_without_a_stream_is_not_sent,
-  a_refused_sign_in_is_not_tried_again, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
+  a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
   oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, actionsAfterTheEnd,

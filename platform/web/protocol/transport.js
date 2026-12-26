@@ -6,7 +6,9 @@ const decoder = new TextDecoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const linesOf = (text) => text.split('\n').filter((line) => line.length > 0);
 const cleanClose = (code) => code === 1000 || code === 1005;
-const wantsSignIn = ({ ok, status }) => !ok && (status < 400 || status === 401 || status === 403); // a redirect not followed has status 0 in a browser
+// A redirect that is not followed: a browser gives the type 'opaqueredirect' and status 0, Node the answer itself.
+const signInStatus = [301, 302, 303, 307, 308, 401, 403];
+const wantsSignIn = ({ type, status }) => type === 'opaqueredirect' || signInStatus.includes(status);
 const bodyless = ({ status }) => status === 204 || status === 205; // Chrome gives these a body too, an empty one
 const freshNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
