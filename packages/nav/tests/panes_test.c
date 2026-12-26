@@ -118,9 +118,11 @@ static void one_pane_under_900(ctest_t *test) {
 }
 
 static void without_a_width_there_is_one_pane(ctest_t *test) {
+    uint32_t part = part_slot;
     build(3, 1200, 600, false);
     kit_add_basic(root_slot, "List");
     kit_set_named_text(root_slot, "direction", "horizontal");
+    kit_set_children(root_slot, &part, 1);
     kit_put_data("/chosen", "row1");
     jui_engine_frame(&kit_engine);
     CHECK_EQ_U64(test, kit_refused, 0);
