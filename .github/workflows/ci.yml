@@ -269,8 +269,9 @@ jobs:
           OUT="$RUNNER_TEMP/out/turn" node tools/scenario/explore/turn.mjs 2>&1 | tee "$reports/turn.txt" || code=1
           took 'turn'
           OUT="$RUNNER_TEMP/out/over" node tools/scenario/explore/over.mjs 2>&1 | tee "$reports/over.txt" || code=1
-          OUT="$RUNNER_TEMP/out/large" node tools/scenario/explore/large.mjs 2>&1 | tee "$reports/large.txt" || code=1
           took 'over'
+          OUT="$RUNNER_TEMP/out/large" node tools/scenario/explore/large.mjs 2>&1 | tee "$reports/large.txt" || code=1
+          took 'large'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
             "every relation on the changed scenarios (changed_variants.sh)=$reports/variants_changed.txt" \
@@ -280,7 +281,8 @@ jobs:
             "every list with many entries (many.mjs)=$reports/many.txt" \
             "every component as a row of a scrolled List (rows.mjs)=$reports/rows.txt" \
             "every phone turned there and back (turn.mjs)=$reports/turn.txt" \
-            "a Toast covers no button that stays (over.mjs)=$reports/over.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+            "a Toast covers no button that stays (over.mjs)=$reports/over.txt" \
+            "large text on a small phone in what floats (large.mjs)=$reports/large.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
           exit "$code"
       - name: A2UI scenarios natively, then control_reachable, hover_expected, motion_expected, nothing_jumps, twins and the self test
         if: matrix.checks == 'sweeps'
