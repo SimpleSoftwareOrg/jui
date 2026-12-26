@@ -722,7 +722,7 @@ function stream(url, tag) {
   wire.transport?.close();
   let firstByte = 0;
   wire.transport = wire.openTransport({
-    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, exports: wire.exports,
+    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, live: wire.live, exports: wire.exports,
     send: (bytes) => { firstByte ||= now(); return wire.records.send(bytes); },
     onStatus: (status) => {
       if (status.type === 'actions') postMessage({ ...status, type: 'action', at: now() });
@@ -752,6 +752,7 @@ async function startProtocol(message) {
   wire.records = openWriter(message.records);
   wire.actions = sourceOf(openReader(message.actions), chunkBytes);
   wire.actionUrl = message.config.actions;
+  wire.live = message.config.live;
   const { packages, protocol } = message.config;
   const carrier = protocol ? 'transport.js' : 'record_stream.js';
   // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
