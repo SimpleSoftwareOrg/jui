@@ -43,7 +43,7 @@ static JuiApplyStatus pointer(uint32_t phase, SdkPoint point, uint64_t time) {
     record->pos_y = device_of(sdk_top(point), scale);
     record->buttons = runner_finger() ? (uint32_t)records_button_touch : 0u;
     JuiBytes bytes = {tap_buffer, records_writer_finish(&tap_writer)};
-    return session_apply(bytes);
+    return runner_person(bytes);
 }
 
 bool runner_tap(uint32_t slot, uint32_t item, uint64_t time) {

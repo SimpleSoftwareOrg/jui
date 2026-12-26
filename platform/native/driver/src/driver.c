@@ -88,9 +88,14 @@ static void press_keys(uint32_t code, uint32_t count) {
     }
 }
 
-static void keep_pressed(const RecordsPointer *pointer) {
-    if (pointer->phase == records_pointer_down || pointer->phase == records_pointer_move) {
-        driver.pointer = *pointer;
+static void point(const uint8_t *bytes, uint32_t length) {
+    RecordsPointer pointer;
+    memcpy(&pointer, bytes, sizeof pointer);
+    driver.tapped = driver.tapped || pointer.phase == records_pointer_up;
+    driver_apply(&driver, bytes, length);
+    bool stays = pointer.phase == records_pointer_down || pointer.phase == records_pointer_move;
+    if (stays && jui_engine_follows(&driver.engine, &pointer)) {
+        driver.pointer = pointer;
     }
 }
 
@@ -106,10 +111,8 @@ void driver_input(const uint8_t *bytes, uint32_t length) {
             return;
         }
     } else if (header.kind == records_kind_pointer && length >= sizeof(RecordsPointer)) {
-        RecordsPointer pointer;
-        memcpy(&pointer, bytes, sizeof pointer);
-        driver.tapped = driver.tapped || pointer.phase == records_pointer_up;
-        keep_pressed(&pointer);
+        point(bytes, length);
+        return;
     } else if (header.kind == records_kind_a11y_action && length >= sizeof(RecordsA11yAction)) {
         RecordsA11yAction asked;
         memcpy(&asked, bytes, sizeof asked);

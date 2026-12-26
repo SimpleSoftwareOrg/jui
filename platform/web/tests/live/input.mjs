@@ -41,7 +41,7 @@ export class LiveInput {
   // Chrome sends no move for a finger that stays (for a mouse it does); the driver's own "still down" (#1125) comes by the page's timers, not by the scenario's clock.
   stay(x, y) {
     const unit = (css) => Math.round(css * this.scale * pointerUnit);
-    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.move, 1, unit(x), unit(y), 0, 0, this.buttons | touchButton, 0] })})`);
+    return this.page(`inject(${JSON.stringify({ pointer: [pointerPhase.move, 0, unit(x), unit(y), 0, 0, this.buttons | touchButton, 0] })})`);
   }
 
   dispatch([phase, x, y, ...names]) {

@@ -42,6 +42,7 @@ void parts_page_gone(JuiEngine *engine) {
     engine->press = (JuiPress){.place = parts_nowhere};
     parts_drag_reset(&engine->drag);
     engine->drag.held = before.held;
+    engine->drag.follows = before.follows;
     engine->drag.hovering = before.hovering;
     engine->drag.mouse = before.mouse;
     engine->drag.mouse_known = before.mouse_known;

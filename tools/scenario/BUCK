@@ -58,6 +58,7 @@ c_binary(
         "src/session.c",
         "src/still.c",
         "src/access.c",
+        "src/beside.c",
         "src/tap.c",
         "src/timing.c",
         "src/trace.c",
