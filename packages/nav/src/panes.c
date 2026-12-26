@@ -6,8 +6,7 @@ enum {
     panes_list_min = 240,
     panes_list_max = 560,
     panes_text_base = 14,
-    panes_empty_index = 2,
-    panes_narrow_bit = 1
+    panes_empty_index = 2
 };
 
 typedef struct {
@@ -56,9 +55,6 @@ void nav_panes_constrain(SdkNode node, SdkSize max) {
 SdkSize nav_panes_measure(SdkNode node, SdkSize max) {
     PanesPlan plan;
     panes_plan(node, max, &plan);
-    if (plan.count == 0) {
-        return 0;
-    }
     SdkSize one = sdk_child_size(sdk_child(node, plan.first));
     SdkSize two = plan.second != sdk_node_none ? sdk_child_size(sdk_child(node, plan.second)) : 0;
     uint32_t width = sdk_width(max);
@@ -81,23 +77,18 @@ void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PanesPlan plan;
     panes_plan(node, size, &plan);
     sdk_clip(node, point, size);
-    sdk_set_state(node, plan.wide ? 0 : panes_narrow_bit);
-    if (plan.count > 0) {
-        sdk_place(sdk_child(node, plan.first), point, sdk_size(plan.left, sdk_height(size)));
-    }
+    sdk_place(sdk_child(node, plan.first), point, sdk_size(plan.left, sdk_height(size)));
     panes_paint_wide(node, point, size, &plan);
-    if (!plan.wide && plan.count > 1 && plan.chosen && sdk_writes(node, nav_list_detail_chosen) != 0) {
+    bool closes = plan.first != 0 && sdk_writes(node, nav_list_detail_chosen) != 0;
+    sdk_set_state(node, closes ? 1 : 0);
+    if (closes) {
         sdk_escape_target(node);
     }
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }
 
 uint32_t nav_panes_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    bool close = kind == sdk_event_key && argument == sdk_key_escape && (sdk_state(node) & panes_narrow_bit) != 0;
-    if (!close || sdk_child_count(node) < panes_empty_index || sdk_text_length(node, nav_list_detail_chosen) == 0) {
-        return 0;
-    }
-    if (sdk_writes(node, nav_list_detail_chosen) == 0) {
+    if (kind != sdk_event_key || argument != sdk_key_escape || sdk_state(node) == 0) {
         return 0;
     }
     sdk_scratch_clear();
