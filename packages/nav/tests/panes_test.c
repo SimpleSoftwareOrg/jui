@@ -110,6 +110,9 @@ static void one_pane_under_900(ctest_t *test) {
     jui_engine_frame(&kit_engine);
     CHECK(test, jui_frame_hidden(&kit_engine.frame, list) && jui_frame_hidden(&kit_engine.frame, empty));
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, detail) && sdk_width(kit_engine.frame.size[detail]) == 899);
+}
+
+static void its_own_width_counts_and_not_the_windows(ctest_t *test) {
     build(3, 940, 600, true);
     kit_put_data("/chosen", "");
     jui_engine_frame(&kit_engine);
@@ -307,6 +310,7 @@ static void one_child_or_none_does_not_break(ctest_t *test) {
 CTEST_SUITE("panes",
             { "list_and_detail_side_by_side_from_900", list_and_detail_side_by_side_from_900 },
             { "one_pane_under_900", one_pane_under_900 },
+            { "its_own_width_counts_and_not_the_windows", its_own_width_counts_and_not_the_windows },
             { "without_a_width_there_is_one_pane", without_a_width_there_is_one_pane },
             { "the_chosen_word_decides_the_pane", the_chosen_word_decides_the_pane },
             { "nothing_chosen_shows_the_third_child", nothing_chosen_shows_the_third_child },
