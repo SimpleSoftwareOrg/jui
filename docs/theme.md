@@ -105,6 +105,7 @@ them yet, and a change to them is not seen.
 | `fieldHeight`, `fieldRadius`, `fieldPaddingInline` | `controlHeight` 32, `borderRadius` 6, `paddingSM - lineWidth` 11 | 56, `shapeExtraSmall` 4, 16 (outlined text field) |
 | `fieldFontSize`, `fieldLineHeight` | `fontSize` 14, `fontHeight` 22 | Body Large 16, 24 |
 | `controlInteractiveSize` (check box), `checkboxRadius`, `checkboxStroke` | `controlHeight / 2` 16, `borderRadiusSM` 4, `lineWidth` 1 | 18 (`checkbox.size` in the seed), 2, 2 |
+| `radioSize` (`sdk_token_radio_size`, #1365) | `controlInteractiveSize` 16 | 20 |
 | `switchTrackWidth`, `switchTrackHeight`, `switchHandleSize`, `switchHandleSizeChecked` | 44, `fontHeight` 22, 18, 18 | 52, 32, 16, 24 |
 | `tabBarHeight`, `tabIndicatorHeight` | `paddingSM * 2 + fontHeight` 46, `lineWidthBold` 2 | 48, 3 |
 | `listItemHeight` | `paddingContentVertical * 2 + fontHeight` 46 | 56 (one-line item) |
