@@ -122,10 +122,6 @@ uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint3
     return RECORDS_NONE;
 }
 
-bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
-    return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
-}
-
 static bool announce_one(Protocol *protocol, uint32_t slot) {
     RecordsCatalog *record = outbox_start(&protocol->outbox, records_kind_catalog);
     if (record == NULL) {

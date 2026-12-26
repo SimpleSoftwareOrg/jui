@@ -462,4 +462,8 @@ static inline ProtocolText record_key_text(const Protocol *protocol, uint32_t pl
     return text;
 }
 
+static inline bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+    return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
+}
+
 #endif

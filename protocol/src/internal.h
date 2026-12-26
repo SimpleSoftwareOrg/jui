@@ -212,7 +212,6 @@ uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
 uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *name);
 uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *key);
 uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
-bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
 bool catalog_announce(Protocol *protocol);
 uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);
 bool location_nested(const CatalogScope *scope, uint32_t key);
