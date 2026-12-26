@@ -71,8 +71,7 @@ enum {
 
 static void place_side_child(SdkNode child, SdkPoint start, uint32_t width, uint32_t flags) {
     SdkSize size = sdk_child_size(child);
-    bool plain = sdk_kind(child) != nav_nav_item && sdk_child_count(child) == 0;
-    uint32_t inset = (flags & nav_side_inset) != 0 && plain ? sdk_token(sdk_token_control_padding) : 0;
+    uint32_t inset = (flags & nav_side_inset) != 0 ? nav_child_inset(child) : 0;
     sdk_place(child, sdk_point(sdk_left(start) + inset, sdk_top(start)), sdk_size(nav_minus(width, inset * nav_halves), sdk_height(size)));
 }
 

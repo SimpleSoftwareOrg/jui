@@ -194,7 +194,11 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_ring(&plan, point, size);
     }
     paint_sign(node, &plan);
-    uint32_t room = sdk_left(point) + sdk_width(size) - sdk_left(plan.label);
+    uint32_t edge = sdk_left(point) + sdk_width(size);
+    if (is_row(plan.state) && plan.mark != 0) {
+        edge = nav_minus(sdk_left(mark_spot(&plan, plan.icon, point, size)), plan.gap);
+    }
+    uint32_t room = nav_minus(edge, sdk_left(plan.label));
     sdk_text_draw_width(node, nav_nav_item_label, plan.label, words_of(plan.state) | sdk_text_one_line | room << sdk_text_width_shift);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_link, nav_nav_item_label);

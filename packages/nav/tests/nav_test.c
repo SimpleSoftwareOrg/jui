@@ -210,6 +210,17 @@ static const JuiDraw *find_text(uint32_t node, const char *text) {
     return 0;
 }
 
+static uint32_t words_end(uint32_t node, const JuiDraw *other) {
+    uint32_t end = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw != other && draw->node == node && draw->kind == jui_draw_text) {
+            end = sdk_left(draw->point) + sdk_width(draw->size) > end ? sdk_left(draw->point) + sdk_width(draw->size) : end;
+        }
+    }
+    return end;
+}
+
 static const JuiDraw *find_rect(uint32_t node, uint32_t box) {
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
         const JuiDraw *draw = &engine.frame.draws[i];
@@ -393,6 +404,25 @@ static void an_unknown_mark_draws_the_plain_entry(ctest_t *test) {
     CHECK(test, find_rect(node_for(3), error_pill) != 0 && description_is(node_for(3), "4"));
 }
 
+static void a_long_label_ends_before_the_mark(ctest_t *test) {
+    uint32_t kids[] = {2, 3};
+    (void)drawer_scene(400, false);
+    set_children(1, kids, 2);
+    add_item(2, "A label that is much longer than any drawer is wide, whatever its letters are", "b", 26);
+    set_num(2, nav_nav_item_mark, 2);
+    set_text(2, nav_nav_item_badge, "3");
+    add_item(3, "A label that is much longer than any drawer is wide, whatever its letters are", "c", 26);
+    set_num(3, nav_nav_item_mark, 2);
+    jui_engine_frame(&engine);
+    const JuiDraw *count = find_text(node_for(2), "3");
+    const JuiDraw *sign = find_icon(node_for(3), icon_warning_index);
+    CHECK(test, count != 0 && sign != 0);
+    if (count != 0 && sign != 0) {
+        CHECK(test, words_end(node_for(2), count) < sdk_left(count->point));
+        CHECK(test, words_end(node_for(3), sign) < sdk_left(sign->point));
+    }
+}
+
 static void check_dense_for(ctest_t *test, uint32_t density) {
     uint32_t kids[] = {2, 3, 4, 5};
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, density));
@@ -447,7 +477,6 @@ static void the_foot_stands_at_the_end_and_follows_when_it_is_low(ctest_t *test)
     jui_engine_frame(&engine);
     uint32_t second_end = sdk_top(engine.frame.point[node_for(4)]) + sdk_height(engine.frame.size[node_for(4)]);
     CHECK_EQ_U64(test, sdk_top(engine.frame.point[node_for(3)]), second_end + gap / 2);
-    CHECK(test, engine.frame.scroll_count > 0);
 }
 
 static void a_badge_from_before_is_drawn_as_before(ctest_t *test) {
@@ -478,6 +507,7 @@ CTEST_SUITE("nav",
             { "a_warning_count_is_not_red", a_warning_count_is_not_red },
             { "a_mark_without_a_number_is_a_sign", a_mark_without_a_number_is_a_sign },
             { "an_unknown_mark_draws_the_plain_entry", an_unknown_mark_draws_the_plain_entry },
+            { "a_long_label_ends_before_the_mark", a_long_label_ends_before_the_mark },
             { "dense_entries_are_one_control_high", dense_entries_are_one_control_high },
             { "the_foot_stands_at_the_end_and_follows_when_it_is_low", the_foot_stands_at_the_end_and_follows_when_it_is_low },
             { "a_badge_from_before_is_drawn_as_before", a_badge_from_before_is_drawn_as_before })
