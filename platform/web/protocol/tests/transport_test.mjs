@@ -140,6 +140,10 @@ async function writeSlowly(response, bytes, pieces) {
 }
 
 const held = [];
+const pages = [];
+const requests = [];
+const signIns = ['/sign/401', '/sign/403', '/sign/302'];
+const refuseSignIn = (request, response) => response.writeHead(Number(request.url.slice(6, 9)), { location: '/sign/page' }).end();
 const routes = {
   '/odd.jsonl': (request, response) => { response.writeHead(200, jsonl); writeSlowly(response, encoder.encode(screen), [7, 1, 13, 31, 2, 97]).then(() => response.end()); },
   '/tail.jsonl': (request, response) => response.writeHead(200, jsonl).end(screen.slice(0, -1)),
@@ -173,6 +177,20 @@ const routes = {
     request.on('data', (chunk) => (body += chunk));
     request.on('end', () => { posted.push(body); response.writeHead(200, jsonl).end(answer); });
   },
+  '/live.jsonl': (request, response) => {
+    response.writeHead(200, jsonl).write(screen);
+    pages.push(response);
+  },
+  '/live/actions': (request, response) => response.writeHead(200, jsonl).end(answer),
+  '/live/waits': () => {},
+  '/live/empty': (request, response) => response.writeHead(200).end(),
+  '/live/none': (request, response) => response.writeHead(204).end(),
+  '/blank.jsonl': (request, response) => {
+    response.writeHead(200, jsonl).write(`\n${surface}\n\n${components}`);
+    writeSlowly(response, encoder.encode('\n'.repeat(60)), [1]).then(() => pages.push(response));
+  },
+  ...Object.fromEntries(signIns.map((path) => [path, refuseSignIn])),
+  '/sign/page': (request, response) => response.writeHead(200).end(),
 };
 
 function frame(opcode, payload, fin = true) {
@@ -246,8 +264,11 @@ function upgrade(request, socket) {
 }
 
 const server = createServer((request, response) => {
-  const path = new URL(request.url, 'http://localhost').pathname;
+  const { pathname: path, searchParams } = new URL(request.url, 'http://localhost');
   const count = hit(path);
+  const entry = { method: request.method, url: request.url, path, stream: searchParams.get('stream'), headers: request.headers, body: '' };
+  requests.push(entry);
+  request.on('data', (chunk) => (entry.body += chunk));
   if (routes[path]) routes[path](request, response, count);
   else response.writeHead(404).end();
 });
@@ -269,7 +290,7 @@ function start(url, options = {}) {
   const chunks = [];
   const probe = { refusals: 0, blocked: false, feedsWhileBlocked: 0 };
   const born = Date.now();
-  const watched = { ...exports, proto_feed: (length) => { probe.feedsWhileBlocked += probe.blocked ? 1 : 0; return exports.proto_feed(length); } };
+  const watched = { ...exports, proto_feed: (length) => { probe.feedsWhileBlocked += probe.blocked ? 1 : 0; return exports.proto_feed(length); }, ...options.wrap?.(exports) };
   const states = [];
   const events = [];
   const send = (bytes) => {
@@ -442,7 +463,325 @@ async function openTimeout() {
   run.transport.close();
 }
 
-for (const test of [oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, actionsAfterTheEnd,
+const at = (path) => `http://${origin}${path}`;
+const live = (stream, actions, config, wrap) => start(at(stream), { actions: at(actions), config: { live: true, ...config }, wrap });
+const press = (run, count = 1) => run.transport.sendActions(actionRecords(componentSlot(reference(screen), 'go'), count));
+const stateNames = (run) => run.states.map(({ state }) => state).filter((state, i, all) => state !== all[i - 1]).join(' ');
+const cutPage = () => pages.pop().socket.destroy();
+const settled = () => pause(150);
+
+async function every_action_names_the_stream_it_belongs_to() {
+  const name = 'every_action_names_the_stream_it_belongs_to';
+  const first = requests.length;
+  const run = live('/live.jsonl?page=7', '/live/actions?page=7');
+  const told = () => requests.slice(first);
+  await until(() => run.bytes().length === reference(screen).length);
+  press(run, 2);
+  await until(() => run.transport.status().actionsSent === 2);
+  cutPage();
+  await until(() => run.transport.status().sessions === 2 && kindList(run.bytes()).filter((kind) => kind === kinds.create).length === 2);
+  press(run);
+  await until(() => run.transport.status().actionsSent === 3);
+  const [stream, one, two, next, three] = told();
+  check(`${name}: 32 hexadecimal digits`, told().length === 5 && told().every((entry) => /^[0-9a-f]{32}$/.test(entry.stream)), JSON.stringify(told().map(({ url }) => url)));
+  check(`${name}: both actions name the stream`, one.stream === stream.stream && two.stream === stream.stream && one.method === 'POST');
+  check(`${name}: after a cut, the new number`, next.path === '/live.jsonl' && next.stream !== stream.stream && three.stream === next.stream);
+  check(`${name}: the address keeps its own words`, told().every(({ url }) => url.includes('?page=7&stream=')));
+  check(`${name}: the line of the action goes on unchanged`, [one, two, three].every(({ body }) => body === `${expectedAction}\n`), one.body);
+  const other = live('/live.jsonl', '/live/actions');
+  await until(() => other.state() === 'open');
+  check(`${name}: another page has another number`, told().at(-1).stream !== next.stream);
+  other.transport.close();
+  run.transport.close();
+}
+
+async function an_action_of_a_cut_stream_is_not_sent_again() {
+  const name = 'an_action_of_a_cut_stream_is_not_sent_again';
+  const first = requests.length;
+  const run = live('/live.jsonl', '/live/waits');
+  await until(() => run.bytes().length === reference(screen).length);
+  press(run, 2);
+  await until(() => hits.get('/live/waits') === 1);
+  cutPage();
+  await until(() => run.transport.status().sessions === 2);
+  await settled();
+  const [stream, action, next] = requests.slice(first);
+  check(`${name}: one POST, with the old number`, requests.length === first + 3 && action.stream === stream.stream && next.path === '/live.jsonl');
+  check(`${name}: both are lost and the core is told once`, run.transport.status().actionsLost === 2 && lostRecords(run) === 1, JSON.stringify(run.transport.status()));
+  run.transport.close();
+}
+
+async function an_action_without_a_stream_is_not_sent() {
+  const name = 'an_action_without_a_stream_is_not_sent';
+  const run = live('/live.jsonl', '/live/actions', { retryFirst: 300, retryCap: 300 });
+  await until(() => run.bytes().length === reference(screen).length);
+  const first = requests.length;
+  cutPage();
+  await until(() => run.state() === 'waiting');
+  await pause(20);
+  press(run);
+  await pause(50);
+  check(`${name}: no request while the page waits`, run.state() === 'waiting' && requests.length === first);
+  await until(() => run.state() === 'open');
+  await settled();
+  check(`${name}: nothing goes with the new number`, requests.length === first + 1 && requests[first].path === '/live.jsonl');
+  run.transport.close();
+}
+
+async function a_refused_sign_in_is_not_tried_again() {
+  const name = 'a_refused_sign_in_is_not_tried_again';
+  for (const path of signIns) {
+    const first = requests.length;
+    const run = live(path, '/live/actions');
+    check(`${name}: ${path} for the stream`, await until(() => run.state() === 'signin', 1000), run.state());
+    await settled();
+    check(`${name}: ${path} for the stream, one request`, requests.length === first + 1, JSON.stringify(requests.slice(first).map(({ url }) => url)));
+    check(`${name}: ${path} for the stream, no lost connection`, stateNames(run) === 'connecting signin' && run.transport.status().failures === 0
+      && run.transport.status().error === `status ${path.slice(6)}` && lostRecords(run) === 0, JSON.stringify(run.transport.status()));
+    run.transport.close();
+  }
+  for (const path of signIns) {
+    const run = live('/live.jsonl', path);
+    await until(() => run.bytes().length === reference(screen).length);
+    const first = requests.length;
+    const page = pages.pop();
+    press(run, 2);
+    check(`${name}: ${path} for an action`, await until(() => run.state() === 'signin', 1000), run.state());
+    await settled();
+    check(`${name}: ${path} for an action, one request, and the stream is let go`, requests.length === first + 1 && page.destroyed);
+    check(`${name}: ${path} for an action, both are lost and the core is told once`, run.transport.status().actionsLost === 2 && lostRecords(run) === 1);
+    check(`${name}: ${path} for an action, the page stays`, !kindList(run.bytes()).includes(kinds.delete));
+    press(run);
+    await settled();
+    check(`${name}: ${path} for an action, the next one is lost without a request`, requests.length === first + 1
+      && run.transport.status().actionsLost === 3 && lostRecords(run) === 2);
+    run.transport.close();
+  }
+}
+
+async function a_redirect_as_a_browser_tells_it() {
+  const own = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url, { redirect }) => { calls++; return { type: 'opaqueredirect', ok: false, status: 0, body: null, redirect }; };
+  const run = live('/live.jsonl', '/live/actions');
+  await until(() => run.state() === 'signin', 1000);
+  await settled();
+  check('a_redirect_as_a_browser_tells_it: status 0 asks for a sign-in, one request', run.state() === 'signin' && calls === 1, `${run.state()} ${calls}`);
+  run.transport.close();
+  globalThis.fetch = own;
+}
+
+async function a_204_with_a_body_as_chrome_gives_it() {
+  const own = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const reply = await own(url, init);
+    return reply.status === 204 ? { ok: true, status: 204, body: new Blob([]).stream() } : reply;
+  };
+  const run = live('/act.jsonl', '/live/none');
+  await until(() => run.state() === 'ended');
+  press(run);
+  check('a_204_with_a_body_as_chrome_gives_it: loses the action', await until(() => lostRecords(run) === 1, 1000) && run.transport.status().actionsLost === 1);
+  run.transport.close();
+  globalThis.fetch = own;
+}
+
+async function only_the_own_server_hears_of_the_page() {
+  const name = 'only_the_own_server_hears_of_the_page';
+  const word = async (page) => {
+    globalThis.location = page && new URL(page);
+    const first = requests.length;
+    const run = live('/live.jsonl', '/live/actions');
+    await until(() => run.bytes().length === reference(screen).length);
+    press(run);
+    await until(() => run.transport.status().actionsSent === 1);
+    run.transport.close();
+    delete globalThis.location;
+    return requests.slice(first).map(({ headers }) => headers['x-requested-with']).join(' ');
+  };
+  check(`${name}: same origin`, await word(at('/index.html')) === 'XMLHttpRequest XMLHttpRequest');
+  check(`${name}: another origin`, await word('http://localhost:1/index.html') === ' ');
+}
+
+async function empty_lines_change_nothing() {
+  const name = 'empty_lines_change_nothing';
+  const run = live('/blank.jsonl', '/live/actions');
+  const waiting = pages.length;
+  await until(() => pages.length > waiting);
+  await pause(50);
+  check(`${name}: no record`, same(run.bytes(), reference(screen)));
+  check(`${name}: no error line, still open`, run.events.length === 0 && run.state() === 'open' && run.transport.status().linesDropped === 0);
+  press(run);
+  check(`${name}: an answer is not held up`, await until(() => same(run.bytes(), reference(screen, answer)), 1000));
+  run.transport.close();
+}
+
+async function an_answer_without_a_body() {
+  for (const config of [{}, { live: true }]) {
+    const name = `an_answer_without_a_body${config.live ? ', live' : ''}`;
+    const empty = live('/act.jsonl', '/live/empty', { live: false, ...config });
+    await until(() => empty.state() === 'ended');
+    press(empty);
+    await until(() => empty.transport.status().actionsSent === 1, 1000);
+    check(`${name}: 200 without a byte loses no action`, empty.transport.status().actionsSent === 1 && empty.transport.status().actionsLost === 0 && lostRecords(empty) === 0);
+    empty.transport.close();
+    const none = live('/act.jsonl', '/live/none', { live: false, ...config });
+    await until(() => none.state() === 'ended');
+    press(none);
+    check(`${name}: 204 does`, await until(() => lostRecords(none) === 1, 1000) && none.transport.status().actionsLost === 1 && none.state() === 'ended');
+    none.transport.close();
+  }
+}
+
+async function a_file_that_ends_is_as_before() {
+  const name = 'a_file_that_ends_is_as_before';
+  const own = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = (url, { signal, ...init }) => { asked.push([url, init]); return own(url, { signal, ...init }); };
+  const run = live('/act.jsonl', '/live/actions', { live: undefined });
+  await until(() => run.state() === 'ended');
+  press(run);
+  await until(() => run.transport.status().actionsSent === 1);
+  run.transport.again?.();
+  await settled();
+  check(`${name}: the same requests`, JSON.stringify(asked) === JSON.stringify([[at('/act.jsonl'), { headers: { accept: 'application/jsonl' } }],
+    [at('/live/actions'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: `${expectedAction}\n` }]]), JSON.stringify(asked));
+  check(`${name}: the same states`, run.states.map(({ state }) => state).join(' ') === 'connecting open ended', stateNames(run));
+  check(`${name}: the same bytes`, same(run.bytes(), reference(screen, answer)));
+  run.transport.close();
+  const refused = start(at('/sign/401'), { config: { retryFirst: 10 } });
+  check(`${name}: 401 is tried again`, await until(() => refused.transport.status().failures === 3, 1000));
+  refused.transport.close();
+  globalThis.fetch = own;
+}
+
+async function an_end_is_told_and_no_cut() {
+  const first = requests.length;
+  const run = live('/live.jsonl', '/live/actions');
+  await until(() => run.bytes().length === reference(screen).length);
+  pages.pop().end();
+  await until(() => run.state() === 'ended');
+  await settled();
+  check('an_end_is_told_and_no_cut: told once, no new connection', stateNames(run) === 'connecting open ended' && requests.length === first + 1);
+  press(run);
+  await until(() => run.transport.status().actionsSent === 1);
+  check('an_end_is_told_and_no_cut: an action after it names the stream that ended', requests.at(-1).stream === requests[first].stream);
+  run.transport.close();
+}
+
+async function again_starts_one_new_session() {
+  const name = 'again_starts_one_new_session';
+  const run = live('/live.jsonl', '/sign/401');
+  await until(() => run.bytes().length === reference(screen).length);
+  const creates = () => kindList(run.bytes()).filter((kind) => kind === kinds.create).length;
+  const first = requests.length;
+  run.transport.again();
+  await settled();
+  check(`${name}: nothing while the stream is open`, run.state() === 'open' && requests.length === first);
+  press(run);
+  await until(() => run.state() === 'signin');
+  run.transport.again();
+  run.transport.again();
+  await until(() => creates() === 2);
+  await settled();
+  const [, second] = requests.slice(first);
+  check(`${name}: from signin, called twice`, run.state() === 'open' && requests.length === first + 2 && run.transport.status().sessions === 2);
+  const order = kindList(run.bytes());
+  check(`${name}: from signin, the old page goes first`, order.indexOf(kinds.delete) < order.lastIndexOf(kinds.create) && order.filter((kind) => kind === kinds.delete).length === 1);
+  pages.pop().end();
+  await until(() => run.state() === 'ended');
+  run.transport.again();
+  run.transport.again();
+  await until(() => creates() === 3);
+  await settled();
+  check(`${name}: from ended, called twice`, run.state() === 'open' && requests.length === first + 3 && run.transport.status().sessions === 3);
+  check(`${name}: a new number`, requests.at(-1).stream !== second.stream);
+  run.transport.close();
+  run.transport.again();
+  await settled();
+  check(`${name}: nothing after close`, run.state() === 'closed' && requests.length === first + 3);
+}
+
+async function again_from_the_program_that_is_told() {
+  let run;
+  const states = [];
+  const onStatus = ({ type, state }) => {
+    if (type !== 'state') return;
+    states.push(state);
+    if (state === 'signin') run.transport.again();
+  };
+  run = live('/live.jsonl', '/sign/403', { onStatus });
+  await until(() => run.bytes().length === reference(screen).length);
+  const first = requests.length;
+  press(run);
+  await until(() => run.transport.status().sessions === 2);
+  await settled();
+  const order = kindList(run.bytes());
+  check('again_from_the_program_that_is_told: one new session, the lost action is told before it', requests.length === first + 2 && run.state() === 'open'
+    && lostRecords(run) === 1 && order.indexOf(kinds.error) < order.lastIndexOf(kinds.create), `${states.join(' ')}, ${order.join(' ')}`);
+  run.transport.close();
+}
+
+// The protocol has no room for the end of the old page at once: until then it takes no lost action either.
+function withoutRoom(exports) {
+  let turns = 5;
+  return {
+    proto_restart: () => (turns-- > 0 ? 0 : exports.proto_restart()),
+    proto_idle: () => (turns < 5 && turns >= 0 ? 0 : exports.proto_idle()),
+    proto_act_lost: () => (turns < 5 && turns >= 0 ? 0 : exports.proto_act_lost()),
+  };
+}
+
+async function a_lost_action_is_told_after_a_restart_that_waits() {
+  const name = 'a_lost_action_is_told_after_a_restart_that_waits';
+  const cutOff = live('/live.jsonl', '/live/waits', {}, withoutRoom);
+  await until(() => cutOff.bytes().length === reference(screen).length);
+  const before = hits.get('/live/waits');
+  press(cutOff);
+  await until(() => hits.get('/live/waits') > before);
+  cutPage();
+  await until(() => cutOff.transport.status().sessions === 2);
+  await settled();
+  check(`${name}: after a cut`, cutOff.transport.status().actionsLost === 1 && lostRecords(cutOff) === 1, `${lostRecords(cutOff)}`);
+  cutOff.transport.close();
+  let run;
+  const onStatus = ({ state }) => state === 'signin' && run.transport.again();
+  run = live('/live.jsonl', '/sign/401', { onStatus }, withoutRoom);
+  await until(() => run.bytes().length === reference(screen).length);
+  press(run);
+  await until(() => run.transport.status().sessions === 2);
+  await settled();
+  check(`${name}: after again() at once`, run.transport.status().actionsLost === 1 && lostRecords(run) === 1, `${lostRecords(run)}`);
+  run.transport.close();
+}
+
+async function again_with_an_action_in_flight() {
+  const run = live('/act.jsonl', '/live/waits');
+  await until(() => run.state() === 'ended');
+  const before = hits.get('/live/waits');
+  press(run);
+  await until(() => hits.get('/live/waits') > before);
+  run.transport.again();
+  await until(() => run.state() === 'ended' && run.transport.status().sessions === 2);
+  check('again_with_an_action_in_flight: it is lost and told, not sent again', run.transport.status().actionsLost === 1 && lostRecords(run) === 1
+    && hits.get('/live/waits') === before + 1);
+  run.transport.close();
+}
+
+async function a_page_can_close_while_it_asks_for_a_sign_in() {
+  const run = live('/sign/401', '/live/actions');
+  await until(() => run.state() === 'signin');
+  const first = requests.length;
+  run.transport.close();
+  run.transport.again();
+  await settled();
+  check('a_page_can_close_while_it_asks_for_a_sign_in', stateNames(run) === 'connecting signin closed' && requests.length === first);
+}
+
+for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_cut_stream_is_not_sent_again, an_action_without_a_stream_is_not_sent,
+  a_refused_sign_in_is_not_tried_again, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
+  an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
+  a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
+  oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, actionsAfterTheEnd,
   () => disconnect(`http://${origin}/cut.jsonl`, 'http disconnect inside a message'),
   () => disconnect(`ws://${origin}/ws/cut`, 'websocket disconnect inside a message'), backoff, openTimeout]) {
   await test();

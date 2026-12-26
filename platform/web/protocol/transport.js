@@ -6,6 +6,9 @@ const decoder = new TextDecoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const linesOf = (text) => text.split('\n').filter((line) => line.length > 0);
 const cleanClose = (code) => code === 1000 || code === 1005;
+const wantsSignIn = ({ ok, status }) => !ok && (status < 400 || status === 401 || status === 403); // a redirect not followed has status 0 in a browser
+const bodyless = ({ status }) => status === 204 || status === 205; // Chrome gives these a body too, an empty one
+const freshNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function recordsEnd(bytes, offset, capacity) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -22,12 +25,14 @@ export function openTransport(options) {
   const config = { ...defaults, ...options };
   const { stream, actions, exports, send, onStatus = () => {} } = config;
   const websocket = /^wss?:/i.test(stream);
+  const numbered = config.live && !websocket;
   const status = { state: 'connecting', error: null, failures: 0, sessions: 0, retryIn: 0, actionsSent: 0, actionsFailed: 0, actionsLost: 0, linesDropped: 0 };
   const outgoing = [];
   const undelivered = [];
   const waiters = [];
   const links = new Set();
   let generation = 0;
+  let number = '';
   let owner = null;
   let socket = null;
   let posting = false;
@@ -38,6 +43,7 @@ export function openTransport(options) {
 
   const memory = (pointer, length) => new Uint8Array(exports.memory.buffer, pointer, length);
   const live = (session) => session === generation && !closed;
+  const hasStream = () => status.state === 'open' || status.state === 'ended';
   const report = () => onStatus({ type: 'state', ...status });
 
   function setState(state, error = status.error) {
@@ -94,6 +100,9 @@ export function openTransport(options) {
     } else if (websocket ? status.state === 'ended' : !actions) {
       dropLines(websocket);
       tellLost(generation);
+    } else if (numbered && !hasStream()) {
+      dropLines(true);
+      tellWhenIdle();
     } else if (!websocket && !posting && outgoing.length) {
       post(outgoing.shift());
     }
@@ -131,6 +140,11 @@ export function openTransport(options) {
     const length = exports.proto_act_lost();
     await deliver(memory(exports.proto_outbox_address(), length).slice());
     release('lost');
+  }
+
+  // A restart that still waits for room tells the core itself when it is done.
+  function tellWhenIdle() {
+    if (exports.proto_idle()) tellLost(generation);
   }
 
   async function settle(length, session) {
@@ -174,14 +188,23 @@ export function openTransport(options) {
     return live(session);
   }
 
+  function named(url, init) {
+    if (!numbered) return [url, init];
+    const page = globalThis.location;
+    const target = new URL(url, page?.href);
+    target.searchParams.set('stream', number);
+    const headers = target.origin === page?.origin ? { ...init.headers, 'x-requested-with': 'XMLHttpRequest' } : init.headers;
+    return [target, { ...init, headers, redirect: 'manual' }];
+  }
+
   async function request(url, init, read) {
     const control = new AbortController();
     links.add(control);
     const timer = setTimeout(() => control.abort(new Error('timeout')), config.openTimeout);
     try {
-      const reply = await fetch(url, { ...init, signal: control.signal });
+      const reply = await fetch(...named(url, { ...init, signal: control.signal }));
       clearTimeout(timer);
-      if (!reply.ok || !reply.body) throw new Error(`status ${reply.status}`);
+      if (!reply.ok || !reply.body || (numbered && bodyless(reply))) throw Object.assign(new Error(`status ${reply.status}`), { signIn: numbered && wantsSignIn(reply) });
       return await read(reply.body);
     } finally {
       clearTimeout(timer);
@@ -203,7 +226,8 @@ export function openTransport(options) {
         status.actionsFailed++;
         lose([flying]);
         flying = null;
-        setState(status.state, error.message);
+        if (error.signIn) askSignIn(error);
+        else setState(status.state, error.message);
         await tellLost(session);
       }
     }
@@ -234,6 +258,7 @@ export function openTransport(options) {
   }
 
   function streamHttp(session) {
+    if (numbered) number = freshNumber();
     return request(stream, { headers: { accept: 'application/jsonl' } }, (body) => {
       opened();
       return readBody('stream', body, session);
@@ -295,6 +320,22 @@ export function openTransport(options) {
     socket = null;
   }
 
+  function disown() {
+    if (owner !== null) exports.proto_discard();
+    setOwner(null);
+  }
+
+  function askSignIn(error) {
+    generation++;
+    stopLinks();
+    disown();
+    status.failures = 0;
+    status.retryIn = 0;
+    dropLines(true);
+    setState('signin', error.message);
+    tellWhenIdle();
+  }
+
   async function disconnected(error) {
     generation++;
     stopLinks();
@@ -312,17 +353,28 @@ export function openTransport(options) {
       setState('connecting');
       try {
         const ended = await (websocket ? streamSocket(session) : streamHttp(session));
-        if (closed) return;
+        if (!live(session)) return;
         if (ended) {
           setState('ended');
           flushLines();
           return;
         }
       } catch (error) {
-        if (closed) return;
+        if (!live(session)) return;
+        if (error.signIn) return askSignIn(error);
         await disconnected(error);
       }
     }
+  }
+
+  async function again() {
+    if (!numbered || (status.state !== 'signin' && status.state !== 'ended')) return;
+    generation++;
+    status.state = 'connecting';
+    stopLinks();
+    dropLines(true);
+    await restart();
+    run();
   }
 
   function close() {
@@ -333,11 +385,10 @@ export function openTransport(options) {
     if (wake) wake();
     undelivered.length = 0;
     outgoing.length = 0;
-    if (owner !== null) exports.proto_discard();
-    setOwner(null);
+    disown();
     setState('closed');
   }
 
   run();
-  return { sendActions, close, status: () => ({ ...status }) };
+  return { sendActions, again, close, status: () => ({ ...status }) };
 }
