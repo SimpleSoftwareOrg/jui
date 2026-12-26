@@ -160,6 +160,12 @@ const pressAndLose = async (session, name) => {
   await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
 };
 
+// The next animation frame that the page asks for never comes (#1980): after a loss a worker's frames come from the page too.
+const withoutFrame = (session) => evaluate(session, `(() => {
+  const own = window.requestAnimationFrame;
+  window.requestAnimationFrame = () => { window.requestAnimationFrame = own; return 0; };
+})()`);
+
 async function run(session, server, render, place) {
   const name = `${render}, ${place}`;
   await open(session, server, render);
@@ -175,6 +181,10 @@ async function run(session, server, render, place) {
   const more = await type(session, '?', before, changed);
   check(`${name}: typing goes on`, !more.missing && await value(session) === 'Kept words!?', more.missing || await value(session));
   await keep(session, `${name}, typed`);
+  const still = await steady(session);
+  await withoutFrame(session);
+  const late = await type(session, '.', still);
+  check(`${name}: a frame that the browser never gives the page does not stop it`, !late.missing, late.missing);
   const errors = await said(session, 'error');
   check(`${name}: the host hears of no error`, errors.length === 0, JSON.stringify(errors));
 }
