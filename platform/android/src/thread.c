@@ -149,13 +149,8 @@ uint32_t android_thread_typed(void) {
 }
 
 void android_thread_wake(void) {
-    struct lifecycle_event event = {lifecycle_redraw, 0, 0};
     lock();
-    if (!shared.input_pending) {
-        shared.input_pending = true;
-        post_locked(&event);
-    }
-    unlock();
+    android_inbox_close(true);
 }
 
 static void wait_for_wake(uint64_t until) {
