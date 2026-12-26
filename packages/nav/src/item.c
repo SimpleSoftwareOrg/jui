@@ -93,15 +93,15 @@ static void paint_sign(SdkNode node, const ItemPlan *plan) {
 static uint32_t mark_of(SdkNode node) {
     int32_t number = sdk_number(node, nav_nav_item_mark);
     if (number != 0) {
-        return number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error ? (uint32_t)number : nav_nav_item_mark_none;
+        return number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error ? (uint32_t)number - 1 : 0;
     }
     uint8_t word[mark_word_bytes];
     SdkTextSpan span = {word, mark_word_bytes, 0};
     uint32_t length = sdk_text_copy(node, nav_nav_item_mark, &span);
     if (length == warning_bytes && memcmp(word, "warning", warning_bytes) == 0) {
-        return nav_nav_item_mark_warning;
+        return 1;
     }
-    return length == error_bytes && memcmp(word, "error", error_bytes) == 0 ? nav_nav_item_mark_error : nav_nav_item_mark_none;
+    return length == error_bytes && memcmp(word, "error", error_bytes) == 0 ? nav_halves : 0;
 }
 
 static void describe_mark(SdkNode node, bool badged, uint32_t mark) {
@@ -112,7 +112,7 @@ static void describe_mark(SdkNode node, bool badged, uint32_t mark) {
     } else {
         sdk_scratch_clear();
     }
-    const char *word = nav_texts[mark == nav_nav_item_mark_warning ? nav_text_needs_you : nav_text_trouble];
+    const char *word = nav_texts[mark == 1 ? nav_text_needs_you : nav_text_trouble];
     for (uint32_t i = 0; word[i] != 0; i++) {
         (void)sdk_scratch_put((uint8_t)word[i]);
     }
@@ -124,32 +124,35 @@ static void draw_badge(SdkNode node, SdkPoint start, uint32_t tone) {
 }
 
 static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    bool row = is_row(plan->state);
-    bool warning = plan->mark == nav_nav_item_mark_warning;
+    bool warning = plan->mark == 1;
+    bool warn_count = plan->badged && warning;
     uint32_t half = plan->gap / nav_halves;
-    uint32_t side = row ? plan->icon : plan->icon / nav_halves + half;
+    uint32_t side = is_row(plan->state) ? plan->icon : plan->icon / nav_halves + half;
     uint32_t right = sdk_left(plan->badge) + sdk_width(plan->pill);
-    uint32_t drop = plan->badged && warning ? sdk_width(plan->text) : (plan->badged ? sdk_width(plan->pill) + half : 0) + side;
-    uint32_t left = row ? nav_minus(right, drop) : (plan->badged && !warning ? right : sdk_left(plan->sign) + plan->icon);
-    uint32_t top = row ? sdk_top(point) + nav_centered(sdk_height(size), plan->badged && warning ? sdk_height(plan->text) : side)
-                       : nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point));
-    if (plan->badged && warning) {
+    uint32_t left = plan->badged && !warning ? right : sdk_left(plan->sign) + plan->icon;
+    uint32_t top = nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point));
+    if (is_row(plan->state)) {
+        uint32_t drop = warn_count ? sdk_width(plan->text) : (plan->badged ? sdk_width(plan->pill) + half : 0) + side;
+        left = nav_minus(right, drop);
+        top = sdk_top(point) + nav_centered(sdk_height(size), warn_count ? sdk_height(plan->text) : side);
+    }
+    if (warn_count) {
         draw_badge(node, sdk_point(left, top), sdk_tone_warning);
-    } else if (plan->mark != nav_nav_item_mark_none) {
+    } else if (plan->mark != 0) {
         sdk_icon(sdk_point(left, top), sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error,
                  (uint32_t)(warning ? sdk_tone_warning : sdk_tone_error) << sdk_text_tone_shift);
     }
 }
 
 static void paint_mark(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
-    if (plan->badged && plan->mark != nav_nav_item_mark_warning) {
+    if (plan->badged && plan->mark != 1) {
         uint32_t left = sdk_left(plan->badge) + nav_centered(sdk_width(plan->pill), sdk_width(plan->text));
         uint32_t top = nav_minus(sdk_top(plan->badge), (sdk_height(plan->text) - sdk_height(plan->pill)) / nav_halves);
         sdk_rect(plan->badge, plan->pill, sdk_box_button_primary | sdk_variant_error << sdk_variant_shift);
         draw_badge(node, sdk_point(left, top), sdk_tone_on_error);
     }
     paint_mark_at(node, plan, point, size);
-    if (plan->mark != nav_nav_item_mark_none) {
+    if (plan->mark != 0) {
         describe_mark(node, plan->badged, plan->mark);
     } else if (plan->badged) {
         sdk_a11y_description(node, nav_nav_item_badge);

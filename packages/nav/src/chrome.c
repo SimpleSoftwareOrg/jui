@@ -65,9 +65,10 @@ uint32_t nav_child_inset(SdkNode child) {
 
 static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_t flags) {
     uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t count = sdk_child_count(node);
     uint32_t used = 0;
     uint32_t seen = 0;
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+    for (uint32_t i = 0; i < count; i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize size = sdk_child_size(child);
         bool item = sdk_kind(child) == nav_nav_item;
@@ -87,18 +88,19 @@ static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
     uint32_t head = 0;
     uint32_t foot = 0;
-    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t width = sdk_width(size);
     uint32_t between = 0;
-    for (uint32_t step = 0; step < (sdk_width(size) != 0 ? 3u : 2u); step++) {
-        uint32_t group = step == 0 ? flags : flags | nav_side_foot;
-        uint32_t width = step == 1 ? 0 : sdk_width(size);
-        between = head != 0 && foot != 0 ? gap >> ((flags & nav_item_dense) != 0 ? 1 : 0) : 0;
+    for (uint32_t step = 0; step < (width != 0 ? 3u : 2u); step++) {
         uint32_t top = step == 2 ? nav_more(head + between, nav_minus(sdk_height(size), foot)) : 0;
-        uint32_t used = walk_group(node, sdk_point(sdk_left(point), sdk_top(point) + top), width, group);
-        head = step == 0 ? used : head;
-        foot = step == 1 ? used : foot;
+        uint32_t used = walk_group(node, sdk_point(sdk_left(point), sdk_top(point) + top), step == 1 ? 0 : width, flags | (step != 0 ? nav_side_foot : 0));
+        if (step == 0) {
+            head = used;
+        } else if (step == 1) {
+            foot = used;
+            between = head != 0 && foot != 0 ? sdk_token(sdk_token_gap) >> ((flags & nav_item_dense) != 0 ? 1 : 0) : 0;
+        }
     }
-    if (sdk_width(size) != 0) {
+    if (width != 0) {
         sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
         if (foot != 0) {
             sdk_a11y_state(node, sdk_a11y_drawn_order, sdk_slot_count);
