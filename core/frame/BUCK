@@ -25,6 +25,7 @@ c_library(
         "src/model.c",
         "src/motion.c",
         "src/names.c",
+        "src/number.c",
         "src/overlay_fit.c",
         "src/refuse.c",
         "src/row_bars.c",
@@ -55,7 +56,7 @@ c_library(
         "src/write.c",
     ],
     headers = ["acts.h", "await.h", "calls.h", "caps.h", "drags.h", "editing.h", "frame.h", "hints.h", "history.h", "identity.h", "input.h", "loss.h", "marks.h", "meant.h", "motion.h", "names.h", "panels.h", "press.h", "reads.h", "rect.h", "refuse.h", "rows.h", "scopes.h", "scroll.h", "selection.h", "shown.h", "states.h", "typed.h", "view.h", "ways.h", "window.h"],
-    deps = ["//core/host:host", "gate//rt:require"],
+    deps = ["//core/host:host", "//text/layout:layout", "gate//rt:require"],
     exported_deps = [
         "//core/host:ways",
         "//core/data:data",

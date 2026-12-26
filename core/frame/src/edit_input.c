@@ -1,16 +1,11 @@
 #include "edit.h"
 #include "history.h"
+#include "number.h"
 
 #include <string.h>
 
 #include "core/host/host.h"
 #include "core/tables/tables.h"
-
-enum {
-    group_digits = 3,
-    shape_composed = 1,
-    shape_number = 2
-};
 
 static void compose(uint32_t start, uint32_t end, JuiBytes over) {
     JuiFocus *focus = &context_engine()->focus;
@@ -100,69 +95,67 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
     return jui_bytes_point_at(text, jui_host_text_move(text, after, jui_motion_cluster_previous));
 }
 
-static bool separates(uint8_t sign) {
-    return sign == ',' || sign == '.';
+static bool marked(uint32_t mark) {
+    const JuiFocus *focus = &context_engine()->focus;
+    return focus->cut_text == mark && focus->cut_row == focus->row && focus->cut_item == focus->item;
 }
 
-static bool doubtful(JuiBytes text, uint32_t start, uint32_t point) {
-    uint32_t before = point - start;
-    bool grouped = text.bytes[point] == ',' && text.length - point - 1 == group_digits;
-    return grouped && before > 0 && before <= group_digits && text.bytes[start] != '0';
+static bool blocked(const Edit *edit) {
+    return edit_low(edit) == edit_high(edit) && (marked(edit_unread) || marked(edit_beside));
 }
 
-static uint32_t point_in(JuiBytes text, uint32_t start) {
-    uint32_t point = text.length;
-    for (uint32_t i = start; i < text.length; i++) {
-        uint8_t sign = text.bytes[i];
-        if (separates(sign) && point == text.length) {
-            point = i;
-        } else if (sign < '0' || sign > '9') {
-            return UINT32_MAX;
-        }
+static bool beside(const Edit *edit, JuiBytes text) {
+    uint32_t offset = 0;
+    uint32_t sign = number_sign(text, &offset);
+    if (offset < text.length || (sign != number_space && sign != number_money)) {
+        return false;
     }
-    return point;
+    if (sign == number_money && edit_low(edit) > 0 && !marked(edit_unread)) {
+        edit_mark(edit_beside);
+    }
+    return true;
 }
 
-static uint32_t number_shape(JuiBytes text) {
-    uint32_t start = text.length > 0 && text.bytes[0] == '-' ? 1 : 0;
-    uint32_t point = point_in(text, start);
-    if (point > text.length) {
-        return 0;
-    }
-    if (point == text.length) {
-        return shape_composed | (point > start ? shape_number : 0);
-    }
-    bool number = text.length > start + 1 && !doubtful(text, start, point);
-    return (text.bytes[point] == '.' ? shape_composed : 0) | (number ? shape_number : 0);
-}
-
-static uint32_t committed(Edit *edit, JuiBytes text, uint32_t shape) {
-    uint32_t points = jui_bytes_points(text);
-    if (points != 1) {
-        edit_read();
-    }
-    if (points > 1 && (shape & shape_number) == 0) {
-        compose(0, 0, text);
-        return 0;
-    }
+static uint32_t committed(Edit *edit, JuiBytes text) {
+    edit_read();
     commit(edit, text);
     return fitting(edit, text);
 }
 
-uint32_t jui_frame_editor_text(JuiEngine *engine, const JuiTextInput *input) {
+static uint32_t number_committed(Edit *edit, JuiTextInput *input) {
+    bool several = jui_bytes_points(input->text) > 1;
+    NumberRead read = number_read(input->text);
+    bool swallowed = beside(edit, input->text);
+    bool good = several ? read.whole : read.text.length > 0;
+    if (swallowed || !good || blocked(edit)) {
+        input->text.length = swallowed ? 0 : input->text.length;
+        compose(0, 0, input->text);
+        return 0;
+    }
+    input->text = several ? read.text : input->text;
+    uint32_t length = committed(edit, input->text);
+    return length < input->text.length ? 0 : length;
+}
+
+static bool composes(const Edit *edit, JuiBytes text) {
+    JuiBytes read = number_read(text).text;
+    bool same = read.length == text.length && memcmp(read.bytes, text.bytes, text.length) == 0;
+    return text.length == 0 || (same && !blocked(edit));
+}
+
+uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     jui_frame_enter(engine);
     Edit edit;
     if (!edit_open(&edit)) {
         return input->text.length;
     }
     bool decimal = (edit_flags() & sdk_editor_decimal) != 0;
-    uint32_t shape = decimal ? number_shape(input->text) : shape_composed | shape_number;
     if (input->phase == records_text_commit) {
-        return committed(&edit, input->text, shape);
+        return decimal && input->text.length > 0 ? number_committed(&edit, input) : committed(&edit, input->text);
     }
     if (input->phase != records_text_preedit) {
         cursor(&edit, input);
-    } else if ((shape & shape_composed) != 0) {
+    } else if (!decimal || composes(&edit, input->text)) {
         preedit(&edit, input->text, input->start, input->end);
     }
     return 0;
