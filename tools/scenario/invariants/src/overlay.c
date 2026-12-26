@@ -48,11 +48,10 @@ void rule_overlay(const Pass *pass) {
     const JuiFrame *frame = pass->frame;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *lifted = &frame->overlays[i];
+        JuiRect rect;
         judge_modal(pass, lifted);
-        if (lifted->layer == sdk_overlay_anchored && lifted->boxed != 0) {
-            judge(pass, lifted->caller, lifted->box);
-        } else if (lifted->layer == sdk_overlay_anchored && lifted->placed != 0) {
-            judge(pass, lifted->node, pass_node_rect(frame, lifted->node));
+        if (lifted->layer == sdk_overlay_anchored && jui_frame_overlay_rect(frame, i, &rect)) {
+            judge(pass, lifted->boxed != 0 ? lifted->caller : lifted->node, rect);
         }
     }
     judge_rings(pass);

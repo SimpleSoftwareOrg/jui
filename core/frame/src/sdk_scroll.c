@@ -112,10 +112,20 @@ JuiScroll *jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect r
 
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis) {
     JuiRect rect = {point, size};
-    if (context_node(node)) {
-        sdk_clip(node, point, size);
-        (void)jui_frame_scroll_register(context_engine(), node, rect, axis);
+    JuiEngine *engine = context_engine();
+    if (!context_node(node)) {
+        return;
     }
+    JuiFrame *frame = &engine->frame;
+    JuiRect own = {frame->point[node], frame->size[node]};
+    frame->point[node] = point;
+    frame->size[node] = size;
+    const JuiScroll *scroll = jui_frame_scroll_register(engine, node, rect, axis);
+    if (scroll != 0 && jui_scroll_limit(scroll) > 0) {
+        sdk_clip(node, point, size);
+    }
+    frame->point[node] = own.point;
+    frame->size[node] = own.size;
 }
 
 uint32_t sdk_held(SdkNode node) {

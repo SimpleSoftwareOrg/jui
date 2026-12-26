@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/components/basic/basic.h"
+#include "core/frame/panels.h"
 
 enum {
     list_across = 2,
@@ -60,15 +61,16 @@ static bool passes_place(const JuiEngine *engine, uint32_t node) {
 
 bool page_held(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
-        return false;
+    uint32_t overlay = jui_frame_overlay_of(frame, node);
+    if (overlay < jui_overlay_cap) {
+        return frame->overlays[overlay].layer == sdk_overlay_anchored && !jui_frame_is_pane(frame, node);
     }
     while (node != 0 && passes_place(engine, frame->parent[node])) {
         node = frame->parent[node];
     }
     uint32_t parent = frame->parent[node];
     bool weighted = node != 0 && page_basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
-    return node == 0 || weighted || parts_is_dialog(engine, parent);
+    return node == 0 || weighted || jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
 }
 
 void page_free(JuiEngine *engine, uint32_t node, SdkSize max) {
