@@ -21,9 +21,9 @@ function replaced(lines, at, line) {
 }
 
 function dropChunks(state) {
-  for (let size = Math.max(1, Math.floor(state.lines.length / 2)); size >= 1; size = size > 1 ? Math.floor(size / 2) : 0) {
+  for (let size = Math.max(1, Math.floor(state.lines.length / 2)); size >= 1 && !state.stopped; size = size > 1 ? Math.floor(size / 2) : 0) {
     let at = 0;
-    while (at < state.lines.length) {
+    while (at < state.lines.length && !state.stopped) {
       if (!state.accept(without(state.lines, at, size))) at += size;
     }
   }
@@ -31,16 +31,16 @@ function dropChunks(state) {
 
 function dropPresses(state) {
   let at = 0;
-  while (at < state.lines.length) {
+  while (at < state.lines.length && !state.stopped) {
     const up = state.lines[at].pointer?.[0] === 'down' ? state.lines.findIndex((line, index) => index > at && line.pointer?.[0] === 'up') : -1;
     if (up < 0 || !state.accept(without(state.lines, at, up - at + 1))) at += 1;
   }
 }
 
 function shortenText(state) {
-  for (let at = 0; at < state.lines.length; at += 1) {
+  for (let at = 0; at < state.lines.length && !state.stopped; at += 1) {
     let points = [...(state.lines[at].type ?? '')];
-    while (points.length > 1) {
+    while (points.length > 1 && !state.stopped) {
       const shorter = points.slice(0, Math.floor(points.length / 2));
       if (!state.accept(replaced(state.lines, at, { ...state.lines[at], type: shorter.join('') }))) break;
       points = shorter;
@@ -49,7 +49,7 @@ function shortenText(state) {
 }
 
 function dragsToTaps(state) {
-  for (let at = 0; at < state.lines.length; at += 1) {
+  for (let at = 0; at < state.lines.length && !state.stopped; at += 1) {
     if (state.lines[at].pointer?.[0] !== 'down') continue;
     const up = state.lines.findIndex((line, index) => index > at && line.pointer && line.pointer[0] !== 'move');
     if (up < 0 || state.lines[up].pointer[0] !== 'up' || up === at + 1) continue;
@@ -60,10 +60,11 @@ function dragsToTaps(state) {
 }
 
 function reduceViewport(state) {
-  for (let at = 0; at < state.head.length; at += 1) {
+  for (let at = 0; at < state.head.length && !state.stopped; at += 1) {
     const viewport = state.head[at].viewport;
     if (!viewport) continue;
     for (const [width, height] of smaller.filter(([width, height]) => width * height < viewport[0] * viewport[1])) {
+      if (state.stopped) break;
       if (state.acceptHead(replaced(state.head, at, { ...state.head[at], viewport: [width, height, ...viewport.slice(2)] }))) break;
     }
   }
@@ -71,9 +72,10 @@ function reduceViewport(state) {
 
 function plainPreferences(state) {
   for (const [part, accept] of [['head', 'acceptHead'], ['lines', 'accept']]) {
-    for (let at = 0; at < state[part].length; at += 1) {
+    for (let at = 0; at < state[part].length && !state.stopped; at += 1) {
       const preferences = state[part][at].preferences;
       for (const key of Object.keys(preferences ?? {})) {
+        if (state.stopped) break;
         if (state[part][at].preferences[key] === defaults[key]) continue;
         const rest = { ...state[part][at].preferences };
         delete rest[key];
@@ -83,15 +85,24 @@ function plainPreferences(state) {
   }
 }
 
-export function shrink(head, lines, reproduces, budget, touch = false) {
+export function shrink(head, lines, reproduces, budget, touch = false, until = null) {
+  const expired = () => until != null && Date.now() >= until;
   const state = {
     head,
     lines,
     runs: 0,
+    stopped: false,
     tried(candidateHead, candidate) {
-      if (this.runs >= budget || !wellFormed([...candidateHead, ...candidate], touch)) return false;
+      if (this.runs >= budget) return false;
+      if (expired()) {
+        this.stopped = true;
+        return false;
+      }
+      if (!wellFormed([...candidateHead, ...candidate], touch)) return false;
       this.runs += 1;
-      return reproduces(candidateHead, candidate);
+      const matched = reproduces(candidateHead, candidate);
+      if (expired()) this.stopped = true;
+      return matched;
     },
     accept(candidate) {
       if (candidate.length === 0 || !this.tried(this.head, candidate)) return false;
@@ -105,9 +116,16 @@ export function shrink(head, lines, reproduces, budget, touch = false) {
     },
   };
   let before = -1;
-  while (state.lines.length !== before && state.runs < budget) {
+  while (state.lines.length !== before && state.runs < budget && !state.stopped) {
+    if (expired()) {
+      state.stopped = true;
+      break;
+    }
     before = state.lines.length;
-    for (const pass of [dropChunks, dropPresses, shortenText, dragsToTaps, reduceViewport, plainPreferences]) pass(state);
+    for (const pass of [dropChunks, dropPresses, shortenText, dragsToTaps, reduceViewport, plainPreferences]) {
+      if (state.stopped) break;
+      pass(state);
+    }
   }
-  return { lines: [...state.head, ...state.lines], runs: state.runs };
+  return { lines: [...state.head, ...state.lines], runs: state.runs, stopped: state.stopped };
 }
