@@ -161,7 +161,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_bars_written.jsonl`, `dock_bars_written_touch.jsonl`: the program writes in the middle of a drag;
   `dock_bars_keys_written.jsonl`: and right before an arrow key; `dock_bars_first_key.jsonl`: the first key in a Sheet.
 - `scenarios/packages/dock_bars_between.jsonl`: another panel comes between the two parts in the middle of a drag.
-- `scenarios/packages/dock_bars_stand.jsonl`: a click on a bar and a bar pulled back; `dock_bars_two_fingers.jsonl`: a second finger;
+- `scenarios/packages/dock_bars_stand.jsonl`: a click on a bar and a bar pulled back; `dock_bars_two_fingers.jsonl`: a second finger beside the one that drags;
+  `dock_bars_lift_lost.jsonl`: a finger whose lift never came;
   `dock_bars_away.jsonl`, `dock_bars_away_touch.jsonl`: the Dock leaves the page in a drag; `dock_bars_tab_key.jsonl`: Tab in a drag.
 - `scenarios/packages/dock_escape_sends_nothing.jsonl`, `dock_lost_pointer_sends_nothing.jsonl`: drags that are given up.
 - `scenarios/packages/dock_bars_past_the_end.jsonl`: letting go over a panel and over its Button.

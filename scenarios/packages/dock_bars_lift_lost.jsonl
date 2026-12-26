@@ -1,0 +1,30 @@
+{"scenario": {"title": "The lift of a finger that drags a bar of a Dock never comes: the next lone finger, on a tab of the same Dock, ends that drag and the bar goes back, nothing is sent and the page says so; the tap after it opens the tab, and the next drag is sent (#1873)", "matrix": ["ant-light-touch"], "pointer": "touch", "notLive": {"mouse,touch,webgl,webkit": "#1873 a browser gives every finger a lift or a cancel: the raw records stand for a driver that lost one"}}}
+{"viewport": [1000, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 7}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/dock/plan/layout"}, "tabs": [{"value": "runs", "title": "Runs"}, {"value": "alarms", "title": "Alarms"}, {"value": "cost", "title": "Cost"}, {"value": "queue", "title": "Queue"}], "children": ["Mark", "runsC", "alarmsC", "costC", "queueC"], "change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}, "revision": {"@path": "/dock/plan/revision"}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "runsC", "component": "List", "children": ["runsC0", "runsC1"]}, {"id": "runsC0", "component": "Text", "text": "Run 418: building"}, {"id": "runsC1", "component": "Text", "text": "Run 417: passed"}, {"id": "alarmsC", "component": "List", "children": ["alarmsC0"]}, {"id": "alarmsC0", "component": "Text", "text": "Fan 2 is slow"}, {"id": "costC", "component": "List", "children": ["costC0"]}, {"id": "costC0", "component": "Text", "text": "Today 12.40"}, {"id": "queueC", "component": "List", "children": ["queueC0"]}, {"id": "queueC0", "component": "Text", "text": "3 wait"}]}}
+{"frame": 1786000001000, "time": 1000000}
+{"expect": {}}
+{"frame": 1786000001400, "time": 1400000}
+{"expect": {}}
+{"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 32000, "pos_y": 12800, "buttons": 256}, "time": 1500000}
+{"record": "pointer", "values": {"phase": 3, "pointer": 0, "pos_x": 29440, "pos_y": 12800, "buttons": 256}, "time": 1600000}
+{"record": "pointer", "values": {"phase": 3, "pointer": 0, "pos_x": 25600, "pos_y": 12800, "buttons": 256}, "time": 1700000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 1800000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
+{"record": "pointer", "values": {"phase": 2, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 1900000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 282]}}, "pageChanged": true}}
+{"frame": 1786000008900, "time": 8900000}
+{"expect": {"actions": [], "pageChanged": true}}
+{"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 9000000}
+{"record": "pointer", "values": {"phase": 2, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 9100000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open queue"}}]}}
+{"frame": 1786000010100, "time": 10100000}
+{"expect": {}}
+{"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 32000, "pos_y": 12800, "buttons": 256}, "time": 10200000}
+{"record": "pointer", "values": {"phase": 3, "pointer": 0, "pos_x": 29440, "pos_y": 12800, "buttons": 256}, "time": 10300000}
+{"record": "pointer", "values": {"phase": 3, "pointer": 0, "pos_x": 25600, "pos_y": 12800, "buttons": 256}, "time": 10400000}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 394, 312]}}}}
+{"record": "pointer", "values": {"phase": 2, "pointer": 0, "pos_x": 25600, "pos_y": 12800, "buttons": 256}, "time": 10500000}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 330 at 7"}}]}}
