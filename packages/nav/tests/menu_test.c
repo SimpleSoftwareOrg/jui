@@ -146,7 +146,8 @@ static void the_foot_stands_at_the_end_and_follows_when_it_is_low(ctest_t *test)
     uint32_t pad = jui_host_token(sdk_token_padding);
     uint32_t gap = jui_host_token(sdk_token_gap);
     CHECK(test, sdk_top(kit_engine.frame.point[kit_node_for(2)]) < sdk_top(kit_engine.frame.point[kit_node_for(4)]));
-    CHECK(test, sdk_top(kit_engine.frame.point[kit_node_for(4)]) + sdk_height(kit_engine.frame.size[kit_node_for(4)]) + gap < sdk_top(kit_engine.frame.point[kit_node_for(3)]));
+    uint32_t others_end = sdk_top(kit_engine.frame.point[kit_node_for(4)]) + sdk_height(kit_engine.frame.size[kit_node_for(4)]);
+    CHECK(test, others_end + gap < sdk_top(kit_engine.frame.point[kit_node_for(3)]));
     CHECK_EQ_U64(test, sdk_top(kit_engine.frame.point[kit_node_for(5)]) + sdk_height(kit_engine.frame.size[kit_node_for(5)]), 500 - pad);
     CHECK(test, kit_has_a11y_flag(kit_node_for(1), sdk_a11y_drawn_order));
     kit_set_viewport(400, 120);
