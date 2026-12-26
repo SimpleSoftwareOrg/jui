@@ -1,0 +1,58 @@
+{"scenario": {"title": "A Sheet, a Dialog, a Popover and a modal Drawer closed by Escape from a text field open again when the agent writes open: true, and the typed text still holds against a late answer (#1992)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [390, 780]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sheet": false, "dialog": false, "popover": false, "drawer": false, "note": {}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["under", "sheet", "dialog", "popover", "drawer"]}, {"id": "under", "component": "Button", "child": "under_t", "action": {"event": {"name": "under"}}}, {"id": "under_t", "component": "Text", "text": "Under"}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Split the bill", "open": {"@path": "/sheet"}, "children": ["f_sheet"]}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Rename", "open": {"@path": "/dialog"}, "children": ["f_dialog"]}, {"id": "popover", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/popover"}, "children": ["anchor", "card"]}, {"id": "card", "component": "Card", "child": "f_popover"}, {"id": "drawer", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/drawer"}, "children": ["f_drawer"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "Details"}, {"id": "f_sheet", "component": "TextField", "label": "Note", "value": {"@path": "/note/f_sheet"}}, {"id": "f_dialog", "component": "TextField", "label": "Note", "value": {"@path": "/note/f_dialog"}}, {"id": "f_popover", "component": "TextField", "label": "Note", "value": {"@path": "/note/f_popover"}}, {"id": "f_drawer", "component": "TextField", "label": "Note", "value": {"@path": "/note/f_drawer"}}]}}
+{"expect": {}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {}}
+{"tap": "f_sheet"}
+{"type": "abc"}
+{"expect": {"focus": "f_sheet"}}
+{"key": "Escape"}
+{"expect": {"data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}, "a11y": {"f_sheet": {"role": "textbox"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note/f_sheet", "value": ""}}
+{"expect": {"data": {"/note/f_sheet": "abc"}}}
+{"key": "Escape"}
+{"expect": {"data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {}}
+{"tap": "f_dialog"}
+{"type": "abc"}
+{"expect": {"focus": "f_dialog"}}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {"data": {"/dialog": true}, "a11y": {"f_dialog": {"role": "textbox"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note/f_dialog", "value": ""}}
+{"expect": {"data": {"/note/f_dialog": "abc"}}}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
+{"expect": {}}
+{"tap": "f_popover"}
+{"type": "abc"}
+{"expect": {"focus": "f_popover"}}
+{"key": "Escape"}
+{"expect": {"data": {"/popover": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
+{"expect": {"data": {"/popover": true}, "a11y": {"f_popover": {"role": "textbox"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note/f_popover", "value": ""}}
+{"expect": {"data": {"/note/f_popover": "abc"}}}
+{"key": "Escape"}
+{"expect": {"data": {"/popover": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {}}
+{"tap": "f_drawer"}
+{"type": "abc"}
+{"expect": {"focus": "f_drawer"}}
+{"key": "Escape"}
+{"expect": {"data": {"/drawer": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"data": {"/drawer": true}, "a11y": {"f_drawer": {"role": "textbox"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note/f_drawer", "value": ""}}
+{"expect": {"data": {"/note/f_drawer": "abc"}}}
+{"key": "Escape"}
+{"expect": {"data": {"/drawer": false}}}

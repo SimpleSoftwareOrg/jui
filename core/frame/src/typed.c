@@ -79,10 +79,15 @@ static void note_newest(JuiEngine *engine, JuiTypedField *field, uint32_t key) {
     field->time = engine->clock;
 }
 
+static bool opens(const JuiEngine *engine, const RecordsDataWrite *record) {
+    bool text = record->value != records_value_boolean && record->path.length <= jui_typed_path;
+    return text && jui_frame_editor_at(engine, engine->frame.editor_node);
+}
+
 const RecordsDataWrite *jui_frame_typed(JuiEngine *engine, const RecordsDataWrite *record, bool own) {
     uint32_t name = name_of(&engine->data, record);
     JuiTypedField *field = field_of(engine, name);
-    if (own && field == 0 && record->path.length <= jui_typed_path && jui_frame_editor_at(engine, engine->frame.editor_node)) {
+    if (own && field == 0 && opens(engine, record)) {
         field = opened(engine, record, name);
     }
     if (field == 0) {
