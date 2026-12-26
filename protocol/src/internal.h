@@ -166,20 +166,17 @@ typedef struct {
     const RecordsOp *ops;
 } ConstantTree;
 
+#include "protocol/src/inline.h"
+
 void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity);
-uint32_t arena_room(const ProtocolArena *arena);
-uint32_t arena_block_bytes(uint32_t length);
 uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner);
 const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length);
 void arena_set_owner(ProtocolArena *arena, uint32_t block, uint32_t owner);
-void arena_commit(ProtocolArena *arena);
 uint32_t arena_next(const ProtocolArena *arena, uint32_t block, uint32_t *owner);
 uint32_t arena_move(ProtocolArena *arena, uint32_t block, uint32_t write);
 void arena_compact(Protocol *protocol, uint32_t which);
 uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner);
 
-uint8_t *outbox_bytes(ProtocolOutbox *outbox);
-const uint8_t *outbox_view(const ProtocolOutbox *outbox);
 void outbox_open(ProtocolOutbox *outbox);
 bool outbox_room_for_message(ProtocolOutbox *outbox);
 void outbox_begin_message(ProtocolOutbox *outbox);
@@ -187,18 +184,11 @@ void *outbox_start(ProtocolOutbox *outbox, uint32_t kind);
 uint32_t outbox_align(ProtocolOutbox *outbox);
 bool outbox_append(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
 uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room);
-void outbox_advance(ProtocolOutbox *outbox, uint32_t length);
 RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset);
 RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
-void *outbox_record(ProtocolOutbox *outbox);
 bool outbox_finish(ProtocolOutbox *outbox);
-void outbox_abandon(ProtocolOutbox *outbox);
-void outbox_rewind(ProtocolOutbox *outbox, uint32_t position);
 void outbox_rotate(ProtocolOutbox *outbox, uint32_t start, uint32_t middle);
-void outbox_commit(ProtocolOutbox *outbox);
 void outbox_drain(ProtocolOutbox *outbox, uint32_t length);
-uint32_t outbox_record_length(const ProtocolOutbox *outbox, uint32_t position);
-uint32_t outbox_record_kind(const ProtocolOutbox *outbox, uint32_t position);
 
 void writer_raw(ProtocolWriter *writer, const void *bytes, uint32_t length);
 void writer_text(ProtocolWriter *writer, const char *text);
@@ -328,10 +318,8 @@ extern const char extension_log_key[];
 extern const char extension_digest_key[];
 extern const char extension_basic_key[];
 
-uint32_t text_size(const char *text);
 bool text_is(const ProtocolText *text, const char *expected);
 bool text_identifier(const ProtocolText *text);
-ProtocolText name_text(const ProtocolName *name);
 bool name_set(ProtocolName *name, const ProtocolText *text);
 
 uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message);

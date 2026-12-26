@@ -5,14 +5,6 @@
 
 enum { outbox_bytes_total = protocol_record_outbox_bytes };
 
-uint8_t *outbox_bytes(ProtocolOutbox *outbox) {
-    return (uint8_t *)outbox->words;
-}
-
-const uint8_t *outbox_view(const ProtocolOutbox *outbox) {
-    return (const uint8_t *)outbox->words;
-}
-
 static uint32_t aligned(uint32_t value) {
     return (value + records_align - 1) / records_align * records_align;
 }
@@ -97,10 +89,6 @@ uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room) {
     return outbox_bytes(outbox) + outbox->used;
 }
 
-void outbox_advance(ProtocolOutbox *outbox, uint32_t length) {
-    outbox->used += length;
-}
-
 RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset) {
     RecordsSpan span = {offset, outbox->used - outbox->record - offset};
     if (span.length == 0) {
@@ -121,10 +109,6 @@ RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t leng
     return outbox_span(outbox, offset);
 }
 
-void *outbox_record(ProtocolOutbox *outbox) {
-    return outbox_bytes(outbox) + outbox->record;
-}
-
 bool outbox_finish(ProtocolOutbox *outbox) {
     outbox_align(outbox);
     outbox->open = false;
@@ -134,17 +118,6 @@ bool outbox_finish(ProtocolOutbox *outbox) {
     uint32_t length = outbox->used - outbox->record;
     memcpy(outbox_bytes(outbox) + outbox->record, &length, sizeof length);
     return true;
-}
-
-void outbox_abandon(ProtocolOutbox *outbox) {
-    outbox->used = outbox->record;
-    outbox->open = false;
-}
-
-void outbox_rewind(ProtocolOutbox *outbox, uint32_t position) {
-    outbox->used = position;
-    outbox->open = false;
-    outbox->failed = false;
 }
 
 static void reverse(uint8_t *bytes, uint32_t start, uint32_t end) {
@@ -166,23 +139,7 @@ void outbox_rotate(ProtocolOutbox *outbox, uint32_t start, uint32_t middle) {
     reverse(bytes, start, outbox->used);
 }
 
-void outbox_commit(ProtocolOutbox *outbox) {
-    outbox->committed = outbox->used;
-}
-
 void outbox_drain(ProtocolOutbox *outbox, uint32_t length) {
     uint32_t waiting = outbox->committed - outbox->drained;
     outbox->drained += length < waiting ? length : waiting;
-}
-
-uint32_t outbox_record_length(const ProtocolOutbox *outbox, uint32_t position) {
-    uint32_t length = 0;
-    memcpy(&length, outbox_view(outbox) + position, sizeof length);
-    return length;
-}
-
-uint32_t outbox_record_kind(const ProtocolOutbox *outbox, uint32_t position) {
-    RecordsHeader header = {0, 0, 0, 0};
-    memcpy(&header, outbox_view(outbox) + position, sizeof header);
-    return header.kind;
 }

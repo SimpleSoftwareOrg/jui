@@ -12,11 +12,6 @@ bool text_identifier(const ProtocolText *text) {
     return xid_identifier(text->bytes, text->length);
 }
 
-ProtocolText name_text(const ProtocolName *name) {
-    ProtocolText text = {name->text, name->length};
-    return text;
-}
-
 bool name_set(ProtocolName *name, const ProtocolText *text) {
     if (text->length > protocol_id_cap) {
         return false;
@@ -27,8 +22,4 @@ bool name_set(ProtocolName *name, const ProtocolText *text) {
     name->length = text->length;
     name->present = true;
     return true;
-}
-
-uint32_t text_size(const char *text) {
-    return strlen(text) & UINT32_MAX;
 }
