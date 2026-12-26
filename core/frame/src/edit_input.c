@@ -105,24 +105,22 @@ static bool blocked(const Edit *edit) {
     return edit->length > 0 && focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
 }
 
-static bool composes(JuiBytes text, JuiBytes read) {
-    return read.length == text.length && memcmp(read.bytes, text.bytes, read.length) == 0;
+static bool composes(const JuiTextInput *input, JuiBytes read) {
+    bool same = read.length == input->text.length && memcmp(read.bytes, input->text.bytes, read.length) == 0;
+    return input->phase == records_text_commit || same;
 }
 
 static bool readable(const Edit *edit, JuiTextInput *input) {
     JuiBytes read = number_read(input->text);
-    bool written = input->phase == records_text_commit;
-    bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit)) && (written || composes(input->text, read));
+    bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit)) && composes(input, read);
     if (good) {
         input->text = read;
     }
     if (good && read.length > 0) {
         edit_read();
-        input->start = written ? read.length : input->start;
-        input->end = written ? read.length : input->end;
         return true;
     }
-    if (written) {
+    if (input->phase == records_text_commit) {
         compose(0, 0, read);
     }
     return false;
@@ -136,6 +134,8 @@ static uint32_t committed(Edit *edit, JuiBytes text) {
 
 static void replaced(Edit *edit, JuiTextInput *input) {
     bool written = input->phase == records_text_commit;
+    input->start = written ? input->text.length : input->start;
+    input->end = written ? input->text.length : input->end;
     bool kept = preedit(edit, input);
     if (written) {
         compose(0, 0, input->text);

@@ -66,17 +66,18 @@ static void put(Reading *reading, uint32_t sign) {
     }
 }
 
-static bool taken(Reading *reading, uint32_t sign) {
-    if (sign == sign_space || sign == sign_money) {
-        reading->gap |= sign;
-        return true;
+static bool known(uint32_t mark, uint32_t gap, bool digit) {
+    if (digit) {
+        return mark == sign_space;
     }
-    bool digit = sign - '0' < decimal_digits;
+    return gap == 0 && (mark == ',' || mark == '.');
+}
+
+static bool marked(Reading *reading, uint32_t sign, bool digit) {
     bool kept = digit || (sign == '-' && reading->used == 0);
     uint32_t gap = reading->used > 0 ? reading->gap : 0;
     uint32_t mark = kept ? gap : sign;
-    bool known = mark == 0 || (digit ? mark == sign_space : gap == 0 && (mark == ',' || mark == '.'));
-    if (!known || (mark != 0 && !separated(reading, mark))) {
+    if (mark != 0 && (!known(mark, gap, digit) || !separated(reading, mark))) {
         return false;
     }
     reading->gap = 0;
@@ -84,6 +85,14 @@ static bool taken(Reading *reading, uint32_t sign) {
         put(reading, sign);
     }
     return true;
+}
+
+static bool taken(Reading *reading, uint32_t sign) {
+    if (sign == sign_space || sign == sign_money) {
+        reading->gap |= sign;
+        return true;
+    }
+    return marked(reading, sign, sign - '0' < decimal_digits);
 }
 
 static bool ended(Reading *reading) {
