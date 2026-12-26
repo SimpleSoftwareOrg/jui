@@ -10,7 +10,8 @@
 enum {
     nav_slot = 1,
     basic_slot = 0,
-    buffer_bytes = 512
+    buffer_bytes = 512,
+    number_bytes = 4
 };
 
 static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";
@@ -24,6 +25,14 @@ static uint32_t test_seq;
 uint32_t kit_refused;
 static char id_text[16];
 
+static uint32_t length_of(const char *text) {
+    uint32_t length = 0;
+    while (text[length] != 0) {
+        length++;
+    }
+    return length;
+}
+
 static const char *node_name(uint32_t component) {
     if (component == 0) {
         return "root";
@@ -33,7 +42,7 @@ static const char *node_name(uint32_t component) {
 }
 
 static RecordsSpan span_of(const char *text) {
-    return records_writer_tail(&test_writer, text, (uint32_t)strlen(text));
+    return records_writer_tail(&test_writer, text, length_of(text));
 }
 
 static void end_record(void) {
@@ -99,7 +108,7 @@ void kit_set_children(uint32_t parent, const uint32_t *kids, uint32_t count) {
     record->template = RECORDS_NONE;
     record->count = count;
     record->key_name = span_of("children");
-    record->list = records_writer_tail(&test_writer, kids, count * (uint32_t)sizeof(uint32_t));
+    record->list = records_writer_tail(&test_writer, kids, count * number_bytes);
     end_record();
 }
 
@@ -142,7 +151,7 @@ void kit_set_flag(uint32_t component, uint32_t slot, bool value) {
 
 void kit_set_bound(uint32_t component, uint32_t slot, const char *path) {
     records_program_reset(&program_writer);
-    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, length_of(path));
     uint32_t length = records_program_finish(&program_writer, program_bytes, buffer_bytes);
     RecordsProperty *record = open_record(records_kind_property);
     record->component = component;

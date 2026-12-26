@@ -3,7 +3,6 @@
 #include "parts.h"
 
 enum {
-    mark_least = 12,
     mark_word_bytes = 8,
     warning_bytes = 7,
     error_bytes = 5
@@ -203,7 +202,7 @@ static void prepare_item(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize s
     plan->icon_only = (plan->state & nav_item_icon_only) != 0;
     plan->gap = sdk_token(sdk_token_gap);
     plan->mark = mark_of(node);
-    plan->side = is_row(plan->state) ? plan->icon : nav_more(plan->icon / nav_halves + plan->gap / nav_halves, mark_least);
+    plan->side = is_row(plan->state) ? plan->icon : nav_more((plan->icon + plan->gap) / nav_halves, sdk_token(sdk_token_font_size_body));
     plan->badged = sdk_text_length(node, nav_nav_item_badge) != 0;
     plan->text = plan->badged ? sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0) : 0;
     uint32_t height = sdk_token(sdk_token_font_size_caption) + plan->gap / nav_halves;

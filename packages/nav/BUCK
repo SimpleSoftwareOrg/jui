@@ -31,15 +31,26 @@ c_test(
     ],
 )
 
-c_test(
-    name = "menu_test",
-    srcs = ["tests/kit.c", "tests/menu_test.c"],
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
     deps = [
         ":nav",
-        "//core/engine:engine",
         "//core/host:host",
         "//core/host:text",
         "//records:records",
         "//theme:theme",
+    ],
+    exported_deps = ["//core/engine:engine"],
+)
+
+c_test(
+    name = "menu_test",
+    srcs = ["tests/menu_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/host:host",
     ],
 )
