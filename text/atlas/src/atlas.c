@@ -124,10 +124,6 @@ uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget) {
     return made;
 }
 
-void text_atlas_next_frame(struct text_atlas *atlas) {
-    atlas->frame++;
-}
-
 bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload) {
     *upload = atlas->upload;
     return atlas_release(atlas);
@@ -137,9 +133,4 @@ bool text_atlas_take_dirty(struct text_atlas *atlas, struct render_area *area) {
     *area = atlas->dirty;
     atlas->dirty = (struct render_area){0, 0, 0, 0};
     return area->width > 0 && area->height > 0;
-}
-
-struct render_atlas text_atlas_view(const struct text_atlas *atlas) {
-    struct render_atlas view = {atlas->texels, (uint32_t)atlas->side, (uint32_t)atlas->side};
-    return view;
 }
