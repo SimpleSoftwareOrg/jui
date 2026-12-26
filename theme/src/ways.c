@@ -13,4 +13,10 @@ const uint8_t jui_theme_ways[JUI_THEME_ID_COUNT][JUI_THEME_WAY_COUNT][JUI_THEME_
         [JUI_THEME_WAY_COVERS] = { 1, 50, 101, 148, 186, 213, 230, 241, 248, 252, 254 },
         [JUI_THEME_WAY_MOVES] = { 1, 48, 96, 142, 180, 208, 226, 237, 244, 249, 252, 254, 255, 255 },
     },
+    [JUI_THEME_ID_WORK] = {
+        [JUI_THEME_WAY_COLOUR] = { 1, 7, 27, 75, 164, 224, 248 },
+        [JUI_THEME_WAY_OPENS] = { 1, 132, 207, 238, 250, 254 },
+        [JUI_THEME_WAY_COVERS] = { 1, 175, 219, 238, 248, 253, 255 },
+        [JUI_THEME_WAY_MOVES] = { 1, 41, 117, 178, 216, 239, 251 },
+    },
 };

@@ -366,10 +366,10 @@ scroll containers, the NavBar and the rail, overlays, and a DataGrid or LogView 
 surface for such a page when the document is the top one and the canvas is as wide as it. `startJui(canvas, { page: true | false })`
 says it instead, for example for a page that fills an iframe.
 
-**Theme family and density.** `startJui` takes `theme` (`ant`, the default, or `material`) and `density` (`touch`, `comfortable`, the
+**Theme family and density.** `startJui` takes `theme` (`ant`, the default, `material` or `work`) and `density` (`touch`, `comfortable`, the
 default, or `compact`). Right after `jui_web_start` the driver calls `jui_web_theme(theme, density)` (the `theme/theme_axes.h` ids; 1
 when the core took them, the colour scheme stays the one of the last `preferences` record), and hands in the family's fonts: Noto Sans
-for Ant, Roboto for Material. Light and dark still follow `prefers-color-scheme`. `scenarios/basic/theme_family.jsonl` checks it live
+for Ant and `work`, Roboto for Material. Light and dark still follow `prefers-color-scheme` unless `scheme` fixes one (below). `scenarios/basic/theme_family.jsonl` checks it live
 (Material, compact): a live scenario plays in the first entry of its `matrix` (default `ant-light-comfortable`).
 
 `file` is the face's index: 0–2 Noto Sans regular Latin, Cyrillic, Greek; 3–5 Noto Sans semibold; 6–8 Roboto regular; 9–11 Roboto medium;
@@ -678,6 +678,8 @@ Not judged: the browser's own work, an animation of the page around the canvas, 
 
 `main.js` (`watchPreferences`) turns `prefers-color-scheme`, `prefers-contrast`, `forced-colors`, `prefers-reduced-motion` and the page's text size into a
 `preferences` record (kind 18) at start and on every change; the theme tables, axes and slots are described in [theme.md](theme.md).
+Passing `scheme: 'dark'` or `scheme: 'light'` to `startJui` fixes that scheme in every `preferences` record whatever the device reports;
+contrast, motion and text size still follow the device, and any other value leaves the scheme to the device.
 
 ## Accessibility (#46)
 

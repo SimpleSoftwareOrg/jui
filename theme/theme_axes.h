@@ -4,6 +4,7 @@
 enum {
     JUI_THEME_ID_ANT = 0,
     JUI_THEME_ID_MATERIAL,
+    JUI_THEME_ID_WORK,
     JUI_THEME_ID_COUNT
 };
 

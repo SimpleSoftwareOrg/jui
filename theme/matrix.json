@@ -65,6 +65,31 @@
           "material/compact"
         ]
       }
+    },
+    {
+      "theme": "work",
+      "asked": true,
+      "modes": {
+        "light": [
+          "work/seed",
+          "work/light"
+        ],
+        "dark": [
+          "work/seed",
+          "work/dark"
+        ]
+      },
+      "densities": {
+        "touch": [
+          "work/touch"
+        ],
+        "comfortable": [
+          "work/comfortable"
+        ],
+        "compact": [
+          "work/compact"
+        ]
+      }
     }
   ]
 }

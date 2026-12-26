@@ -547,8 +547,8 @@ export function wake(state) {
   state.raf(() => frame(state));
 }
 
-// Theme (docs/web-driver.md): config.theme (ant, material) and config.density (touch, comfortable, compact), before the first record.
-const themes = { ant: [0, 'noto'], material: [1, 'roboto'] };
+// Theme (docs/web-driver.md): config.theme (ant, material, work) and config.density (touch, comfortable, compact), before the first record.
+const themes = { ant: [0, 'noto'], material: [1, 'roboto'], work: [2, 'noto'] };
 const densities = { touch: 0, comfortable: 1, compact: 2 };
 
 // Fonts (docs/web-driver.md): the theme family's chunks are fetched at once, then copied into the core's font window in the manifest's

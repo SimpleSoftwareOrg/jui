@@ -17,7 +17,8 @@ enum {
 
 enum {
     launch_theme_ant = 0,
-    launch_theme_material = 1
+    launch_theme_material = 1,
+    launch_theme_work = 2
 };
 
 enum {
