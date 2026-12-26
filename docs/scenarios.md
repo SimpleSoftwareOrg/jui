@@ -700,7 +700,7 @@ only that way when the ring has dropped its oldest entries). The gallery's snaps
 
 - A2UI to records is the JavaScript compiler above until the protocol binary (#94) exists; then the runner feeds the JSON lines to it.
   It knows only `${/path}` templates in `formatString`.
-- A scenario without `matrix` runs in the comfortable density of every theme and mode; one that names an entry of another density
+- A scenario without `matrix` runs in the comfortable density of every theme that is not `asked` (`work` is) and every mode; one that names an entry of another density
   (`material-light-compact`) runs there too, with goldens of that density (`scenarios/basic/theme_family.jsonl`).
 
 ## Sessions from the site

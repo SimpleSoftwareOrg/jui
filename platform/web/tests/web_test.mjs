@@ -148,9 +148,11 @@ async function fixedSchemeScenario(jui, base, label) {
   const light = await waitStat(jui, stat.contrast, (value) => value === 0, 'light device with fixed dark');
   check(`${label}: scheme=dark stays dark when the device switches to light`, light[stat.dark] === 1 && light[stat.motion] === 0, JSON.stringify(light));
   await scenePixels(jui, `${label} scheme=dark after change`, false);
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('dark', 'no-preference', 'no-preference') });
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&scheme=other`, `${label} scheme=other`);
-  const fallback = await waitStat(jui, stat.dark, (value) => value === 0, 'unknown scheme follows light');
-  check(`${label}: an unknown scheme value follows the device`, fallback[stat.dark] === 0, JSON.stringify(fallback));
+  const fallback = await waitStat(jui, stat.dark, (value) => value === 1, 'unknown scheme follows a dark device');
+  check(`${label}: an unknown scheme value follows the device`, fallback[stat.dark] === 1, JSON.stringify(fallback));
+  await jui.session.send('Emulation.setEmulatedMedia', { features: features('light', 'no-preference', 'no-preference') });
 }
 
 async function axNodes(jui) {

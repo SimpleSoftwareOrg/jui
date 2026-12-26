@@ -14,7 +14,7 @@ theme/tokens/<theme>/*.tokens.json   seed, light, dark and density files (DTCG 2
 theme/matrix.json                    themes, their files, and the axes (modes, densities, text scales, contrasts, motions)
 theme/slots.txt                      the slots: colour, ratio, metric, shadow (order = enum order of theme_slots.h); `spare`: not in the tables
 theme/ways.tsv                       the ways of a change: one line per look and kind with length, curve, library, version and file
-  tools/tokens/resolve.sh            one theme x mode x density x axes -> slot values   (hct.awk, common.awk, ant.awk | material.awk)
+  tools/tokens/resolve.sh            one theme x mode x density x axes -> slot values   (hct.awk, common.awk, ant.awk | material.awk | work.awk on ant.awk)
   tools/tokens/generate.sh           -> theme_slots.h, theme_axes.h, src/<theme>_palettes.c, src/<theme>_metrics.c, src/registry.c (committed)
   tools/tokens/ways.awk              ways.tsv -> theme_ways.h, src/ways.c, tests/ways_lines.h (part of generate.sh)
 ```
@@ -63,7 +63,7 @@ checks that on every table. So there are two table families, not one per combina
 | `jui_theme_palette` | mode x contrast | 44 colours (0xRRGGBBAA), 1 shadow of 3 layers | 212 B, 4 per theme |
 | `jui_theme_metrics` | density x text scale | 24 bytes (pixels, milliseconds) | 24 B, 9 per theme |
 
-Both themes together: about 2.0 KB of read-only data (plus 16 B `jui_theme_ease_table` and 6 B `jui_theme_scale_percent`). `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
+The three themes together: about 3.2 KB of read-only data (plus 16 B `jui_theme_ease_table` and 6 B `jui_theme_scale_percent`). `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
 theme, mode, density and the user's preferences: `high_contrast`, `reduced_motion` and `text_scale_percent` (the nearest declared step, 100, 150 or
 200, is used).
@@ -153,7 +153,7 @@ it waits for the lead to time it.
 
 ## Code text (#604)
 
-`sdk_style_code` draws in Noto Sans Mono Regular in both themes (SIL Open Font License 1.1,
+`sdk_style_code` draws in Noto Sans Mono Regular in every theme (SIL Open Font License 1.1,
 `tools/fonts/chunks/OFL-NotoSansMono.txt`). It uses the body size, line height and text colour (`font_size_body`,
 `line_height_body`, `color_text`), so it passes the same contrast checks as body text. `sdk_style_added` and
 `sdk_style_removed` use the same monospaced face, body size and line height with the text colours
@@ -217,7 +217,7 @@ body text has 4.5:1 on it, because the high-contrast primary container is dark a
 
 ## Slots for interaction states (#128)
 
-The core lane's components read these; both themes fill them.
+The core lane's components read these; every theme fills them.
 
 | Need | Slot |
 |---|---|
