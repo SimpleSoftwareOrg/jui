@@ -378,6 +378,13 @@ function solidtext(fill,    white, black) {
   return contrastratio(black, fill) > contrastratio(white, fill) ? black : white
 }
 
+function onrow(base,    ink, grounds, count, i) {
+  ink = setalpha(T["colorTextBase"], 1)
+  count = split("colorBgLayout colorBgContainer colorBgElevated", grounds, " ")
+  for (i = 1; i <= count; i++) base = legible(base, ink, overlaid(T["colorFillTertiary"], T[grounds[i]]), 4.5)
+  return base
+}
+
 function accessible(    ratio, primary, link, onsolid, away, back) {
   if (ported != "") return
   ratio = HIGH ? 7 : 4.5
@@ -399,11 +406,13 @@ function accessible(    ratio, primary, link, onsolid, away, back) {
   back = T["colorBgContainer"]
   T["colorSuccessText"] = legible(legible(T["colorSuccessText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
   T["colorWarningText"] = legible(legible(T["colorWarningText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
+  T["colorSuccessText"] = onrow(T["colorSuccessText"])
   T["colorMarkSign"] = mk(0, 0, 0, 0)
   T["colorPageActive"] = back; T["colorPageActiveBorder"] = T["colorPrimary"]
   T["colorMarkText"] = legible(T["colorLink"], setalpha(T["colorTextBase"], 1), T["controlItemBgActive"], ratio)
   T["colorMarkText"] = legible(T["colorMarkText"], setalpha(T["colorTextBase"], 1), overlaid(T["colorFillTertiary"], T["colorBgLayout"]), ratio)
   T["colorErrorText"] = legible(legible(T["colorErrorText"], setalpha(T["colorTextBase"], 1), T["colorBgLayout"], ratio), setalpha(T["colorTextBase"], 1), back, ratio)
+  T["colorErrorText"] = onrow(T["colorErrorText"])
   T["colorTextPlaceholder"] = legible(mix(back, setalpha(T["colorTextPlaceholder"], 1), alpha(T["colorTextPlaceholder"]) * 100), setalpha(T["colorTextBase"], 1), back, 4.5)
 }
 

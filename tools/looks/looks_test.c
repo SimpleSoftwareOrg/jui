@@ -101,6 +101,12 @@ static const Ground grounds[] = {
     {"item", sdk_box_item, text_on_button | text_on_mark, 0, true},
 };
 
+static const Ground row_grounds[] = {
+    {"page", sdk_box_surface, 0, 0, false},
+    {"card", sdk_box_card, 0, 0, false},
+    {"popup", sdk_box_popup, 0, 0, false},
+};
+
 static Known known[known_cap] = {
     {"* selection: * looks like *", 381, false},
     {"*: pressed looks like hover", 382, false},
@@ -329,6 +335,31 @@ static void text_contrast(ctest_t *test, const char *where) {
     }
 }
 
+static void row_words_under_pointer(ctest_t *test, const char *where, Under under) {
+    for (uint32_t style = 0; style < sdk_style_count; style++) {
+        if ((text_on_page & 1u << style) != 0) {
+            text_on(test, where, style, under.label, under.fill);
+        }
+    }
+    for (uint32_t tone = 0; tone < sdk_tone_count; tone++) {
+        if ((every_tone & 1u << tone) != 0) {
+            text_on(test, where, tone << sdk_text_tone_shift, under.label, under.fill);
+        }
+    }
+}
+
+static void rows_under_pointer(ctest_t *test, const char *where) {
+    static char label[name_capacity];
+    for (uint32_t ground = 0; ground < sizeof row_grounds / sizeof row_grounds[0]; ground++) {
+        LooksShade rest = look_of(row_grounds[ground].box, 0).fill;
+        LooksShade row = looks_over(paint_box_style(sdk_box_item | sdk_variant_hover << sdk_variant_shift, look_scale).fill, rest);
+        int written = snprintf(label, sizeof label, "row under the pointer on %s", row_grounds[ground].name);
+        if (written > 0) {
+            row_words_under_pointer(test, where, (Under){label, row});
+        }
+    }
+}
+
 static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast) {
     static char where[name_capacity];
     bool set = jui_host_preferences(mode, contrast, 0, plain_text) &&
@@ -349,6 +380,7 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
     popup_lifts(test, where);
     ink_reads_on_white(test, where);
     text_contrast(test, where);
+    rows_under_pointer(test, where);
 }
 
 static void every_theme_keeps_its_looks(ctest_t *test) {
