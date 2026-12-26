@@ -306,7 +306,7 @@ function controlparts() {
   T["buttonRadius"] = T["borderRadius"]; T["buttonPaddingInline"] = T["paddingContentHorizontal"] - T["lineWidth"]; T["buttonFontWeight"] = 400
   T["fieldHeight"] = T["controlHeight"]; T["fieldRadius"] = T["borderRadius"]; T["fieldPaddingInline"] = T["paddingSM"] - T["lineWidth"]
   T["fieldFontSize"] = T["fontSize"]; T["fieldLineHeight"] = T["fontHeight"]
-  T["checkboxRadius"] = T["borderRadiusSM"]; T["checkboxStroke"] = T["lineWidth"]
+  T["checkboxRadius"] = T["borderRadiusSM"]; T["checkboxStroke"] = T["lineWidth"]; T["radioSize"] = T["controlInteractiveSize"]
   T["switchTrackHeight"] = T["fontHeight"]; T["switchHandleSize"] = T["fontHeight"] - 4; T["switchHandleSizeChecked"] = T["switchHandleSize"]
   T["switchTrackWidth"] = T["switchHandleSize"] * 2 + 8
   T["tabBarHeight"] = atleast(T["paddingSM"] * 2 + T["fontHeight"], T["controlHeight"]); T["tabIndicatorHeight"] = T["lineWidthBold"]

@@ -1,4 +1,11 @@
 #include "pass.h"
+#include "render/paint/paint.h"
+
+enum {
+    round_sides = 2,
+    detail_square_radio = 2,
+    detail_round_check = 3
+};
 
 static bool single_choice(const JuiEngine *engine, uint32_t container) {
     uint32_t mark = jui_frame_selection_of(&engine->frame, container);
@@ -129,6 +136,46 @@ static void paint_semantics(const Pass *pass) {
     }
 }
 
+static bool mark_drawn(const JuiDraw *draw) {
+    uint32_t box = pass_box(draw);
+    bool check = box == sdk_box_check_off || box == sdk_box_check_mark || box == sdk_box_check_mixed;
+    return draw->kind == jui_draw_rect && (check || box == sdk_box_radio_off || box == sdk_box_radio_on);
+}
+
+static bool drawn_round(const JuiDraw *draw) {
+    int32_t radius = paint_box_style(draw->style, paint_scale_unit).radii[0];
+    JuiRect rect = {draw->point, draw->size};
+    return radius * round_sides >= paint_area(&rect, paint_scale_unit).height;
+}
+
+static void mark_shape(const Pass *pass, uint32_t node, uint32_t role, JuiRect place) {
+    bool radio = role == sdk_role_radio;
+    if (!radio && role != sdk_role_checkbox) {
+        return;
+    }
+    for (uint32_t i = 0; i < pass->frame->draw_count; i++) {
+        const JuiDraw *draw = &pass->frame->draws[i];
+        bool own = draw->node == node && mark_drawn(draw) && pass_holds(place, (JuiRect){draw->point, draw->size});
+        if (own && drawn_round(draw) != radio) {
+            pass_found(pass, "paint_semantics", node, radio ? detail_square_radio : detail_round_check);
+        }
+    }
+}
+
+static void mark_shapes(const Pass *pass) {
+    const JuiFrame *frame = pass->frame;
+    for (uint32_t i = 0; i < frame->a11y_count; i++) {
+        uint32_t node = frame->a11y[i].node;
+        if (pass_node(frame, node)) {
+            mark_shape(pass, node, frame->a11y[i].role, pass_node_rect(frame, node));
+        }
+    }
+    for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
+        const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
+        mark_shape(pass, entry->node, entry->role, (JuiRect){entry->point, entry->size});
+    }
+}
+
 void rule_choice(const Pass *pass) {
     static const Exclusive tabs = {sdk_role_tab, sdk_a11y_selected, sdk_role_tablist};
     static const Exclusive radios = {sdk_role_radio, sdk_a11y_checked, sdk_role_none};
@@ -136,4 +183,5 @@ void rule_choice(const Pass *pass) {
     single_marks(pass, &tabs);
     single_marks(pass, &radios);
     paint_semantics(pass);
+    mark_shapes(pass);
 }

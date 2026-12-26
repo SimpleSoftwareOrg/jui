@@ -245,7 +245,7 @@ function controlparts() {
   T["buttonRadius"] = T["shapeFull"]; T["buttonPaddingInline"] = 24; T["buttonFontWeight"] = 500
   T["fieldHeight"] = grown(56); T["fieldRadius"] = T["shapeExtraSmall"]; T["fieldPaddingInline"] = 16
   T["fieldFontSize"] = T["typeBodyLargeSize"]; T["fieldLineHeight"] = T["typeBodyLargeHeight"]
-  T["checkboxRadius"] = 2; T["checkboxStroke"] = 2
+  T["checkboxRadius"] = 2; T["checkboxStroke"] = 2; T["radioSize"] = 20
   T["switchTrackWidth"] = 52; T["switchTrackHeight"] = 32; T["switchHandleSize"] = 16; T["switchHandleSizeChecked"] = 24
   T["tabBarHeight"] = grown(48); T["tabIndicatorHeight"] = 3; T["listItemHeight"] = grown(56)
 }

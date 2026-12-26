@@ -50,7 +50,7 @@ $1 == "abi" {
   next
 }
 $1 == "fn" && part == "calls" { print $2 " " $3 "(" $4 ");"; next }
-$1 == "fn" { close_block(); next }
+$1 == "fn" { next }
 part == "calls" && $1 ~ /^(type|enum|callback|field)$/ { next }
 $1 == "type" { close_block(); print "typedef " $3 " " $2 ";"; next }
 $1 == "enum" { open_block("enum", ""); print "    " $2 "_" $3 " = " $4 ","; next }
