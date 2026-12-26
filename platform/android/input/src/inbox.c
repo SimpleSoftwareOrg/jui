@@ -11,11 +11,6 @@ static int32_t subpixels(float pixels) {
     return (int32_t)(scaled < 0.0f ? scaled - rounding : scaled + rounding);
 }
 
-void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence) {
-    inbox->sequence = first_sequence;
-    records_writer_open(&inbox->writer, inbox->bytes, input_inbox_bytes, first_sequence);
-}
-
 static void *start(struct input_inbox *inbox, uint32_t kind) {
     void *record = records_writer_start(&inbox->writer, kind, RECORDS_NONE);
     if (record == NULL) {
@@ -93,10 +88,6 @@ bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport
     record->scale = density * scale_unit / density_baseline;
     record->device = viewport->device;
     return finish(inbox);
-}
-
-uint32_t input_inbox_used(const struct input_inbox *inbox) {
-    return inbox->writer.used;
 }
 
 bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *text, uint32_t length) {

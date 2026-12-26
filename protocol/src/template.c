@@ -17,7 +17,7 @@ enum {
 static TemplateFrame template_frames[protocol_template_depth_cap];
 
 static const char *const keywords[] = {"true", "false", "null"};
-static const uint32_t keyword_ops[] = {records_op_true, records_op_false, records_op_null};
+static const uint8_t keyword_ops[] = {records_op_true, records_op_false, records_op_null};
 static const uint32_t keyword_count = sizeof keywords / sizeof keywords[0];
 
 static bool ascii_continues(uint8_t byte) {

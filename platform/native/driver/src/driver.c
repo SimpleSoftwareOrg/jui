@@ -16,7 +16,9 @@ bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_eval_regex_set(regex_package());
     jui_a11y_reset(&driver.mirror);
-    driver_recorder.start();
+    if (driver_recorder.start != NULL) {
+        driver_recorder.start();
+    }
     records_writer_open(&driver.errors, driver.error_bytes, sizeof driver.error_bytes, 0);
     driver.packages = list;
     driver.report = (DriverReport){0};
@@ -142,7 +144,7 @@ static void settle(void) {
         driver.report.registered += verdict == packages_registered ? 1u : 0u;
         driver.report.unlinked += verdict == packages_registered ? 0u : 1u;
     }
-    if (driver.report.registered != before) {
+    if (driver.report.registered != before && driver_recorder.packages != NULL) {
         driver_recorder.packages(&driver.engine);
     }
 }
@@ -170,6 +172,8 @@ void driver_frame(void) {
     if (!driver.replaying) {
         still_down();
         settle();
+    }
+    if (!driver.replaying && driver_recorder.frame != NULL) {
         driver_recorder.frame(&driver.engine);
     } else {
         jui_engine_frame(&driver.engine);
@@ -180,8 +184,10 @@ void driver_frame(void) {
 }
 
 void driver_font_noted(uint32_t file, const uint8_t *bytes, uint32_t size) {
-    JuiBytes font = {bytes, size};
-    driver_recorder.font(file, font);
+    if (driver_recorder.font != NULL) {
+        JuiBytes font = {bytes, size};
+        driver_recorder.font(file, font);
+    }
 }
 
 const JuiReplay *driver_replay(void) {
@@ -190,17 +196,19 @@ const JuiReplay *driver_replay(void) {
 
 void driver_bind(uint32_t mask) {
     driver.replaying = true;
-    if (packages_bind(&driver.engine, driver.packages, mask) > 0) {
+    if (packages_bind(&driver.engine, driver.packages, mask) > 0 && driver_recorder.packages != NULL) {
         driver_recorder.packages(&driver.engine);
     }
 }
 
 void driver_snapshot_passed(const JuiReplayEntry *entry) {
-    driver_recorder.passed(&driver.engine, entry);
+    if (driver_recorder.passed != NULL) {
+        driver_recorder.passed(&driver.engine, entry);
+    }
 }
 
 bool driver_snapshot(const JuiReplayEntry *entry) {
-    return driver_recorder.restore(&driver.engine, entry);
+    return driver_recorder.restore != NULL && driver_recorder.restore(&driver.engine, entry);
 }
 
 JuiBytes driver_outgoing(void) {

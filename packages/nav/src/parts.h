@@ -36,11 +36,26 @@ typedef struct {
 extern const SdkFunction nav_calls[nav_call_total];
 extern const char *const nav_texts[nav_text_total];
 
-uint32_t nav_less(uint32_t first, uint32_t second);
-uint32_t nav_minus(uint32_t whole, uint32_t part);
-uint32_t nav_more(uint32_t first, uint32_t second);
-uint32_t nav_centered(uint32_t outer, uint32_t inner);
-uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align);
+static inline uint32_t nav_less(uint32_t first, uint32_t second) {
+    return first < second ? first : second;
+}
+
+static inline uint32_t nav_minus(uint32_t whole, uint32_t part) {
+    return whole > part ? whole - part : 0;
+}
+
+static inline uint32_t nav_more(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+static inline uint32_t nav_centered(uint32_t outer, uint32_t inner) {
+    return outer > inner ? (outer - inner) / nav_halves : 0;
+}
+
+static inline uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
+    return axis << sdk_stack_axis_shift | justify << sdk_stack_justify_shift | align << sdk_stack_align_shift |
+           sdk_token_gap << sdk_stack_gap_shift;
+}
 uint32_t nav_flow_line(SdkNode node, uint32_t height);
 uint32_t nav_fitted(const TrailFlow *flow, uint32_t width);
 uint32_t nav_flow_next(TrailFlow *flow, uint32_t width);

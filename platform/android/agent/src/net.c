@@ -68,7 +68,7 @@ static bool send_pieces(int descriptor, const struct agent_call *call) {
 static uint32_t receive_all(struct agent_call *call, int descriptor) {
     uint32_t used = 0;
     while (used < agent_reply_bytes) {
-        ssize_t count = recv(descriptor, call->reply + used, agent_reply_bytes - used, 0);
+        ssize_t count = read(descriptor, call->reply + used, agent_reply_bytes - used);
         if (count == 0) {
             return used;
         }

@@ -4,10 +4,6 @@
 
 enum { names_room = 24 };
 
-uint32_t outbox_is_full(Protocol *protocol) {
-    return protocol_fail(protocol, records_code_validation_failed, limit_message);
-}
-
 uint32_t flat_put(Protocol *protocol, uint32_t place, uint8_t byte) {
     if (place >= protocol_flat_path_cap) {
         protocol->outbox.failed = true;

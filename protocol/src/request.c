@@ -9,17 +9,9 @@ static const uint8_t call_id_path[] = "/functionCallId";
 static const uint8_t call_function_path[] = "/callFunction";
 static const uint8_t call_surface_path[] = "/surfaceId";
 
-bool call_requested(const Protocol *protocol) {
-    return protocol->message.kind == message_call_renderer_function;
-}
-
 bool call_at_root(const Protocol *protocol) {
     const ProtocolMessage *message = &protocol->message;
     return call_requested(protocol) && message->depth > 0 && message->frames[message->depth - 1].context == context_payload;
-}
-
-void call_refuse(Protocol *protocol) {
-    protocol->message.answer = protocol->message.answer || !protocol->message.failed;
 }
 
 uint32_t call_id_value(Protocol *protocol, const JsonEvent *event) {
@@ -30,11 +22,6 @@ uint32_t call_id_value(Protocol *protocol, const JsonEvent *event) {
     if (!name_set(&protocol->message.call_id, &text)) {
         return protocol_fail(protocol, records_code_validation_failed, "Identifier exceeds the atom caps");
     }
-    return 0;
-}
-
-uint32_t call_finish(Protocol *protocol) {
-    protocol->message.has_call = true;
     return 0;
 }
 

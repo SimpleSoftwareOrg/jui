@@ -48,10 +48,6 @@ uint32_t node_allocate(Protocol *protocol, uint32_t kind) {
     return node;
 }
 
-uint32_t node_free_count(const Protocol *protocol) {
-    return protocol_node_cap - protocol->data.live;
-}
-
 static void node_release(Protocol *protocol, uint32_t node) {
     ProtocolData *data = &protocol->data;
     data->room_bytes -= room_node(protocol, node);

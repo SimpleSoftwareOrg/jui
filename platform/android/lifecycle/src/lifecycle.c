@@ -1,9 +1,5 @@
 #include "platform/android/lifecycle/lifecycle.h"
 
-void lifecycle_reset(struct lifecycle_state *state) {
-    *state = (struct lifecycle_state){0};
-}
-
 static uint32_t refuse(struct lifecycle_state *state) {
     state->refused++;
     return 0;
@@ -98,8 +94,4 @@ uint32_t lifecycle_apply(struct lifecycle_state *state, const struct lifecycle_e
         orders |= lifecycle_order_draw;
     }
     return orders;
-}
-
-bool lifecycle_balanced(const struct lifecycle_state *state) {
-    return state->attaches - state->releases == (state->attached ? 1u : 0u);
 }

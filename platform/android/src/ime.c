@@ -228,7 +228,10 @@ void android_ime_paste(void) {
 }
 
 void android_ime_save(const char *path, uint32_t mime) {
-    uint32_t length = (uint32_t)strnlen(path, android_path_bytes);
+    uint32_t length = 0;
+    while (length < android_path_bytes && path[length] != 0) {
+        length++;
+    }
     lock();
     outbox.save[0] = (uint8_t)mime;
     memcpy(outbox.save + 1, path, length);

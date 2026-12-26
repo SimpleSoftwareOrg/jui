@@ -116,7 +116,10 @@ struct input_routes {
 uint32_t input_key_code(uint32_t keycode, uint32_t meta);
 uint32_t input_modifiers(uint32_t meta);
 uint32_t input_pointer_phase(uint32_t action);
-void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence);
+static inline void input_inbox_reset(struct input_inbox *inbox, uint32_t first_sequence) {
+    inbox->sequence = first_sequence;
+    records_writer_open(&inbox->writer, inbox->bytes, input_inbox_bytes, first_sequence);
+}
 bool input_write_pointer(struct input_inbox *inbox, const struct input_pointer *pointer);
 bool input_write_key(struct input_inbox *inbox, const struct input_key *key);
 bool input_write_text(struct input_inbox *inbox, const struct input_text *text);
@@ -124,7 +127,9 @@ bool input_write_press(struct input_inbox *inbox, const struct input_key *key);
 bool input_write_ime(struct input_inbox *inbox, const struct input_text *text);
 uint32_t input_edit_pack(const struct input_edit *edit, uint8_t *bytes, uint32_t capacity);
 bool input_write_viewport(struct input_inbox *inbox, const struct input_viewport *viewport);
-uint32_t input_inbox_used(const struct input_inbox *inbox);
+static inline uint32_t input_inbox_used(const struct input_inbox *inbox) {
+    return inbox->writer.used;
+}
 bool input_write_route(struct input_inbox *inbox, uint64_t time, const uint8_t *text, uint32_t length);
 bool input_write_action(struct input_inbox *inbox, uint64_t time, uint32_t node, uint32_t action);
 void input_route_changed(struct input_routes *routes, uint32_t how, const uint8_t *text, uint32_t length);

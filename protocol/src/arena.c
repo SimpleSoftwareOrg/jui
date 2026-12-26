@@ -3,22 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-enum { block_header = 8, owner_offset = 4 };
-
-void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity) {
-    arena->bytes = bytes;
-    arena->capacity = capacity;
-    arena->used = 0;
-    arena->mark = 0;
-}
-
-uint32_t arena_room(const ProtocolArena *arena) {
-    return arena->capacity - arena->used;
-}
-
-uint32_t arena_block_bytes(uint32_t length) {
-    return block_header + length;
-}
+enum { block_header = arena_block_header_bytes, owner_offset = 4 };
 
 uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner) {
     if (length > arena->capacity || arena_block_bytes(length) > arena_room(arena)) {
@@ -42,14 +27,6 @@ const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *
     }
     memcpy(length, arena->bytes + block - block_header, sizeof *length);
     return arena->bytes + block;
-}
-
-void arena_set_owner(ProtocolArena *arena, uint32_t block, uint32_t owner) {
-    memcpy(arena->bytes + block - owner_offset, &owner, sizeof owner);
-}
-
-void arena_commit(ProtocolArena *arena) {
-    arena->mark = arena->used;
 }
 
 void arena_rollback(ProtocolArena *arena) {

@@ -75,7 +75,3 @@ void batch_after(Protocol *protocol, const JsonEvent *event) {
     batch->idle = true;
     protocol->start_pending = true;
 }
-
-uint32_t batch_base(const Protocol *protocol) {
-    return protocol->batch.mode == batch_open ? protocol->batch.depth : 0;
-}

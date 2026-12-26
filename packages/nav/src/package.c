@@ -22,24 +22,3 @@ const SdkPackage nav_descriptor = {.abi_hash = sdk_abi_hash,
 const SdkPackage *nav_package(void) {
     return &nav_descriptor;
 }
-
-uint32_t nav_less(uint32_t first, uint32_t second) {
-    return first < second ? first : second;
-}
-
-uint32_t nav_minus(uint32_t whole, uint32_t part) {
-    return whole > part ? whole - part : 0;
-}
-
-uint32_t nav_more(uint32_t first, uint32_t second) {
-    return first > second ? first : second;
-}
-
-uint32_t nav_centered(uint32_t outer, uint32_t inner) {
-    return outer > inner ? (outer - inner) / nav_halves : 0;
-}
-
-uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
-    return axis << sdk_stack_axis_shift | justify << sdk_stack_justify_shift | align << sdk_stack_align_shift |
-           sdk_token_gap << sdk_stack_gap_shift;
-}

@@ -18,8 +18,17 @@ struct http_slice {
 
 static const char *const method_names[] = {"GET ", "POST "};
 
+static bool holds_any(const char *text, const char *bad) {
+    for (; *text != 0; text++) {
+        if (strchr(bad, *text) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool safe_text(const char *text) {
-    return text != NULL && text[0] != 0 && strpbrk(text, " \t\r\n") == NULL;
+    return text != NULL && text[0] != 0 && !holds_any(text, " \t\r\n");
 }
 
 static bool append_body(struct fetch_buffer *out, const struct fetch_request *request) {
@@ -37,7 +46,7 @@ bool fetch_format(const struct fetch_request *request, struct fetch_buffer *out)
     if (request->method > fetch_post || !safe_text(request->host) || !safe_text(request->path)) {
         return false;
     }
-    if (request->content_type != NULL && strpbrk(request->content_type, "\r\n") != NULL) {
+    if (request->content_type != NULL && holds_any(request->content_type, "\r\n")) {
         return false;
     }
     bool head = fetch_append_text(out, method_names[request->method]) && fetch_append_text(out, request->path) && fetch_append_text(out, " HTTP/1.1\r\nHost: ") &&

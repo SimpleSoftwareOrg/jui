@@ -29,7 +29,12 @@ typedef struct {
 } AnswerRows;
 
 void name_component(Protocol *protocol, uint32_t place);
-void answer_open(Protocol *protocol);
+static inline void answer_open(Protocol *protocol) {
+    protocol->message.answer_used = 0;
+    protocol->message.answer_count = 0;
+    protocol->message.answer_left = 0;
+    protocol->message.answer_spare = 0;
+}
 bool already_told(Protocol *protocol, uint32_t hash);
 void protocol_tell_place(Protocol *protocol, const char *text, const ProtocolPlace *place);
 void weights_look(Protocol *protocol);
