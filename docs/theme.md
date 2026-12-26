@@ -58,7 +58,7 @@ checks that on every table. So there are two table families, not one per combina
 | Family | Index | Content | Size now |
 |---|---|---|---|
 | `jui_theme_palette` | mode x contrast | 44 colours (0xRRGGBBAA), 1 shadow of 3 layers | 212 B, 4 per theme |
-| `jui_theme_metrics` | density x text scale | 22 bytes (pixels, milliseconds) | 22 B, 9 per theme |
+| `jui_theme_metrics` | density x text scale | 24 bytes (pixels, milliseconds) | 24 B, 9 per theme |
 
 Both themes together: about 2.0 KB of read-only data (plus 16 B `jui_theme_ease_table` and 6 B `jui_theme_scale_percent`). `jui_theme_select(request, &mode)` fills a caller-owned `jui_theme_mode` (two pointers and
 the chosen axes; no allocation); `jui_theme_colour`, `jui_theme_metric` and `jui_theme_shadow_of` read it. The request carries
