@@ -172,7 +172,12 @@ void form_money_constrain(SdkNode node, SdkSize max) {
 
 SdkSize form_money_measure(SdkNode node, SdkSize max) {
     SdkSize field = form_field_measure(node, form_money_input_label, max);
-    uint32_t below = fault_of(node) != fault_none ? sdk_token(sdk_token_line_height_caption) : 0;
+    MoneyFault fault = fault_of(node);
+    uint32_t below = 0;
+    if (fault != fault_none) {
+        note(node, fault);
+        below = form_text_lines(node, sdk_ref_scratch, sdk_style_note, sdk_width(field));
+    }
     return sdk_size(sdk_width(field), sdk_height(field) + below);
 }
 
@@ -205,11 +210,11 @@ static void paint_amount(SdkNode node, SdkPoint inside) {
     sdk_text_draw(node, sdk_ref_scratch, inside, sdk_style_body | sdk_text_one_line);
 }
 
-static void paint_fault(SdkNode node, SdkPoint point, MoneyFault fault) {
+static void paint_fault(SdkNode node, SdkPoint point, uint32_t width, MoneyFault fault) {
     if (fault != fault_none) {
         uint32_t below = form_field_line(node, form_money_input_label) + sdk_token(sdk_token_control_height);
         note(node, fault);
-        sdk_text_draw(node, sdk_ref_scratch, sdk_point(sdk_left(point), sdk_top(point) + below), sdk_style_note | sdk_text_one_line);
+        sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(sdk_left(point), sdk_top(point) + below), sdk_style_note | width << sdk_text_width_shift);
         sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
     }
 }
@@ -231,7 +236,7 @@ void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
         paint_amount(node, inside);
     }
     describe(node, wrong ? sdk_a11y_invalid : 0);
-    paint_fault(node, point, fault);
+    paint_fault(node, point, sdk_width(size), fault);
 }
 
 static bool stays(uint8_t byte, FormMoneyStyle style) {

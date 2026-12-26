@@ -1,4 +1,4 @@
-{"scenario": {"title": "A long mistake in English is read out whole", "matrix": ["material-light-touch"], "variants": {"script": "the message under the field is one line cut at the width (#1854), and the other letters are wider"}}}
+{"scenario": {"title": "A long mistake in English is read out whole", "matrix": ["material-light-touch"]}}
 {"viewport": [360, 480, 2]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pin": "", "other": ""}}}
