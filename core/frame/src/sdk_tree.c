@@ -240,21 +240,25 @@ void sdk_edge(SdkNode node) {
     }
 }
 
-static bool as_wide_as_its_parent(const JuiFrame *frame, uint32_t node) {
-    uint32_t parent = frame->parent[node];
-    return parent < node && sdk_width(frame->max[parent]) == sdk_width(frame->max[node]);
-}
-
 uint32_t sdk_heading_space(SdkNode node) {
     if (!context_node(node)) {
         return 0;
     }
-    const JuiFrame *frame = &context_engine()->frame;
-    uint32_t top = node;
-    while (as_wide_as_its_parent(frame, top) && frame->first[frame->parent[top]] == top) {
-        top = frame->parent[top];
+    const JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
+    uint32_t bar = jui_scroll_bar_room(engine);
+    for (uint32_t top = node; frame->parent[top] < top; top = frame->parent[top]) {
+        uint32_t parent = frame->parent[top];
+        uint32_t wide = sdk_width(frame->max[parent]);
+        uint32_t room = (frame->again[parent] & jui_round_narrow) != 0 ? bar : 0;
+        if ((wide > room ? wide - room : 0) != sdk_width(frame->max[top])) {
+            return 0;
+        }
+        if (frame->first[parent] != top || frame->shift[parent] != 0) {
+            return sdk_token(sdk_token_gap) * heading_gaps;
+        }
     }
-    return as_wide_as_its_parent(frame, top) ? sdk_token(sdk_token_gap) * heading_gaps : 0;
+    return 0;
 }
 
 static uint32_t node_of_row(const JuiFrame *frame, uint32_t row) {
