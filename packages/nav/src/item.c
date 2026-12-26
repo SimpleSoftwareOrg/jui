@@ -144,7 +144,7 @@ static SdkPoint mark_spot(const ItemPlan *plan, uint32_t side, SdkPoint point, S
 
 static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
     bool warning = plan->mark == 1;
-    uint32_t side = is_row(plan->state) ? plan->icon : nav_more((plan->icon + plan->gap) / nav_halves, sdk_token(sdk_token_font_size_caption));
+    uint32_t side = is_row(plan->state) ? plan->icon : nav_more((plan->icon + plan->gap) / nav_halves, sdk_token(sdk_token_font_size_body));
     SdkPoint spot = mark_spot(plan, side, point, size);
     if (plan->badged && warning) {
         draw_badge(node, spot, sdk_tone_warning);
