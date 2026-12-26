@@ -135,11 +135,12 @@ static void basic_text_field_extensions(ctest_t *test) {
 #define PICK "{\"id\":\"root\",\"component\":\"List\",\"children\":[\"save\"],"
 
 static void basic_shortcut_and_selection_extensions(ctest_t *test) {
-    run_known(true, SURFACE(BASIC) PICK "\"juiSelection\":{\"@path\":\"/selected\"},\"juiSelectionMode\":\"multiple\"},"
+    run_known(true, SURFACE(BASIC) PICK "\"juiSelection\":{\"@path\":\"/selected\"},\"juiSelectionMode\":\"multiple\",\"juiRows\":true},"
                     SAVE "\"juiShortcut\":\"Mod+S\"}," TEXT("label") END);
     CHECK_EQ_U64(test, protocol.errors, 0);
     CHECK(test, described("'juiSelection'#4 [ path:/selected ]"));
     CHECK(test, described("'juiSelectionMode'#5 'multiple'"));
+    CHECK(test, described("'juiRows'#6 true"));
     CHECK(test, described("'juiShortcut'#4 'Mod+S'"));
 }
 
@@ -153,6 +154,10 @@ static void basic_extension_shapes_are_checked(ctest_t *test) {
             "root (List): \\\"juiSelectionMode\\\" is \\\"many\\\"; one of single, multiple"},
         {PICK "\"juiSelectionMode\":{\"@path\":\"/mode\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiSelectionMode",
             "root (List): \\\"juiSelectionMode\\\" is a path; one of single, multiple"},
+        {PICK "\"juiRows\":{\"@path\":\"/rows\"}}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiRows",
+            "root (List): \\\"juiRows\\\" is a path; true or false"},
+        {PICK "\"juiRows\":\"yes\"}," SAVE "\"juiShortcut\":\"F2\"},", "/components/0/juiRows",
+            "root (List): \\\"juiRows\\\" is \\\"yes\\\"; true or false"},
         {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiTone\":\"success\"},", "/components/1/juiTone",
             "save (Button): \\\"juiTone\\\" is \\\"success\\\"; one of error"},
         {PICK "\"juiSelectionMode\":\"single\"}," SAVE "\"juiShortcut\":5},", "/components/1/juiShortcut",

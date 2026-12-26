@@ -18,9 +18,13 @@
   "Icon": {
     "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the sign: quiet, accent, success, warning, error. The words beside it say the same."}
   },
+  "Column": {
+    "juiRows": {"type": "boolean", "description": "JUI extension: children touch with one thin line between them; each row is at least max(control_height, line_height_body + 2 * gap) high."}
+  },
   "List": {
     "juiSelection": {"$ref": "common_types.json#/$defs/DataBinding", "description": "JUI extension: the data model path of the selection, a string list of the selected items' keys; the List writes it."},
-    "juiSelectionMode": {"type": "string", "enum": ["single", "multiple"], "default": "single", "description": "JUI extension: one selected item at most, or any number."}
+    "juiSelectionMode": {"type": "string", "enum": ["single", "multiple"], "default": "single", "description": "JUI extension: one selected item at most, or any number."},
+    "juiRows": {"type": "boolean", "description": "JUI extension: children touch with one thin line between them; each row is at least max(control_height, line_height_body + 2 * gap) high."}
   },
   "CheckBox": {
     "disabled": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the input takes no focus and no change while true; its subtree is drawn disabled."}
