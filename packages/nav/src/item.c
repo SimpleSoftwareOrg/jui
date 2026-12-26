@@ -150,7 +150,7 @@ static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, Sd
         draw_badge(node, sdk_point(left, top), sdk_tone_warning);
     } else if (plan->mark != nav_nav_item_mark_none) {
         sdk_icon(sdk_point(left, top), sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error,
-                 (warning ? sdk_tone_warning : sdk_tone_error) << sdk_text_tone_shift);
+                 (uint32_t)(warning ? sdk_tone_warning : sdk_tone_error) << sdk_text_tone_shift);
     }
 }
 
