@@ -71,10 +71,10 @@ static const uint8_t number_moves[number_states][class_count] = {
 static const uint8_t escape_names[escape_count] = {'"', '\\', '/', 'b', 'f', 'n', 'r', 't'};
 static const uint8_t escape_bytes[escape_count] = {'"', '\\', '/', '\b', '\f', '\n', '\r', '\t'};
 static const uint8_t literal_texts[literal_count][literal_room] = {"true", "false", "null"};
-static const uint32_t literal_lengths[literal_count] = {4, 5, 4};
-static const uint32_t literal_events[literal_count] = {json_event_true, json_event_false, json_event_null};
+static const uint8_t literal_lengths[literal_count] = {4, 5, 4};
+static const uint8_t literal_events[literal_count] = {json_event_true, json_event_false, json_event_null};
 static const uint32_t utf8_limits[utf8_room] = {0x80, 0x800, 0x10000, 0x110000};
-static const uint32_t utf8_leads[utf8_room] = {0x00, 0xC0, 0xE0, 0xF0};
+static const uint8_t utf8_leads[utf8_room] = {0x00, 0xC0, 0xE0, 0xF0};
 
 uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte) {
     if (tokenizer->text_length >= json_string_cap) {
@@ -82,14 +82,6 @@ uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte) {
     }
     tokenizer->text[tokenizer->text_length] = byte;
     tokenizer->text_length++;
-    return json_error_none;
-}
-
-uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key) {
-    tokenizer->mode = mode_string;
-    tokenizer->string_is_key = is_key;
-    tokenizer->text_length = 0;
-    tokenizer->utf8_pending = 0;
     return json_error_none;
 }
 
@@ -111,12 +103,12 @@ static void expect_continuations(JsonTokenizer *tokenizer, uint32_t count, uint3
 }
 
 typedef struct {
-    uint32_t first;
-    uint32_t last;
-    uint32_t low_lead;
-    uint32_t low;
-    uint32_t high_lead;
-    uint32_t high;
+    uint8_t first;
+    uint8_t last;
+    uint8_t low_lead;
+    uint8_t low;
+    uint8_t high_lead;
+    uint8_t high;
 } Utf8Lead;
 
 static const Utf8Lead lead_table[utf8_room - 1] = {

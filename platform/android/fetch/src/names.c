@@ -30,8 +30,16 @@ bool fetch_digest_is(const uint8_t *digest, const char *hex) {
     return count > 0 && count <= fetch_hex_digits && digits_match(digest, hex, count);
 }
 
+static const char *last_dot(const char *name) {
+    const char *found = NULL;
+    for (; *name != 0; name++) {
+        found = *name == '.' ? name : found;
+    }
+    return found;
+}
+
 bool fetch_name_matches(const char *name, const uint8_t *digest) {
-    const char *dot = strrchr(name, '.');
+    const char *dot = last_dot(name);
     if (dot == NULL || (size_t)(dot - name) < fetch_suffix_digits + 1) {
         return false;
     }

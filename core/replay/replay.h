@@ -75,8 +75,11 @@ typedef struct {
     uint32_t actions_seen;
     uint32_t since_snapshot;
     uint32_t snapshot_bytes;
+    uint32_t hid;
     bool lost;
     bool secret;
+    bool letters;
+    bool exposed;
 } JuiReplay;
 
 void jui_replay_init(JuiReplay *replay, uint64_t build);
@@ -93,6 +96,7 @@ void jui_replay_unveil(JuiReplay *replay, JuiBytes record);
 bool jui_replay_note_digest(JuiReplay *replay, uint64_t digest, bool acted);
 bool jui_replay_open(JuiReplay *replay, uint32_t kind, uint32_t length);
 void jui_replay_put(JuiReplay *replay, const void *bytes, uint32_t length);
+void jui_replay_put_veiled(JuiReplay *replay, const void *bytes, uint32_t length);
 uint32_t jui_replay_export(const JuiReplay *replay, uint8_t *out, uint32_t capacity);
 uint32_t jui_replay_size(const JuiReplay *replay);
 uint32_t jui_replay_slice(const JuiReplay *replay, uint32_t offset, uint8_t *out, uint32_t capacity);

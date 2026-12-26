@@ -1,9 +1,5 @@
 #include "platform/android/lifecycle/lifecycle.h"
 
-void lifecycle_mailbox_reset(struct lifecycle_mailbox *mailbox) {
-    *mailbox = (struct lifecycle_mailbox){0};
-}
-
 bool lifecycle_post(struct lifecycle_mailbox *mailbox, const struct lifecycle_event *event) {
     if (mailbox->count >= lifecycle_mailbox_cap) {
         mailbox->dropped++;

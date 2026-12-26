@@ -30,8 +30,15 @@ static jstring cache_path_of(JNIEnv *env, jobject activity) {
 }
 
 static bool join(char *target, const char *first, const char *second) {
-    int written = snprintf(target, android_path_bytes, "%s/%s", first, second);
-    return written > 0 && written < android_path_bytes;
+    size_t left = strlen(first);
+    size_t right = strlen(second);
+    if (left >= android_path_bytes - 1 || right >= android_path_bytes - 1 - left) {
+        return false;
+    }
+    memcpy(target, first, left);
+    target[left] = '/';
+    memcpy(target + left + 1, second, right + 1);
+    return true;
 }
 
 static void make_saves(const char *base) {

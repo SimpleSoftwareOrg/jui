@@ -8,8 +8,8 @@ static uint32_t node_error(Protocol *protocol) {
 }
 
 static uint32_t kind_for(uint32_t event) {
-    static const uint32_t kinds[] = {node_null, node_null, node_object, node_null, node_array, node_null, node_null,
-                                     node_string, node_number, node_true, node_false, node_null};
+    static const uint8_t kinds[] = {node_null, node_null, node_object, node_null, node_array, node_null, node_null,
+                                    node_string, node_number, node_true, node_false, node_null};
     return event < sizeof kinds / sizeof kinds[0] ? kinds[event] : node_null;
 }
 

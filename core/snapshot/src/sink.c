@@ -13,8 +13,14 @@ bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length
     return true;
 }
 
-void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size) {
-    if (sink_open(sink, header, kind, size)) {
-        jui_replay_put(sink->replay, header, size);
+void sink_fixed(Sink *sink, const RecordsHeader *record, uint32_t size) {
+    RecordsHeader header;
+    if (record->kind != 0 && sink_open(sink, &header, record->kind, size)) {
+        jui_replay_put(sink->replay, &header, sizeof header);
+        jui_replay_put(sink->replay, record + 1, size - sizeof header);
     }
+}
+
+void snapshot_slot(const JuiEngine *engine, uint32_t *row) {
+    *row = jui_component_slot_id(&engine->tables, *row);
 }

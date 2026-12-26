@@ -3,14 +3,13 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #include "core/frame/calls.h"
 
 enum { native_save_path_bytes = 1024 };
 
 struct native_save {
-    FILE *file;
+    int slot;
     char path[native_save_path_bytes];
     uint32_t written;
     uint32_t saved;

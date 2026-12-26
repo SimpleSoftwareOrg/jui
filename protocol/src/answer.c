@@ -40,13 +40,6 @@ static const char *const kind_names[catalog_kind_count] = {
     [catalog_kind_binding] = "{\"@path\"}",
 };
 
-void answer_open(Protocol *protocol) {
-    protocol->message.answer_used = 0;
-    protocol->message.answer_count = 0;
-    protocol->message.answer_left = 0;
-    protocol->message.answer_spare = 0;
-}
-
 static void put_end(ProtocolMessage *message, bool taken) {
     ProtocolWriter writer = {message->said + message->answer_used, left_room, 0, false};
     if (message->answer_left > 0) {

@@ -81,6 +81,8 @@ JuiDataStatus jui_data_remove_raw(JuiData *data, uint32_t surface, const uint8_t
 
 JuiKind jui_data_kind(const JuiData *data, uint32_t node);
 bool jui_data_flag(const JuiData *data, uint32_t node);
+bool jui_data_secret(const JuiData *data, uint32_t node);
+uint32_t jui_data_hide(JuiData *data, uint32_t node);
 JuiNumber jui_data_number(const JuiData *data, uint32_t node);
 JuiBytes jui_data_text(const JuiData *data, uint32_t node);
 JuiBytes jui_data_key(const JuiData *data, uint32_t node);

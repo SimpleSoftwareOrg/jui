@@ -11,23 +11,28 @@ static uint8_t stand_in(uint8_t byte) {
     return other != 0 ? other : byte;
 }
 
+void jui_replay_put_veiled(JuiReplay *replay, const void *bytes, uint32_t length) {
+    const uint8_t *letters = bytes;
+    for (uint32_t i = 0; i < length; i++) {
+        uint8_t byte = stand_in(letters[i]);
+        jui_replay_put(replay, &byte, sizeof byte);
+    }
+}
+
 static bool veil_text(JuiReplay *replay, JuiBytes record) {
     if (record.length <= sizeof(RecordsText)) {
         return false;
     }
     bool noted = jui_replay_open(replay, jui_replay_input, record.length);
-    jui_replay_put(replay, record.bytes, noted ? sizeof(RecordsText) : 0);
-    for (uint32_t i = sizeof(RecordsText); noted && i < record.length; i++) {
-        uint8_t byte = stand_in(record.bytes[i]);
-        jui_replay_put(replay, &byte, sizeof byte);
+    if (noted) {
+        jui_replay_put(replay, record.bytes, sizeof(RecordsText));
+        jui_replay_put_veiled(replay, record.bytes + sizeof(RecordsText), record.length - sizeof(RecordsText));
     }
     return noted;
 }
 
-static bool writes(const RecordsKey *key) {
-    uint32_t commands = records_modifier_control | records_modifier_meta;
-    bool command = (key->modifiers & commands) != 0 && (key->modifiers & records_modifier_alt) == 0;
-    return key->code < records_key_named_base && !command;
+static bool commands(uint32_t modifiers) {
+    return (modifiers & (records_modifier_control | records_modifier_meta)) != 0 && (modifiers & records_modifier_alt) == 0;
 }
 
 static bool veil_key(JuiReplay *replay, JuiBytes record) {
@@ -36,7 +41,7 @@ static bool veil_key(JuiReplay *replay, JuiBytes record) {
         return false;
     }
     memcpy(&key, record.bytes, sizeof key);
-    if (!writes(&key)) {
+    if (key.code >= records_key_named_base || commands(key.modifiers)) {
         return false;
     }
     key.code = 'x';

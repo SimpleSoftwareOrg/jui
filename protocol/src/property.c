@@ -43,9 +43,9 @@ static void fill_plain(Protocol *protocol, RecordsProperty *record, const JsonEv
 }
 
 uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
-    static const uint32_t values[] = {records_value_null, records_value_null, records_value_null, records_value_null,
-                                      records_value_null, records_value_null, records_value_null, records_value_string,
-                                      records_value_number, records_value_boolean, records_value_boolean, records_value_null};
+    static const uint8_t values[] = {records_value_null, records_value_null, records_value_null, records_value_null,
+                                     records_value_null, records_value_null, records_value_null, records_value_string,
+                                     records_value_number, records_value_boolean, records_value_boolean, records_value_null};
     uint32_t role = protocol->message.component.key_role;
     if (role == role_child && event->kind == json_event_string) {
         return child_record(protocol, event);

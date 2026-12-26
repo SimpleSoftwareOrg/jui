@@ -1,0 +1,220 @@
+#ifndef JUI_PROTOCOL_SRC_INLINE_H
+#define JUI_PROTOCOL_SRC_INLINE_H
+
+#include <string.h>
+
+enum { arena_block_header_bytes = 8, core_block_align_bytes = 4 };
+
+static inline uint32_t text_size(const char *text) {
+    return strlen(text) & UINT32_MAX;
+}
+
+static inline ProtocolText name_text(const ProtocolName *name) {
+    ProtocolText text = {name->text, name->length};
+    return text;
+}
+
+static inline uint32_t arena_room(const ProtocolArena *arena) {
+    return arena->capacity - arena->used;
+}
+
+static inline uint32_t arena_block_bytes(uint32_t length) {
+    return arena_block_header_bytes + length;
+}
+
+static inline void arena_commit(ProtocolArena *arena) {
+    arena->mark = arena->used;
+}
+
+static inline uint8_t *outbox_bytes(ProtocolOutbox *outbox) {
+    return (uint8_t *)outbox->words;
+}
+
+static inline const uint8_t *outbox_view(const ProtocolOutbox *outbox) {
+    return (const uint8_t *)outbox->words;
+}
+
+static inline void outbox_advance(ProtocolOutbox *outbox, uint32_t length) {
+    outbox->used += length;
+}
+
+static inline void *outbox_record(ProtocolOutbox *outbox) {
+    return outbox_bytes(outbox) + outbox->record;
+}
+
+static inline void outbox_abandon(ProtocolOutbox *outbox) {
+    outbox->used = outbox->record;
+    outbox->open = false;
+}
+
+static inline void outbox_rewind(ProtocolOutbox *outbox, uint32_t position) {
+    outbox->used = position;
+    outbox->open = false;
+    outbox->failed = false;
+}
+
+static inline void outbox_commit(ProtocolOutbox *outbox) {
+    outbox->committed = outbox->used;
+}
+
+static inline uint32_t outbox_record_length(const ProtocolOutbox *outbox, uint32_t position) {
+    uint32_t length = 0;
+    memcpy(&length, outbox_view(outbox) + position, sizeof length);
+    return length;
+}
+
+static inline uint32_t outbox_record_kind(const ProtocolOutbox *outbox, uint32_t position) {
+    RecordsHeader header = {0, 0, 0, 0};
+    memcpy(&header, outbox_view(outbox) + position, sizeof header);
+    return header.kind;
+}
+
+bool xid_identifier(const uint8_t *bytes, uint32_t length);
+
+static inline bool text_identifier(const ProtocolText *text) {
+    return xid_identifier(text->bytes, text->length);
+}
+
+static inline void arena_open(ProtocolArena *arena, uint8_t *bytes, uint32_t capacity) {
+    arena->bytes = bytes;
+    arena->capacity = capacity;
+    arena->used = 0;
+    arena->mark = 0;
+}
+
+static inline void arena_set_owner(ProtocolArena *arena, uint32_t block, uint32_t owner) {
+    memcpy(arena->bytes + block - sizeof owner, &owner, sizeof owner);
+}
+
+static inline void outbox_begin_message(ProtocolOutbox *outbox) {
+    outbox->used = outbox->committed;
+    outbox->limit = outbox->committed + protocol_record_outbox_bytes - protocol_record_reserve_bytes;
+    outbox->open = false;
+    outbox->failed = false;
+}
+
+static inline void outbox_drain(ProtocolOutbox *outbox, uint32_t length) {
+    uint32_t waiting = outbox->committed - outbox->drained;
+    outbox->drained += length < waiting ? length : waiting;
+}
+
+static inline RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset) {
+    RecordsSpan span = {offset, outbox->used - outbox->record - offset};
+    span.offset = span.length == 0 ? 0 : span.offset;
+    return span;
+}
+
+static inline void edges_open(Protocol *protocol) {
+    protocol->edges.used = 0;
+}
+
+static inline void shortage_open(Protocol *protocol) {
+    protocol->shortage.surface = RECORDS_NONE;
+}
+
+static inline uint32_t node_free_count(const Protocol *protocol) {
+    return protocol_node_cap - protocol->data.live;
+}
+
+static inline uint32_t room_text(uint32_t length) {
+    return arena_block_header_bytes + (length + core_block_align_bytes - 1) / core_block_align_bytes * core_block_align_bytes;
+}
+
+static inline uint32_t data_error(Protocol *protocol, const char *detail) {
+    protocol->path.detail = detail;
+    return records_code_data_error;
+}
+
+static inline ProtocolText path_segment(const Protocol *protocol, uint32_t segment) {
+    ProtocolText text = {protocol->path.text + protocol->path.start[segment], protocol->path.length[segment]};
+    return text;
+}
+
+static inline ProtocolFrame *frame_top(Protocol *protocol) {
+    return &protocol->message.frames[protocol->message.depth];
+}
+
+static inline void frame_pop(Protocol *protocol) {
+    ProtocolMessage *message = &protocol->message;
+    message->key_path_length = message->frames[message->depth].segment_start;
+    message->depth--;
+}
+
+static inline uint32_t batch_base(const Protocol *protocol) {
+    return protocol->batch.mode == batch_open ? protocol->batch.depth : 0;
+}
+
+static inline ProtocolText surface_id(const Protocol *protocol, uint32_t slot) {
+    ProtocolText text = {protocol->surfaces.ids[slot], protocol->surfaces.id_lengths[slot]};
+    return text;
+}
+
+static inline bool call_requested(const Protocol *protocol) {
+    return protocol->message.kind == message_call_renderer_function;
+}
+
+static inline uint32_t call_finish(Protocol *protocol) {
+    protocol->message.has_call = true;
+    return 0;
+}
+
+static inline void call_refuse(Protocol *protocol) {
+    protocol->message.answer = protocol->message.answer || !protocol->message.failed;
+}
+
+static inline uint32_t function_caller(const Protocol *protocol) {
+    return call_requested(protocol) ? catalog_function_agent : catalog_function_renderer;
+}
+
+static inline ProtocolText op_text(const Protocol *protocol, uint32_t entry) {
+    const RecordsOp *instruction = &protocol->program.ops[entry];
+    ProtocolText text = {protocol->program.pool + instruction->offset, instruction->length};
+    return text;
+}
+
+static inline void catalog_commit(Protocol *protocol) {
+    protocol->catalogs.announced |= protocol->message.catalogs_used;
+}
+
+static inline const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot) {
+    return slot < protocol->catalogs.count ? protocol->catalogs.table[slot] : NULL;
+}
+
+static inline uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index) {
+    uint32_t slot = catalog->properties[first + index].slot;
+    return slot < records_accessibility_label ? slot : RECORDS_NONE;
+}
+
+static inline const ProtocolCatalog *catalog_names_owner(const ProtocolCatalog *catalog, const CatalogProperty *property) {
+    return (property->flags & catalog_property_basic_names) != 0 ? &protocol_catalog_basic : catalog;
+}
+
+static inline bool slot_room(const Protocol *protocol) {
+    return protocol->slots.free_head != RECORDS_NONE || protocol->slots.high_water < records_cap_component;
+}
+
+static inline void slot_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
+    protocol->slots.block[owner] = block;
+}
+
+static inline void slot_commit(Protocol *protocol) {
+    protocol->slots.fresh = 0;
+    arena_commit(&protocol->slots.arena);
+}
+
+static inline uint32_t slot_final(const Protocol *protocol, uint32_t slot) {
+    return slot < records_cap_component ? protocol->slots.forward[slot] : slot;
+}
+
+static inline ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {
+    const RecordsOp *instruction = &tree->ops[node];
+    ProtocolText text = {tree->program + instruction->offset, instruction->length};
+    return text;
+}
+
+static inline const char *protocol_version_name(const Protocol *protocol) {
+    (void)protocol;
+    return "1.0";
+}
+
+#endif

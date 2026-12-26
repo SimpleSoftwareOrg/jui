@@ -3,10 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-void edges_open(Protocol *protocol) {
-    protocol->edges.used = 0;
-}
-
 static uint32_t live_run(const Protocol *protocol, uint32_t edge) {
     uint32_t owner = protocol->edges.owner[edge];
     const ProtocolSlots *slots = &protocol->slots;

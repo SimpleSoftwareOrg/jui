@@ -64,10 +64,6 @@ static const char *const kind_names[message_kind_count] = {
     "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse", "juiAppendLog",
 };
 
-ProtocolFrame *frame_top(Protocol *protocol) {
-    return &protocol->message.frames[protocol->message.depth];
-}
-
 ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array) {
     ProtocolMessage *message = &protocol->message;
     message->depth++;
@@ -82,12 +78,6 @@ ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array) {
         frame->special_key[i] = RECORDS_NONE;
     }
     return frame;
-}
-
-void frame_pop(Protocol *protocol) {
-    ProtocolMessage *message = &protocol->message;
-    message->key_path_length = message->frames[message->depth].segment_start;
-    message->depth--;
 }
 
 static bool is_container(uint32_t kind) {

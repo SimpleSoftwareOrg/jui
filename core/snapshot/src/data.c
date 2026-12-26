@@ -15,20 +15,25 @@ static void put(Sink *sink, const void *bytes, uint32_t length) {
 }
 
 static void put_number(Sink *sink, uint64_t value) {
-    uint8_t bytes[snapshot_number_bytes];
-    uint32_t length = 0;
     do {
-        uint64_t rest = value >> snapshot_number_bits;
-        bytes[length] = (value & snapshot_number_mask) | (rest > 0 ? snapshot_number_more : 0);
-        value = rest;
-        length++;
+        uint8_t byte = (value & snapshot_number_mask) | (value > snapshot_number_mask ? snapshot_number_more : 0);
+        put(sink, &byte, sizeof byte);
+        value >>= snapshot_number_bits;
     } while (value > 0);
-    put(sink, bytes, length);
 }
 
 static void put_text(Sink *sink, JuiBytes text) {
     put_number(sink, text.length);
     put(sink, text.bytes, text.length);
+}
+
+static void put_secret(Sink *sink, JuiBytes text) {
+    put_number(sink, text.length);
+    sink->counted += text.length;
+    if (!sink->counting) {
+        jui_replay_put_veiled(sink->replay, text.bytes, text.length);
+        sink->replay->secret |= text.length > 0;
+    }
 }
 
 static uint64_t folded(int64_t mantissa) {
@@ -38,7 +43,9 @@ static uint64_t folded(int64_t mantissa) {
 
 static void put_value(Sink *sink, const JuiData *data, uint32_t node) {
     JuiKind kind = jui_data_kind(data, node);
-    if (kind == jui_kind_string) {
+    if (jui_data_secret(data, node)) {
+        put_secret(sink, jui_data_text(data, node));
+    } else if (kind == jui_kind_string) {
         put_text(sink, jui_data_text(data, node));
     } else if (kind == jui_kind_array) {
         put_number(sink, jui_data_declared(data, node));

@@ -660,6 +660,21 @@ c_test(
 )
 
 c_test(
+    name = "secret_snapshot_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/secret_snapshot_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "snapshot_due_test",
     srcs = [
         "tests/kit.c",
@@ -916,6 +931,18 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/overlay_access_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "overlay_high_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/overlay_high_test.c",
     ],
     deps = [
         ":engine",
