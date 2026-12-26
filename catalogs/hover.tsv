@@ -53,6 +53,7 @@ form	DateRangePicker	field	feedback		pointer	press	focus	none	-	gallery_form#sta
 form	DateRangePicker	day	feedback		pointer	press	arrows	none	-	packages/form_range_narrow.jsonl#stay@20,70;50,70	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
 form	Calendar	day	feedback		pointer	press	arrows	none	-	gallery_form#day@42,60;50,60	Each day acts alone; a day outside min and max does not react
 form	Calendar	paging_arrow	feedback		pointer	press	arrows	none	-	gallery_form#day@39,7	A press turns the month
+form	CalendarEntry	row	feedback		pointer	press	focus	none	-	packages/form_month_entries.jsonl:narrow#entry[7]@50,50	A press sends its action when one is set; without an action it does nothing
 form	MoneyInput	field	feedback		text	tap	focus	number	-	gallery_form#deposit@50,80	A press edits
 form	Form	box	none		default	-	-	none	-	gallery_form#booking@99,99	Layout only
 form	FormItem	label	none		default	-	-	none	-	gallery_form#deposit_item@2,50	A label; the field reacts
