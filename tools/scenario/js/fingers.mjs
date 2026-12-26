@@ -11,7 +11,7 @@ export const freeNumber = (held, first) => {
   return number;
 };
 
-// The number of one line's finger as the web driver gives it (#1873): 0 for a finger that comes down alone, another one for each that joins it.
+// The number of one line's finger as the web driver gives it (#1873): 0 for a finger that comes down alone, another one for each that joins it. The core follows the first only.
 export function numberOf(held, phase, x, y) {
   if (phase === 'down') held.push({ x, y, id: held.length ? freeNumber(held, 1) : 0 });
   const finger = phase === 'down' ? held.at(-1) : nearest(held, x, y);

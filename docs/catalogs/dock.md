@@ -91,9 +91,9 @@ groups keep their sizes, and nothing becomes smaller than its least size.
 - **When the page changes in the drag.** The drag goes on under a new text as long as the bar stands between the same two parts (the same first
   tab before it and after it); the line then carries the share under the new text and the new revision. When the bar is gone, or the Dock became
   a stack, the drag ends and the line at the lower edge says "Not moved: the page has changed".
-- **A drag lasts as long as the Dock holds the press and the focus.** A second finger, a Tab, a new press after a lift that never came, or a
-  Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. The core
-  takes the second finger as a new press (#1873); when the first finger leads there, the drag goes on.
+- **A drag lasts as long as the Dock holds the press and the focus.** A Tab, a new press after a lift that never came, or a
+  Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. A second
+  finger does not: the core follows the first one only ([gestures.md](../gestures.md#a-second-finger), #1873).
 - **When the program writes `change` right before the lift,** the lift is held back like a press on a tab: `change` keeps what the program
   wrote, the bar goes back, the page says "Not sent: the page has just changed", and the next drag is sent.
 - **An arrow key is never held back:** it is a step from where the bar stands now, and its line carries the revision of that text. The first
