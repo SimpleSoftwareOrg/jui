@@ -57,6 +57,7 @@ void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     records_program_reset(&protocol->program);
     outbox_open(&protocol->outbox);
     json_reset(&protocol->json);
+    memset(&protocol->press, 0, sizeof protocol->press);
     write_hello(protocol);
 }
 
@@ -259,6 +260,7 @@ static void run(Protocol *protocol, const uint8_t *bytes, uint32_t length, uint3
 uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length) {
     uint32_t consumed = 0;
     run(protocol, bytes == NULL ? no_bytes : bytes, bytes == NULL ? 0 : length, &consumed);
+    press_tell(protocol);
     return consumed;
 }
 

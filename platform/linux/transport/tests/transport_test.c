@@ -548,6 +548,27 @@ static void http_action_round_trip(ctest_t *test) {
     server_close(&server);
 }
 
+static bool drained(void) {
+    return strstr(text, "ACT_LOST") != NULL;
+}
+
+static void a_press_on_a_page_that_is_gone_is_told_at_once(ctest_t *test) {
+    static const char again[] = "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"main\"}}\n";
+    CHECK(test, start("http", "/till.jsonl", true));
+    CHECK(test, pump_until(got_head));
+    snprintf(big, sizeof big, "%s%s%s", create_line, again, create_line);
+    say_length(big, (uint32_t)strlen(big));
+    CHECK(test, pump_until(ended));
+    CHECK_EQ_U64(test, transport_wake_at(&transport), UINT64_MAX);
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK_EQ_U64(test, transport_wake_at(&transport), 0);
+    CHECK(test, pump_until(drained));
+    CHECK_EQ_U64(test, transport_wake_at(&transport), UINT64_MAX);
+    CHECK_EQ_U64(test, server.accepted, 1);
+    server_close(&server);
+}
+
 static uint32_t fill(uint32_t length) {
     uint32_t sent = 0;
     while (transport_send(&transport, (const uint8_t *)inbound, length) == length) {
@@ -865,6 +886,7 @@ CTEST_SUITE("transport",
             {"disconnect_starts_a_new_session", disconnect_starts_a_new_session},
             {"backpressure_loses_nothing", backpressure_loses_nothing},
             {"http_action_round_trip", http_action_round_trip},
+            {"a_press_on_a_page_that_is_gone_is_told_at_once", a_press_on_a_page_that_is_gone_is_told_at_once},
             {"a_message_that_meets_a_full_outbox_does_not_stop_the_sending", a_message_that_meets_a_full_outbox_does_not_stop_the_sending},
             {"errors_that_find_no_room_are_told_once", errors_that_find_no_room_are_told_once},
             {"websocket_action_round_trip", websocket_action_round_trip},

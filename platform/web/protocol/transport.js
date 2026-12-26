@@ -248,6 +248,8 @@ export function openTransport(options) {
       json += takeJson(exports.proto_actions(end - offset));
     }
     outgoing.push(...linesOf(json));
+    const told = closed ? 0 : exports.proto_feed(0);
+    deliver(memory(exports.proto_outbox_address(), told).slice());
     flushLines();
     if (json) onStatus({ type: 'actions', json });
   }

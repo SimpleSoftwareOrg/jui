@@ -167,7 +167,7 @@ always carry the names.
 | `children` (8) | P | `surface`, `component`, `key`, `template` (option), `count`, `flags`, spans `key_name`, `list`, `path` | one Child-typed location ([below](#child-locations)); `key` as for `property`, the slot of the location's top-level property, so `RECORDS_NONE` in a catalog with a package layout (which gives Child-typed properties no slot): `count` child slots in `list` (`uint32_t` each), or a template: `template` component repeated over the list at data path `path` (then `count` is 0) |
 | `data_write` (9) | P | `surface`, `value`, `flags`, `number`, spans `path`, `text` | sets the value at a JSON Pointer `path` (empty path: the root) |
 | `data_delete` (10) | P | `surface`, `flags`, span `path` | removes the value at `path` |
-| `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); the header's `cause` names the input record |
+| `action` (11) | R | `surface`, `component`, `input`, `flags`, `time`, span `payload`, `digest`, `seen` | the user triggered `component`'s action; `payload` is the evaluated action as a constant program; `time` is Unix ms from the `frame` record; `digest` is the 64-bit digest of the display list the user saw, or 0 for none (#16); `input` and the header's `cause` name the input record; `seen` is the `sequence` of the last record of the protocol that render had applied, and the protocol refuses an action older than the last deletion of its surface slot ([below](#an-action-of-a-page-that-is-gone)) |
 | `error` (12) | any | `code`, `surface` (option), `component` (option), spans `path`, `message` | an A2UI error; `records_code_names[code]` is its wire name. Towards the core `ACT_LOST` says that an act of the person may not have arrived ([transport.md](transport.md)); any other code, that a message for `surface` was refused for room, so the page shows that something is missing, and code 0 takes that back ([limits.md](limits.md)) |
 | `pointer` (13) | I | `time`, `phase`, `pointer`, `pos_x`, `pos_y`, `delta_x`, `delta_y`, `buttons`, `modifiers` | pointer input; positions and scroll deltas in 1/64 device pixel; `buttons`: 1 primary, 2 secondary, and `records_button_touch` (256) when a finger made the event. Without that bit it is a mouse or a pen (older recordings too). The web host takes it from `pointerType`, Android from the tool type; Linux has no touch input. `pointer` tells fingers apart: 0 for one that comes down alone, another number for each that joins it; the core follows the first one only ([gestures.md](gestures.md#a-second-finger)) |
 | `key` (14) | I | `time`, `phase`, `code`, `modifiers`, `flags` | a key; `code` is the logical key: the Unicode scalar of a printable key, or `records_key_named_base` (0x110000) plus a `records_named_*` index ([named keys](#named-keys)) |
@@ -347,13 +347,21 @@ op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}
 
 The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
 `action` message. A `digest` other than 0 goes into the action's `metadata` (see [JUI extensions](#jui-extensions)).
+
+A host that calls `protocol_press_session(protocol, number)` once at the start of a session, with a random 64-bit number, has every
+action numbered from then on: `metadata.extensions` carries `org_simplesoftware_jui_press` with `"0123456789abcdef-7"`, the session as
+16 lowercase hex digits, a minus, and the action record's `input` in decimal without leading zeros. **This form is fixed**: agents read
+it. `input` is the record that made the action: for a press the pointer record that lifts, for a long press the one that shows the finger
+still there, for a key and an act of a screen reader their own. A new connection keeps the number, `protocol_open` clears it, and without
+the call the bytes are the same as without the extension.
+
 A host may attach its own dispatch metadata (A2UI v1.0 `action.metadata`, renderer_to_agent.json) to the action an input causes:
 `protocol_action_metadata(protocol, cause, bytes, length)` takes the JSON `{"extensions": {...}}` before the host passes the
 `action` record on, and holds it for the next `action` record only, which carries it when its header's `cause` equals `cause`
-(the input record's `sequence`). The keys of `extensions` must be UAX #31 identifiers other than `org_simplesoftware_jui_digest`;
-the object holds nothing else, and its minified extensions take at most 512 bytes (`protocol_action_metadata_cap`). Anything else
-returns `VALIDATION_FAILED` and holds nothing, so the host dispatches the action without metadata or not at all; empty bytes clear
-it. The extensions follow the digest in `metadata.extensions`.
+(the input record's `sequence`). The keys of `extensions` must be UAX #31 identifiers other than `org_simplesoftware_jui_digest` and
+`org_simplesoftware_jui_press`; the object holds nothing else, and its minified extensions take at most 512 bytes
+(`protocol_action_metadata_cap`). Anything else returns `VALIDATION_FAILED` and holds nothing, so the host dispatches the action without
+metadata or not at all; empty bytes clear it. The extensions follow the digest and the press in `metadata.extensions`.
 
 **Text phases.** All offsets are UTF-8 bytes of the focused field's text.
 
@@ -364,6 +372,13 @@ it. The extensions follow the digest in `metadata.extensions`.
 | `delete_surrounding` (3) | bytes to delete before the selection, bytes to delete after it | empty |
 | `selection` (4) | the new selection's start and end in the field | empty |
 | `compose_region` (5) | start and end of the existing text that becomes the composing region | empty |
+
+### An action of a page that is gone
+
+An action names its component by slot, and a new page takes the slots of a deleted one. So the protocol keeps, for each surface slot,
+the `sequence` that follows its last deletion. An `action` whose `seen` is older was made on the page before: it makes no line, also
+when the slot is empty, the records behind it are taken as usual, and the core gets one `error` record `ACT_LOST`, at once or when the
+message that is half read ends. The comparison follows the 32-bit counter past its end.
 
 ## Named keys
 
@@ -725,6 +740,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
+| `org_simplesoftware_jui_press` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_press`: the session and the number of the input record, `"0123456789abcdef-7"`, only when the host gave a session number ([above](#kinds)) |
 | `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"Text": ["juiVerbatim", "juiTone", "juiStrong"], "TextField": ["readOnly", "maxLength", "disabled"], "Button": ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"], "Icon": ["juiTone"], "Column": ["juiRows"], "List": ["juiSelection", "juiSelectionMode", "juiRows"], "CheckBox": ["disabled"], "ChoicePicker": ["disabled"], "Slider": ["disabled"], "DateTimeInput": ["disabled"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
 **Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
