@@ -530,7 +530,7 @@ bytes (`catalog_<name>_wasm32` in `budgets.json`).
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
-(Text `juiVerbatim`, `juiTone` and `juiStrong`, TextField `readOnly` and `maxLength`, Button `juiShortcut`, `juiBusy`, `juiBusyOnPress` and `juiTone`, Icon `juiTone`, List `juiSelection` and `juiSelectionMode`,
+(Text `juiVerbatim`, `juiTone` and `juiStrong`, TextField `readOnly` and `maxLength`, Button `juiShortcut`, `juiBusy`, `juiBusyOnPress` and `juiTone`, Icon `juiTone`, Column `juiRows`, List `juiSelection`, `juiSelectionMode` and `juiRows`,
 [catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
 stays the upstream file's. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
 `juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
@@ -725,7 +725,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
-| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"Text": ["juiVerbatim", "juiTone", "juiStrong"], "TextField": ["readOnly", "maxLength"], "Button": ["juiShortcut"], "List": ["juiSelection", "juiSelectionMode"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
+| `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"Text": ["juiVerbatim", "juiTone", "juiStrong"], "TextField": ["readOnly", "maxLength", "disabled"], "Button": ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"], "Icon": ["juiTone"], "Column": ["juiRows"], "List": ["juiSelection", "juiSelectionMode", "juiRows"], "CheckBox": ["disabled"], "ChoicePicker": ["disabled"], "Slider": ["disabled"], "DateTimeInput": ["disabled"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
 
 **Windows** ([windowing.md](windowing.md)). `updateDataModel` with `"juiWindow": {"offset": O, "length": N}` becomes, in one
 committed message, one `data_write {value: array, number: N}` at `path`, then the items of `value` at `path/(O + i)` as usual.
