@@ -1,4 +1,4 @@
-{"scenario": {"title": "A NavBar with five entries, one with a warning count and one with an error sign, at 100 % and 200 % text, and with the warned entry current", "pointer": "touch", "matrix": ["ant-dark-touch", "material-light-touch"]}}
+{"scenario": {"title": "A NavBar with five entries, one with a warning count and one with an error sign, at 100 % and 200 % text, and with the warned entry current", "pointer": "touch", "matrix": ["ant-dark-touch", "material-light-touch", "work-dark-touch"]}}
 {"viewport": [360, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "nights"}}}}

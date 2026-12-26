@@ -1,4 +1,4 @@
-{"scenario": {"title": "A permanent dense Drawer beside a page: warning counts without a red pill, an error sign, a heading Text keeping a whole gap above itself, a foot entry at the bottom when there is room and following when low, hover, Tab through all, Enter navigation, and 200 % text", "matrix": ["ant-light-comfortable", "ant-dark-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "A permanent dense Drawer beside a page: warning counts without a red pill, an error sign, a heading Text keeping a whole gap above itself, a foot entry at the bottom when there is room and following when low, hover, Tab through all, Enter navigation, and 200 % text", "matrix": ["ant-light-comfortable", "ant-dark-comfortable", "material-light-comfortable", "work-dark-comfortable"]}}
 {"viewport": [640, 520]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "nights", "stack": []}, "for_you_mark": "warning"}}}
