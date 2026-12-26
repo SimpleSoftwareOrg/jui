@@ -46,15 +46,14 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t width = modal ? nav_less(sdk_width(size), nav_drawer_width) : sdk_width(size);
     uint32_t side = sdk_token(sdk_token_gap);
     uint32_t inset = sdk_token(sdk_token_padding);
-    SdkSize panel = sdk_size(width, sdk_height(size));
     uint32_t flags = drawer_flags(node);
     uint32_t content = nav_side_height(node, (flags & nav_item_dense) != 0);
-    sdk_rect(point, panel, sdk_box_surface);
+    sdk_rect(point, sdk_size(width, sdk_height(size)), sdk_box_surface);
     nav_mark_items(node, nav_drawer_route, flags);
-    nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset),
-                   sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset * nav_halves)), flags | nav_side_inset);
+    SdkSize room = sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset * nav_halves));
+    nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset), room, flags | nav_side_inset);
     if (modal) {
-        sdk_overlay_box(node, point, panel, sdk_box_surface);
+        sdk_overlay_box(node, point, sdk_size(width, sdk_height(size)), sdk_box_surface);
     }
     if (modal || content + inset * nav_halves > sdk_height(size)) {
         sdk_scroll(node, point, sdk_size(width, nav_minus(sdk_height(size), inset)), sdk_axis_vertical);

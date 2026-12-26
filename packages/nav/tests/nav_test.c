@@ -34,11 +34,11 @@ static uint32_t test_seq;
 static uint32_t test_refused;
 static char id_text[16];
 
-static const char *node_name(uint32_t id) {
-    if (id == 0) {
+static const char *node_name(uint32_t component) {
+    if (component == 0) {
         return "root";
     }
-    (void)snprintf(id_text, sizeof id_text, "c%u", id);
+    (void)snprintf(id_text, sizeof id_text, "c%u", component);
     return id_text;
 }
 
@@ -51,10 +51,14 @@ static void end_record(void) {
     test_refused += jui_engine_apply(&engine, bytes) != jui_apply_ok ? 1 : 0;
 }
 
-static void put_catalog(uint32_t slot, const char *name, uint64_t hash) {
+static void *open_record(uint32_t kind) {
     test_seq++;
     records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsCatalog *record = records_writer_start(&test_writer, records_kind_catalog, 0);
+    return records_writer_start(&test_writer, kind, 0);
+}
+
+static void put_catalog(uint32_t slot, const char *name, uint64_t hash) {
+    RecordsCatalog *record = open_record(records_kind_catalog);
     record->catalog = slot;
     record->catalog_hash = hash;
     record->catalog_id = span_of(name);
@@ -67,15 +71,11 @@ static void setup_tree(uint32_t width, uint32_t height) {
     test_refused = 0;
     put_catalog(basic_slot, basic_id, 0);
     put_catalog(nav_slot, nav_id, nav_package()->catalog_hash);
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsSurfaceCreate *surface = records_writer_start(&test_writer, records_kind_surface_create, 0);
+    RecordsSurfaceCreate *surface = open_record(records_kind_surface_create);
     surface->catalog = basic_slot;
     surface->surface_id = span_of("main");
     end_record();
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsViewport *viewport = records_writer_start(&test_writer, records_kind_viewport, 0);
+    RecordsViewport *viewport = open_record(records_kind_viewport);
     viewport->width = width;
     viewport->height = height;
     viewport->scale = jui_scale_unit;
@@ -83,33 +83,27 @@ static void setup_tree(uint32_t width, uint32_t height) {
     (void)jui_engine_register(&engine, nav_package());
 }
 
-static void add_basic(uint32_t id, const char *type) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsComponent *record = records_writer_start(&test_writer, records_kind_component, 0);
-    record->component = id;
+static void add_basic(uint32_t component, const char *type) {
+    RecordsComponent *record = open_record(records_kind_component);
+    record->component = component;
     record->catalog = basic_slot;
     record->type = RECORDS_NONE;
-    record->component_id = span_of(node_name(id));
+    record->component_id = span_of(node_name(component));
     record->type_name = span_of(type);
     end_record();
 }
 
-static void add_nav(uint32_t id, uint32_t kind) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsComponent *record = records_writer_start(&test_writer, records_kind_component, 0);
-    record->component = id;
+static void add_nav(uint32_t component, uint32_t kind) {
+    RecordsComponent *record = open_record(records_kind_component);
+    record->component = component;
     record->catalog = nav_slot;
     record->type = kind;
-    record->component_id = span_of(node_name(id));
+    record->component_id = span_of(node_name(component));
     end_record();
 }
 
 static void set_children(uint32_t parent, const uint32_t *kids, uint32_t count) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsChildren *record = records_writer_start(&test_writer, records_kind_children, 0);
+    RecordsChildren *record = open_record(records_kind_children);
     record->component = parent;
     record->key = RECORDS_NONE;
     record->template = RECORDS_NONE;
@@ -119,22 +113,18 @@ static void set_children(uint32_t parent, const uint32_t *kids, uint32_t count) 
     end_record();
 }
 
-static void set_text(uint32_t id, uint32_t slot, const char *text) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsProperty *record = records_writer_start(&test_writer, records_kind_property, 0);
-    record->component = id;
+static void set_text(uint32_t component, uint32_t slot, const char *text) {
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
     record->key = slot;
     record->value = records_value_string;
     record->text = span_of(text);
     end_record();
 }
 
-static void set_named_text(uint32_t id, const char *name, const char *text) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsProperty *record = records_writer_start(&test_writer, records_kind_property, 0);
-    record->component = id;
+static void set_named_text(uint32_t component, const char *name, const char *text) {
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
     record->key = RECORDS_NONE;
     record->value = records_value_string;
     record->key_name = span_of(name);
@@ -142,36 +132,30 @@ static void set_named_text(uint32_t id, const char *name, const char *text) {
     end_record();
 }
 
-static void set_num(uint32_t id, uint32_t slot, double value) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsProperty *record = records_writer_start(&test_writer, records_kind_property, 0);
-    record->component = id;
+static void set_num(uint32_t component, uint32_t slot, double value) {
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
     record->key = slot;
     record->value = records_value_number;
     record->number = value;
     end_record();
 }
 
-static void set_flag(uint32_t id, uint32_t slot, bool value) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsProperty *record = records_writer_start(&test_writer, records_kind_property, 0);
-    record->component = id;
+static void set_flag(uint32_t component, uint32_t slot, bool value) {
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
     record->key = slot;
     record->value = records_value_boolean;
     record->number = value ? 1 : 0;
     end_record();
 }
 
-static void set_bound(uint32_t id, uint32_t slot, const char *path) {
+static void set_bound(uint32_t component, uint32_t slot, const char *path) {
     records_program_reset(&program_writer);
     records_program_text(&program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
     uint32_t length = records_program_finish(&program_writer, program_bytes, buffer_bytes);
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsProperty *record = records_writer_start(&test_writer, records_kind_property, 0);
-    record->component = id;
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
     record->key = slot;
     record->value = records_value_program;
     record->text = records_writer_tail(&test_writer, program_bytes, length);
@@ -179,9 +163,7 @@ static void set_bound(uint32_t id, uint32_t slot, const char *path) {
 }
 
 static void put_data(const char *path, const char *text) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsDataWrite *record = records_writer_start(&test_writer, records_kind_data_write, 0);
+    RecordsDataWrite *record = open_record(records_kind_data_write);
     record->value = records_value_string;
     record->path = span_of(path);
     record->text = span_of(text);
@@ -189,20 +171,18 @@ static void put_data(const char *path, const char *text) {
 }
 
 static void set_viewport(uint32_t width, uint32_t height) {
-    test_seq++;
-    records_writer_open(&test_writer, buffer, buffer_bytes, test_seq);
-    RecordsViewport *viewport = records_writer_start(&test_writer, records_kind_viewport, 0);
+    RecordsViewport *viewport = open_record(records_kind_viewport);
     viewport->width = width;
     viewport->height = height;
     viewport->scale = jui_scale_unit;
     end_record();
 }
 
-static void add_item(uint32_t id, const char *label, const char *route, uint32_t icon) {
-    add_nav(id, nav_nav_item);
-    set_text(id, nav_nav_item_label, label);
-    set_text(id, nav_nav_item_route, route);
-    set_num(id, nav_nav_item_icon, icon);
+static void add_item(uint32_t component, const char *label, const char *route, uint32_t icon) {
+    add_nav(component, nav_nav_item);
+    set_text(component, nav_nav_item_label, label);
+    set_text(component, nav_nav_item_route, route);
+    set_num(component, nav_nav_item_icon, icon);
 }
 
 static uint32_t node_for(uint32_t slot) {
@@ -369,6 +349,12 @@ static void a_warning_count_is_not_red(ctest_t *test) {
     CHECK(test, description_is(node, "3"));
 }
 
+static void check_mark_icon(ctest_t *test, uint32_t slot, uint32_t icon, uint32_t tone) {
+    uint32_t node = node_for(slot);
+    const JuiDraw *found = find_icon(node, icon);
+    CHECK(test, found != 0 && (found->style & sdk_text_tones) == tone << sdk_text_tone_shift);
+}
+
 static void a_mark_without_a_number_is_a_sign(ctest_t *test) {
     uint32_t kids[] = {2, 3, 4};
     (void)drawer_scene(400, false);
@@ -381,14 +367,12 @@ static void a_mark_without_a_number_is_a_sign(ctest_t *test) {
     set_num(4, nav_nav_item_mark, nav_nav_item_mark_error);
     set_text(4, nav_nav_item_badge, "2");
     jui_engine_frame(&engine);
-    const JuiDraw *warn = find_icon(node_for(2), icon_warning_index);
-    const JuiDraw *err = find_icon(node_for(3), icon_error_index);
+    check_mark_icon(test, 2, icon_warning_index, sdk_tone_warning);
+    CHECK(test, description_is(node_for(2), "needs you"));
+    check_mark_icon(test, 3, icon_error_index, sdk_tone_error);
+    CHECK(test, description_is(node_for(3), "trouble"));
     const JuiDraw *both = find_icon(node_for(4), icon_error_index);
     const JuiDraw *pill = find_rect(node_for(4), error_pill);
-    CHECK(test, warn != 0 && (warn->style & sdk_text_tones) == sdk_tone_warning << sdk_text_tone_shift);
-    CHECK(test, description_is(node_for(2), "needs you"));
-    CHECK(test, err != 0 && (err->style & sdk_text_tones) == sdk_tone_error << sdk_text_tone_shift);
-    CHECK(test, description_is(node_for(3), "trouble"));
     CHECK(test, both != 0 && pill != 0 && sdk_left(both->point) + sdk_width(both->size) < sdk_left(pill->point));
     CHECK(test, description_is(node_for(4), "2, trouble"));
 }

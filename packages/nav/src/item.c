@@ -189,10 +189,11 @@ static void say_mark(SdkNode node, uint32_t mark, bool has_badge) {
     }
 }
 
-static void paint_mark_sign(SdkNode node, const ItemPlan *plan, uint32_t mark, SdkPoint point, SdkSize size) {
+static void paint_mark_sign(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
+    bool warning = mark_of(node) == nav_nav_item_mark_warning;
     uint32_t side = mark_side(in_row(node));
-    uint32_t icon = mark == nav_nav_item_mark_warning ? nav_icon_warning : nav_icon_error;
-    uint32_t tone = mark == nav_nav_item_mark_warning ? sdk_tone_warning : sdk_tone_error;
+    uint32_t icon = warning ? nav_icon_warning : nav_icon_error;
+    uint32_t tone = warning ? sdk_tone_warning : sdk_tone_error;
     uint32_t top = in_row(node) ? sdk_top(point) + nav_centered(sdk_height(size), side) : stacked_top(plan, point);
     sdk_icon(sdk_point(mark_left(node, plan, side), top), sdk_size(side, side), icon, sdk_style_body | tone << sdk_text_tone_shift);
 }
@@ -206,7 +207,7 @@ static void paint_mark(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSi
     if (has_badge && mark == nav_nav_item_mark_warning) {
         paint_warning_count(node, plan, point, size);
     } else if (mark == nav_nav_item_mark_warning || mark == nav_nav_item_mark_error) {
-        paint_mark_sign(node, plan, mark, point, size);
+        paint_mark_sign(node, plan, point, size);
     }
     say_mark(node, mark, has_badge);
 }
