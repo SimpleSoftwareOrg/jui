@@ -140,9 +140,7 @@ static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     body = low ? body : overlay_less(body, room - footer);
     sdk_place(sdk_child(node, 0), inner.point, sdk_size(sdk_width(inner.size), body));
     place_actions(node, inner.point, sdk_width(size), body);
-    if (low) {
-        scroll_panel(node, inner);
-    }
+    scroll_panel(node, inner);
 }
 
 void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -210,12 +208,8 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
 
 static void sheet_panel(SdkNode node, SdkPoint point, SdkSize size) {
     Area inner = panel(node, overlay_sheet_title, point, size);
-    SdkSize whole = sdk_stack_measure(node, inner.size | sdk_pack_mask, overlay_column());
-    bool high = sdk_height(whole) > sdk_height(inner.size);
-    sdk_stack_place(node, inner.point, high ? sdk_size(sdk_width(inner.size), sdk_height(whole)) : inner.size, overlay_column());
-    if (high) {
-        scroll_panel(node, inner);
-    }
+    sdk_stack_place(node, inner.point, inner.size, overlay_column());
+    scroll_panel(node, inner);
 }
 
 void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {

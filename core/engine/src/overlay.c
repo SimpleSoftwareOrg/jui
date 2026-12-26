@@ -69,10 +69,12 @@ static void make_room(JuiEngine *engine) {
 }
 
 static void to_top(JuiEngine *engine, uint32_t node) {
-    JuiAnchor top = {0, 0, 0, 0};
-    jui_frame_keep_scroll(engine, node, 0, &top);
-    if (engine->frame.count[node] > 0) {
-        jui_frame_keep_scroll(engine, engine->frame.first[node], 0, &top);
+    static const JuiAnchor top = {0, 0, 0, 0};
+    uint32_t child = engine->frame.first[node];
+    for (uint32_t left = engine->frame.count[node] + 1; left > 0; left--) {
+        jui_frame_keep_scroll(engine, node, 0, &top);
+        node = child;
+        child++;
     }
 }
 

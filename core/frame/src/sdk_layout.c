@@ -70,7 +70,8 @@ void sdk_place(SdkNode child, SdkPoint point, SdkSize size) {
         frame->point[child] = point;
         frame->size[child] = size;
         if (overlay < jui_overlay_cap) {
-            frame->overlays[overlay].placed = 1;
+            bool cut = sdk_top(point) + sdk_height(size) > sdk_height(context_engine()->viewport);
+            frame->overlays[overlay].placed = cut && frame->overlays[overlay].layer == sdk_overlay_modal ? 0 : 1;
         }
     }
 }
