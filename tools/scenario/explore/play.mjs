@@ -54,7 +54,7 @@ function timedOutRun(names = null) {
 export function play(context, lines, timeout) {
   if (timeout !== undefined && timeout <= 0) return timedOutRun();
   const ready = prepared(context, lines);
-  const run = spawnSync(context.runner, ready.command, { encoding: 'utf8', ...(timeout !== undefined ? { timeout } : {}) });
+  const run = spawnSync(context.runner, ready.command, { encoding: 'utf8', ...(timeout !== undefined ? { timeout: Math.ceil(timeout) } : {}) });
   if (run.error?.code === 'ETIMEDOUT') return timedOutRun(ready.compiled.names);
   if (run.error) throw new Error(`the runner did not start: ${run.error.message}`);
   return collected(context, ready, run);
