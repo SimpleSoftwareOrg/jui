@@ -79,8 +79,7 @@ void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_rect(sdk_point(sdk_left(point) + plan.left, sdk_top(point)), sdk_size(plan.border, height), sdk_box_divider);
     }
     if (plan.second != sdk_node_none) {
-        uint32_t off = plan.left + plan.border;
-        sdk_place(sdk_child(node, plan.second), sdk_point(sdk_left(point) + off, sdk_top(point)), sdk_size(nav_minus(sdk_width(size), off), height));
+        sdk_place(sdk_child(node, plan.second), point + sdk_point(plan.left + plan.border, 0), sdk_size(nav_minus(sdk_width(size), plan.left + plan.border), height));
     }
     if (!plan.wide && plan.count > 1 && plan.chosen && sdk_writes(node, nav_list_detail_chosen) != 0) {
         sdk_escape_target(node);
