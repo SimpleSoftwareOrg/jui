@@ -111,10 +111,6 @@ ProtocolWriter json_writer(Protocol *protocol) {
     return writer;
 }
 
-void json_commit(Protocol *protocol, const ProtocolWriter *writer) {
-    protocol->json.used += writer->failed ? 0 : writer->used;
-}
-
 static void write_error_line(ProtocolWriter *writer, const ProtocolError *error) {
     write_error_fields(writer, error);
     writer_member(writer, "message", false);
@@ -192,12 +188,6 @@ void json_tell_left_out(Protocol *protocol) {
         json_commit(protocol, &writer);
         protocol->json.left_out = writer.failed;
     }
-}
-
-void error_count(Protocol *protocol, bool written) {
-    protocol->errors += written ? 1 : 0;
-    protocol->refused += written ? 0 : 1;
-    protocol->json.left_out = protocol->json.left_out || !written;
 }
 
 static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {

@@ -9,11 +9,6 @@ static const uint8_t call_id_path[] = "/functionCallId";
 static const uint8_t call_function_path[] = "/callFunction";
 static const uint8_t call_surface_path[] = "/surfaceId";
 
-bool call_at_root(const Protocol *protocol) {
-    const ProtocolMessage *message = &protocol->message;
-    return call_requested(protocol) && message->depth > 0 && message->frames[message->depth - 1].context == context_payload;
-}
-
 uint32_t call_id_value(Protocol *protocol, const JsonEvent *event) {
     ProtocolText text = {event->text, event->length};
     if (event->kind != json_event_string) {

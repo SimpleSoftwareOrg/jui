@@ -36,11 +36,6 @@ bool edges_room(Protocol *protocol, uint32_t needed) {
     return needed <= protocol_edge_cap - protocol->edges.used;
 }
 
-void edges_begin(Protocol *protocol, uint32_t slot) {
-    protocol->slots.first_edge[slot] = protocol->edges.used & UINT16_MAX;
-    protocol->slots.edge_count[slot] = 0;
-}
-
 void edges_add(Protocol *protocol, uint32_t slot, uint32_t target) {
     ProtocolEdges *edges = &protocol->edges;
     if (edges->used >= protocol_edge_cap) {

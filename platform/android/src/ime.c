@@ -191,9 +191,7 @@ bool android_ime_start(ANativeActivity *activity) {
 }
 
 static void post_signal(uint8_t request) {
-    if (request_pipe[1] >= 0 && write(request_pipe[1], &request, sizeof request) != (ssize_t)sizeof request) {
-        android_note("ime request dropped", request, 0);
-    }
+    android_signal(request_pipe[1], request);
 }
 
 void android_ime_request(bool shown) {

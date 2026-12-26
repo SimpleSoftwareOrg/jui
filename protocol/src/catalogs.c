@@ -5,17 +5,6 @@
 
 enum { size_hint_bytes = 4 };
 
-void catalogs_open(Protocol *protocol, const ProtocolConfig *config) {
-    ProtocolCatalogs *catalogs = &protocol->catalogs;
-    catalogs->configured = config->catalogs;
-    catalogs->configured_count = config->catalogs == NULL ? 0 : config->catalog_count;
-    catalogs->count = 0;
-    catalogs->announced = 0;
-    memset(catalogs->table, 0, sizeof catalogs->table);
-    memset(catalogs->stamp, 0, sizeof catalogs->stamp);
-    memset(catalogs->name_lengths, 0, sizeof catalogs->name_lengths);
-}
-
 ProtocolText catalog_name(const Protocol *protocol, uint32_t slot) {
     const ProtocolCatalogs *catalogs = &protocol->catalogs;
     ProtocolText text = {NULL, 0};
@@ -68,13 +57,6 @@ uint32_t catalog_add(Protocol *protocol, const ProtocolText *text) {
         protocol->message.catalogs_used |= (uint32_t)1 << slot;
     }
     return slot;
-}
-
-void catalog_rollback(Protocol *protocol) {
-    ProtocolCatalogs *catalogs = &protocol->catalogs;
-    while (catalogs->count > 0 && catalogs->stamp[catalogs->count - 1] == protocol->message.transaction) {
-        catalogs->count--;
-    }
 }
 
 ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
@@ -138,10 +120,6 @@ uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint3
         }
     }
     return RECORDS_NONE;
-}
-
-bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
-    return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
 }
 
 static bool announce_one(Protocol *protocol, uint32_t slot) {
