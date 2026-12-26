@@ -207,12 +207,15 @@ static void check_chosen_in(ctest_t *test, uint32_t kind, uint32_t route_slot) {
     kit_add_item(3, "Two", "b", bar_item_icon);
     jui_engine_frame(&kit_engine);
     CHECK_EQ_U64(test, kit_refused, 0);
-    check_word_style(test, 2, "One", chosen_word_style);
+    check_word_style(test, 2, "One", kind == nav_nav_bar ? chosen_word_style : sdk_style_chosen_caption);
     check_word_style(test, 3, "Two", sdk_style_caption);
 }
 
 static void the_chosen_word_in_a_bar_is_semibold(ctest_t *test) {
     check_chosen_in(test, nav_nav_bar, nav_nav_bar_route);
+}
+
+static void the_chosen_word_in_a_rail_keeps_its_weight(ctest_t *test) {
     check_chosen_in(test, nav_navigation_rail, nav_navigation_rail_route);
 }
 
@@ -324,7 +327,53 @@ static void a_bar_with_an_entry_without_icon_keeps_all_words(ctest_t *test) {
     }
 }
 
-static void a_press_leaves_the_chosen_word_free(ctest_t *test) {
+static void the_choice_does_not_decide_whether_words_fit(ctest_t *test) {
+    add_five_bar(0, "Five");
+    kit_set_text(4, nav_nav_item_label, "Eightlet");
+    kit_put_data("/route", "a");
+    jui_engine_frame(&kit_engine);
+    bool words = kit_any_text(kit_node_for(5)) != 0;
+    kit_put_data("/route", "c");
+    jui_engine_frame(&kit_engine);
+    CHECK(test, (kit_any_text(kit_node_for(5)) != 0) == words);
+}
+
+static void check_inside(ctest_t *test, uint32_t slot) {
+    uint32_t node = kit_node_for(slot);
+    const JuiDraw *sign = kit_find_icon(node, nav_icon_error);
+    uint32_t end = sdk_left(kit_engine.frame.point[node]) + sdk_width(kit_engine.frame.size[node]);
+    CHECK(test, sign != 0 && sdk_left(sign->point) + sdk_width(sign->size) <= end);
+}
+
+static void a_sign_stays_inside_its_entry(ctest_t *test) {
+    add_five_bar("a", "Five");
+    kit_set_num(5, nav_nav_item_mark, nav_nav_item_mark_error);
+    kit_set_num(6, nav_nav_item_mark, nav_nav_item_mark_error);
+    kit_set_text(6, nav_nav_item_badge, "123");
+    jui_engine_frame(&kit_engine);
+    check_inside(test, 5);
+    check_inside(test, 6);
+}
+
+static bool has_whole_target(uint32_t node) {
+    const JuiFrame *frame = &kit_engine.frame;
+    for (uint32_t i = 0; i < frame->target_count; i++) {
+        if (frame->targets[i].node == node) {
+            return frame->targets[i].point == frame->point[node] && frame->targets[i].size == frame->size[node];
+        }
+    }
+    return false;
+}
+
+static void every_entry_answers_in_its_whole_part(ctest_t *test) {
+    add_five_bar("c", "Five");
+    jui_engine_frame(&kit_engine);
+    for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, has_whole_target(kit_node_for(i + 2)));
+    }
+}
+
+static void the_ground_of_an_entry_ends_above_the_word(ctest_t *test) {
     add_five_bar("c", "Five");
     jui_engine_frame(&kit_engine);
     const JuiDraw *word = kit_find_text(kit_node_for(1), "Longername");
@@ -348,4 +397,8 @@ CTEST_SUITE("menu",
             { "an_icon_alone_keeps_its_name_for_a_reader", an_icon_alone_keeps_its_name_for_a_reader },
             { "icons_stand_on_one_line_whichever_is_chosen", icons_stand_on_one_line_whichever_is_chosen },
             { "a_bar_with_an_entry_without_icon_keeps_all_words", a_bar_with_an_entry_without_icon_keeps_all_words },
-            { "a_press_leaves_the_chosen_word_free", a_press_leaves_the_chosen_word_free })
+            { "the_choice_does_not_decide_whether_words_fit", the_choice_does_not_decide_whether_words_fit },
+            { "a_sign_stays_inside_its_entry", a_sign_stays_inside_its_entry },
+            { "every_entry_answers_in_its_whole_part", every_entry_answers_in_its_whole_part },
+            { "the_chosen_word_in_a_rail_keeps_its_weight", the_chosen_word_in_a_rail_keeps_its_weight },
+            { "the_ground_of_an_entry_ends_above_the_word", the_ground_of_an_entry_ends_above_the_word })

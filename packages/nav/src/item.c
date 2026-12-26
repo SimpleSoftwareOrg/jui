@@ -3,6 +3,7 @@
 #include "parts.h"
 
 enum {
+    mark_least = 12,
     mark_word_bytes = 8,
     warning_bytes = 7,
     error_bytes = 5
@@ -18,6 +19,7 @@ typedef struct {
     uint32_t icon;
     uint32_t gap;
     uint32_t mark;
+    uint32_t side;
     bool badged;
     bool icon_only;
 } ItemPlan;
@@ -32,7 +34,7 @@ static bool is_current(uint32_t state) {
 
 uint32_t nav_item_words(uint32_t state) {
     if (is_current(state)) {
-        return is_row(state) ? sdk_style_chosen : sdk_style_chosen_caption | sdk_text_strong;
+        return is_row(state) ? sdk_style_chosen : sdk_style_chosen_caption | ((state & nav_item_bar) != 0 ? sdk_text_strong : 0);
     }
     return is_row(state) ? sdk_style_body : sdk_style_caption;
 }
@@ -73,10 +75,22 @@ uint32_t nav_item_words_top(SdkPoint point, SdkSize size) {
     return sdk_top(point) + nav_centered(sdk_height(size), above + sdk_token(sdk_token_line_height_caption)) + above;
 }
 
+static uint32_t icon_and_marks(const ItemPlan *plan) {
+    if (plan->badged && plan->mark != 1) {
+        return plan->icon / nav_halves + sdk_width(plan->pill) + (plan->mark != 0 ? plan->side : 0);
+    }
+    return plan->icon + (plan->badged ? sdk_width(plan->text) : (plan->mark != 0 ? plan->side : 0));
+}
+
+static uint32_t icon_left(const ItemPlan *plan, uint32_t width) {
+    uint32_t centered = nav_centered(width, plan->icon);
+    return (plan->state & nav_item_bar) != 0 ? nav_less(centered, nav_minus(width, icon_and_marks(plan))) : centered;
+}
+
 static void place_stacked(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize label) {
     uint32_t half = plan->icon / nav_halves;
     uint32_t inset = (plan->state & nav_item_bar) != 0 ? plan->gap / nav_halves : 0;
-    uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), plan->icon);
+    uint32_t left = sdk_left(point) + icon_left(plan, sdk_width(size));
     uint32_t words = nav_item_words_top(point, size);
     uint32_t top = nav_minus(words, plan->icon + plan->gap);
     uint32_t label_left = sdk_left(point) + nav_more(nav_centered(sdk_width(size), sdk_width(label)), inset);
@@ -88,8 +102,10 @@ static void place_stacked(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize 
 static void paint_ring(const ItemPlan *plan, SdkPoint point, SdkSize size) {
     uint32_t free = plan->icon_only ? plan->gap * nav_halves : 0;
     uint32_t width = nav_less(plan->icon * nav_halves + plan->gap, nav_minus(sdk_width(size), free));
-    uint32_t left = sdk_left(point) + nav_centered(sdk_width(size), width);
-    sdk_rect(sdk_point(left, sdk_top(plan->sign) - plan->gap / nav_halves), sdk_size(width, plan->icon + plan->gap), sdk_box_mark_sign);
+    uint32_t centered = sdk_left(point) + nav_centered(sdk_width(size), width);
+    uint32_t left = nav_less(centered, sdk_left(plan->sign));
+    SdkPoint start = sdk_point(left, sdk_top(plan->sign) - plan->gap / nav_halves);
+    sdk_rect(start, sdk_size(centered + width - left, plan->icon + plan->gap), sdk_box_mark_sign);
 }
 
 static void paint_sign(SdkNode node, const ItemPlan *plan) {
@@ -149,18 +165,20 @@ static SdkPoint mark_spot(const ItemPlan *plan, uint32_t side, SdkPoint point, S
         return sdk_point(nav_minus(right, drop), sdk_top(point) + nav_centered(sdk_height(size), warn_count ? sdk_height(plan->text) : side));
     }
     uint32_t left = plan->badged && plan->mark != 1 ? right : sdk_left(plan->sign) + plan->icon;
+    if ((plan->state & nav_item_bar) != 0) {
+        left = nav_less(left, sdk_left(point) + nav_minus(sdk_width(size), warn_count ? sdk_width(plan->text) : side));
+    }
     return sdk_point(left, nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point)));
 }
 
 static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
     bool warning = plan->mark == 1;
-    uint32_t side = is_row(plan->state) ? plan->icon : plan->icon / nav_halves + plan->gap / nav_halves;
-    SdkPoint spot = mark_spot(plan, side, point, size);
+    SdkPoint spot = mark_spot(plan, plan->side, point, size);
     if (plan->badged && warning) {
         draw_badge(node, spot, sdk_tone_warning);
     } else if (plan->mark != 0) {
         uint32_t tone = warning ? sdk_tone_warning : sdk_tone_error;
-        sdk_icon(spot, sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error, tone << sdk_text_tone_shift);
+        sdk_icon(spot, sdk_size(plan->side, plan->side), warning ? nav_icon_warning : nav_icon_error, tone << sdk_text_tone_shift);
     }
 }
 
@@ -185,6 +203,7 @@ static void prepare_item(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize s
     plan->icon_only = (plan->state & nav_item_icon_only) != 0;
     plan->gap = sdk_token(sdk_token_gap);
     plan->mark = mark_of(node);
+    plan->side = is_row(plan->state) ? plan->icon : nav_more(plan->icon / nav_halves + plan->gap / nav_halves, mark_least);
     plan->badged = sdk_text_length(node, nav_nav_item_badge) != 0;
     plan->text = plan->badged ? sdk_text_size(node, nav_nav_item_badge, sdk_style_badge, 0) : 0;
     uint32_t height = sdk_token(sdk_token_font_size_caption) + plan->gap / nav_halves;
@@ -215,7 +234,7 @@ void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     prepare_item(node, &plan, point, size);
     uint32_t ground = plan.icon_only ? nav_minus(sdk_top(plan.label), sdk_top(point)) : sdk_height(size);
     sdk_rect(point, sdk_size(sdk_width(size), ground), ground_of(node, plan.state));
-    if (!is_row(plan.state) && is_current(plan.state)) {
+    if (!is_row(plan.state) && is_current(plan.state) && sdk_number(node, nav_nav_item_icon) > 0) {
         paint_ring(&plan, point, size);
     }
     paint_sign(node, &plan);

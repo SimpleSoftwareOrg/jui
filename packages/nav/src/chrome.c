@@ -49,7 +49,7 @@ static bool icons_only(SdkNode node, uint32_t room) {
         if (sdk_kind(child) != nav_nav_item || sdk_number(child, nav_nav_item_icon) <= 0) {
             return false;
         }
-        crowded = crowded || sdk_width(sdk_text_size(child, nav_nav_item_label, nav_item_words(sdk_state(child)), 0)) > room;
+        crowded = crowded || sdk_width(sdk_text_size(child, nav_nav_item_label, nav_item_words(sdk_state(child) | nav_item_current), 0)) > room;
     }
     return crowded;
 }
