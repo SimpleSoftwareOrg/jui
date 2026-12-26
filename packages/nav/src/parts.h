@@ -27,11 +27,9 @@ enum {
     nav_side_inset = 16,
     nav_side_foot = 32,
     nav_call_total = 2,
-    nav_text_warning = 6,
-    nav_text_error = 7,
-    nav_text_needs_you = 8,
-    nav_text_trouble = 9,
-    nav_text_total = 10
+    nav_text_needs_you = 6,
+    nav_text_trouble = 7,
+    nav_text_total = 8
 };
 
 typedef struct {
