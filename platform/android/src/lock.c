@@ -40,3 +40,9 @@ void android_listen_end(int *ends) {
         ends[end] = -1;
     }
 }
+
+void android_signal(int descriptor, uint8_t request) {
+    if (descriptor >= 0 && write(descriptor, &request, sizeof request) != (ssize_t)sizeof request) {
+        android_note("ime request dropped", request, 0);
+    }
+}

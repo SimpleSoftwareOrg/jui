@@ -63,6 +63,7 @@ void android_lock(pthread_mutex_t *mutex);
 void android_unlock(pthread_mutex_t *mutex);
 bool android_listen(int *ends, ALooper_callbackFunc heard);
 void android_listen_end(int *ends);
+void android_signal(int descriptor, uint8_t request);
 
 bool android_cleared(JNIEnv *env, const char *what);
 jobject android_call_object(JNIEnv *env, jobject target, const char *name, const char *signature);
