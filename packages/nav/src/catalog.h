@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_NAV_SRC_CATALOG_H
 #define JUI_PACKAGES_NAV_SRC_CATALOG_H
 
-#define nav_catalog_hash 0x81498684u
+#define nav_catalog_hash 0xcd83a415u
 
 enum {
     nav_nav_host = 0,
@@ -11,7 +11,8 @@ enum {
     nav_drawer = 4,
     nav_breadcrumb = 5,
     nav_steps = 6,
-    nav_kind_count = 7
+    nav_list_detail = 7,
+    nav_kind_count = 8
 };
 
 enum {
@@ -32,6 +33,8 @@ enum {
     nav_steps_current = 0,
     nav_steps_direction = 1,
     nav_steps_status = 2,
+    nav_list_detail_chosen = 0,
+    nav_list_detail_list_width = 1,
 };
 
 enum {

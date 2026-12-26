@@ -9,6 +9,7 @@ c_library(
         "src/host.c",
         "src/item.c",
         "src/package.c",
+        "src/panes.c",
         "src/routes.c",
         "src/trail.c",
     ],

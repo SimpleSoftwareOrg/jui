@@ -314,6 +314,34 @@
         "current",
         "children"
       ]
+    },
+    "ListDetail": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ListDetail"
+        },
+        "chosen": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The key of the open row, normally bound to a path. Empty while nothing is open."
+        },
+        "listWidth": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "The width of the list pane in px when wide (900 px or more), default 384, held between 240 and 560."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Two or three children: the list, the detail, and optionally what stands in the detail's place while nothing is open."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "chosen",
+        "children"
+      ]
     }
   },
   "functions": {
@@ -395,6 +423,9 @@
         },
         {
           "$ref": "#/components/Steps"
+        },
+        {
+          "$ref": "#/components/ListDetail"
         }
       ],
       "discriminator": {

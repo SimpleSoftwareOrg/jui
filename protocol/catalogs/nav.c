@@ -5,7 +5,7 @@
 static const uint16_t protocol_catalog_nav_names[] = {97, 107, 133, 139, 186, 194, 200};
 static const CatalogType protocol_catalog_nav_types[] = {{35, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {67, 1, 5, 6, 0, 0, 0, 0, 1, 0},
     {75, 1, 11, 3, 0, 0, 0, 0, 1, 1}, {82, 1, 14, 3, 0, 0, 0, 0, 2, 1}, {126, 1, 17, 5, 0, 0, 0, 0, 3, 1}, {157, 1, 22, 3, 0, 0, 0, 0, 4, 1},
-    {214, 1, 25, 5, 0, 0, 0, 0, 5, 1}};
+    {214, 1, 25, 5, 0, 0, 0, 0, 5, 1}, {237, 1, 30, 4, 0, 0, 0, 0, 6, 1}};
 static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_array, 1, 0, 0, 1},
     {13, catalog_kind_dynamic_string_list, 0, 0, 0, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
     {43, catalog_kind_dynamic_string, 1, 0, 0, 0}, {49, catalog_kind_enum, 8, 18, 59, 1}, {0, catalog_kind_string, 1, 0, 0, 2},
@@ -16,14 +16,17 @@ static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_ki
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {147, catalog_kind_enum, 0, 2, 2, 0},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {168, catalog_kind_dynamic_number, 1, 0, 0, 0},
     {176, catalog_kind_enum, 8, 103, 2, 1}, {207, catalog_kind_enum, 0, 4, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
-    {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {226, catalog_kind_boolean, 0, 0, 0, 1}};
-static const CatalogFunction protocol_catalog_nav_functions[] = {{234, catalog_kind_void, 5, 30, 2}, {243, catalog_kind_void, 5, 32, 0}};
+    {28, catalog_kind_number, 0, 0, 0, 7}, {220, catalog_kind_dynamic_string, 1, 0, 0, 0}, {227, catalog_kind_dynamic_number, 0, 0, 0, 1},
+    {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0},
+    {254, catalog_kind_boolean, 0, 0, 0, 1}};
+static const CatalogFunction protocol_catalog_nav_functions[] = {{262, catalog_kind_void, 5, 34, 2}, {271, catalog_kind_void, 5, 36, 0}};
 static const CatalogLocation protocol_catalog_nav_locations[] = {{19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1},
-    {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}};
-static const uint16_t protocol_catalog_nav_size_hints[] = {0, 0, 0, 0, 0, 48, 80, 0, 256, 0, 0, 0, 0, 0};
+    {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3},
+    {19, catalog_kind_child_list, 2}};
+static const uint16_t protocol_catalog_nav_size_hints[] = {0, 0, 0, 0, 0, 48, 80, 0, 256, 0, 0, 0, 0, 0, 0, 0};
 static const uint16_t protocol_catalog_nav_defaults[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    221};
-static const uint16_t protocol_catalog_nav_type_metadata[] = {0, 0, 249, 294, 338, 0, 0};
+    0, 0, 0, 0, 249};
+static const uint16_t protocol_catalog_nav_type_metadata[] = {0, 0, 277, 322, 366, 0, 0, 0};
 static const char protocol_catalog_nav_strings[] =
     "route" "\000"
     "routes" "\000"
@@ -54,6 +57,9 @@ static const char protocol_catalog_nav_strings[] =
     "finish" "\000"
     "status" "\000"
     "Steps" "\000"
+    "chosen" "\000"
+    "listWidth" "\000"
+    "ListDetail" "\000"
     "false" "\000"
     "replace" "\000"
     "navigate" "\000"
@@ -63,6 +69,6 @@ static const char protocol_catalog_nav_strings[] =
     "{\"extensions\":{\"juiSizeHint\":{\"width\":256}}}" "\000"
     "";
 const ProtocolCatalog protocol_catalog_nav = {"io.github.simplesoftwareorg.jui.nav.v1", "1.0", protocol_catalog_nav_strings,
-    protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 7, 2, 4,
-    protocol_catalog_nav_locations, 0xfe6bd19281498684u, NULL, protocol_catalog_nav_size_hints, protocol_catalog_nav_defaults,
+    protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 8, 2, 4,
+    protocol_catalog_nav_locations, 0x58d28a9ecd83a415u, NULL, protocol_catalog_nav_size_hints, protocol_catalog_nav_defaults,
     protocol_catalog_nav_type_metadata, NULL, 0};
