@@ -15,10 +15,6 @@ bool fetch_append(struct fetch_buffer *out, const uint8_t *bytes, uint32_t lengt
     return true;
 }
 
-bool fetch_append_text(struct fetch_buffer *out, const char *text) {
-    return fetch_append(out, (const uint8_t *)text, (uint32_t)strlen(text));
-}
-
 bool fetch_append_number(struct fetch_buffer *out, uint32_t value) {
     uint8_t digits[number_digits];
     uint32_t count = 0;
