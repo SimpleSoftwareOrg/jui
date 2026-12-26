@@ -35,7 +35,7 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
   a screen reader is told nothing about tone or weight (`a_tone_and_a_weight_say_nothing` in `core/engine/tests/accessibility_test.c`). Write "12 failed".
 - **From the data.** Both may be a path, as a row of a List needs it: `"juiTone": {"@path": "tone"}`. A word that is no tone leaves the part plain.
 - **The ground decides.** On a filled or disabled Button and in a chosen row of a List the words take the colour that can be read there; their tone
-  shows again when the row is no longer chosen. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
+  shows again when the row is no longer chosen. A borderless Button has no ground of its own, so a tone inside it stays. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
 - **A client that does not know the setting** shows the plain part.
 - Each colour reaches 4.5:1 on page, card and panel, in light, dark and high contrast ([theme.md](../theme.md)); `looks_test` holds that.
 
