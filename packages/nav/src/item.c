@@ -91,11 +91,11 @@ static void paint_sign(SdkNode node, const ItemPlan *plan) {
 }
 
 static uint32_t mark_of(SdkNode node) {
+    static uint8_t word[mark_word_bytes];
     int32_t number = sdk_number(node, nav_nav_item_mark);
     if (number != 0) {
         return number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error ? (uint32_t)number - 1 : 0;
     }
-    uint8_t word[mark_word_bytes];
     SdkTextSpan span = {word, mark_word_bytes, 0};
     uint32_t length = sdk_text_copy(node, nav_nav_item_mark, &span);
     if (length == warning_bytes && memcmp(word, "warning", warning_bytes) == 0) {
