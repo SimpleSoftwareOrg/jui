@@ -91,14 +91,6 @@ uint32_t skip_value(Protocol *protocol, uint32_t kind) {
     return 0;
 }
 
-uint32_t unknown_key(Protocol *protocol, ProtocolFrame *frame, const char *message) {
-    if (protocol->strict) {
-        return protocol_fail(protocol, records_code_validation_failed, message);
-    }
-    frame->current = slot_skip;
-    return 0;
-}
-
 static uint32_t claim_field(Protocol *protocol, uint32_t field) {
     if ((protocol->message.seen & field) != 0) {
         return protocol_fail(protocol, records_code_validation_failed, "Duplicate message field");

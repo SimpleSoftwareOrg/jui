@@ -124,11 +124,6 @@ uint32_t held_check(Protocol *protocol) {
     return peak <= protocol->held.renderer_bytes ? 0 : too_large(protocol, peak);
 }
 
-void held_keep(Protocol *protocol, uint32_t index, uint32_t bytes) {
-    protocol->held.bytes += bytes - protocol->held.parts[index];
-    protocol->held.parts[index] = bytes & UINT16_MAX;
-}
-
 void held_apply(Protocol *protocol) {
     for (uint32_t place = protocol->message.start; place < protocol->outbox.used;) {
         HeldPart part = held_part(protocol, place);

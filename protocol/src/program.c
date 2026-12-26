@@ -3,13 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-enum { single_value_ops = 2 };
-
 static const char *const special_names[protocol_special_count] = {"@path", "@call", "args", "catalogId"};
-
-bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end) {
-    return start != RECORDS_NONE && end == start + single_value_ops && protocol->program.ops[start + 1].code == records_op_string;
-}
 
 uint32_t program_begin(Protocol *protocol, const JsonEvent *event) {
     records_program_reset(&protocol->program);

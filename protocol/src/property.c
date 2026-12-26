@@ -61,63 +61,9 @@ uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
     return property_done(protocol);
 }
 
-static uint32_t reference_slot(Protocol *protocol, const ProtocolText *text, uint32_t *slot) {
-    if (text->length > protocol_id_cap) {
-        return protocol_fail(protocol, records_code_validation_failed, "Child reference exceeds the atom caps");
-    }
-    return component_intern(protocol, text, slot);
-}
-
-static RecordsChildren *children_start(Protocol *protocol, uint32_t count) {
-    RecordsChildren *record = outbox_start(&protocol->outbox, records_kind_children);
-    if (record == NULL) {
-        return NULL;
-    }
-    record->surface = RECORDS_NONE;
-    record->component = RECORDS_NONE;
-    record->key = RECORDS_NONE;
-    record->template = RECORDS_NONE;
-    record->count = count;
-    record->key_name = outbox_tail(&protocol->outbox, protocol->message.key.text, protocol->message.key.length);
-    return record;
-}
-
-static uint32_t children_done(Protocol *protocol) {
-    if (!outbox_finish(&protocol->outbox)) {
-        return outbox_is_full(protocol);
-    }
-    protocol->message.component.records++;
-    return 0;
-}
-
 static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
     ProtocolText text = {event->text, event->length};
     return children_single(protocol, &text);
-}
-
-static uint32_t list_open(Protocol *protocol) {
-    if (children_start(protocol, 0) == NULL) {
-        return outbox_is_full(protocol);
-    }
-    protocol->message.component.list_start = outbox_align(&protocol->outbox);
-    return 0;
-}
-
-static uint32_t list_add(Protocol *protocol, const ProtocolText *text) {
-    uint32_t slot = RECORDS_NONE;
-    uint32_t code = reference_slot(protocol, text, &slot);
-    if (code != 0) {
-        return code;
-    }
-    return outbox_append(&protocol->outbox, &slot, sizeof slot) ? 0 : outbox_is_full(protocol);
-}
-
-static uint32_t list_end(Protocol *protocol, uint32_t count) {
-    ProtocolOutbox *outbox = &protocol->outbox;
-    RecordsChildren *record = outbox_record(outbox);
-    record->count = count;
-    record->list = outbox_span(outbox, protocol->message.component.list_start);
-    return children_done(protocol);
 }
 
 uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
@@ -213,21 +159,6 @@ static bool is_template(const Protocol *protocol, ProtocolText *ident, ProtocolT
     return found == pairs && ident->bytes != NULL && path->bytes != NULL;
 }
 
-static uint32_t template_record(Protocol *protocol, const ProtocolText *ident, const ProtocolText *path) {
-    uint32_t slot = RECORDS_NONE;
-    uint32_t code = reference_slot(protocol, ident, &slot);
-    if (code != 0) {
-        return code;
-    }
-    RecordsChildren *record = children_start(protocol, 0);
-    if (record == NULL) {
-        return outbox_is_full(protocol);
-    }
-    record->template = slot;
-    record->path = outbox_tail(&protocol->outbox, path->bytes, path->length);
-    return children_done(protocol);
-}
-
 uint32_t children_convert(Protocol *protocol, bool *converted) {
     ProtocolText ident = {NULL, 0};
     ProtocolText path = {NULL, 0};
@@ -241,7 +172,7 @@ uint32_t children_convert(Protocol *protocol, bool *converted) {
     }
     if (is_template(protocol, &ident, &path)) {
         *converted = true;
-        return template_record(protocol, &ident, &path);
+        return children_template(protocol, &ident, &path);
     }
     return 0;
 }

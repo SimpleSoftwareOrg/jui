@@ -119,10 +119,6 @@ uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t seg
     return index_valid;
 }
 
-uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
-    return segment_position(protocol, 0, segment, value);
-}
-
 uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment) {
     uint32_t index = 0;
     if (protocol->data.kind[node] == node_object) {
@@ -178,8 +174,4 @@ uint32_t walk_existing(Protocol *protocol, uint32_t *cursor, uint32_t *segment) 
         (*segment)++;
     }
     return 0;
-}
-
-uint32_t container_kind_for(const Protocol *protocol, uint32_t segment) {
-    return segment_numeric(protocol, segment) ? node_array : node_object;
 }

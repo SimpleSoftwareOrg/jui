@@ -106,6 +106,7 @@ uint32_t page_space(const JuiEngine *engine, uint32_t node);
 bool page_held(const JuiEngine *engine, uint32_t node);
 void page_free(JuiEngine *engine, uint32_t node, SdkSize max);
 SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box);
+void page_paint(JuiEngine *engine, uint32_t node, SdkSize given);
 void notice_open(JuiEngine *engine);
 JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);

@@ -287,6 +287,55 @@ static void a_heading_is_read_once_and_never_out_of_date(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_text_length(text, words), 8);
 }
 
+static void a_quiet_write_stays_out_of_undo_history(ctest_t *test) {
+    kit_slider_screen(&engine);
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    put_text("first");
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, level_is("first"));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_undo);
+    put_text("second");
+    sdk_history_quiet(node);
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, level_is("second"));
+    CHECK(test, jui_frame_undo(&engine, kit_surface));
+    CHECK(test, !level_is("first") && !level_is("second"));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_redo);
+    put_text("quiet");
+    sdk_history_quiet(node);
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, level_is("quiet"));
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_redo);
+}
+
+static void a_quiet_flag_clears_without_writing_the_model(ctest_t *test) {
+    kit_slider_screen(&engine);
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    uint32_t text = kit_node_of(&engine, slot_hidden);
+    engine.input_cause = 1;
+    put_text("kept");
+    sdk_history_quiet(node);
+    sdk_write_text(node, sdk_ref_local, sdk_ref_scratch);
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_undo);
+    engine.input_cause = 2;
+    sdk_history_quiet(node);
+    sdk_write_text(text, jui_basic_text_text, sdk_ref_scratch);
+    put_text("after");
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, jui_frame_undo(&engine, kit_surface));
+    CHECK(test, level_is("kept"));
+    engine.input_cause = 3;
+    JuiEngine *outer = jui_frame_call_open(&engine);
+    sdk_history_quiet(node);
+    jui_frame_call_close(outer);
+    jui_frame_enter(&engine);
+    put_text("later");
+    sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+    CHECK(test, jui_frame_undo(&engine, kit_surface));
+    CHECK(test, level_is("kept"));
+}
+
 CTEST_SUITE("sdk",
            { "text_copy_reads_distinct_bytes_at_offsets", text_copy_reads_distinct_bytes_at_offsets },
            { "range_inside_accepts_inside_and_zero_length", range_inside_accepts_inside_and_zero_length },
@@ -299,4 +348,6 @@ CTEST_SUITE("sdk",
            { "a_local_text_that_yields_makes_room", a_local_text_that_yields_makes_room },
            { "capitals_fold_in_place", capitals_fold_in_place },
            { "what_has_no_capital_stays_as_it_is", what_has_no_capital_stays_as_it_is },
-           { "a_heading_is_read_once_and_never_out_of_date", a_heading_is_read_once_and_never_out_of_date })
+           { "a_heading_is_read_once_and_never_out_of_date", a_heading_is_read_once_and_never_out_of_date },
+           { "a_quiet_write_stays_out_of_undo_history", a_quiet_write_stays_out_of_undo_history },
+           { "a_quiet_flag_clears_without_writing_the_model", a_quiet_flag_clears_without_writing_the_model })

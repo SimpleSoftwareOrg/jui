@@ -392,16 +392,6 @@ static void after_paint(JuiEngine *engine, uint32_t node) {
     jui_frame_accessibility_details(engine, node);
 }
 
-static void paint_own(JuiEngine *engine, uint32_t node, SdkSize given) {
-    const JuiFrame *frame = &engine->frame;
-    if (!parts_paint(engine, node, frame->point[node] + sdk_point(0, page_edge(engine, node, false)), given)) {
-        sdk_rect(frame->point[node], frame->size[node], sdk_box_placeholder);
-        sdk_a11y(node, sdk_role_group, sdk_slot_count);
-        sdk_a11y_state(node, sdk_a11y_busy, sdk_slot_count);
-    }
-    jui_frame_missing(&engine->frame, node);
-}
-
 static void paint_scrolled(JuiEngine *engine, uint32_t node, SdkSize full, SdkSize given) {
     JuiFrame *frame = &engine->frame;
     uint32_t clip = frame->clip[node];
@@ -410,7 +400,7 @@ static void paint_scrolled(JuiEngine *engine, uint32_t node, SdkSize full, SdkSi
     page_scroll(engine, node, full, moves);
     frame->size[node] = moves ? full : box;
     frame->clip[node] = moves ? frame->inner[node] : clip;
-    paint_own(engine, node, given);
+    page_paint(engine, node, given);
     frame->clip[node] = clip;
     hold_inside(engine, node);
     frame->size[node] = full;
@@ -427,7 +417,7 @@ static void paint_whole(JuiEngine *engine, uint32_t node) {
         paint_scrolled(engine, node, full, given);
         return;
     }
-    paint_own(engine, node, given);
+    page_paint(engine, node, given);
 }
 
 static void paint_node(JuiEngine *engine, uint32_t node) {

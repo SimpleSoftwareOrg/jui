@@ -237,9 +237,7 @@ uint32_t jui_snapshot_bound(const JuiEngine *engine) {
 }
 
 bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
-    bool noted = jui_replay_note_packages(replay, jui_snapshot_bound(engine));
-    replay->lost |= !noted;
-    return noted;
+    return jui_replay_note_packages(replay, jui_snapshot_bound(engine));
 }
 
 static void put_rows(Sink *sink, const JuiEngine *engine) {

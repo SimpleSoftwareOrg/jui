@@ -26,7 +26,7 @@
 1 0 562 520 48 5 1 ""
 2 16 346 324 24 4096 0 "Nora leaves early at 19:30 for the late train."
 2 203 462 114 24 7 1 "Check hall keys"
-2 197 518 126 24 7 1 "Test stage lamps"
+2 197 518 126 24 0 1 "Test stage lamps"
 2 195 574 130 24 7 1 "Print door sheets"
 3 16 316 20 20 3817472 0 ""
 2 44 314 188 24 32768 0 "Gate shift needs a cover"

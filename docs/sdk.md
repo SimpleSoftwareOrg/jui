@@ -457,10 +457,12 @@ So a text field keeps Delete and Ctrl+A while `Mod+S` still saves from it, and a
 works everywhere but in a text editor. **A2UI:** Basic `Button` takes the JUI extension property `"juiShortcut": "Mod+S"`; the engine
 declares it for the Button, so the shortcut runs the Button's action ([`scenarios/basic/shortcuts.jsonl`](../scenarios/basic/shortcuts.jsonl)).
 
-**Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_option` choices) is recorded in one
-bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`). A change is a pair of record runs: the `data_write` /
-`data_delete` records that put back the values its paths had before, and the `data_write` records it applied, so undo and redo apply
-records and replay sees only the keys that caused them.
+**Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_list_*`, `sdk_option` choices) is an undo
+step in one bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`), except: local text (`sdk_ref_local`),
+selection writes, masked editor writes (#909), and any write preceded by `sdk_history_quiet(node)`. A package that writes something the
+person did not type or choose calls `sdk_history_quiet` first; today only the Dock does; others, such as a Dialog's open, are still
+steps. A change is a pair of record runs: the `data_write` / `data_delete` records that put back the values its paths had before, and
+the `data_write` records it applied, so undo and redo apply records and replay sees only the keys that caused them.
 
 - Grouping: writes caused by one input record form one change (a paste, an IME commit, a component's batch). Typing into the same text
   editor joins the previous change while the caret has not moved since, and a new change starts at each word (a non-space typed after a
@@ -472,6 +474,7 @@ records and replay sees only the keys that caused them.
   common end of the old and the new text stay, and a place in the replaced part, or exactly where text is put in, goes behind the new
   piece. The start of a selection stays before what is put in at it.
 - `sdk_history_step(node)`: what is written next is an undo step of its own and does not join what the same input already wrote (a date field rewriting a dotted date, #1366).
+- `sdk_history_quiet(node)`: the next write call is not recorded in the undo history and leaves the undo and redo stacks as they are (a write a package makes on its own, such as Dock's `change` line). It is cleared by that write call—even if the slot is unbound or `sdk_ref_local`—and at the end of the callback.
 - `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
   node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
 - A write by a masked editor (`sdk_editor_masked`) is not recorded (#909) and drops what was undone. If the history has a change of the same

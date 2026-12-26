@@ -3,7 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-static const uint32_t value_owner = 0x80000000;
+static const uint32_t value_owner = 0x80000000u;
 
 void nodes_open(Protocol *protocol) {
     ProtocolData *data = &protocol->data;
@@ -150,18 +150,6 @@ void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node) {
     node_free_tree(protocol, old_node);
 }
 
-ProtocolText node_key(const Protocol *protocol, uint32_t node) {
-    ProtocolText text = {NULL, 0};
-    text.bytes = arena_text(&protocol->data.arena, protocol->data.key_block[node], &text.length);
-    return text;
-}
-
-ProtocolText node_value(const Protocol *protocol, uint32_t node) {
-    ProtocolText text = {NULL, 0};
-    text.bytes = arena_text(&protocol->data.arena, protocol->data.value_block[node], &text.length);
-    return text;
-}
-
 uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key) {
     for (uint32_t cursor = protocol->data.first_child[object]; cursor != 0; cursor = protocol->data.next_sibling[cursor]) {
         ProtocolText stored = node_key(protocol, cursor);
@@ -170,14 +158,6 @@ uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolTe
         }
     }
     return 0;
-}
-
-uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index) {
-    uint32_t cursor = protocol->data.first_child[array];
-    for (uint32_t i = 0; cursor != 0 && i < index; i++) {
-        cursor = protocol->data.next_sibling[cursor];
-    }
-    return cursor;
 }
 
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value) {
@@ -192,21 +172,4 @@ bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, 
     }
     protocol->data.room_bytes += is_value && protocol->data.kind[node] != node_string ? 0 : room_text(text->length);
     return true;
-}
-
-bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~value_owner;
-    if (node == 0 || node > protocol_node_cap || protocol->data.kind[node] == node_free) {
-        return false;
-    }
-    return (owner & value_owner) != 0 ? protocol->data.value_block[node] == block : protocol->data.key_block[node] == block;
-}
-
-void node_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~value_owner;
-    if ((owner & value_owner) != 0) {
-        protocol->data.value_block[node] = block;
-    } else {
-        protocol->data.key_block[node] = block;
-    }
 }
