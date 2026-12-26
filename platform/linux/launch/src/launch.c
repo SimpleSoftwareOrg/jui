@@ -14,7 +14,7 @@ static const char unix_prefix[] = "unix:";
 
 const char launch_usage[] =
     "usage: jui-linux [--agent URL] [--actions URL] [--connect unix:PATH] [--exit-on-disconnect]\n"
-    "                 [--fonts DIR] [--theme ant|material] [--dark] [--frames N] [--shot FILE.ppm]\n"
+    "                 [--fonts DIR] [--theme ant|material|work] [--dark] [--frames N] [--shot FILE.ppm]\n"
     "                 [--script FILE] [--replay-upload URL|none] [--timing FILE.json]\n"
     "                 [--title TEXT]\n";
 
@@ -67,6 +67,18 @@ static bool parse_url_option(LaunchParser *parser, const char *name, const char 
     return false;
 }
 
+static bool parse_theme(uint32_t *theme, const char *value) {
+    if (strcmp(value, "material") == 0) {
+        *theme = launch_theme_material;
+    } else if (strcmp(value, "work") == 0) {
+        *theme = launch_theme_work;
+    } else {
+        *theme = launch_theme_ant;
+        return strcmp(value, "ant") == 0;
+    }
+    return true;
+}
+
 static bool parse_value_option(LaunchParser *parser, const char *name, const char *value) {
     LaunchOptions *options = parser->options;
     if (parse_url_option(parser, name, value)) {
@@ -89,8 +101,7 @@ static bool parse_value_option(LaunchParser *parser, const char *name, const cha
         return true;
     }
     if (strcmp(name, "--theme") == 0) {
-        options->theme = strcmp(value, "material") == 0 ? launch_theme_material : launch_theme_ant;
-        return true;
+        return parse_theme(&options->theme, value);
     }
     return parse_extra_option(options, name, value);
 }

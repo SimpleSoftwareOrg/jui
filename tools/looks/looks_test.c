@@ -11,7 +11,7 @@ enum {
     look_scale = paint_scale_unit,
     name_capacity = 160,
     known_cap = 64,
-    theme_count = 2,
+    theme_count = 3,
     state_count = 5,
     state_base = 0,
     state_hover = 1,
@@ -60,8 +60,8 @@ typedef struct {
     bool used;
 } Known;
 
-static const char *const theme_names[theme_count] = {"ant", "material"};
-static const bool neutral_text_buttons[theme_count] = {true, false};
+static const char *const theme_names[theme_count] = {"ant", "material", "work"};
+static const bool neutral_text_buttons[theme_count] = {true, false, true};
 static const char *const mode_names[JUI_THEME_MODE_COUNT] = {"light", "dark"};
 static const char *const contrast_names[JUI_THEME_CONTRAST_COUNT] = {"normal", "high"};
 static const char *const state_names[state_count] = {"base", "hover", "pressed", "focused", "disabled"};

@@ -94,7 +94,7 @@ for seed in $seeds; do
   done
 done
 
-for theme in ant material; do
+for theme in ant material work; do
   for mode in light dark; do
     "$tools/resolve.sh" "$root/theme/matrix.json" "$theme" "$mode" comfortable "scale=100,contrast=normal,motion=full" > "$work/normal"
     expect "$theme $mode text reaches 4.5:1 and chart colours 3:1 in normal contrast" 0 bash -c "${AWK:-awk} -f '$here/contrast_probe.awk' -v text=4.5 -v weak=1.5 -v border=1.2 -v chart=3 < '$work/normal' | grep -v 'colorPrimary\|colorSuccess\|colorWarning\|colorError\|colorInfo\|colorLink' | { ! grep .; }"
@@ -138,6 +138,19 @@ expect "an unknown axis is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.js
 expect "a theme the matrix lacks is refused" 2 "$tools/resolve.sh" "$root/theme/matrix.json" carbon light comfortable
 expect "a look without a line for each kind of way is refused" 2 awk -f "$tools/ways.awk" <(sed '$d' "$root/theme/ways.tsv")
 expect "a table the algorithm lacks is refused" 2 env DUMP=roles "$tools/resolve.sh" "$root/theme/matrix.json" ant light comfortable
+mkdir -p "$work/badgiven/tokens/case"
+cp "$root/theme/slots.txt" "$work/badgiven/slots.txt"
+cp "$root"/theme/tokens/work/*.tokens.json "$work/badgiven/tokens/case/"
+jq '.themes |= map(select(.theme == "work")) | walk(if type == "string" and startswith("work/") then "case/" + ltrimstr("work/") else . end)' \
+  "$root/theme/matrix.json" > "$work/badgiven/matrix.json"
+jq '.given.noSuchSlot = {"$type": "dimension", "$value": {"value": 1, "unit": "px"}}' "$root/theme/tokens/work/comfortable.tokens.json" > "$work/badgiven/tokens/case/comfortable.tokens.json"
+expect "a given name that is no slot is refused" 2 "$tools/resolve.sh" "$work/badgiven/matrix.json" work dark comfortable
+cp "$work/out" "$work/badgiven-out"
+expect "the refusal names the unknown given slot" 0 grep -q 'unknown given slot noSuchSlot' "$work/badgiven-out"
+for density in touch comfortable compact; do
+  "$tools/resolve.sh" "$root/theme/matrix.json" work dark "$density" > "$work/work-$density"
+  expect "no_letter_under_13_px: work $density has no font size below 13 px" 0 ${AWK:-awk} -F'\t' '$1 == "metric" && ($2 ~ /^fontSize/ || $2 ~ /^type.*Size$/) && $3 < 13 { print $2, $3; bad = 1 } END { exit bad }' "$work/work-$density"
+done
 
 mkdir -p "$work/generated"
 cp -r "$root/theme/matrix.json" "$root/theme/ways.tsv" "$root/theme/slots.txt" "$root/theme/tokens" "$work/generated/"

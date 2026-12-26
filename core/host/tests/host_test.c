@@ -80,7 +80,9 @@ static uint32_t styles_without_height(uint32_t theme, uint32_t density, uint32_t
 
 static bool heading_is_larger(uint32_t theme, uint32_t density, uint32_t scale) {
     bool set = jui_host_theme(theme, JUI_THEME_MODE_LIGHT, density) && jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, scale);
-    return set && jui_host_token(sdk_token_font_size_heading) * 5 >= jui_host_token(sdk_token_font_size_body) * 6 &&
+    uint32_t sixths = theme == JUI_THEME_ID_WORK ? 5 : 6;
+    return set && jui_host_token(sdk_token_font_size_heading) * 5 >= jui_host_token(sdk_token_font_size_body) * sixths &&
+           jui_host_token(sdk_token_font_size_title) * 5 >= jui_host_token(sdk_token_font_size_body) * 6 &&
            jui_host_token(sdk_token_line_height_heading) > jui_host_token(sdk_token_font_size_heading);
 }
 

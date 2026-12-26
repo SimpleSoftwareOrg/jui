@@ -18,6 +18,7 @@ window.juiReady = startJui(document.getElementById('screen'), {
   debug: params.has('debug'),
   readback: params.has('debug'),
   expectAdapter: params.get('adapter'),
+  scheme: params.get('scheme'),
   renderIn: params.get('render') || 'auto',
   startLine: params.get('line') !== 'off',
   outerScrolls: params.has('outer'),

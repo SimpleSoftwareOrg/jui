@@ -143,9 +143,11 @@ function printout(kind, name, text, token) {
 
 END {
   if (failed) exit 2
-  resolve()
-  if (dump != "") dumptable(dump)
-  else emit()
+  if (!defer_emit) {
+    resolve()
+    if (dump != "") dumptable(dump)
+    else emit()
+  }
 }
 
 function contrastratio(first, second,    bright, dim) {
