@@ -4,13 +4,6 @@
 #include "protocol/src/held.h"
 #include "protocol/src/internal.h"
 
-void surfaces_open(Protocol *protocol) {
-    memset(&protocol->surfaces, 0, sizeof protocol->surfaces);
-    memset(&protocol->held, 0, sizeof protocol->held);
-    protocol->held.renderer_bytes = records_cap_property_bytes;
-    shortage_open(protocol);
-}
-
 uint32_t surface_find(const Protocol *protocol, const ProtocolName *name) {
     const ProtocolSurfaces *surfaces = &protocol->surfaces;
     for (uint32_t slot = 0; slot < records_cap_surface; slot++) {

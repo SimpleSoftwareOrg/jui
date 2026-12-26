@@ -142,10 +142,6 @@ void slot_release(Protocol *protocol, uint32_t slot) {
     slot_give(protocol, slot);
 }
 
-bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
-    return owner < records_cap_component && protocol->slots.surface[owner] != surface_free && protocol->slots.block[owner] == block;
-}
-
 void slot_rollback(Protocol *protocol) {
     if (protocol->slots.fresh == 0) {
         return;

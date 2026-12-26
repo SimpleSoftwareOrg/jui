@@ -3,7 +3,9 @@
 
 #include <string.h>
 
-enum { arena_block_header_bytes = 8, core_block_align_bytes = 4 };
+enum { arena_block_header_bytes = 8, core_block_align_bytes = 4, single_value_ops = 2 };
+
+#define protocol_value_owner 0x80000000u
 
 static inline uint32_t text_size(const char *text) {
     return strlen(text) & UINT32_MAX;
@@ -215,6 +217,96 @@ static inline ProtocolText constant_text(const ConstantTree *tree, uint32_t node
 static inline const char *protocol_version_name(const Protocol *protocol) {
     (void)protocol;
     return "1.0";
+}
+
+static inline uint32_t version_find(const ProtocolText *text) {
+    return text_is(text, "1.0") ? 0 : RECORDS_NONE;
+}
+
+static inline uint32_t version_dispatch(Protocol *protocol) {
+    return protocol->message.version == 0 ? commit_version_one(protocol) : RECORDS_NONE;
+}
+
+static inline void edges_begin(Protocol *protocol, uint32_t slot) {
+    protocol->slots.first_edge[slot] = protocol->edges.used & UINT16_MAX;
+    protocol->slots.edge_count[slot] = 0;
+}
+
+static inline void json_commit(Protocol *protocol, const ProtocolWriter *writer) {
+    protocol->json.used += writer->failed ? 0 : writer->used;
+}
+
+static inline const char *function_boundary(const Protocol *protocol) {
+    return call_requested(protocol) ? "rendererOnly function called by the agent" : "agentOnly function called by the renderer";
+}
+
+static inline void catalog_rollback(Protocol *protocol) {
+    ProtocolCatalogs *catalogs = &protocol->catalogs;
+    while (catalogs->count > 0 && catalogs->stamp[catalogs->count - 1] == protocol->message.transaction) {
+        catalogs->count--;
+    }
+}
+
+static inline uint32_t unknown_key(Protocol *protocol, ProtocolFrame *frame, const char *message) {
+    if (protocol->strict) {
+        return protocol_fail(protocol, records_code_validation_failed, message);
+    }
+    frame->current = slot_skip;
+    return 0;
+}
+
+static inline void response_open(ProtocolWriter *writer, const ProtocolText *call_id) {
+    writer_text(writer, "{\"version\":\"1.0\",\"rendererFunctionResponse\":{\"functionCallId\":");
+    writer_string(writer, call_id->bytes, call_id->length);
+}
+
+static inline uint32_t accessibility_claim(Protocol *protocol) {
+    ProtocolComponent *component = &protocol->message.component;
+    if (component->accessibility) {
+        return protocol_fail(protocol, records_code_validation_failed, "Duplicate component property");
+    }
+    component->accessibility = true;
+    return 0;
+}
+
+static inline uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event) {
+    if (event->kind != json_event_object_begin) {
+        return protocol_fail(protocol, records_code_validation_failed, "@accessibility must be an object");
+    }
+    frame_push(protocol, context_accessibility, false);
+    return 0;
+}
+
+static inline bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
+    return owner < records_cap_component && protocol->slots.surface[owner] != surface_free && protocol->slots.block[owner] == block;
+}
+
+static inline bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
+    uint32_t node = owner & ~protocol_value_owner;
+    if (node == 0 || node > protocol_node_cap || protocol->data.kind[node] == node_free) {
+        return false;
+    }
+    return (owner & protocol_value_owner) != 0 ? protocol->data.value_block[node] == block : protocol->data.key_block[node] == block;
+}
+
+static inline void node_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
+    uint32_t node = owner & ~protocol_value_owner;
+    if ((owner & protocol_value_owner) != 0) {
+        protocol->data.value_block[node] = block;
+    } else {
+        protocol->data.key_block[node] = block;
+    }
+}
+
+static inline bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end) {
+    return start != RECORDS_NONE && end == start + single_value_ops && protocol->program.ops[start + 1].code == records_op_string;
+}
+
+static inline void surfaces_open(Protocol *protocol) {
+    memset(&protocol->surfaces, 0, sizeof protocol->surfaces);
+    memset(&protocol->held, 0, sizeof protocol->held);
+    protocol->held.renderer_bytes = records_cap_property_bytes;
+    shortage_open(protocol);
 }
 
 #endif

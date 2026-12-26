@@ -9,23 +9,6 @@ static const char accessibility_prefix[] = "@accessibility/";
 static const char attribute_names[] = "label\0description\0live\0hidden\0";
 static const char live_names[] = "off\0polite\0assertive\0";
 
-uint32_t accessibility_claim(Protocol *protocol) {
-    ProtocolComponent *component = &protocol->message.component;
-    if (component->accessibility) {
-        return protocol_fail(protocol, records_code_validation_failed, "Duplicate component property");
-    }
-    component->accessibility = true;
-    return 0;
-}
-
-uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event) {
-    if (event->kind != json_event_object_begin) {
-        return protocol_fail(protocol, records_code_validation_failed, "@accessibility must be an object");
-    }
-    frame_push(protocol, context_accessibility, false);
-    return 0;
-}
-
 static uint32_t find_packed(const ProtocolText *key, const char *names, uint32_t count) {
     const char *cursor = names;
     for (uint32_t i = 0; i < count; i++) {

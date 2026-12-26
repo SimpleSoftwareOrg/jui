@@ -70,13 +70,6 @@ uint32_t catalog_add(Protocol *protocol, const ProtocolText *text) {
     return slot;
 }
 
-void catalog_rollback(Protocol *protocol) {
-    ProtocolCatalogs *catalogs = &protocol->catalogs;
-    while (catalogs->count > 0 && catalogs->stamp[catalogs->count - 1] == protocol->message.transaction) {
-        catalogs->count--;
-    }
-}
-
 ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
     ProtocolText text = {(const uint8_t *)catalog->strings + offset, text_size(catalog->strings + offset)};
     return text;

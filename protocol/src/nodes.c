@@ -3,8 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-static const uint32_t value_owner = 0x80000000;
-
 void nodes_open(Protocol *protocol) {
     ProtocolData *data = &protocol->data;
     data->free_head = 0;
@@ -181,7 +179,7 @@ uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index)
 }
 
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value) {
-    uint32_t block = arena_store(protocol, arena_values, text, node | (is_value ? value_owner : 0));
+    uint32_t block = arena_store(protocol, arena_values, text, node | (is_value ? protocol_value_owner : 0));
     if (block == RECORDS_NONE) {
         return false;
     }
@@ -192,21 +190,4 @@ bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, 
     }
     protocol->data.room_bytes += is_value && protocol->data.kind[node] != node_string ? 0 : room_text(text->length);
     return true;
-}
-
-bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~value_owner;
-    if (node == 0 || node > protocol_node_cap || protocol->data.kind[node] == node_free) {
-        return false;
-    }
-    return (owner & value_owner) != 0 ? protocol->data.value_block[node] == block : protocol->data.key_block[node] == block;
-}
-
-void node_moved(Protocol *protocol, uint32_t owner, uint32_t block) {
-    uint32_t node = owner & ~value_owner;
-    if ((owner & value_owner) != 0) {
-        protocol->data.value_block[node] = block;
-    } else {
-        protocol->data.key_block[node] = block;
-    }
 }

@@ -111,10 +111,6 @@ ProtocolWriter json_writer(Protocol *protocol) {
     return writer;
 }
 
-void json_commit(Protocol *protocol, const ProtocolWriter *writer) {
-    protocol->json.used += writer->failed ? 0 : writer->used;
-}
-
 static void write_error_line(ProtocolWriter *writer, const ProtocolError *error) {
     write_error_fields(writer, error);
     writer_member(writer, "message", false);

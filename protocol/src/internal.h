@@ -166,8 +166,6 @@ typedef struct {
     const RecordsOp *ops;
 } ConstantTree;
 
-#include "protocol/src/inline.h"
-
 uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner);
 const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length);
 uint32_t arena_next(const ProtocolArena *arena, uint32_t block, uint32_t *owner);
@@ -203,7 +201,6 @@ uint32_t hash_text(uint32_t hash, const ProtocolText *text);
 uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
 uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
 void slot_release(Protocol *protocol, uint32_t slot);
-bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block);
 void slot_rollback(Protocol *protocol);
 void slot_resolve_pending(Protocol *protocol, uint32_t surface);
 uint32_t slot_settled(const Protocol *protocol);
@@ -214,7 +211,6 @@ void catalogs_open(Protocol *protocol, const ProtocolConfig *config);
 ProtocolText catalog_name(const Protocol *protocol, uint32_t slot);
 bool catalog_configured(const Protocol *protocol, uint32_t slot);
 uint32_t catalog_add(Protocol *protocol, const ProtocolText *text);
-void catalog_rollback(Protocol *protocol);
 ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset);
 bool catalog_usable(const Protocol *protocol, uint32_t slot);
 uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
@@ -227,7 +223,6 @@ uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);
 bool location_nested(const CatalogScope *scope, uint32_t key);
 bool location_is_nested(const ProtocolText *pointer);
 
-void surfaces_open(Protocol *protocol);
 uint32_t surface_find(const Protocol *protocol, const ProtocolName *name);
 uint32_t surface_vacant(const Protocol *protocol);
 uint32_t surface_from(const Protocol *protocol, uint32_t first);
@@ -235,7 +230,6 @@ void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root);
 void surface_destroy(Protocol *protocol, uint32_t slot);
 
 bool edges_room(Protocol *protocol, uint32_t needed);
-void edges_begin(Protocol *protocol, uint32_t slot);
 void edges_add(Protocol *protocol, uint32_t slot, uint32_t target);
 
 void nodes_open(Protocol *protocol);
@@ -249,8 +243,6 @@ ProtocolText node_value(const Protocol *protocol, uint32_t node);
 uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key);
 uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index);
 bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value);
-bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block);
-void node_moved(Protocol *protocol, uint32_t owner, uint32_t block);
 
 typedef struct {
     uint32_t nodes;
@@ -319,7 +311,6 @@ void line_close(ProtocolWriter *writer, const Protocol *protocol);
 
 ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array);
 uint32_t skip_value(Protocol *protocol, uint32_t kind);
-uint32_t unknown_key(Protocol *protocol, ProtocolFrame *frame, const char *message);
 
 uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
@@ -343,8 +334,6 @@ bool component_key_taken(const Protocol *protocol, const ProtocolText *key);
 RecordsProperty *property_start(Protocol *protocol, uint32_t value);
 uint32_t property_done(Protocol *protocol);
 
-uint32_t accessibility_claim(Protocol *protocol);
-uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event);
 uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
 uint32_t accessibility_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 uint32_t accessibility_finish(Protocol *protocol);
@@ -355,7 +344,6 @@ uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent
 uint32_t program_close(Protocol *protocol, ProtocolFrame *frame);
 void program_scalar(Protocol *protocol, const JsonEvent *event);
 uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame);
-bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end);
 
 uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end);
 OpMember op_member_last(const RecordsOp *ops, uint32_t object);
@@ -395,8 +383,6 @@ uint32_t log_message_value(Protocol *protocol, const ProtocolFrame *frame, const
 uint32_t log_message_line(Protocol *protocol, const JsonEvent *event);
 uint32_t log_message_close(Protocol *protocol);
 
-uint32_t version_find(const ProtocolText *text);
-uint32_t version_dispatch(Protocol *protocol);
 uint32_t commit_version_one(Protocol *protocol);
 uint32_t commit_message(Protocol *protocol);
 uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
@@ -427,13 +413,11 @@ void batch_after(Protocol *protocol, const JsonEvent *event);
 void finish_message(Protocol *protocol);
 
 bool call_at_root(const Protocol *protocol);
-const char *function_boundary(const Protocol *protocol);
 uint32_t call_id_value(Protocol *protocol, const JsonEvent *event);
 uint32_t commit_call(Protocol *protocol);
 uint32_t call_defer(Protocol *protocol);
 void call_scan(Protocol *protocol, const JsonEvent *event);
 void call_answer(Protocol *protocol);
-void response_open(ProtocolWriter *writer, const ProtocolText *call_id);
 void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message);
 bool result_json(Protocol *protocol, const uint8_t *record, bool *valid);
 
@@ -451,6 +435,8 @@ void response_settle(Protocol *protocol);
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
 ProtocolWriter json_writer(Protocol *protocol);
-void json_commit(Protocol *protocol, const ProtocolWriter *writer);
+
+#include "protocol/src/inline.h"
 
 #endif
+
