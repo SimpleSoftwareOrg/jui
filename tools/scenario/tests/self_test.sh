@@ -387,6 +387,8 @@ node "$root/tools/scenario/tests/smooth_test.mjs" "$work/smooth" > "$report" 2>&
   || broken "nothing_jumps passes a jump, calls a scroll one, or reads tools/scenario/smooth_known.tsv wrongly"
 node "$root/tools/scenario/tests/gestures_test.mjs" "$work/gestures" > "$report" 2>&1 \
   || broken "gesture_kept passes a wrong row of tools/scenario/gestures.tsv, or fails it without its message"
+node "$root/tools/scenario/tests/large_test.mjs" > "$report" 2>&1 \
+  || broken "large_text_floats passes a lost or covered text, or fails a whole one"
 code=0
 OUT="$work/swipe" node "$root/tools/scenario/explore/swipe.mjs" --pointer mouse "$root/scenarios/basic/touch_field.jsonl" > "$report" 2>&1 || code=$?
 [ "$code" = 1 ] && grep -q 'touch_field.jsonl: swipe_scrolls: f0: a swipe from it does not scroll; .*changes selection' "$report" \

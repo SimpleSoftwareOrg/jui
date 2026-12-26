@@ -269,6 +269,7 @@ jobs:
           OUT="$RUNNER_TEMP/out/turn" node tools/scenario/explore/turn.mjs 2>&1 | tee "$reports/turn.txt" || code=1
           took 'turn'
           OUT="$RUNNER_TEMP/out/over" node tools/scenario/explore/over.mjs 2>&1 | tee "$reports/over.txt" || code=1
+          OUT="$RUNNER_TEMP/out/large" node tools/scenario/explore/large.mjs 2>&1 | tee "$reports/large.txt" || code=1
           took 'over'
           [ -s "$reports/variants_changed.txt" ] || echo 'no base: nothing is changed' > "$reports/variants_changed.txt"
           node tools/scenario/summary.mjs ${BASE:+--base "$BASE"} \
