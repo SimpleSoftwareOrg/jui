@@ -86,15 +86,11 @@ static void read_fraction(EvalScan *scan, Moment *moment) {
         return;
     }
     scan->fine = scan->fine && eval_scan_digit(scan);
-    uint32_t kept = 0;
-    for (uint32_t i = 0; i < fraction_cap && eval_scan_digit(scan); i++) {
-        int32_t digit = scan->text.bytes[scan->spot] - '0';
-        moment->millis = i < millis_digits ? moment->millis * decimal_base + digit : moment->millis;
-        kept += i < millis_digits ? 1 : 0;
-        scan->spot++;
+    for (uint32_t i = 0; i < millis_digits; i++) {
+        moment->millis = moment->millis * decimal_base + (eval_scan_digit(scan) ? scan->text.bytes[scan->spot++] - '0' : 0);
     }
-    for (uint32_t i = kept; i < millis_digits; i++) {
-        moment->millis *= decimal_base;
+    for (uint32_t i = millis_digits; i < fraction_cap && eval_scan_digit(scan); i++) {
+        scan->spot++;
     }
 }
 
