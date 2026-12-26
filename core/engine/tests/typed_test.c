@@ -16,7 +16,10 @@ enum {
     start_us = 1000000,
     pace_us = 100000,
     between_us = 3000000,
-    told_us = 30000000
+    told_us = 30000000,
+    slot_panel = 5,
+    catalog = 1,
+    panel_hash = 0x1992
 };
 
 static JuiEngine engine;
@@ -241,6 +244,72 @@ static void a_damaged_length_is_refused_and_a_damaged_place_harmless(ctest_t *te
     CHECK(test, kit_text_is(held(&twin), "hel"));
 }
 
+static const char *const panel_texts[] = {"/open"};
+
+static void panel_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_place(sdk_child(node, 0), point, size);
+}
+
+static SdkSize panel_measure(SdkNode node, SdkSize max) {
+    sdk_constrain(sdk_child(node, 0), max);
+    return sdk_child_size(sdk_child(node, 0));
+}
+
+static uint32_t panel_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind != sdk_event_key || argument != sdk_key_escape) {
+        return 0;
+    }
+    sdk_write_flag(node, sdk_model(0), 0);
+    return 1;
+}
+
+static const SdkComponent panel_components[] = {{0, panel_measure, panel_paint, panel_event, 0}};
+
+static const SdkPackage panels = {.abi_hash = sdk_abi_hash, .catalog_hash = panel_hash, .component_count = 1, .components = panel_components,
+                                  .text_count = 1, .texts = panel_texts};
+
+static void closed_from_a_field(void) {
+    static const uint32_t child = slot_name;
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, view_width, view_height);
+    kit_catalog(&engine, catalog, "https://example.org/panels.json", panel_hash);
+    kit_typed(&engine, slot_panel, catalog, 0);
+    kit_children(&engine, slot_panel, &child, 1);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, (const uint32_t[]){slot_panel}, 1);
+    field(slot_name, "name", "/name");
+    kit_data_flag(&engine, "/open", 1);
+    jui_engine_register(&engine, &panels);
+    turn(&engine, 1);
+    kit_key(&engine, records_key_named_base + records_named_tab, 0);
+    turn(&engine, start_us);
+    kit_type(&engine, "hel");
+    jui_engine_frame(&engine);
+    kit_key(&engine, records_key_named_base + records_named_escape, 0);
+}
+
+static bool flag_at(const char *path) {
+    const JuiData *data = &engine.data;
+    JuiBytes bytes = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    return jui_data_flag(data, jui_data_find(data, jui_data_root(data, 0), bytes));
+}
+
+static void a_flag_written_beside_a_field_is_no_typing(ctest_t *test) {
+    for (uint32_t frames = 0; frames < 2; frames++) {
+        closed_from_a_field();
+        if (frames > 0) {
+            jui_engine_frame(&engine);
+        }
+        CHECK(test, !flag_at("/open"));
+        kit_data_flag(&engine, "/open", 1);
+        jui_engine_frame(&engine);
+        CHECK(test, flag_at("/open"));
+        answer(&engine, "h", start_us + pace_us);
+        CHECK(test, kit_text_is(held(&engine), "hel"));
+    }
+}
+
 CTEST_SUITE("typed",
             {"a_letter_between_holds_three_seconds_the_start_thirty", a_letter_between_holds_three_seconds_the_start_thirty},
             {"the_newest_text_ends_the_wait", the_newest_text_ends_the_wait},
@@ -248,4 +317,5 @@ CTEST_SUITE("typed",
             {"a_secret_is_kept_by_its_length", a_secret_is_kept_by_its_length},
             {"a_letter_between_two_answers_leaves_every_text", a_letter_between_two_answers_leaves_every_text},
             {"a_drag_between_two_answers_leaves_every_text", a_drag_between_two_answers_leaves_every_text},
-            {"a_damaged_length_is_refused_and_a_damaged_place_harmless", a_damaged_length_is_refused_and_a_damaged_place_harmless})
+            {"a_damaged_length_is_refused_and_a_damaged_place_harmless", a_damaged_length_is_refused_and_a_damaged_place_harmless},
+            {"a_flag_written_beside_a_field_is_no_typing", a_flag_written_beside_a_field_is_no_typing})
