@@ -6,10 +6,7 @@
 enum { typed_head = offsetof(JuiTyped, fields) };
 
 uint32_t snapshot_typed_size(const JuiSnapshotHistory *saved) {
-    uint32_t fields = 0;
-    while (fields < jui_typed_fields && fields < saved->typed) {
-        fields++;
-    }
+    uint32_t fields = saved->typed < jui_typed_fields ? saved->typed & UINT8_MAX : jui_typed_fields;
     return fields == 0 ? 0 : typed_head + fields * sizeof(JuiTypedField);
 }
 

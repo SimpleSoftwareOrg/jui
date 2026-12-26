@@ -24,16 +24,14 @@ uint32_t snapshot_routing_size(const JuiRouteBook *book) {
     uint32_t size = saved_book_bytes + book->error_used * saved_error_bytes;
     for (uint32_t i = 0; i < jui_route_call_cap; i++) {
         const JuiRouteEntry *entry = &book->entries[i];
-        size += saved(entry) ? saved_entry_bytes + entry->program_length + entry->value_length : 0;
+        size += saved(entry) ? saved_entry_bytes + entry->value_length : 0;
     }
     return size;
 }
 
 static void put_entry(Sink *sink, const JuiRouteEntry *entry, uint32_t index) {
-    SnapshotRoute head = {entry->key, index, entry->surface, entry->scope, entry->state, entry->serial, entry->age,
-                       entry->activated ? 1 : 0, entry->program_length, entry->value_length, 0};
-    jui_replay_put(sink->replay, &head, sizeof head);
-    jui_replay_put(sink->replay, entry->program, entry->program_length);
+    jui_replay_put(sink->replay, &index, sizeof index);
+    jui_replay_put(sink->replay, entry, offsetof(JuiRouteEntry, program));
     jui_replay_put(sink->replay, entry->value, entry->value_length);
 }
 
@@ -48,34 +46,24 @@ void snapshot_routing(Sink *sink, const JuiRouteBook *book) {
     jui_replay_put(sink->replay, book->errors, book->error_used * saved_error_bytes);
 }
 
-static void entry_from(JuiRouteEntry *entry, const SnapshotRoute *head) {
-    entry->key = head->key;
-    entry->surface = head->surface;
-    entry->scope = head->scope;
-    entry->state = head->state;
-    entry->serial = head->serial;
-    entry->age = head->age;
-    entry->activated = head->activated != 0;
-    entry->program_length = head->program_length;
-    entry->value_length = head->value_length;
-}
-
 static uint32_t restore_entry(JuiRouteBook *book, JuiBytes rest) {
     SnapshotRoute head;
     if (rest.length < saved_entry_bytes) {
         return 0;
     }
     memcpy(&head, rest.bytes, sizeof head);
-    bool fits = head.program_length <= jui_route_program_bytes && head.value_length <= jui_route_value_bytes;
-    uint32_t size = fits ? saved_entry_bytes + head.program_length + head.value_length : 0;
-    if (!fits || head.index >= jui_route_call_cap || rest.length < size) {
+    if (head.index >= jui_route_call_cap) {
         return 0;
     }
     JuiRouteEntry *entry = &book->entries[head.index];
-    entry_from(entry, &head);
-    memcpy(entry->program, rest.bytes + saved_entry_bytes, head.program_length);
-    memcpy(entry->value, rest.bytes + saved_entry_bytes + head.program_length, head.value_length);
-    return size;
+    memcpy(entry, head.entry, sizeof head.entry);
+    entry->program_length = 0;
+    if (entry->value_length > jui_route_value_bytes || rest.length < saved_entry_bytes + entry->value_length) {
+        entry->value_length = 0;
+        return 0;
+    }
+    memcpy(entry->value, rest.bytes + saved_entry_bytes, entry->value_length);
+    return saved_entry_bytes + entry->value_length;
 }
 
 static bool restore_entries(JuiRouteBook *book, uint32_t count, JuiBytes bytes, uint32_t *used) {

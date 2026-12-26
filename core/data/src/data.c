@@ -92,6 +92,18 @@ bool jui_data_flag(const JuiData *data, uint32_t node) {
     return jui_data_kind(data, node) == jui_kind_bool && data->number[node].mantissa != 0;
 }
 
+bool jui_data_secret(const JuiData *data, uint32_t node) {
+    return jui_data_kind(data, node) == jui_kind_string && data->count[node] != 0;
+}
+
+uint32_t jui_data_hide(JuiData *data, uint32_t node) {
+    if (jui_data_kind(data, node) != jui_kind_string || data->count[node] != 0) {
+        return 0;
+    }
+    data->count[node] = 1;
+    return 1 + jui_data_text(data, node).length;
+}
+
 JuiNumber jui_data_number(const JuiData *data, uint32_t node) {
     JuiNumber zero = {0, 0};
     return jui_data_kind(data, node) == jui_kind_number ? data->number[node] : zero;

@@ -651,9 +651,8 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   surface (#1627), and one state entry (last protocol
   sequence applied, current surface, focus, caret and selection, the state of every component that has
   one, the kept state of List items, the kept words of components, the scroll offsets and the anchors of the Lists, the visible ranges last reported, the outbox sequence, the mask of bound packages). Components are not in it: they come from the protocol messages, which
-  the agent's session keeps. Of an obscured TextField a snapshot still holds the current text, as part of the data model (#1072), though the
-  ring does not hold what was typed; text erased before the snapshot is not in its undo history (#909). The snapshot that only a full ring asks
-  for waits while a composition is open, because its range is not in the state, and is not written on a page that shows an obscured field.
+  the agent's session keeps. The value of an obscured TextField is a stand-in there too ([below](#a-password-in-the-log)). The snapshot that
+  only a full ring asks for waits while a composition is open.
   A snapshot is whole when all its entries before the state are still in the ring (the state entry counts them).
   The entry of a data model (`core/snapshot/src/data.c` writes it, `values.c` reads it) is a record header and then the values in tree order. A value is
   its kind and its depth, one byte each, its own key (an index inside a list) and what it holds: the length and bytes of a text, the digits and the scale
@@ -664,6 +663,24 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   name, offset and size of every member of `JuiSnapshotState` and the sizes of the state and of what follows it (scopes, kept texts, item states, rows,
   history, routing). Nobody writes the number: a new member gets a line there and in the snapshot test, which fails when a line is missing or
   wrong. A change of meaning that no name, offset or size shows needs a new last name in the sum. What the saved item keys mean is part of it too (#999).
+
+### A password in the log
+
+A snapshot is only ever a part of the log (#1072). Nothing gives a page back to a person from one: after a lost graphics device
+or a closed window the same core goes on, with the real value in its data. So the log holds stand-ins, and actions, functions and the screen
+get what was typed.
+
+- **What is a secret:** the value that an obscured TextField shows, whoever wrote it. The recorder marks the text in the data model
+  (`jui_data_hide`) before it notes what is typed, before each snapshot and after each frame. The mark goes on when the text is replaced, and stays when
+  the field shows its letters again. If the agent replaces the object around it, the next look marks the new text.
+- **In a snapshot** the value has as many bytes and characters as the real one, so the dots, the caret and the selection are right. The state has no
+  hash of the text that was cut or composed over. It never has the programs of the calls to the agent, whose arguments can be the value.
+- **A value that was shown before:** the frame that obscures it empties the ring when the ring may hold it (letters noted as they are, or an
+  earlier snapshot), and the next frame writes a snapshot. The header then counts dropped entries. The same happens when the agent replaces the object
+  around a secret. A snapshot written just before the first frame of such a value is taken out alone. If letters were typed in sight, the undo history may
+  hold them, so later snapshots have none, and an undo after a restart from one does nothing.
+- **Still held:** a value while no field has ever obscured it; one that was typed in sight and is gone from the data before its field
+  becomes obscured, until the ring drops it; and copies of it, such as the answer of a function or a text of the agent that quotes it.
 
 Entries are 8-byte aligned: `{kind, length}` then the bytes. `jui_replay_export` writes header plus entries oldest first;
 `jui_replay_next` walks them. The web driver keeps one ring per core (`jui_core_replay`).

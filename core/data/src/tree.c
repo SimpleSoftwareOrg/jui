@@ -112,6 +112,9 @@ void tree_insert(JuiData *data, uint32_t parent, uint32_t child) {
 void tree_replace(JuiData *data, uint32_t old, uint32_t fresh) {
     uint32_t parent = data->parent[old];
     data->slot[fresh] = data->slot[old];
+    if (data->kind[old] == jui_kind_string && data->kind[fresh] == jui_kind_string) {
+        data->count[fresh] = data->count[old];
+    }
     jui_arena_move(&data->arena, old, fresh);
     data->parent[fresh] = parent;
     data->next[fresh] = data->next[old];

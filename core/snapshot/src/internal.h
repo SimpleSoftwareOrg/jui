@@ -1,6 +1,8 @@
 #ifndef JUI_CORE_SNAPSHOT_SRC_INTERNAL_H
 #define JUI_CORE_SNAPSHOT_SRC_INTERNAL_H
 
+#include <stddef.h>
+
 #include "core/snapshot/snapshot.h"
 
 enum {
@@ -10,8 +12,7 @@ enum {
     snapshot_value_true = 16,
     snapshot_number_bits = 7,
     snapshot_number_mask = 0x7F,
-    snapshot_number_more = 0x80,
-    snapshot_number_bytes = 10
+    snapshot_number_more = 0x80
 };
 
 typedef struct {
@@ -29,17 +30,8 @@ typedef struct {
 } SnapshotLocal;
 
 typedef struct {
-    uint64_t key;
     uint32_t index;
-    uint32_t surface;
-    uint32_t scope;
-    uint32_t state;
-    uint32_t serial;
-    uint32_t age;
-    uint32_t activated;
-    uint32_t program_length;
-    uint32_t value_length;
-    uint32_t reserved;
+    uint8_t entry[offsetof(JuiRouteEntry, program)];
 } SnapshotRoute;
 
 typedef struct {
@@ -50,8 +42,10 @@ typedef struct {
     uint32_t clock_now;
 } SnapshotRoutes;
 
+void snapshot_hide(JuiEngine *engine, JuiReplay *replay);
+void snapshot_slot(const JuiEngine *engine, uint32_t *row);
 bool sink_open(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t length);
-void sink_fixed(Sink *sink, RecordsHeader *header, uint32_t kind, uint32_t size);
+void sink_fixed(Sink *sink, const RecordsHeader *record, uint32_t size);
 void snapshot_data(Sink *sink, const JuiData *data, uint32_t surface);
 bool snapshot_data_restore(JuiEngine *engine, uint32_t surface, JuiBytes bytes);
 uint32_t snapshot_typed_size(const JuiSnapshotHistory *saved);

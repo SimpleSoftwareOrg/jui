@@ -26,20 +26,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("records", records) +
     LAYOUT_MEMBER("sequence", sequence) +
     LAYOUT_MEMBER("surface", surface) +
-    LAYOUT_MEMBER("focus_slot", focus_slot) +
-    LAYOUT_MEMBER("focus_item", focus_item) +
-    LAYOUT_MEMBER("focus_list", focus_list) +
-    LAYOUT_MEMBER("focus_index", focus_index) +
-    LAYOUT_MEMBER("caret", caret) +
-    LAYOUT_MEMBER("anchor", anchor) +
-    LAYOUT_MEMBER("cut_slot", cut_slot) +
-    LAYOUT_MEMBER("cut_item", cut_item) +
-    LAYOUT_MEMBER("cut_text", cut_text) +
-    LAYOUT_MEMBER("keyboard", keyboard) +
-    LAYOUT_MEMBER("caret_reveal", caret_reveal) +
-    LAYOUT_MEMBER("hover_slot", hover_slot) +
-    LAYOUT_MEMBER("hover_item", hover_item) +
-    LAYOUT_MEMBER("hover_at", hover_at) +
+    LAYOUT_MEMBER("focus", focus) +
     LAYOUT_MEMBER("input_cause", input_cause) +
     LAYOUT_MEMBER("outbox_sequence", outbox_sequence) +
     LAYOUT_MEMBER("windows_asked", windows_asked) +
@@ -58,8 +45,6 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER("drag", drag) +
     LAYOUT_MEMBER("clock", clock) +
     LAYOUT_MEMBER("packages", packages) +
-    LAYOUT_MEMBER("tab_pending", tab_pending) +
-    LAYOUT_MEMBER("focus_order", focus_order) +
     LAYOUT_MEMBER("press", press) +
     LAYOUT_MEMBER("acted", acted) +
     LAYOUT_MEMBER("meant", meant) +
