@@ -136,7 +136,7 @@ static void a_page_that_goes_keeps_the_finger_that_is_down(ctest_t *test) {
     CHECK(test, !engine.drag.held);
 }
 
-static void the_newer_press_of_mouse_and_finger_takes_over(ctest_t *test) {
+static void a_mouse_moves_nothing_of_a_finger_and_takes_over_with_a_press(ctest_t *test) {
     screen();
     CHECK(test, near(takes(0), 50));
     CHECK(test, near(drags(mouse, right_x), 50));
@@ -146,7 +146,13 @@ static void the_newer_press_of_mouse_and_finger_takes_over(ctest_t *test) {
     CHECK(test, near(drags(0, right_x), 50));
     CHECK(test, sent(records_pointer_up, (Place){0, right_x, row_y}));
     CHECK(test, drags(mouse, right_x) > 90);
-    CHECK(test, near(takes(another), 95));
+}
+
+static void a_lone_finger_takes_over_from_a_mouse(ctest_t *test) {
+    screen();
+    CHECK(test, near(takes(mouse), 50));
+    CHECK(test, drags(mouse, right_x) > 90);
+    CHECK(test, takes(another) > 90);
     CHECK(test, near(takes(0), 50));
     CHECK(test, sent(records_pointer_up, (Place){mouse, right_x, row_y}));
     CHECK(test, drags(0, right_x) > 90);
@@ -158,4 +164,5 @@ CTEST_SUITE("fingers",
             { "a_lone_finger_works_after_a_lift_that_never_came", a_lone_finger_works_after_a_lift_that_never_came },
             { "a_lone_finger_works_after_a_cancel_and_a_new_page", a_lone_finger_works_after_a_cancel_and_a_new_page },
             { "a_page_that_goes_keeps_the_finger_that_is_down", a_page_that_goes_keeps_the_finger_that_is_down },
-            { "the_newer_press_of_mouse_and_finger_takes_over", the_newer_press_of_mouse_and_finger_takes_over })
+            { "a_mouse_moves_nothing_of_a_finger_and_takes_over_with_a_press", a_mouse_moves_nothing_of_a_finger_and_takes_over_with_a_press },
+            { "a_lone_finger_takes_over_from_a_mouse", a_lone_finger_takes_over_from_a_mouse })

@@ -423,9 +423,9 @@ function listenPointer(target, input, canvas) {
     const box = canvas.getBoundingClientRect();
     add(() => batch.pointer(time, phase, event.isPrimary ? 0 : event.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       event.buttons | (byTouch(event) ? button.touch : 0), modifiersOf(event)));
-    if (!event.isPrimary) return;
+    if (!event.isPrimary) return; // a turn of the wheel has none either
     if (phase === pointerPhase.down) state.press = state.last = event;
-    else if (phase !== pointerPhase.scroll) state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+    else state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
   };
   // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
   // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
