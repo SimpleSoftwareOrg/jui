@@ -143,8 +143,7 @@ static void paint_rect(struct paint_target *target, const JuiFrame *frame, const
     if (frame->ways.effect.kind != jui_way_effect_none && frame->ways.effect.draw == index) {
         paint_effect(target, &frame->ways.effect, &(struct effect_box){area, style, draw->style});
     }
-    paint_check_mark(target, draw->style, &area);
-    paint_dot(target, draw->style, &area);
+    paint_check_mark(target, draw->style, &area, style.border);
     if (paint_outline(draw->style, target->scale, &area, &style)) {
         render_list_box(target->canvas.list, &area, &style);
     }

@@ -17,11 +17,13 @@ enum mark_geometry {
     bar_down = 50,
     mark_percent = 100,
     mark_pen_divisor = 8,
+    dot_middle = 50,
+    dot_pens = 3,
     tick_points = 3,
     bar_points = 2,
-    dot_shares = 16,
-    dot_margin = 5,
-    dot_margin_ringed = 4
+    mark_axes = 2,
+    mark_dot = 2,
+    mark_kinds = 3
 };
 
 enum { variant_mask = 0xFF, word_bytes = 4, alpha_byte = 0, blue_byte = 1, green_byte = 2, red_byte = 3, pixel_mask = 0xFFFF, sigma_share = 2 };
@@ -98,15 +100,12 @@ static bool ringed(uint32_t box) {
 }
 
 struct render_box_style paint_box_style(uint32_t box, int32_t scale) {
-    const struct paint_look *look = &paint_looks[(box & variant_mask) < sdk_box_count ? box & variant_mask : sdk_box_placeholder];
+    uint32_t kind = (box & variant_mask) < sdk_box_count ? box & variant_mask : sdk_box_placeholder;
+    bool ring = ringed(box);
+    const struct paint_look *look = &paint_looks[ring && kind == sdk_box_radio_on ? paint_look_ring : kind];
     uint8_t fill = 0;
     uint8_t border = 0;
-    uint8_t rim = 0;
-    bool ring = ringed(box);
     pick(look, (box >> sdk_variant_shift) & variant_mask, &fill, &border);
-    if (ring) {
-        pick(&paint_looks[sdk_box_radio_off], (box >> sdk_variant_shift) & variant_mask, &fill, &rim);
-    }
     int32_t radius = look->radius != 0 ? paint_scaled(jui_host_token(look->radius), scale) : 0;
     struct render_box_style style = {{radius, radius, radius, radius}, 0, paint_colour(fill), paint_colour(border)};
     style.border_width = border == paint_none ? 0 : paint_scaled(jui_host_token(look->width) << (ring ? 1 : 0), scale);
@@ -131,8 +130,8 @@ bool paint_outline(uint32_t box, int32_t scale, struct render_area *area, struct
     return true;
 }
 
-static struct render_point mark_point(const struct render_area *area, int32_t across, int32_t down) {
-    struct render_point point = {area->left + area->width * across / mark_percent, area->top + area->height * down / mark_percent};
+static struct render_point mark_point(const struct render_area *area, const uint8_t *place) {
+    struct render_point point = {area->left + area->width * place[0] / mark_percent, area->top + area->height * place[1] / mark_percent};
     return point;
 }
 
@@ -141,33 +140,32 @@ static struct render_colour mark_colour(uint32_t box) {
     return paint_colour(disabled ? sdk_token_color_text_placeholder : sdk_token_color_text_inverse);
 }
 
-void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area) {
-    uint32_t kind = box & variant_mask;
-    if (kind != sdk_box_check_mark && kind != sdk_box_check_mixed) {
-        return;
+static bool mark_points(uint32_t mark, const struct render_area *area, struct render_point *points) {
+    static const uint8_t places[mark_kinds][tick_points][mark_axes] = {
+        {{tick_start_across, tick_start_down}, {tick_corner_across, tick_corner_down}, {tick_end_across, tick_end_down}},
+        {{bar_start_across, bar_down}, {bar_end_across, bar_down}},
+        {{dot_middle, dot_middle}, {dot_middle, dot_middle}}};
+    for (uint32_t i = 0; i < tick_points && mark < mark_kinds; i++) {
+        points[i] = mark_point(area, places[mark][i]);
     }
-    bool tick = kind == sdk_box_check_mark;
-    struct render_point points[tick_points] = {
-        tick ? mark_point(area, tick_start_across, tick_start_down) : mark_point(area, bar_start_across, bar_down),
-        tick ? mark_point(area, tick_corner_across, tick_corner_down) : mark_point(area, bar_end_across, bar_down),
-        mark_point(area, tick_end_across, tick_end_down)};
-    struct render_path path = {points, tick ? tick_points : bar_points, false, NULL, {1, 1}};
-    int32_t side = area->width < area->height ? area->width : area->height;
-    int32_t pen = side / mark_pen_divisor > render_subpixels ? side / mark_pen_divisor : render_subpixels;
-    struct render_stroke_style style = {pen, 0, 0, 0, render_cap_round, render_join_round, mark_colour(box)};
-    render_list_stroke(target->canvas.list, &path, &style);
+    return mark < mark_kinds;
 }
 
-void paint_dot(struct paint_target *target, uint32_t box, const struct render_area *area) {
-    if ((box & variant_mask) != sdk_box_radio_on) {
+void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area, struct render_colour rim) {
+    uint32_t kind = box & variant_mask;
+    int32_t dot = kind == sdk_box_radio_on ? 1 : 0;
+    struct render_point points[tick_points];
+    if (!mark_points(dot != 0 ? mark_dot : kind - sdk_box_check_mark, area, points)) {
         return;
     }
+    points[1].left += dot;
     bool ring = ringed(box);
-    int32_t margin = area->width * (ring ? dot_margin_ringed : dot_margin) / dot_shares;
-    int32_t side = area->width - margin - margin;
-    struct render_area dot = {area->left + margin, area->top + margin, side, side};
-    struct render_box_style style = {{side, side, side, side}, 0, ring ? paint_box_style(box, target->scale).border : mark_colour(box), {0, 0, 0, 0}};
-    render_list_box(target->canvas.list, &dot, &style);
+    struct render_path path = {points, kind == sdk_box_check_mark ? tick_points : bar_points, false, NULL, {1, 1}};
+    int32_t side = area->width < area->height ? area->width : area->height;
+    int32_t pen = side * (dot != 0 ? dot_pens + (ring ? 1 : 0) : 1) / mark_pen_divisor;
+    pen = pen > render_subpixels ? pen : render_subpixels;
+    struct render_stroke_style style = {pen, 0, 0, 0, render_cap_round, render_join_round, ring ? rim : mark_colour(box)};
+    render_list_stroke(target->canvas.list, &path, &style);
 }
 
 static int32_t signed_scaled(int32_t pixels, int32_t scale) {

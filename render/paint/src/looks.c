@@ -24,7 +24,7 @@ enum {
     circle = sdk_token_radio_size
 };
 
-const struct paint_look paint_looks[sdk_box_count] = {
+const struct paint_look paint_looks[paint_look_count] = {
     [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, round},
     [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, 0},
@@ -48,6 +48,7 @@ const struct paint_look paint_looks[sdk_box_count] = {
     [sdk_box_page] = {sdk_token_color_page_active, sdk_token_color_page_active_border, keep, keep, keep, keep, keep, line, round},
     [sdk_box_item] = {none, none, fill, keep, fill, keep, keep, line, pill},
     [sdk_box_ink] = {black, none, keep, keep, keep, keep, keep, line, 0},
+    [paint_look_ring] = {container, primary, keep, hover, keep, active, keep, line, circle},
 };
 
 const struct paint_words paint_styles[sdk_style_count] = {

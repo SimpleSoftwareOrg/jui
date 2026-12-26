@@ -255,10 +255,8 @@ static void paint_chip(const Painting *painting, uint32_t index, SdkPoint corner
 }
 
 static uint32_t mark_box(const Painting *painting) {
-    if (many_of(painting->node)) {
-        return painting->selected ? sdk_box_check_mark : sdk_box_check_off;
-    }
-    return painting->selected ? sdk_box_radio_on : sdk_box_radio_off;
+    uint32_t chosen_box = many_of(painting->node) ? sdk_box_check_mark : sdk_box_radio_on;
+    return painting->selected ? chosen_box : chosen_box == sdk_box_radio_on ? sdk_box_radio_off : sdk_box_check_off;
 }
 
 static void paint_check(const Painting *painting, uint32_t index, SdkPoint corner) {

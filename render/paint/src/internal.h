@@ -3,7 +3,7 @@
 
 #include "render/paint/paint.h"
 
-enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1, paint_black = sdk_token_count + 2 };
+enum { paint_none = sdk_token_count, paint_keep = sdk_token_count + 1, paint_black = sdk_token_count + 2, paint_look_ring = sdk_box_count, paint_look_count = sdk_box_count + 1 };
 
 struct paint_look {
     uint8_t fill;
@@ -17,7 +17,7 @@ struct paint_look {
     uint8_t radius;
 };
 
-extern const struct paint_look paint_looks[sdk_box_count];
+extern const struct paint_look paint_looks[paint_look_count];
 extern const struct paint_words paint_styles[sdk_style_count];
 
 int32_t paint_scaled(uint32_t pixels, int32_t scale);
@@ -26,8 +26,7 @@ void paint_lift(struct render_list *list, uint32_t box, int32_t scale, const str
 void paint_faint(uint32_t share);
 struct render_colour paint_rgba(uint32_t value);
 struct render_colour paint_ink(uint32_t style);
-void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area);
-void paint_dot(struct paint_target *target, uint32_t box, const struct render_area *area);
+void paint_check_mark(struct paint_target *target, uint32_t box, const struct render_area *area, struct render_colour rim);
 void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t index);
 void paint_scrim(struct paint_target *target);

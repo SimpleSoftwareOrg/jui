@@ -90,7 +90,7 @@ static void a_radio_button_is_round_with_a_dot_and_a_check_box_is_not(ctest_t *t
         add_draw(jui_draw_rect, (JuiRect){sdk_point(10, 10), sdk_size(ring, ring)}, sdk_box_radio_on, 0);
         (void)paint_boxes(unit);
         CHECK_EQ_U64(test, list.count, 2);
-        CHECK(test, storage[1].rect[2] == dots[theme]);
+        CHECK(test, storage[1].params[1] * 2.0f == dots[theme]);
         CHECK_EQ_U64(test, (uint64_t)paint_box_style(sdk_box_check_off, unit).radii[0], (uint64_t)corners[theme]);
         CHECK_EQ_U64(test, (uint64_t)paint_box_style(sdk_box_check_mixed, unit).radii[0], (uint64_t)corners[theme]);
     }
