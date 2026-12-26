@@ -267,8 +267,16 @@ export class Checker {
 }
 
 
+// A part of a control has the hash of its value as its row, as sdk_text_hash gives it.
+export function rowNumber(row) {
+  if (typeof row !== 'string') return row;
+  let hash = 2166136261;
+  for (const byte of Buffer.from(row)) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
+  return row === 'header' ? none : (hash | 1) >>> 0;
+}
+
 function rowMismatch(found, wanted) {
-  const row = wanted.row === 'header' ? none : wanted.row;
+  const row = rowNumber(wanted.row);
   const entry = found.find(({ numbers }) => numbers[1] === row && numbers[2] === (wanted.column ?? 0));
   if (!entry) return `no entry for row ${wanted.row} column ${wanted.column ?? 0}`;
   const [, , , role, flags, ...rest] = entry.numbers;

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Compiler, Interner } from './a2ui.mjs';
-import { expectKeys, rowKeys, rowsKeys } from './check.mjs';
+import { expectKeys, rowKeys, rowNumber, rowsKeys } from './check.mjs';
 import { checkForm } from './forms.mjs';
 import { a11yKeys } from './invariants.mjs';
 import { NONE, encodeRecord, loadTable } from './records.mjs';
@@ -316,7 +316,7 @@ const tapStep = (interner, tap, time) => ({ tag: step.tap, payload: concat([word
 function a11yStep(table, interner, [name, target, argument = 0, [row, column = 0] = [NONE]]) {
   const action = table.enums[`a11y_${name}`];
   if (action === undefined) throw new Error(`a11y: unknown action ${name}`);
-  return { tag: step.a11y, payload: words([...componentOf(interner, target), action, argument, row, column]) };
+  return { tag: step.a11y, payload: words([...componentOf(interner, target), action, argument, rowNumber(row), column]) };
 }
 
 function checkStep(index, expect) {

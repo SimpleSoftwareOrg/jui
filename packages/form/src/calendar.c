@@ -153,9 +153,17 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
     return 1;
 }
 
+static uint32_t word_of(SdkNode node) {
+    FormDayMarks marks = marks_of(node);
+    return (sdk_state(node) & held_day) != 0 ? 0 : form_month_word(&marks);
+}
+
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_part) {
         return part_of(node, argument);
+    }
+    if (kind == sdk_event_parts) {
+        return word_of(node);
     }
     if (kind == sdk_event_press) {
         return pressed_on(node, argument);

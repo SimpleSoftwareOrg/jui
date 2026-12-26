@@ -9,6 +9,7 @@ const fields = (known) => (value) => object(value) && Object.entries(known).ever
 const imeKeys = { phase: text, text, start: Number.isFinite, end: Number.isFinite };
 const imeForm = (value) => fields(imeKeys)(value) && value.phase !== undefined && Object.keys(value).every((key) => key in imeKeys);
 
+const rowCell = (value) => Array.isArray(value) && value.length <= 2 && (value.length < 1 || Number.isFinite(value[0]) || text(value[0])) && (value.length < 2 || Number.isFinite(value[1]));
 const forms = {
   hover: ['[x, y]', numbers(2, 2)],
   scroll: ['[x, y, down] or [x, y, down, across]', numbers(3, 4)],
@@ -27,7 +28,7 @@ const forms = {
     fields({ scheme: text, contrast: text, motion: text, textScale: Number.isFinite, scroll: text })],
   burst: ['[step, ...]', (value) => Array.isArray(value) && value.length > 0 && value.every(object)],
   tap: ['"componentId", ["componentId", item] or ["surfaceId", "componentId", item]', (value) => text(value) || (Array.isArray(value) && value.length > 0 && value.length < 4 && value.some(text))],
-  a11y: ['["action", TARGET, argument, [row, column]]', (value) => Array.isArray(value) && text(value[0]) && value.length > 1 && value.length < 5 && Number.isFinite(value[2] ?? 0) && numbers(0, 2)(value[3] ?? [])],
+  a11y: ['["action", TARGET, argument, [row, column]]', (value) => Array.isArray(value) && text(value[0]) && value.length > 1 && value.length < 5 && Number.isFinite(value[2] ?? 0) && rowCell(value[3] ?? [])],
   agent: ['"start" or "respond"', (value) => value === 'start' || value === 'respond'],
   packages: ['"load"', (value) => value === 'load'],
   expect: ['{...}', object],

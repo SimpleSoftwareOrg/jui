@@ -19,6 +19,7 @@ typedef struct {
     uint64_t time;
     uint64_t told_at;
     uint32_t act;
+    uint32_t parts;
     bool changed;
     bool unsent;
     bool unseen;

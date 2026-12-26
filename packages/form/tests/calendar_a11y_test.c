@@ -38,6 +38,7 @@ static RecordsProgramWriter program_writer;
 static uint32_t sequence;
 static uint32_t current_component;
 static uint32_t catcher_escapes;
+static uint64_t pointer_time;
 static A11ySnapshot before_hover;
 
 static SdkSize catcher_measure(SdkNode node, SdkSize max) {
@@ -71,6 +72,7 @@ static void apply(RecordsWriter *writer) {
 static void start_engine(void) {
     RecordsWriter writer;
     sequence = 0;
+    pointer_time = 0;
     jui_engine_init(&engine);
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
@@ -210,6 +212,7 @@ static void pointer_send(uint32_t phase, uint32_t left, uint32_t top) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
     RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
+    record->time = pointer_time;
     record->phase = phase;
     record->pos_x = (int32_t)left * jui_pointer_unit;
     record->pos_y = (int32_t)top * jui_pointer_unit;
@@ -390,6 +393,7 @@ static void dismiss_cancels_picking(ctest_t *test) {
     if (anchor == 0) {
         return;
     }
+    pointer_time = jui_shown_us;
     tap_point(center_of(anchor));
     key_send(records_named_arrow_right);
     a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_dismiss);

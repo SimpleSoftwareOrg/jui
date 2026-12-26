@@ -8,7 +8,8 @@ enum {
     place_bits = 8,
     place_mask = 0xFF,
     component_shift = 32,
-    bare_title = 1 << 16
+    bare_title = 1 << 16,
+    word_factor = 31
 };
 
 uint32_t basic_tab_title(uint32_t slot, uint32_t index) {
@@ -174,10 +175,19 @@ static uint32_t arrow_key(SdkNode node, uint32_t key) {
     return key == sdk_key_right ? select_tab(node, selected + 1 < tab_count(node) ? selected + 1 : selected) : 0;
 }
 
+static uint32_t word_of(SdkNode node) {
+    uint32_t word = 1;
+    for (uint32_t i = 0; i < tab_count(node); i++) {
+        word = word * word_factor + tab_part(node, i);
+    }
+    return word;
+}
+
 uint32_t basic_tabs_event(SdkNode node, uint32_t kind, uint32_t argument) {
     uint32_t count = tab_count(node);
     switch (kind) {
     case sdk_event_part: return count > 0 ? tab_part(node, tab_at(argument, sdk_width(sdk_child_size(node)) / count, count)) : 0;
+    case sdk_event_parts: return argument != 0 ? 0 : word_of(node);
     case sdk_event_press: return count > 0 ? 1 : 0;
     case sdk_event_release: return argument != 0 ? select_tab(node, tab_of(node, sdk_pressed_part())) : 1;
     case sdk_event_key: return arrow_key(node, argument);

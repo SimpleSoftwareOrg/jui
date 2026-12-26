@@ -151,6 +151,15 @@ const texts = (length) => [
     ...said.map((id, index) => ({ id, component: 'Text', text: answer(length(index)) }))] }),
 ];
 const turned = { before: [{ scroll: [195, 400, 500] }], first: true, steps: [[844, 390], [390, 844], [844, 390]].map((size) => ({ viewport: size })) };
+const picked = ['milk', 'size', 'extras', 'place'];
+const pickers = [
+  message('createSurface', { catalogId: catalog }),
+  message('updateDataModel', { value: Object.fromEntries(picked.map((id) => [id, [`${id}1`]])) }),
+  message('updateComponents', { components: [{ id: 'root', component: 'Column', children: picked }, ...picked.map((id) => ({
+    id, component: 'ChoicePicker', label: id, variant: 'multipleSelection', displayStyle: 'chips', value: { '@path': `/${id}` },
+    options: Array.from({ length: 6 }, (_, index) => ({ label: `${id} ${index}`, value: `${id}${index}` })),
+  }))] }),
+];
 
 export const pages = {
   chat: {
@@ -250,6 +259,14 @@ export const pages = {
   },
   answers: { messages: texts((index) => 20 + (index * 311) % 731), expect: {}, actions: { turn: turned } },
   labels: { messages: texts(() => 40), expect: {}, actions: { turn: turned } },
+  pickers: {
+    messages: pickers,
+    expect: { data: { '/milk/0': 'milk5' } },
+    actions: {
+      stream: { steps: Array.from({ length: pieces }, (_, index) => message('updateDataModel', { path: '/milk', value: [`milk${index + 1}`] })) },
+      move: { steps: hovers([50, 50], [130, 50], [210, 50], [50, 90], [130, 90]) },
+    },
+  },
   new: {
     messages: fresh,
     expect: { data: { '/word': newLetters } },

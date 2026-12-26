@@ -178,18 +178,42 @@ static void acted(JuiEngine *engine, uint32_t node, uint32_t kind, bool acts) {
     }
 }
 
-static uint32_t run_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held) {
     const SdkComponent *part = part_of(engine, node);
-    bool before = engine->activating;
-    bool acts = activates(kind, argument);
-    engine->activating = acts && !engine->key_repeated;
-    engine->meant.changed = acts && begins_late(engine, node, kind);
-    uint32_t used = part->event(node, kind, argument);
+    if (part == 0 || part->event == 0) {
+        return 0;
+    }
+    JuiEngine *outer = call_part(engine, node, part);
+    uint32_t word = part->event(node, sdk_event_parts, held ? 1 : 0);
+    jui_frame_call_close(outer);
+    return word;
+}
+
+bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
+    const JuiMeant *meant = &engine->meant;
+    uint32_t word = jui_frame_stands(&engine->frame, node, meant->place) ? parts_word(engine, node, held) : 0;
+    return word != 0 && word != meant->parts;
+}
+
+static void key_effect(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t used) {
     if (used != 0 && kind == sdk_event_key && engine->activating) {
         jui_effect_start(engine, (JuiPlace){engine->frame.row[node], engine->frame.item[node]}, UINT32_MAX, false);
     }
+}
+
+static uint32_t deliver_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    uint32_t used = part_of(engine, node)->event(node, kind, argument);
+    key_effect(engine, node, kind, used);
+    return used;
+}
+
+static uint32_t judged_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    bool acts = activates(kind, argument);
+    bool moved = (acts || kind == sdk_event_press) && parts_moved(engine, node, kind != sdk_event_key);
+    engine->meant.changed = acts && (begins_late(engine, node, kind) || moved);
+    bool refused = acts && moved && jui_act_refused(engine, node, true);
+    uint32_t used = moved && kind != sdk_event_release ? 1 : deliver_event(engine, node, kind, refused ? 0 : argument);
     acted(engine, node, kind, acts);
-    engine->activating = before;
     return used;
 }
 
@@ -203,7 +227,10 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
         jui_frame_call_close(outer);
         return refuse_input(engine, node, kind, argument);
     }
-    uint32_t used = run_event(engine, node, kind, argument);
+    bool before = engine->activating;
+    engine->activating = activates(kind, argument) && !engine->key_repeated;
+    uint32_t used = judged_event(engine, node, kind, argument);
+    engine->activating = before;
     jui_frame_call_close(outer);
     return used;
 }
