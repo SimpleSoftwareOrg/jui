@@ -30,6 +30,14 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="${OUT:-$root/buck-out/scenarios}/self_test"
 rm -rf "$work"
 mkdir -p "$work/case/goldens"
+runner="${RUNNER:-}"
+if [ -z "$runner" ]; then
+  runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
+    --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
+fi
+RUNNER="$runner" node "$root/tools/scenario/tests/explore_hooks_test.mjs" "$work/explore_hooks" > "$work/explore_hooks.report" 2>&1 &
+hooks_pid=$!
+trap 'kill "$hooks_pid" 2>/dev/null || true' EXIT
 sed -e 's/"name": "pay", "surfaceId"/"name": "refund", "surfaceId"/' "$root/scenarios/basic/button.jsonl" > "$work/case/wrong.jsonl"
 for theme in ant-light-comfortable ant-dark-comfortable material-light-comfortable material-dark-comfortable; do
   cp "$root/scenarios/basic/goldens/button.pressed.$theme.png" "$work/case/goldens/wrong.variants.$theme.png"
@@ -445,11 +453,6 @@ ln -s "$root/protocol/catalogs/basic.c" "$stale/protocol/catalogs/basic.c"
 cp -r "$root"/catalogs/*/ "$stale/catalogs/"
 printf '\n' >> "$stale/catalogs/pos/catalog.json"
 report="$work/stale.report"
-runner="${RUNNER:-}"
-if [ -z "$runner" ]; then
-  runner="$("${BUCK2:-gate/tools/buck2}" build --config-file "$root/.github/ci/local.buckconfig" --show-full-output \
-    --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')"
-fi
 node "$root/tools/scenario/tests/template_test.mjs" "$runner" > "$report" 2>&1 || broken "the runner's compiler writes other programs than the protocol (js/a2ui.mjs, js/template.mjs)"
 node "$root/tools/scenario/tests/catalog_examples_test.mjs" "$runner" > "$report" 2>&1 || broken "an example in a catalog's instructions is refused by the protocol"
 code=0
@@ -464,4 +467,9 @@ OUT="$work/out" "$root/tools/scenario/run.sh" "$work/case/unmatched.jsonl" > "$r
 report="$work/physics.report"
 node "$root/tools/scenario/physics/physics.mjs" "$work/physics" > "$report" 2>&1 \
   || broken "the scroll physics left their reference curves or a known entry is stale (tools/scenario/physics, docs/scenarios.md)"
+"$root/tools/scenario/tests/explore_tools_test.sh" > "$work/explore_tools_test.report" 2>&1 \
+  || { cat "$work/explore_tools_test.report" >&2; exit 1; }
+RUNNER="$runner" OUT="$work/explore_tests" "$root/tools/scenario/tests/explore_tools.sh" "$root" || exit 1
+report="$work/explore_hooks.report"
+wait "$hooks_pid" || broken "the explorer hooks, seed stability or until deadline failed"
 echo "self_test: ok"
