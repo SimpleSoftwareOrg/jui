@@ -340,7 +340,7 @@ static void the_choice_does_not_decide_whether_words_fit(ctest_t *test) {
 
 static void check_inside(ctest_t *test, uint32_t slot) {
     uint32_t node = kit_node_for(slot);
-    const JuiDraw *sign = kit_find_icon(node, nav_icon_error);
+    const JuiDraw *sign = kit_find_icon(node, icon_error_index);
     uint32_t end = sdk_left(kit_engine.frame.point[node]) + sdk_width(kit_engine.frame.size[node]);
     CHECK(test, sign != 0 && sdk_left(sign->point) + sdk_width(sign->size) <= end);
 }
@@ -359,7 +359,7 @@ static bool has_whole_target(uint32_t node) {
     const JuiFrame *frame = &kit_engine.frame;
     for (uint32_t i = 0; i < frame->target_count; i++) {
         if (frame->targets[i].node == node) {
-            return frame->targets[i].point == frame->point[node] && frame->targets[i].size == frame->size[node];
+            return frame->targets[i].rect.point == frame->point[node] && frame->targets[i].rect.size == frame->size[node];
         }
     }
     return false;
