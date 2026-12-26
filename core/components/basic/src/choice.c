@@ -156,12 +156,20 @@ static uint32_t message_index(SdkNode node) {
     return basic_failed(node, jui_basic_choice_checks, jui_basic_choice_value);
 }
 
+static uint32_t message_slot(uint32_t failed) {
+    return sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message);
+}
+
+static uint32_t message_height(SdkNode node, uint32_t width) {
+    uint32_t failed = message_index(node);
+    return failed != 0 ? basic_note_height(node, message_slot(failed), width) : 0;
+}
+
 SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_choice_disabled);
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width;
     uint32_t height = content_height(node, width);
-    height += message_index(node) != 0 ? sdk_token(sdk_token_line_height_caption) : 0;
-    return sdk_size(width, height);
+    return sdk_size(width, height + message_height(node, width));
 }
 
 static bool chosen(SdkNode node, uint32_t index) {
@@ -260,10 +268,9 @@ static void paint_message(SdkNode node, SdkPoint point, SdkSize size) {
     if (failed == 0) {
         return;
     }
-    uint32_t line = sdk_token(sdk_token_line_height_caption);
-    uint32_t top = sdk_height(size) > line ? sdk_height(size) - line : 0;
-    SdkPoint below = sdk_point(sdk_left(point), sdk_top(point) + top);
-    sdk_text_draw(node, sdk_option(jui_basic_choice_checks, failed - 1, sdk_option_message), below, sdk_style_note | sdk_text_one_line);
+    uint32_t lines = message_height(node, sdk_width(size));
+    uint32_t top = sdk_height(size) > lines ? sdk_height(size) - lines : 0;
+    basic_note_draw(node, message_slot(failed), sdk_point(sdk_left(point), sdk_top(point) + top), sdk_width(size));
 }
 
 static void edit_filter(SdkNode node) {

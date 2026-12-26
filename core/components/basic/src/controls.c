@@ -81,6 +81,15 @@ static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
 
+uint32_t basic_note_height(SdkNode node, uint32_t slot, uint32_t width) {
+    uint32_t wrapped = sdk_height(sdk_text_size(node, slot, sdk_style_note, width));
+    return larger(wrapped, sdk_token(sdk_token_line_height_caption));
+}
+
+void basic_note_draw(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width) {
+    sdk_text_draw_width(node, slot, point, sdk_style_note | width << sdk_text_width_shift);
+}
+
 static bool button_busy(SdkNode node) {
     return sdk_number(node, jui_basic_button_busy) != 0 || sdk_awaiting(node) != 0;
 }

@@ -59,6 +59,7 @@ SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize s
 SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra);
 SdkPoint form_field_box_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra);
 uint32_t form_field_line(SdkNode node, uint32_t label);
+uint32_t form_text_lines(SdkNode node, uint32_t slot, uint32_t style, uint32_t width);
 
 uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 void form_write_text(SdkNode node, uint32_t slot, const uint8_t *text, uint32_t length);

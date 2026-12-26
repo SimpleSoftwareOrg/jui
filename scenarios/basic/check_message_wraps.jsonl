@@ -1,0 +1,22 @@
+{"scenario": {"title": "A message wider than its field wraps onto as many lines as it needs, and what lies below moves down: a check's message under TextField, DateTimeInput and ChoicePicker, a MoneyInput's own fault and a line of a Form's summary (#1854)", "matrix": ["ant-light-touch", "material-dark-touch"], "device": "phone", "pointer": "touch"}}
+{"viewport": [360, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"ok": false, "pw": "", "day": "2026-03-05", "many": [], "pay": 1}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pw", "day", "sizes", "pay", "booking", "after"]}, {"id": "pw", "component": "TextField", "label": "Password", "value": {"@path": "/pw"}, "checks": [{"condition": {"@path": "/ok"}, "message": "The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?"}]}, {"id": "day", "component": "DateTimeInput", "label": "Day", "value": {"@path": "/day"}, "enableDate": true, "checks": [{"condition": {"@path": "/ok"}, "message": "The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?"}]}, {"id": "sizes", "component": "ChoicePicker", "label": "Size", "variant": "mutuallyExclusive", "options": [{"label": "Small", "value": "s"}, {"label": "Large", "value": "l"}], "value": {"@path": "/many"}, "checks": [{"condition": {"@path": "/ok"}, "message": "The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?"}]}, {"id": "pay", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "label": "Pay", "value": {"@path": "/pay"}, "currency": "EUR", "max": 900000000000000}, {"id": "booking", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Form", "summary": true, "children": ["item"]}, {"id": "item", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "FormItem", "label": "Note", "error": "The password needs at least 8 characters, with one digit, one capital letter and one sign such as ! or ?", "child": "note"}, {"id": "note", "component": "TextField", "label": "", "value": "Window table"}, {"id": "after", "component": "Text", "text": "What follows the form"}]}}
+{"expect": {}}
+{"tap": "pay"}
+{"key": ["a", "control"]}
+{"type": "9999999999999"}
+{"pointer": ["down", 12, 248]}
+{"pointer": ["up", 12, 248]}
+{"expect": {}}
+{"tap": "pw"}
+{"type": "abc"}
+{"expect": {}}
+{"pointer": ["down", 300, 880]}
+{"pointer": ["up", 300, 880]}
+{"expect": {"golden": "wrapped"}}
+{"preferences": {"textScale": 200}}
+{"expect": {}}
+{"scroll": [180, 450, 700]}
+{"expect": {"golden": "big"}}
