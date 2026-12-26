@@ -78,6 +78,25 @@ static void only_the_marked_boxes_draw_a_tick_or_a_bar(ctest_t *test) {
     CHECK(test, instances_of(sdk_box_check_mark) != instances_of(sdk_box_check_mixed));
 }
 
+static void a_radio_button_is_round_with_a_dot_and_a_check_box_is_not(ctest_t *test) {
+    static const int32_t corners[] = {4 * pixel, 2 * pixel};
+    static const float dots[] = {6.0f, 10.0f};
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        CHECK(test, jui_host_theme(theme, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+        CHECK_EQ_U64(test, instances_of(sdk_box_radio_off), 1);
+        uint32_t ring = jui_host_token(sdk_token_radio_size);
+        CHECK(test, storage[0].radii[0] == 8.0f);
+        frame.draw_count = 0;
+        add_draw(jui_draw_rect, (JuiRect){sdk_point(10, 10), sdk_size(ring, ring)}, sdk_box_radio_on, 0);
+        (void)paint_boxes(unit);
+        CHECK_EQ_U64(test, list.count, 2);
+        CHECK(test, storage[1].params[1] * 2.0f == dots[theme]);
+        CHECK_EQ_U64(test, (uint64_t)paint_box_style(sdk_box_check_off, unit).radii[0], (uint64_t)corners[theme]);
+        CHECK_EQ_U64(test, (uint64_t)paint_box_style(sdk_box_check_mixed, unit).radii[0], (uint64_t)corners[theme]);
+    }
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 static void popups_cast_the_theme_shadow(ctest_t *test) {
     frame.draw_count = 0;
     add_draw(jui_draw_rect, (JuiRect){sdk_point(100, 100), sdk_size(100, 100)}, sdk_box_popup, 0);
@@ -339,6 +358,7 @@ CTEST_SUITE("paint",
             {"scale_multiplies_geometry", scale_multiplies_geometry},
             {"every_box_kind_draws_once", every_box_kind_draws_once},
             {"only_the_marked_boxes_draw_a_tick_or_a_bar", only_the_marked_boxes_draw_a_tick_or_a_bar},
+            {"a_radio_button_is_round_with_a_dot_and_a_check_box_is_not", a_radio_button_is_round_with_a_dot_and_a_check_box_is_not},
             {"popups_cast_the_theme_shadow", popups_cast_the_theme_shadow},
             {"clips_follow_the_draw", clips_follow_the_draw},
             {"text_and_icons_need_fonts", text_and_icons_need_fonts},

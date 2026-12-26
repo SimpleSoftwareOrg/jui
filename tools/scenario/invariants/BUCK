@@ -51,6 +51,7 @@ c_library(
         "//core/host:host",
         "//core/host:text",
         "//records:records",
+        "//render/paint:paint",
         "//theme:theme",
         "//tools/looks:contrast",
     ],
@@ -74,6 +75,16 @@ c_test(
     deps = [
         ":invariants",
         "//tools/looks:contrast",
+    ],
+)
+
+c_test(
+    name = "marks_test",
+    srcs = ["tests/marks_test.c"],
+    deps = [
+        ":invariants",
+        "//core/host:host",
+        "//theme:theme",
     ],
 )
 

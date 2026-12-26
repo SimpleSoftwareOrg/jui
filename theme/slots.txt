@@ -277,8 +277,9 @@ metric fieldRadius 1 spare
 metric fieldPaddingInline 1 spare
 metric fieldFontSize 1 spare
 metric fieldLineHeight 1 spare
-metric checkboxRadius 1 spare
+metric checkboxRadius 1
 metric checkboxStroke 1 spare
+metric radioSize 1
 metric switchTrackWidth 1 spare
 metric switchTrackHeight 1 spare
 metric switchHandleSize 1 spare

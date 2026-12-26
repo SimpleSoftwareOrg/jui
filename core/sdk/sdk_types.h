@@ -78,7 +78,9 @@ enum {
     sdk_box_mark_sign = 18,
     sdk_box_item = 19,
     sdk_box_page = 20,
-    sdk_box_count = 21,
+    sdk_box_radio_off = 21,
+    sdk_box_radio_on = 22,
+    sdk_box_count = 23,
     sdk_variant_shift = 8,
     sdk_variant_hover = 1,
     sdk_variant_pressed = 2,
@@ -172,7 +174,9 @@ enum {
     sdk_token_color_error_hover = 69,
     sdk_token_color_error_active = 70,
     sdk_token_color_text_on_error = 71,
-    sdk_token_count = 72,
+    sdk_token_check_radius = 72,
+    sdk_token_radio_size = 73,
+    sdk_token_count = 74,
     sdk_role_none = 0,
     sdk_role_text = 1,
     sdk_role_button = 2,
@@ -382,15 +386,9 @@ enum {
     sdk_join_bevel = 2,
     sdk_area_fade_shift = 16,
     sdk_turn_whole = 4096,
-};
-
-enum {
     sdk_format_decimals_mask = 15,
     sdk_format_compact = 16,
     sdk_format_percent = 32,
-};
-
-enum {
     sdk_key_word_left = 19,
     sdk_key_word_right = 20,
     sdk_key_select_word_left = 21,
@@ -421,23 +419,14 @@ enum {
     sdk_editor_lines = 128,
     sdk_editor_yields = 256,
     sdk_editor_decimal = 512,
-};
-
-enum {
     sdk_history_can_undo = 1,
     sdk_history_can_redo = 2,
-};
-
-enum {
     sdk_selection_multiple = 1,
     sdk_select_only = 1,
     sdk_select_toggle = 2,
     sdk_select_range = 3,
     sdk_select_all = 4,
     sdk_select_none = 5,
-};
-
-enum {
     sdk_modifier_shift = 1,
     sdk_modifier_control = 2,
     sdk_modifier_alt = 4,
@@ -450,14 +439,8 @@ enum {
     sdk_route_push = 0,
     sdk_route_replace = 1,
     sdk_route_back = 2,
-};
-
-enum {
     sdk_variant_error = 16,
     sdk_rect_eases = 65536,
-};
-
-enum {
     sdk_opens_nothing = 0,
     sdk_opens_panel = 1,
     sdk_opens_menu = 2,

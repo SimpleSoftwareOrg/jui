@@ -109,13 +109,21 @@ static uint32_t filter_height(SdkNode node) {
     return filtering(node) ? sdk_token(sdk_token_control_height) + sdk_token(sdk_token_gap) : 0;
 }
 
+static bool many_of(SdkNode node) {
+    return sdk_number(node, jui_basic_choice_variant) == jui_basic_choice_multiple;
+}
+
+static uint32_t mark_size(SdkNode node) {
+    return sdk_token(many_of(node) ? sdk_token_check_size : sdk_token_radio_size);
+}
+
 static uint32_t option_width(SdkNode node, uint32_t index, uint32_t width) {
     uint32_t text = sdk_width(sdk_text_size(node, option_label(index), sdk_style_body, 0));
     if (chips(node)) {
         uint32_t chip = text + sdk_token(sdk_token_control_padding) * basic_halves;
         return width > 0 && chip > width ? width : chip;
     }
-    return sdk_token(sdk_token_check_size) + sdk_token(sdk_token_gap) + text;
+    return mark_size(node) + sdk_token(sdk_token_gap) + text;
 }
 
 static void place_start(SdkNode node, uint32_t width, BasicPlace *place) {
@@ -146,10 +154,6 @@ static uint32_t content_height(SdkNode node, uint32_t width) {
         height = sdk_top(basic_place_next(&place, span)) + control;
     }
     return height;
-}
-
-static bool many_of(SdkNode node) {
-    return sdk_number(node, jui_basic_choice_variant) == jui_basic_choice_multiple;
 }
 
 static uint32_t message_index(SdkNode node) {
@@ -250,11 +254,16 @@ static void paint_chip(const Painting *painting, uint32_t index, SdkPoint corner
     sdk_text_draw_width(node, option_label(index), text, style | inner << sdk_text_width_shift);
 }
 
+static uint32_t mark_box(const Painting *painting) {
+    uint32_t chosen_box = many_of(painting->node) ? sdk_box_check_mark : sdk_box_radio_on;
+    return painting->selected ? chosen_box : chosen_box == sdk_box_radio_on ? sdk_box_radio_off : sdk_box_check_off;
+}
+
 static void paint_check(const Painting *painting, uint32_t index, SdkPoint corner) {
     SdkNode node = painting->node;
-    uint32_t mark = sdk_token(sdk_token_check_size);
+    uint32_t mark = mark_size(node);
     uint32_t height = sdk_token(sdk_token_control_height);
-    uint32_t box = (painting->selected ? sdk_box_check_mark : sdk_box_check_off) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
+    uint32_t box = mark_box(painting) | cursor_states(node, index, painting->pointed) << sdk_variant_shift;
     sdk_rect(sdk_point(sdk_left(corner), sdk_top(corner) + basic_centered(height, mark)), sdk_size(mark, mark), box);
     uint32_t top = sdk_top(corner) + basic_centered(height, sdk_token(sdk_token_line_height_body));
     uint32_t lead = mark + sdk_token(sdk_token_gap);
