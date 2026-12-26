@@ -33,8 +33,8 @@ static uint32_t apart(uint32_t one, uint32_t other) {
     return one > other ? one - other : other - one;
 }
 
-static uint32_t off_centre(JuiRect outer, const Span *drawn, bool line) {
-    uint32_t across = line ? 0 : apart(both * sdk_left(outer.point) + sdk_width(outer.size), drawn->left + drawn->right) / both;
+static uint32_t off_centre(JuiRect outer, const Span *drawn) {
+    uint32_t across = apart(both * sdk_left(outer.point) + sdk_width(outer.size), drawn->left + drawn->right) / both;
     uint32_t down = apart(both * sdk_top(outer.point) + sdk_height(outer.size), drawn->top + drawn->bottom) / both;
     return across > down ? across : down;
 }
@@ -70,7 +70,12 @@ void rule_centred(const Pass *pass) {
         if (jui_frame_hidden(frame, node) || !is_button(pass, node) || !content_of(frame, node, &drawn)) {
             continue;
         }
-        uint32_t off = off_centre(pass_node_rect(frame, node), &drawn, line_of_parts(frame, node));
+        if (line_of_parts(frame, node)) {
+            JuiRect line = pass_node_rect(frame, frame->first[node]);
+            drawn.left = sdk_left(line.point);
+            drawn.right = sdk_left(line.point) + sdk_width(line.size);
+        }
+        uint32_t off = off_centre(pass_node_rect(frame, node), &drawn);
         if (off > allowed(frame, node)) {
             pass_found(pass, "button_label_centred", node, off);
         }

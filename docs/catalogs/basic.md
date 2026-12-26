@@ -113,9 +113,9 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 `"juiRows": true` on a `List` or a `Column` (a plain boolean written in the page, not a path) makes its shown children touch, with one thin
 line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
-`max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text; a `Button` takes
-the full row (`max(least, its height)` and full width) and keeps its focus ring inside the row, while any other child stands in the middle
-with one gap above and below. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+`max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
+Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package)
+takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
 borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
 `Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
 `scenarios/basic/rows.jsonl`.

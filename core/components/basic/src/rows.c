@@ -12,7 +12,8 @@ static uint32_t larger(uint32_t first, uint32_t second) {
 
 static uint32_t pad_of(SdkNode child) {
     uint32_t kind = sdk_kind(child);
-    return kind == jui_basic_button || kind == jui_basic_list ? 0 : sdk_token(sdk_token_gap) * lead_halves;
+    bool still = kind <= jui_basic_column || kind == jui_basic_icon || kind == jui_basic_image;
+    return still ? sdk_token(sdk_token_gap) * lead_halves : 0;
 }
 
 bool basic_has_rows(SdkNode node) {
@@ -40,7 +41,11 @@ SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) 
     uint32_t width = 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
-        if (sdk_child_size(child) == 0 || !jui_frame_in_flow(child)) {
+        if (!jui_frame_in_flow(child)) {
+            continue;
+        }
+        if (sdk_child_size(child) == 0) {
+            sdk_place(child, point + sdk_point(0, used), 0);
             continue;
         }
         uint32_t height = row_height(child);
