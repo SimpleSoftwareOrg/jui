@@ -190,6 +190,9 @@ the page says so (below).
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
 
+> **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
+> was inside it before. Without it a soft keyboard types nothing, and the host gets an `error` that names it.
+
 > **Changed for everybody who serves the web driver (#265): serve `js/pictures.js` too.** It lies beside `main.js` and decodes the pictures
 > (657 bytes with gzip). If it is missing, the places of all pictures stay empty and the host gets one `error` that names it; the rest of the
 > page works. When the person comes back to the page it is asked for again. `tools/packages/release_check.sh CATALOGS JS` says whether every
