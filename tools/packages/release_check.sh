@@ -25,6 +25,6 @@ done <<< "$names"
 if [ -n "${2:-}" ]; then
   while read -r script; do
     [ -f "$2/$script" ] || fault "the script $script is missing"
-  done < <({ echo main.js; cat "$2"/*.js | grep -oE '\./[a-z_]+\.js' | cut -c3-; } | sort -u)
+  done < <({ echo main.js; cat "$2"/*.js | grep -oE "(\./|[\"'])[a-z_]+\.js" | grep -oE '[a-z_]+\.js'; } | sort -u)
 fi
 exit "$failed"

@@ -9,19 +9,25 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea; loaded after the first picture) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `render_host.js` again, started with a `protocol` message, and `transport.js`; on a page without a protocol `record_stream.js` instead | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
 `render_host.js` is the whole render side and runs either in the worker or, when the worker cannot use WebGPU, on the main thread with
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
-`main.js` loads `text_input.js` and the generated `records_layout.js`. Every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the WebGPU path's JS is held to 21,248 B gz): `tools/web/minify.sh` puts those two into `main.js`, and they are not shipped as
-files. **A host loads `js/main.js` and takes everything from there.** It must not import or preload `js/text_input.js` or
-`js/records_layout.js`: after `minify.sh` they do not exist, and a copy beside it would be a second module with a state of its own.
-What a page needs of them, `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files
-without `minify.sh` ships all of them, and its page finds the two one round of the network later.
+`main.js` imports the generated `records_layout.js`. Every shipped file is gzipped on its own, so fewer files cost
+fewer bytes (the JS that a WebGPU page waits for is held to 20,273 B gz): `tools/web/minify.sh` puts that one into `main.js`, and it is not
+shipped as a file. **A host loads `js/main.js` and takes everything from there.** It must not import or preload `js/records_layout.js`:
+after `minify.sh` it does not exist, and a copy beside it would be a second module with a state of its own. What a page needs of it,
+`main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files without `minify.sh` ships all of
+them, and its page finds that one one round of the network later.
+
+**`js/text_input.js` comes after the first picture (#1997).** Nobody types before there is a picture, so the page does not wait for it
+(1.6 KB gz, held to its own line). Serve it beside `main.js`; no preload line names it. The focus does not wait for the file: a tap focuses
+the hidden field inside the tap itself, which is what an iPhone needs to open its keyboard. Until the file is there, letters of a keyboard
+that names them (a desk's) go to the core as they do from the canvas, and so does a paste. What a soft keyboard or an input method composes
+into the field before then is dropped, when the file comes and takes over with the text the core has.
 
 **WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
 (`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
@@ -104,7 +110,8 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js` and `replay.js` are not named: a page on WebGPU does not load the first, a page without an emoji not the
+`text_input.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js` and `replay.js` are not named: every page asks for the first only after its first
+picture; of the others a page on WebGPU does not load the first, a page without an emoji not the
 second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
@@ -167,7 +174,7 @@ field into view and lets the page scroll to its last button. When the keyboard g
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js`, `text_input.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -175,13 +182,16 @@ past the browser's cache, which can keep a refusal (`force-cache` served a 503 o
 package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
 page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
 
-What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`) is asked for again when the person comes back to the page or the
+What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`, `text_input.js`) is asked for again when the person comes back to the page or the
 network does (`whenBack`): up to five times more for each return, until it comes. In between nothing is asked for. A file that is gone (404), or a package that
 is broken, is not: its answer ends it for good. A script tells no status, so one that is gone is asked for five times at each return. What a start cannot do without ends the start, and
 the page says so (below).
 
-Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers; when a worker's script never
+Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+
+> **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
+> was inside it before. Without it a soft keyboard types nothing, and the host gets an `error` that names it.
 
 > **Changed for everybody who serves the web driver (#265): serve `js/pictures.js` too.** It lies beside `main.js` and decodes the pictures
 > (657 bytes with gzip). If it is missing, the places of all pictures stay empty and the host gets one `error` that names it; the rest of the

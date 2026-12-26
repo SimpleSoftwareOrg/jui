@@ -6,8 +6,8 @@ tools/web/minify.sh [--readable] SRC OUT
 
 Runs esbuild `0.28.2` on each `.js` file directly in `SRC` and writes `OUT/<same name>`: one file each, ES modules, target ES2022.
 
-One exception: `records_layout.js` and `text_input.js` (`parts` in the script) go into `main.js`, the only module that loads them, and are not
-written as files. All other imports stay imports, so the worker and import URLs hold.
+One exception: `records_layout.js` (`parts` in the script) goes into `main.js`, the only module that loads it, and is not written as a file.
+All other imports stay imports, so the worker and import URLs hold.
 
 `--readable`, given first, writes the same files without minifying them. The page tests use it when `JUI_WEB_MINIFY` is not 1.
 

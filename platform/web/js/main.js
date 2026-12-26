@@ -1,5 +1,4 @@
 import * as layout from './records_layout.js';
-import { createTextInput } from './text_input.js';
 
 // Records and the channels (docs/web-driver.md).
 export const layoutVersion = layout.layoutVersion;
@@ -310,11 +309,13 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   };
   const input = { batch, state, add, flush };
   const life = new AbortController();
+  let come;
+  const textInput = new Promise((resolve) => { come = resolve; });
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
   const editor = input.editor = createEditor(canvas, (element) => {
     element.addEventListener('mousedown', () => editor.editing && element.focus(still));
     listen(element);
-    return createTextInput(element, batch, add, life);
+    return waitingText(textInput, element, batch, add, life);
   });
   editor.round = tabGoesRound;
   listen(canvas);
@@ -326,6 +327,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   return {
     editor,
     fills,
+    textInput: come,
     keys: (target) => listenKeys(target, input, canvas),
     inject: (write) => add(() => write(batch)),
     hello: () => add(() => batch.hello(role.platform)),
@@ -353,6 +355,14 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     route: (text) => add(() => batch.route(clock(), text)),
     destroy: () => { life.abort(); editor.remove(); },
   };
+}
+
+// What stands for text_input.js until it is there (docs/web-driver.md): it keeps the core's last answer, and the typed letters go as on
+// the canvas. The focus does not wait for the file, so a tap opens the keyboard all the same.
+function waitingText(module, ...given) {
+  const text = { late: true, show: (...last) => { text.last = last; }, forget() {}, composing() {}, mirrors() {} };
+  module.then(({ createTextInput }) => Object.assign(text, createTextInput(...given, text.last), { late: false }));
+  return text;
 }
 
 function follow(canvas, editor, edit) {
@@ -467,7 +477,7 @@ const pasteRequest = 2;
 
 function listenKeys(target, input, canvas) {
   const { batch, add } = input;
-  const plain = !('value' in target); // nothing of the browser's takes the letters
+  const plain = () => !('value' in target) || input.editor.text.late; // nothing takes the letters
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
@@ -485,14 +495,14 @@ function listenKeys(target, input, canvas) {
     const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
     editor.tab = leaves ? 0 : tab;
     if (leaves) return canvas.focus(still);
-    if (!typed(event) || plain) event.preventDefault();
+    if (!typed(event) || plain()) event.preventDefault();
     send(keyPhase.down, event);
     if (tab) {
       editor.tabbed = batch.sequence;
       editor.ahead?.(tab);
       editor.waits ||= event.timeStamp + answerMs;
     }
-    if (typed(event) && plain) add(() => committed(batch, microseconds(event), event.key));
+    if (typed(event) && plain()) add(() => committed(batch, microseconds(event), event.key));
   });
   target.addEventListener('keyup', (event) => {
     if (event.isComposing || input.editor.text.composing() || own(event)) return;
@@ -929,9 +939,15 @@ export function openLink(host, url) {
   }
 }
 
-// Asked for until it comes: five times, and five times more whenever the person comes back, each time by a name that has not failed yet.
+// Asked for until it comes: five times, and five times more whenever the person comes back, each time by a name that has not failed yet. Pages
+// that ask at the same time share the tries.
+const brought = {};
 let asks = 0;
-const bringTile = () => again('tile.js', () => import(new URL(`tile.js${query(asks++)}`, import.meta.url))).catch(() => new Promise(whenBack).then(bringTile));
+const bring = (name, failed) => (brought[name] ??= again(name, () => import(new URL(name + query(asks++), import.meta.url)))).catch((error) => {
+  brought[name] = null;
+  failed?.(error);
+  return new Promise(whenBack).then(() => bring(name, failed));
+});
 
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
@@ -942,9 +958,11 @@ function hostMessage(session, data) {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
     input.editor.word = data.code;
     // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-    if (data.code > 1023) (session.tile ??= bringTile()).then(({ tile }) => tile(session));
+    if (data.code > 1023) (session.tile ??= bring('tile.js')).then(({ tile }) => tile(session));
   }
   else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
+  // Nobody types before the first picture stands: the code for it comes right after.
+  else if (data.type === 'drawn') input.textInput(bring('text_input.js', (error) => listener('render', { type: 'error', error: error.message })));
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
   else if (data.type === 'save') save(session, data);
   else if (data.type === 'open_url') openLink(window, data.url);

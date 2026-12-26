@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/web/minify.sh [--readable] SRC OUT: minifies every .js file of the directory SRC into OUT (same names, one file each, ES modules, so the
-# worker and import URLs hold). Only the files of `parts`, which nobody but main.js loads, go into main.js: one file compresses better than three.
+# worker and import URLs hold). Only the files of `parts`, which nobody but main.js imports, go into main.js: one file compresses better than two.
 # --readable does the same without minifying, for a page to debug. The tool is esbuild, pinned below: its npm package (MIT) is downloaded once into the tools cache
 # (JUI_TOOLS_CACHE, default buck-out/jui-tools in this checkout, never the home directory), checked against the registry's SHA-512, and run; the output depends on the sources and
 # the pinned version only. Linux x86-64 (CI's runners and the development machines); other hosts set ESBUILD to a binary of that version.
@@ -8,7 +8,7 @@ set -euo pipefail
 version="0.28.2"
 integrity="4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ=="
 url="https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-$version.tgz"
-parts="records_layout.js text_input.js"
+parts="records_layout.js"
 form=--minify
 if [ "$1" = --readable ]; then form=--charset=utf8 && shift; fi
 source_directory="$1" out="$2"
