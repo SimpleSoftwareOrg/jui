@@ -164,7 +164,7 @@ static enum app_reach tap_reach(const struct app_state *app) {
 
 static bool tap_ready(const struct app_state *app) {
     const AccessNode *node = access_named(&app->access, script.argument, false);
-    return app_reach_rested(&script.rest, node, tap_reach(app), app->now) && !app->dirty;
+    return app_reach_rested(&script.rest, node, tap_reach(app), app->now) && !app->dirty && !app->again;
 }
 
 static void fail_late(const struct app_state *app) {

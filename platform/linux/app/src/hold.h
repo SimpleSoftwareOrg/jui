@@ -13,6 +13,7 @@ typedef struct {
     uint32_t identity;
     uint32_t length;
     bool typing;
+    bool timed_out;
     char text[atspi_request_bytes];
 } AppHold;
 

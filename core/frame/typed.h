@@ -22,6 +22,7 @@ typedef struct {
     uint32_t length;
     bool masked;
     uint8_t path[jui_typed_path];
+    bool chosen;
 } JuiTypedField;
 
 typedef struct {

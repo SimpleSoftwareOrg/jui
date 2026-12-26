@@ -13,9 +13,13 @@ enum {
     slot_row,
     slot_button,
     slot_label,
+    slot_card,
+    slot_head,
     view_width = 300,
     view_height = 200,
     low_height = 140,
+    desk_width = 320,
+    desk_height = 480,
     room = 8,
     narrow_from = 200,
     narrow_to = 400,
@@ -23,6 +27,7 @@ enum {
     words_few = 40,
     words_five_lines = 35,
     words_six_lines = 36,
+    tall_copies = 12,
     far_down = 5000,
     edge = 9,
     strip = 7
@@ -321,6 +326,100 @@ static void a_list_with_more_items_than_built_gives_room(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_width(size_of(slot_words)), view_width - room);
 }
 
+static void lower_parts(void) {
+    screen(records_scroll_desktop, "Column");
+    kit_viewport(&engine, desk_width, desk_height);
+    buttons();
+    kit_component(&engine, slot_row, "note", "Text");
+    kit_text(&engine, slot_row, "text", "Note");
+    kit_component(&engine, slot_card, "card", "Card");
+    kit_child_at(&engine, slot_card, "child", slot_row);
+    kit_component(&engine, slot_head, "head", "Text");
+    kit_text(&engine, slot_head, "text", "## Orders");
+}
+
+static void lower_page(bool with_list) {
+    static const uint32_t root_children[] = {slot_list, slot_button};
+    uint32_t items[tall_copies + 2] = {slot_card, slot_head};
+    for (uint32_t i = 0; i < tall_copies; i++) {
+        items[i + 2] = slot_words;
+    }
+    lower_parts();
+    kit_component(&engine, slot_list, "list", "List");
+    kit_number(&engine, slot_list, "weight", 1);
+    kit_children(&engine, with_list ? slot_list : slot_root, items, tall_copies + 2);
+    if (with_list) {
+        kit_children(&engine, slot_root, root_children, 2);
+    }
+    say(words_most);
+}
+
+static void check_lower_height(ctest_t *test, uint32_t height, uint32_t head_height) {
+    kit_viewport(&engine, desk_width, height);
+    jui_engine_frame(&engine);
+    uint64_t digest = engine.frame.digest;
+    uint32_t first_head = sdk_height(size_of(slot_head));
+    uint32_t next_top = sdk_top(engine.frame.point[kit_node_of(&engine, slot_head) + 1]);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.digest, digest);
+    CHECK_EQ_U64(test, first_head, head_height);
+    CHECK_EQ_U64(test, sdk_height(size_of(slot_head)), first_head);
+    CHECK_EQ_U64(test, sdk_top(engine.frame.point[kit_node_of(&engine, slot_head) + 1]), next_top);
+}
+
+static void a_lower_window_is_right_in_its_first_frame(ctest_t *test) {
+    static const uint32_t heights[] = {470, 400, 338, 300, 480};
+    for (uint32_t kind = 0; kind < 2; kind++) {
+        lower_page(kind != 0);
+        uint32_t head_height = sdk_height(size_of(slot_head));
+        for (uint32_t i = 0; i < sizeof heights / sizeof heights[0]; i++) {
+            check_lower_height(test, heights[i], head_height);
+        }
+    }
+}
+
+static void heading_first_page(const char *kind) {
+    static const uint32_t root_children[] = {slot_card, slot_list};
+    uint32_t items[tall_copies + 1] = {slot_head};
+    for (uint32_t i = 0; i < tall_copies; i++) {
+        items[i + 1] = slot_words;
+    }
+    lower_parts();
+    kit_component(&engine, slot_list, "list", kind);
+    kit_number(&engine, slot_list, "weight", 1);
+    kit_children(&engine, slot_list, items, tall_copies + 1);
+    kit_children(&engine, slot_root, root_children, 2);
+    say(words_most);
+}
+
+static void a_heading_first_in_a_part_that_scrolls_stands_still(ctest_t *test) {
+    static const uint32_t heights[] = {480, 470, 400, 300, 480};
+    static const char *const kinds[] = {"List", "Column"};
+    for (uint32_t kind = 0; kind < 2; kind++) {
+        heading_first_page(kinds[kind]);
+        uint32_t head_height = sdk_height(size_of(slot_head));
+        for (uint32_t i = 0; i < sizeof heights / sizeof heights[0]; i++) {
+            check_lower_height(test, heights[i], head_height);
+        }
+    }
+}
+
+static void a_heading_past_a_scrolled_first_item_keeps_its_space(ctest_t *test) {
+    lower_page(true);
+    kit_preferences(&engine, records_motion_full, records_scroll_android);
+    jui_engine_frame(&engine);
+    uint32_t head_height = sdk_height(size_of(slot_head));
+    uint32_t step = sdk_height(size_of(slot_card)) + sdk_token(sdk_token_gap) + 1;
+    kit_scroll(&engine, desk_width / 2, desk_height / 2, (int32_t)step);
+    jui_engine_frame(&engine);
+    jui_engine_frame(&engine);
+    uint32_t list = kit_node_of(&engine, slot_list);
+    uint32_t head = kit_node_of(&engine, slot_head);
+    CHECK(test, head != UINT32_MAX);
+    CHECK_EQ_U64(test, engine.frame.first[list], head);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[head]), head_height);
+}
+
 CTEST_SUITE("gutter",
             {"only_a_page_that_overflows_gives_room", only_a_page_that_overflows_gives_room},
             {"a_touch_page_keeps_its_width", a_touch_page_keeps_its_width},
@@ -333,4 +432,7 @@ CTEST_SUITE("gutter",
             {"each_container_gives_its_own", each_container_gives_its_own},
             {"a_card_has_the_room_already", a_card_has_the_room_already},
             {"the_bar_takes_only_its_strip", the_bar_takes_only_its_strip},
-            {"a_list_with_more_items_than_built_gives_room", a_list_with_more_items_than_built_gives_room})
+            {"a_list_with_more_items_than_built_gives_room", a_list_with_more_items_than_built_gives_room},
+            {"a_lower_window_is_right_in_its_first_frame", a_lower_window_is_right_in_its_first_frame},
+            {"a_heading_first_in_a_part_that_scrolls_stands_still", a_heading_first_in_a_part_that_scrolls_stands_still},
+            {"a_heading_past_a_scrolled_first_item_keeps_its_space", a_heading_past_a_scrolled_first_item_keeps_its_space})
