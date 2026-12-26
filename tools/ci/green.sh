@@ -15,7 +15,7 @@ list="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_
 
 # every job of ci.yml but reuse, ledger and ci green, a matrix job by each of its names (tools/ci/tests/green_test.sh holds this to ci.yml)
 measuring=("build linux" "build wasm32" "build android" "web core tests" "web page tests" gate fonts vulkan "desktop log")
-others=("scenarios relations" "scenarios changed" "scenarios sweeps" "scenarios gestures" "web live 1" "web live 2" "web live 3" "web live 4"
+others=("scenarios relations" "scenarios changed" "scenarios sweeps" "scenarios gestures" "scenarios presses" "web input tests" "web live 1" "web live 2" "web live 3" "web live 4"
   "web live 5" "web live 6" "web live 7" "web live 8" "web webgl 1" "web webgl 2" "web webgl 3" fuzz conformance)
 # a job that `if` skips is listed once, its matrix not filled in
 skipped=("build \${{ matrix.target }}" "web \${{ matrix.tests }} tests" "scenarios \${{ matrix.checks }}" "web \${{ matrix.part }} \${{ matrix.shard }}"

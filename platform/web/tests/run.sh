@@ -37,13 +37,14 @@
 #   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
 #   live    both, their scenarios dealt out together by length; what CI runs (mouse and touch are for a run by hand)
 #   core    the driver's tests on the core, the frame-time tests among them: they stay alone on their runner; and device_lost_test.mjs
-#   page    the tests of the page in the browser, the fling test and the packages
+#   page    the page as it comes: start files and line, loading, pictures and signs, a lost device and the packages
+#   input   the page in use: keys and fingers, a canvas inside a longer page, resizing and rest, the fling test (page and input: about as long)
 # LIVE_SHARD=K/N (a live part only) plays the Kth of N shares of about equal length of the list, and what the webgl part runs besides in K 1,
 # but for the runs it gives the last shard.
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
-parts="core page live webgl"
+parts="core page input live webgl"
 only="${LIVE_PART:-}"
 [ -z "$only" ] || [[ " $parts mouse touch " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts mouse touch" >&2; exit 2; }
 part() { [ -z "$only" ] || [ "$only" = "$1" ] || { [ "$only" = live ] && [[ "$1" == mouse || "$1" == touch ]]; }; }
@@ -172,19 +173,28 @@ node --experimental-websocket "$here/regex_test.mjs" "$stage" "$cache/chrome-pro
 node --experimental-websocket "$here/packages_asked_test.mjs" "$stage" "$cache/chrome-profile-packages-asked" "$icd"
 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/start_line_test.mjs" "$stage" "$cache/chrome-profile-start-line-gl" "$icd"
-node --experimental-websocket "$here/tile_test.mjs" "$stage" "$cache/chrome-profile-tile" "$icd"
-node --experimental-websocket "$here/inside_test.mjs" "$stage" "$cache/chrome-profile-inside" "$icd"
 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/loading_test.mjs" "$stage" "$cache/chrome-profile-loading-gl" "$icd"
-node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
-node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle" "$icd"
-JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/image_fit_test.mjs" "$stage" "$cache/chrome-profile-fit-gl" "$icd"
 node --experimental-websocket "$here/pictures_test.mjs" "$stage" "$cache/chrome-profile-pictures" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/pictures_test.mjs" "$stage" "$cache/chrome-profile-pictures-gl" "$icd"
 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs" "$icd"
 JUI_WEBGL=1 node --experimental-websocket "$here/signs_test.mjs" "$stage" "$cache/chrome-profile-signs-gl" "$icd"
+node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
+node --experimental-websocket "$here/start_window_test.mjs" "$stage" "$cache/chrome-profile-window" "$icd"
+node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second-gl" "$icd"
+node --experimental-websocket "$here/first_picture_test.mjs" "$stage" "$cache/chrome-profile-first" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
+node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
+fi
+if part input; then
+node --experimental-websocket "$here/tile_test.mjs" "$stage" "$cache/chrome-profile-tile" "$icd"
+node --experimental-websocket "$here/inside_test.mjs" "$stage" "$cache/chrome-profile-inside" "$icd"
+node --experimental-websocket "$here/resize_test.mjs" "$stage" "$cache/chrome-profile-resize" "$icd"
+node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/idle_test.mjs" "$root" "$stage" "$cache/chrome-profile-idle-gl" "$icd"
 node --experimental-websocket "$here/fling_test.mjs" "$root" "$stage" "$cache/chrome-profile-fling" "$icd"
 node --experimental-websocket "$here/keyboard_test.mjs" "$root" "$stage" "$cache/chrome-profile-keyboard" "$icd"
 node --experimental-websocket "$here/above_keyboard_test.mjs" "$stage" "$cache/chrome-profile-above-keyboard" "$icd"
@@ -196,13 +206,6 @@ node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chro
 node --experimental-websocket "$here/mirror_keys_test.mjs" "$stage" "$cache/chrome-profile-mirror-keys" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"
-node --experimental-websocket "$here/early_stream_test.mjs" "$stage" "$cache/chrome-profile-early" "$icd"
-node --experimental-websocket "$here/start_window_test.mjs" "$stage" "$cache/chrome-profile-window" "$icd"
-node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second" "$icd"
-JUI_WEBGL=1 node --experimental-websocket "$here/second_copy_test.mjs" "$stage" "$cache/chrome-profile-second-gl" "$icd"
-node --experimental-websocket "$here/first_picture_test.mjs" "$stage" "$cache/chrome-profile-first" "$icd"
-JUI_WEBGL=1 node --experimental-websocket "$here/device_lost_test.mjs" "$root" "$stage" "$cache/chrome-profile-lost-gl" "$icd"
-node --experimental-websocket "$here/scenario_run.mjs" "$stage" "$cache/chrome-profile-scenario" "$icd" ${SCENARIOS:-stub_click.json}
 fi
 # the shard's share of the lines of the standard input
 # The shards are dealt out by length: the longest first, each to the shard with the least so far. live_seconds.tsv holds the scenarios of
