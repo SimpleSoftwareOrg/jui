@@ -1,0 +1,38 @@
+{"scenario": {"title": "A NavBar with five invented entries, a warning count and an error sign, at 390 and 320 px and 100, 130, 150 and 200 % text, switching the chosen entry by tap (first, middle, last), plus three short names at 200 %", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch", "work-dark-touch", "work-light-touch"]}}
+{"viewport": [390, 200]}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "vespera"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bar"]}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["vespera", "brindal", "calderon", "tarnish", "sorrell"]}, {"id": "vespera", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Vespera", "icon": "notifications", "route": "vespera", "badge": "3", "mark": "warning"}, {"id": "brindal", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Brindal", "icon": "event", "route": "brindal"}, {"id": "calderon", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Calderon", "icon": "calendarToday", "route": "calderon"}, {"id": "tarnish", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Tarnish", "icon": "mail", "route": "tarnish", "mark": "error"}, {"id": "sorrell", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Sorrell", "icon": "person", "route": "sorrell"}]}}
+{"expect": {"golden": "w390-100", "a11y": {"vespera": {"role": "link", "description": "3, needs you"}, "tarnish": {"role": "link", "description": "trouble"}}}}
+{"preferences": {"textScale": 130}, "time": 1000000}
+{"expect": {"golden": "w390-130"}}
+{"preferences": {"textScale": 150}, "time": 2000000}
+{"expect": {"golden": "w390-150", "sameLook": "theme scales are 100, 150 and 200, so 130 % uses the 150 % scale"}}
+{"preferences": {"textScale": 200}, "time": 3000000}
+{"expect": {"golden": "w390-200-first"}}
+{"pointer": ["down", 215, 36], "time": 4000000}
+{"pointer": ["up", 215, 36], "time": 4100000}
+{"expect": {"golden": "w390-200-middle"}}
+{"pointer": ["down", 370, 36], "time": 5000000}
+{"pointer": ["up", 370, 36], "time": 5100000}
+{"expect": {"golden": "w390-200-last"}}
+{"viewport": [320, 200]}
+{"preferences": {"textScale": 100}, "time": 6000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/nav/route", "value": "vespera"}}
+{"expect": {"golden": "w320-100"}}
+{"preferences": {"textScale": 130}, "time": 7000000}
+{"expect": {"golden": "w320-130"}}
+{"preferences": {"textScale": 150}, "time": 8000000}
+{"expect": {"golden": "w320-150", "sameLook": "theme scales are 100, 150 and 200, so 130 % uses the 150 % scale"}}
+{"preferences": {"textScale": 200}, "time": 9000000}
+{"expect": {"golden": "w320-200-first", "a11y": {"vespera": {"role": "link", "description": "3, needs you"}, "brindal": {"role": "link"}, "calderon": {"role": "link"}, "tarnish": {"role": "link", "description": "trouble"}, "sorrell": {"role": "link"}}}}
+{"pointer": ["down", 200, 36], "time": 10000000}
+{"pointer": ["up", 200, 36], "time": 10100000}
+{"expect": {"golden": "w320-200-middle"}}
+{"pointer": ["down", 300, 36], "time": 11000000}
+{"pointer": ["up", 300, 36], "time": 11100000}
+{"expect": {"golden": "w320-200-last"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/nav/route", "value": "bay"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bar"]}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavBar", "route": {"@path": "/nav/route"}, "children": ["bay", "oak", "elm"]}, {"id": "bay", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Bay", "icon": "home", "route": "bay"}, {"id": "oak", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Oak", "icon": "event", "route": "oak"}, {"id": "elm", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Elm", "icon": "person", "route": "elm"}]}}
+{"expect": {"golden": "short-320-200"}}
