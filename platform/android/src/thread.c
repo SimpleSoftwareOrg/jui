@@ -13,15 +13,11 @@ enum thread_constants { micros_per_second = 1000000, nanos_per_micro = 1000, nap
 static const char *const count_property = "debug.jui.count";
 
 struct shared_state {
-    pthread_mutex_t lock;
-    pthread_cond_t wake;
-    pthread_cond_t handled_signal;
-    struct lifecycle_mailbox mailbox;
+    struct android_queue queue;
     struct input_inbox inbox;
     struct input_routes routes;
     ANativeWindow *incoming;
     pthread_t thread;
-    uint32_t posted;
     uint32_t taken;
     uint32_t handled;
     uint32_t density;
@@ -47,31 +43,25 @@ struct worker_state {
     bool counted;
 };
 
-static struct shared_state shared = {.lock = PTHREAD_MUTEX_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER};
+static struct shared_state shared = {.queue = {.lock = PTHREAD_MUTEX_INITIALIZER, .handled_signal = PTHREAD_COND_INITIALIZER}};
 static struct worker_state worker;
 
 static void lock(void) {
-    android_lock(&shared.lock);
+    android_lock(&shared.queue.lock);
 }
 
 static void unlock(void) {
-    android_unlock(&shared.lock);
+    android_unlock(&shared.queue.lock);
 }
 
 static void wait_on(pthread_cond_t *condition) {
-    if (pthread_cond_wait(condition, &shared.lock) != 0) {
+    if (pthread_cond_wait(condition, &shared.queue.lock) != 0) {
         android_note("condition wait failed", 0, 0);
     }
 }
 
 static void post_locked(const struct lifecycle_event *event) {
-    while (shared.running && shared.mailbox.count >= lifecycle_mailbox_cap) {
-        wait_on(&shared.handled_signal);
-    }
-    if (shared.running && lifecycle_post(&shared.mailbox, event)) {
-        shared.posted++;
-        (void)pthread_cond_signal(&shared.wake);
-    }
+    android_queue_post(&shared.queue, event, &shared.running);
 }
 
 void android_thread_post(uint32_t kind, uint32_t width, uint32_t height) {
@@ -88,7 +78,7 @@ void android_thread_post_window(ANativeWindow *window) {
     ANativeWindow_acquire(window);
     lock();
     while (shared.running && shared.incoming != NULL) {
-        wait_on(&shared.handled_signal);
+        wait_on(&shared.queue.handled_signal);
     }
     shared.incoming = window;
     post_locked(&event);
@@ -97,9 +87,9 @@ void android_thread_post_window(ANativeWindow *window) {
 
 void android_thread_wait(void) {
     lock();
-    uint32_t target = shared.posted;
+    uint32_t target = shared.queue.posted;
     while (shared.running && shared.handled < target) {
-        wait_on(&shared.handled_signal);
+        wait_on(&shared.queue.handled_signal);
     }
     unlock();
 }
@@ -155,11 +145,11 @@ void android_thread_wake(void) {
 
 static void wait_for_wake(uint64_t until) {
     if (until == UINT64_MAX) {
-        wait_on(&shared.wake);
+        wait_on(&shared.queue.wake);
         return;
     }
     struct timespec limit = {(time_t)(until / micros_per_second), (long)(until % micros_per_second) * nanos_per_micro};
-    int waited = pthread_cond_timedwait(&shared.wake, &shared.lock, &limit);
+    int waited = pthread_cond_timedwait(&shared.queue.wake, &shared.queue.lock, &limit);
     if (waited != 0 && waited != ETIMEDOUT) {
         android_note("condition wait failed", waited, 0);
     }
@@ -167,10 +157,10 @@ static void wait_for_wake(uint64_t until) {
 
 static bool take(struct lifecycle_event *event, uint64_t until) {
     lock();
-    while (shared.mailbox.count == 0 && android_now_micros() < until) {
+    while (shared.queue.mailbox.count == 0 && android_now_micros() < until) {
         wait_for_wake(until);
     }
-    bool got = lifecycle_take(&shared.mailbox, event);
+    bool got = lifecycle_take(&shared.queue.mailbox, event);
     shared.taken += got ? 1u : 0u;
     unlock();
     return got;
@@ -179,7 +169,7 @@ static bool take(struct lifecycle_event *event, uint64_t until) {
 static void mark_handled(void) {
     lock();
     shared.handled = shared.taken;
-    (void)pthread_cond_broadcast(&shared.handled_signal);
+    (void)pthread_cond_broadcast(&shared.queue.handled_signal);
     unlock();
 }
 
@@ -195,7 +185,7 @@ static void adopt_window(void) {
     lock();
     worker.held = shared.incoming;
     shared.incoming = NULL;
-    (void)pthread_cond_broadcast(&shared.handled_signal);
+    (void)pthread_cond_broadcast(&shared.queue.handled_signal);
     unlock();
 }
 
@@ -388,7 +378,7 @@ static bool open_wake(void) {
         return true;
     }
     wake_open = pthread_condattr_init(&clock) == 0 && pthread_condattr_setclock(&clock, CLOCK_MONOTONIC) == 0;
-    wake_open = wake_open && pthread_cond_init(&shared.wake, &clock) == 0;
+    wake_open = wake_open && pthread_cond_init(&shared.queue.wake, &clock) == 0;
     (void)pthread_condattr_destroy(&clock);
     return wake_open;
 }
@@ -398,10 +388,10 @@ bool android_thread_start(void) {
         return false;
     }
     lock();
-    lifecycle_mailbox_reset(&shared.mailbox);
+    lifecycle_mailbox_reset(&shared.queue.mailbox);
     input_inbox_reset(&shared.inbox, 0);
     shared.incoming = NULL;
-    shared.posted = 0;
+    shared.queue.posted = 0;
     shared.taken = 0;
     shared.handled = 0;
     shared.input_pending = false;
@@ -427,6 +417,6 @@ void android_thread_stop(void) {
     }
     lock();
     shared.running = false;
-    (void)pthread_cond_broadcast(&shared.handled_signal);
+    (void)pthread_cond_broadcast(&shared.queue.handled_signal);
     unlock();
 }
