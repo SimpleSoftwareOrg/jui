@@ -111,10 +111,14 @@ JuiScroll *jui_frame_scroll_register(JuiEngine *engine, uint32_t node, JuiRect r
 }
 
 void sdk_scroll(SdkNode node, SdkPoint point, SdkSize size, uint32_t axis) {
-    JuiRect rect = {point, size};
-    if (context_node(node)) {
+    JuiEngine *engine = context_engine();
+    JuiScroll *scroll = context_node(node) ? jui_frame_scroll_add(&engine->frame, node, (JuiRect){point, size}, axis) : 0;
+    if (scroll != 0) {
         sdk_clip(node, point, size);
-        (void)jui_frame_scroll_register(context_engine(), node, rect, axis);
+        uint32_t before = along_start(scroll->rect, scroll->axis) - along_start((JuiRect){engine->frame.point[node], 0}, scroll->axis);
+        uint32_t reach = jui_frame_reach(&engine->frame, node, scroll->axis);
+        scroll->content = reach - context_min(before, reach);
+        jui_frame_scroll_clamp(engine, scroll);
     }
 }
 

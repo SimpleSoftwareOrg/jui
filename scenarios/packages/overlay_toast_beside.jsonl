@@ -1,4 +1,4 @@
-{"scenario": {"title": "A toast beside an open end Sheet (#889): it takes the free side of a wide window when the Sheet's buttons reach the bottom, the Sheet's empty foot on a narrow one, and otherwise waits", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "knownInVariants": ["target_reachable:void#930"], "knownAtOpening": ["target_reachable:print#930"]}}
+{"scenario": {"title": "A toast beside an open end Sheet (#889): it takes the free side of a wide window when the Sheet's buttons reach the bottom, the Sheet's empty foot on a narrow one, and otherwise waits", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
 {"viewport": [1000, 260]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sheet": true, "toast": true}}}

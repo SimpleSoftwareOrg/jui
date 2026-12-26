@@ -44,7 +44,9 @@ bool jui_frame_overlay_rect(const JuiFrame *frame, uint32_t overlay, JuiRect *re
     if (lifted->boxed == 0 && !whole) {
         return false;
     }
+    const JuiScroll *cut = jui_frame_scroll_of(frame, lifted->node);
     JuiRect own = {frame->point[lifted->node], frame->size[lifted->node]};
+    own = cut != 0 ? cut->rect : own;
     *rect = lifted->boxed != 0 ? lifted->box : own;
     return true;
 }
@@ -84,7 +86,7 @@ static int32_t shortened(Span box, Span anchor, int32_t room) {
 
 static Span upright(const JuiEngine *engine, Span box, Span anchor, bool pane) {
     int32_t room = (int32_t)sdk_height(engine->viewport);
-    box.length = pane ? shortened(box, anchor, room) : box.length;
+    box.length = pane || box.length > room ? shortened(box, anchor, room) : box.length;
     box.start = fitted(box, anchor, room);
     return box;
 }
@@ -107,7 +109,7 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     wide.start = fitted(wide, (Span){from.across, (int32_t)sdk_width(frame->size[lifted->caller])}, (int32_t)sdk_width(engine->viewport));
     JuiShift step = {wide.start - (int32_t)sdk_left(box.point), tall.start - (int32_t)sdk_top(box.point)};
     move_roots(frame, lifted, step, jui_unsigned_part(wide.length - bar));
-    lifted->box.size = pane ? sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length)) : lifted->box.size;
+    *(lifted->boxed != 0 ? &lifted->box.size : &frame->size[lifted->node]) = sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length));
 }
 
 static bool across(uint32_t start, uint32_t length, uint32_t from, uint32_t span) {

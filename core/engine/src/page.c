@@ -58,17 +58,25 @@ static bool passes_place(const JuiEngine *engine, uint32_t node) {
     return page_basic_kind(engine, node) == jui_basic_tabs || parts_says(engine, engine->frame.row[node], sdk_value_passes);
 }
 
+static bool lifted(const JuiFrame *frame, uint32_t node) {
+    return jui_frame_overlay_of(frame, node) < jui_overlay_cap;
+}
+
+static bool open_height(const JuiFrame *frame, uint32_t node) {
+    return sdk_height(frame->max[node]) == sdk_pack_mask && (lifted(frame, node) || lifted(frame, frame->parent[node]));
+}
+
 bool page_held(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
-        return false;
+    if (lifted(frame, node)) {
+        return open_height(frame, node);
     }
     while (node != 0 && passes_place(engine, frame->parent[node])) {
         node = frame->parent[node];
     }
     uint32_t parent = frame->parent[node];
     bool weighted = node != 0 && page_basic_kind(engine, parent) == jui_basic_column && sdk_number(node, sdk_slot_weight) > 0;
-    return node == 0 || weighted || parts_is_dialog(engine, parent);
+    return node == 0 || weighted || parts_is_dialog(engine, parent) || open_height(frame, node);
 }
 
 void page_free(JuiEngine *engine, uint32_t node, SdkSize max) {

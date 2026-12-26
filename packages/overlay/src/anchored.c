@@ -146,6 +146,7 @@ void overlay_popover_constrain(SdkNode node, SdkSize max) {
     }
     overlay_hide_from(node, overlay_halves);
     sdk_overlay(sdk_child(node, 1), sdk_overlay_anchored);
+    sdk_constrain(sdk_child(node, 1), sdk_size(sdk_room(sdk_child(node, 1)), sdk_pack_mask));
     sdk_focus_scope(sdk_child(node, 1), 0);
 }
 

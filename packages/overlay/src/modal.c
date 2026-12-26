@@ -1,5 +1,10 @@
 #include "parts.h"
 
+typedef struct {
+    SdkPoint point;
+    SdkSize size;
+} Area;
+
 static SdkSize row_size(SdkNode node) {
     uint32_t width = 0;
     uint32_t height = 0;
@@ -63,19 +68,24 @@ static bool lifted(SdkNode node, uint32_t slot, SdkSize max) {
 
 void overlay_dialog_constrain(SdkNode node, SdkSize max) {
     if (lifted(node, overlay_dialog_open, max)) {
-        constrain_children(node, sdk_size(inset(dialog_width(max)), sdk_height(max)));
+        SdkSize inner = sdk_size(inset(dialog_width(max)), sdk_height(max));
+        constrain_children(node, inner);
+        sdk_constrain(sdk_child(node, 0), inner | sdk_pack_mask);
     }
+}
+
+static uint32_t footer_height(SdkNode node, uint32_t width) {
+    uint32_t actions = sdk_height(actions_size(node, width));
+    return actions > 0 ? sdk_token(sdk_token_gap) * overlay_halves + actions : 0;
 }
 
 SdkSize overlay_dialog_measure(SdkNode node, SdkSize max) {
     if (!overlay_live(node, overlay_dialog_open, max)) {
         return 0;
     }
-    uint32_t padding = sdk_token(sdk_token_card_padding);
-    uint32_t actions = sdk_height(actions_size(node, dialog_width(max)));
-    uint32_t footer = actions > 0 ? sdk_token(sdk_token_gap) * overlay_halves + actions : 0;
-    uint32_t height = padding * overlay_halves + overlay_heading(node, overlay_dialog_title, inset(dialog_width(max))) + body_height(node) + footer;
-    return sdk_size(dialog_width(max), height);
+    uint32_t width = dialog_width(max);
+    uint32_t around = sdk_token(sdk_token_card_padding) * overlay_halves + overlay_heading(node, overlay_dialog_title, inset(width));
+    return sdk_size(width, overlay_less(around + body_height(node) + footer_height(node, width), sdk_height(max)));
 }
 
 static void place_row(SdkNode node, uint32_t right, uint32_t top) {
@@ -96,30 +106,45 @@ static void place_column(SdkNode node, uint32_t right, uint32_t top) {
     }
 }
 
-static void place_actions(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t padding = sdk_token(sdk_token_card_padding);
-    SdkSize actions = actions_size(node, sdk_width(size));
-    uint32_t right = sdk_left(point) + inset(sdk_width(size)) + padding;
-    uint32_t top = sdk_top(point) + sdk_height(size) - padding - sdk_height(actions);
-    if (stacks(node, sdk_width(size))) {
+static void place_actions(SdkNode node, SdkPoint content, uint32_t width, uint32_t body) {
+    uint32_t right = sdk_left(content) + inset(width);
+    uint32_t top = sdk_top(content) + body + sdk_token(sdk_token_gap) * overlay_halves;
+    if (stacks(node, width)) {
         place_column(node, right, top);
         return;
     }
     place_row(node, right, top);
 }
 
-static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
+static Area panel(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
+    uint32_t inner = inset(sdk_width(size));
+    uint32_t heading = overlay_heading(node, slot, inner);
+    uint32_t height = inset(sdk_height(size));
     sdk_rect(point, size, sdk_box_card);
     sdk_overlay_box(node, point, size, sdk_box_card);
-    SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
-    uint32_t inner = inset(sdk_width(size));
-    sdk_text_draw_width(node, overlay_dialog_title, content, sdk_style_strong | inner << sdk_text_width_shift);
-    if (sdk_child_count(node) > 0) {
-        SdkPoint body = sdk_point(sdk_left(content), sdk_top(content) + overlay_heading(node, overlay_dialog_title, inner));
-        sdk_place(sdk_child(node, 0), body, sdk_size(inner, body_height(node)));
+    SdkPoint title = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
+    sdk_text_draw_width(node, slot, title, sdk_style_strong | inner << sdk_text_width_shift);
+    return (Area){title + sdk_point(0, heading), sdk_size(inner, height - overlay_less(heading, height))};
+}
+
+static void scroll_panel(SdkNode node, Area inner) {
+    uint32_t padding = sdk_token(sdk_token_card_padding);
+    sdk_scroll(node, inner.point - sdk_point(padding, 0), inner.size + sdk_size(padding * overlay_halves, 0), sdk_axis_vertical);
+}
+
+static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
+    Area inner = panel(node, overlay_dialog_title, point, size);
+    uint32_t room = sdk_height(inner.size);
+    uint32_t footer = footer_height(node, sdk_width(size));
+    uint32_t body = body_height(node);
+    bool low = room < footer + overlay_less(body, sdk_token(sdk_token_control_height));
+    body = low ? body : overlay_less(body, room - footer);
+    sdk_place(sdk_child(node, 0), inner.point, sdk_size(sdk_width(inner.size), body));
+    place_actions(node, inner.point, sdk_width(size), body);
+    if (low) {
+        scroll_panel(node, inner);
     }
-    place_actions(node, point, size);
 }
 
 void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
@@ -128,7 +153,6 @@ void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
         overlay_hide_from(node, 0);
         return;
     }
-    card = sdk_size(sdk_width(card), overlay_less(sdk_height(card), sdk_height(size)));
     uint32_t left = sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card));
     dialog_card(node, sdk_point(left, sdk_top(point) + overlay_centered(sdk_height(size), sdk_height(card))), card);
     sdk_a11y(node, sdk_role_dialog, overlay_dialog_title);
@@ -162,7 +186,10 @@ static SdkSize sheet_room(SdkNode node, SdkSize max) {
 
 static SdkSize sheet_inner(SdkNode node, SdkSize max) {
     SdkSize room = sheet_room(node, max);
-    return sdk_size(inset(sdk_width(room)), sdk_height(room));
+    uint32_t width = inset(sdk_width(room));
+    uint32_t height = sdk_height(room);
+    uint32_t heading = overlay_heading(node, overlay_sheet_title, width);
+    return sdk_size(width, height < sdk_pack_mask ? inset(height) - overlay_less(heading, inset(height)) : height);
 }
 
 void overlay_sheet_constrain(SdkNode node, SdkSize max) {
@@ -184,17 +211,13 @@ SdkSize overlay_sheet_measure(SdkNode node, SdkSize max) {
 }
 
 static void sheet_panel(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t padding = sdk_token(sdk_token_card_padding);
-    uint32_t across = inset(sdk_width(size));
-    uint32_t heading = overlay_heading(node, overlay_sheet_title, across);
-    sdk_rect(point, size, sdk_box_card);
-    sdk_overlay_box(node, point, size, sdk_box_card);
-    SdkPoint title = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding);
-    sdk_text_draw_width(node, overlay_sheet_title, title, sdk_style_strong | across << sdk_text_width_shift);
-    SdkPoint content = sdk_point(sdk_left(point) + padding, sdk_top(point) + padding + heading);
-    uint32_t height = inset(sdk_height(size));
-    SdkSize inner = sdk_size(across, height > heading ? height - heading : 0);
-    sdk_stack_place(node, content, inner, overlay_column());
+    Area inner = panel(node, overlay_sheet_title, point, size);
+    SdkSize whole = sdk_stack_measure(node, inner.size | sdk_pack_mask, overlay_column());
+    bool high = sdk_height(whole) > sdk_height(inner.size);
+    sdk_stack_place(node, inner.point, high ? sdk_size(sdk_width(inner.size), sdk_height(whole)) : inner.size, overlay_column());
+    if (high) {
+        scroll_panel(node, inner);
+    }
 }
 
 void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
