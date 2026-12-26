@@ -155,6 +155,7 @@ module without dependencies around the protocol wasm (`//platform/web/protocol:p
 import { openTransport } from './transport.js';
 const transport = openTransport({ stream, actions, exports, send, onStatus });
 transport.sendActions(records);   // action and error records of the render core
+transport.again();                // with `live`: a new session, from `signin` and `ended`
 transport.close();
 ```
 
@@ -164,8 +165,9 @@ transport.close();
 | `actions` | the `POST` URL over HTTP: one action JSON line per request (`Content-Type: application/json`), one request at a time, in order; the response body is JSONL fed into the same protocol. Over a WebSocket the lines go over the socket. Without it (HTTP) the lines are dropped and counted |
 | `exports` | the protocol wasm's exports after `proto_start()` |
 | `send(bytes)` | takes committed records, whole records of at most `sendLimit` bytes (32 KiB); false when the ring is full: the transport keeps them, tries again every `sendRetry` ms (4) and reads nothing meanwhile |
-| `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, actionsLost, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
+| `onStatus(event)` | `{type: 'state', state, error, failures, sessions, retryIn, actionsSent, actionsFailed, actionsLost, linesDropped}` on every change (`connecting`, `open`, `waiting`, `ended`, `closed`, with `live` also `signin`); `{type: 'error', json}` per error line the protocol wrote about the agent's input (that line also goes to the agent); `{type: 'actions', json}` with the JSON of each `sendActions` |
 | `retryFirst`, `retryCap`, `openTimeout` | milliseconds: 250, 8000, 5000, as natively |
+| `live` | true for a live page of a person on a server with many pages open ([below](#a-live-page)). Over HTTP only; `startJui`'s option `live` reaches it |
 
 `proto_start()` opens the protocol with every catalog it has a table for (`protocol_catalog_known`, [records.md](records.md#catalog-tables)):
 Basic and every JUI package under `catalogs/`, relaxed mode; each takes a catalog slot when a message first names it, so one connection
@@ -206,7 +208,7 @@ How it holds the native contract:
 
 Shipping: `transport.js` sits next to the protocol wasm's sources. The protocol worker imports it as `./transport.js`, so the page's
 staging puts it in `js/` beside `render_host.js`, whose protocol worker imports it (`tools/web/minify.sh platform/web/protocol OUT/js`, or a copy). `budgets.json` counts it, minified and gzipped, in `protocol_wasm32` (`js_gz_bytes`):
-10.9 KB as written, 5.1 KB minified, 2.4 KB with gzip -9.
+12.9 KB as written, 6.1 KB minified, 2.8 KB with gzip -9.
 
 Tests: `platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]` (Node 20.10 or later with
 `--experimental-websocket`; CI runs it in the `build wasm32` job against the module it built) runs the real protocol wasm against a local
@@ -215,5 +217,44 @@ cut inside UTF-8 sequences and fragments around a ping give the records of a one
 line; a 1.5 MB stream while `send` refuses for 400 ms (whole records within `sendLimit`, nothing fed while refused, nothing lost); an
 action round trip over HTTP (one `POST` per line, after the stream ended) and over a WebSocket; an action answer that waits for the
 message the stream left half-read; a disconnect inside a message over HTTP and over a WebSocket (no partial records, the delete batch,
-then the new session); the capped backoff, `close`, and the open timeout. `glue_test` covers the four exports and the package catalogs `proto_start` registers.
+then the new session); the capped backoff, `close`, and the open timeout; and for `live` the stream numbers, the refused sign-ins, `again()`,
+actions without a stream, and that a page without it asks as before. `glue_test` covers the four exports and the package catalogs `proto_start` registers.
 
+### A live page
+
+Without `live` a page asks for its stream and sends its actions as above, and nothing here applies. With it:
+
+- **Stream number.** Each connection makes 32 new hexadecimal digits with the browser's random numbers. They go as `stream=N` with the address
+  of the stream and of every action of that connection; the address keeps its other words. After a cut the next connection has another number.
+  What was in flight or waited at a cut is lost and told, never sent again under the new number. While the state is `connecting`, `waiting` or
+  `signin` no action is sent.
+- **A press on the old page that arrives late.** An action record names its component by slot, not by session. When it reaches the transport
+  after the old page was deleted and before the new one is built, it makes no line: it is neither sent nor counted. When the new page is
+  built, it is read as a press on the component that now has that slot, and goes out with the new number. A drawing that stalls over a cut or
+  `again()` can cause this, as it takes the person's waiting pointer input before the agent's records. The same holds without `live`.
+- **Sign-in.** An answer that asks for a sign-in gives the state `signin`: the stream and an action in flight are let go, what was not sent is
+  lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`. Redirects are not followed
+  (`fetch` with `redirect: 'manual'`): a browser then gives an answer of the type `opaqueredirect` without its number, so `error` is `status 0`;
+  Node gives the answer itself, `status 302`. To its own origin the page sends `X-Requested-With: XMLHttpRequest` with every request, so that a
+  sign-in proxy can answer 401 instead of its own page. A server of another origin must allow the page to read its 401 (CORS), or the browser
+  shows it as a network error, which is a cut.
+- **`again()`** starts anew from `signin` and `ended`: the surfaces of the old session are deleted, then one new connection opens. In any other
+  state, and a second time, it does nothing. It is a call of the transport; the protocol worker takes no message for it yet.
+
+What the page does, for each status and each kind of end:
+
+| Answer | The stream | An action |
+|---|---|---|
+| 200 to 299 with a body | `open` | sent; the answer is fed |
+| 200 without a byte | `open`, then `ended` | sent: a good answer |
+| 204, 205 | a cut | lost: answer 200 without a byte instead. Without `live` this holds only where the browser gives such an answer no body; Chrome gives it an empty one and takes it like 200 |
+| 401, 403, a redirect (301, 302, 303, 307, 308; not 300 or 304) | with `live` `signin`; without it a cut (a redirect is followed) | with `live` `signin`, and it is lost; without it lost (a redirect is followed) |
+| any other status, no answer within `openTimeout`, a network error | a cut | lost; the stream stays |
+
+| End of the stream | |
+|---|---|
+| the body ends as HTTP says (its `Content-Length`, the last chunk, HTTP/2's end of the stream) | `ended`, told to `onStatus` as `{type: 'state', state: 'ended', ...}` and to `startJui`'s `onMessage` as `{type: 'transport', state: 'ended', ...}`; no new connection. Actions keep going, with `live` under the number of the stream that ended |
+| the connection breaks before that | a cut: `waiting`, then a new connection |
+| a body with neither length nor chunks, closed by the server | `ended`: nobody can tell it from a cut, so a live server sends chunks |
+
+An empty line in the stream or in an answer is harmless: no record, no error line. A server may send one to keep the connection open.
