@@ -36,16 +36,21 @@ static void commit(Edit *edit, JuiBytes text) {
     (void)removed;
 }
 
-static void preedit(Edit *edit, JuiBytes text, uint32_t start, uint32_t end) {
+static bool preedit(Edit *edit, const JuiTextInput *input) {
     const JuiFocus *focus = &context_engine()->focus;
-    uint32_t low = composing() ? focus->compose_start : edit_low(edit);
-    uint32_t high = composing() ? focus->compose_end : edit_high(edit);
-    history_hint(jui_change_composing, composing() ? context_engine()->history.caret : history_none);
+    JuiBytes text = input->text;
+    bool held = composing();
+    uint32_t low = held ? focus->compose_start : edit_low(edit);
+    uint32_t high = held ? focus->compose_end : edit_high(edit);
+    if (held || input->phase == records_text_preedit) {
+        history_hint(jui_change_composing, held ? context_engine()->history.caret : history_none);
+    }
     if (!edit_replace(edit, low, high, text) || !edit_store(edit)) {
-        return;
+        return false;
     }
     compose(low, low + jui_bytes_points(text), edit_text(edit));
-    edit_select(low + jui_bytes_points_before(text, end), low + jui_bytes_points_before(text, start));
+    edit_select(low + jui_bytes_points_before(text, input->end), low + jui_bytes_points_before(text, input->start));
+    return true;
 }
 
 static void surrounding(Edit *edit, uint32_t before, uint32_t after) {
@@ -101,35 +106,42 @@ static bool blocked(const Edit *edit) {
 }
 
 static bool composes(JuiBytes text, JuiBytes read) {
-    if (read.length != text.length || memcmp(read.bytes, text.bytes, read.length) != 0) {
-        return false;
-    }
-    edit_read();
-    return true;
+    return read.length == text.length && memcmp(read.bytes, text.bytes, read.length) == 0;
 }
 
 static bool readable(const Edit *edit, JuiTextInput *input) {
-    if (input->text.length == 0) {
-        return true;
-    }
     JuiBytes read = number_read(input->text);
-    bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit));
-    if (input->phase == records_text_preedit) {
-        return good && composes(input->text, read);
+    bool written = input->phase == records_text_commit;
+    bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit)) && (written || composes(input->text, read));
+    if (good) {
+        input->text = read;
     }
-    input->text = good ? read : input->text;
     if (good && read.length > 0) {
+        edit_read();
+        input->start = written ? read.length : input->start;
+        input->end = written ? read.length : input->end;
         return true;
     }
-    compose(0, 0, read);
+    if (written) {
+        compose(0, 0, read);
+    }
     return false;
 }
 
-static uint32_t committed(Edit *edit, JuiBytes text, bool decimal) {
+static uint32_t committed(Edit *edit, JuiBytes text) {
     edit_read();
     commit(edit, text);
-    uint32_t length = fitting(edit, text);
-    return decimal && length < text.length ? 0 : length;
+    return fitting(edit, text);
+}
+
+static void replaced(Edit *edit, JuiTextInput *input) {
+    bool written = input->phase == records_text_commit;
+    bool kept = preedit(edit, input);
+    if (written) {
+        compose(0, 0, input->text);
+        context_engine()->frame.editor_changed = kept;
+        input->text.length = kept ? 0 : input->text.length;
+    }
 }
 
 uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
@@ -138,16 +150,14 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     if (!edit_open(&edit)) {
         return input->text.length;
     }
-    bool decimal = (edit_flags() & sdk_editor_decimal) != 0;
+    bool decimal = (edit_flags() & sdk_editor_decimal) != 0 && input->text.length > 0;
     bool written = input->phase == records_text_commit;
     if (!written && input->phase != records_text_preedit) {
         cursor(&edit, input);
-    } else if (decimal && !readable(&edit, input)) {
-        return 0;
-    } else if (written) {
-        return committed(&edit, input->text, decimal);
-    } else {
-        preedit(&edit, input->text, input->start, input->end);
+    } else if (written && !decimal) {
+        return committed(&edit, input->text);
+    } else if (!decimal || readable(&edit, input)) {
+        replaced(&edit, input);
     }
     return 0;
 }

@@ -288,12 +288,6 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     field_semantics(node, fault);
 }
 
-static uint32_t typed_number(SdkNode node, uint32_t slot, uint32_t code_point) {
-    uint32_t sign = code_point == ',' ? '.' : code_point;
-    bool part = sign >= '-' && sign <= '9' && sign != '/';
-    return part && sdk_text_edit(node, slot, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
-}
-
 uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoint where) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t above = text_inset();
@@ -305,9 +299,6 @@ uint32_t basic_editor_press(SdkNode node, uint32_t slot, uint32_t style, SdkPoin
 }
 
 static uint32_t typed(SdkNode node, uint32_t slot, uint32_t code_point) {
-    if (kind_of_text(node) == jui_basic_field_number) {
-        return typed_number(node, slot, code_point);
-    }
     if (sdk_text_edit(node, slot, sdk_edit_insert, code_point) == sdk_node_none) {
         return 0;
     }

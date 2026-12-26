@@ -114,9 +114,7 @@ another field (`runId`, `key`) stay with the position as before, until their dat
   - the editing keys: caret and word moves, selection, erase, select all, copy, cut, paste;
   - pointer selection: double and triple click, drag, long press;
   - IME and undo.
-- TextField itself keeps only two jobs:
-  - placing the caret on a single press;
-  - filtering typed characters. The `number` variant takes digits, `.` and `-`; DateTimeInput takes anything, and shows what is wrong (below).
+- TextField itself keeps only the placing of the caret on a single press. DateTimeInput takes any character, and shows what is wrong (below).
 - In the `number` variant a comma is the decimal point and is shown as a point (#1799); the value written is a text such as `12.5`. A space or a
   currency sign typed beside the number is left out. Any other sign is refused, and "Only digits and one point or comma" stands below the
   field until something is deleted or replaced, or the field is left. Until then nothing more goes in behind the number either, so that `1/2`
