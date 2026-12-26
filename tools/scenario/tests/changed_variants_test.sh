@@ -6,7 +6,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-typing=(platform/web/js/text_input.js core/frame/src/{edit_input,editor,typed}.c)
+typing=(platform/web/js/text_input.js core/frame/src/{edit_input,editor,number,typed}.c)
 mkdir -p tools/scenario scenarios/basic scenarios/packages platform/web/js core/frame/src
 cp "$here/../changed_variants.sh" tools/scenario/
 cat > tools/scenario/variants.sh <<'STUB'

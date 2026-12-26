@@ -6,7 +6,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
-typing=(platform/web/js/text_input.js core/frame/src/{edit_input,editor,typed}.c)
+typing=(platform/web/js/text_input.js core/frame/src/{edit_input,editor,number,typed}.c)
 for path in "${typing[@]}"; do
   [ -f "$path" ] || { echo "changed_variants: $path is gone: name the file that handles typed text now" >&2; exit 2; }
 done
