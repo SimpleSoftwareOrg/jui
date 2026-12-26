@@ -153,9 +153,12 @@ bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals) 
         return false;
     }
     int32_t count = jui_expr_integer_raw(&whole);
-    *decimals = 0;
-    for (int32_t i = 0; i < count && *decimals <= jui_data_scale_cap; i++) {
-        *decimals += 1;
+    if (count <= 0) {
+        *decimals = 0;
+    } else if (count > jui_data_scale_cap) {
+        *decimals = jui_data_scale_cap + 1;
+    } else {
+        *decimals = (uint32_t)count;
     }
     return true;
 }
