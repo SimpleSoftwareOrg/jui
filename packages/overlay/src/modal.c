@@ -68,9 +68,7 @@ static bool lifted(SdkNode node, uint32_t slot, SdkSize max) {
 
 void overlay_dialog_constrain(SdkNode node, SdkSize max) {
     if (lifted(node, overlay_dialog_open, max)) {
-        SdkSize inner = sdk_size(inset(dialog_width(max)), sdk_height(max));
-        constrain_children(node, inner);
-        sdk_constrain(sdk_child(node, 0), inner | sdk_pack_mask);
+        constrain_children(node, sdk_size(inset(dialog_width(max)), sdk_height(max)));
     }
 }
 

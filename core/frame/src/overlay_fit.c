@@ -86,7 +86,7 @@ static int32_t shortened(Span box, Span anchor, int32_t room) {
 
 static Span upright(const JuiEngine *engine, Span box, Span anchor, bool pane) {
     int32_t room = (int32_t)sdk_height(engine->viewport);
-    box.length = pane || box.length > room ? shortened(box, anchor, room) : box.length;
+    box.length = pane || box.length >= room ? shortened(box, anchor, room) : box.length;
     box.start = fitted(box, anchor, room);
     return box;
 }

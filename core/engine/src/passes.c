@@ -370,10 +370,16 @@ static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
     return side;
 }
 
+static bool cut_off(const JuiEngine *engine, uint32_t node, uint32_t overlay) {
+    const JuiFrame *frame = &engine->frame;
+    bool low = sdk_top(frame->point[node]) + sdk_height(frame->size[node]) > sdk_height(engine->viewport);
+    return low && frame->overlays[overlay].layer == sdk_overlay_modal;
+}
+
 static void lift(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t overlay = jui_frame_overlay_of(frame, node);
-    if (overlay < jui_overlay_cap && frame->overlays[overlay].placed == 0) {
+    if (overlay < jui_overlay_cap && (frame->overlays[overlay].placed == 0 || cut_off(engine, node, overlay))) {
         frame->point[node] = 0;
         frame->size[node] = frame->overlays[overlay].layer == sdk_overlay_toast ? overlays_toast_room(engine, node) : engine->viewport;
     }
