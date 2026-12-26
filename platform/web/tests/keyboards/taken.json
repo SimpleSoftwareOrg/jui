@@ -1,7 +1,9 @@
-{"about": "What a field does not take, or not whole: letters in a number, a line break in one line, more than it can hold (#1300, #611). `paste` may name how often its text is repeated, and `end` may be pairs of a text and how often.",
+{"about": "What a field does not take, or not whole: letters in a number (behind them no digit goes in until something is deleted, #1799), a line break in one line, more than it can hold (#1300, #611). `paste` may name how often its text is repeated, and `end` may be pairs of a text and how often.",
   "lists": [
-    {"name": "letters pasted into a number field, then a digit", "text": "12", "caret": 1, "groups": [[["person", "paste", "abc"], ["person", "type", "3"]]], "end": "132", "field": {"variant": "number"}},
-    {"name": "a letter typed into a number field, then a digit", "text": "12", "caret": 1, "groups": [[["person", "type", "x"], ["person", "type", "3"]]], "end": "132", "field": {"variant": "number"}},
+    {"name": "letters pasted into a number field, then a digit", "text": "12", "caret": 1, "groups": [[["person", "paste", "abc"], ["person", "type", "3"]]], "end": "12", "field": {"variant": "number"}},
+    {"name": "letters pasted into a number field, then Backspace and a digit", "text": "12", "caret": 1, "groups": [[["person", "paste", "abc"], ["person", "back"], ["person", "type", "3"]]], "end": "32", "field": {"variant": "number"}},
+    {"name": "a letter typed into a number field, then a digit", "text": "12", "caret": 1, "groups": [[["person", "type", "x"], ["person", "type", "3"]]], "end": "12", "field": {"variant": "number"}},
+    {"name": "a letter typed into a number field, then Backspace and a digit", "text": "12", "caret": 1, "groups": [[["person", "type", "x"], ["person", "back"], ["person", "type", "3"]]], "end": "32", "field": {"variant": "number"}},
     {"name": "two lines pasted into a one-line field, then a letter", "text": "abcd", "caret": 2, "groups": [[["person", "paste", "X\nY"], ["person", "type", "z"]]], "end": "abXYzcd"},
     {"name": "a paste over the longest length, then a letter", "text": "abc", "caret": 3, "groups": [[["person", "paste", "defgh"], ["person", "type", "z"]]], "end": "abcde", "field": {"maxLength": 5}},
     {"name": "a letter in a full field, then Backspace", "text": "abcde", "caret": 2, "groups": [[["person", "type", "z"], ["person", "back"]]], "end": "acde", "field": {"maxLength": 5}},
