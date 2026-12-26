@@ -156,4 +156,8 @@ static inline void context_describe(uint32_t node, JuiBytes text, bool keep_empt
     context_describe_raw(node, text.bytes, text.length, keep_empty);
 }
 
+static inline void context_clear_quiet(void) {
+    context_engine()->history_quiet = false;
+}
+
 #endif

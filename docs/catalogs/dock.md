@@ -121,8 +121,7 @@ tabs come after the contents in the accessibility tree.
   | this Dock's own `layout` | the first one is sent, 20 of 20 |
   | this Dock's own `change` | the first one is refused, 20 of 20; the next one 0.6 s or more after it is sent |
 
-  Take the opening from the `context` of the action, not from the text at `change` read later: Ctrl+Z sets that text back and leaves the tab
-  open (#1753).
+  Opening a tab is no undo step: Ctrl+Z takes back the person's last own change, and the text at `change` and the tab stay (#1753).
 - **Give the Dock a height**: a `weight` in a Column that fills the page. In a place without a height it is 480 px high, or as high as its
   least sizes need.
 - **Give it contents that scroll and clip themselves**: a `List`, a `DataGrid`, a `LogView`. A content gets exactly the space of its group
@@ -143,7 +142,8 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_scroll.jsonl`: 30 lines in a group 300 px high, scrolled to the end, moved, hidden and shown again.
 - `scenarios/packages/dock_tabs.jsonl`: opening tabs, and which one is open after each new text.
 - `scenarios/packages/dock_keys.jsonl`: 12 tabs, one Tab stop, the arrow keys that move the mark, Enter and Space, and Page Down inside a panel.
-- `scenarios/packages/dock_open.jsonl`: what is written and sent when a tab is opened, and when nothing is.
+- `scenarios/packages/dock_open.jsonl`: what is written and sent when a tab is opened, and when nothing is; `dock_open_undo.jsonl`: text
+  typed before opening a tab is still undone by Ctrl+Z, and the text at `change` and the tab stay.
 - `scenarios/packages/dock_stack.jsonl`: the stack on a phone, the groups from 600 px on, and back.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.

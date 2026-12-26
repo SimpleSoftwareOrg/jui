@@ -22,6 +22,7 @@ JuiEngine *jui_frame_call_open(JuiEngine *engine) {
 void jui_frame_call_close(JuiEngine *outer) {
     if (call_engine != 0) {
         call_engine->awaits.sent_node = 0;
+        call_engine->history_quiet = false;
     }
     call_engine = outer;
 }
