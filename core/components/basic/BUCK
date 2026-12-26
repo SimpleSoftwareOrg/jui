@@ -6,6 +6,7 @@ c_library(
         "src/choice.c",
         "src/controls.c",
         "src/date.c",
+        "src/date_parse.c",
         "src/field.c",
         "src/layout.c",
         "src/media.c",
