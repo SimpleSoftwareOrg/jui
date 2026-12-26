@@ -91,11 +91,11 @@ static void paint_sign(SdkNode node, const ItemPlan *plan) {
 }
 
 static uint32_t mark_of(SdkNode node) {
-    static uint8_t word[mark_word_bytes];
     int32_t number = sdk_number(node, nav_nav_item_mark);
     if (number != 0) {
         return number == nav_nav_item_mark_warning || number == nav_nav_item_mark_error ? (uint32_t)number - 1 : 0;
     }
+    uint8_t word[mark_word_bytes];
     SdkTextSpan span = {word, mark_word_bytes, 0};
     uint32_t length = sdk_text_copy(node, nav_nav_item_mark, &span);
     if (length == warning_bytes && memcmp(word, "warning", warning_bytes) == 0) {
@@ -107,15 +107,11 @@ static uint32_t mark_of(SdkNode node) {
 static void describe_mark(SdkNode node, bool badged, uint32_t mark) {
     if (badged) {
         (void)nav_put_slot(node, nav_nav_item_badge);
-        (void)sdk_scratch_put(',');
-        (void)sdk_scratch_put(' ');
+        nav_put_word(", ");
     } else {
         sdk_scratch_clear();
     }
-    const char *word = nav_texts[mark == 1 ? nav_text_needs_you : nav_text_trouble];
-    for (uint32_t i = 0; word[i] != 0; i++) {
-        (void)sdk_scratch_put((uint8_t)word[i]);
-    }
+    nav_put_word(nav_texts[mark == 1 ? nav_text_needs_you : nav_text_trouble]);
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
@@ -129,18 +125,19 @@ static void paint_mark_at(SdkNode node, const ItemPlan *plan, SdkPoint point, Sd
     uint32_t half = plan->gap / nav_halves;
     uint32_t side = is_row(plan->state) ? plan->icon : plan->icon / nav_halves + half;
     uint32_t right = sdk_left(plan->badge) + sdk_width(plan->pill);
-    uint32_t left = plan->badged && !warning ? right : sdk_left(plan->sign) + plan->icon;
-    uint32_t top = nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point));
+    SdkPoint spot;
     if (is_row(plan->state)) {
         uint32_t drop = warn_count ? sdk_width(plan->text) : (plan->badged ? sdk_width(plan->pill) + half : 0) + side;
-        left = nav_minus(right, drop);
-        top = sdk_top(point) + nav_centered(sdk_height(size), warn_count ? sdk_height(plan->text) : side);
+        spot = sdk_point(nav_minus(right, drop), sdk_top(point) + nav_centered(sdk_height(size), warn_count ? sdk_height(plan->text) : side));
+    } else {
+        uint32_t across = plan->badged && !warning ? right : sdk_left(plan->sign) + plan->icon;
+        spot = sdk_point(across, nav_more(nav_minus(sdk_top(plan->sign), half), sdk_top(point)));
     }
     if (warn_count) {
-        draw_badge(node, sdk_point(left, top), sdk_tone_warning);
+        draw_badge(node, spot, sdk_tone_warning);
     } else if (plan->mark != 0) {
-        sdk_icon(sdk_point(left, top), sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error,
-                 (uint32_t)(warning ? sdk_tone_warning : sdk_tone_error) << sdk_text_tone_shift);
+        uint32_t tone = warning ? sdk_tone_warning : sdk_tone_error;
+        sdk_icon(spot, sdk_size(side, side), warning ? nav_icon_warning : nav_icon_error, tone << sdk_text_tone_shift);
     }
 }
 

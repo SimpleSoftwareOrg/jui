@@ -77,7 +77,7 @@ static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_
         }
         used += seen++ != 0 ? ((flags & nav_item_dense) != 0 && item ? gap / nav_halves : gap) : 0;
         if (width != 0) {
-            uint32_t inset = (flags & nav_side_inset) != 0 ? nav_child_inset(child) : 0;
+            uint32_t inset = (flags & nav_side_inset) != 0 && !item && sdk_child_count(child) == 0 ? sdk_token(sdk_token_control_padding) : 0;
             sdk_place(child, sdk_point(sdk_left(start) + inset, sdk_top(start) + used), sdk_size(nav_minus(width, inset * nav_halves), sdk_height(size)));
         }
         used += sdk_height(size);

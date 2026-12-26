@@ -71,6 +71,7 @@ uint32_t nav_marker_side(void);
 uint32_t nav_step_width(SdkSize title);
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
 uint32_t nav_put_slot(SdkNode node, uint32_t slot);
+void nav_put_word(const char *word);
 uint32_t nav_child_inset(SdkNode child);
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags);
 void nav_host_history(SdkNode node);
