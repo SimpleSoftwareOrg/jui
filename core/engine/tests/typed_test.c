@@ -18,8 +18,11 @@ enum {
     between_us = 3000000,
     told_us = 30000000,
     slot_panel = 5,
+    slot_option = 6,
     catalog = 1,
-    panel_hash = 0x1992
+    panel_hash = 0x1992,
+    picker_hash = 0x1788,
+    picker_height = 40
 };
 
 static JuiEngine engine;
@@ -310,6 +313,177 @@ static void a_flag_written_beside_a_field_is_no_typing(ctest_t *test) {
     }
 }
 
+static const char chosen_word[] = "Sofia";
+
+static SdkSize option_measure(SdkNode node, SdkSize max) {
+    (void)node;
+    (void)max;
+    return sdk_size(view_width, picker_height);
+}
+
+static SdkSize picker_measure(SdkNode node, SdkSize max) {
+    sdk_constrain(sdk_child(node, 0), max);
+    return sdk_size(view_width, picker_height * 2);
+}
+
+static void picker_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_text_editor(node, 0, 0);
+    sdk_focus(node, point, sdk_size(sdk_width(size), picker_height));
+    sdk_place(sdk_child(node, 0), sdk_point(sdk_left(point), sdk_top(point) + picker_height), sdk_size(sdk_width(size), picker_height));
+}
+
+static uint32_t picker_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_change) {
+        (void)sdk_action(node, 1);
+        return 1;
+    }
+    if (kind == sdk_event_text) {
+        return sdk_text_edit(node, 0, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;
+    }
+    if (kind == sdk_event_key && argument == sdk_key_down) {
+        sdk_focus_move(sdk_child(node, 0));
+        return 1;
+    }
+    return 0;
+}
+
+static void option_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_focus(node, point, size);
+}
+
+static uint32_t option_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind != sdk_event_key || argument != sdk_key_enter) {
+        return 0;
+    }
+    SdkNode field = sdk_parent(node);
+    sdk_scratch_clear();
+    for (uint32_t i = 0; chosen_word[i] != 0; i++) {
+        (void)sdk_scratch_put((uint8_t)chosen_word[i]);
+    }
+    sdk_write_text(field, 0, sdk_ref_scratch);
+    (void)sdk_action(field, 1);
+    sdk_focus_move(field);
+    (void)sdk_text_edit(field, 0, sdk_edit_caret_to, sizeof chosen_word - 1);
+    return 1;
+}
+
+static const SdkComponent picker_components[] = {
+    {0, picker_measure, picker_paint, picker_event, 0},
+    {0, option_measure, option_paint, option_event, 0},
+};
+
+static const SdkPackage pickers = {.abi_hash = sdk_abi_hash, .catalog_hash = picker_hash, .component_count = 2, .components = picker_components};
+
+static void picker_page(JuiEngine *target) {
+    static const uint32_t root_child = slot_panel;
+    static const uint32_t child = slot_option;
+    static const char key_name[] = "name";
+    static const char act_name[] = "q";
+    static uint8_t bytes[64];
+    static RecordsProgramWriter program;
+    records_program_reset(&program);
+    records_program_text(&program, records_op_string, (const uint8_t *)key_name, sizeof key_name - 1);
+    records_program_text(&program, records_op_string, (const uint8_t *)act_name, sizeof act_name - 1);
+    records_program_emit(&program, records_op_object, 1, 0);
+    uint32_t length = records_program_finish(&program, bytes, sizeof bytes);
+    jui_engine_init(target);
+    kit_create(target);
+    kit_viewport(target, view_width, view_height);
+    kit_catalog(target, catalog, "https://example.org/pickers.json", picker_hash);
+    kit_typed(target, slot_panel, catalog, 0);
+    kit_slot_bound(target, slot_panel, 0, "/name");
+    kit_slot_program(target, slot_panel, 1, (JuiBytes){bytes, length});
+    kit_typed(target, slot_option, catalog, 1);
+    kit_children(target, slot_panel, &child, 1);
+    kit_component(target, slot_root, "root", "Column");
+    kit_children(target, slot_root, &root_child, 1);
+    kit_data_text(target, "/name", "");
+    jui_engine_register(target, &pickers);
+    turn(target, 1);
+}
+
+static void choose_option(JuiEngine *target) {
+    turn(target, start_us);
+    kit_type(target, "S");
+    jui_engine_frame(target);
+    turn(target, start_us + pace_us);
+    kit_type(target, "o");
+    jui_engine_frame(target);
+    turn(target, start_us + 2 * pace_us);
+    kit_key(target, records_key_named_base + records_named_arrow_down, 0);
+    jui_engine_frame(target);
+    turn(target, start_us + 3 * pace_us);
+    kit_key(target, records_key_named_base + records_named_enter, 0);
+    jui_engine_frame(target);
+}
+
+static void pick_option(JuiEngine *target) {
+    picker_page(target);
+    kit_key(target, records_key_named_base + records_named_tab, 0);
+    choose_option(target);
+}
+
+static void a_choice_keeps_earlier_letters_and_allows_clearing(ctest_t *test) {
+    pick_option(&engine);
+    CHECK(test, kit_text_is(held(&engine), "Sofia"));
+    answer(&engine, "So", start_us + 4 * pace_us);
+    CHECK(test, kit_text_is(held(&engine), "Sofia"));
+    answer(&engine, "S", start_us + 5 * pace_us);
+    CHECK(test, kit_text_is(held(&engine), "Sofia"));
+    answer(&engine, "", start_us + 6 * pace_us);
+    CHECK(test, kit_text_is(held(&engine), ""));
+}
+
+static void typing_after_a_choice_keeps_empty_out_again(ctest_t *test) {
+    pick_option(&engine);
+    turn(&engine, start_us + 4 * pace_us);
+    kit_type(&engine, "!");
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held(&engine), "Sofia!"));
+    answer(&engine, "", start_us + 5 * pace_us);
+    CHECK(test, kit_text_is(held(&engine), "Sofia!"));
+}
+
+static void tap_slot(JuiEngine *target, uint32_t slot, uint64_t time) {
+    uint32_t node = kit_node_of(target, slot);
+    for (uint32_t i = 0; i < target->frame.target_count; i++) {
+        const JuiTarget *item = &target->frame.targets[i];
+        if (item->node == node) {
+            uint32_t left = (uint32_t)sdk_left(item->rect.point) + sdk_width(item->rect.size) / 2;
+            uint32_t top = (uint32_t)sdk_top(item->rect.point) + sdk_height(item->rect.size) / 2;
+            kit_click_at(target, (KitPlace){left, top, time});
+            return;
+        }
+    }
+}
+
+static void typing_another_field_after_a_choice_keeps_empty_out(ctest_t *test) {
+    static const uint32_t children[] = {slot_mail, slot_panel};
+    picker_page(&engine);
+    field(slot_mail, "mail", "/mail");
+    kit_children(&engine, slot_root, children, 2);
+    turn(&engine, 2);
+    tap_slot(&engine, slot_panel, start_us);
+    choose_option(&engine);
+    CHECK(test, kit_text_is(held(&engine), "Sofia"));
+    tap_slot(&engine, slot_mail, start_us + 4 * pace_us);
+    turn(&engine, start_us + 5 * pace_us);
+    kit_type(&engine, "Eva");
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held_at(&engine, "/mail"), "Eva"));
+    turn(&engine, start_us + 6 * pace_us);
+    kit_data_container(&engine, "/", records_value_object);
+    kit_data_text(&engine, "/name", "Sofia");
+    kit_data_text(&engine, "/mail", "");
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held(&engine), "Sofia"));
+    CHECK(test, kit_text_is(held_at(&engine, "/mail"), "Eva"));
+    turn(&engine, start_us + 7 * pace_us);
+    kit_data_text(&engine, "/mail", "");
+    jui_engine_frame(&engine);
+    CHECK(test, kit_text_is(held_at(&engine, "/mail"), "Eva"));
+}
+
 CTEST_SUITE("typed",
             {"a_letter_between_holds_three_seconds_the_start_thirty", a_letter_between_holds_three_seconds_the_start_thirty},
             {"the_newest_text_ends_the_wait", the_newest_text_ends_the_wait},
@@ -318,4 +492,7 @@ CTEST_SUITE("typed",
             {"a_letter_between_two_answers_leaves_every_text", a_letter_between_two_answers_leaves_every_text},
             {"a_drag_between_two_answers_leaves_every_text", a_drag_between_two_answers_leaves_every_text},
             {"a_damaged_length_is_refused_and_a_damaged_place_harmless", a_damaged_length_is_refused_and_a_damaged_place_harmless},
-            {"a_flag_written_beside_a_field_is_no_typing", a_flag_written_beside_a_field_is_no_typing})
+            {"a_flag_written_beside_a_field_is_no_typing", a_flag_written_beside_a_field_is_no_typing},
+            {"a_choice_keeps_earlier_letters_and_allows_clearing", a_choice_keeps_earlier_letters_and_allows_clearing},
+            {"typing_after_a_choice_keeps_empty_out_again", typing_after_a_choice_keeps_empty_out_again},
+            {"typing_another_field_after_a_choice_keeps_empty_out", typing_another_field_after_a_choice_keeps_empty_out})
