@@ -360,10 +360,10 @@ uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const When
     return form_less(target > fit / form_halves ? target - fit / form_halves : 0, max_first);
 }
 
-static bool inside_box(SdkPoint where, FormBox box) {
-    uint32_t left = sdk_left(box.point);
-    uint32_t top = sdk_top(box.point);
-    return sdk_left(where) >= left && sdk_left(where) < left + sdk_width(box.size) && sdk_top(where) >= top && sdk_top(where) < top + sdk_height(box.size);
+static bool inside_box(SdkPoint where, SdkPoint origin, SdkSize size) {
+    uint32_t left = sdk_left(origin);
+    uint32_t top = sdk_top(origin);
+    return sdk_left(where) >= left && sdk_left(where) < left + sdk_width(size) && sdk_top(where) >= top && sdk_top(where) < top + sdk_height(size);
 }
 
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where) {
@@ -372,12 +372,10 @@ uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint
         return form_when_hit_field;
     }
     SdkPoint shifted = sdk_point(sdk_left(where), sdk_top(where) + layout->scroll_offset);
-    FormBox month = {sdk_point(layout->month_left, layout->month_top), sdk_size(layout->month_width, layout->month_height)};
-    if (inside_box(shifted, month)) {
+    if (inside_box(shifted, sdk_point(layout->month_left, layout->month_top), sdk_size(layout->month_width, layout->month_height))) {
         return form_month_hit(marks, sdk_point(sdk_left(where) - layout->month_left, sdk_top(shifted) - layout->month_top));
     }
-    FormBox times = {sdk_point(layout->time_left, layout->time_top), sdk_size(layout->time_width, layout->time_height)};
-    if (layout->has_time && inside_box(shifted, times)) {
+    if (layout->has_time && inside_box(shifted, sdk_point(layout->time_left, layout->time_top), sdk_size(layout->time_width, layout->time_height))) {
         uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (sdk_top(shifted) - layout->time_top) / layout->time_row_height;
         return row < form_when_time_count(view->rule.step, view->rule.extra) ? form_when_time_hit_base + row : form_hit_none;
     }

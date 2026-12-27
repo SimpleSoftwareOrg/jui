@@ -1,5 +1,11 @@
 #include "parts.h"
 
+enum {
+    a11y_col_shift = 9,
+    a11y_role_shift = 13,
+    a11y_text_shift = 21
+};
+
 typedef struct {
     uint32_t index;
     uint32_t count;
@@ -7,20 +13,17 @@ typedef struct {
     bool hovered;
 } WhenRow;
 
-typedef struct {
-    uint32_t row;
-    uint32_t col;
-    uint32_t role;
-    uint32_t text;
-} WhenA11y;
-
 static const uint8_t times_label[] = "Times";
 
-static uint32_t row_a11y(SdkNode node, FormBox box, WhenA11y info) {
-    uint32_t entry = sdk_a11y_row(node, info.row, info.col, info.role);
+static uint32_t row_spec(uint32_t row, uint32_t col, uint32_t role, uint32_t text) {
+    return row | col << a11y_col_shift | role << a11y_role_shift | text << a11y_text_shift;
+}
+
+static uint32_t row_a11y(SdkNode node, uint32_t spec, SdkPoint point, SdkSize size) {
+    uint32_t entry = sdk_a11y_row(node, spec & 0x1FFu, spec >> a11y_col_shift & 0xFu, spec >> a11y_role_shift & 0xFFu);
     if (entry != sdk_node_none) {
-        sdk_a11y_row_box(entry, box.point, box.size);
-        sdk_a11y_row_text(entry, info.text);
+        sdk_a11y_row_box(entry, point, size);
+        sdk_a11y_row_text(entry, spec >> a11y_text_shift & 0xFFu);
     }
     return entry;
 }
@@ -30,13 +33,12 @@ static void paint_month_heading_a11y(SdkNode node, SdkPoint corner, const FormDa
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t letters = form_month_cramped(marks->column > gap ? marks->column - gap : 0) ? 1 : form_halves;
     form_month_title(marks->shown);
-    FormBox title_box = {corner, sdk_size(marks->column * form_week_days, side)};
-    (void)row_a11y(node, title_box, (WhenA11y){form_when_title_row, 0, sdk_role_heading, sdk_ref_scratch});
+    (void)row_a11y(node, row_spec(form_when_title_row, 0, sdk_role_heading, sdk_ref_scratch), corner, sdk_size(marks->column * form_week_days, side));
     for (uint32_t day = 0; day < form_week_days; day++) {
         sdk_scratch_clear();
         form_put_weekday(day + marks->start, letters);
-        FormBox box = {sdk_point(sdk_left(corner) + day * marks->column, sdk_top(corner) + side), sdk_size(marks->column, side)};
-        (void)row_a11y(node, box, (WhenA11y){0, day + 1, sdk_role_columnheader, sdk_ref_scratch});
+        SdkPoint cell = sdk_point(sdk_left(corner) + day * marks->column, sdk_top(corner) + side);
+        (void)row_a11y(node, row_spec(0, day + 1, sdk_role_columnheader, sdk_ref_scratch), cell, sdk_size(marks->column, side));
     }
 }
 
@@ -118,7 +120,7 @@ static void paint_time_row(SdkNode node, SdkPoint origin, const WhenLayout *layo
         sdk_rect(origin, size, sdk_box_focus_ring);
     }
     draw_row_text(node, origin, size, row->flags);
-    uint32_t entry = row_a11y(node, (FormBox){origin, size}, (WhenA11y){form_when_time_row_base + row->index, 0, sdk_role_option, sdk_ref_scratch});
+    uint32_t entry = row_a11y(node, row_spec(form_when_time_row_base + row->index, 0, sdk_role_option, sdk_ref_scratch), origin, size);
     if (entry != sdk_node_none) {
         sdk_a11y_row_position(entry, sdk_axis_vertical, row->index + 1, row->count);
         sdk_a11y_row_state(entry, row->flags);
@@ -167,7 +169,7 @@ static void paint_times(const WhenView *view, SdkPoint base) {
     SdkPoint box_at = sdk_point(sdk_left(base) + layout->time_left, list_top);
     SdkSize box_size = sdk_size(layout->time_width, layout->time_height);
     form_scratch_of(times_label, sizeof times_label - 1);
-    (void)row_a11y(view->node, (FormBox){box_at, box_size}, (WhenA11y){form_when_listbox_row, 0, sdk_role_listbox, sdk_ref_scratch});
+    (void)row_a11y(view->node, row_spec(form_when_listbox_row, 0, sdk_role_listbox, sdk_ref_scratch), box_at, box_size);
     paint_times_rows(view, base, first, count);
     SdkRows rows = {first, layout->time_shown, count};
     sdk_scroll_rows(view->node, box_at, box_size, &rows);
@@ -220,9 +222,8 @@ static void paint_panel_body(const WhenView *view, SdkPoint point, const FormDay
         paint_times(view, point);
     }
     if (!layout->sheet) {
-        FormBox field = {point, sdk_size(layout->panel_width, layout->field_height)};
         uint32_t text = value_slot(view->node, view->value, form_when_input_placeholder);
-        (void)row_a11y(view->node, field, (WhenA11y){form_when_value_row, 0, sdk_role_text, text});
+        (void)row_a11y(view->node, row_spec(form_when_value_row, 0, sdk_role_text, text), point, sdk_size(layout->panel_width, layout->field_height));
     }
     uint32_t wrong = view->value == 0 && sdk_text_length(view->node, form_when_input_value) > 0 ? sdk_a11y_invalid : 0;
     form_month_a11y(view->node, marks, form_when_input_label, sdk_a11y_has_expanded | sdk_a11y_expanded | wrong);
