@@ -272,22 +272,20 @@ static void announce_panel(SdkNode node, SdkPoint point, const WhenLayout *layou
     form_month_a11y(node, marks, form_when_input_label, sdk_a11y_has_expanded | sdk_a11y_expanded | (wrong ? sdk_a11y_invalid : 0));
 }
 
-static void paint_panel_body(SdkNode node, SdkPoint point, const WhenLayout *layout, const WhenRule *rule) {
+static void paint_panel_body(SdkNode node, SdkPoint point, const WhenLayout *layout, const FormDayMarks *marks) {
     WhenMoment value = form_when_read(node, form_when_input_value, false);
-    FormDayMarks marks;
-    form_when_marks_for(node, value, rule, &marks);
-    marks.column = form_calendar_column(layout->month_width);
+    WhenRule rule = form_when_rule(node, value);
     SdkPoint month_at = sdk_point(sdk_left(point) + layout->month_left, sdk_top(point) + layout->month_top - layout->scroll_offset);
     if (!layout->scrolls || layout->scroll_offset == 0) {
-        paint_panel_month(node, month_at, &marks, value.valid ? value.serial : 0);
+        paint_panel_month(node, month_at, marks, value.valid ? value.serial : 0);
         if (layout->has_time) {
             paint_divider(month_at, layout);
         }
     }
     if (layout->has_time) {
-        paint_times(node, point, layout, rule);
+        paint_times(node, point, layout, &rule);
     }
-    announce_panel(node, point, layout, &marks);
+    announce_panel(node, point, layout, marks);
 }
 
 static void paint_panel(SdkNode node, SdkPoint point, const WhenLayout *layout, WhenMoment value) {
@@ -302,7 +300,7 @@ static void paint_panel(SdkNode node, SdkPoint point, const WhenLayout *layout, 
     if (layout->sheet) {
         sdk_overlay_box(node, panel_at, panel_size, sdk_box_card);
     }
-    paint_panel_body(node, point, layout, &rule);
+    paint_panel_body(node, point, layout, &marks);
 }
 
 static void paint_open(SdkNode node, SdkPoint point, SdkSize size, WhenMoment value) {

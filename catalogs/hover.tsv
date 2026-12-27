@@ -52,8 +52,8 @@ form	AutoComplete	field	feedback		text	tap	focus	text	-	gallery_form#guest@50,80
 form	DateRangePicker	field	feedback		pointer	press	focus	none	-	gallery_form#stay@50,80	A press opens the month
 form	DateRangePicker	day	feedback		pointer	press	arrows	none	-	packages/form_range_narrow.jsonl#stay@20,70;50,70	Each day acts alone; while the end is open, the range up to the day under the pointer shows as it does for the arrow keys
 form	WhenInput	field	feedback		pointer	press	focus	none	-	packages/form_when.jsonl:closed#when@50,80	A press opens the picker
-form	WhenInput	day	feedback		pointer	press	arrows	none	-	packages/form_when.jsonl:open_desk#when@20,70	Each allowed day acts alone; a day outside min and max does not react
-form	WhenInput	time	feedback		pointer	press	arrows	none	-	packages/form_when.jsonl:open_desk#when@80,70	Each allowed time acts alone; a time outside min and max does not react
+form	WhenInput	day	feedback		pointer	press	arrows	none	-	packages/form_when.jsonl:open_desk#when@13,65;19,65	Each allowed day acts alone; a day outside min and max does not react
+form	WhenInput	time	feedback		pointer	press	arrows	none	-	packages/form_when.jsonl:open_desk#when@45,55;45,75	Each allowed time acts alone; a time outside min and max does not react
 form	Calendar	day	feedback		pointer	press	arrows	none	-	gallery_form#day@42,60;50,60	Each day acts alone; a day outside min and max does not react
 form	Calendar	paging_arrow	feedback		pointer	press	arrows	none	-	gallery_form#day@39,7	A press turns the month
 form	CalendarEntry	row	feedback		pointer	press	focus	none	-	packages/form_month_entries.jsonl:narrow#entry[7]@50,50	A press sends its action when one is set; without an action it does nothing
