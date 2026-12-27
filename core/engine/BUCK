@@ -410,7 +410,23 @@ c_test(
     name = "row_keys_test",
     srcs = [
         "tests/kit.c",
+        "tests/row_keys_kit.c",
         "tests/row_keys_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "row_keys_apart_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_keys_kit.c",
+        "tests/row_keys_apart_test.c",
     ],
     deps = [
         ":engine",
