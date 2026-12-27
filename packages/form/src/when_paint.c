@@ -2,6 +2,7 @@
 
 enum {
     a11y_col_shift = 9,
+    a11y_col_mask = 0xF,
     a11y_role_shift = 13,
     a11y_text_shift = 21
 };
@@ -20,10 +21,10 @@ static uint32_t row_spec(uint32_t row, uint32_t col, uint32_t role, uint32_t tex
 }
 
 static uint32_t row_a11y(SdkNode node, uint32_t spec, SdkPoint point, SdkSize size) {
-    uint32_t entry = sdk_a11y_row(node, spec & 0x1FFu, spec >> a11y_col_shift & 0xFu, spec >> a11y_role_shift & 0xFFu);
+    uint32_t entry = sdk_a11y_row(node, spec & form_when_field_mask, spec >> a11y_col_shift & a11y_col_mask, spec >> a11y_role_shift & UINT8_MAX);
     if (entry != sdk_node_none) {
         sdk_a11y_row_box(entry, point, size);
-        sdk_a11y_row_text(entry, spec >> a11y_text_shift & 0xFFu);
+        sdk_a11y_row_text(entry, spec >> a11y_text_shift & UINT8_MAX);
     }
     return entry;
 }
