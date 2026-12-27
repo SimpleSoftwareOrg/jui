@@ -336,6 +336,45 @@ static void a_quiet_flag_clears_without_writing_the_model(ctest_t *test) {
     CHECK(test, level_is("kept"));
 }
 
+static void fill_the_store_up_to(uint32_t smallest) {
+    static uint8_t filler[512];
+    uint32_t index = 0;
+    for (uint32_t size = sizeof filler; size >= smallest; size /= 2) {
+        JuiScalar scalar = {jui_kind_string, false, {0, 0}, {filler, size}};
+        JuiDataStatus status = jui_data_ok;
+        while (status == jui_data_ok) {
+            char place[] = "/fill/000";
+            place[6] = (char)('0' + index / 100);
+            place[7] = (char)('0' + index / 10 % 10);
+            place[8] = (char)('0' + index % 10);
+            status = jui_data_put(&engine.data, kit_surface, (JuiBytes){(const uint8_t *)place, sizeof place - 1}, &scalar);
+            index++;
+        }
+    }
+}
+
+static void a_refused_write_keeps_the_undo_steps(ctest_t *test) {
+    char large[257];
+    memset(large, 'x', sizeof large - 1);
+    large[sizeof large - 1] = 0;
+    kit_slider_screen(&engine);
+    uint32_t node = kit_node_of(&engine, slot_slider);
+    const char *const texts[] = {"first", "second", large};
+    for (uint32_t i = 0; i < 3; i++) {
+        engine.input_cause = i + 1;
+        put_text(texts[i]);
+        sdk_write_text(node, jui_basic_slider_value, sdk_ref_scratch);
+        CHECK(test, level_is(texts[i < 2 ? i : 1]));
+        CHECK_EQ_U64(test, engine.frame.refused, i / 2);
+        if (i == 1) {
+            fill_the_store_up_to(64);
+        }
+    }
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, kit_surface), jui_history_can_undo);
+    CHECK(test, jui_frame_undo(&engine, kit_surface) && level_is("second"));
+    CHECK(test, jui_frame_undo(&engine, kit_surface) && level_is("first"));
+}
+
 CTEST_SUITE("sdk",
            { "text_copy_reads_distinct_bytes_at_offsets", text_copy_reads_distinct_bytes_at_offsets },
            { "range_inside_accepts_inside_and_zero_length", range_inside_accepts_inside_and_zero_length },
@@ -350,4 +389,5 @@ CTEST_SUITE("sdk",
            { "what_has_no_capital_stays_as_it_is", what_has_no_capital_stays_as_it_is },
            { "a_heading_is_read_once_and_never_out_of_date", a_heading_is_read_once_and_never_out_of_date },
            { "a_quiet_write_stays_out_of_undo_history", a_quiet_write_stays_out_of_undo_history },
-           { "a_quiet_flag_clears_without_writing_the_model", a_quiet_flag_clears_without_writing_the_model })
+           { "a_quiet_flag_clears_without_writing_the_model", a_quiet_flag_clears_without_writing_the_model },
+           { "a_refused_write_keeps_the_undo_steps", a_refused_write_keeps_the_undo_steps })

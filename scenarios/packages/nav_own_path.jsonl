@@ -11,3 +11,6 @@
 {"expect": {"data": {"/tabs/current": "orders", "/nav/route": "staff", "/nav/stack": {"$count": 2}, "/nav/stack/1": "home"}}}
 {"tap": "tab_home"}
 {"expect": {"data": {"/tabs/current": "home", "/nav/route": "staff", "/nav/stack": {"$count": 2}}}}
+{"tap": "tab_orders"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/nav/route": "staff", "/nav/stack": {"$count": 2}, "/nav/stack/0": "staff", "/nav/stack/1": "home", "/nav/stack/2": "$absent"}}}

@@ -109,6 +109,10 @@ static inline void context_batch_put(LocalBatch *batch, JuiBytes path, const Loc
     context_batch_put_raw(batch, path.bytes, path.length, value);
 }
 
+static inline void context_batch_delete(LocalBatch *batch, JuiBytes path) {
+    context_batch_put_raw(batch, path.bytes, path.length, 0);
+}
+
 static inline bool context_local_put(uint32_t node, JuiBytes text) {
     return context_local_put_raw(node, text.bytes, text.length);
 }
