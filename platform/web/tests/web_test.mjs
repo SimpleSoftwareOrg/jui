@@ -420,7 +420,7 @@ async function demoPage(jui, base) {
 }
 
 async function ownNamesScenario(jui) {
-  const names = readFileSync(new URL('../../../tools/web/own_names.txt', import.meta.url), 'utf8').split(/\r?\n/).filter(Boolean);
+  const names = readFileSync(new URL('../../../tools/web/own_names.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')[0]);
   const clashes = JSON.parse(await page(jui, `(() => {
     const seen = new Set();
     const add = (object) => {

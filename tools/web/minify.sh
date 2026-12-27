@@ -36,8 +36,8 @@ if [ "$form" = --minify ] && [ -s "$names_file" ]; then
   mangle_dir="$(mktemp -d)"
   trap 'rm -rf "$mangle_dir"' EXIT
   mangle_cache="$mangle_dir/mangle.json"
-  printf '{}' > "$mangle_cache"
-  pattern="^($(paste -sd'|' "$names_file"))$"
+  awk '{ printf "%s\"%s\":\"%s\"", NR == 1 ? "{" : ",", $1, $2 } END { print "}" }' "$names_file" > "$mangle_cache"
+  pattern="^($(cut -d' ' -f1 "$names_file" | paste -sd'|' -))$"
   options+=("--mangle-props=$pattern" "--mangle-cache=$mangle_cache")
 fi
 inside=()

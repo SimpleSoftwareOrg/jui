@@ -39,13 +39,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const [root, work, esbuild] = process.argv.slice(1);
-const names = fs.readFileSync(path.join(root, "tools/web/own_names.txt"), "utf8").split(/\r?\n/).filter(Boolean);
+const pairs = fs.readFileSync(path.join(root, "tools/web/own_names.txt"), "utf8").split("\n").filter(Boolean).map((line) => line.split(" "));
+const names = pairs.map(([name]) => name);
 const errors = [];
 const seen = new Set();
 for (const name of names) {
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) errors.push(`invalid identifier: ${name}`);
   if (seen.has(name)) errors.push(`duplicate name: ${name}`);
   seen.add(name);
+}
+const shorts = new Set();
+for (const [name, short, ...rest] of pairs) {
+  if (rest.length || !/^[A-Za-z_$][A-Za-z0-9_$]?$/.test(short ?? "")) errors.push(`not "name short", with a short name of one or two letters: ${name}`);
+  else if (shorts.has(short)) errors.push(`short name given twice: ${short}`);
+  shorts.add(short);
 }
 const jsDir = path.join(root, "platform/web/js");
 const files = fs.readdirSync(jsDir).filter((file) => file.endsWith(".js")).sort();
@@ -55,6 +62,11 @@ for (const name of seen) {
   const beforeIn = new RegExp(`[\x27"\`]${name}[\x27"\`]\\s+in\\b`);
   if (beforeIn.test(stripped)) errors.push(`name used before in: ${name}`);
   else if (quote.test(stripped)) errors.push(`name used in string: ${name}`);
+}
+for (const [name, short] of pairs) {
+  const sign = short.replace(/\$/g, "\\$");
+  const field = new RegExp(`\\.${sign}(?![\\w$])|(?<![\\w$])${sign}\\s*:|[{,]\\s*${sign}\\s*[,}]`);
+  if (field.test(stripped)) errors.push(`short name of ${name} is a field in platform/web/js already: ${short}`);
 }
 const docs = fs.readFileSync(path.join(root, "docs/web-driver.md"), "utf8");
 const codeSpans = [];
@@ -83,14 +95,14 @@ for (const sample of ["ownElement", "ringControl", "atlasPage", "inboxUsed", "sc
 }
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 ' "$root" "$work" "$esbuild"; then ok "own_names.txt passes string, in, docs, used and --readable checks"; else bad "own_names.txt check failed"; fi
-read -r first_name second_name < <(head -n 2 "$root/tools/web/own_names.txt" | paste -sd' ' -)
+read -r first_name first_short second_name second_short < <(head -n 2 "$root/tools/web/own_names.txt" | paste -sd' ' -)
 mkdir -p "$work/two"
 printf 'export const a = { %s: 1, %s: 2 }; export const useA = (o) => o.%s + o.%s + o.%s + o.%s;\n' "$first_name" "$second_name" "$first_name" "$first_name" "$first_name" "$second_name" > "$work/two/a.js"
 printf 'export const b = { %s: 1, %s: 2 }; export const useB = (o) => o.%s + o.%s + o.%s + o.%s;\n' "$second_name" "$first_name" "$second_name" "$second_name" "$second_name" "$first_name" > "$work/two/b.js"
 "$root/tools/web/minify.sh" "$work/two" "$work/two-out"
 if node -e '
 const fs = require("node:fs");
-const [aPath, bPath, firstName, secondName] = process.argv.slice(1);
+const [aPath, bPath, firstName, firstShort, secondName, secondShort] = process.argv.slice(1);
 const pair = (file) => {
   const text = fs.readFileSync(file, "utf8");
   const match = /\{([^:]+):1,([^:]+):2\}/.exec(text);
@@ -99,14 +111,14 @@ const pair = (file) => {
 };
 const [ax, ay] = pair(aPath);
 const [by, bx] = pair(bPath);
-if (ax !== bx || ay !== by || ax === firstName || ay === secondName) {
-  console.error(`inconsistent mangle: a(${firstName}=${ax}, ${secondName}=${ay}) b(${firstName}=${bx}, ${secondName}=${by})`);
+if (ax !== firstShort || bx !== firstShort || ay !== secondShort || by !== secondShort) {
+  console.error(`not the short names of the list: a(${firstName}=${ax}, ${secondName}=${ay}) b(${firstName}=${bx}, ${secondName}=${by})`);
   process.exit(1);
 }
-' "$work/two-out/a.js" "$work/two-out/b.js" "$first_name" "$second_name"; then
-  ok "one name gets one short name in two files"
+' "$work/two-out/a.js" "$work/two-out/b.js" "$first_name" "$first_short" "$second_name" "$second_short"; then
+  ok "a name gets the short name of the list in every file"
 else
-  bad "one name got two short names in two files"
+  bad "a name did not get the short name of the list"
 fi
 wrong="$work/wrong-esbuild"
 printf '#!/usr/bin/env bash\necho 0.0.1\n' > "$wrong"
