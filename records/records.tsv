@@ -240,6 +240,7 @@ field	action	u32	flags
 field	action	u64	time
 field	action	span	payload
 field	action	u64	digest
+field	action	u32	seen
 
 kind	error	12	any
 field	error	u32	code
@@ -342,3 +343,6 @@ field	log_append	span	lines
 
 kind	open_url	26	render
 field	open_url	span	url
+
+kind	answered	27	protocol
+field	answered	u32	input

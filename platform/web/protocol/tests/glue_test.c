@@ -378,7 +378,45 @@ static void capabilities_name_the_basic_extensions(ctest_t *test) {
     CHECK(test, line[length - 1] == '\n');
 }
 
+static uint32_t call_record(void) {
+    static uint8_t payload[256];
+    static RecordsProgramWriter program;
+    records_program_reset(&program);
+    records_program_emit(&program, records_op_object, 0, 0);
+    records_program_text(&program, records_op_call, (const uint8_t *)"@index", 6);
+    records_program_resolve(&program, RECORDS_NO_CATALOG, RECORDS_NONE);
+    uint32_t length = records_program_finish(&program, payload, sizeof payload);
+    RecordsWriter writer;
+    records_writer_open(&writer, proto_record_inbox_address(), proto_record_inbox_capacity(), 1);
+    RecordsAgentCall *call = records_writer_start(&writer, records_kind_agent_call, 0);
+    call->call_id = records_writer_tail(&writer, "c1", 2);
+    call->program = records_writer_tail(&writer, payload, length);
+    records_writer_finish(&writer);
+    return writer.used;
+}
+
+static void what_has_to_wait_stays_in_the_inbox(ctest_t *test) {
+    proto_start();
+    capture_reset(&first);
+    feed_text(&first, surface_text);
+    feed_text(&first, "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":");
+    uint32_t length = call_record();
+    CHECK(test, length > 0);
+    CHECK_EQ_U64(test, proto_actions(length), 0);
+    CHECK_EQ_U64(test, proto_record_inbox_capacity(), glue_record_inbox_bytes - length);
+    CHECK_EQ_U64(test, proto_failures(), 0);
+    CHECK_EQ_U64(test, proto_actions(glue_record_inbox_bytes), 0);
+    CHECK_EQ_U64(test, proto_failures(), 1);
+    feed_text(&first, "\"main\"}}\n");
+    CHECK_EQ_U64(test, proto_actions(0), 0);
+    CHECK_EQ_U64(test, proto_record_inbox_capacity(), glue_record_inbox_bytes);
+    take_records(&first, proto_feed(0));
+    CHECK(test, describe(&first));
+    CHECK_EQ_STR(test, first.text, "hello catalog create commit delete commit error commit ? commit ");
+}
+
 CTEST_SUITE("glue",
+            {"what_has_to_wait_stays_in_the_inbox", what_has_to_wait_stays_in_the_inbox},
             {"odd_chunks_give_the_records", odd_chunks_give_the_records},
             {"actions_give_json", actions_give_json},
             {"errors_wait_for_a_take", errors_wait_for_a_take},

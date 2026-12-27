@@ -31,6 +31,8 @@ const char protocol_limits_key[] = "org_simplesoftware_jui_limits";
 const char extension_window_key[] = "org_simplesoftware_jui_window";
 const char extension_log_key[] = "org_simplesoftware_jui_log";
 const char extension_digest_key[] = "org_simplesoftware_jui_digest";
+const char extension_press_key[] = "org_simplesoftware_jui_press";
+const char extension_answered_key[] = "org_simplesoftware_jui_answered";
 const char extension_basic_key[] = "org_simplesoftware_jui_basic";
 
 const ProtocolLimit protocol_limits[protocol_limit_count] = {

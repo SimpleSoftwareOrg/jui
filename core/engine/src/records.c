@@ -236,9 +236,24 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
     return jui_frame_data_delete(engine, erase);
 }
 
+static JuiApplyStatus answered(JuiEngine *engine, const RecordsAnswered *record) {
+    bool newer = engine->answered == 0 || record->input - engine->answered <= INT32_MAX;
+    if (newer) {
+        engine->answered = record->input;
+    }
+    return jui_apply_ok;
+}
+
+uint32_t jui_engine_answered(const JuiEngine *engine) {
+    return engine->answered;
+}
+
 static JuiApplyStatus model_record(JuiEngine *engine, const void *view, uint32_t kind) {
     if (kind == records_kind_log_append) {
         return apply_log(engine, view);
+    }
+    if (kind == records_kind_answered) {
+        return answered(engine, view);
     }
     if (kind == records_kind_function_call || kind == records_kind_function_result) {
         return function_record(engine, view, kind);

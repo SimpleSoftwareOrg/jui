@@ -148,6 +148,7 @@ typedef struct {
     bool active[records_cap_surface];
     bool send_data_model[records_cap_surface];
     uint32_t catalog[records_cap_surface];
+    uint32_t emptied_at[records_cap_surface];
     uint32_t data_root[records_cap_surface];
     uint32_t id_lengths[records_cap_surface];
     uint8_t ids[records_cap_surface][protocol_id_room];
@@ -278,6 +279,7 @@ typedef struct {
     uint32_t log_slot;
     uint32_t log_record;
     uint32_t log_count;
+    uint32_t answered_input;
     bool active;
     bool failed;
     bool has_version;
@@ -298,6 +300,7 @@ typedef struct {
     bool log_named;
     bool log_lines;
     bool log_clear;
+    bool answered;
     ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
@@ -368,6 +371,14 @@ typedef struct {
 } ProtocolHeld;
 
 typedef struct {
+    uint64_t session;
+    uint32_t newest;
+    bool numbered;
+    bool sent;
+    bool lost;
+} ProtocolPress;
+
+typedef struct {
     bool strict;
     bool start_pending;
     uint32_t allowed;
@@ -393,6 +404,7 @@ typedef struct {
     ProtocolOutbox outbox;
     ProtocolJsonOut json;
     ProtocolActionMetadata action_metadata;
+    ProtocolPress press;
     ProtocolShortage shortage;
     ProtocolHeld held;
     uint8_t told[protocol_told_bytes];
@@ -412,6 +424,7 @@ const uint8_t *protocol_records(const Protocol *protocol, uint32_t *length);
 void protocol_records_drained(Protocol *protocol, uint32_t length);
 uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length);
 uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes, uint32_t length);
+void protocol_press_session(Protocol *protocol, uint64_t number);
 const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length);
 void protocol_json_drained(Protocol *protocol, uint32_t length);
 uint32_t protocol_data_model(const Protocol *protocol, uint32_t surface, uint8_t *out, uint32_t capacity);

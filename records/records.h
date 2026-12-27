@@ -203,7 +203,8 @@ enum {
     records_kind_route = 24,
     records_kind_log_append = 25,
     records_kind_open_url = 26,
-    records_kind_count = 27
+    records_kind_answered = 27,
+    records_kind_count = 28
 };
 
 typedef struct {
@@ -310,6 +311,8 @@ typedef struct {
     uint64_t time;
     RecordsSpan payload;
     uint64_t digest;
+    uint32_t seen;
+    uint32_t padding;
 } RecordsAction;
 
 typedef struct {
@@ -444,6 +447,12 @@ typedef struct {
     RecordsHeader header;
     RecordsSpan url;
 } RecordsOpenUrl;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t input;
+    uint32_t padding;
+} RecordsAnswered;
 enum {
     records_size_span = 8,
     records_size_word = 4,
@@ -464,30 +473,17 @@ typedef struct {
     uint32_t caps[records_cap_field];
 } RecordsLayout;
 
-typedef struct {
-    uint8_t *buffer;
-    uint32_t capacity;
-    uint32_t used;
-    uint32_t start;
-    uint32_t sequence;
-    bool open;
-    bool failed;
-} RecordsWriter;
-
 extern const uint64_t records_layout_hash;
 extern const RecordsLayout records_layouts[records_kind_count];
 extern const char *const records_code_names[records_code_count];
 
 uint32_t records_check(const uint8_t *bytes, uint32_t available);
+bool records_from_protocol(uint32_t kind);
 bool records_hello_matches(const RecordsHello *hello);
 const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
 bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);
 
-void records_writer_open(RecordsWriter *writer, uint8_t *buffer, uint32_t capacity, uint32_t first_sequence);
-void *records_writer_start(RecordsWriter *writer, uint32_t kind, uint32_t cause);
-RecordsSpan records_writer_tail(RecordsWriter *writer, const void *bytes, uint32_t length);
-uint32_t records_writer_finish(RecordsWriter *writer);
-
 #include "records/program.h"
+#include "records/writer.h"
 
 #endif

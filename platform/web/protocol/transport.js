@@ -1,5 +1,6 @@
 const newline = 10;
 const lineEnd = new Uint8Array([newline]);
+const nothing = new Uint8Array(0);
 const defaults = { retryFirst: 250, retryCap: 8000, openTimeout: 5000, sendRetry: 4, sendLimit: 32768 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -10,6 +11,17 @@ const cleanClose = (code) => code === 1000 || code === 1005;
 const signInStatus = [301, 302, 303, 307, 308, 401, 403];
 const wantsSignIn = ({ type, status }) => type === 'opaqueredirect' || signInStatus.includes(status);
 const bodyless = ({ status }) => status === 204 || status === 205; // Chrome gives these a body too, an empty one
+// The number of the session, which makes a press unique and gives no right. Without the browser's random numbers there is none: 0 is no number.
+export const numberPresses = (exports) => exports.proto_press_session(...(globalThis.crypto?.getRandomValues?.(new Uint32Array(2)) ?? []));
+
+// Starts the protocol and gives what it can do (docs/limits.md, "Advertising the caps").
+export function startProtocol(exports) {
+  exports.proto_start();
+  numberPresses(exports);
+  const length = exports.proto_capabilities();
+  return JSON.parse(decoder.decode(new Uint8Array(exports.memory.buffer, exports.proto_json_inbox_address(), length)));
+}
+
 const freshNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function recordsEnd(bytes, offset, capacity) {
@@ -170,6 +182,7 @@ export function openTransport(options) {
       if (!(await settle(exports.proto_feed(piece.length), session))) return false;
     }
     setOwner(exports.proto_idle() ? null : source);
+    if (owner === null) sendActions(nothing);
     return true;
   }
 
@@ -187,6 +200,7 @@ export function openTransport(options) {
     }
     if (last !== newline && !(await feed(source, lineEnd, session))) return false;
     release(source);
+    sendActions(nothing);
     return live(session);
   }
 
@@ -237,17 +251,26 @@ export function openTransport(options) {
     flushLines();
   }
 
-  function sendActions(bytes) {
-    const capacity = exports.proto_record_inbox_capacity();
+  // What the protocol does not take yet (a message is half read) stays in its inbox, and is offered again when the message ends.
+  function offer(length) {
     let json = '';
-    for (let offset = 0, end = 0; offset < bytes.length && !closed; offset = end) {
-      end = recordsEnd(bytes, offset, capacity);
+    for (let ready = exports.proto_actions(length); ready; ready = exports.proto_actions(0)) json += takeJson(ready);
+    return json;
+  }
+
+  function sendActions(bytes) {
+    if (closed) return;
+    let json = offer(0);
+    for (let offset = 0, end = 0; offset < bytes.length; offset = end) {
+      const room = exports.proto_record_inbox_capacity();
+      end = recordsEnd(bytes, offset, room);
       if (end === offset) break;
-      if (end - offset > capacity) continue;
-      memory(exports.proto_record_inbox_address(), end - offset).set(bytes.subarray(offset, end));
-      json += takeJson(exports.proto_actions(end - offset));
+      if (end - offset <= room) memory(exports.proto_record_inbox_address(), end - offset).set(bytes.subarray(offset, end));
+      json += offer(end - offset);
     }
     outgoing.push(...linesOf(json));
+    const told = exports.proto_feed(0);
+    deliver(memory(exports.proto_outbox_address(), told).slice());
     flushLines();
     if (json) onStatus({ type: 'actions', json });
   }
@@ -299,6 +322,7 @@ export function openTransport(options) {
         socket = null;
         return chain.then((alive) => {
           if (alive) release('stream');
+          sendActions(nothing);
           resolve(alive && live(session));
         });
       };

@@ -238,6 +238,19 @@ c_test(
 )
 
 c_test(
+    name = "answered_test",
+    srcs = [
+        "tests/answered_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "keys_test",
     srcs = [
         "tests/keys_test.c",
@@ -284,6 +297,19 @@ c_test(
     srcs = [
         "tests/kit.c",
         "tests/notice_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "caused_test",
+    srcs = [
+        "tests/caused_test.c",
+        "tests/kit.c",
     ],
     deps = [
         ":engine",

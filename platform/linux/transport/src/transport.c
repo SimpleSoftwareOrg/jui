@@ -48,6 +48,17 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
     return stream && action;
 }
 
+bool transport_number_presses(Transport *transport) {
+    uint8_t bytes[sizeof(uint64_t)];
+    uint64_t number = 0;
+    if (!random_fill(transport, bytes, sizeof bytes)) {
+        return false;
+    }
+    memcpy(&number, bytes, sizeof number);
+    protocol_press_session(&transport->protocol, number);
+    return number != 0;
+}
+
 void transport_close(Transport *transport) {
     link_reset(&transport->stream, link_stream);
     link_reset(&transport->action, link_action);
@@ -229,8 +240,14 @@ static uint64_t earlier(uint64_t first, uint64_t second) {
     return first < second ? first : second;
 }
 
+static uint64_t records_due(const Transport *transport) {
+    uint32_t length = 0;
+    (void)transport_records(transport, &length);
+    return length > 0 ? 0 : UINT64_MAX;
+}
+
 uint64_t transport_wake_at(const Transport *transport) {
-    uint64_t due = UINT64_MAX;
+    uint64_t due = records_due(transport);
     uint32_t state = transport->status.state;
     uint32_t action = transport->action.phase;
     if (state == transport_state_waiting) {

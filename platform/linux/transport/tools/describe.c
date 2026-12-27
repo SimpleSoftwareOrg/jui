@@ -10,7 +10,8 @@ enum { number_room = 32 };
 static const char *const kind_names[records_kind_count] = {"?",        "hello",   "commit",  "catalog", "create", "delete", "component",
                                                            "property", "children", "write",  "remove",  "action", "error",  "pointer",
                                                            "key",      "text",    "viewport", "frame",  "preferences", "a11y",
-                                                           "call",     "result",  "metadata", "agent"};
+                                                           "call",     "result",  "metadata", "agent",    "route",
+                                                           "log",      "link",    "answered"};
 
 static void put_bytes(DescribeLine *line, const void *bytes, uint32_t length) {
     uint32_t room = describe_line_bytes - 1 - line->length;
@@ -125,6 +126,14 @@ static void put_data_records(DescribeLine *line, const RecordsHeader *header) {
     }
 }
 
+static void put_answered(DescribeLine *line, const RecordsHeader *header) {
+    if (header->kind == records_kind_answered) {
+        const void *view = header;
+        const RecordsAnswered *answered = view;
+        put_number(line, answered->input);
+    }
+}
+
 uint32_t describe_record(const uint8_t *bytes, uint32_t available, DescribeLine *line) {
     line->length = 0;
     line->text[0] = 0;
@@ -139,5 +148,6 @@ uint32_t describe_record(const uint8_t *bytes, uint32_t available, DescribeLine 
     put_surface_records(line, header);
     put_component_records(line, header);
     put_data_records(line, header);
+    put_answered(line, header);
     return length;
 }

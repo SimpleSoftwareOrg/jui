@@ -103,6 +103,7 @@ export class Compiler {
     else if (message.updateDataModel) this.updateDataModel(message.updateDataModel);
     else if (message.deleteSurface) this.deleteSurface(message.deleteSurface);
     else if (message.juiAppendLog) this.appendLog(message.juiAppendLog);
+    else if (message.juiAnswered) this.answered(message.juiAnswered);
     else throw new Error(`unsupported message: ${Object.keys(message).join(',')}`);
     this.messages += 1;
     this.emit('commit', { message: this.messages, flags: 0 });
@@ -141,6 +142,13 @@ export class Compiler {
       surface: this.ids.surface(body.surfaceId), component: this.ids.component(body.surfaceId, body.componentId), count: body.lines.length,
       flags: body.clear ? this.table.enums.log_clear : 0, dropped: 0, lines: new Uint8Array(lines),
     });
+  }
+
+  // Every session of a scenario is the one that is answered.
+  answered(body) {
+    const input = /^[0-9a-f]{16}-(0|[1-9][0-9]{0,9})$/.exec(body.press);
+    if (!input) throw new Error(`juiAnswered: no number of a press: ${body.press}`);
+    this.emit('answered', { input: Number(input[1]) });
   }
 
   updateComponents(body) {

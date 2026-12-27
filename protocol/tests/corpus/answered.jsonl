@@ -1,0 +1,7 @@
+{"version":"1.0","createSurface":{"surfaceId":"s","components":[{"id":"root","component":"Button"}]}}
+[{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/a","value":1}},{"version":"1.0","juiAnswered":{"press":"0123456789abcdef-0"}}]
+{"version":"1.0","juiAnswered":{"press":"0123456789abcdef-4294967295"}}
+{"version":"1.0","juiAnswered":{"press":"0123456789abcdef-4294967296"}}
+{"version":"1.0","juiAnswered":{"press":"0123456789abcdef-07"}}
+{"version":"1.0","juiAnswered":{"press":7}}
+{"version":"1.0","juiAnswered":{}}

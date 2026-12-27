@@ -226,6 +226,7 @@ static void fill_state(const JuiEngine *engine, JuiSnapshotState *state) {
     state->surface = engine->surface;
     fill_focus(engine, &state->focus);
     state->input_cause = engine->input_cause;
+    state->answered = engine->answered;
     state->outbox_sequence = engine->writer.sequence;
     fill_windows(engine, state);
     fill_gutters(engine, state);
@@ -369,6 +370,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->focus.hover_row = row_of(engine, state->focus.hover_row);
     engine->focus.click_row = row_of(engine, state->focus.click_row);
     engine->input_cause = state->input_cause;
+    engine->answered = state->answered;
     engine->protocol_sequence = state->sequence;
     records_writer_open(&engine->writer, engine->outbox, jui_outbox_bytes, state->outbox_sequence);
     engine->action_count = 0;

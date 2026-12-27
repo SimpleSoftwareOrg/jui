@@ -19,18 +19,25 @@ static bool key_release(const void *view, uint32_t kind) {
     return kind == records_kind_key && record->phase != records_key_down;
 }
 
+static const uint32_t numbered_kinds = 1u << records_kind_commit | 1u << records_kind_catalog | 1u << records_kind_surface_create |
+                                       1u << records_kind_surface_delete | 1u << records_kind_component | 1u << records_kind_property |
+                                       1u << records_kind_children | 1u << records_kind_data_write | 1u << records_kind_data_delete |
+                                       1u << records_kind_log_append | 1u << records_kind_answered;
+
 static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     bool user = settle_user_input(header->kind);
     if (settle_first(engine, header)) {
         frame_now(engine);
     }
-    if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
-        engine->input_cause = header->sequence;
-    } else {
+    if ((numbered_kinds >> header->kind & 1u) != 0) {
         engine->protocol_sequence = header->sequence;
+    } else if (header->kind >= records_kind_pointer) {
+        engine->input_cause = header->sequence;
     }
     jui_frame_enter(engine);
-    engine->input_unsettled = engine->input_unsettled || user;
+    if (user) {
+        engine->input_unsettled = true;
+    }
     shown_record(engine, header);
 }
 
@@ -104,6 +111,12 @@ static void stores_init(JuiEngine *engine) {
     jui_log_init(&engine->logs);
 }
 
+static void numbers_init(JuiEngine *engine) {
+    engine->protocol_sequence = 0;
+    engine->answered = 0;
+    engine->input_cause = 0;
+}
+
 void jui_engine_init(JuiEngine *engine) {
     stores_init(engine);
     memset(&engine->frame, 0, sizeof engine->frame);
@@ -117,8 +130,7 @@ void jui_engine_init(JuiEngine *engine) {
     engine->scale = jui_scale_unit;
     engine->wall = 0;
     overlays_reset(engine);
-    engine->input_cause = 0;
-    engine->protocol_sequence = 0;
+    numbers_init(engine);
     jui_frame_content_changed(engine);
     host_records_reset(engine);
     window_reset(engine);

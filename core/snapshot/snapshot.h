@@ -54,6 +54,7 @@ typedef struct {
     uint32_t surface;
     JuiFocus focus;
     uint32_t input_cause;
+    uint32_t answered;
     uint32_t outbox_sequence;
     uint32_t windows_asked;
     uint32_t rows;

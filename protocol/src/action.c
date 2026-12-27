@@ -25,6 +25,9 @@ typedef struct {
     ProtocolText component;
     uint64_t time;
     uint64_t digest;
+    uint64_t session;
+    uint32_t input;
+    bool numbered;
     ProtocolText extensions;
     uint32_t members[member_count];
 } ActionParts;
@@ -40,6 +43,9 @@ static bool action_names(const Protocol *protocol, const RecordsAction *action, 
     parts->component = slot_text(protocol, action->component);
     parts->time = action->time;
     parts->digest = action->digest;
+    parts->session = protocol->press.session;
+    parts->input = action->input;
+    parts->numbered = protocol->press.numbered;
     return true;
 }
 
@@ -64,18 +70,37 @@ static void host_extensions(Protocol *protocol, const RecordsAction *action, Act
     metadata->held = false;
 }
 
+static bool write_digest(ProtocolWriter *writer, const ActionParts *parts, bool first) {
+    if (parts->digest == 0) {
+        return first;
+    }
+    writer_member(writer, extension_digest_key, first);
+    writer_raw(writer, "\"", 1);
+    writer_hex(writer, parts->digest);
+    writer_raw(writer, "\"", 1);
+    return false;
+}
+
+static bool write_press(ProtocolWriter *writer, const ActionParts *parts, bool first) {
+    if (!parts->numbered) {
+        return first;
+    }
+    writer_member(writer, extension_press_key, first);
+    writer_raw(writer, "\"", 1);
+    writer_hex(writer, parts->session);
+    writer_raw(writer, "-", 1);
+    writer_unsigned(writer, parts->input, 1);
+    writer_raw(writer, "\"", 1);
+    return false;
+}
+
 static void write_metadata(ProtocolWriter *writer, const ActionParts *parts) {
-    if (parts->digest == 0 && parts->extensions.length == 0) {
+    if (parts->digest == 0 && !parts->numbered && parts->extensions.length == 0) {
         return;
     }
     writer_text(writer, ",\"metadata\":{\"extensions\":{");
-    if (parts->digest != 0) {
-        writer_member(writer, extension_digest_key, true);
-        writer_raw(writer, "\"", 1);
-        writer_hex(writer, parts->digest);
-        writer_raw(writer, "\"", 1);
-        writer_text(writer, parts->extensions.length == 0 ? "" : ",");
-    }
+    bool first = write_press(writer, parts, write_digest(writer, parts, true));
+    writer_text(writer, first || parts->extensions.length == 0 ? "" : ",");
     writer_raw(writer, parts->extensions.bytes, parts->extensions.length);
     writer_text(writer, "}}");
 }
@@ -115,6 +140,9 @@ static bool action_line(Protocol *protocol, const ConstantTree *tree, const Acti
     write_action_tail(&writer, tree, parts);
     line_close(&writer, protocol);
     json_commit(protocol, &writer);
+    if (!writer.failed) {
+        press_sent(protocol, parts->input);
+    }
     return !writer.failed;
 }
 

@@ -5,7 +5,7 @@
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
-# One line for each check with its exit status and last words, then the end of each red one. Exit 0: all green; 1: a check is red.
+# One line for each check with its exit status and last words, then the end of each red one without its `ok` lines. Exit 0: all green; 1: a check is red.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 unset UPDATE TOLERANCE # it compares, it never writes a golden
@@ -29,7 +29,7 @@ check() { # check NAME COMMAND...
   "$@" < /dev/null > "$work/said" 2>&1 || code=$?
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
-  [ "$code" = 0 ] || { red+=("$name"); tail -n 25 "$work/said" | cut -c 1-300 | sed 's/^/    /'; }
+  [ "$code" = 0 ] || { red+=("$name"); sed '/^ok   /d' "$work/said" | tail -n 25 | cut -c 1-300 | sed 's/^/    /'; }
 }
 size() { # size TARGET: measured, every number within its limit
   tools/budget/measure.sh "$1" "$work/size.json" > /dev/null || return 1

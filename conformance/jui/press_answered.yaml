@@ -1,0 +1,43 @@
+# The message juiAnswered of the extension org_simplesoftware_jui_answered (docs/records.md#jui-extensions): the agent says which press its
+# answer belongs to.
+
+- name: test_jui_answered_accepted_in_strict_mode
+  description: Strict mode takes the message. The number is of another session here, so it is dropped without an error and the page stays.
+  action: process_messages
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  messages:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Button", child: "label", action: {event: {name: "save"}}}
+          - {id: "label", component: "Text", text: "Save"}
+    - version: "1.0"
+      juiAnswered: {press: "0123456789abcdef-7"}
+  expect:
+    surfaces:
+      main:
+        components:
+          root: {component: "Button"}
+          label: {component: "Text", text: "Save"}
+
+- name: test_jui_answered_refuses_a_broken_number
+  description: The number is given back as it came with the action; another form is refused.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      juiAnswered: {press: "7"}
+  expectError:
+    category: "ValidationError"
+    path: "/press"
+    rendererError:
+      version: "1.0"
+      error: {code: "VALIDATION_FAILED", path: "/press"}

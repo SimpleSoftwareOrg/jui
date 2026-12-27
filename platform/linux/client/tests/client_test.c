@@ -269,6 +269,7 @@ static void agent_session_draws_and_answers_a_press(ctest_t *test) {
     pointer(records_pointer_up, &pressed);
     CHECK(test, wait_for("pressed") != NULL);
     CHECK(test, strstr(server.last, "POST /g/actions") != NULL && strstr(server.last, "\"name\":\"press\"") != NULL);
+    CHECK(test, strstr(server.last, "\"org_simplesoftware_jui_press\":\"") != NULL);
     ClientReport report = client_report();
     CHECK_EQ_U64(test, report.transport.actions_sent, 1);
     CHECK_EQ_U64(test, report.driver.refused, 0);

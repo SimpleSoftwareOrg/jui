@@ -1,4 +1,9 @@
+load("@toolchains//:fetch.bzl", "tree_ref")
+load(":package.bzl", "wasm_opt")
+
 export_file(name = "catalog.sh", visibility = ["PUBLIC"])
+
+export_file(name = "interface.awk", visibility = ["PUBLIC"])
 
 export_file(name = "link.sh", visibility = ["PUBLIC"])
 
@@ -9,3 +14,10 @@ export_file(name = "stack.awk", visibility = ["PUBLIC"])
 export_file(name = "window.awk", visibility = ["PUBLIC"])
 
 export_file(name = "windows.sh", visibility = ["PUBLIC"])
+
+wasm_opt(name = "wasm_opt", visibility = ["PUBLIC"])
+
+# The program in the configuration that the links use it in, for a script: built by its own name it would be downloaded a second time (tools/llvm).
+tree_ref(name = "wasm_opt_used", tree = ":wasm_opt", visibility = ["PUBLIC"])
+
+export_file(name = "wasm_opt.sh", visibility = ["PUBLIC"])

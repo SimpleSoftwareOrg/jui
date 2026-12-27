@@ -82,6 +82,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_MEMBER(LAYOUT_NAME_08("surface"), surface) +
     LAYOUT_MEMBER(LAYOUT_NAME_08("focus"), focus) +
     LAYOUT_MEMBER(LAYOUT_NAME_12("input_cause"), input_cause) +
+    LAYOUT_MEMBER(LAYOUT_NAME_08("answered"), answered) +
     LAYOUT_MEMBER(LAYOUT_NAME_16("outbox_sequence"), outbox_sequence) +
     LAYOUT_MEMBER(LAYOUT_NAME_16("windows_asked"), windows_asked) +
     LAYOUT_MEMBER(LAYOUT_NAME_04("rows"), rows) +
