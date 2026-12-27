@@ -126,15 +126,15 @@ broken "a stub that has left undrawn.c fails" truncate -s 0 protocol/src/undrawn
 broken "a stub that settings.tsv does not excuse fails" sed -i /^One/d tools/scenario/settings.tsv
 broken "a drawn part without a scenario fails" rm scenarios/packages/work_two_bars.jsonl
 broken "a drawn part without a test fails" rm packages/work/tests/two_bars_test.c
-stubs=()
 for name in work code track mark; do
   while read -r part; do
     check "$part of $name is a stub in every list, or drawn and in none" settled "$root" "$name" "$part"
-    ! grep -qF "{${name^^}, \"$part\"}," "$root/protocol/src/undrawn.c" || stubs+=("$part")
   done < <(jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json")
 done
+named() { local part; for part in "${@:2}"; do ! grep -qP "$(entry "$1" "$part")" "$1" || echo "$part"; done; } # named FILE PARTS...: those with a line in it
 for file in tools/scenario/settings.tsv protocol/src/undrawn.c; do
-  check "two branches that fill two stubs merge in $file" merges "$root/$file" "${stubs[@]}"
+  mapfile -t those < <(named "$root/$file" "${parts[@]}")
+  check "two branches that change two parts named in $file merge" merges "$root/$file" "${those[@]}"
 done
 check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"
 hash="$("$catalog" hash "$work/catalog.json")"
