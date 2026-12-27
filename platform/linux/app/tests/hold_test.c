@@ -102,10 +102,21 @@ static void a_stale_tree_wait_ends_after_its_limit(ctest_t *test) {
     CHECK_EQ_U64(test, app_hold_next(&hold, &tree, false, second + 5), app_hold_wait);
 }
 
+static void a_stale_tree_wait_resets_once_current(ctest_t *test) {
+    screen(0, 0);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, false, 1), app_hold_wait);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, false, second + 1), app_hold_free);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, false, second + 2), app_hold_free);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, true, second + 3), app_hold_free);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, false, second + 4), app_hold_wait);
+    CHECK_EQ_U64(test, app_hold_next(&hold, &tree, true, second + 5), app_hold_free);
+}
+
 CTEST_SUITE("linux_app_hold", {"a_covered_field_is_never_typed_into", a_covered_field_is_never_typed_into},
             {"text_waits_for_the_focus_and_a_current_tree", text_waits_for_the_focus_and_a_current_tree},
             {"a_field_that_became_read_only_is_not_typed_into", a_field_that_became_read_only_is_not_typed_into},
             {"a_press_holds_until_the_tree_is_current", a_press_holds_until_the_tree_is_current},
             {"other_requests_and_unknown_nodes_hold_nothing", other_requests_and_unknown_nodes_hold_nothing},
             {"a_press_waits_for_a_complete_tree", a_press_waits_for_a_complete_tree},
-            {"a_stale_tree_wait_ends_after_its_limit", a_stale_tree_wait_ends_after_its_limit})
+            {"a_stale_tree_wait_ends_after_its_limit", a_stale_tree_wait_ends_after_its_limit},
+            {"a_stale_tree_wait_resets_once_current", a_stale_tree_wait_resets_once_current})

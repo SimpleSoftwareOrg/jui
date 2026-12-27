@@ -46,6 +46,7 @@ JuiBytes client_link(void);
 void client_link_taken(void);
 bool client_disconnected(void);
 uint32_t client_retry_seconds(uint64_t now);
+uint32_t client_retry_interval_seconds(void);
 ClientReport client_report(void);
 
 #endif
