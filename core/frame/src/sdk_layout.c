@@ -103,9 +103,9 @@ static JuiRect wider_in(JuiRect rect, JuiRect room) {
     uint32_t most = least + sdk_width(room.size);
     uint32_t left = sdk_left(rect.point);
     uint32_t right = left + sdk_width(rect.size);
-    uint32_t first = left - context_min(reach, left - context_min(left, least));
-    uint32_t last = right + context_min(reach, most - context_min(right, most));
-    return (JuiRect){sdk_point(first, sdk_top(rect.point)), sdk_size(last - first, sdk_height(rect.size))};
+    uint32_t before = context_min(reach, left - context_min(left, least));
+    uint32_t after = context_min(reach, most - context_min(right, most));
+    return (JuiRect){rect.point - sdk_point(before, 0), rect.size + sdk_size(before + after, 0)};
 }
 
 static void widen_clip(JuiEngine *engine, uint32_t node) {
@@ -120,10 +120,10 @@ static void widen_clip(JuiEngine *engine, uint32_t node) {
     }
     const JuiScroll *scroll = jui_frame_scroll_of(frame, owner);
     JuiRect *held = &frame->clips[clip - 1];
-    JuiRect whole = {sdk_point(sdk_left(frame->point[owner]), sdk_top(held->point)), sdk_size(sdk_width(frame->size[owner]), sdk_height(held->size))};
-    bool narrowed = sdk_width(held->size) + jui_scroll_bar_room(engine) < sdk_width(whole.size);
-    if ((scroll == 0 || scroll->axis == sdk_axis_vertical) && held->point == whole.point && !narrowed) {
-        *held = wider_in(whole, clip_of(engine, owner));
+    uint32_t missing = sdk_width(frame->size[owner]) - sdk_width(held->size);
+    bool sideways = scroll != 0 && scroll->axis != sdk_axis_vertical;
+    if (!sideways && sdk_left(held->point) == sdk_left(frame->point[owner]) && missing <= jui_scroll_bar_room(engine)) {
+        *held = wider_in((JuiRect){held->point, held->size + sdk_size(missing, 0)}, clip_of(engine, owner));
     }
 }
 

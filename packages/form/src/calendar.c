@@ -23,7 +23,11 @@ static uint32_t resting(SdkNode node) {
     if (month != 0 && (chosen == 0 || form_month_start(chosen) != month)) {
         return month;
     }
-    return chosen != 0 ? chosen : form_serial(form_today());
+    if (chosen != 0) {
+        return chosen;
+    }
+    uint32_t today = form_serial_in(node, form_calendar_today);
+    return today != 0 ? today : form_serial(form_today());
 }
 
 static uint32_t cursor(SdkNode node) {
@@ -45,17 +49,23 @@ static FormDayMarks marks_of(SdkNode node) {
     marks.least = form_serial_in(node, form_calendar_min);
     marks.most = form_serial_in(node, form_calendar_max);
     marks.ring = sdk_focus_visible(node) != 0;
-    marks.column = form_calendar_column(sdk_width(sdk_child_size(node)));
+    uint32_t width = sdk_width(sdk_child_size(node));
+    marks.column = form_entries_active(node) ? form_entries_column(node, width) : form_calendar_column(width);
     return marks;
 }
 
 static uint32_t grid_hit(SdkNode node, const FormDayMarks *marks, SdkPoint where) {
-    uint32_t inset = form_month_inset(node);
-    uint32_t hit = sdk_left(where) >= inset ? form_month_hit(marks, sdk_point(sdk_left(where) - inset, sdk_top(where))) : form_hit_none;
+    bool entries = form_entries_active(node);
+    uint32_t inset = entries ? form_entries_inset(node) : form_month_inset(node);
+    SdkPoint local = sdk_left(where) >= inset ? sdk_point(sdk_left(where) - inset, sdk_top(where)) : 0;
+    uint32_t hit = sdk_left(where) >= inset ? (entries ? form_entries_hit(node, marks, local) : form_month_hit(marks, local)) : form_hit_none;
     return hit > form_hit_next && sdk_writes(node, form_calendar_value) == 0 ? form_hit_none : hit;
 }
 
 SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
+    if (form_entries_active(node)) {
+        return form_entries_measure(node, max);
+    }
     uint32_t width = form_fill(max, sdk_pack_mask);
     return weekly(node) ? form_week_size(width) : form_month_size(width);
 }
@@ -67,6 +77,11 @@ void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
         form_month_point(node, &marks, grid_hit(node, &marks, where));
     }
     sdk_rect(point, size, sdk_box_card);
+    if (form_entries_active(node)) {
+        form_entries_paint(node, point, size, &marks);
+        return;
+    }
+    form_hide_from(node, 0);
     form_month_paint(node, sdk_point(sdk_left(point) + form_month_inset(node), sdk_top(point)), &marks);
     sdk_focus(node, point, size);
     form_month_a11y(node, &marks, sdk_slot_count, sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only);
@@ -175,5 +190,5 @@ uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
         choose(node, cursor(node));
         return 1;
     }
-    return kind == sdk_event_key ? keyed(node, argument) : 0;
+    return kind == sdk_event_key && sdk_focused(node) != 0 ? keyed(node, argument) : 0;
 }
