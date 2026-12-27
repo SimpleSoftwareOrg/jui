@@ -58,6 +58,11 @@ class NamesEveryCheck(unittest.TestCase):
 
     def test_a_comment_calls_nothing(self):
         self.assertEqual(self.said(files={'tools/check.sh': '# tools/unused.sh does more\npython3 tools/count.py limits.tsv\n'}), [])
+        self.assertEqual(self.said(files={'tools/play/run.mjs': "import './play.mjs';\n// tools/unused.sh\n * tools/unused.sh\n"}), [])
+
+    def test_a_line_of_the_shell_that_looks_like_a_comment(self):
+        for line in ('case x in\n  *) tools/unused.sh ;;\nesac\n', 'run \\\n  // tools/unused.sh\n'):
+            self.assertEqual(self.said(files={'tools/check.sh': 'python3 tools/count.py\n' + line}), ['tools/unused.sh'])
 
     def test_a_link_is_what_it_points_to(self):
         self.assertEqual(self.said(files={'tools/check.sh': 'tools/play/link.sh\npython3 tools/count.py\n',
@@ -90,6 +95,10 @@ class NamesEveryCheck(unittest.TestCase):
     def test_a_variable_stands_for_anything(self):
         files = {'tools/check.sh': 'for part in one two; do "$root/tools/parts/$part.sh"; done\n', 'tools/parts/one.sh': '', 'tools/parts/two.sh': ''}
         self.assertEqual(self.said(files=files), ['tools/parts/one.sh', 'tools/parts/two.sh'])
+        files = {'tools/play/tests/deep/run.sh': 'cat "$tools/reference/values-$1.tsv"\n', 'tools/play/reference/values-a.tsv': ''}
+        rows = ROWS.replace('tools/play\t', 'tools/play/tests\t').replace('.github\t', 'tools/play/play.mjs\tsealed\ntools/play/run.mjs\tsealed\n.github\t')
+        files['tools/check.sh'] = 'python3 tools/count.py\ntools/play/tests/deep/run.sh a\n'
+        self.assertEqual(self.said(rows, files=files), ['tools/play/reference/values-a.tsv'])
 
     def test_a_program_that_is_built(self):
         files = {'tools/check.sh': 'buck2 build //tools/player:player\n', 'tools/player/BUCK': '', 'tools/player/src/main.c': '', 'tools/player/tests/main_test.c': ''}

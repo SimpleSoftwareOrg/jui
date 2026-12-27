@@ -72,7 +72,7 @@ tools/fonts/fetch.sh	sealed
 tools/fonts/icons.py	sealed
 tools/fonts/marks.py	sealed
 tools/fonts/measure.py	sealed
-tools/fonts/probe/check.mjs	sealed
+tools/fonts/probe	sealed
 tools/fonts/signs_check.sh	sealed
 tools/fonts/tests	sealed
 tools/fonts/web_fonts.sh	sealed
@@ -132,6 +132,7 @@ tools/style/check.sh	sealed
 tools/style/statics_allow.tsv	lines_open
 tools/style/style.awk	sealed
 tools/style/tests	sealed
+tools/tokens/reference	sealed
 tools/tokens/tests	sealed
 tools/web/minify.sh	sealed
 tools/web/tests	sealed

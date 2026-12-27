@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 PRODUCT = (  # judged and not judging, but for what lies in a tests folder, a script, or a C program with a main of its own
-    'core/', 'packages/', 'catalogs/', 'records/', 'render/', 'text/', 'icons/', 'protocol/', 'platform/', 'theme/', 'demo/', 'site/', 'tools/tokens/')
+    'core/', 'packages/', 'catalogs/', 'records/', 'render/', 'text/', 'icons/', 'protocol/', 'platform/', 'theme/', 'demo/', 'site/')
 JUDGED = {  # a folder or a file: what it is
     '*.md': 'words',
     'LICENSE': 'words',
@@ -33,8 +33,9 @@ JUDGED = {  # a folder or a file: what it is
     'tools/fonts/chunks/': 'tables of the fonts, held to the font files by cut.sh --check',
     'tools/fonts/marks.tsv': 'a table of the fonts',
     'tools/catalog/basic_extensions.json': 'a part of the basic catalog',
-    'tools/tokens/*.awk': 'the theme compiler; tools/tokens/tests, which has a row, holds its colours to the limits',
+    'tools/tokens/*.awk': 'the theme compiler; tools/tokens/tests and reference, which have rows, hold it to limits and values',
     'tools/tokens/*.sh': 'the theme compiler',
+    'tools/tokens/flatten.jq': 'the theme compiler',
     'platform/linux/vulkan/tools/': 'makes a header of the product',
     'platform/linux/wayland/tools/': 'makes a header of the product',
     'site/build.sh': 'builds the public site; site/test.sh, which has a row, looks at it',
@@ -45,8 +46,6 @@ READ = {
     '*_fuzz.c': 'one test',
     'tools/scenario/tests/*.jsonl': 'cases of the self test; the rules that they try have rows',
     'tools/scenario/tests/*.bin': 'cases of the self test',
-    'tools/fonts/probe/src/': 'a page of signs that the font check opens',
-    'tools/fonts/probe/probe.h': 'a page of signs that the font check opens',
     'tools/scenario/explore/': 'searches for faults that nobody has listed; they grow with every kind of fault',
     'platform/web/tests/': 'the tests of the web driver',
     'platform/android/tests/': 'the nightly run on a device; no check of a pull request',
@@ -61,7 +60,9 @@ BUILD_KNOWN = {'.buckconfig', '.buckroot'}  # in the root
 PROGRAM = re.compile(r'\.(sh|mjs|js|py|awk|jq|bzl)$')
 CODE = re.compile(r'\.[ch]$')
 BESIDE = re.compile(r'_(test|fuzz)\.c$')
-COMMENT = re.compile(r'^\s*(#(?!!)|//(?!/)|\*|/\*).*$', re.M)
+COMMENT = re.compile(r'^\s*#(?!!).*$', re.M)
+COMMENT_OF_C = re.compile(r'^\s*(//|\*|/\*).*$', re.M)
+OF_C = re.compile(r'\.(c|h|m?js)$')
 PATH = re.compile(r'[A-Za-z0-9_.@${}*/-]+')
 TARGET = re.compile(r'(?<![\w:/])(?:jui)?//([a-z0-9_/]+):[A-Za-z0-9_.]+')
 LOADS_JS = re.compile(r'''(?:\bfrom|\bimport)\s*\(?\s*['"](\.[^'"]+)['"]''')
@@ -96,6 +97,9 @@ class Tree:
             self.by_name.setdefault(os.path.basename(name), set()).add(name)
             self.by_depth.setdefault(name.count('/'), []).append(name)
 
+    def text(self, name):
+        return (COMMENT_OF_C if OF_C.search(name) else COMMENT).sub('', read(self.root, name))
+
     def is_judged(self, name):
         if not name.startswith(PRODUCT):
             return within(name, JUDGED)
@@ -121,6 +125,9 @@ class Tree:
         word = re.sub(r'\$\{[^}]*\}|\$\w+', '*', word).strip('.') if '$' in word else word.rstrip('.')
         tail = re.sub(r'^\*+/', '', word)
         found = self.matching(tail) | self.matching(os.path.join(folder, tail))
+        while tail != word and os.path.dirname(folder):
+            folder = os.path.dirname(folder)
+            found |= self.matching(os.path.join(folder, tail))
         base = os.path.basename(tail)
         if not found and PROGRAM.search(base) and '*' not in base:
             found = {name for name in self.by_name.get(base, ()) if not self.is_judged(name)}
@@ -131,7 +138,7 @@ class Tree:
         return {name for name in own if not BESIDE.search(name)}
 
     def names(self, name):
-        text = COMMENT.sub('', read(self.root, name))
+        text = self.text(name)
         found = set()
         for word in set(PATH.findall(re.sub(r'\$\([^()]*\)', '$x', text))):
             if '.' in word or '/' in word:
@@ -144,7 +151,7 @@ class Tree:
         return found - {name}
 
     def loads(self, name):
-        text, folder = COMMENT.sub('', read(self.root, name)), os.path.dirname(name)
+        text, folder = self.text(name), os.path.dirname(name)
         found = set()
         if re.search(r'\.m?js$', name):
             found = {os.path.normpath(os.path.join(folder, path)) for path in LOADS_JS.findall(text)}
