@@ -21,7 +21,7 @@ static void heading_is_no_target(ctest_t *test) {
     send_pointer(records_pointer_move, mid_x, mid_y);
     frame_at(0);
     CHECK_EQ_U64(test, engine.frame.marks.pointed_cursor, jui_pointed_nothing);
-    CHECK_EQ_U64(test, jui_engine_cursor(&engine), jui_cursor_text);
+    CHECK_EQ_U64(test, jui_engine_cursor(&engine), jui_cursor_default);
     send_pointer(records_pointer_down, mid_x, mid_y);
     send_pointer(records_pointer_up, mid_x, mid_y);
     frame_at(0);
@@ -140,7 +140,7 @@ static void a_pointer_over_a_row_does_not_choose_it(ctest_t *test) {
     send_pointer(records_pointer_move, left, top);
     frame_at(settle_ms);
     CHECK_EQ_U64(test, engine.frame.marks.pointed_cursor, jui_pointed_press);
-    CHECK_EQ_U64(test, jui_engine_cursor(&engine), jui_cursor_text);
+    CHECK_EQ_U64(test, jui_engine_cursor(&engine), jui_cursor_pointer);
     send_key(key_enter, 0);
     frame_at(0);
     CHECK(test, data_is_text("/chosen", "a"));
