@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
@@ -14,7 +15,9 @@
 
 enum {
     text_bytes = 1048576,
-    pump_limit = 400,
+    pump_deadline_milliseconds = 10000,
+    milliseconds_per_second = 1000,
+    nanoseconds_per_millisecond = 1000000,
     retry_first = 100000,
     retry_cap = 400000,
     open_timeout = 2000000,
@@ -101,14 +104,32 @@ static void pump_once(void) {
     }
 }
 
+static bool monotonic_milliseconds(uint64_t *milliseconds) {
+    struct timespec moment;
+    if (clock_gettime(CLOCK_MONOTONIC, &moment) != 0 || moment.tv_sec < 0 || moment.tv_nsec < 0) {
+        return false;
+    }
+    uint64_t seconds = (uint64_t)moment.tv_sec;
+    uint64_t nanoseconds = (uint64_t)moment.tv_nsec;
+    *milliseconds = seconds * milliseconds_per_second + nanoseconds / nanoseconds_per_millisecond;
+    return true;
+}
+
 static bool pump_until(bool (*done)(void)) {
-    for (uint32_t i = 0; i < pump_limit; i++) {
+    uint64_t begun = 0;
+    if (!monotonic_milliseconds(&begun)) {
+        return done();
+    }
+    for (;;) {
         if (done()) {
             return true;
         }
+        uint64_t current = 0;
+        if (!monotonic_milliseconds(&current) || current - begun >= pump_deadline_milliseconds) {
+            return done();
+        }
         pump_once();
     }
-    return done();
 }
 
 static const TransportStatus *status(void) {
