@@ -38,19 +38,16 @@ static bool clips(const JuiFrame *frame, uint32_t clip) {
     return clip != 0 && clip <= frame->clip_count && clip <= jui_clip_cap;
 }
 
-static uint32_t around(const JuiFrame *frame, uint32_t node) {
-    return jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_frame_node_cap;
-}
-
-void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
+__attribute__((minsize)) void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
     *view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
-        if (frame->inner[node] == clip && frame->clip[node] != clip) {
+        bool top = jui_frame_overlay_of(frame, node) < jui_overlay_cap;
+        if (frame->inner[node] == clip && (top || frame->clip[node] != clip)) {
             JuiView own;
             jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node), &own);
             jui_view_cut(view, &own, view);
             clip = frame->clip[node];
         }
-        node = around(frame, node);
+        node = top ? jui_frame_node_cap : frame->parent[node];
     }
 }

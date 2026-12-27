@@ -32,7 +32,6 @@ const mayMove = new Set(['TextField', 'MoneyInput', 'AutoComplete', 'Select', 'D
   'Breadcrumb', 'Steps', 'Tabs']);
 
 const known = [
-  { issue: 1547, rule: 'list_moves', type: 'DateRangePicker' }, // the calendar is a part of the row, which grows and moves the rows below
   // the line of the error in the list above the form goes with the error: the ticked list keeps it in its place
   { issue: 1559, rule: 'press_moves', type: 'CheckBox', id: 'agree' },
 ];

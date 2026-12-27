@@ -296,7 +296,7 @@ static void check_pill_gaps(ctest_t *test, const JuiDraw *panel, const JuiDraw *
 
 static void wide_time_pill_inset(ctest_t *test) {
     setup_single(wide_width, wide_height, true);
-    const JuiDraw *panel = find_rect(sdk_box_card, 0);
+    const JuiDraw *panel = find_rect(sdk_box_popup, 0);
     const JuiDraw *divider = find_rect(sdk_box_divider, 0);
     const JuiDraw *time_pill = divider != 0 ? find_rect(sdk_box_button_primary, sdk_left(divider->point) + 1) : 0;
     CHECK(test, panel != 0);

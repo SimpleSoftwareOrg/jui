@@ -1,5 +1,5 @@
 {"scenario":{"title":"Hover per part (#871), Material dark, then high contrast: the Calendar and DateRangePicker day or paging arrow under the pointer, also a chosen day and a day in a range; nothing for a day outside min and max, a title or a weekday; with an end open the range reaches the day under the pointer","matrix":["material-dark-comfortable"]}}
-{"viewport":[360,1020]}
+{"viewport":[360,1060]}
 {"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version":"1.0","updateDataModel":{"surfaceId":"main","value":{"day":"2026-12-19","first":"2026-12-08","last":"2026-12-11","from":"2026-12-24","to":"2026-12-27","open":true}}}
 {"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["day","nights","stay"]},{"id":"day","component":"Calendar","value":{"@path":"/day"},"min":"2026-12-03","@catalogId":"io.github.simplesoftwareorg.jui.form.v1"},{"id":"nights","component":"Calendar","mode":"range","value":{"@path":"/first"},"rangeEnd":{"@path":"/last"},"@catalogId":"io.github.simplesoftwareorg.jui.form.v1"},{"id":"stay","component":"DateRangePicker","label":"Stay","start":{"@path":"/from"},"end":{"@path":"/to"},"open":{"@path":"/open"},"@catalogId":"io.github.simplesoftwareorg.jui.form.v1"}]}}
@@ -24,10 +24,14 @@
 {"expect":{"cursor":"pointer"}}
 {"pointer":["down",60,508]}
 {"pointer":["up",60,508]}
+{"pointer":["down",60,508]}
+{"pointer":["up",60,508]}
 {"pointer":["move",220,508]}
 {"expect":{"golden":"preview","cursor":"pointer"}}
 {"pointer":["move",220,428]}
 {"expect":{"cursor":"pointer"}}
 {"preferences":{"scheme":"dark","contrast":"high"}}
+{"pointer":["down",100,708]}
+{"pointer":["up",100,708]}
 {"pointer":["move",180,948]}
 {"expect":{"golden":"contrast-band","cursor":"pointer"}}

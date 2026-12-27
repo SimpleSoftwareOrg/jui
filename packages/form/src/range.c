@@ -141,6 +141,7 @@ static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t style = opened(node) ? sdk_style_link : sdk_style_body;
     draw_range(node, inside, sdk_width(size));
     form_calendar_icon(point, sdk_width(size), sdk_top(inside), style);
+    sdk_hover_takes(node, 1);
 }
 
 static void announce_closed(SdkNode node) {
@@ -159,7 +160,7 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     if (stays_open(node)) {
         SdkPoint panel = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node, sdk_width(size)));
-        sdk_overlay_box(node, panel, form_month_size(sdk_width(size)), sdk_box_card);
+        sdk_overlay_box(node, panel, form_month_size(sdk_width(size)), sdk_box_popup);
         FormDayMarks marks = marks_of(node);
         form_month_a11y(node, &marks, form_date_range_picker_label, sdk_a11y_has_expanded | sdk_a11y_expanded);
         return;

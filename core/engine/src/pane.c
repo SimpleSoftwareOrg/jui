@@ -34,16 +34,16 @@ __attribute__((minsize)) bool pane_paint(JuiEngine *engine, uint32_t node) {
     if (!jui_frame_is_pane(frame, node)) {
         return false;
     }
-    uint32_t overlay = jui_frame_overlay_of(frame, node);
-    SdkSize full = frame->size[node];
+    uint32_t overlay = jui_frame_overlay_of(frame, node), leaf = frame->count[node] == 0;
     if (overlay == jui_overlay_cap) {
         jui_frame_keep_scroll(engine, node, 0, &(JuiAnchor){0, 0, 0, 0});
         return true;
     }
+    SdkSize full = frame->size[node];
     if (frame->overlays[overlay].boxed != 0 && frame->overlays[overlay].box.size != full) {
-        cut(engine, node, &frame->overlays[overlay], frame->count[node] == 0);
+        cut(engine, node, &frame->overlays[overlay], leaf != 0);
     }
-    if (frame->count[node] == 0) {
+    if (leaf != 0) {
         frame->clip[node] = frame->inner[node];
         (void)parts_paint(engine, node, frame->point[node], full);
     }
