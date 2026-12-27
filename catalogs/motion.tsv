@@ -75,7 +75,7 @@ form	DateRangePicker	closed	jumps	jumps	as Select	as opened	-	range#stay@50,70	d
 form	Calendar	month_turned	jumps	jumps	MUI X slides 375	-	-	calendar#day	data:/month="2027-01"*	Who turns five months on wants the fifth
 form	Calendar	day_chosen	jumps	jumps	as ChoicePicker	date-picker/style/panel: background 200	-	calendar#day	data:/day="2026-12-28"*	As ChoicePicker.chip_chosen
 form	Calendar	hovered	jumps	jumps	-	date-picker/style/panel: background 200	-	calendar#day@50,60	hover* leave*	A list, as Tabs.hovered
-form	CalendarEntry	hovered	jumps	jumps	-	-	-	calendar_entries#doors@150,50	hover* leave*	A list, as Tabs.hovered
+form	CalendarEntry	hovered	jumps	jumps	-	-	-	calendar_entries#doors@50,50	hover* leave*	A list, as Tabs.hovered
 form	MoneyInput	hovered	colour 200	colour 150	as TextField	as TextField	#1501	form#deposit	hover* leave*	As TextField.hovered
 form	Form	none	none	none	-	-	-	-	-	Layout only
 form	FormItem	error_shown	jumps	jumps	as TextField	form/style/explain: height, opacity 100	-	form#deposit_item	data:/error="Wrong"* data:/error=""*	As TextField
