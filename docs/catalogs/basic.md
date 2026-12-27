@@ -73,6 +73,8 @@ to its end (#970, #967).
   `weight`. So of two long texts without a `weight` only the wider gives way and the other keeps its full width; give both a `weight` to
   share the line. A `Row` with a template shows at most the first 48 items (`jui_list_window`), in as many lines as they need.
   `scenarios/basic/row_share.jsonl`, `core/engine/tests/wrap_test.c`.
+  Each `Row` breaks for itself, so the rows of one list may get different shapes at large text. A row that keeps one shape at every width
+  has two parts: a `Column` with a `weight` that holds the words one under the other, and what stands at the end without a `weight`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 
