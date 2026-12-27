@@ -1,5 +1,7 @@
 # The pinned LLVM tree from the Actions cache, instead of its download and unpacking (gate/docs/toolchain.md, "Restored trees"). Read
 # only: the job llvm-tree of nightly.yml saves it, on main. A miss changes nothing. After .github/ci/setup.sh, which checks gate/ out.
+# The same for wasm-opt, which is 1 file of an archive of 122 MB: it lies where tools/packages/wasm_opt.sh looks first, and that holds it to the pinned
+# SHA-256 at every build. An entry with another file stops the build; without an entry the script downloads the archive.
 name: llvm tree
 runs:
   using: composite
@@ -8,5 +10,9 @@ runs:
       with:
         path: gate/toolchains/prefetched/llvm.tar
         key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: gate/toolchains/prefetched/jui-tools
+        key: wasm-opt-${{ hashFiles('tools/packages/wasm_opt.sh') }}
     - run: .github/ci/llvm_tree.sh
       shell: bash

@@ -1,6 +1,6 @@
 # CI of JUI on GitHub-hosted runners, after Simple's (docs: CONTRIBUTING.md, "CI"). Plain Buck2, the client the gate pins, runs every action
 # on the runner itself (.github/ci/local.buckconfig): no farm, no secret, no build cache, and from the Actions cache only the pinned
-# LLVM archive, checked byte by byte (.github/actions/llvm-tree; nightly.yml saves it). `ci green` is the one check to
+# LLVM archive, checked byte by byte, and wasm-opt, held to its SHA-256 (.github/actions/llvm-tree; nightly.yml saves both). `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests`, `web input tests` and,
 # the live passes dealt out to eight runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
 # builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in five jobs; `gate` runs
