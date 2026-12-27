@@ -23,9 +23,19 @@ bool basic_flush(SdkNode node) {
     return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
 }
 
+static bool only_texts(SdkNode node) {
+    uint32_t count = sdk_child_count(node);
+    for (uint32_t i = 0; i < count; i++) {
+        if (sdk_kind(sdk_child(node, i)) != jui_basic_text) {
+            return false;
+        }
+    }
+    return count > 1;
+}
+
 bool basic_in_row(SdkNode node) {
     SdkNode holder = sdk_parent(node);
-    return sdk_kind(holder) == jui_basic_button && basic_flush(holder);
+    return sdk_kind(holder) == jui_basic_button && basic_flush(holder) && only_texts(node);
 }
 
 static bool holds_rows(SdkNode node) {
