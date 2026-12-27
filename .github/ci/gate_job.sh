@@ -43,7 +43,7 @@ check "The fonts' pinned files are held to their SHA-256, kept or fetched (tools
 check "signs.json says what the fonts' table says" 'tools/fonts/signs_check.sh'
 check "Tests of the theme compiler (tools/tokens/tests)" 'tools/tokens/tests/tokens_test.sh'
 check "Minifier of the web JS (tools/web/tests)" 'tools/web/tests/minify_test.sh'
-check "The list of programs from outside agrees with the scripts that download them (tools/outside)" 'tools/outside/tests/check_test.sh'
+check "The list of downloaded programs agrees with the scripts below tools/ (tools/outside)" 'tools/outside/tests/check_test.sh'
 check "The web test's parts play the full list, and CI starts each (platform/web/tests/parts_test.sh)" 'platform/web/tests/parts_test.sh'
 check "Budget numbers of the WebGL2 backend" 'platform/web/gl/budget.sh "$RUNNER_TEMP/budget/webgl2.json"'
 check "The generated record header is current (tools/records/tests)" 'tools/records/tests/gen_test.sh'

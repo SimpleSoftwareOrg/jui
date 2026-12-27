@@ -35,7 +35,7 @@ planted "a place that leaves the folder" "is not PLACE, SHA-256, URL, SUM and ME
 planted "a place that stands twice" "a place stands twice" "$list" '$p'
 export JUI_TOOLS_CACHE="${JUI_TOOLS_CACHE:-$root/buck-out/jui-tools}"
 mkdir -p "$work/in" && echo 'export const one = 1;' > "$work/in/one.js"
-"$root/tools/web/minify.sh" "$work/in" "$work/out"
+env -u ESBUILD "$root/tools/web/minify.sh" "$work/in" "$work/out"
 IFS=$'\t' read -r place sum _ < <(grep '^esbuild-' "$root/$list")
 if [ "$(sha256sum < "$JUI_TOOLS_CACHE/$place" | cut -d ' ' -f 1)" = "$sum" ]; then ok "esbuild is the one of its row"; else bad "esbuild is not the one of its row"; fi
 exit "$failed"
