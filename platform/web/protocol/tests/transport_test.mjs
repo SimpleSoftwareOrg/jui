@@ -29,6 +29,7 @@ const answer = '{"version":"1.0","updateComponents":{"surfaceId":"main","compone
 const screen = surface + components;
 const late = '{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"title","component":"Text","text":"Streamed"}]}}\n';
 const cut = surface + components.slice(0, 90);
+const longScreen = screen.replaceAll('"main"', `"${'m'.repeat(200)}"`);
 const expectedAction = '{"version":"1.0","action":{"name":"press","surfaceId":"main","sourceComponentId":"go",'
   + '"timestamp":"2024-12-19T00:24:50.123Z","context":{}}}';
 
@@ -204,6 +205,7 @@ const routes = {
     response.writeHead(200, jsonl).write(`\n${surface}\n\n${components}`);
     writeSlowly(response, encoder.encode('\n'.repeat(60)), [1]).then(() => pages.push(response));
   },
+  '/long.jsonl': (request, response) => response.writeHead(200, jsonl).end(longScreen),
   '/half.jsonl': (request, response) => {
     response.writeHead(200, jsonl).write(screen + late.slice(0, 50));
     pages.push(response);
@@ -448,6 +450,16 @@ async function refusedActions() {
   run.transport.close();
 }
 
+async function more_lines_than_the_outbox_holds_go_out_at_once() {
+  const run = start(`http://${origin}/long.jsonl`);
+  await until(() => run.state() === 'ended');
+  const count = 160;
+  run.transport.sendActions(actionRecords(componentSlot(run.bytes(), 'go'), count));
+  check('more_lines_than_the_outbox_holds_go_out_at_once', run.events.length === 1 && run.events[0].json.trim().split('\n').length === count
+    && run.exports.proto_failures() === 0, `${run.events[0]?.json.length} bytes`);
+  run.transport.close();
+}
+
 async function actionsAfterTheEnd() {
   const run = start(`ws://${origin}/ws/over`);
   await until(() => run.state() === 'ended');
@@ -594,9 +606,10 @@ async function a_call_from_before_again_takes_no_press_with_it(half) {
   run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
   await pause(20);
   if (half) pages.pop().write(late.slice(50));
-  check(`${name}: the press behind it is sent alone`, await until(() => run.transport.status().actionsSent === 1, 1000)
-    && requests.length === first + 1 && requests.at(-1).body === `${expectedAction}\n`);
+  const sent = () => requests.slice(first).map(({ body }) => body).filter((body) => body.includes('"action":') || body.includes('callAgentFunction'));
+  await until(() => sent().length > 0);
   await settled();
+  check(`${name}: the press behind it is sent alone`, sent().join('') === `${expectedAction}\n`);
   check(`${name}: the call is told once`, lostRecords(run) === 1 && kindList(run.bytes()).filter((kind) => kind === kinds.functionResult).length === 1);
   check(`${name}: nothing is refused`, run.exports.proto_failures() === failed);
   run.transport.close();
@@ -909,7 +922,7 @@ for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
-  oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, actionsAfterTheEnd,
+  oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, more_lines_than_the_outbox_holds_go_out_at_once, actionsAfterTheEnd,
   () => disconnect(`http://${origin}/cut.jsonl`, 'http disconnect inside a message'),
   () => disconnect(`ws://${origin}/ws/cut`, 'websocket disconnect inside a message'), backoff, openTimeout]) {
   await test();
