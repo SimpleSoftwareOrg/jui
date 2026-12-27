@@ -199,8 +199,10 @@ void jui_motion_reset(JuiFrame *frame) {
     }
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         JuiDraw *draw = &frame->draws[i];
-        draw->clip = frame->item[draw->node];
-        draw->node = frame->row[draw->node];
+        if (draw->node < jui_frame_node_cap) {
+            draw->clip = frame->item[draw->node];
+            draw->node = frame->row[draw->node];
+        }
     }
     frame->ways.drawn = frame->draw_count;
     frame->ways.after_shown = frame->ways.shown;

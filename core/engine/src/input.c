@@ -8,7 +8,7 @@ uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarg
         const JuiTarget *target = &frame->targets[i - 1];
         SdkPoint inner = point;
         bool seen = jui_frame_content_point(frame, target->node, point, &inner);
-        bool asked = only == 0 ? seen : target->node == only->node;
+        bool asked = only == 0 ? seen : target->row == only->row && target->item == only->item;
         if (asked && parts_inside(target->rect, inner)) {
             return i - 1;
         }
@@ -81,6 +81,7 @@ static void hover(JuiEngine *engine, SdkPoint point) {
     engine->focus.hover_row = target->row;
     engine->focus.hover_item = target->item;
     engine->focus.hover_at = input_relative(&engine->frame, target, point);
+    engine->hover_pane = jui_frame_is_pane(&engine->frame, target->node);
 }
 
 static void mouse_at(JuiEngine *engine, SdkPoint point) {

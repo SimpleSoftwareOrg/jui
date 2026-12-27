@@ -48,9 +48,8 @@ uint32_t parts_scrolls(const JuiEngine *engine, uint32_t node) {
 }
 
 static const SdkComponent *part_of(const JuiEngine *engine, uint32_t node) {
-    const SdkComponent *part = own_part(engine, node);
-    bool pane = part != 0 && (part->value & (sdk_value_scrolls_all | sdk_value_scrolls_rest)) != 0 && jui_frame_is_pane(&engine->frame, node);
-    return pane ? 0 : part;
+    bool pane = jui_frame_is_pane(&engine->frame, node);
+    return pane && engine->frame.count[node] != 0 ? 0 : own_part(engine, node);
 }
 
 static const int64_t number_most = INT32_MAX;
@@ -72,7 +71,10 @@ static JuiEngine *call_part(JuiEngine *engine, uint32_t node, const SdkComponent
 }
 
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max) {
-    const SdkComponent *part = part_of(engine, node);
+    if (jui_frame_is_pane(&engine->frame, node)) {
+        return;
+    }
+    const SdkComponent *part = own_part(engine, node);
     if (part == 0 || part->constrain == 0) {
         return;
     }
@@ -93,9 +95,12 @@ static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) 
 }
 
 SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
-    const SdkComponent *part = part_of(engine, node);
+    if (jui_frame_is_pane(&engine->frame, node)) {
+        return 0;
+    }
+    const SdkComponent *part = own_part(engine, node);
     if (part == 0) {
-        return jui_frame_is_pane(&engine->frame, node) ? 0 : placeholder(engine, node, max);
+        return placeholder(engine, node, max);
     }
     JuiEngine *outer = call_part(engine, node, part);
     engine->frame.marks.values[node] = part->value & sdk_value_slots;
@@ -202,7 +207,7 @@ static void key_effect(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t
 }
 
 static uint32_t deliver_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
-    uint32_t used = part_of(engine, node)->event(node, kind, argument);
+    uint32_t used = own_part(engine, node)->event(node, kind, argument);
     key_effect(engine, node, kind, used);
     return used;
 }

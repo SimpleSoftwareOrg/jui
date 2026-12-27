@@ -3,6 +3,7 @@
 #include "core/frame/editing.h"
 #include "core/frame/identity.h"
 #include "core/frame/names.h"
+#include "core/frame/panels.h"
 #include "core/frame/scroll.h"
 
 #include <string.h>
@@ -71,12 +72,13 @@ static uint32_t length_of(const JuiSpan *span) {
     return jui_unsigned_part((int64_t)span->end - span->start);
 }
 
-static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
+__attribute__((minsize)) static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
     if (mirror->view_clip != box->clip) {
         mirror->view_clip = box->clip;
         jui_frame_view(frame, box->node, box->clip, &mirror->view);
     }
-    jui_view_of(box->rect, jui_frame_outer_shift(frame, box->node), out);
+    JuiShift shift = jui_frame_is_pane(frame, box->node) ? jui_frame_content_shift(frame, box->node) : jui_frame_outer_shift(frame, box->node);
+    jui_view_of(box->rect, shift, out);
     jui_view_cut(out, &mirror->view, out);
 }
 
@@ -374,10 +376,11 @@ static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
 }
 
 static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11yRow *entry, Node *out) {
-    uint32_t owner = entry->node < frame->nodes ? mirror->entry_of[entry->node] : jui_a11y_none;
+    uint32_t field = jui_frame_host(frame, entry->node);
+    uint32_t owner = field < frame->nodes ? mirror->entry_of[field] : jui_a11y_none;
     bool in_row = entry->column != 0 && has_row(frame, entry->node, entry->row);
     uint32_t sibling = owner != jui_a11y_none ? owner : jui_a11y_cap;
-    uint32_t parent = owner != jui_a11y_none ? jui_frame_identity(frame, entry->node) : 0;
+    uint32_t parent = owner != jui_a11y_none ? jui_frame_identity(frame, field) : 0;
     out->words[field_parent] = in_row ? jui_frame_row_parent(frame, entry) : parent;
     out->words[field_order] = in_row ? entry->column - 1 : mirror->order_next[sibling];
     mirror->order_next[sibling] += in_row ? 0 : 1;

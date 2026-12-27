@@ -101,7 +101,7 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
     }
 }
 
-void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
+__attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
     jui_frame_overlay_fit(engine, overlay);
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
@@ -112,7 +112,11 @@ void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
     JuiBytes none = {0, 0};
     frame->current = lifted->node;
     frame->clip[lifted->node] = 0;
+    uint32_t drawn = frame->draw_count;
     context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
+    if (frame->draw_count > drawn && frame->count[lifted->node] == 0) {
+        frame->draws[drawn].node = jui_row_none;
+    }
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {
@@ -156,8 +160,7 @@ SdkNode sdk_parent(SdkNode node) {
         return sdk_node_none;
     }
     const JuiFrame *frame = &context_engine()->frame;
-    uint32_t parent = frame->parent[node];
-    parent = jui_frame_is_pane(frame, parent) ? frame->parent[parent] : parent;
+    uint32_t parent = jui_frame_host(frame, frame->parent[node]);
     return parent < frame->nodes ? parent : sdk_node_none;
 }
 

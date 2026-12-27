@@ -19,6 +19,10 @@ bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node) {
     return frame->marks.pane_count != 0 && node < frame->nodes && marked(frame->marks.panes, node);
 }
 
+__attribute__((minsize)) uint32_t jui_frame_host(const JuiFrame *frame, uint32_t node) {
+    return jui_frame_is_pane(frame, node) ? frame->parent[node] : node;
+}
+
 void jui_frame_mark_pane(JuiFrame *frame, uint32_t node) {
     mark(frame->marks.panes, node);
     mark(frame->marks.holders, frame->parent[node]);

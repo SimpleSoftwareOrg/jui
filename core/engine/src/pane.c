@@ -14,7 +14,7 @@ static uint32_t opened_at(const JuiFrame *frame, uint32_t pane, uint32_t height)
     return middle - parts_min(middle, height / halves);
 }
 
-static void cut(JuiEngine *engine, uint32_t node, const JuiOverlay *lifted) {
+static void cut(JuiEngine *engine, uint32_t node, const JuiOverlay *lifted, bool leaf) {
     JuiFrame *frame = &engine->frame;
     const JuiAnchor *kept = jui_frame_anchor(engine, node);
     if (kept->key == 0 && kept->mean == 0) {
@@ -22,21 +22,30 @@ static void cut(JuiEngine *engine, uint32_t node, const JuiOverlay *lifted) {
         jui_frame_keep_scroll(engine, node, opened_at(frame, node, sdk_height(lifted->box.size)), &opened);
     }
     sdk_clip(node, lifted->box.point, lifted->box.size);
-    jui_frame_scroll_register(engine, node, lifted->box, sdk_axis_vertical);
+    JuiScroll *scroll = jui_frame_scroll_register(engine, node, lifted->box, sdk_axis_vertical);
+    if (scroll != 0 && leaf) {
+        scroll->whole = 1;
+    }
     frame->size[node] = lifted->box.size;
 }
 
-bool pane_paint(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) bool pane_paint(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     if (!jui_frame_is_pane(frame, node)) {
         return false;
     }
     uint32_t overlay = jui_frame_overlay_of(frame, node);
+    SdkSize full = frame->size[node];
     if (overlay == jui_overlay_cap) {
-        JuiAnchor closed = {0, 0, 0, 0};
-        jui_frame_keep_scroll(engine, node, 0, &closed);
-    } else if (frame->overlays[overlay].boxed != 0 && frame->overlays[overlay].box.size != frame->size[node]) {
-        cut(engine, node, &frame->overlays[overlay]);
+        jui_frame_keep_scroll(engine, node, 0, &(JuiAnchor){0, 0, 0, 0});
+        return true;
+    }
+    if (frame->overlays[overlay].boxed != 0 && frame->overlays[overlay].box.size != full) {
+        cut(engine, node, &frame->overlays[overlay], frame->count[node] == 0);
+    }
+    if (frame->count[node] == 0) {
+        frame->clip[node] = frame->inner[node];
+        (void)parts_paint(engine, node, frame->point[node], full);
     }
     return true;
 }

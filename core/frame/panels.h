@@ -4,6 +4,7 @@
 #include "core/frame/frame.h"
 
 bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node);
+uint32_t jui_frame_host(const JuiFrame *frame, uint32_t node);
 void jui_frame_mark_pane(JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_pane_of(const JuiFrame *frame, uint32_t node);
 bool jui_frame_overlay_rect(const JuiFrame *frame, uint32_t overlay, JuiRect *rect);

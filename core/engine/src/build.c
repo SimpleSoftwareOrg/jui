@@ -339,7 +339,7 @@ __attribute__((minsize)) void parts_built(const JuiEngine *engine, uint32_t list
 static bool expand_template(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path) || (parts_scrolls(engine, node) != 0 && !jui_frame_is_pane(&engine->frame, node))) {
+    if (!jui_children_template(children, &template_slot, &path)) {
         return false;
     }
     add_template(engine, node, template_slot, path);
@@ -353,7 +353,8 @@ static void expand(JuiEngine *engine, uint32_t node) {
         return;
     }
     JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
-    if (children.length > 0 && !expand_template(engine, node, children)) {
+    bool own = !jui_frame_is_pane(frame, node) && parts_scrolls(engine, node) != 0;
+    if (own || (children.length > 0 && !expand_template(engine, node, children))) {
         add_listed(engine, node, children);
         mark_own(engine, node);
     }

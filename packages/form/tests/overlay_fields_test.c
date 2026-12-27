@@ -1,0 +1,214 @@
+#include "ctest/ctest.h"
+#include "overlay_kit.h"
+
+#include <string.h>
+
+static void add_range(uint32_t slot) {
+    ok_add_form(slot, "stay", ok_range_kind);
+    ok_prop_text(ok_range_label, "Stay");
+    ok_prop_path(ok_range_start, "/from");
+    ok_prop_path(ok_range_end, "/to");
+    ok_prop_path(ok_range_open, "/open");
+    ok_set_text("/from", "2026-12-24");
+    ok_set_text("/to", "2026-12-27");
+    ok_set_bool("/open", false);
+}
+
+static void add_select(uint32_t slot) {
+    uint32_t option = ok_slot_option;
+    ok_add_form(slot, "drink", ok_select_kind);
+    ok_prop_text(ok_select_label, "Drink");
+    ok_prop_path(ok_select_value, "/drink");
+    ok_prop_path(ok_select_open, "/select_open");
+    ok_add_form(option, "tea", 1);
+    ok_prop_text(ok_option_label, "Tea");
+    ok_prop_text(ok_option_value, "tea");
+    ok_set_kids(slot, &option, 1);
+    ok_set_bool("/select_open", true);
+}
+
+static void check_range_no_move(ctest_t *test, uint32_t width, uint32_t scale) {
+    uint32_t kids[2] = {ok_slot_field, ok_slot_after};
+    ok_start(width, ok_tall_page, scale);
+    ok_add_basic(ok_slot_root, "Column");
+    add_range(ok_slot_field);
+    ok_add_button(ok_slot_after, ok_slot_after_text, "below");
+    ok_set_kids(ok_slot_root, kids, 2);
+    jui_engine_frame(&ok_state.engine);
+    SdkPoint before = ok_state.engine.frame.point[ok_node_of(ok_slot_after)];
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    CHECK_EQ_U64(test, ok_state.engine.frame.point[ok_node_of(ok_slot_after)], before);
+    CHECK_EQ_U64(test, ok_state.engine.frame.overlay_count, 1);
+}
+
+static void opening_moves_nothing_across_sizes(ctest_t *test) {
+    check_range_no_move(test, ok_width_narrow, ok_scale_normal);
+    check_range_no_move(test, ok_width_narrow, ok_scale_double);
+    check_range_no_move(test, ok_width_phone, ok_scale_normal);
+    check_range_no_move(test, ok_width_phone, ok_scale_double);
+    check_range_no_move(test, ok_width_wide, ok_scale_normal);
+    check_range_no_move(test, ok_width_wide, ok_scale_double);
+}
+
+static void in_dialog_moves_nothing(ctest_t *test) {
+    uint32_t root_kids[2] = {ok_slot_opener, ok_slot_dialog}, body_kids[2] = {ok_slot_field, ok_slot_after}, card = ok_slot_card;
+    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_button(ok_slot_opener, ok_slot_button_text, "open");
+    ok_add_dialog(ok_slot_dialog, "Dates");
+    ok_add_basic(ok_slot_card, "Column");
+    add_range(ok_slot_field);
+    ok_add_button(ok_slot_after, ok_slot_after_text, "save");
+    ok_set_kids(ok_slot_card, body_kids, 2);
+    ok_set_kids(ok_slot_dialog, &card, 1);
+    ok_set_kids(ok_slot_root, root_kids, 2);
+    jui_engine_frame(&ok_state.engine);
+    SdkPoint before = ok_state.engine.frame.point[ok_node_of(ok_slot_after)];
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    CHECK_EQ_U64(test, ok_state.engine.frame.point[ok_node_of(ok_slot_after)], before);
+    CHECK_EQ_U64(test, ok_state.engine.frame.overlay_count, 2);
+}
+
+static void add_card_column(const uint32_t *kids, uint32_t count) {
+    uint32_t inner = ok_slot_inner;
+    ok_add_basic(ok_slot_card, "Card");
+    ok_add_basic(ok_slot_inner, "Column");
+    ok_set_kids(ok_slot_inner, kids, count);
+    ok_set_kids(ok_slot_card, &inner, 1);
+}
+
+static void in_scrolled_card_moves_nothing(ctest_t *test) {
+    uint32_t root_kids[2] = {ok_slot_card, ok_slot_extra}, card_kids[2] = {ok_slot_field, ok_slot_after};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    add_range(ok_slot_field);
+    ok_add_button(ok_slot_after, ok_slot_after_text, "next");
+    add_card_column(card_kids, 2);
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    ok_set_kids(ok_slot_root, root_kids, 2);
+    jui_engine_frame(&ok_state.engine);
+    ok_scroll_wheel(ok_width_narrow / ok_halves, ok_short_page / ok_halves, ok_wheel_step);
+    const JuiScroll *page = jui_frame_scroll_of(&ok_state.engine.frame, ok_node_of(ok_slot_root));
+    CHECK(test, page != 0 && page->offset == ok_wheel_step);
+    SdkPoint before = ok_state.engine.frame.point[ok_node_of(ok_slot_after)];
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    CHECK_EQ_U64(test, ok_state.engine.frame.point[ok_node_of(ok_slot_after)], before);
+    CHECK_EQ_U64(test, ok_state.engine.frame.overlay_count, 1);
+}
+
+static void last_field_opens_upwards(ctest_t *test) {
+    uint32_t kids[2] = {ok_slot_extra, ok_slot_field};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_basic(ok_slot_extra, "Column");
+    ok_prop_weight(1);
+    add_range(ok_slot_field);
+    ok_set_kids(ok_slot_root, kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t field = ok_node_of(ok_slot_field);
+    uint32_t pane = ok_pane_of(ok_slot_field);
+    CHECK(test, pane != jui_row_none && ok_state.engine.frame.overlay_count == 1);
+    if (pane != jui_row_none) {
+        JuiRect box = ok_state.engine.frame.overlays[0].box;
+        CHECK(test, sdk_top(box.point) + sdk_height(box.size) <= sdk_top(ok_state.engine.frame.point[field]));
+        CHECK(test, sdk_top(box.point) + sdk_height(box.size) <= ok_short_page);
+    }
+}
+
+static void click_day(ctest_t *test, const char *wanted) {
+    const JuiA11yRow *day = ok_find_row(wanted);
+    CHECK(test, day != 0);
+    if (day != 0) {
+        ok_click(sdk_left(day->point) + ok_hit_inset, sdk_top(day->point) + ok_hit_inset);
+    }
+}
+
+static void press_beside_and_over_button(ctest_t *test) {
+    uint32_t kids[3] = {ok_slot_field, ok_slot_after, ok_slot_button};
+    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    add_range(ok_slot_field);
+    ok_add_button(ok_slot_after, ok_slot_after_text, "under");
+    ok_add_button(ok_slot_button, ok_slot_button_text, "beside");
+    ok_set_kids(ok_slot_root, kids, 3);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    click_day(test, "2026-12-15");
+    uint32_t btn_y = sdk_top(ok_state.engine.frame.point[ok_node_of(ok_slot_button)]) + ok_row_pad;
+    CHECK(test, ok_state.engine.action_count == 0 && ok_data_is("/from", "2026-12-15") && ok_data_flag("/open"));
+    ok_click(ok_width_wide - ok_edge_inset, btn_y);
+    CHECK(test, !ok_data_flag("/open") && ok_state.engine.action_count == 0);
+    ok_click(ok_width_wide - ok_edge_inset, btn_y);
+    CHECK_EQ_U64(test, ok_state.engine.action_count, 1);
+}
+
+static void page_scroll_matches_select(ctest_t *test) {
+    uint32_t select_kids[2] = {ok_slot_select, ok_slot_extra}, range_kids[2] = {ok_slot_field, ok_slot_extra};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    add_select(ok_slot_select);
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    ok_set_kids(ok_slot_root, select_kids, 2);
+    jui_engine_frame(&ok_state.engine);
+    ok_scroll_wheel(ok_width_narrow - ok_edge_inset, ok_short_page - ok_edge_inset, ok_wheel_step);
+    bool select_stays = ok_data_flag("/select_open");
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    add_range(ok_slot_field);
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    ok_set_kids(ok_slot_root, range_kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    ok_scroll_wheel(ok_width_narrow - ok_edge_inset, ok_short_page - ok_edge_inset, ok_wheel_step);
+    CHECK_EQ_U64(test, ok_data_flag("/open") ? 1 : 0, select_stays ? 1 : 0);
+}
+
+static void finger_scrolls_cut_panel_not_page(ctest_t *test) {
+    uint32_t kids[2] = {ok_slot_field, ok_slot_after};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_double);
+    ok_add_basic(ok_slot_root, "Column");
+    add_range(ok_slot_field);
+    ok_add_tall_card(ok_slot_after, ok_slot_after_text);
+    ok_set_kids(ok_slot_root, kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t pane = ok_pane_of(ok_slot_field);
+    const JuiScroll *page = jui_frame_scroll_of(&ok_state.engine.frame, ok_node_of(ok_slot_root));
+    uint32_t page_before = page != 0 ? page->offset : 0;
+    CHECK(test, pane != jui_row_none && jui_frame_scroll_of(&ok_state.engine.frame, pane) != 0);
+    ok_drag_panel_up(0);
+    const JuiScroll *panel = pane != jui_row_none ? jui_frame_scroll_of(&ok_state.engine.frame, pane) : 0;
+    page = jui_frame_scroll_of(&ok_state.engine.frame, ok_node_of(ok_slot_root));
+    CHECK(test, panel != 0 && panel->offset > 0 && (page != 0 ? page->offset : 0) == page_before);
+}
+
+static void mirror_holds_days_under_field_once(ctest_t *test) {
+    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
+    add_range(ok_slot_root);
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    const OkMirrorItem *closed = ok_mirror_named("Stay");
+    CHECK(test, ok_state.engine.frame.a11y_count == 1 && ok_state.item_count == 1);
+    CHECK(test, closed != 0 && strcmp(closed->value, "2026-12-24 - 2026-12-27") == 0);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    const OkMirrorItem *open_field = ok_mirror_named("Stay");
+    const OkMirrorItem *day = ok_mirror_named("2026-12-15");
+    CHECK(test, open_field != 0 && ok_mirror_count("Stay") == 1 && ok_mirror_count("2026-12-15") == 1);
+    CHECK(test, open_field != 0 && day != 0 && ok_under_id(day, open_field->node_id));
+}
+
+CTEST_SUITE("overlay_fields",
+            { "opening_moves_nothing_across_sizes", opening_moves_nothing_across_sizes },
+            { "in_dialog_moves_nothing", in_dialog_moves_nothing },
+            { "in_scrolled_card_moves_nothing", in_scrolled_card_moves_nothing },
+            { "last_field_opens_upwards", last_field_opens_upwards },
+            { "press_beside_and_over_button", press_beside_and_over_button },
+            { "page_scroll_matches_select", page_scroll_matches_select },
+            { "finger_scrolls_cut_panel_not_page", finger_scrolls_cut_panel_not_page },
+            { "mirror_holds_days_under_field_once", mirror_holds_days_under_field_once })

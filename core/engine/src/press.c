@@ -59,7 +59,9 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
 static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
     engine->focus.keyboard = jui_focus_pointed;
     engine->focus.muted = false;
-    overlays_dismiss_outside(engine, target != 0 ? target->node : panel);
+    if (overlays_dismiss_outside(engine, target != 0 ? target->node : panel)) {
+        return;
+    }
     if (target != 0) {
         press_target(engine, target, pointer);
     } else if (panel == jui_row_none) {
@@ -296,7 +298,7 @@ void parts_cancel_press(JuiEngine *engine) {
 void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
     const JuiTarget *target = &engine->frame.targets[index];
     PointerInput tap = {.phase = jui_pointer_down, .point = point, .time = engine->clock};
-    overlays_dismiss_outside(engine, target->node);
+    (void)overlays_dismiss_outside(engine, target->node);
     JuiShownTarget seen = seen_of(engine, target, point);
     engine->press = press_of(&tap);
     hold_as_shown(engine, &seen);

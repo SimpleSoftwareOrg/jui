@@ -151,3 +151,29 @@ c_test(
         "//records:records",
     ],
 )
+
+c_library(
+    name = "overlay_kit",
+    srcs = ["tests/overlay_kit.c"],
+    headers = ["tests/overlay_kit.h"],
+    deps = [
+        ":form",
+        "//core/host:text",
+        "//packages/overlay:overlay",
+        "//records:records",
+    ],
+    exported_deps = [
+        "//core/a11y:a11y",
+        "//core/engine:engine",
+    ],
+)
+
+c_test(
+    name = "overlay_fields_test",
+    srcs = ["tests/overlay_fields_test.c"],
+    deps = [
+        ":form",
+        ":overlay_kit",
+        "//core/host:text",
+    ],
+)
