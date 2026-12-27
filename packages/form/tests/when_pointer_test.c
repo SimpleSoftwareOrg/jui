@@ -1,5 +1,6 @@
 #include "ctest/ctest.h"
 #include "overlay_kit.h"
+#include <string.h>
 
 enum {
     when_mix = 31,
@@ -70,7 +71,26 @@ static void shift_tab_leaves_the_open_field(ctest_t *test) {
     CHECK(test, ok_state.engine.focus.row != field_row && !ok_data_flag("/open"));
 }
 
+static void a_limit_past_the_last_known_day_locks_nothing(ctest_t *test) {
+    open_on_wide_page("2027-01-09");
+    ok_prop_text(ok_when_max, "9999-12-31");
+    jui_engine_frame(&ok_state.engine);
+    CHECK_EQ_U64(test, cursor_over("2027-01-15"), jui_cursor_pointer);
+    CHECK_EQ_U64(test, cursor_over("2027-01-05"), jui_cursor_default);
+}
+
+static void a_value_past_the_last_known_day_stays_as_written(ctest_t *test) {
+    open_on_wide_page("2027-01-09");
+    ok_set_text("/when", "9999-12-31T20:00");
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    const OkMirrorItem *field = ok_mirror_named("Slot");
+    CHECK(test, field != 0 && strcmp(field->value, "9999-12-31T20:00") == 0);
+}
+
 CTEST_SUITE("when_pointer",
             { "pointer_on_field_lights_nothing_in_panel", pointer_on_field_lights_nothing_in_panel },
             { "pointer_tells_which_day_can_be_pressed", pointer_tells_which_day_can_be_pressed },
-            { "shift_tab_leaves_the_open_field", shift_tab_leaves_the_open_field })
+            { "shift_tab_leaves_the_open_field", shift_tab_leaves_the_open_field },
+            { "a_limit_past_the_last_known_day_locks_nothing", a_limit_past_the_last_known_day_locks_nothing },
+            { "a_value_past_the_last_known_day_stays_as_written", a_value_past_the_last_known_day_stays_as_written })

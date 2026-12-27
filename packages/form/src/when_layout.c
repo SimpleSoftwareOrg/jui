@@ -88,7 +88,7 @@ uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
     FormDate date = {0, 0, 0};
     uint32_t used = form_read_text(node, slot, text, form_when_bytes);
     uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
-    uint32_t moment = read_moment(serial, full, text);
+    uint32_t moment = serial > form_serial_mask ? 0 : read_moment(serial, full, text);
     return moment != 0 ? moment : mark_invalid(node, mark_unshown);
 }
 

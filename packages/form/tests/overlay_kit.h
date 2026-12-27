@@ -38,6 +38,7 @@ enum {
     ok_when_value = 1,
     ok_when_time = 2,
     ok_when_min = 3,
+    ok_when_max = 4,
     ok_when_step = 5,
     ok_when_open = 9,
     ok_buffer_bytes = 1024,
