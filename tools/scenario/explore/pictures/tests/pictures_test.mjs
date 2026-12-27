@@ -422,7 +422,7 @@ function readJsonl(path) {
   const childBudgetWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'child-budget-found') }, {
     freshEvery: 0,
     render() {
-      spawnSync(process.execPath, ['-e', 'const end = Date.now() + 200; while (Date.now() < end) {}']);
+      spawnSync(process.execPath, ['-e', 'while (process.cpuUsage().user < 200000) {}']);
       return Promise.resolve(base);
     },
   });
