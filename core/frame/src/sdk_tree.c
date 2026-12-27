@@ -24,7 +24,7 @@ __attribute__((minsize)) uint32_t jui_frame_host(const JuiFrame *frame, uint32_t
         return frame->parent[node];
     }
     uint32_t pane = node < frame->nodes ? frame->parent[node] : jui_row_none;
-    bool face = jui_frame_is_pane(frame, pane) && frame->count[pane] == 1 && frame->row[pane] == frame->row[node];
+    bool face = jui_frame_is_pane(frame, pane) && frame->row[pane] == frame->row[node];
     return face ? frame->parent[pane] : node;
 }
 
