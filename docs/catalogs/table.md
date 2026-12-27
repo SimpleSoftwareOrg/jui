@@ -146,6 +146,7 @@ The package builds for the web and natively, registers with the core and runs in
   columns share what is left by `weight`, each at least its `minWidth` (default 48 px), with the remainder distributed a pixel at a time so
   their sum equals the grid's width. When not all columns fit and any column has a `priority` (1 to 9, 1 stays longest), the columns with the
   largest `priority` go first (rightmost on a tie) and the head shows `"N more"`; a press on it or Right in the focused grid shows all columns with the bar at the bottom.
+  A grid with more than 64 columns takes none of the three into account and scrolls sideways.
   Widening the grid so all columns fit clears the expansion. A grid without `weight`, `minWidth` or `priority` behaves as before and scrolls
   sideways when columns do not fit. A column with `line2` draws that row field under `field` as a second caption line in `text`, `date` and `enum` columns when `field` is not empty; body rows grow if
   needed to hold both lines.

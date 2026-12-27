@@ -7,6 +7,7 @@
 
 #include "core/engine/engine.h"
 #include "core/frame/editing.h"
+#include "core/frame/identity.h"
 #include "core/sdk/sdk.h"
 #include "records/records.h"
 
@@ -259,7 +260,7 @@ static void row_two_grids_keep_expanded(ctest_t *test) {
     CHECK(test, draw_matching_index("2 more", 1) == 0);
 }
 
-static void setup_long_title_grid(uint32_t grid, uint32_t base, const char *name) {
+static void setup_long_title_grid(uint32_t grid, uint32_t base, const char *name, double least) {
     static const char long_title[] = "Very Long Column Title";
     uint32_t children[4];
     char col_name[16];
@@ -269,7 +270,7 @@ static void setup_long_title_grid(uint32_t grid, uint32_t base, const char *name
         snprintf(col_name, sizeof col_name, "%s_%u", name, i);
         scene_column(base + i, col_name, i == 1 ? "b" : (i == 2 ? "c" : "a"), long_title);
         scene_property_number(base + i, sdk_slot_weight, 1);
-        scene_property_number(base + i, table_data_column_min_width, 60);
+        scene_property_number(base + i, table_data_column_min_width, least);
     }
     scene_children(grid, children, 4);
 }
@@ -280,8 +281,8 @@ static void two_grids_no_height_fill_width(ctest_t *test) {
     scene_desktop_scroll();
     scene_three_rows();
     scene_component_named(0, 0, "root", "Column");
-    setup_long_title_grid(1, 2, "g1");
-    setup_long_title_grid(6, 7, "g2");
+    setup_long_title_grid(1, 2, "g1", 60);
+    setup_long_title_grid(6, 7, "g2", 60);
     scene_children(0, roots, 2);
     scene_window(320, 800);
     CHECK_EQ_U64(test, scene_failures, 0);
@@ -293,6 +294,61 @@ static void two_grids_no_height_fill_width(ctest_t *test) {
     CHECK_EQ_U64(test, placed_width_sum(second_grid, 4), 320);
 }
 
+static void one_grid_keeps_its_height(ctest_t *test) {
+    static const uint32_t roots[] = {1};
+    scene_open();
+    scene_desktop_scroll();
+    scene_three_rows();
+    scene_component_named(0, 0, "root", "Column");
+    setup_long_title_grid(1, 2, "g1", 79);
+    scene_children(0, roots, 1);
+    scene_window(320, 800);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    uint32_t first_height = sdk_height(engine.frame.size[sdk_child(0, 0)]);
+    CHECK(test, first_height > 0);
+    scene_data("/rows/0/a", "Other");
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, sdk_height(engine.frame.size[sdk_child(0, 0)]), first_height);
+}
+
+static uint32_t more_button_identity(void) {
+    for (uint32_t i = 0; i < engine.frame.a11y_rows.count; i++) {
+        if (engine.frame.a11y_rows.rows[i].row == UINT32_MAX) {
+            return jui_frame_row_identity(&engine.frame, &engine.frame.a11y_rows.rows[i]);
+        }
+    }
+    return 0;
+}
+
+static void screen_reader_opens_the_rest(ctest_t *test) {
+    static const uint32_t roots[] = {1};
+    scene_open();
+    scene_three_rows();
+    scene_component_named(0, 0, "root", "Column");
+    setup_priority_pair(1, 2, "g1");
+    scene_children(0, roots, 1);
+    scene_window(320, 300);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    jui_engine_frame(&engine);
+    CHECK(test, draw_matching_index("2 more", 0) != 0);
+    CHECK(test, draw_matching_index("Drop1", 0) == 0);
+    uint32_t button = more_button_identity();
+    CHECK(test, jui_engine_a11y_reaches(&engine, button));
+    RecordsWriter writer;
+    RecordsA11yAction *record = scene_start(&writer, records_kind_a11y_action);
+    record->node = button;
+    record->action = records_a11y_activate;
+    scene_apply(&writer);
+    jui_engine_frame(&engine);
+    CHECK(test, draw_matching_index("Drop1", 0) != 0);
+    CHECK(test, draw_matching_index("2 more", 0) == 0);
+}
+
 CTEST_SUITE("table_shares_pair",
             { "row_two_grids_keep_expanded", row_two_grids_keep_expanded },
-            { "two_grids_no_height_fill_width", two_grids_no_height_fill_width })
+            { "two_grids_no_height_fill_width", two_grids_no_height_fill_width },
+            { "one_grid_keeps_its_height", one_grid_keeps_its_height },
+            { "screen_reader_opens_the_rest", screen_reader_opens_the_rest })
