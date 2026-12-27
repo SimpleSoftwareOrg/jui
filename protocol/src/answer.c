@@ -116,6 +116,19 @@ static void put_value(Protocol *protocol, ProtocolWriter *writer, const AnswerVa
     }
 }
 
+ProtocolText catalog_listed_name(const AnswerRows *rows, uint32_t index) {
+    const ProtocolCatalog *owner = rows->catalog;
+    uint32_t slot = rows->first + index;
+    uint32_t head = rows->listed ? owner->names[rows->first] : 0;
+    if ((head & catalog_name_basic_bit) != 0) {
+        uint32_t count = owner->names[rows->first + 1];
+        bool in_basic = index < count;
+        owner = in_basic ? &protocol_catalog_basic : owner;
+        slot = in_basic ? (head - catalog_name_basic_bit) + index : slot + 2 - count;
+    }
+    return catalog_text(owner, rows->listed ? owner->names[slot] : owner->properties[slot].name);
+}
+
 static void put_wanted_names(ProtocolWriter *writer, const AnswerRow *row, const CatalogProperty *property, bool members) {
     const ProtocolCatalog *owner = members ? row->catalog : catalog_names_owner(row->catalog, property);
     answer_names(writer, &(AnswerRows){owner, property->first, property->count, !members});

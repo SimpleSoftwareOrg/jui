@@ -29,6 +29,8 @@ enum {
 
 enum { catalog_property_required = 1, catalog_property_closed = 2, catalog_property_members = 4, catalog_property_basic_names = 8 };
 
+enum { catalog_name_basic_bit = 0x8000 };
+
 enum { catalog_bound_minimum = 1, catalog_bound_maximum = 2, catalog_bound_exclusive_minimum = 4, catalog_bound_exclusive_maximum = 8 };
 
 enum { catalog_slot_none = 255 };
