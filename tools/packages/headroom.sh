@@ -25,7 +25,7 @@ done
 while IFS=$'\t' read -r window _ first end table_first table_end stack; do
   [ "$window" != total ] && [ -n "${modules[$window]:-}" ] || continue
   module="${modules[$window]}"
-  read -r _ data_end stack_top _ _ < <(od -An -v -tu1 "$module" | awk -f "$here/window.awk" -v first="$first" -v end="$end" \
+  read -r _ data_end stack_top _ _ < <(od -An -v -tu1 "$module" | awk -f "$here/window.awk" -v names="${NAMES:-$here/../../catalogs/sdk_short.tsv}" -v first="$first" -v end="$end" \
     -v table_first="$table_first" -v table_end="$table_end" -v pages="$pages" 2> /dev/null || true)
   imports="$("$llvm/llvm-nm" "$module" | awk '$1 == "U" { count++ } END { print count + 0 }')"
   read -r peak _ indirect < <("$llvm/llvm-objdump" -d "$module" | awk -v imports="$imports" -f "$here/stack.awk")
