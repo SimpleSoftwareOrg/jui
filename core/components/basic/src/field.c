@@ -241,7 +241,6 @@ static uint32_t paint_box(SdkNode node, bool date, SdkPoint field, SdkSize box) 
     if (note_slot != sdk_slot_count) {
         basic_note_draw(node, note_slot, sdk_point(sdk_left(field), sdk_top(field) + sdk_height(box)), sdk_width(box));
     }
-    sdk_clip(node, field, box);
     return fault;
 }
 

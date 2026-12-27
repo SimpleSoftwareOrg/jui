@@ -56,20 +56,25 @@ static bool part_off(SdkNode node, uint32_t part) {
     return least || sdk_writes(node, pos_cart_line_quantity) == 0;
 }
 
-static uint32_t pointed_part(SdkNode node) {
+static uint32_t pressed_part(SdkNode node) {
+    return sdk_pressed(node) != 0 ? sdk_pressed_part() : 0;
+}
+
+static uint32_t pointed_part(SdkNode node, uint32_t pressed) {
     SdkPoint where = sdk_hover_point(node);
     uint32_t part = where == sdk_hover_none ? 0 : part_at(where);
     if (part != 0) {
         sdk_hover_takes(node, part_off(node, part) ? 0 : 1);
     }
-    return sdk_state(node) != 0 && sdk_state(node) != part ? 0 : part;
+    return pressed != 0 && pressed != part ? 0 : part;
 }
 
 static void stepper(SdkNode node, SdkPoint point, uint32_t part) {
     uint32_t cell = sdk_token(sdk_token_control_height);
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t states = sdk_state(node) == part ? sdk_variant_pressed : 0;
-    states = part_off(node, part) ? sdk_variant_disabled : states | (pointed_part(node) == part ? sdk_variant_hover : 0);
+    uint32_t pressed = pressed_part(node);
+    uint32_t states = pressed == part ? sdk_variant_pressed : 0;
+    states = part_off(node, part) ? sdk_variant_disabled : states | (pointed_part(node, pressed) == part ? sdk_variant_hover : 0);
     SdkPoint corner = sdk_point(sdk_left(point) + (part == part_plus ? cell * pos_halves : 0), sdk_top(point));
     sdk_rect(corner, sdk_size(cell, cell), sdk_box_button | states << sdk_variant_shift);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(cell, icon), sdk_top(corner) + pos_centered(cell, icon));
