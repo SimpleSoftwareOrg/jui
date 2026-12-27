@@ -1,3 +1,4 @@
 # Programs that a script below tools/ downloads; one row for each: PLACE, SHA-256 of the program, URL of its archive, SUM of the archive, MEMBER of it.
 # PLACE is the path below jui-tools/ in a folder that a machine without a network brings along. SUM is sha256: and hexadecimal digits, or sha512: and base64. tools/outside/check.sh holds the rows to the scripts.
+binaryen-version_134.a/bin/wasm-opt	125b4f8d52b69b4192275dd06aaac77f3dafe6503916af25994ba50fc3537ffa	https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz	sha256:1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd	binaryen-version_134.a/bin/wasm-opt
 esbuild-0.28.2/package/bin/esbuild	e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100	https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz	sha512:4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==	package/bin/esbuild
