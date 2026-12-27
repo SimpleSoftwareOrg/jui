@@ -20,7 +20,7 @@
 {"expect": {"golden": "range-open", "data": {"/range": true}}}
 {"key": "ArrowRight"}
 {"key": "Enter"}
-{"expect": {"data": {"/range": true, "/start": "2026-12-25", "/end": "2026-12-25"}}}
+{"expect": {"data": {"/range": true, "/start": "2026-12-24", "/end": "2026-12-27"}}}
 {"key": "ArrowLeft"}
 {"key": "ArrowLeft"}
 {"key": "ArrowLeft"}

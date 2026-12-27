@@ -1,4 +1,4 @@
-{"scenario": {"title": "DateRangePicker on a narrow phone with large text: the dates take a second line in the field and the panel starts below it; a tap on a day of the first week writes it (#921)", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"scenario": {"title": "DateRangePicker on a narrow phone with large text: the dates take a second line in the field and the panel starts below it; a tap on a day of the first week holds it locally (#921, #1475)", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
 {"preferences": {"textScale": 200}}
 {"viewport": [320, 700]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
@@ -7,6 +7,6 @@
 {"expect": {"golden": "two_lines"}}
 {"pointer": ["down", 112, 320]}
 {"pointer": ["up", 112, 320]}
-{"expect": {"data": {"/start": "2026-12-02", "/end": "2026-12-02"}}}
+{"expect": {"data": {"/start": "2026-12-19", "/end": "2026-12-22"}}}
 {"viewport": [390, 700]}
 {"expect": {"golden": "wider"}}
