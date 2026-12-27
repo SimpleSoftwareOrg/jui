@@ -79,7 +79,7 @@ void arena_compact(Protocol *protocol, uint32_t which) {
     arena->used = write;
 }
 
-uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner) {
+__attribute__((minsize)) uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner) {
     ProtocolArena *arena = arena_of(protocol, which);
     if (arena_block_bytes(text->length) > arena_room(arena)) {
         arena_compact(protocol, which);

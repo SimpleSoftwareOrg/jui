@@ -202,7 +202,7 @@ typedef struct {
     const JuiSelectionMark *mark;
 } Gesture;
 
-static bool stage_gesture(const Gesture *gesture, uint32_t how, Staged *staged) {
+__attribute__((minsize)) static bool stage_gesture(const Gesture *gesture, uint32_t how, Staged *staged) {
     JuiEngine *engine = context_engine();
     uint32_t item = gesture->item;
     if (how == sdk_select_all) {

@@ -78,7 +78,7 @@ static uint32_t ancestors(const JuiData *data, uint32_t node, uint32_t *chain) {
     return rooted ? count : jui_data_segment_cap + 1;
 }
 
-bool jui_data_pointer(const JuiData *data, uint32_t node, uint8_t *out, uint32_t *length) {
+__attribute__((minsize)) bool jui_data_pointer(const JuiData *data, uint32_t node, uint8_t *out, uint32_t *length) {
     uint32_t chain[jui_data_segment_cap];
     uint32_t count = ancestors(data, node, chain);
     Pointer pointer = {out, *length, 0, count <= jui_data_segment_cap};

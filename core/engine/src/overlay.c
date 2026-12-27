@@ -183,7 +183,7 @@ uint32_t overlays_top_modal(const JuiEngine *engine) {
     return jui_overlay_cap;
 }
 
-void overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) void overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     uint32_t modal = overlays_top_modal(engine);
     if (modal < jui_overlay_cap && node == jui_row_none) {

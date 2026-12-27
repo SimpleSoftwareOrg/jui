@@ -32,7 +32,7 @@ void eval_note_reset_raw(const char *text, const uint8_t *bytes, uint32_t length
     note((JuiBytes){bytes, length});
 }
 
-JuiExprStatus eval_fail_raw(const char *text, const uint8_t *bytes, uint32_t length) {
+__attribute__((minsize)) JuiExprStatus eval_fail_raw(const char *text, const uint8_t *bytes, uint32_t length) {
     eval_note_reset_raw(text, bytes, length);
     return jui_expr_type_error;
 }

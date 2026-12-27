@@ -58,7 +58,7 @@ uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room) {
     return outbox_bytes(outbox) + outbox->used;
 }
 
-RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length) {
+__attribute__((minsize)) RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length) {
     RecordsSpan empty = {0, 0};
     if (length == 0) {
         return empty;
@@ -70,7 +70,7 @@ RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t leng
     return outbox_span(outbox, offset);
 }
 
-bool outbox_finish(ProtocolOutbox *outbox) {
+__attribute__((minsize)) bool outbox_finish(ProtocolOutbox *outbox) {
     outbox_align(outbox);
     outbox->open = false;
     if (outbox->failed) {

@@ -273,7 +273,7 @@ void notice_window(JuiEngine *engine, SdkSize viewport) {
     }
 }
 
-void notice_forget(JuiEngine *engine, uint32_t surface) {
+__attribute__((minsize)) void notice_forget(JuiEngine *engine, uint32_t surface) {
     if (surface < jui_surface_cap) {
         memset(&engine->notices[surface], 0, sizeof engine->notices[surface]);
     }

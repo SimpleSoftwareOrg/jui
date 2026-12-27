@@ -37,6 +37,7 @@ check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/test
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
 check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
+check "What the night keeps is what the jobs read, and a wrong wasm-opt is thrown away (tools/ci/tests)" 'tools/ci/tests/kept_test.sh'
 check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
 check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
 check "The Android app's font chunks match faces.tsv" 'platform/android/fonts_check.sh'

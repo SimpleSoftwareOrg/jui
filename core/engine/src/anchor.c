@@ -182,7 +182,7 @@ static void reckon(JuiEngine *engine, JuiScroll *scroll, const PartsBuilt *built
     }
 }
 
-void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
+__attribute__((minsize)) void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis) {
     JuiFrame *frame = &engine->frame;
     JuiScroll *scroll = jui_frame_scroll_add(frame, node, rect, axis);
     if (scroll == 0) {

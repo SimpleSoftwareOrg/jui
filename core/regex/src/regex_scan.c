@@ -24,7 +24,7 @@ uint32_t regex_next(RegexScanner *scanner) {
     return point;
 }
 
-void regex_skip(RegexScanner *scanner) {
+__attribute__((minsize)) void regex_skip(RegexScanner *scanner) {
     (void)regex_next(scanner);
 }
 
@@ -44,7 +44,7 @@ uint32_t regex_letter(const uint8_t *letters, uint32_t point) {
     return regex_none;
 }
 
-uint32_t regex_next_hex(RegexScanner *scanner) {
+__attribute__((minsize)) uint32_t regex_next_hex(RegexScanner *scanner) {
     uint32_t point = regex_peek(scanner);
     uint32_t digit = regex_none;
     if (point >= '0' && point <= '9') {

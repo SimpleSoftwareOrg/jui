@@ -99,7 +99,7 @@ bool context_quiet(uint32_t node, bool empty) {
     return quiet;
 }
 
-uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
+__attribute__((minsize)) uint32_t sdk_quiet(SdkNode node, uint32_t slot) {
     return context_node(node) && context_quiet(node, context_empty(node, slot, false)) ? 1 : 0;
 }
 

@@ -322,7 +322,7 @@ uint32_t parts_list_held(const JuiEngine *engine, uint32_t node) {
     return is_kept(frame, last) ? last : jui_row_none;
 }
 
-void parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis, PartsBuilt *built) {
+__attribute__((minsize)) void parts_built(const JuiEngine *engine, uint32_t list, uint32_t axis, PartsBuilt *built) {
     const JuiFrame *frame = &engine->frame;
     uint32_t first = frame->first[list];
     uint32_t last = first + frame->count[list] - 1;
