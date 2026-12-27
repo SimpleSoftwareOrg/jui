@@ -51,10 +51,24 @@ A word or a number on a soft ground. Properties, in the order of the schema: `te
 
 ### PaceBar
 
-A stub, filled by #1713. Scenario: `scenarios/packages/work_pace_bar.jsonl`.
+Filled by #1713. Scenario: `scenarios/packages/work_pace_bar.jsonl`.
 
-A bar that says whether something is used too fast or too slowly. Properties, in the order of the schema: `label`, `value`, `due`, `goal`,
-`forecast`, `text`, `tone`.
+A bar from 0 to 1,000 that says whether something is used too fast or too slowly. Properties, in the order of the schema: `label`, `value`, `due`,
+`goal`, `forecast`, `text`, `tone`.
+
+- `value` draws the used part in its `tone` (`quiet`, `accent`, `success`, `warning`, `error`; default `accent`). Values under 0 count as 0; values
+  over 1,000 fill the bar and keep the words.
+- `due` draws a solid vertical mark where usage should be now.
+- `goal` draws a dashed vertical line where usage should be at the end.
+- `forecast` draws from `value` on as a translucent ground with a border in its `tone`.
+- `label` stands above the bar, with `text` (or the value as a percentage when `text` is absent) at the end of the line; when both do not fit on one
+  line, `text` moves below `label` so text never overlaps.
+- A missing or null `value` draws an empty bar with a centered horizontal dash and no percentage text, and is spoken as `unknown`; it never looks like
+  0.
+- The bar height is fixed by density from theme tokens; it takes the width it gets, at least 48 px.
+- Exposed as `progressbar` with `label` as its name and `text` (or percentage, or `unknown`) as its value. When `value` is unknown and `text` is
+  present, `text` is exposed as its description so it still differs from 0 in what is spoken.
+- No action, no focus, no animation.
 
 ### Sparkline
 

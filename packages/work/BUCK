@@ -40,7 +40,7 @@ c_test(
 c_test(
     name = "pace_bar_test",
     srcs = ["tests/pace_bar_test.c"],
-    deps = [":work", "//packages/shared:scene"],
+    deps = [":work", "//packages/shared:scene", "//records:records"],
 )
 
 c_test(

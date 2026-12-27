@@ -1,7 +1,229 @@
 #include "pace_bar.h"
 
+#include <stdbool.h>
+
 #include "catalog.h"
 #include "packages/shared/shared.h"
+
+enum {
+    min_width = 48,
+    default_width = 240,
+    scale_max = 1000,
+    percent_unit = 10,
+    decimal_base = 10,
+    ascii_max = 127,
+    halves = 2,
+    bar_divisor = 4,
+    min_bar_height = 6,
+    min_border = 1,
+    forecast_alpha = 0x38,
+    alpha_bits = 8,
+    goal_dash = 2,
+    goal_gap = 2,
+    pair_count = 2,
+    box_corners = 4,
+    flag_text = 1,
+    flag_known = 2,
+    flag_paint = 4,
+    rect_left = 0,
+    rect_top = 1,
+    rect_right = 2,
+    rect_bottom = 3
+};
+
+static const uint8_t tone_tokens[shared_tone_count] = {
+    sdk_token_color_primary,
+    sdk_token_color_text_secondary,
+    sdk_token_color_primary,
+    sdk_token_color_success_text,
+    sdk_token_color_warning_text,
+    sdk_token_color_error,
+};
+
+static uint32_t larger(uint32_t first, uint32_t second) {
+    return first > second ? first : second;
+}
+
+static uint32_t scaled_x(int32_t value, uint32_t width) {
+    int32_t bounded = value < 0 ? 0 : (value > scale_max ? scale_max : value);
+    return (uint32_t)bounded * width / scale_max;
+}
+
+static uint32_t marker_left(uint32_t bar_left, uint32_t width, int32_t value, uint32_t mark) {
+    uint32_t offset = scaled_x(value, width);
+    uint32_t half = mark / halves;
+    uint32_t limit = width > mark ? width - mark : 0;
+    offset = offset > half ? offset - half : 0;
+    return bar_left + (offset > limit ? limit : offset);
+}
+
+static bool number_known(SdkNode node, uint32_t slot) {
+    return sdk_text_byte(node, sdk_figure(node, slot, 0, 0), 0) <= ascii_max;
+}
+
+static void put_percent(int32_t value) {
+    uint32_t percent = value <= 0 ? 0 : (uint32_t)value / percent_unit;
+    uint32_t step = 1;
+    sdk_scratch_clear();
+    while (percent / step >= decimal_base) {
+        step *= decimal_base;
+    }
+    while (step > 0) {
+        (void)sdk_scratch_put('0' + percent / step % decimal_base);
+        step /= decimal_base;
+    }
+    (void)sdk_scratch_put('%');
+}
+
+static void fill_box(const uint32_t *box, uint32_t colour) {
+    uint32_t first = sdk_path_point(sdk_point(box[rect_left] * sdk_path_unit, box[rect_top] * sdk_path_unit));
+    (void)sdk_path_point(sdk_point(box[rect_right] * sdk_path_unit, box[rect_bottom] * sdk_path_unit));
+    sdk_fill(first, pair_count, colour);
+}
+
+static void draw_forecast(const uint32_t *box, uint32_t border, uint32_t colour) {
+    fill_box(box, (colour >> alpha_bits << alpha_bits) | forecast_alpha);
+    uint32_t inset = border * halves;
+    uint32_t left_q = box[rect_left] * sdk_path_unit + inset;
+    uint32_t top_q = box[rect_top] * sdk_path_unit + inset;
+    uint32_t right_q = box[rect_right] * sdk_path_unit - inset;
+    uint32_t bottom_q = box[rect_bottom] * sdk_path_unit - inset;
+    right_q = right_q > left_q ? right_q : left_q;
+    uint32_t first = sdk_path_point(sdk_point(left_q, top_q));
+    (void)sdk_path_point(sdk_point(right_q, top_q));
+    (void)sdk_path_point(sdk_point(right_q, bottom_q));
+    (void)sdk_path_point(sdk_point(left_q, bottom_q));
+    sdk_stroke(first, box_corners, colour, (border * sdk_path_unit) | sdk_pen_closed);
+}
+
+static void paint_markers(SdkNode node, const uint32_t *bar, uint32_t border) {
+    uint32_t overhang = border * halves;
+    uint32_t width = bar[rect_right] - bar[rect_left];
+    uint32_t mark_top = bar[rect_top] - overhang;
+    uint32_t mark_bottom = bar[rect_bottom] + overhang;
+    uint32_t ink = sdk_token(sdk_token_color_text);
+    if (number_known(node, work_pace_bar_goal)) {
+        uint32_t goal_x = marker_left(bar[rect_left], width, sdk_number(node, work_pace_bar_goal), border) * sdk_path_unit + overhang;
+        uint32_t first = sdk_path_point(sdk_point(goal_x, mark_top * sdk_path_unit));
+        (void)sdk_path_point(sdk_point(goal_x, mark_bottom * sdk_path_unit));
+        sdk_stroke(first, pair_count, ink, (border * sdk_path_unit) | (goal_dash << sdk_pen_dash_shift) | (goal_gap << sdk_pen_gap_shift));
+    }
+    if (number_known(node, work_pace_bar_due)) {
+        uint32_t due_x = marker_left(bar[rect_left], width, sdk_number(node, work_pace_bar_due), overhang);
+        uint32_t due_box[4] = {due_x, mark_top, due_x + overhang, mark_bottom};
+        fill_box(due_box, ink);
+    }
+}
+
+static void paint_dash(const uint32_t *bar, uint32_t overhang) {
+    uint32_t width = bar[rect_right] - bar[rect_left];
+    uint32_t height = bar[rect_bottom] - bar[rect_top];
+    uint32_t dash_w = height * halves;
+    uint32_t dash_h = overhang > height ? height : overhang;
+    dash_w = dash_w > width / halves ? width / halves : dash_w;
+    uint32_t left = bar[rect_left] + (width - dash_w) / halves;
+    uint32_t top = bar[rect_top] + (height - dash_h) / halves;
+    uint32_t dash_box[4] = {left, top, left + dash_w, top + dash_h};
+    fill_box(dash_box, sdk_token(sdk_token_color_text_secondary));
+}
+
+static void paint_used(SdkNode node, const uint32_t *bar, uint32_t border, uint32_t colour) {
+    uint32_t width = bar[rect_right] - bar[rect_left];
+    uint32_t used = scaled_x(sdk_number(node, work_pace_bar_value), width);
+    if (number_known(node, work_pace_bar_forecast)) {
+        uint32_t end = scaled_x(sdk_number(node, work_pace_bar_forecast), width);
+        if (end > used) {
+            uint32_t cast_box[4] = {bar[rect_left] + used, bar[rect_top], bar[rect_left] + end, bar[rect_bottom]};
+            draw_forecast(cast_box, border, colour);
+        }
+    }
+    if (used > 0) {
+        uint32_t used_box[4] = {bar[rect_left], bar[rect_top], bar[rect_left] + used, bar[rect_bottom]};
+        fill_box(used_box, colour);
+    }
+}
+
+static void paint_bar(SdkNode node, const uint32_t *bar, uint32_t border, uint32_t flags) {
+    uint32_t width = bar[rect_right] - bar[rect_left];
+    uint32_t height = bar[rect_bottom] - bar[rect_top];
+    uint32_t colour = sdk_token(tone_tokens[shared_tone(node, work_pace_bar_tone)]);
+    sdk_rect(sdk_point(bar[rect_left], bar[rect_top]), sdk_size(width, height), sdk_box_divider);
+    if ((flags & flag_known) != 0) {
+        paint_used(node, bar, border, colour);
+    } else {
+        paint_dash(bar, border * halves);
+    }
+    paint_markers(node, bar, border);
+}
+
+static void expose(SdkNode node, uint32_t flags) {
+    static const char unknown_word[] = "unknown";
+    sdk_a11y(node, sdk_role_progressbar, work_pace_bar_label);
+    if ((flags & flag_known) == 0) {
+        sdk_scratch_clear();
+        for (uint32_t index = 0; unknown_word[index] != 0; index++) {
+            (void)sdk_scratch_put((uint8_t)unknown_word[index]);
+        }
+        sdk_a11y_state(node, 0, sdk_ref_scratch);
+        if ((flags & flag_text) != 0) {
+            sdk_a11y_description(node, work_pace_bar_text);
+        }
+        return;
+    }
+    sdk_a11y_state(node, 0, (flags & flag_text) != 0 ? work_pace_bar_text : sdk_ref_scratch);
+}
+
+static uint32_t stacked_top(SdkNode node, SdkSize label_one, uint32_t width, uint32_t gap_half) {
+    return label_one != 0 ? sdk_height(sdk_text_size(node, work_pace_bar_label, sdk_style_caption, width)) + gap_half : 0;
+}
+
+static uint32_t info_wrapped_h(SdkNode node, uint32_t slot, uint32_t width, bool has_info) {
+    uint32_t info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift);
+    return has_info ? sdk_height(sdk_text_size(node, slot, info_style, width)) : 0;
+}
+
+static uint32_t header_draw(SdkNode node, SdkPoint point, uint32_t width, uint32_t flags) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift);
+    uint32_t info_slot = (flags & flag_text) != 0 ? work_pace_bar_text : sdk_ref_scratch;
+    bool has_info = (flags & (flag_text | flag_known)) != 0;
+    SdkSize label_one = sdk_text_size(node, work_pace_bar_label, sdk_style_caption, sdk_pack_mask);
+    SdkSize info_one = has_info ? sdk_text_size(node, info_slot, info_style, sdk_pack_mask) : 0;
+    bool beside = label_one != 0 && has_info && sdk_width(label_one) + gap + sdk_width(info_one) <= width;
+    uint32_t info_w = beside ? sdk_width(info_one) : width;
+    uint32_t info_top = beside ? 0 : stacked_top(node, label_one, width, has_info ? gap / halves : 0);
+    if ((flags & flag_paint) != 0) {
+        if (label_one != 0) {
+            uint32_t label_w = beside ? width - gap - info_w : width;
+            sdk_text_draw_width(node, work_pace_bar_label, point, sdk_style_caption | (label_w << sdk_text_width_shift));
+        }
+        if (has_info) {
+            SdkPoint info_at = sdk_point(sdk_left(point) + width - info_w, sdk_top(point) + info_top);
+            sdk_text_draw_width(node, info_slot, info_at, info_style | (info_w << sdk_text_width_shift));
+        }
+    }
+    uint32_t head_h = beside ? larger(sdk_height(label_one), sdk_height(info_one)) : info_top + info_wrapped_h(node, info_slot, width, has_info);
+    return gap + head_h;
+}
+
+static uint32_t run_pace(SdkNode node, SdkPoint point, uint32_t width, uint32_t paint) {
+    uint32_t border = larger(sdk_token(sdk_token_border_width), min_border);
+    uint32_t bar_height = larger(sdk_token(sdk_token_control_height) / bar_divisor, min_bar_height);
+    uint32_t overhang = border * halves;
+    uint32_t flags = paint | (sdk_text_length(node, work_pace_bar_text) > 0 ? flag_text : 0) |
+                     (number_known(node, work_pace_bar_value) ? flag_known : 0);
+    if ((flags & (flag_text | flag_known)) == flag_known) {
+        put_percent(sdk_number(node, work_pace_bar_value));
+    }
+    uint32_t head = header_draw(node, point, width, flags);
+    if (paint != 0) {
+        uint32_t top = sdk_top(point) + head + overhang;
+        uint32_t bar[4] = {sdk_left(point), top, sdk_left(point) + width, top + bar_height};
+        paint_bar(node, bar, border, flags);
+        expose(node, flags);
+    }
+    return head + overhang * halves + bar_height;
+}
 
 void work_pace_bar_constrain(SdkNode node, SdkSize max) {
     (void)node;
@@ -9,11 +231,13 @@ void work_pace_bar_constrain(SdkNode node, SdkSize max) {
 }
 
 SdkSize work_pace_bar_measure(SdkNode node, SdkSize max) {
-    return shared_stub_measure(node, work_pace_bar_label, max);
+    uint32_t limit = sdk_width(max);
+    uint32_t width = limit == sdk_pack_mask ? default_width : larger(limit, min_width);
+    return sdk_size(width, run_pace(node, 0, width, 0));
 }
 
 void work_pace_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    shared_stub_paint(node, work_pace_bar_label, point, size);
+    (void)run_pace(node, point, sdk_width(size), flag_paint);
 }
 
 uint32_t work_pace_bar_event(SdkNode node, uint32_t kind, uint32_t argument) {
