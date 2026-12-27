@@ -271,19 +271,8 @@ static void row_line(const JuiFrame *frame, uint32_t node) {
     sdk_rect(start, sdk_size(sdk_width(frame->size[node]) + frame->beside, line), sdk_box_divider);
 }
 
-void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
-    JuiFrame *frame = &engine->frame;
-    if ((frame->rows[node] & jui_row_line) != 0) {
-        row_line(frame, node);
-    }
-    uint32_t container = jui_frame_selection_container(engine, node);
-    if (container == jui_row_none) {
-        return;
-    }
-    JuiRect ground = {frame->point[node], frame->size[node]};
-    if ((frame->rows[node] & (jui_row_lead | jui_row_answers)) != 0) {
-        ground = jui_frame_ground(node, ground.point, ground.size);
-    }
+static void selection_box(uint32_t node, uint32_t container, JuiRect ground) {
+    const JuiFrame *frame = &context_engine()->frame;
     sdk_focus(node, ground.point, ground.size);
     sdk_hover_takes(node, 1);
     if (sdk_selected(container, frame->index[node]) != 0) {
@@ -294,6 +283,20 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(ground.point, ground.size, sdk_box_focus_ring);
     }
+}
+
+void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if ((frame->rows[node] & jui_row_line) != 0) {
+        row_line(frame, node);
+    }
+    uint32_t container = jui_frame_selection_container(engine, node);
+    if (container == jui_row_none) {
+        return;
+    }
+    bool row = (frame->rows[node] & (jui_row_lead | jui_row_answers)) != 0;
+    JuiRect ground = row ? jui_frame_ground(node, frame->point[node], frame->size[node]) : (JuiRect){frame->point[node], frame->size[node]};
+    selection_box(node, container, ground);
 }
 
 void jui_frame_selection_announce(JuiEngine *engine, uint32_t node) {
