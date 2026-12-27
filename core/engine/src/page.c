@@ -42,6 +42,16 @@ static bool passes_on(const JuiEngine *engine, uint32_t node) {
     return kind == jui_basic_column || kind == jui_basic_tabs || (node == 0 && kind != jui_basic_kind_count) || page_list_along(engine, node, false);
 }
 
+static uint32_t row_reach(const JuiEngine *engine, uint32_t node) {
+    if (node == 0 || page_basic_kind(engine, node) != jui_basic_button || sdk_number(node, jui_basic_button_variant) != jui_basic_variant_borderless) {
+        return 0;
+    }
+    uint32_t parent = engine->frame.parent[node];
+    bool holds = page_basic_kind(engine, parent) == jui_basic_column || page_list_along(engine, parent, false);
+    bool rows = holds && sdk_number(parent, jui_basic_column_rows) != 0;
+    return rows ? parts_min(sdk_token(sdk_token_control_padding), sdk_token(sdk_token_card_padding)) : 0;
+}
+
 uint32_t page_space(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     bool page = (engine->viewport_record.device & records_device_window) != 0;
@@ -53,7 +63,7 @@ uint32_t page_space(const JuiEngine *engine, uint32_t node) {
             return 0;
         }
     }
-    return sdk_token(sdk_token_card_padding) * list_across;
+    return (sdk_token(sdk_token_card_padding) - row_reach(engine, node)) * list_across;
 }
 
 static bool passes_place(const JuiEngine *engine, uint32_t node) {

@@ -115,3 +115,14 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "select_open_test",
+    srcs = ["tests/select_open_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

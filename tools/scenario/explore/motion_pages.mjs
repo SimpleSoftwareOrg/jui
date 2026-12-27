@@ -68,6 +68,7 @@ export const pages = {
   // the same with what a drag writes and sends (#1391, #1392), wide enough for a bar
   docking: page(['screen'], [dock('screen', 'Dock', { layout: bound('/layout'), change: bound('/change'), action: event('arrange'), weight: 1, tabs: [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }], children: ['mark', 'one', 'two'] }), dock('mark', 'DockMark'), own('one', 'List', { children: ['one_text'] }), text('one_text', 'First'), own('two', 'List', { children: ['two_text'] }), text('two_text', 'Second')], { change: '', layout: 'row(500:tabs(one),500:tabs(two))' }, [700, 360]),
   nav_host: page(['host'], [nav('host', 'NavHost', { route: bound('/route'), routes: ['home', 'orders'], children: ['page_home', 'page_orders'] }), text('page_home', 'Home'), text('page_orders', 'Orders')], { route: 'home' }),
+  nav_panes: page(['panes'], [nav('panes', 'ListDetail', { chosen: bound('/picked'), children: ['words', 'one', 'none'] }), text('words', 'Parcels'), text('one', 'Parcel 2'), text('none', 'Nothing open')], { picked: '' }),
   nav_bar: page(['bar'], [nav('bar', 'NavBar', { route: bound('/route'), children: routes }), places], { route: 'home' }),
   nav_rail: page(['rail'], [nav('rail', 'NavigationRail', { route: bound('/route'), children: routes }), places], { route: 'home' }),
   nav_drawer: page(['under', 'side'], [button('under'), nav('side', 'Drawer', { variant: 'modal', open: bound('/open'), route: bound('/route'), children: routes }), places], { route: 'home', open: false }),

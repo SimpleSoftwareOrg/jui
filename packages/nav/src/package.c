@@ -8,6 +8,7 @@ static const SdkComponent nav_components[nav_kind_count] = {
     [nav_drawer] = {nav_drawer_constrain, nav_drawer_measure, nav_drawer_paint, nav_drawer_event, sdk_value_lifted},
     [nav_breadcrumb] = {0, nav_crumbs_measure, nav_crumbs_paint, 0, 0},
     [nav_steps] = {0, nav_steps_measure, nav_steps_paint, 0, 0},
+    [nav_list_detail] = {nav_panes_constrain, nav_panes_measure, nav_panes_paint, nav_panes_event, sdk_value_passes},
 };
 
 const SdkPackage nav_descriptor = {.abi_hash = sdk_abi_hash,

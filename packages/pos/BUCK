@@ -31,3 +31,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "press_test",
+    srcs = ["tests/press_test.c"],
+    deps = [
+        ":pos",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

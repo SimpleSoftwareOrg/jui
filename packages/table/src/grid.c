@@ -346,6 +346,18 @@ static void paint_whole(SdkNode grid, SdkPoint point, SdkSize size) {
     walk_row(grid, sdk_point(sdk_left(point), sdk_top(point) + place), size, whole_row | (stands ? table_data_row(grid, cursor) : no_row));
 }
 
+static void paint_grid_header(SdkNode node, SdkPoint point, SdkSize size, SdkSize inner) {
+    sdk_rect(point, sdk_size(sdk_width(size), table_row_height()), sdk_box_placeholder);
+    paint_head_check(node, point);
+    walk_row(node, point, inner, header_row);
+}
+
+static void paint_empty_focus(SdkNode node, SdkPoint point, SdkSize size) {
+    if (table_row_count(node) == 0 && sdk_focus_visible(node) != 0) {
+        sdk_rect(point, size, sdk_box_focus_ring);
+    }
+}
+
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     table_build_view(node);
     table_follow_rows(node);
@@ -355,14 +367,13 @@ void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     table_export_resume(node);
     sdk_rect(point, size, sdk_box_card);
     sdk_clip(node, point, size);
-    sdk_rect(point, sdk_size(sdk_width(size), table_row_height()), sdk_box_placeholder);
-    paint_head_check(node, point);
-    walk_row(node, point, inner, header_row);
+    paint_grid_header(node, point, size, inner);
     paint_rows(node, point, sdk_size(sdk_width(size), sdk_height(inner)), width);
     table_bar_across(node, point, size);
     paint_edges(node, point, inner);
     paint_note(node, point, size);
     paint_whole(node, point, inner);
+    paint_empty_focus(node, point, size);
     sdk_a11y(node, sdk_role_grid, sdk_slot_count);
     sdk_a11y_state(node, 0, sdk_slot_count);
 }

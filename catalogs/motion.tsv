@@ -89,6 +89,7 @@ nav	Drawer	opened	place 300 (size,opacity,colour)	place 350 (size,opacity,colour
 nav	Drawer	closed	place 300 (size,opacity,colour)	place 200 (size,opacity,colour)	as opened	as opened	#1501	nav_drawer#under	data:/open=true data:/open=false*	As opened
 nav	Breadcrumb	text_changed	jumps	jumps	-	breadcrumb/style: colour 200 on hover	-	trail#trail	data:/title="Drinks"*	As Text
 nav	Steps	step_changed	jumps	jumps	StepIcon.js colour 150	steps/style 300	-	trail#steps	data:/current=1*	Seen once in a form, together with another page
+nav	ListDetail	chosen_changed	jumps	jumps	-	-	-	nav_panes#panes	data:/picked="p2"* data:/picked=""*	Another detail is another place; who opens it reads at once
 overlay	Dialog	opened	opacity 300 (colour,size,place)	opacity 200 (colour,size,place)	Dialog.js: Fade, 225 in, 195 out, with its Backdrop	modal/style: animationDuration 300, zoom easeOutCirc, mask fade	-	dialog#under	data:/open=true*	As Modal
 overlay	Dialog	closed	opacity 200 (colour,size,place)	opacity 200 (colour,size,place)	as opened	as opened	#1501	dialog#under	data:/open=true data:/open=false*	As Modal
 overlay	Sheet	opened	place 300 (size,opacity,colour)	place 350 (size,opacity,colour)	Drawer.js, anchor bottom	drawer/style/motion: 300	#1501	sheet#under	data:/open=true*	As Drawer

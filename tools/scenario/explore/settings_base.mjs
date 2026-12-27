@@ -72,6 +72,7 @@ export const bases = {
   NavBar: { x: { children: ['n'], route: '/other' }, also: [item] },
   NavigationRail: { x: { children: ['n'], route: '/other' }, also: [item] },
   Drawer: { x: { children: ['n'], route: '/other', variant: 'modal', open: true }, also: [item] },
+  ListDetail: { viewport: [1100, 844], x: { children: ['c', 'd'], chosen: 'one', weight: 1 }, also: words, values: { chosen: ['', 'one'], listWidth: [300, 500] } },
   Breadcrumb: { x: { children: ['n', 'm'] }, also: [item, { id: 'm', component: 'NavItem', label: 'More', route: '/more' }] },
   Steps: { x: { current: 1, children: ['n', 'm', 'o'] }, also: [item, { id: 'm', component: 'NavItem', label: 'Pay', route: '/pay' }, { id: 'o', component: 'NavItem', label: 'Done', route: '/done' }] },
   Dialog: { x: { open: bound('/open'), title: 'Sure?', children: ['c'] }, also: words.slice(0, 1), data: { open: true } },
