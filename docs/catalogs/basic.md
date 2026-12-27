@@ -127,8 +127,8 @@ In such a container a borderless `Button` has no padding of its own at the sides
 container and a heading above it do, on a page, beside a menu, in a `Card`. Its grounds, focus ring and target, and those of a chosen row,
 reach one `gap` further out on both sides as far as there is room (a list that scrolls lets them out to its sides, a window's edge does not).
 A button alone stands at the edge the same way when a `Column` with `juiRows` holds it, also at the end of a `Row`.
-In a borderless `Button` that is a row, the lines of a `Column` that holds only texts stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
-`scenarios/basic/rows.jsonl`, `rows_edge.jsonl`, `rows_beside.jsonl` and `rows_lines.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.
+In a borderless `Button` that is a row, the lines of a `Column` that holds only texts, also of one in the `Row` of that `Button`, stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
+`scenarios/basic/rows.jsonl`, `rows_edge.jsonl`, `rows_beside.jsonl`, `rows_lines.jsonl` and `rows_lines_beside.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.
 
 ## TextField
 

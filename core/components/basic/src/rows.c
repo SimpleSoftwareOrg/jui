@@ -35,6 +35,7 @@ static bool only_texts(SdkNode node) {
 
 bool basic_in_row(SdkNode node) {
     SdkNode holder = sdk_parent(node);
+    holder = sdk_kind(holder) == jui_basic_row ? sdk_parent(holder) : holder;
     return sdk_kind(holder) == jui_basic_button && basic_flush(holder) && only_texts(node);
 }
 
