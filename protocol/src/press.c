@@ -7,7 +7,7 @@ enum { session_digits = 16, press_shortest = 18, press_longest = 27, base_ten = 
 
 typedef struct {
     uint64_t session;
-    uint64_t input;
+    uint32_t input;
 } PressName;
 
 void protocol_press_session(Protocol *protocol, uint64_t number) {
@@ -78,8 +78,10 @@ static bool name_read(const JsonEvent *event, PressName *name) {
     const uint8_t *input = event->text + session_digits + 1;
     uint32_t digits = event->length - session_digits - 1;
     bool plain = digits == 1 || input[0] != '0';
-    bool whole = digits_read(event->text, session_digits, base_sixteen, &name->session) && digits_read(input, digits, base_ten, &name->input);
-    return plain && whole && name->input <= UINT32_MAX;
+    uint64_t number = 0;
+    bool whole = digits_read(event->text, session_digits, base_sixteen, &name->session) && digits_read(input, digits, base_ten, &number);
+    name->input = number & UINT32_MAX;
+    return plain && whole && number <= UINT32_MAX;
 }
 
 uint32_t press_answered(Protocol *protocol, const JsonEvent *event) {
@@ -89,8 +91,8 @@ uint32_t press_answered(Protocol *protocol, const JsonEvent *event) {
         return protocol_fail(protocol, records_code_validation_failed, "press must be the number that came with an action");
     }
     protocol->message.answered = true;
-    protocol->message.answered_input = (uint32_t)name.input;
-    bool future = press->newest - (uint32_t)name.input > INT32_MAX;
+    protocol->message.answered_input = name.input;
+    bool future = press->newest - name.input > INT32_MAX;
     protocol->message.ignored = !press->sent || name.session != press->session || future;
     return 0;
 }

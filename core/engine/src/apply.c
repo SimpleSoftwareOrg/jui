@@ -103,6 +103,7 @@ static void stores_init(JuiEngine *engine) {
     jui_tables_init(&engine->tables);
     jui_data_init(&engine->data);
     jui_log_init(&engine->logs);
+    engine->answered = 0;
 }
 
 void jui_engine_init(JuiEngine *engine) {
@@ -120,7 +121,6 @@ void jui_engine_init(JuiEngine *engine) {
     overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
-    engine->answered = 0;
     jui_frame_content_changed(engine);
     host_records_reset(engine);
     window_reset(engine);

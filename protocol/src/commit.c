@@ -176,8 +176,6 @@ static uint32_t commit_kind(Protocol *protocol) {
         return commit_call(protocol);
     case message_agent_function_response:
         return commit_response(protocol);
-    case message_answered:
-        return press_commit(protocol);
     case message_none:
         return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
     default:
@@ -186,7 +184,7 @@ static uint32_t commit_kind(Protocol *protocol) {
 }
 
 uint32_t commit_version_one(Protocol *protocol) {
-    return commit_kind(protocol);
+    return protocol->message.kind == message_answered ? press_commit(protocol) : commit_kind(protocol);
 }
 
 static bool write_surface_create(Protocol *protocol) {
