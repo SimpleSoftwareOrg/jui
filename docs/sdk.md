@@ -461,7 +461,7 @@ declares it for the Button, so the shortcut runs the Button's action ([`scenario
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_list_*`, `sdk_option` choices) is an undo
 step in one bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`), except: local text (`sdk_ref_local`),
 selection writes, masked editor writes (#909), and any write preceded by `sdk_history_quiet(node)`. A package that writes something the
-person did not type or choose calls `sdk_history_quiet` first; today only the Dock does; others, such as a Dialog's open, are still
+person did not type or choose calls `sdk_history_quiet` first; today only the Dock, CartLine and DataPager do; others, such as a Dialog's open, are still
 steps. A change is a pair of record runs: the `data_write` / `data_delete` records that put back the values its paths had before, and
 the `data_write` records it applied, so undo and redo apply records and replay sees only the keys that caused them.
 
