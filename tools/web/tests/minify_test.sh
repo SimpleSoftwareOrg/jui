@@ -28,9 +28,9 @@ for file in "$work"/first/*.js; do
   name="$(basename "$file")"
   if [ "$(wc -c < "$file")" -lt "$(wc -c < "$work/readable/$name")" ]; then ok "$name shrinks"; else bad "$name does not shrink"; fi
 done
-exports() { node --input-type=module -e "const m = await import('$1'); console.log(Object.keys(m).sort().join(' '))"; }
+exports() { node --input-type=module -e "const m = await import('$1'); for (const [name, value] of Object.entries(m).sort()) console.log(name, Object.getOwnPropertyNames(value?.prototype ?? {}).sort().join(' '))"; }
 for name in main.js; do
-  if [ "$(exports "$root/platform/web/js/$name")" = "$(exports "$work/first/$name")" ]; then ok "$name keeps its exports"; else bad "$name changes its exports"; fi
+  if [ "$(exports "$root/platform/web/js/$name")" = "$(exports "$work/first/$name")" ]; then ok "$name keeps its exports and the members of its classes"; else bad "$name changes an export or a member of an exported class"; fi
 done
 version="$(sed -n 's/^version="\(.*\)"$/\1/p' "$root/tools/web/minify.sh")"
 esbuild="${ESBUILD:-${JUI_TOOLS_CACHE:-$root/buck-out/jui-tools}/esbuild-$version/package/bin/esbuild}"
@@ -39,7 +39,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const [root, work, esbuild] = process.argv.slice(1);
-const pairs = fs.readFileSync(path.join(root, "tools/web/own_names.txt"), "utf8").split("\n").filter(Boolean).map((line) => line.split(" "));
+const pairs = fs.readFileSync(path.join(root, "platform/web/js/own_names.txt"), "utf8").split("\n").filter(Boolean).map((line) => line.split(" "));
 const names = pairs.map(([name]) => name);
 const errors = [];
 const seen = new Set();
@@ -95,8 +95,9 @@ for (const sample of ["ownElement", "ringControl", "atlasPage", "inboxUsed", "sc
 }
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 ' "$root" "$work" "$esbuild"; then ok "own_names.txt passes string, in, docs, used and --readable checks"; else bad "own_names.txt check failed"; fi
-read -r first_name first_short second_name second_short < <(head -n 2 "$root/tools/web/own_names.txt" | paste -sd' ' -)
+read -r first_name first_short second_name second_short < <(head -n 2 "$root/platform/web/js/own_names.txt" | paste -sd' ' -)
 mkdir -p "$work/two"
+cp "$root/platform/web/js/own_names.txt" "$work/two/"
 printf 'export const a = { %s: 1, %s: 2 }; export const useA = (o) => o.%s + o.%s + o.%s + o.%s;\n' "$first_name" "$second_name" "$first_name" "$first_name" "$first_name" "$second_name" > "$work/two/a.js"
 printf 'export const b = { %s: 1, %s: 2 }; export const useB = (o) => o.%s + o.%s + o.%s + o.%s;\n' "$second_name" "$first_name" "$second_name" "$second_name" "$second_name" "$first_name" > "$work/two/b.js"
 "$root/tools/web/minify.sh" "$work/two" "$work/two-out"
@@ -120,6 +121,14 @@ if (ax !== firstShort || bx !== firstShort || ay !== secondShort || by !== secon
 else
   bad "a name did not get the short name of the list"
 fi
+mkdir "$work/agent"
+for file in "$root"/demo/agent/*.mjs; do cp "$file" "$work/agent/$(basename "$file" .mjs).js"; done
+for folder in "$root/site" "$work/agent"; do
+  name="$(basename "$folder")"
+  "$root/tools/web/minify.sh" "$folder" "$work/$name-out"
+  "$esbuild" --minify --format=esm --target=es2022 --legal-comments=none --log-level=warning --outdir="$work/$name-plain" "$folder"/*.js
+  if diff -r "$work/$name-out" "$work/$name-plain" > /dev/null; then ok "$name keeps every property name"; else bad "$name lost a property name"; fi
+done
 wrong="$work/wrong-esbuild"
 printf '#!/usr/bin/env bash\necho 0.0.1\n' > "$wrong"
 chmod +x "$wrong"

@@ -16,7 +16,6 @@ around Ge
 atlasPage Qe
 backList Y
 batchBytes c
-begin ie
 bindGroup or
 capabilities _r
 capacity sr
@@ -95,7 +94,6 @@ prefScroll ye
 press H
 protoExports er
 reader cr
-record E
 recordSources hr
 recordsIn Q
 recordsOut He
@@ -126,7 +124,6 @@ shown lr
 signHandler Tr
 sourceAt Mr
 sourceBuffer rr
-spanned T
 stopInput Le
 tab q
 tabRound ce

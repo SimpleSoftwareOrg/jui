@@ -30,7 +30,7 @@ fi
 [ "$("$ESBUILD" --version)" = "$version" ] || { echo "minify: $ESBUILD is not version $version" >&2; exit 1; }
 mkdir -p "$out"
 options=("$form" --format=esm --target=es2022 --legal-comments=none --log-level=warning)
-names_file="$root/tools/web/own_names.txt"
+names_file="$source_directory/own_names.txt"
 mangle_dir=""
 if [ "$form" = --minify ] && [ -s "$names_file" ]; then
   mangle_dir="$(mktemp -d)"

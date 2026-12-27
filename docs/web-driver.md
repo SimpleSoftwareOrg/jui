@@ -23,14 +23,15 @@ after `minify.sh` it does not exist, and a copy beside it would be a second modu
 `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files without `minify.sh` ships all of
 them, and its page finds that one one round of the network later.
 
-**Short property names (`tools/web/own_names.txt`).** When minifying (not `--readable`), `tools/web/minify.sh` shortens only the property
-names listed in `tools/web/own_names.txt`. Each line is a name and its short name, so a name is the same in every file and in every
+**Short property names (`platform/web/js/own_names.txt`).** When minifying (not `--readable`), `tools/web/minify.sh` shortens only the
+property names in `own_names.txt` of the folder it minifies. Only `platform/web/js` has one: a folder without it (`site/`, `demo/agent/`, a
+host's own files) keeps every name. Each line is a name and its short name, so a name is the same in every file and in every
 release: a page that is open while a new release goes online loads that release's `tile.js` or `signs.js` beside its own `main.js`. A pair
 therefore stays as it is while the name is in use. A new name takes a short name that is not in the list and not a field in
 `platform/web/js` (the test says so if it is). A name may go on the list only when nothing outside `platform/web/js` can observe it: not a browser interface or style
 property (`web_test.mjs` checks `Object.getOwnPropertyNames` over `window`, the prototypes and `document.body.style`), not a member of an
 object passed to a browser call, not a field of a message, option or answer named in this document, not a field of an object that others hand
-to an export of `main.js` (the editor's `element` for `createA11y`), not a manifest key, not a wasm export, and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
+to an export of `main.js` (the editor's `element` for `createA11y`), not a member of a class that `main.js` exports (`RecordBatch`), not a manifest key, not a wasm export, and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
 document, unused names, short names given twice and short names that are already a field). When a frequent internal field clashes with an external name, rename the internal
 field in `platform/web/js` and add the new name to the list.
 

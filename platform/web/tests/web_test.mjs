@@ -419,28 +419,41 @@ async function demoPage(jui, base) {
     && memory.bytes === manifest.layout.memoryPages * 65536 && memory.tableSlots === manifest.layout.tableSlots, JSON.stringify(memory));
 }
 
+// Runs in the page and in a worker. A browser shows WebGPU, the clipboard and more only to a page of a secure address, so an empty page is not enough.
+function namesOfTheBrowser() {
+  const seen = new Set();
+  const add = (object) => {
+    for (let current = object; current; current = Object.getPrototypeOf(current)) for (const name of Object.getOwnPropertyNames(current)) seen.add(name);
+  };
+  add(globalThis);
+  for (const name of Object.getOwnPropertyNames(globalThis)) {
+    let value;
+    try { value = globalThis[name]; } catch { continue; }
+    if (typeof value === 'function' && value.prototype) add(value.prototype);
+    if (value && typeof value === 'object') add(value);
+  }
+  if (globalThis.document) add(document.body.style);
+  return [...seen];
+}
+
 async function ownNamesScenario(jui) {
-  const names = readFileSync(new URL('../../../tools/web/own_names.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')[0]);
-  const clashes = JSON.parse(await page(jui, `(() => {
-    const seen = new Set();
-    const add = (object) => {
-      if (!object || (typeof object !== 'object' && typeof object !== 'function')) return;
-      for (const name of Object.getOwnPropertyNames(object)) seen.add(name);
-    };
-    const addChain = (object) => {
-      for (let current = object; current; current = Object.getPrototypeOf(current)) add(current);
-    };
-    addChain(window);
-    for (const name of Object.getOwnPropertyNames(window)) {
-      let value;
-      try { value = window[name]; } catch { continue; }
-      if (typeof value === 'function' && value.prototype) addChain(value.prototype);
-      if (value && typeof value === 'object') add(value);
-    }
-    addChain(document.body.style);
-    return JSON.stringify(${JSON.stringify(names)}.filter((name) => seen.has(name)));
-  })()`));
-  check('no name in own_names.txt belongs to a browser interface or style', clashes.length === 0, clashes.join(', '));
+  const names = readFileSync(new URL('../js/own_names.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')[0]);
+  const inWorker = JSON.stringify(`postMessage((${namesOfTheBrowser})())`);
+  const places = {
+    'a page': `JSON.stringify((${namesOfTheBrowser})())`,
+    'a worker': `new Promise((resolve, reject) => {
+      const worker = new Worker(URL.createObjectURL(new Blob([${inWorker}])));
+      worker.onmessage = ({ data }) => { worker.terminate(); resolve(JSON.stringify(data)); };
+      worker.onerror = ({ message }) => reject(new Error(message));
+    })`,
+  };
+  for (const [place, expression] of Object.entries(places)) {
+    const seen = new Set(JSON.parse(await page(jui, expression)));
+    const missed = ['requestAdapter', 'mapAsync', 'onSubmittedWorkDone', 'postMessage'].filter((name) => !seen.has(name));
+    check(`the names of the browser in ${place} are all seen`, missed.length === 0, missed.join(', '));
+    const clashes = names.filter((name) => seen.has(name));
+    check(`no name in own_names.txt belongs to an interface or style of ${place}`, names.length > 0 && clashes.length === 0, clashes.join(', '));
+  }
 }
 
 async function main() {
@@ -450,8 +463,8 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
     const origin = `http://127.0.0.1:${server.address().port}`;
-    await ownNamesScenario(jui);
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
+    await ownNamesScenario(jui);
     await fixedSchemeScenario(jui, `${origin}/plain`, 'transfer channel');
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);
