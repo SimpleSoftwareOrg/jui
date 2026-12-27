@@ -413,7 +413,9 @@ c_test(
     ],
     deps = [
         ":walk",
+        "//core/host:host",
         "//core/host:text",
+        "//theme:theme",
     ],
 )
 

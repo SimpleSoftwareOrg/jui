@@ -1,8 +1,8 @@
 #include "parts.h"
 
-static uint32_t stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
+static uint32_t stack_word(uint32_t axis, uint32_t justify, uint32_t align, uint32_t gap) {
     return axis << sdk_stack_axis_shift | (justify & sdk_stack_field_mask) << sdk_stack_justify_shift |
-           (align & sdk_stack_field_mask) << sdk_stack_align_shift | sdk_token_gap << sdk_stack_gap_shift;
+           (align & sdk_stack_field_mask) << sdk_stack_align_shift | gap << sdk_stack_gap_shift;
 }
 
 static uint32_t enum_slot(SdkNode node, uint32_t slot, uint32_t fallback) {
@@ -11,7 +11,9 @@ static uint32_t enum_slot(SdkNode node, uint32_t slot, uint32_t fallback) {
 }
 
 static uint32_t line_layout(SdkNode node, uint32_t axis) {
-    return stack_word(axis, enum_slot(node, jui_basic_stack_justify, sdk_justify_start), enum_slot(node, jui_basic_stack_align, sdk_align_stretch));
+    bool close = axis == sdk_axis_vertical && basic_in_row(node);
+    return stack_word(axis, enum_slot(node, jui_basic_stack_justify, sdk_justify_start), enum_slot(node, jui_basic_stack_align, sdk_align_stretch),
+                      close ? sdk_token_focus_width : sdk_token_gap);
 }
 
 static uint32_t list_axis(SdkNode node) {
@@ -19,7 +21,7 @@ static uint32_t list_axis(SdkNode node) {
 }
 
 static uint32_t list_layout(SdkNode node) {
-    return stack_word(list_axis(node), sdk_justify_start, enum_slot(node, jui_basic_list_align, sdk_align_stretch));
+    return stack_word(list_axis(node), sdk_justify_start, enum_slot(node, jui_basic_list_align, sdk_align_stretch), sdk_token_gap);
 }
 
 SdkSize basic_row_measure(SdkNode node, SdkSize max) {
