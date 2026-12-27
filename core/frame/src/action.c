@@ -12,21 +12,16 @@ static bool named_action(JuiEngine *engine, const JuiValue *value) {
     return named.type == jui_type_string;
 }
 
-JuiSpace jui_frame_payload(const JuiEngine *engine) {
-    uint32_t start = engine->writer.used + sizeof(RecordsAction);
-    return start < jui_outbox_bytes ? (JuiSpace){engine->writer.buffer + start, jui_outbox_bytes - start} : (JuiSpace){0, 0};
-}
-
 static uint32_t payload_of(JuiEngine *engine, uint32_t node, uint32_t slot, bool *dispatched) {
     engine->routing.collect_open = true;
     engine->routing.mute_refusal = engine->key_repeated;
     JuiValue value;
     context_action_value(node, slot, &value);
     engine->routing.collect_open = false;
-    *dispatched = value.type == jui_type_object && named_action(engine, &value);
     if (value.type != jui_type_object) {
         return 0;
     }
+    *dispatched = named_action(engine, &value);
     JuiSpace space = jui_frame_payload(engine);
     return jui_expr_constant_raw(&engine->expr, &engine->data, &value, &space);
 }
@@ -39,7 +34,6 @@ static void fill(JuiEngine *engine, RecordsAction *record, uint32_t row, uint32_
     record->surface = jui_component_surface(&engine->tables, row);
     record->component = jui_component_slot_id(&engine->tables, row);
     record->input = engine->input_cause;
-    record->flags = 0;
     record->time = time_of(engine);
     record->payload = records_writer_tail(&engine->writer, engine->writer.buffer + engine->writer.used, length);
     record->digest = engine->frame.digest;
@@ -103,7 +97,6 @@ uint32_t sdk_action(SdkNode node, uint32_t slot) {
         return 0;
     }
     if (!context_node(node) || context_call(node, slot)) {
-        engine->awaits.sent_node = 0;
         return 1;
     }
     if (jui_act_refused(engine, node, true)) {

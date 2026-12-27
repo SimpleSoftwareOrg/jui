@@ -152,6 +152,7 @@ void transport_close(Transport *transport);
 void transport_step(Transport *transport, uint64_t now);
 uint32_t transport_descriptors(const Transport *transport, struct pollfd *descriptors, uint32_t capacity);
 uint64_t transport_wake_at(const Transport *transport);
+uint64_t transport_retry_delay(const Transport *transport);
 const uint8_t *transport_records(const Transport *transport, uint32_t *length);
 void transport_records_drained(Transport *transport, uint32_t length);
 uint32_t transport_send(Transport *transport, const uint8_t *records, uint32_t length);

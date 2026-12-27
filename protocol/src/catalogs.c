@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "protocol/src/internal.h"
+#include "protocol/src/answer.h"
 
 enum { size_hint_bytes = 4 };
 
@@ -113,8 +113,9 @@ uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t
 }
 
 uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+    AnswerRows rows = {catalog, first, count, true};
     for (uint32_t i = 0; i < count; i++) {
-        ProtocolText name = catalog_text(catalog, catalog->names[first + i]);
+        ProtocolText name = catalog_listed_name(&rows, i);
         if (name.length == text->length && memcmp(name.bytes, text->bytes, text->length) == 0) {
             return i;
         }

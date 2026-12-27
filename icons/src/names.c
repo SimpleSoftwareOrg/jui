@@ -63,4 +63,5 @@ const struct icons_name icons_names[icons_count] = {
     {"expandMore", 10, {0xEE, 0x80, 0xBB}},
     {"expandLess", 10, {0xEE, 0x80, 0xBC}},
     {"chevronRight", 12, {0xEE, 0x80, 0xBD}},
+    {"localBar", 8, {0xEE, 0x80, 0xBE}},
 };

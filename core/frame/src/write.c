@@ -39,6 +39,11 @@ bool context_slot_path(uint32_t node, uint32_t slot, JuiBytes *path) {
     return path->bytes[0] == '/' || context_whole_path(node, *path, path);
 }
 
+JuiSpace jui_frame_payload(const JuiEngine *engine) {
+    uint32_t start = engine->writer.used + sizeof(RecordsAction);
+    return start < jui_outbox_bytes ? (JuiSpace){engine->writer.buffer + start, jui_outbox_bytes - start} : (JuiSpace){0, 0};
+}
+
 uint32_t sdk_writes(SdkNode node, uint32_t slot) {
     JuiBytes path = {0, 0};
     return !context_engine()->call_unheld && context_slot_path(node, slot, &path) ? 1 : 0;

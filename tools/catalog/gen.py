@@ -62,6 +62,7 @@ STANDARD_MIXINS = {"@catalogId", "@accessibility", "@metadata", "@checks"}
 COMMON_TYPES = "common_types.json"
 CALLERS = {"rendererOnly": 1, "agentOnly": 2, "rendererOrAgent": 3}
 PROPERTY_REQUIRED, PROPERTY_CLOSED, PROPERTY_MEMBERS, PROPERTY_BASIC_NAMES = 1, 2, 4, 8
+NAME_BASIC_BIT = 0x8000
 BOUND_MINIMUM, BOUND_MAXIMUM, BOUND_EXCLUSIVE_MINIMUM, BOUND_EXCLUSIVE_MAXIMUM = 1, 2, 4, 8
 BOUND_BYTES = 24
 TYPE_DECLARED, TYPE_CLOSED, TYPE_CHECKABLE = 1, 2, 4
@@ -562,7 +563,23 @@ class Pool:
             return 0
         if key not in self.lists:
             self.lists[key] = len(self.names)
-            self.names.extend(self.text(item) for item in items)
+            for item in items:
+                offset = self.text(item)
+                if offset >= NAME_BASIC_BIT:
+                    raise ValueError("the catalog's strings pass 32 KiB")
+                self.names.append(offset)
+        return self.lists[key]
+
+    def mixed_name_list(self, basic_first, basic_count, extra):
+        key = (None, basic_first, basic_count, tuple(extra))
+        if key not in self.lists:
+            self.lists[key] = len(self.names)
+            self.names.extend([NAME_BASIC_BIT | basic_first, basic_count])
+            for item in extra:
+                offset = self.text(item)
+                if offset >= NAME_BASIC_BIT:
+                    raise ValueError("the catalog's strings pass 32 KiB")
+                self.names.append(offset)
         return self.lists[key]
 
 
@@ -577,6 +594,16 @@ def wrapped(prefix, items, suffix):
     return lines
 
 
+def shared_prefix(key, shared_names):
+    if not shared_names or len(key) < 4:
+        return None
+    for length in range(len(key) - 1, 2, -1):
+        prefix = key[:length]
+        if prefix in shared_names:
+            return shared_names[prefix], length, key[length:]
+    return None
+
+
 def property_rows(rows, slots, pool, links=None, shared_names=None):
     out = []
     for index, ((name, kind, values, required), slot) in enumerate(zip(rows, slots)):
@@ -584,10 +611,14 @@ def property_rows(rows, slots, pool, links=None, shared_names=None):
             raise ValueError(f"property {name} has more than {VALUE_CAP} enum values")
         flags = PROPERTY_REQUIRED if required else 0
         key = tuple(values or [])
+        prefix = None if (links and index in links) or (shared_names and len(key) >= 2 and key in shared_names) else shared_prefix(key, shared_names)
         if links and index in links:
             first, count, extra = links[index]
         elif shared_names and len(key) >= 2 and key in shared_names:
             first, count, extra = shared_names[key], len(key), PROPERTY_BASIC_NAMES
+        elif prefix is not None:
+            basic_first, basic_count, tail = prefix
+            first, count, extra = pool.mixed_name_list(basic_first, basic_count, tail), len(key), 0
         else:
             first, count, extra = pool.name_list(values or []), len(values or []), 0
         out.append(f"{{{pool.text(name)}, catalog_kind_{kind}, {flags | extra}, {first}, {count}, {slot}}}")

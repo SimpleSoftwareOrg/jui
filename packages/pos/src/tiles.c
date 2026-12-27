@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "packages/shared/shared.h"
 
 enum {
     default_columns = 3,
@@ -68,9 +69,9 @@ void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t states = disabled(node) ? sdk_variant_disabled | (pos_states(node) & sdk_variant_focused) : pos_states(node);
     sdk_rect(point, size, sdk_box_button | states << sdk_variant_shift | sdk_rect_eases);
     uint32_t top = sdk_top(point) + padding;
-    int32_t name = sdk_number(node, pos_product_tile_icon);
-    if (name > 0) {
-        sdk_icon(sdk_point(sdk_left(point) + pos_centered(sdk_width(size), icon), top), sdk_size(icon, icon), (uint32_t)name - 1, sdk_style_body);
+    int32_t sign = shared_icon_of(sdk_number(node, pos_product_tile_icon));
+    if (sign != shared_icon_none) {
+        sdk_icon(sdk_point(sdk_left(point) + pos_centered(sdk_width(size), icon), top), sdk_size(icon, icon), (uint32_t)sign, sdk_style_body);
     }
     top += icon + sdk_token(sdk_token_gap);
     top += centered_text(node, pos_product_tile_label, sdk_point(sdk_left(point), top), sdk_width(size));

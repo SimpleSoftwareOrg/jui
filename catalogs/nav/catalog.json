@@ -56,7 +56,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "The icon of the destination, from the Basic catalog icon names.",
+          "description": "The icon of the destination, from the Basic catalog icon names, plus localBar.",
           "enum": [
             "accountCircle",
             "add",
@@ -116,7 +116,8 @@
             "volumeMute",
             "volumeOff",
             "volumeUp",
-            "warning"
+            "warning",
+            "localBar"
           ]
         },
         "route": {

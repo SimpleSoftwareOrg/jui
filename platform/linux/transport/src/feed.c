@@ -57,6 +57,9 @@ uint32_t feed_bytes(Transport *transport, TransportLink *link, const uint8_t *by
     uint32_t fed = protocol_feed(&transport->protocol, bytes, length);
     if (fed > 0) {
         link->last_byte = bytes[fed - 1];
+        if (link->role == link_stream) {
+            transport->status.failures = 0;
+        }
     }
     link->stalled = fed < length;
     transport->owner = protocol_idle(&transport->protocol) ? link_none : link->role;

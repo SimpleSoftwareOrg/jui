@@ -262,13 +262,22 @@ bool client_disconnected(void) {
     return retrying && status->failures > 0;
 }
 
+static uint32_t ceil_seconds(uint64_t micros) {
+    uint64_t seconds = (micros + client_micros_per_second - 1) / client_micros_per_second;
+    return seconds > UINT32_MAX ? UINT32_MAX : (uint32_t)seconds;
+}
+
 uint32_t client_retry_seconds(uint64_t now) {
     const TransportStatus *status = transport_status(&client.transport);
     if (status->state != transport_state_waiting || status->retry_at <= now) {
         return 0;
     }
-    uint64_t remaining = (status->retry_at - now + client_micros_per_second - 1) / client_micros_per_second;
-    return remaining > UINT32_MAX ? UINT32_MAX : (uint32_t)remaining;
+    return ceil_seconds(status->retry_at - now);
+}
+
+uint32_t client_retry_interval_seconds(void) {
+    uint64_t delay = transport_retry_delay(&client.transport);
+    return delay == 0 ? 0u : ceil_seconds(delay);
 }
 
 ClientReport client_report(void) {
