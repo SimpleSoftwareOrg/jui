@@ -131,9 +131,8 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
         return false;
     }
     if (fault == basic_date_fine) {
-        const char *format = basic_date_formats + basic_date_format_at[shape];
         for (uint32_t i = 0; i < basic_date_lengths[shape]; i++) {
-            sdk_scratch_put(shown((uint8_t)format[i]));
+            sdk_scratch_put(shown((uint8_t)basic_date_formats[basic_date_format_at[shape] + i]));
         }
     } else if (fault == basic_date_outside) {
         put_range(node, shape);

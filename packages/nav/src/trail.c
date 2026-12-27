@@ -4,9 +4,9 @@ static uint32_t crumb_spacer(uint32_t icon) {
     return icon + sdk_token(sdk_token_gap) * nav_halves;
 }
 
-static void crumb_separator(SdkNode node, SdkPoint at, uint32_t line, uint32_t icon) {
-    uint32_t top = sdk_top(at) + nav_centered(line, icon);
-    uint32_t left = sdk_left(at) + sdk_token(sdk_token_gap);
+static void crumb_separator(SdkNode node, SdkPoint origin, uint32_t line, uint32_t icon) {
+    uint32_t top = sdk_top(origin) + nav_centered(line, icon);
+    uint32_t left = sdk_left(origin) + sdk_token(sdk_token_gap);
     if (sdk_number(node, nav_breadcrumb_separator) == nav_breadcrumb_separator_chevron) {
         sdk_icon(sdk_point(left, top), sdk_size(icon, icon), nav_icon_chevron, sdk_style_caption);
         return;
@@ -15,12 +15,17 @@ static void crumb_separator(SdkNode node, SdkPoint at, uint32_t line, uint32_t i
     sdk_rect(sdk_point(left + nav_centered(icon, thin), top), sdk_size(thin, icon), sdk_box_divider);
 }
 
-static void crumb_level(SdkNode child, bool last) {
+static void crumb_place(SdkNode child, SdkPoint corner, SdkSize room, bool last) {
+    sdk_place(child, corner, room);
     if (last) {
         sdk_a11y_child_state(child, sdk_a11y_current);
     } else {
         sdk_ink(child, sdk_style_quiet);
     }
+}
+
+static uint32_t crumb_next_slot(TrailFlow *flow, uint32_t spacer, uint32_t index) {
+    return index > 0 ? nav_flow_next(flow, spacer) : 0;
 }
 
 static SdkSize crumbs_walk(SdkNode node, SdkPoint point, SdkSize size, bool paint) {
@@ -29,19 +34,16 @@ static SdkSize crumbs_walk(SdkNode node, SdkPoint point, SdkSize size, bool pain
     uint32_t count = sdk_child_count(node);
     TrailFlow flow = {sdk_width(size), 0, 0, 0, 0};
     for (uint32_t i = 0; i < count; i++) {
-        SdkNode child = sdk_child(node, i);
-        SdkSize measured = sdk_child_size(child);
-        if (i > 0) {
-            uint32_t mark = nav_flow_next(&flow, crumb_spacer(icon));
-            if (paint) {
-                crumb_separator(node, sdk_point(sdk_left(point) + mark, sdk_top(point) + flow.line * line), line, icon);
-            }
+        SdkSize measured = sdk_child_size(sdk_child(node, i));
+        uint32_t mark = crumb_next_slot(&flow, crumb_spacer(icon), i);
+        if (i > 0 && paint) {
+            crumb_separator(node, sdk_point(sdk_left(point) + mark, sdk_top(point) + flow.line * line), line, icon);
         }
         SdkSize room = sdk_size(nav_fitted(&flow, sdk_width(measured)), sdk_height(measured));
         uint32_t left = nav_flow_next(&flow, sdk_width(room));
         if (paint) {
-            sdk_place(child, sdk_point(sdk_left(point) + left, sdk_top(point) + flow.line * line + nav_centered(line, sdk_height(room))), room);
-            crumb_level(child, i + 1 == count);
+            SdkPoint corner = sdk_point(sdk_left(point) + left, sdk_top(point) + flow.line * line + nav_centered(line, sdk_height(room)));
+            crumb_place(sdk_child(node, i), corner, room, i + 1 == count);
         }
     }
     return sdk_size(nav_fitted(&flow, flow.widest), (flow.line + 1) * line);
@@ -85,25 +87,40 @@ static void say_done(SdkNode title) {
     sdk_a11y_description(title, sdk_ref_scratch);
 }
 
-static void step_mark(SdkNode node, uint32_t index, SdkPoint point, uint32_t side) {
-    int32_t current = sdk_number(node, nav_steps_current);
-    int32_t status = sdk_number(node, nav_steps_status);
-    bool done = (int32_t)index < current || ((int32_t)index == current && status == nav_steps_status_finish);
-    bool here = (int32_t)index == current;
-    bool failed = here && status == nav_steps_status_error;
-    sdk_rect(point, sdk_size(side, side), here && !done && !failed ? sdk_box_button_primary : sdk_box_button);
-    if (failed || done) {
-        step_icon(point, side, failed ? nav_icon_close : nav_icon_check, failed ? sdk_style_error : sdk_style_link);
-    } else {
-        step_number(index, point, side, here ? sdk_style_inverse : sdk_style_placeholder);
-    }
-    SdkNode title = sdk_child(node, index);
+static void step_state(SdkNode title, bool here, bool failed, bool done) {
     if (here) {
         sdk_a11y_child_state(title, sdk_a11y_current | (failed ? sdk_a11y_invalid : 0));
     }
     if (done) {
         say_done(title);
     }
+}
+
+static bool step_is_done(int32_t index, int32_t current, int32_t status) {
+    return index < current || (index == current && status == nav_steps_status_finish);
+}
+
+static void step_glyph(SdkPoint point, uint32_t side, uint32_t index, uint32_t flags) {
+    enum { flag_here = 1, flag_done = 2, flag_failed = 4 };
+    if ((flags & flag_failed) != 0) {
+        step_icon(point, side, nav_icon_close, sdk_style_error);
+    } else if ((flags & flag_done) != 0) {
+        step_icon(point, side, nav_icon_check, sdk_style_link);
+    } else {
+        step_number(index, point, side, (flags & flag_here) != 0 ? sdk_style_inverse : sdk_style_placeholder);
+    }
+}
+
+static void step_mark(SdkNode node, uint32_t index, SdkPoint point, uint32_t side) {
+    enum { flag_here = 1, flag_done = 2, flag_failed = 4 };
+    int32_t current = sdk_number(node, nav_steps_current);
+    int32_t status = sdk_number(node, nav_steps_status);
+    bool done = step_is_done((int32_t)index, current, status);
+    bool here = (int32_t)index == current;
+    bool failed = here && status == nav_steps_status_error;
+    sdk_rect(point, sdk_size(side, side), here && !done && !failed ? sdk_box_button_primary : sdk_box_button);
+    step_glyph(point, side, index, (here ? flag_here : 0u) | (done ? flag_done : 0u) | (failed ? flag_failed : 0u));
+    step_state(sdk_child(node, index), here, failed, done);
 }
 
 static void step_paint(SdkNode node, uint32_t index, SdkPoint point, uint32_t limit) {

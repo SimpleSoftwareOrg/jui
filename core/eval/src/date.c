@@ -87,7 +87,9 @@ static void read_fraction(EvalScan *scan, Moment *moment) {
     }
     scan->fine = scan->fine && eval_scan_digit(scan);
     for (uint32_t i = 0; i < millis_digits; i++) {
-        moment->millis = moment->millis * decimal_base + (eval_scan_digit(scan) ? scan->text.bytes[scan->spot++] - '0' : 0);
+        bool has = eval_scan_digit(scan);
+        moment->millis = moment->millis * decimal_base + (has ? scan->text.bytes[scan->spot] - '0' : 0);
+        scan->spot += has ? 1 : 0;
     }
     for (uint32_t i = millis_digits; i < fraction_cap && eval_scan_digit(scan); i++) {
         scan->spot++;

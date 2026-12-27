@@ -241,6 +241,7 @@ static uint32_t paint_box(SdkNode node, bool date, SdkPoint field, SdkSize box) 
     if (note_slot != sdk_slot_count) {
         basic_note_draw(node, note_slot, sdk_point(sdk_left(field), sdk_top(field) + sdk_height(box)), sdk_width(box));
     }
+    sdk_clip(node, field, box);
     return fault;
 }
 
@@ -260,7 +261,6 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkPoint field = sdk_point(sdk_left(point), sdk_top(point) + paint_header(node, date, point));
     SdkSize box = sdk_size(sdk_width(size), box_height(node, style, sdk_width(size)));
     uint32_t fault = paint_box(node, date, field, box);
-    sdk_clip(node, field, box);
     uint32_t flags = editor_flags(node, kind, date, fault);
     sdk_text_editor(node, value_slot(date), flags);
     SdkPoint origin = text_origin(field);
