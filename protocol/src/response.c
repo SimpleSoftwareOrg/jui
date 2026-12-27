@@ -28,12 +28,6 @@ uint32_t response_value(Protocol *protocol, const JsonEvent *event) {
     return 0;
 }
 
-uint32_t response_program(Protocol *protocol, uint32_t slot) {
-    protocol->message.has_value = protocol->message.has_value || slot == slot_response_value;
-    protocol->message.has_error = protocol->message.has_error || slot == slot_response_error;
-    return 0;
-}
-
 static bool error_member(const Protocol *protocol, const OpMember *member, ResponseError *error, uint32_t *found) {
     const RecordsOp *ops = protocol->program.ops;
     ProtocolText key = op_text(protocol, member->key);
@@ -102,9 +96,4 @@ uint32_t commit_response(Protocol *protocol) {
     uint32_t entry = calls_find(protocol, &ident);
     message->ignored = entry == RECORDS_NONE;
     return message->ignored ? 0 : write_response(protocol, entry, &error);
-}
-
-void response_settle(Protocol *protocol) {
-    ProtocolText ident = name_text(&protocol->message.call_id);
-    calls_release(protocol, calls_find(protocol, &ident));
 }

@@ -482,9 +482,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
-  that comes before the core's answer meets the new text. Otherwise, and during a composition, the driver answers `copy` and `cut` with the
-  selection last published by the core, sends a Delete key record for a `cut` that copied something, and makes a `paste` a text commit at
-  the caret. In an obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
+  that comes before the core's answer meets the new text. Otherwise, the driver makes a `paste` a text commit at the caret, and answers
+  `copy` and `cut` with the selection last published by the core, sending a Delete key record for a `cut` that copied something — except
+  during a composition in the textarea, where it answers from the textarea's selection instead: `copy` writes it when not empty, `cut`
+  writes it and sends Delete before any letter has changed, and once a letter has changed `cut` leaves the clipboard and text alone. In an
+  obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
   A paste is one undo step (the core merges a
   commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`

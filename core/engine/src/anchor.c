@@ -191,6 +191,7 @@ void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t ax
     if (frame->count[node] > 0) {
         PartsBuilt built;
         parts_built(engine, node, axis, &built);
+        frame->shift[node] = 0;
         frame->shift[node] = first_place(engine, &built, scroll);
         reckon(engine, scroll, &built);
         hide_above(engine, &built, jui_scroll_limit(scroll));

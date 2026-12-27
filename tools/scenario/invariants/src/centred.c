@@ -20,6 +20,15 @@ static bool is_button(const Pass *pass, uint32_t node) {
     return jui_component_catalog(tables, row) == jui_catalog_basic && jui_component_kind(tables, row) == jui_basic_button;
 }
 
+static bool fills(const JuiFrame *frame, uint32_t node) {
+    uint32_t taken = both * jui_host_token(sdk_token_control_padding);
+    return frame->count[node] > 0 && sdk_width(frame->size[frame->first[node]]) + taken >= sdk_width(frame->size[node]);
+}
+
+static bool line_of_parts(const JuiFrame *frame, uint32_t node) {
+    return fills(frame, node) && frame->count[frame->first[node]] > 1;
+}
+
 static uint32_t apart(uint32_t one, uint32_t other) {
     return one > other ? one - other : other - one;
 }
@@ -51,9 +60,7 @@ static bool content_of(const JuiFrame *frame, uint32_t node, Span *drawn) {
 }
 
 static uint32_t allowed(const JuiFrame *frame, uint32_t node) {
-    uint32_t taken = both * jui_host_token(sdk_token_control_padding);
-    bool full = frame->count[node] > 0 && sdk_width(frame->size[frame->first[node]]) + taken >= sdk_width(frame->size[node]);
-    return full ? jui_host_token(sdk_token_font_size_body) : centre_slack;
+    return fills(frame, node) ? jui_host_token(sdk_token_font_size_body) : centre_slack;
 }
 
 void rule_centred(const Pass *pass) {
@@ -62,6 +69,11 @@ void rule_centred(const Pass *pass) {
         Span drawn;
         if (jui_frame_hidden(frame, node) || !is_button(pass, node) || !content_of(frame, node, &drawn)) {
             continue;
+        }
+        if (line_of_parts(frame, node)) {
+            JuiRect line = pass_node_rect(frame, frame->first[node]);
+            drawn.left = sdk_left(line.point);
+            drawn.right = sdk_left(line.point) + sdk_width(line.size);
         }
         uint32_t off = off_centre(pass_node_rect(frame, node), &drawn);
         if (off > allowed(frame, node)) {

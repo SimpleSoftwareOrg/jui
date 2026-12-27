@@ -1,0 +1,43 @@
+{"scenario": {"title": "An AutoComplete whose option is chosen keeps the choice when a late answer to an earlier letter arrives, and is still cleared when the agent clears it (#1788)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 900]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "n": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["n", "f"]}, {"id": "n", "component": "TextField", "label": "N", "value": {"@path": "/n"}}, {"id": "f", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "C", "value": {"@path": "/t"}, "action": {"event": {"name": "q", "context": {"t": {"@path": "/t"}}}}, "children": ["o1", "o2"]}, {"id": "o1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Sofia", "value": "Sofia"}, {"id": "o2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Sopot", "value": "Sopot"}]}}
+{"tap": "f", "time": 1000000}
+{"type": "S", "time": 1100000}
+{"type": "o", "time": 1300000}
+{"key": "ArrowDown", "time": 1500000}
+{"key": "Enter", "time": 1600000}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {"data": {"/t": "Sofia"}, "actions": [{"name": "q", "context": {"t": "S"}}, {"name": "q", "context": {"t": "So"}}, {"name": "q", "context": {"t": "Sofia"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "So"}}
+{"expect": {"data": {"/t": "Sofia"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"t": "S", "n": ""}}}
+{"expect": {"data": {"/t": "Sofia"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": ""}}
+{"expect": {"data": {"/t": ""}}}
+{"type": "S", "time": 3100000}
+{"type": "o", "time": 3300000}
+{"tap": "o1", "time": 3500000}
+{"frame": 1766000004000, "time": 4000000}
+{"expect": {"data": {"/t": "Sofia"}, "actions": [{"name": "q", "context": {"t": "S"}}, {"name": "q", "context": {"t": "So"}}, {"name": "q", "context": {"t": "Sofia"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "So"}}
+{"expect": {"data": {"/t": "Sofia"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": ""}}
+{"expect": {"data": {"/t": ""}}}
+{"tap": "f", "time": 5000000}
+{"type": "S", "time": 5100000}
+{"type": "o", "time": 5300000}
+{"key": "ArrowDown", "time": 5500000}
+{"key": "Enter", "time": 5600000}
+{"tap": "n", "time": 5700000}
+{"type": "E", "time": 5800000}
+{"type": "v", "time": 5900000}
+{"type": "a", "time": 6000000}
+{"frame": 1766000006500, "time": 6500000}
+{"expect": {"data": {"/t": "Sofia", "/n": "Eva"}, "actions": [{"name": "q", "context": {"t": "S"}}, {"name": "q", "context": {"t": "So"}}, {"name": "q", "context": {"t": "Sofia"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"t": "Sofia", "n": ""}}}
+{"expect": {"data": {"/t": "Sofia", "/n": "Eva"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/n", "value": ""}}
+{"expect": {"data": {"/n": "Eva"}}}

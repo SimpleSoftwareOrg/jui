@@ -34,6 +34,9 @@
 enum {
     jui_frame_node_cap = JUI_FRAME_NODE_CAP,
     jui_frame_hidden_bits = 32,
+    jui_row_lead = 63,
+    jui_row_answers = 64,
+    jui_row_line = 128,
     jui_frame_level_cap = 64,
     jui_dialog_bit = 134217728,
     jui_draw_cap = JUI_DRAW_CAP,
@@ -228,6 +231,7 @@ typedef struct {
     uint32_t unmounted[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t left_out[jui_frame_node_cap / jui_frame_hidden_bits];
     uint32_t kept[jui_frame_node_cap / jui_frame_hidden_bits];
+    uint8_t rows[jui_frame_node_cap];
     uint8_t again[jui_frame_node_cap];
     SdkSize flow[jui_frame_node_cap];
     JuiMarks marks;
@@ -392,6 +396,7 @@ typedef struct {
     bool text_refused;
     bool call_fixed;
     bool call_unheld;
+    bool history_quiet;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     JuiEditNoted edit_noted;

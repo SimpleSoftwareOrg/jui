@@ -37,17 +37,13 @@ bool jui_replay_note_record(JuiReplay *replay, JuiBytes record) {
     RecordsHeader header;
     memcpy(&header, record.bytes, sizeof header);
     bool input = header.kind >= records_kind_pointer && header.kind != records_kind_log_append;
-    bool noted = input ? jui_replay_note_input(replay, record) : note_protocol(replay, &header, record);
-    replay->lost |= !noted;
-    return noted;
+    return input ? jui_replay_note_input(replay, record) : note_protocol(replay, &header, record);
 }
 
 bool jui_replay_note_digest(JuiReplay *replay, uint64_t digest, bool acted) {
     replay->boundaries |= acted ? jui_replay_boundary_action : 0;
     uint32_t secret = replay->secret ? jui_replay_after_secret : 0;
     JuiReplayFrame frame = {digest, replay->boundaries | secret, 0};
-    bool noted = jui_replay_note_frame(replay, &frame);
-    replay->lost |= !noted;
     replay->boundaries = 0;
-    return noted;
+    return jui_replay_note_frame(replay, &frame);
 }

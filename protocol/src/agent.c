@@ -32,21 +32,6 @@ uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident) {
     return RECORDS_NONE;
 }
 
-void calls_release(Protocol *protocol, uint32_t entry) {
-    if (entry < protocol_pending_call_cap && protocol->calls.id_lengths[entry] > 0) {
-        protocol->calls.id_lengths[entry] = 0;
-        protocol->calls.used--;
-    }
-}
-
-void calls_drop_surface(Protocol *protocol, uint32_t surface) {
-    for (uint32_t entry = 0; entry < protocol_pending_call_cap; entry++) {
-        if (protocol->calls.surface[entry] == surface) {
-            calls_release(protocol, entry);
-        }
-    }
-}
-
 static void calls_keep(Protocol *protocol, const AgentRequest *request) {
     ProtocolCalls *calls = &protocol->calls;
     for (uint32_t entry = 0; entry < protocol_pending_call_cap; entry++) {

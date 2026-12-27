@@ -18,6 +18,8 @@ enum {
 uint32_t jui_frame_hinted_by(const JuiFrame *frame, uint32_t node);
 bool jui_frame_hinted_invalid(const JuiFrame *frame, uint32_t node);
 bool jui_frame_try(uint32_t node, uint32_t how);
+bool jui_frame_in_flow(SdkNode child);
+void jui_frame_row(SdkNode child, uint32_t row);
 void jui_frame_keep_wrong(JuiEngine *engine, uint32_t node);
 void jui_frame_accessibility(JuiEngine *engine, uint32_t node, bool keep_name);
 void jui_frame_accessibility_details(JuiEngine *engine, uint32_t node);

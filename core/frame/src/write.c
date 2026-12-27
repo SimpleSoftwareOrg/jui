@@ -53,7 +53,8 @@ void context_batch_open(LocalBatch *batch, uint32_t node) {
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
     engine->typed.stale = true;
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
-    batch->quiet = false;
+    batch->quiet = engine->history_quiet;
+    engine->history_quiet = false;
     batch->masked = edit_masked(node);
     batch->emptied = false;
     batch->turned = false;
@@ -132,6 +133,7 @@ void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale
         LocalValue local = {records_value_number, (double)value / scale, {0, 0}};
         context_write(node, path, &local);
     }
+    context_clear_quiet();
 }
 
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
@@ -154,6 +156,7 @@ void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
     } else if (context_slot_unbound(node, slot)) {
         context_set_local_flags(node, 1u << slot, value != 0);
     }
+    context_clear_quiet();
 }
 
 void sdk_write_wide(SdkNode node, uint32_t slot, int64_t value) {
@@ -162,6 +165,7 @@ void sdk_write_wide(SdkNode node, uint32_t slot, int64_t value) {
         LocalValue local = {records_value_number, (double)value, {0, 0}};
         context_write(node, path, &local);
     }
+    context_clear_quiet();
 }
 
 void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
@@ -197,6 +201,7 @@ static LocalValue value_of(uint32_t node, uint32_t source) {
 void sdk_write_to(SdkNode node, SdkNode owner, uint32_t target, uint32_t source) {
     JuiBytes path = {0, 0};
     if (!context_node(node) || !context_target_path(owner, target, &path)) {
+        context_clear_quiet();
         return;
     }
     LocalValue value = value_of(node, source);

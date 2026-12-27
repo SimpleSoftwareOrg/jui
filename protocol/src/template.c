@@ -395,15 +395,6 @@ static void template_part(Template *template) {
     }
 }
 
-bool template_wanted(const ProtocolText *text) {
-    for (uint32_t i = 0; i + 1 < text->length; i++) {
-        if (text->bytes[i] == '$' && text->bytes[i + 1] == '{') {
-            return true;
-        }
-    }
-    return false;
-}
-
 uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog) {
     RecordsProgramWriter *program = &protocol->program;
     Template template = {protocol, program->pool + string->offset, string->offset, string->length, 0, catalog, 0, 0, state_value, 0,

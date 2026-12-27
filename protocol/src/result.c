@@ -3,11 +3,6 @@
 
 #include "protocol/src/internal.h"
 
-void response_open(ProtocolWriter *writer, const ProtocolText *call_id) {
-    writer_text(writer, "{\"version\":\"1.0\",\"rendererFunctionResponse\":{\"functionCallId\":");
-    writer_string(writer, call_id->bytes, call_id->length);
-}
-
 void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message) {
     writer_text(writer, ",\"error\":{\"code\":");
     writer_string(writer, (const uint8_t *)records_code_names[code], text_size(records_code_names[code]));
