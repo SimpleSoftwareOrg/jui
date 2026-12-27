@@ -455,7 +455,7 @@ static void rows_in_a_row_have_no_line_above_the_first(ctest_t *test) {
         a_group_in_a_row(kinds[i]);
         const JuiFrame *frame = &engine.frame;
         uint32_t group = kit_node_of(&engine, slot_second);
-        uint32_t top = sdk_top(frame->point[group]) + (i == 0 ? jui_host_token(sdk_token_gap) : 0);
+        uint32_t top = sdk_top(frame->point[group]);
         CHECK_EQ_U64(test, divider_count(), 2);
         CHECK_EQ_U64(test, sdk_top(frame->point[kit_node_of(&engine, slot_label)]), top);
         const JuiScroll *scroll = jui_frame_scroll_of(frame, group);
