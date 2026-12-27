@@ -100,7 +100,7 @@ export const pages = {
 
   tree_list: page(['part'], [work('part', 'TreeList', { label: 'Projects', rows: bound('/rows'), selection: bound('/chosen') })], { rows: [{ key: 'jui', label: 'JUI', level: 0, open: 2, sign: 'folder' }, { key: 'r1', label: 'Release 1', level: 1, open: 0, tone: 'accent', count: 3 }], chosen: 'r1' }),
 
-  palette: page(['part'], [work('part', 'Palette', { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), action: event('take') })], { open: true, query: '', rows: [{ key: 'costs', label: 'Costs', group: 'Pages', keys: 'Ctrl+K' }] }),
+  palette: page(['under', 'part'], [button('under'), work('part', 'Palette', { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), placeholder: 'Search pages', emptyText: 'Nothing matches', action: event('take'), queryAction: event('search'), chosen: bound('/chosen') })], { open: false, query: '', chosen: '', rows: [{ key: 'costs', label: 'Costs', note: 'Monthly spend', group: 'Pages', keys: 'Ctrl+K', sign: 'item' }, { key: 'alerts', label: 'Alerts', note: 'Open items', group: 'Actions', keys: 'Ctrl+A', sign: 'info' }] }, [800, 600]),
 
   move_list: page(['part'], [work('part', 'MoveList', { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: event('moved') })], { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' }),
 

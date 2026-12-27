@@ -103,7 +103,7 @@ export const bases = {
 
   TreeList: { x: { label: 'Projects', rows: bound('/rows'), selection: bound('/chosen') }, data: { rows: [{ key: 'jui', label: 'JUI', level: 0, open: 2, sign: 'folder' }, { key: 'r1', label: 'Release 1', level: 1, open: 0, tone: 'accent', count: 3 }], chosen: 'r1' } },
 
-  Palette: { x: { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), action: act }, data: { open: true, query: '', rows: [{ key: 'costs', label: 'Costs', group: 'Pages', keys: 'Ctrl+K' }] } },
+  Palette: { viewport: [800, 600], x: { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), placeholder: 'Search pages', emptyText: 'Nothing matches', action: act, queryAction: act, chosen: bound('/chosen') }, data: { open: true, query: '', chosen: '', rows: [{ key: 'costs', label: 'Costs', note: 'Monthly totals', group: 'Pages', keys: 'Ctrl+K', sign: 'item' }] }, judgedWith: { placeholder: { query: '', rows: [] }, emptyText: { query: 'zz', rows: [] } }, judgedBeside: { action: { open: true }, chosen: { open: true }, rows: { open: true } } },
 
   MoveList: { x: { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: act }, data: { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' } },
 

@@ -23,8 +23,6 @@ static const UndrawnType undrawn_types[] = {
 
     {WORK, "TreeList"},
 
-    {WORK, "Palette"},
-
     {WORK, "MoveList"},
 
     {CODE, "DiffView"},

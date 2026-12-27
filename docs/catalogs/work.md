@@ -72,10 +72,75 @@ A tree drawn from a list in the data model, for thousands of entries. Properties
 
 ### Palette
 
-A stub, filled by #1715. Scenario: `scenarios/packages/work_palette.jsonl`.
+Filled by #1715. Scenario: `scenarios/packages/work_palette.jsonl`.
 
-A field over the page that finds pages, panels and actions, with its answers below it. Properties, in the order of the schema: `open`,
-`query`, `rows`, `placeholder`, `emptyText`, `label`, `action`, `queryAction`.
+A modal field over the page that finds pages, panels and actions, with its answers below it. Properties, in the order of the schema: `open`,
+`query`, `rows`, `placeholder`, `emptyText`, `label`, `action`, `queryAction`, `chosen`.
+
+- **Open and closed.** While `open` is true, it sits on `sdk_overlay_modal` with a trapping `sdk_focus_scope` and the dimmed ground of a Dialog;
+  opening focuses the field and selects `query` once. Escape, pressing the dimmed ground or taking a row writes `open: false`, and focus returns
+  to where it was; server-written `open: false` does the same. Closed, it draws nothing and takes no focus.
+- **Shape.** On viewports 600 px and wider it is at most 640 px wide, centered horizontally, an eighth of the window's height from the top, and
+  at most two thirds high, with the card box, border and corners of a Dialog. Under 600 px it fills the window from the top. Only the rows
+  scroll; at 320 px and 200 % text the field and two rows stay in sight.
+- **Rows and order.** Up to 100 valid rows from `rows` are considered (rows missing `key` or `label` are skipped and reported through
+  `sdk_unshown`), and at most 48 visible rows are drawn. Each row is one line at least `control_height` tall (48 px at touch density) showing
+  an optional `sign`, `label`, `note` in secondary colour, and `keys` at the end (omitted under 600 px). `note` shrinks or disappears before
+  `label` is cut with "…". A `group` value different from the previous valid row's draws a quiet heading that cannot be chosen or pressed.
+  The palette never filters or reorders `rows`.
+- **Choice and taking.** The first valid row starts chosen, marked with `sdk_box_selection` and `sdk_box_focus_ring`. New rows keep the choice
+  on the same `key` when it is still present (the first match if duplicated); otherwise it resets to the first row. `Up`, `Down`, `PageUp`
+  and `PageDown` move the choice (stopping at the ends) and keep it in sight; `Home`, `End`, `Left` and `Right` stay with the text editor.
+  Hovering a row draws hover feedback without moving the choice. `Enter` (unless an IME composition is active) or clicking a row takes it only
+  after the rows have stood unchanged for 200 ms: `chosen` is written (when bound), `action` is sent, and `open` becomes `false`.
+- **Asking.** Editing writes `query`. `queryAction` fires at once for the first edit and at most once every 120 ms afterward, always sending
+  the final text. Old rows stay visible while awaiting a response, and a thin bar under the field moves until `rows` changes or 2 s pass
+  (stationary under reduced motion).
+- **Accessibility.** The field is a `combobox` named `label`, with a `listbox` row (`column == 0`) holding `option` children with position
+  and count (the chosen option active and selected; a row starting a group includes its heading in its name). A polite `status` row announces
+  the result count when it changes, not on every keystroke.
+
+Example:
+
+```json
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "main",
+    "value": {
+      "open": false,
+      "query": "",
+      "chosen": "",
+      "rows": [
+        { "key": "costs", "label": "Costs", "note": "Monthly spend", "group": "Pages", "keys": "Ctrl+1", "sign": "item" },
+        { "key": "alerts", "label": "Alerts", "note": "Open items", "group": "Actions", "keys": "Ctrl+A", "sign": "info" }
+      ]
+    }
+  },
+  "updateComponents": {
+    "surfaceId": "main",
+    "components": [
+      { "id": "root", "component": "Column", "children": ["find_btn", "finder"] },
+      { "id": "find_btn", "component": "Button", "child": "find_label", "juiShortcut": "Mod+K", "action": { "event": { "name": "openPalette" } } },
+      { "id": "find_label", "component": "Text", "text": "Search" },
+      {
+        "id": "finder",
+        "@catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+        "component": "Palette",
+        "label": "Find anything",
+        "open": { "@path": "/open" },
+        "query": { "@path": "/query" },
+        "rows": { "@path": "/rows" },
+        "chosen": { "@path": "/chosen" },
+        "placeholder": "Type to search",
+        "emptyText": "No matching entries",
+        "action": { "event": { "name": "takeItem", "context": { "key": { "@path": "/chosen" } } } },
+        "queryAction": { "event": { "name": "searchItems", "context": { "query": { "@path": "/query" } } } }
+      }
+    ]
+  }
+}
+```
 
 ### MoveList
 

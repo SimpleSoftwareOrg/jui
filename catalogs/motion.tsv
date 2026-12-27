@@ -132,7 +132,10 @@ work	Sparkline	none	none	none	-	-	-	-	-	A stub that draws its label only (#1713)
 
 work	TreeList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1714)
 
-work	Palette	none	none	none	-	-	-	-	-	A stub that draws its label only (#1715)
+work	Palette	opened	opacity 300 (colour,size,place)	opacity 200 (colour,size,place)	-	-	-	palette#under	data:/open=true*	Modal layer covers the page as a Dialog
+work	Palette	closed	opacity 200 (colour,size,place)	opacity 200 (colour,size,place)	-	-	#1501	palette#under	data:/open=true data:/open=false*	As Dialog
+work	Palette	row_hovered	jumps	jumps	-	-	-	palette#part	data:/open=true hover* leave*	A list, as Tabs.hovered
+work	Palette	choice_moved	jumps	jumps	-	-	-	palette#part	data:/open=true key:ArrowDown*	The choice moves with the key without delay
 
 work	MoveList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1725)
 
