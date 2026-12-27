@@ -73,19 +73,19 @@ static void the_row_reached_is_scrolled_into_view(ctest_t *test) {
 
 static void past_the_last_row_the_page_scrolls(ctest_t *test) {
     a_tall_page();
-    uint32_t at = page_at();
+    uint32_t offset = page_at();
     press(key_up, 0);
     CHECK(test, is_on(slot_first));
-    CHECK(test, page_at() < at);
+    CHECK(test, page_at() < offset);
     press(key_home, 0);
     CHECK(test, is_on(slot_first));
     CHECK_EQ_U64(test, page_at(), 0);
     a_tall_page();
     press(key_down, 0);
-    at = page_at();
+    offset = page_at();
     press(key_down, 0);
     CHECK(test, is_on(slot_second));
-    CHECK(test, page_at() > at);
+    CHECK(test, page_at() > offset);
 }
 
 static void two_groups(const char *kind) {
