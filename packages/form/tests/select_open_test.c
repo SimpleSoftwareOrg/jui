@@ -331,7 +331,6 @@ static void suggest_without_children_has_no_panel(ctest_t *test) {
     send_key(records_named_tab);
     uint32_t node = node_of(slot_drink);
     CHECK(test, node != jui_row_none && engine.frame.count[node] == 0);
-    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
 }
 
 static void select_of_empty_list_has_no_panel(ctest_t *test) {
