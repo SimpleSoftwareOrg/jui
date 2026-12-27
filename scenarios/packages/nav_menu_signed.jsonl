@@ -1,0 +1,17 @@
+{"scenario": {"title": "A permanent dense Drawer with note below a foot entry: aligned caption quiet line, long text stopped at two lines with ellipsis and told whole, literal heading mark, 200 % text staying dark, and following when low", "matrix": ["ant-dark-comfortable", "material-dark-comfortable", "work-dark-comfortable"]}}
+{"viewport": [640, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "nights", "stack": []}, "signed": "Vera · Owner"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["side", "page"]}, {"id": "side", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "permanent", "dense": true, "route": {"@path": "/nav/route"}, "note": {"@path": "/signed"}, "children": ["for_you", "tonight", "nights", "office", "team", "vera"]}, {"id": "for_you", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "For you", "icon": "notifications", "route": "for_you", "badge": "3", "mark": "warning"}, {"id": "tonight", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Tonight", "icon": "event", "route": "tonight"}, {"id": "nights", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Nights", "icon": "calendarToday", "route": "nights"}, {"id": "office", "component": "Text", "text": "Office"}, {"id": "team", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Team", "icon": "person", "route": "team"}, {"id": "vera", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Vera", "icon": "accountCircle", "route": "vera", "foot": true}, {"id": "page", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavHost", "weight": 1, "route": {"@path": "/nav/route"}, "stack": {"@path": "/nav/stack"}, "routes": ["for_you", "tonight", "nights", "team", "vera"], "children": ["p_for_you", "p_tonight", "p_nights", "p_team", "p_vera"]}, {"id": "p_for_you", "component": "Text", "text": "For you page"}, {"id": "p_tonight", "component": "Text", "text": "Tonight page"}, {"id": "p_nights", "component": "Text", "text": "Nights page"}, {"id": "p_team", "component": "Text", "text": "Team page"}, {"id": "p_vera", "component": "Text", "text": "Vera page"}]}}
+{"expect": {"golden": "rest"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/signed", "value": "Vera Alexandrova · Owner and shift manager at the Lantern Room downtown"}}
+{"expect": {"golden": "long"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/signed", "value": "## Vera · Owner"}}
+{"expect": {"golden": "heading"}}
+{"preferences": {"textScale": 200, "scheme": "dark"}, "time": 2000000}
+{"viewport": [640, 700]}
+{"expect": {"golden": "large"}}
+{"preferences": {"textScale": 100, "scheme": "dark"}, "time": 3000000}
+{"viewport": [640, 220]}
+{"scroll": [128, 110, 400]}
+{"expect": {"golden": "low"}}
