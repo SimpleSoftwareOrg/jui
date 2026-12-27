@@ -246,6 +246,21 @@ void form_when_set_open(SdkNode node, bool open, uint32_t value) {
     form_when_set_time_cursor(node, form_when_time_unset, form_when_time_unset);
 }
 
+bool form_when_stays_open(SdkNode node, uint32_t value) {
+    bool open = form_when_open(node), focused = sdk_focused(node) != 0;
+    uint32_t state = sdk_state(node);
+    bool saw = (state & form_when_was_focused) != 0;
+    bool fixed = sdk_writes(node, form_when_input_open) == 0 && sdk_number(node, form_when_input_open) != 0;
+    if (open && !focused && saw && !fixed) {
+        form_when_set_open(node, false, value);
+        return form_when_open(node);
+    }
+    if (open && focused != saw) {
+        sdk_set_state(node, focused ? state | form_when_was_focused : state & ~(uint32_t)form_when_was_focused);
+    }
+    return open;
+}
+
 static uint32_t time_column_width(SdkNode node) {
     form_when_scratch_time(when_sample_minutes);
     uint32_t text = sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, 0));
@@ -261,16 +276,15 @@ void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out) {
     uint32_t gap = sdk_token(sdk_token_gap), thick = form_divider_thick(), div_end = form_centered(gap, thick) + thick;
     SdkSize month = form_month_size(width);
     uint32_t month_w = sdk_width(month), month_h = sdk_height(month);
-    uint32_t row_h = form_month_row_height(), field_h = form_field_height(node, form_when_input_label);
+    uint32_t row_h = form_month_row_height();
     bool has_time = form_when_with_time(node), beside = has_time && width >= form_when_wide_min;
     uint32_t time_w = beside ? beside_time_width(node, width, month_w + div_end) : month_w;
     uint32_t shown = beside ? form_more(month_h / row_h, 1) : when_time_rows_narrow;
     uint32_t time_h = has_time ? shown * row_h : 0, panel_h = beside || !has_time ? month_h : month_h + gap + time_h;
     *out = (WhenLayout){
-        .field_height = short_of(field_h), .panel_top = short_of(field_h + gap),
         .panel_width = short_of(month_w + (beside ? div_end + time_w : 0)), .panel_height = short_of(panel_h),
         .month_width = short_of(month_w), .month_height = short_of(month_h),
-        .time_left = short_of(beside ? month_w + div_end : 0), .time_top = short_of(field_h + gap + (beside ? 0 : month_h + gap)),
+        .time_left = short_of(beside ? month_w + div_end : 0), .time_top = short_of(beside ? 0 : month_h + gap),
         .time_width = short_of(time_w), .time_height = short_of(time_h),
         .time_row_height = short_of(row_h), .time_shown = short_of(shown), .beside = beside, .has_time = has_time
     };
@@ -304,11 +318,8 @@ static bool inside_times(const WhenLayout *layout, uint32_t left, uint32_t top) 
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where) {
     const WhenLayout *layout = &view->layout;
     uint32_t left = sdk_left(where), top = sdk_top(where);
-    if (top < layout->field_height) {
-        return form_when_hit_field;
-    }
-    if (left < layout->month_width && top >= layout->panel_top && top < layout->panel_top + layout->month_height) {
-        return form_month_hit(marks, sdk_point(left, top - layout->panel_top));
+    if (left < layout->month_width && top < layout->month_height) {
+        return form_month_hit(marks, where);
     }
     if (inside_times(layout, left, top)) {
         uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (top - layout->time_top) / layout->time_row_height;

@@ -324,11 +324,12 @@ static void open_and_closed_announce_value_words(ctest_t *test) {
     CHECK(test, text_is(engine.frame.a11y[0].value_offset, engine.frame.a11y[0].value_length, "Sat 9 Jan 2027, 20:00"));
     set_data_bool("/open", true);
     jui_engine_frame(&engine);
-    const JuiA11yRow *words = find_row_text("Sat 9 Jan 2027, 20:00");
-    CHECK(test, words != 0 && words->role == sdk_role_text);
+    CHECK(test, engine.frame.a11y[0].role == sdk_role_combobox && (engine.frame.a11y[0].flags & sdk_a11y_expanded) != 0);
+    CHECK(test, text_is(engine.frame.a11y[0].value_offset, engine.frame.a11y[0].value_length, "Sat 9 Jan 2027, 20:00"));
+    CHECK(test, find_row_text("Sat 9 Jan 2027, 20:00") == 0);
     setup_single(narrow_width, narrow_height, true);
-    words = find_row_text("Sat 9 Jan 2027, 20:00");
-    CHECK(test, words != 0 && words->role == sdk_role_text);
+    CHECK(test, text_is(engine.frame.a11y[0].value_offset, engine.frame.a11y[0].value_length, "Sat 9 Jan 2027, 20:00"));
+    CHECK(test, find_row_text("Sat 9 Jan 2027, 20:00") == 0);
 }
 
 static void tab_leaves_open_picker(ctest_t *test) {

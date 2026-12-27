@@ -177,3 +177,13 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "when_overlay_test",
+    srcs = ["tests/when_overlay_test.c"],
+    deps = [
+        ":form",
+        ":overlay_kit",
+        "//core/host:text",
+    ],
+)

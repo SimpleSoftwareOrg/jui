@@ -14,23 +14,28 @@ static uint32_t read_rule(SdkNode node, WhenRule *rule) {
     return value;
 }
 
+static uint32_t field_width(SdkNode node) {
+    return sdk_width(sdk_child_size(form_is_pane(node) ? sdk_parent(node) : node));
+}
+
 static uint32_t hit_or_word(SdkNode node, SdkPoint where, bool want_word) {
     WhenView view = {.node = node};
     view.value = read_rule(node, &view.rule);
-    form_when_layout(node, sdk_width(sdk_child_size(node)), &view.layout);
+    form_when_layout(node, field_width(node), &view.layout);
     FormDayMarks marks;
     form_when_marks_for(node, view.value, &view.rule, &marks);
     marks.column = form_calendar_column(view.layout.month_width);
     return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, where);
 }
 
-SdkSize form_when_measure(SdkNode node, SdkSize max) {
-    if (form_when_disabled(node) || !form_when_open(node)) {
-        return form_field_measure(node, form_when_input_label, max);
+void form_when_constrain(SdkNode node, SdkSize max) {
+    if (!form_when_disabled(node) && form_when_stays_open(node, form_when_read(node, form_when_input_value, false)) && max != 0) {
+        sdk_overlay_children(node, sdk_overlay_anchored);
     }
-    WhenLayout layout;
-    form_when_layout(node, form_fill(max, sdk_pack_mask), &layout);
-    return sdk_size(layout.panel_width, layout.panel_top + layout.panel_height);
+}
+
+SdkSize form_when_measure(SdkNode node, SdkSize max) {
+    return form_field_measure(node, form_when_input_label, max);
 }
 
 static void write_moment(SdkNode node, uint32_t serial, uint32_t minutes, bool with_time) {
@@ -57,7 +62,7 @@ static bool write_day(SdkNode node, uint32_t day, uint32_t value, const WhenRule
 
 static void reveal_time(SdkNode node, uint32_t index, uint32_t value, const WhenRule *rule) {
     WhenLayout layout;
-    form_when_layout(node, sdk_width(sdk_child_size(node)), &layout);
+    form_when_layout(node, field_width(node), &layout);
     uint32_t scroll = form_when_keep_visible(index, form_when_time_first(node, &layout, rule, value), layout.time_shown, form_when_time_count(rule));
     form_when_set_time_cursor(node, index, scroll);
 }
@@ -115,7 +120,7 @@ static void step_day(SdkNode node, int32_t delta, uint32_t value) {
 
 static uint32_t pressed(SdkNode node, SdkPoint where, bool open) {
     uint32_t keep = sdk_state(node) & form_when_kept;
-    uint32_t hit = open ? hit_or_word(node, where, false) : form_when_hit_field;
+    uint32_t hit = open && form_is_pane(node) ? hit_or_word(node, where, false) : form_when_hit_field;
     if (hit == form_when_hit_field) {
         sdk_set_state(node, keep | form_when_held_field);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
@@ -252,7 +257,7 @@ static uint32_t scrolled(SdkNode node, uint32_t argument, uint32_t value, bool o
     if (!open) {
         return 0;
     }
-    form_when_layout(node, sdk_width(sdk_child_size(node)), &layout);
+    form_when_layout(node, field_width(node), &layout);
     if (!layout.has_time) {
         return 0;
     }
@@ -276,7 +281,7 @@ static uint32_t dispatch_event(SdkNode node, uint32_t kind, uint32_t argument, u
     bool open = form_when_open(node);
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument, value, open);
-    case sdk_event_part: return open ? hit_or_word(node, argument, false) : form_when_hit_field;
+    case sdk_event_part: return open && form_is_pane(node) ? hit_or_word(node, argument, false) : form_when_hit_field;
     case sdk_event_parts: return word_of(node, open);
     case sdk_event_press: return pressed(node, argument, open);
     case sdk_event_release: return released(node, argument, value, open);
@@ -297,9 +302,9 @@ uint32_t form_when_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_dismiss) {
         bool open = form_when_open(node);
         if (open) {
-            close_to_field(node, value);
+            form_when_set_open(node, false, value);
         }
-        return open ? 1 : 0;
+        return open && !form_when_open(node) ? 1 : 0;
     }
     return dispatch_event(node, kind, argument, value);
 }

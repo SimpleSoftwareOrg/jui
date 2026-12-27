@@ -251,7 +251,8 @@ enum {
     form_when_held_day = 0x1000000,
     form_when_held_time = 0x2000000,
     form_when_local_open = 0x4000000,
-    form_when_keep_flags = form_when_in_times | form_when_local_open,
+    form_when_was_focused = 0x8000000,
+    form_when_keep_flags = form_when_in_times | form_when_local_open | form_when_was_focused,
     form_when_step_mask = 0x3F,
     form_when_extra_shift = 6,
     form_when_extra_at_shift = 17,
@@ -275,8 +276,6 @@ typedef struct {
 } WhenRule;
 
 typedef struct {
-    uint16_t field_height;
-    uint16_t panel_top;
     uint16_t panel_width;
     uint16_t panel_height;
     uint16_t month_width;
@@ -321,11 +320,13 @@ void form_when_set_time_cursor(SdkNode node, uint32_t index, uint32_t scroll);
 void form_when_set_time_scroll(SdkNode node, uint32_t scroll);
 void form_when_set_kept_hit(SdkNode node, uint32_t hit);
 void form_when_set_open(SdkNode node, bool open, uint32_t value);
+bool form_when_stays_open(SdkNode node, uint32_t value);
 void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out);
 uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const WhenRule *rule, uint32_t value);
 uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total);
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where);
 
+void form_when_constrain(SdkNode node, SdkSize max);
 SdkSize form_when_measure(SdkNode node, SdkSize max);
 void form_when_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_when_event(SdkNode node, uint32_t kind, uint32_t argument);
