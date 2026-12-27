@@ -9,9 +9,18 @@ enum {
 };
 
 static const int64_t minor_limit = INT64_MAX / decimal_base - decimal_base;
-static const uint8_t decimal_digits[] = "0123456789";
-static const uint8_t zero_digit_codes[] = "JPYKRWVNDCLPISKUGXXAFXOFBIFDJFGNFKMFPYGRWFUYIVUVXPF";
-static const uint8_t three_digit_codes[] = "BHDKWDOMRJODTNDIQDLYD";
+
+enum {
+    zero_digit_bytes = 51,
+    three_digit_bytes = 21
+};
+
+typedef struct {
+    uint8_t zero_digit[zero_digit_bytes];
+    uint8_t three_digit[three_digit_bytes];
+} MoneyCodes;
+
+static const MoneyCodes codes = {"JPYKRWVNDCLPISKUGXXAFXOFBIFDJFGNFKMFPYGRWFUYIVUVXPF", "BHDKWDOMRJODTNDIQDLYD"};
 
 static bool same_code(const uint8_t *first, const uint8_t *second) {
     bool same = true;
@@ -21,19 +30,19 @@ static bool same_code(const uint8_t *first, const uint8_t *second) {
     return same;
 }
 
-static bool listed(const uint8_t *codes, uint32_t bytes, const uint8_t *code) {
+static bool listed(const uint8_t *list, uint32_t bytes, const uint8_t *code) {
     bool found = false;
     for (uint32_t i = 0; i + code_bytes <= bytes; i += code_bytes) {
-        found = found || same_code(codes + i, code);
+        found = found || same_code(list + i, code);
     }
     return found;
 }
 
 uint32_t form_currency_digits(const uint8_t *code) {
-    if (listed(zero_digit_codes, sizeof zero_digit_codes - 1, code)) {
+    if (listed(codes.zero_digit, sizeof codes.zero_digit, code)) {
         return 0;
     }
-    return listed(three_digit_codes, sizeof three_digit_codes - 1, code) ? code_bytes : usual_digits;
+    return listed(codes.three_digit, sizeof codes.three_digit, code) ? code_bytes : usual_digits;
 }
 
 static uint32_t put(uint8_t *out, uint32_t used, uint8_t byte) {
@@ -50,7 +59,7 @@ static uint32_t reversed(uint64_t number, FormMoneyStyle style, uint8_t *digits)
         } else if (place > style.digits && (place - style.digits) % group_digits == 0 && style.group != 0) {
             count = put(digits, count, style.group);
         }
-        count = put(digits, count, decimal_digits[number % decimal_base]);
+        count = put(digits, count, ('0' + number % decimal_base) & UINT8_MAX);
         number /= decimal_base;
         place++;
     } while (number > 0 || place <= style.digits);
