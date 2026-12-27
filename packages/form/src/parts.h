@@ -121,6 +121,7 @@ void form_item_paint(SdkNode node, SdkPoint point, SdkSize size);
 enum {
     form_entry_main_bit = 0x100000,
     form_entry_wide_bit = 0x200000,
+    form_entry_chosen_bit = 0x400000,
     form_entry_time_shift = 23,
     form_entry_time_max = 511,
     form_icon_check = 8,

@@ -373,6 +373,8 @@ static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_acts(node, form_calendar_entry_action, 0) == 0) {
         return;
     }
+    sdk_hover_takes(node, 1);
+    sdk_focus(node, point, size);
     uint32_t states = form_states(node);
     if (states != 0) {
         sdk_rect(point, size, sdk_box_button_borderless | states << sdk_variant_shift);
@@ -380,8 +382,6 @@ static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
-    sdk_hover_takes(node, 1);
-    sdk_focus(node, point, size);
 }
 
 static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const FormEntriesMetrics *metrics) {
@@ -389,7 +389,8 @@ static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const Fo
     form_entry_sign(node, point, sdk_height(size), metrics);
     uint32_t shift = (is_main ? form_entry_sign_width(node, metrics) : metrics->sign) + metrics->sign_gap;
     uint32_t room = sdk_width(size) > shift ? sdk_width(size) - shift : 0;
-    uint32_t base = sdk_style_caption | form_entry_tone(node) << sdk_text_tone_shift | sdk_text_one_line;
+    uint32_t tone = (sdk_state(node) & form_entry_chosen_bit) != 0 ? sdk_tone_plain : form_entry_tone(node);
+    uint32_t base = sdk_style_caption | tone << sdk_text_tone_shift | sdk_text_one_line;
     SdkPoint where = sdk_point(sdk_left(point) + shift, sdk_top(point) + form_centered(sdk_height(size), metrics->line_caption));
     sdk_text_draw_width(node, form_calendar_entry_text, where, base | (is_main ? sdk_text_strong : 0) | room << sdk_text_width_shift);
 }

@@ -27,7 +27,8 @@ static void draw_count_cell(SdkNode node, const FormDayCell *cell, uint32_t tota
     if (worst == sdk_tone_error || worst == sdk_tone_warning) {
         (void)sdk_scratch_put('!');
     }
-    uint32_t style = sdk_style_caption | worst << sdk_text_tone_shift | sdk_text_one_line | sdk_text_uncut;
+    uint32_t tone = cell->box == sdk_box_selection ? sdk_tone_plain : worst;
+    uint32_t style = sdk_style_caption | tone << sdk_text_tone_shift | sdk_text_one_line | sdk_text_uncut;
     uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + form_entries_number(metrics->column);
     uint32_t width = sdk_width(sdk_text_size(node, sdk_ref_scratch, style, 0));
     sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(sdk_left(cell->point) + form_centered(metrics->column, width), top), style);
@@ -46,7 +47,10 @@ static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total
     uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + form_entries_number(metrics->column) + metrics->sign_gap;
     for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
         prev = form_entry_next(node, cell->serial, prev, false);
-        sdk_place(sdk_child(node, prev), sdk_point(left, top), sdk_size(inner, line_step));
+        SdkNode child = sdk_child(node, prev);
+        uint32_t chosen = cell->box == sdk_box_selection ? form_entry_chosen_bit : 0;
+        sdk_set_state(child, (sdk_state(child) & ~(uint32_t)form_entry_chosen_bit) | chosen);
+        sdk_place(child, sdk_point(left, top), sdk_size(inner, line_step));
         top += line_step;
     }
     if (total > show) {
