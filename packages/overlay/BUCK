@@ -9,7 +9,7 @@ c_library(
         "src/package.c",
         "src/toast.c",
     ],
-    headers = ["overlay.h"],
+    headers = ["overlay.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],

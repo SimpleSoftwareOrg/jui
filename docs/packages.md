@@ -164,7 +164,8 @@ archives of its `deps` only (the library, and `//packages/shared:shared` where i
 - a second pass over the linked module, by `wasm-opt` of [binaryen](https://github.com/WebAssembly/binaryen) (Apache License 2.0), before every check
   that follows: see [The second pass](#the-second-pass);
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
-  becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`) that the web core exports:
+  becomes the module's imports. Every function import must be an SDK function by its generated two-letter wasm32 release name
+  ([`catalogs/sdk_short.tsv`](../catalogs/sdk_short.tsv), from [`tools/sdk/short.sh`](../tools/sdk/short.sh)) that the web core exports:
   one of `catalogs/unexported.txt` fails the link, which says which two lines to change;
 - `tools/packages/window.awk` then reads the module: imported memory of the right size, data and stack inside the window, functions
   inside the table window. Anything outside fails the build, naming the overflow in bytes. The stack check above follows.

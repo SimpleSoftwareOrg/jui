@@ -31,7 +31,7 @@ c_library(
         "src/select.c",
         "src/suggest.c",
     ],
-    headers = ["form.h"],
+    headers = ["form.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = [
         ":money",
