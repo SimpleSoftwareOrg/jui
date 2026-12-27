@@ -406,6 +406,12 @@ c_test(
     ],
 )
 
+c_library(
+    name = "row_keys_kit",
+    headers = ["tests/row_keys_kit.h"],
+    exported_deps = [":engine"],
+)
+
 c_test(
     name = "row_keys_test",
     srcs = [
@@ -413,9 +419,9 @@ c_test(
         "tests/row_keys_kit.c",
         "tests/row_keys_test.c",
     ],
-    headers = ["tests/row_keys_kit.h"],
     deps = [
         ":engine",
+        ":row_keys_kit",
         "//core/components/basic:basic",
         "//core/host:host",
         "//core/host:text",
@@ -429,9 +435,9 @@ c_test(
         "tests/row_keys_kit.c",
         "tests/row_keys_apart_test.c",
     ],
-    headers = ["tests/row_keys_kit.h"],
     deps = [
         ":engine",
+        ":row_keys_kit",
         "//core/components/basic:basic",
         "//core/host:host",
         "//core/host:text",
