@@ -37,6 +37,7 @@ void app_status_sync(struct app_state *app) {
         report.transport.state,
         report.transport.failures,
         client_retry_seconds(app->now),
+        client_retry_interval_seconds(),
     };
     bool access_changed = false;
     bool text_changed = app_status_step(&app->status, &input, &access_changed);

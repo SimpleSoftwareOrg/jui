@@ -45,15 +45,21 @@ bool link_append(TransportLink *link, const void *bytes, uint32_t length) {
 }
 
 uint32_t feed_bytes(Transport *transport, TransportLink *link, const uint8_t *bytes, uint32_t length) {
+    if (length == 0) {
+        return 0;
+    }
     bool blocked = transport->reset_pending || (transport->owner != link_none && transport->owner != link->role);
-    if (length == 0 || blocked) {
-        link->stalled = blocked;
+    if (blocked) {
+        link->stalled = true;
         return 0;
     }
     transport->protocol.json.answering = link->role == link_action;
     uint32_t fed = protocol_feed(&transport->protocol, bytes, length);
     if (fed > 0) {
         link->last_byte = bytes[fed - 1];
+        if (link->role == link_stream) {
+            transport->status.failures = 0;
+        }
     }
     link->stalled = fed < length;
     transport->owner = protocol_idle(&transport->protocol) ? link_none : link->role;

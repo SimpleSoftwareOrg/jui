@@ -10,6 +10,7 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { inflateSync } from 'node:zlib';
 import { evaluate, launch, serve, until } from '../platform/web/tests/browser.mjs';
 import { convertSession, parseSession } from '../tools/scenario/js/from_replay.mjs';
 import { loadTable } from '../tools/scenario/js/records.mjs';
@@ -250,6 +251,36 @@ async function pictureGone(session) {
   check('a tap on the words takes them away, and they stay away', await evaluate(session, loading) === '', await evaluate(session, loading));
 }
 
+function pixelHex(png) {
+  const parts = [];
+  for (let at = 8; at < png.length;) {
+    const length = png.readUInt32BE(at);
+    if (png.toString('ascii', at + 4, at + 8) === 'IDAT') parts.push(png.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  return `#${Buffer.from(inflateSync(Buffer.concat(parts)).subarray(1, 4)).toString('hex')}`;
+}
+
+async function themeChoice(session, base) {
+  await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&theme=work&mode=dark` });
+  await until(session, 'window.siteReady', 30000, 'the site in work dark');
+  await until(session, 'window.firstFrame', 30000, 'the first frame in work dark');
+  const choice = await evaluate(session, '(() => { const pick = document.getElementById("theme"); return [pick.value, pick.selectedOptions[0]?.textContent ?? ""]; })()');
+  check('theme=work shows Work in the theme choice', choice[0] === 'work' && choice[1] === 'Work', JSON.stringify(choice));
+  const corner = await evaluate(session, '(() => { const box = document.getElementById("screen").getBoundingClientRect(); return [Math.floor(box.x) + 2, Math.floor(box.y) + 2]; })()');
+  let ground = '';
+  for (const deadline = Date.now() + 10000; ground !== '#101113' && Date.now() < deadline; await sleep(50)) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png', clip: { x: corner[0], y: corner[1], width: 1, height: 1, scale: 1 } });
+    ground = pixelHex(Buffer.from(shot.result.data, 'base64'));
+  }
+  check('theme=work&mode=dark draws the work dark ground #101113', ground === '#101113', ground);
+  await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&theme=nosuch&mode=light` });
+  await until(session, 'window.siteReady', 30000, 'the site with an unknown theme');
+  await until(session, 'window.firstFrame', 30000, 'the first frame with an unknown theme');
+  const fallback = await evaluate(session, '(() => { const pick = document.getElementById("theme"); return [pick.value, pick.selectedOptions[0]?.textContent ?? ""]; })()');
+  check('an unknown theme falls back to Ant in the theme choice', fallback[0] === 'ant' && fallback[1] === 'Ant', JSON.stringify(fallback));
+}
+
 async function main() {
   const server = await serve(site);
   const { chrome, session } = await launch(profile, icd);
@@ -303,6 +334,7 @@ async function main() {
     check(`the session converts to a scenario whose ${frames} native frames have the session's digests`, frames > 0 && !gaps.length, gaps[0]);
   } finally {
     const base = `http://127.0.0.1:${server.address().port}/plain`;
+    await themeChoice(session, base).catch((error) => check('the work theme', false, error.message));
     await touchScenario(session, base).catch((error) => check('a scenario of touch', false, error.message));
     await silentFile(session, base).catch((error) => check('no answer', false, error.message));
     for (const [file, view] of [['site.js', 'screen:till'], ['js/main.js', 'screen:till'], ['scenarios/basic/touch_field.jsonl', 'scenario:basic/touch_field']]) {

@@ -221,7 +221,8 @@ static void add_kept(JuiEngine *engine, uint32_t node, const ItemSource *source,
 static uint32_t window_end(JuiEngine *engine, uint32_t node, const ItemSource *source, uint32_t first) {
     uint32_t anchor = jui_frame_anchor(engine, node)->index;
     uint32_t ahead = engine->frame.ahead && anchor > first ? parts_min(anchor - first, items_ahead) : 0;
-    uint32_t wanted = parts_min(source->count - first, jui_list_window + ahead);
+    uint32_t most = page_basic_kind(engine, node) == jui_basic_kind_count ? source->count : jui_list_window + ahead;
+    uint32_t wanted = parts_min(source->count - first, most);
     return first + crowd_items(engine, node, wanted);
 }
 

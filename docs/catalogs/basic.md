@@ -73,6 +73,8 @@ to its end (#970, #967).
   `weight`. So of two long texts without a `weight` only the wider gives way and the other keeps its full width; give both a `weight` to
   share the line. A `Row` with a template shows at most the first 48 items (`jui_list_window`), in as many lines as they need.
   `scenarios/basic/row_share.jsonl`, `core/engine/tests/wrap_test.c`.
+  Each `Row` breaks for itself, so the rows of one list may get different shapes at large text. A row that keeps one shape at every width
+  has two parts: a `Column` with a `weight` that holds the words one under the other, and what stands at the end without a `weight`.
 
 Scenarios for the first case: `scenarios/packages/form_low_window.jsonl`, `scenarios/packages/form_calendar_low_window.jsonl`.
 
@@ -114,11 +116,15 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
 `max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
-Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package)
-takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, and a
+`List` or `Column` that has `juiRows` itself, so that all its rows look like those around them) takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
 borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
 `Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
-`scenarios/basic/rows.jsonl`.
+In such a container a borderless `Button` has no padding of its own at the sides: its content begins and ends where a Text of the same
+container and a heading above it do, on a page, beside a menu, in a `Card`. Its grounds, focus ring and target, and those of a chosen row,
+reach one `gap` further out on both sides as far as there is room (a list that scrolls lets them out to its sides, a window's edge does not).
+A button alone stands at the edge the same way when a `Column` with `juiRows` holds it, also at the end of a `Row`.
+`scenarios/basic/rows.jsonl`, `rows_edge.jsonl` and `rows_beside.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.
 
 ## TextField
 

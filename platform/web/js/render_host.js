@@ -264,7 +264,7 @@ const commandTable = [
   (state, [pointer, width, height]) => state.driver.writeAtlas(state.gpu, pointer ? bytesOf(state, pointer, width * height * texelBytes) : null, width, height),
   (state, [pointer]) => state.driver.writeViewport(state.gpu, bytesOf(state, pointer, viewportBytes)),
   (state, [pointer, count, clear, place]) => state.driver.draw(state.gpu, bytesOf(state, pointer, count * instanceBytes), count, clear, place),
-  (state, area) => { state.area = area.slice(0, 4); answer(state); },
+  (state, area) => { state.area = area.slice(0, 4); answer(state, true); },
   (state, [pointer, length]) => state.post({ type: 'selection', text: textOf(state, pointer, length) }),
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
@@ -284,10 +284,10 @@ const commandTable = [
 
 // Where the caret is and what the field holds, with the number of the last input record the core had seen by then (`seen`): the page leaves an
 // answer alone that is older than its own edits.
-function answer(state) {
+function answer(state, changed) {
   const [x, y, width, height] = new Int32Array(state.area.buffer);
   state.unanswered = false;
-  state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seen });
+  state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seen, changed });
 }
 
 const editWords = 11;
@@ -307,9 +307,11 @@ function writeTile(state, pointer, origin, size) {
 }
 
 // Emoji: the first one loads the file that draws them (docs/web-driver.md, Signs in colour).
+const tellSigns = (state, value) => state.post({ type: 'signs', state: value });
 const loadSigns = (state) => {
   state.sign = () => {};
-  bringSigns(state).then(({ open }) => open(state), () => whenBack(() => loadSigns(state)));
+  bringSigns(state).then(({ open }) => { open(state); tellSigns(state, 'ready'); })
+    .catch(() => { tellSigns(state, 'failed'); whenBack(() => loadSigns(state)); });
 };
 
 function forget(state, number) {

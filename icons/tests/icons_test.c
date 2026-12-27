@@ -28,7 +28,8 @@ static void catalogue_names_keep_their_order(ctest_t *test) {
     CHECK_EQ_U64(test, icons_find(span_of("warning", 7)), 58);
     CHECK_EQ_U64(test, icons_find(span_of("expandMore", 10)), 59);
     CHECK_EQ_U64(test, icons_find(span_of("expandLess", 10)), 60);
-    CHECK_EQ_U64(test, icons_find(span_of("chevronRight", 12)), icons_count - 1);
+    CHECK_EQ_U64(test, icons_find(span_of("chevronRight", 12)), 61);
+    CHECK_EQ_U64(test, icons_find(span_of("localBar", 8)), icons_count - 1);
 }
 
 static void codepoints_follow_the_index(ctest_t *test) {

@@ -12,7 +12,6 @@ enum {
     display_icon_check = 8,
     display_icon_error = 14,
     display_icon_warning = 58,
-    display_icon_count = 59,
     display_qr_text_cap = 180,
     display_ratio_scale = 1000,
     display_ratio_unset = 800,

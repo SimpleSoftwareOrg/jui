@@ -140,6 +140,10 @@ static bool failed_twice(void) {
     return status()->failures >= 2;
 }
 
+static bool failed_thrice(void) {
+    return status()->failures >= 3;
+}
+
 static bool waiting_again(void) {
     return status()->state == transport_state_waiting;
 }
@@ -401,9 +405,9 @@ static void websocket_refuses_bad_frames(ctest_t *test) {
     CHECK(test, pump_until(got_head));
     server_say(&server, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         "Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n");
-    CHECK(test, pump_until(failed_twice));
+    CHECK(test, pump_until(failed_thrice));
     CHECK_EQ_U64(test, status()->error, transport_error_handshake);
-    CHECK_EQ_U64(test, status()->retry_at, now + 2 * retry_first);
+    CHECK_EQ_U64(test, status()->retry_at, now + retry_cap);
     CHECK_EQ_U64(test, status()->sessions, 2);
     server_close(&server);
 }
@@ -644,6 +648,7 @@ static void timeout_backs_off(ctest_t *test) {
     CHECK(test, start("http", "/silent", false));
     CHECK(test, pump_until(got_head));
     CHECK_EQ_U64(test, transport_wake_at(&transport), now + open_timeout);
+    CHECK_EQ_U64(test, transport_retry_delay(&transport), 0);
     uint64_t gaps[4] = {retry_first, 2 * retry_first, retry_cap, retry_cap};
     for (uint32_t i = 0; i < 4; i++) {
         now = transport.stream.started_at + open_timeout;
@@ -651,8 +656,10 @@ static void timeout_backs_off(ctest_t *test) {
         CHECK_EQ_U64(test, status()->failures, i + 1);
         CHECK_EQ_U64(test, status()->error, transport_error_timeout);
         CHECK_EQ_U64(test, status()->retry_at - now, gaps[i]);
+        CHECK_EQ_U64(test, transport_retry_delay(&transport), gaps[i]);
         next_connection();
         CHECK(test, pump_until(got_head));
+        CHECK_EQ_U64(test, transport_retry_delay(&transport), 0);
     }
     CHECK_EQ_U64(test, server.accepted, 5);
     server_close(&server);
@@ -851,6 +858,214 @@ static void refused_first_connect_sends_hello_once(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
 }
 
+static void check_waiting_empty_socket(ctest_t *test) {
+    CHECK(test, pump_until(waiting_again));
+    CHECK_EQ_U64(test, status()->error, transport_error_closed);
+    CHECK_EQ_U64(test, status()->failures, 2);
+    CHECK(test, status()->retry_at > now);
+    CHECK_EQ_U64(test, transport_wake_at(&transport), status()->retry_at);
+    struct pollfd watched[2];
+    CHECK_EQ_U64(test, transport_descriptors(&transport, watched, 2), 0);
+}
+
+static void check_replaced_session(ctest_t *test) {
+    static char expected[4096];
+    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n%s", create_records,
+             "create 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\ncomponent 0 1 'title' 'Text'\n"
+             "property 0 1 'text' 'Caf\xc3\xa9'\nproperty 0 1 'action' program\ncommit 2\nwrite 0 '/n' 5\ncommit 3\n");
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 3);
+    CHECK_EQ_U64(test, status()->failures, 0);
+}
+
+static void unix_empty_reconnect_retries(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    server_hang_up(&server);
+    check_waiting_empty_socket(test);
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_three_seen));
+    check_replaced_session(test);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void http_empty_reconnect_with_head(ctest_t *test, const char *head) {
+    CHECK(test, start("http", "/s", false));
+    CHECK(test, pump_until(got_head));
+    server_say(&server, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
+    say_chunk(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    server_say(&server, head);
+    CHECK(test, pump_until(opened));
+    server_hang_up(&server);
+    check_waiting_empty_socket(test);
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    snprintf(big, sizeof big, "%s%s", create_line, data_line);
+    say_length(big, (uint32_t)strlen(big));
+    CHECK(test, pump_until(ended));
+    check_replaced_session(test);
+    server_close(&server);
+}
+
+static void http_empty_reconnect_retries(ctest_t *test) {
+    http_empty_reconnect_with_head(test, "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n");
+}
+
+static void http_chunk_empty_reconnect_retries(ctest_t *test) {
+    http_empty_reconnect_with_head(test, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n");
+}
+
+static void websocket_empty_reconnect_retries(ctest_t *test) {
+    CHECK(test, start("ws", "/stream", false));
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line) - 1));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_send(&server, "\x81\x05", 2));
+    pump_once();
+    server_hang_up(&server);
+    check_waiting_empty_socket(test);
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line) - 1));
+    CHECK(test, server_frame(&server, 1, true, data_line, (uint32_t)strlen(data_line) - 1));
+    CHECK(test, pump_until(commit_three_seen));
+    check_replaced_session(test);
+    server_close(&server);
+}
+
+static void unix_empty_reconnects_back_off_to_cap(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->retry_at - now, retry_first);
+    uint64_t gaps[4] = {2 * retry_first, retry_cap, retry_cap, retry_cap};
+    for (uint32_t i = 0; i < 4; i++) {
+        next_connection();
+        CHECK(test, pump_until(server_accepted));
+        CHECK(test, pump_until(opened));
+        server_hang_up(&server);
+        CHECK(test, pump_until(waiting_again));
+        CHECK_EQ_U64(test, status()->error, transport_error_closed);
+        CHECK_EQ_U64(test, status()->failures, i + 2);
+        CHECK_EQ_U64(test, status()->retry_at - now, gaps[i]);
+        CHECK_EQ_U64(test, transport_wake_at(&transport), status()->retry_at);
+        struct pollfd watched[2];
+        CHECK_EQ_U64(test, transport_descriptors(&transport, watched, 2), 0);
+    }
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_three_seen));
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 6);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void unix_reconnect_bytes_with_eof_loses_nothing(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    server_hang_up(&server);
+    CHECK(test, pump_until(commit_three_seen));
+    static char expected[4096];
+    snprintf(expected, sizeof expected, "hello\n%sdelete 0\ncommit 1\n%s", create_records,
+             "create 0 'main' ''\ncomponent 0 0 'root' 'Column'\nchildren 0 0 'children' 1\ncomponent 0 1 'title' 'Text'\n"
+             "property 0 1 'text' 'Caf\xc3\xa9'\nproperty 0 1 'action' program\ncommit 2\nwrite 0 '/n' 5\ncommit 3\n");
+    CHECK_EQ_STR(test, text, expected);
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK(test, waiting_again());
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void unix_eof_while_stalled_loses_nothing(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    uint32_t length = (uint32_t)strlen(data_line);
+    memcpy(transport.stream.input, data_line, length);
+    transport.stream.in_start = 0;
+    transport.stream.in_used = length;
+    transport.stream.eof = true;
+    uint32_t previous_owner = transport.owner;
+    transport.owner = transport.action.role;
+    transport_step(&transport, now);
+    CHECK_EQ_U64(test, status()->state, transport_state_open);
+    CHECK(test, transport.stream.stalled);
+    CHECK_EQ_U64(test, transport.stream.in_used - transport.stream.in_start, length);
+    transport.owner = previous_owner;
+    CHECK(test, pump_until(commit_one_seen));
+    CHECK_EQ_STR(test, text, expect_session());
+    CHECK_EQ_U64(test, status()->state, transport_state_waiting);
+    CHECK_EQ_U64(test, status()->error, transport_error_closed);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
 static void stalled_stream_waits_while_action_owns_protocol(ctest_t *test) {
     char dir[] = "/tmp/jui-u-XXXXXX";
     char path[108];
@@ -869,6 +1084,198 @@ static void stalled_stream_waits_while_action_owns_protocol(ctest_t *test) {
     CHECK(test, transport.stream.stalled);
     CHECK(test, transport.stream.in_used > transport.stream.in_start);
     CHECK(test, transport_wake_at(&transport) != 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void check_empty_first_failure(ctest_t *test, uint32_t expected_failures, uint64_t expected_gap) {
+    CHECK(test, pump_until(waiting_again));
+    CHECK_EQ_U64(test, status()->error, transport_error_closed);
+    CHECK_EQ_U64(test, status()->failures, expected_failures);
+    CHECK_EQ_U64(test, status()->retry_at - now, expected_gap);
+    CHECK_EQ_U64(test, transport_wake_at(&transport), status()->retry_at);
+    struct pollfd watched[2];
+    CHECK_EQ_U64(test, transport_descriptors(&transport, watched, 2), 0);
+}
+
+static void unix_empty_first_connects_back_off_to_cap(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    uint64_t gaps[5] = {retry_first, 2 * retry_first, retry_cap, retry_cap, retry_cap};
+    for (uint32_t i = 0; i < 5; i++) {
+        if (i > 0) {
+            next_connection();
+        }
+        CHECK(test, pump_until(server_accepted));
+        CHECK(test, pump_until(opened));
+        server_hang_up(&server);
+        check_empty_first_failure(test, i + 1, gaps[i]);
+    }
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_one_seen));
+    CHECK_EQ_STR(test, text, expect_session());
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 6);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void http_empty_first_connects_back_off_to_cap(ctest_t *test) {
+    CHECK(test, start("http", "/s", false));
+    uint64_t gaps[5] = {retry_first, 2 * retry_first, retry_cap, retry_cap, retry_cap};
+    for (uint32_t i = 0; i < 5; i++) {
+        if (i > 0) {
+            next_connection();
+        }
+        CHECK(test, pump_until(got_head));
+        server_say(&server, "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n");
+        CHECK(test, pump_until(opened));
+        server_hang_up(&server);
+        check_empty_first_failure(test, i + 1, gaps[i]);
+    }
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    snprintf(big, sizeof big, "%s%s", create_line, data_line);
+    say_length(big, (uint32_t)strlen(big));
+    CHECK(test, pump_until(ended));
+    CHECK_EQ_STR(test, text, expect_session());
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 6);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    server_close(&server);
+}
+
+static void websocket_empty_first_connects_back_off_to_cap(ctest_t *test) {
+    CHECK(test, start("ws", "/stream", false));
+    uint64_t gaps[5] = {retry_first, 2 * retry_first, retry_cap, retry_cap, retry_cap};
+    for (uint32_t i = 0; i < 5; i++) {
+        if (i > 0) {
+            next_connection();
+        }
+        CHECK(test, pump_until(got_head));
+        CHECK(test, server_handshake(&server));
+        CHECK(test, pump_until(opened));
+        server_hang_up(&server);
+        check_empty_first_failure(test, i + 1, gaps[i]);
+    }
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line) - 1));
+    CHECK(test, server_frame(&server, 1, true, data_line, (uint32_t)strlen(data_line) - 1));
+    CHECK(test, pump_until(commit_one_seen));
+    CHECK_EQ_STR(test, text, expect_session());
+    CHECK_EQ_U64(test, transport.protocol.errors, 0);
+    CHECK_EQ_U64(test, status()->sessions, 6);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    server_close(&server);
+}
+
+static void first_bytes_reset_failures_without_reset_pending(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, !transport.reset_pending);
+    CHECK_EQ_U64(test, status()->failures, 1);
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void first_bytes_reset_failures_with_reset_pending(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, transport.reset_pending);
+    CHECK_EQ_U64(test, status()->failures, 1);
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, server_say(&server, data_line));
+    CHECK(test, pump_until(commit_three_seen));
+    CHECK(test, !transport.reset_pending);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void quiet_stream_without_bytes_keeps_backoff(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->retry_at - now, retry_first);
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    now += 10 * retry_cap;
+    pump_once();
+    CHECK(test, opened());
+    CHECK_EQ_U64(test, status()->failures, 1);
+    server_hang_up(&server);
+    check_empty_first_failure(test, 2, 2 * retry_first);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void quiet_stream_with_bytes_retries_at_first_delay(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->retry_at - now, retry_first);
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    CHECK_EQ_U64(test, status()->failures, 0);
+    now += 10 * retry_cap;
+    pump_once();
+    CHECK(test, opened());
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    CHECK_EQ_U64(test, status()->failures, 1);
+    CHECK_EQ_U64(test, status()->retry_at - now, retry_first);
     transport_close(&transport);
     server_close(&server);
     CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
@@ -897,4 +1304,18 @@ CTEST_SUITE("transport",
             {"split_second_message_keeps_committed_records", split_second_message_keeps_committed_records},
             {"refused_first_connect_sends_hello_once", refused_first_connect_sends_hello_once},
             {"stalled_stream_waits_while_action_owns_protocol", stalled_stream_waits_while_action_owns_protocol},
+            {"unix_empty_reconnect_retries", unix_empty_reconnect_retries},
+            {"http_empty_reconnect_retries", http_empty_reconnect_retries},
+            {"http_chunk_empty_reconnect_retries", http_chunk_empty_reconnect_retries},
+            {"websocket_empty_reconnect_retries", websocket_empty_reconnect_retries},
+            {"unix_empty_reconnects_back_off_to_cap", unix_empty_reconnects_back_off_to_cap},
+            {"unix_reconnect_bytes_with_eof_loses_nothing", unix_reconnect_bytes_with_eof_loses_nothing},
+            {"unix_eof_while_stalled_loses_nothing", unix_eof_while_stalled_loses_nothing},
+            {"unix_empty_first_connects_back_off_to_cap", unix_empty_first_connects_back_off_to_cap},
+            {"http_empty_first_connects_back_off_to_cap", http_empty_first_connects_back_off_to_cap},
+            {"websocket_empty_first_connects_back_off_to_cap", websocket_empty_first_connects_back_off_to_cap},
+            {"first_bytes_reset_failures_without_reset_pending", first_bytes_reset_failures_without_reset_pending},
+            {"first_bytes_reset_failures_with_reset_pending", first_bytes_reset_failures_with_reset_pending},
+            {"quiet_stream_without_bytes_keeps_backoff", quiet_stream_without_bytes_keeps_backoff},
+            {"quiet_stream_with_bytes_retries_at_first_delay", quiet_stream_with_bytes_retries_at_first_delay},
             {"unix_refused_and_backs_off", unix_refused_and_backs_off})

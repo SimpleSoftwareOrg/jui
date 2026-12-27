@@ -188,7 +188,7 @@ is broken, is not: its answer ends it for good. A script tells no status, so one
 the page says so (below).
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
-comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`); `signs.js` also posts `{ type: 'signs', state: 'failed' }` (below, Signs in colour). `main.js` and what it imports are the host's to load.
 
 > **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
 > was inside it before. Without it a soft keyboard types nothing, and the host gets an `error` that names it.
@@ -267,7 +267,7 @@ pointers into the core's memory valid until the core runs again):
 | `picture` (op 12) | URL pointer, `length \| fit << 16 \| box width << 19`, number, `width \| height << 16`: the worker decodes the picture for that size into a texture of its own ([images.md](images.md)); then it calls the core's `jui_web_image_ready(number, loaded)` if exported. URL pointer 0: forget the picture with this number |
 | `draw` | instances pointer, count, clear colour `R \| G << 8 \| B << 16 \| A << 24`: `count` instances of 88 bytes (five float32x4, two unorm8x4; the render lane's `render_instance`) |
 | `ime_area` | x, y, width, height in device pixels: the hidden textarea follows it so the IME window opens there. The real core sends it with `selection` after a frame in which the focused text editor's state changed (#126), and then `jui_web_edit_state()` (below) has the whole state |
-| `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut` |
+| `selection` | pointer and length of the selected UTF-8 text (empty for a masked field). The browser asks for clipboard text synchronously, so the main thread keeps the latest selection for `copy` and `cut`; it is not used while a key, text or cut's Delete record sent by the page is past the `seen` sequence of the last `ime` message, and a new `ime` message whose edit state changed clears it until its `selection` message arrives |
 | `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends, plus the closed directions of a canvas inside a longer page (from `jui_core_cursor_closed_shift` on: 1024 up, 2048 down, 4096 left, 8192 right; [below](#a-canvas-inside-a-longer-page-1738)): the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
@@ -297,6 +297,10 @@ core alone gives it its place, a square of 1.25 times the text size, so nothing 
 take it in one step. The picture comes from the browser: the first emoji of a page makes the core ask for `signs.js` (`sign` with length 0),
 which answers with `jui_web_signs_ready()`; from then on `sign` brings the new signs of a frame, each drawn with the system's `emoji` font on an
 `OffscreenCanvas` and written into the atlas as 48 × 48 texels. Until then, and when the file does not come, a box stands in the place.
+Once `signs.js` has loaded and can draw, the render side posts `{ type: 'signs', state: 'ready' }` to `onMessage` once for that renderer;
+when its last try fails, it posts `{ type: 'signs', state: 'failed' }` (and tries again when the person comes back to the page, posting
+the outcome of that round). A page without an emoji never asks for `signs.js` and gets no `signs` message; a renderer started anew
+reports it again when it sees its first emoji.
 
 The places are ten rows of ten below the letters, so signs never push letters out. `jui_web_signs_ready()` returns the new height of the
 page, 1,022 rows; `signs.js` makes the taller page and copies the letters into it. This takes 1 MB of texture memory more, and only a page
@@ -483,7 +487,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
   that comes before the core's answer meets the new text. Otherwise, the driver makes a `paste` a text commit at the caret, and answers
-  `copy` and `cut` with the selection last published by the core, sending a Delete key record for a `cut` that copied something — except
+  `copy` and `cut` with the selection last published by the core (not used while a non-modifier key, paste or cut's Delete record sent by the page is
+  past the `seen` sequence of the last `ime` message, and cleared whenever an `ime` message reports a changed edit state until its `selection`
+  message arrives, so held or late messages and a second quick `cut` leave clipboard and
+  text alone), sending a Delete key record for a `cut` that copied something — except
   during a composition in the textarea, where it answers from the textarea's selection instead: `copy` writes it when not empty, `cut`
   writes it and sends Delete before any letter has changed, and once a letter has changed `cut` leaves the clipboard and text alone. In an
   obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
@@ -522,8 +529,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   (`scenarios/packages/form_select_over.jsonl`: a Select's open list over a focused AutoComplete).
 - `tests/clipboard_test.mjs` (Chrome, real core): type, select all, copy, paste at the caret, undo the paste in one step, cut, paste
   back, and copy a selection made in the textarea. `tests/clipboard_selection_test.mjs` holds the core's `selection` message back:
-  copy takes the textarea's current selection, not the old one, cut puts the selected text on the clipboard before deleting it, and an
-  obscured field leaves the clipboard as it is and a cut there deletes nothing. WebKit joins when #282 lands; the iPhone check is the
+  copy takes the textarea's current selection, not the old one, cut puts the selected text on the clipboard before deleting it, an
+  obscured field leaves the clipboard as it is and a cut there deletes nothing, a cut before `text_input.js` loads or a copy from a
+  read-only field leaves clipboard and text alone when `selection` alone or both `ime` and `selection` are held back, and two quick cuts
+  before `text_input.js` loads delete only the first selection. WebKit joins when #282 lands; the iPhone check is the
   owner's.
 
 The accessibility DOM (parallel nodes, live region) comes with 0.3; the textarea is where it will start.

@@ -34,6 +34,7 @@ struct app_status_input {
     uint32_t transport_state;
     uint32_t failures;
     uint32_t seconds;
+    uint32_t interval_seconds;
 };
 
 struct app_status_place {
