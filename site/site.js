@@ -243,34 +243,41 @@ function sizeCanvas(viewport) {
   Object.assign(canvas.style, { width: `${width}px`, height: `${height}px`, maxWidth: 'calc(100% - 18px)' });
 }
 
+function setChoice(name, wanted) {
+  const choice = element(name);
+  if (wanted && [...choice.options].some((option) => option.value === wanted)) choice.value = wanted;
+  return choice;
+}
+
 async function fillChoices() {
-  const select = element('view');
-  const scenarios = await fetch('scenarios/index.json').then((reply) => reply.json()).catch(() => []);
-  const groups = new Map();
-  for (const { path, title } of scenarios) {
-    const group = path.split('/')[0];
-    if (!groups.has(group)) groups.set(group, document.createElement('optgroup'));
-    groups.get(group).label = `Scenarios: ${group}`;
-    const option = new Option(path.split('/')[1], `scenario:${path}`);
-    option.title = title;
-    groups.get(group).append(option);
-  }
-  select.append(...groups.values());
-  select.value = view;
-  select.onchange = () => { location.search = navigate({ view: select.value }).toString(); };
   for (const name of ['theme', 'density']) {
-    const choice = element(name);
-    choice.value = params.get(name) || choice.value;
+    const choice = setChoice(name, params.get(name));
     choice.onchange = () => { location.search = navigate({ [name]: choice.value }).toString(); };
   }
-  const mode = element('mode');
-  mode.value = state.mode;
+  const mode = setChoice('mode', state.mode);
+  state.mode = mode.value;
   mode.onchange = () => {
     state.mode = mode.value;
     history.replaceState(null, '', `?${navigate({ mode: state.mode })}`);
     applyMode();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(applyMode, 0));
+  const select = element('view');
+  const scenarios = await fetch('scenarios/index.json').then((reply) => reply.json()).catch(() => []);
+  const groups = new Map();
+  for (const { path, title } of scenarios) {
+    const value = `scenario:${path}`;
+    if ([...select.options].some((option) => option.value === value)) continue;
+    const group = path.split('/')[0];
+    if (!groups.has(group)) groups.set(group, document.createElement('optgroup'));
+    groups.get(group).label = `Scenarios: ${group}`;
+    const option = new Option(path.split('/')[1], value);
+    option.title = title;
+    groups.get(group).append(option);
+  }
+  select.append(...groups.values());
+  select.value = view;
+  select.onchange = () => { location.search = navigate({ view: select.value }).toString(); };
 }
 
 async function showVersion() {

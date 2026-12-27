@@ -19,6 +19,7 @@ static uint32_t bar_layout(void) {
 void nav_edge_constrain(SdkNode node, SdkSize max) {
     (void)max;
     sdk_edge(node);
+    nav_mark_items(node, nav_nav_bar_route, sdk_kind(node) == nav_nav_bar ? nav_item_bar : 0);
 }
 
 SdkSize nav_bar_measure(SdkNode node, SdkSize max) {
