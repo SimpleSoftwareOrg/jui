@@ -18,13 +18,19 @@
 {"pointer": ["up", 120, 254]}
 {"pointer": ["down", 350, 254]}
 {"pointer": ["up", 350, 254]}
-{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
 {"pointer": ["down", 120, 54]}
 {"pointer": ["up", 120, 54]}
 {"pointer": ["down", 120, 254]}
 {"pointer": ["up", 120, 254]}
 {"tap": "other"}
-{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [{"name": "other"}], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [{"name": "other"}], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
 {"pointer": ["down", 120, 54]}
 {"pointer": ["up", 120, 54]}
 {"pointer": ["down", 120, 254]}

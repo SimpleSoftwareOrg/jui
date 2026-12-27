@@ -7,9 +7,7 @@ enum {
     held_previous = 0x400000,
     held_next = 0x800000,
     field_held = 0x1000000,
-    had_focus = 0x2000000,
-    outside_held = 0x4000000,
-    kept = form_serial_mask | had_focus
+    outside_held = 0x2000000
 };
 
 static const uint8_t range_separator[] = " - last day";
@@ -19,7 +17,12 @@ static bool opened(SdkNode node) {
 }
 
 static uint32_t pending(SdkNode node) {
-    return opened(node) ? sdk_mark(node) : 0;
+    return opened(node) && sdk_focused(node) != 0 ? sdk_mark(node) : 0;
+}
+
+static void forget(SdkNode node) {
+    sdk_set_state(node, 0);
+    sdk_set_mark(node, 0);
 }
 
 static uint32_t cursor(SdkNode node) {
@@ -178,30 +181,9 @@ static void announce_closed(SdkNode node) {
 }
 
 static void set_open(SdkNode node, bool open) {
-    sdk_set_state(node, 0);
-    sdk_set_mark(node, 0);
+    forget(node);
     sdk_history_quiet(node);
     sdk_write_flag(node, form_date_range_picker_open, open ? 1 : 0);
-}
-
-static bool stays_open(SdkNode node) {
-    bool open = opened(node);
-    bool focused = sdk_focused(node) != 0;
-    uint32_t state = sdk_state(node);
-    if (!open) {
-        if (sdk_mark(node) != 0) {
-            sdk_set_mark(node, 0);
-        }
-        return false;
-    }
-    if (!focused && (state & had_focus) != 0) {
-        set_open(node, false);
-        return opened(node);
-    }
-    if (focused && (state & had_focus) == 0) {
-        sdk_set_state(node, state | had_focus);
-    }
-    return true;
 }
 
 static void describe_pending(SdkNode node, uint32_t chosen) {
@@ -211,9 +193,11 @@ static void describe_pending(SdkNode node, uint32_t chosen) {
 }
 
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    bool open = stays_open(node);
+    if (sdk_mark(node) != 0 && pending(node) == 0) {
+        forget(node);
+    }
     paint_field(node, point, size);
-    if (open) {
+    if (opened(node)) {
         FormDayMarks marks = marks_of(node);
         paint_grid(node, point, sdk_width(size), &marks);
         sdk_focus(node, point, size);
@@ -236,11 +220,12 @@ static void pick(SdkNode node, uint32_t serial) {
     }
     if (first == 0) {
         sdk_set_mark(node, serial);
-        sdk_set_state(node, (sdk_state(node) & had_focus) | serial);
+        sdk_set_state(node, serial);
         return;
     }
+    uint32_t fixed = sdk_writes(node, form_date_range_picker_start) == 0 ? form_serial_in(node, form_date_range_picker_start) : 0;
     form_write_serial(node, form_date_range_picker_start, form_less(first, serial), form_date_bytes);
-    form_write_serial(node, form_date_range_picker_end, form_more(first, serial), form_date_bytes);
+    form_write_serial(node, form_date_range_picker_end, form_more(fixed, form_more(first, serial)), form_date_bytes);
     set_open(node, false);
 }
 
@@ -254,14 +239,14 @@ static bool outside_grid(SdkNode node, SdkPoint where) {
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint where) {
-    uint32_t keep = sdk_state(node) & kept;
+    uint32_t keep = sdk_state(node) & form_serial_mask;
     uint32_t hit = part_of(node, where);
     if (hit == field_held) {
         sdk_set_state(node, keep | field_held);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none) {
-        sdk_set_state(node, (keep & had_focus) | hit | held_day);
+        sdk_set_state(node, hit | held_day);
     } else if (opened(node) && outside_grid(node, where)) {
         sdk_set_state(node, keep | outside_held);
     }
@@ -270,17 +255,19 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
 
 static void paged(SdkNode node, uint32_t state) {
     uint32_t serial = form_months_moved(cursor(node), (state & held_previous) != 0 ? -1 : 1);
-    sdk_set_state(node, (state & had_focus) | serial);
+    sdk_set_state(node, serial);
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {
     uint32_t state = sdk_state(node);
-    sdk_set_state(node, state & kept);
+    sdk_set_state(node, state & form_serial_mask);
     if (inside == 0) {
         return 1;
     }
-    if ((state & (field_held | outside_held)) != 0) {
-        set_open(node, (state & field_held) != 0 && !opened(node));
+    if ((state & field_held) != 0) {
+        set_open(node, !opened(node));
+    } else if ((state & outside_held) != 0) {
+        forget(node);
     } else if ((state & held_day) != 0) {
         pick(node, state & form_serial_mask);
     } else if ((state & (held_previous | held_next)) != 0) {
@@ -313,7 +300,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
     if (next == 0 || next > form_serial_mask) {
         return 0;
     }
-    sdk_set_state(node, (sdk_state(node) & had_focus) | next);
+    sdk_set_state(node, next);
     return 1;
 }
 
