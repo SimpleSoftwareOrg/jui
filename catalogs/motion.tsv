@@ -72,6 +72,8 @@ form	SelectOption	hovered	jumps	jumps	MenuItem.js: none	select/style/dropdown: b
 form	AutoComplete	opened	opacity 200 (place,size)	opacity 150 (place,size)	Autocomplete.js: its list has no transition	as Select	-	suggest#guest@50,70	tab type:t*	As Select; the letter itself stands at once
 form	DateRangePicker	opened	opacity 200 (place,size)	opacity 150 (place,size)	as Select	date-picker/style: slide-up 200	#1487	range#stay@50,70	data:/open=true*	As Select
 form	DateRangePicker	closed	jumps	jumps	as Select	as opened	-	range#stay@50,70	data:/open=true data:/open=false*	As Select
+form	WhenInput	opened	jumps	jumps	-	-	-	when#when@50,70	data:/open=true*	The panel stands at once with the chosen day and time in sight
+form	WhenInput	closed	jumps	jumps	-	-	-	when#when@50,70	data:/open=true data:/open=false*	As DateRangePicker
 form	Calendar	month_turned	jumps	jumps	MUI X slides 375	-	-	calendar#day	data:/month="2027-01"*	Who turns five months on wants the fifth
 form	Calendar	day_chosen	jumps	jumps	as ChoicePicker	date-picker/style/panel: background 200	-	calendar#day	data:/day="2026-12-28"*	As ChoicePicker.chip_chosen
 form	Calendar	hovered	jumps	jumps	-	date-picker/style/panel: background 200	-	calendar#day@50,60	hover* leave*	A list, as Tabs.hovered

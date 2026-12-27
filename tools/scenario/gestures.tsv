@@ -123,3 +123,9 @@ Compare	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and w
 Compare	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
 Compare	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
 Compare	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+
+WhenInput	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	when#when@20,55	data:/open=true slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+WhenInput	-	swipe_away	nothing; the page may scroll	none	none	none	none	-	-	by:swipe.mjs	-	-	only what lies over the page can be swiped away
+WhenInput	-	hold	the same as a tap, at the lift	native	native	yes, where no long press is set	?	-	-	by:press.mjs	-	S1 J3	-
+WhenInput	-	double_tap	two taps, never on two different things	native	native	?	?	-	button#pay@50,50	double*	action:2	S1	two taps on two things: #1557
+WhenInput	-	enter	the same as a press, when it has the focus	native	native	?	?	-	-	by:reach.mjs	-	J6	what cannot be pressed does nothing
