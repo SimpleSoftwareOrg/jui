@@ -39,6 +39,12 @@ static void draw_count_cell(SdkNode node, const FormDayCell *cell, uint32_t tota
     }
 }
 
+static void place_line(SdkNode entry, const FormDayCell *cell, SdkPoint point, SdkSize size) {
+    uint32_t chosen = cell->box == sdk_box_selection ? form_entry_chosen_bit : 0;
+    sdk_set_state(entry, (sdk_state(entry) & ~(uint32_t)form_entry_chosen_bit) | chosen);
+    sdk_place(entry, point, size);
+}
+
 static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
     uint32_t show = total > max_shown ? keep_more : total;
     uint32_t inner = form_entries_inner(metrics->column, metrics->gap);
@@ -47,10 +53,7 @@ static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total
     uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + form_entries_number(metrics->column) + metrics->sign_gap;
     for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
         prev = form_entry_next(node, cell->serial, prev, false);
-        SdkNode child = sdk_child(node, prev);
-        uint32_t chosen = cell->box == sdk_box_selection ? form_entry_chosen_bit : 0;
-        sdk_set_state(child, (sdk_state(child) & ~(uint32_t)form_entry_chosen_bit) | chosen);
-        sdk_place(child, sdk_point(left, top), sdk_size(inner, line_step));
+        place_line(sdk_child(node, prev), cell, sdk_point(left, top), sdk_size(inner, line_step));
         top += line_step;
     }
     if (total > show) {
