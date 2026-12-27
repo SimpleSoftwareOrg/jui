@@ -138,6 +138,35 @@ static void an_empty_child_of_a_list_is_no_row(ctest_t *test) {
     }
 }
 
+static void check_rows_in_rows(ctest_t *test, const char *kind) {
+    static const uint32_t outer[] = {slot_first, slot_item};
+    static const uint32_t inner[] = {slot_second, slot_third};
+    start_root("Column", true, view_height);
+    add_text(slot_first, "first", "First");
+    kit_component(&engine, slot_item, "inner", kind);
+    apply_flag(slot_item, "juiRows", 1);
+    add_text(slot_second, "second", "Second");
+    add_text(slot_third, "third", "Third");
+    kit_children(&engine, slot_item, inner, 2);
+    kit_children(&engine, slot_root, outer, 2);
+    jui_engine_frame(&engine);
+    const JuiFrame *frame = &engine.frame;
+    uint32_t row = sdk_height(frame->size[kit_node_of(&engine, slot_first)]);
+    uint32_t line = jui_host_token(sdk_token_border_width);
+    const JuiDraw *words[] = {text_draw_of(kit_node_of(&engine, slot_first)), text_draw_of(kit_node_of(&engine, slot_second)),
+                              text_draw_of(kit_node_of(&engine, slot_third))};
+    CHECK(test, words[0] != 0 && words[1] != 0 && words[2] != 0);
+    CHECK_EQ_U64(test, sdk_top(words[1]->point), sdk_top(words[0]->point) + row + line);
+    CHECK_EQ_U64(test, sdk_top(words[2]->point), sdk_top(words[0]->point) + (row + line) * 2);
+    CHECK_EQ_U64(test, sdk_height(frame->size[kit_node_of(&engine, slot_item)]), row * 2 + line);
+    CHECK_EQ_U64(test, divider_count(), 2);
+}
+
+static void rows_in_rows_have_one_space(ctest_t *test) {
+    check_rows_in_rows(test, "Column");
+    check_rows_in_rows(test, "List");
+}
+
 static void a_card_stays_in_its_row(ctest_t *test) {
     static const uint32_t cards[] = {slot_first, slot_second};
     start_root("Column", true, view_height);
@@ -421,6 +450,7 @@ static void a_row_beside_a_scrollbar_stays_clear(ctest_t *test) {
 CTEST_SUITE("row_children",
             { "a_hidden_child_is_no_row", a_hidden_child_is_no_row },
             { "an_empty_child_of_a_list_is_no_row", an_empty_child_of_a_list_is_no_row },
+            { "rows_in_rows_have_one_space", rows_in_rows_have_one_space },
             { "a_card_stays_in_its_row", a_card_stays_in_its_row },
             { "a_row_reaches_into_the_padding_of_the_page", a_row_reaches_into_the_padding_of_the_page },
             { "a_list_across_has_no_rows_to_reach", a_list_across_has_no_rows_to_reach },

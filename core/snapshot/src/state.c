@@ -166,6 +166,10 @@ static bool restore_locals(JuiEngine *engine, JuiBytes bytes) {
 }
 
 _Static_assert(sizeof(JuiSnapshotItemState) == sizeof(JuiItemState) + sizeof(JuiAnchor), "an item state is written in two parts");
+_Static_assert(offsetof(JuiSnapshotItemState, slot) == offsetof(JuiItemState, row), "item state row starts the saved item");
+_Static_assert(offsetof(JuiSnapshotItemState, item) == offsetof(JuiItemState, item), "item state item stays second");
+_Static_assert(offsetof(JuiSnapshotItemState, value) == offsetof(JuiItemState, value), "item state value stays third");
+_Static_assert(offsetof(JuiSnapshotItemState, anchor) == sizeof(JuiItemState), "anchor follows item state");
 
 static void put_item_states(Sink *sink, const JuiEngine *engine) {
     const JuiItemStates *states = &engine->item_states;
@@ -202,6 +206,12 @@ static void fill_focus(const JuiEngine *engine, JuiFocus *focus) {
 }
 
 _Static_assert(sizeof(JuiSnapshotTheme) == sizeof(JuiHostTheme), "a snapshot holds the theme as the host has it");
+_Static_assert(offsetof(JuiSnapshotTheme, theme) == offsetof(JuiHostTheme, theme), "theme stays in the same place");
+_Static_assert(offsetof(JuiSnapshotTheme, mode) == offsetof(JuiHostTheme, mode), "mode stays in the same place");
+_Static_assert(offsetof(JuiSnapshotTheme, density) == offsetof(JuiHostTheme, density), "density stays in the same place");
+_Static_assert(offsetof(JuiSnapshotTheme, high_contrast) == offsetof(JuiHostTheme, high_contrast), "high_contrast stays in the same place");
+_Static_assert(offsetof(JuiSnapshotTheme, reduced_motion) == offsetof(JuiHostTheme, reduced_motion), "reduced_motion stays in the same place");
+_Static_assert(offsetof(JuiSnapshotTheme, phone) == offsetof(JuiHostTheme, phone), "phone stays in the same place");
 _Static_assert(offsetof(JuiSnapshotTheme, text_scale_percent) == offsetof(JuiHostTheme, text_scale_percent), "in the same places");
 
 static void fill_theme(JuiSnapshotTheme *target) {
