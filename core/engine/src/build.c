@@ -346,7 +346,7 @@ static bool expand_template(JuiEngine *engine, uint32_t node, JuiBytes children)
     return true;
 }
 
-static void add_face(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) static void add_face(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     if (jui_frame_host(frame, node) != node && !jui_frame_is_pane(frame, node)) {
         return;
@@ -358,7 +358,7 @@ static void add_face(JuiEngine *engine, uint32_t node) {
     }
 }
 
-static void expand(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) static void expand(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     frame->first[node] = frame->nodes;
     if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap) {

@@ -2,7 +2,7 @@
 
 enum { halves = 2 };
 
-const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around) {
+__attribute__((minsize)) const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around) {
     uint32_t stop = around != 0 ? around->node : jui_row_none;
     uint32_t node = parts_node_at(frame, point);
     for (uint32_t depth = 0; node < frame->nodes && node != stop && depth < jui_frame_level_cap; depth++) {

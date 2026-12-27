@@ -103,7 +103,7 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
 
 __attribute__((minsize)) static bool caller_unseen(JuiFrame *frame, JuiOverlay *lifted) {
     uint32_t caller = lifted->caller;
-    bool hidden = lifted->layer == sdk_overlay_anchored && jui_frame_faced(frame, lifted->node) && caller < frame->nodes &&
+    bool hidden = lifted->layer == sdk_overlay_anchored && jui_frame_faced(frame, lifted->node) &&
                   jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]});
     if (hidden) {
         lifted->boxed = 0;

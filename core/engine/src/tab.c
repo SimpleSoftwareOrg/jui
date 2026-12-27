@@ -94,7 +94,7 @@ typedef struct {
     const uint32_t *layer_rank;
 } TabSearch;
 
-static bool searched(const JuiEngine *engine, uint32_t index, const TabSearch *search) {
+__attribute__((minsize)) static bool searched(const JuiEngine *engine, uint32_t index, const TabSearch *search) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->targets[index].node;
     if (jui_frame_host(frame, node) != node) {

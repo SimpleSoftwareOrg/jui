@@ -374,7 +374,7 @@ static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
     return false;
 }
 
-static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11yRow *entry, Node *out) {
+__attribute__((minsize)) static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11yRow *entry, Node *out) {
     uint32_t field = jui_frame_host(frame, entry->node);
     uint32_t owner = field < frame->nodes ? mirror->entry_of[field] : jui_a11y_none;
     bool in_row = entry->column != 0 && has_row(frame, entry->node, entry->row);

@@ -35,6 +35,9 @@ void form_when_constrain(SdkNode node, SdkSize max) {
 }
 
 SdkSize form_when_measure(SdkNode node, SdkSize max) {
+    if (form_is_pane(node)) {
+        return 0;
+    }
     return form_field_measure(node, form_when_input_label, max);
 }
 

@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static void form_constrain(SdkNode node, SdkSize max) {
-    uint32_t kind = sdk_kind(node);
+    uint32_t kind = form_is_pane(node) ? form_kind_count : sdk_kind(node);
     if (kind == form_select) {
         form_select_constrain(node, max);
     } else if (kind == form_auto_complete) {

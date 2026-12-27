@@ -56,7 +56,7 @@ static void press_target(JuiEngine *engine, const JuiTarget *target, const Point
     select_press(engine, target, pointer, anchor);
 }
 
-static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
+__attribute__((minsize)) static void press_on(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
     engine->focus.keyboard = jui_focus_pointed;
     engine->focus.muted = false;
     if (overlays_dismiss_outside(engine, target != 0 ? target->node : panel)) {

@@ -134,6 +134,9 @@ static uint32_t grid_top(SdkNode node, uint32_t width) {
 }
 
 SdkSize form_range_measure(SdkNode node, SdkSize max) {
+    if (form_is_pane(node)) {
+        return 0;
+    }
     SdkSize field = form_field_measure(node, form_date_range_picker_label, max);
     return sdk_size(sdk_width(field), field_height(node, sdk_width(field)));
 }

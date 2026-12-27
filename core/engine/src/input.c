@@ -2,7 +2,7 @@
 
 #include "core/frame/panels.h"
 
-uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only) {
+__attribute__((minsize)) uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = frame->target_count; i > floor; i--) {
         const JuiTarget *target = &frame->targets[i - 1];
@@ -63,7 +63,7 @@ static void hover_clear(JuiEngine *engine) {
     engine->focus.hover_at = sdk_hover_none;
 }
 
-static void hover(JuiEngine *engine, SdkPoint point) {
+__attribute__((minsize)) static void hover(JuiEngine *engine, SdkPoint point) {
 #ifdef JUI_FRAME_COST
     uint64_t target_started = frame_cost_now();
     uint32_t index = input_target_of_at(&engine->frame, point, 0);

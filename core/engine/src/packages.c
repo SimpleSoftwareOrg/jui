@@ -73,7 +73,7 @@ static JuiEngine *call_part(JuiEngine *engine, uint32_t node, const SdkComponent
 
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max) {
     const SdkComponent *part = part_of(engine, node);
-    if (part == 0 || part->constrain == 0 || jui_frame_host(&engine->frame, node) != node) {
+    if (part == 0 || part->constrain == 0) {
         return;
     }
     JuiEngine *outer = call_part(engine, node, part);
@@ -93,12 +93,9 @@ static SdkSize placeholder(const JuiEngine *engine, uint32_t node, SdkSize max) 
 }
 
 SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
-    if (jui_frame_host(&engine->frame, node) != node) {
-        return 0;
-    }
     const SdkComponent *part = part_of(engine, node);
     if (part == 0) {
-        return placeholder(engine, node, max);
+        return jui_frame_is_pane(&engine->frame, node) ? 0 : placeholder(engine, node, max);
     }
     JuiEngine *outer = call_part(engine, node, part);
     engine->frame.marks.values[node] = part->value & sdk_value_slots;
