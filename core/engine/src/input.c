@@ -299,7 +299,7 @@ static void key_to(JuiEngine *engine, uint32_t key) {
         engine->focus.caret_reveal = jui_reveal_field;
     } else if (parts_bubble(engine, from, sdk_event_key, key) != 0) {
         reveal_moved(engine, from);
-    } else if (!history_key(engine, key, from)) {
+    } else if (!rows_key(engine, key, from) && !history_key(engine, key, from)) {
         scroll_key(engine, paging_key(engine, key, from));
     }
 }
