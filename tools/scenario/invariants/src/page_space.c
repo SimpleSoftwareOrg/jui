@@ -26,8 +26,8 @@ static JuiRect cut_by(const JuiFrame *frame, JuiRect shown, uint32_t clip) {
 static bool without_border(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->draw_count; i++) {
         const JuiDraw *draw = &frame->draws[i];
-        if (draw->node == node && draw->kind == jui_draw_rect) {
-            return pass_box(draw) == sdk_box_button_borderless;
+        if (draw->node == node && draw->kind == jui_draw_rect && pass_box(draw) == sdk_box_button_borderless) {
+            return true;
         }
     }
     return false;
