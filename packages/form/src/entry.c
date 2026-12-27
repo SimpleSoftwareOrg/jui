@@ -338,17 +338,21 @@ static uint32_t state_room_of(SdkNode entry, const FormEntriesMetrics *metrics) 
     return icon + (icon > 0 ? metrics->sign_gap : 0) + sdk_width(sdk_text_size(entry, form_calendar_entry_state, state_style(entry), 0));
 }
 
+static uint32_t text_height(SdkNode entry, const NarrowRow *row, uint32_t line) {
+    uint32_t style = sdk_style_body | ((sdk_state(entry) & form_entry_main_bit) != 0 ? sdk_text_strong : 0);
+    uint32_t whole = sdk_height(sdk_text_size(entry, form_calendar_entry_text, style, row->text_room));
+    return form_more(row->stacked ? whole : form_less(whole, line * max_lines), line);
+}
+
 static void measure_narrow(SdkNode entry, uint32_t width, NarrowRow *row, const FormEntriesMetrics *metrics) {
-    uint32_t inner = width > (uint32_t)metrics->gap * form_halves ? width - metrics->gap * form_halves : 0;
+    uint32_t inner = form_entries_inner(width, metrics->gap);
     row->time_room = metrics->time_column > 0 ? (uint32_t)metrics->time_column + metrics->gap : 0;
     row->state_room = form_less(state_room_of(entry, metrics), inner > row->time_room ? inner - row->time_room : 0);
     uint32_t taken = row->time_room + row->state_room + (row->state_room > 0 ? metrics->gap : 0);
     row->text_room = inner > taken ? inner - taken : 0;
     row->stacked = row->text_room < (uint32_t)metrics->body * stacked_factor && (row->time_room > 0 || row->state_room > 0);
     row->text_room = row->stacked ? inner : row->text_room;
-    uint32_t style = sdk_style_body | ((sdk_state(entry) & form_entry_main_bit) != 0 ? sdk_text_strong : 0);
-    uint32_t raw = sdk_height(sdk_text_size(entry, form_calendar_entry_text, style, row->text_room));
-    row->text_h = form_more(row->stacked ? raw : form_less(raw, (uint32_t)metrics->line_body * max_lines), metrics->line_body);
+    row->text_h = text_height(entry, row, metrics->line_body);
     row->content_h = row->text_h + (row->stacked ? (uint32_t)metrics->line_caption + metrics->sign_gap : 0);
 }
 
@@ -410,8 +414,9 @@ static void paint_narrow_text(SdkNode node, SdkPoint point, SdkSize size, FormEn
     uint32_t top = sdk_top(point) + form_centered(sdk_height(size), row.content_h), left = sdk_left(point) + metrics->gap;
     uint32_t meta_top = top + (row.stacked ? 0 : form_centered(metrics->line_body, metrics->line_caption));
     if (sdk_text_length(node, form_calendar_entry_time) > 0) {
+        uint32_t room = time_width(&row, size, metrics) << sdk_text_width_shift;
         sdk_text_draw_width(node, form_calendar_entry_time, sdk_point(left, meta_top),
-                            sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line | time_width(&row, size, metrics) << sdk_text_width_shift);
+                            sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line | room);
     }
     if (row.state_room > 0) {
         paint_state_meta(node, sdk_point(sdk_left(point) + sdk_width(size) - metrics->gap - row.state_room, meta_top), row.state_room, metrics);

@@ -162,20 +162,24 @@ SdkSize form_entries_measure(SdkNode node, SdkSize max) {
     return sdk_size(metrics.entries_mode != 0 ? width : (uint32_t)metrics.column * form_week_days, total);
 }
 
+static uint32_t put_main(SdkNode node, uint32_t serial) {
+    uint32_t first = form_entry_next(node, serial, sdk_node_none, false);
+    if (first == sdk_node_none || (sdk_state(sdk_child(node, first)) & form_entry_main_bit) == 0) {
+        return 0;
+    }
+    form_entry_put_comma();
+    form_scratch_text(sdk_child(node, first), form_calendar_entry_text);
+    form_entry_put_trouble(sdk_child(node, first));
+    return 1;
+}
+
 static void scratch_day_a11y(SdkNode node, uint32_t serial, uint32_t today) {
     form_entry_heading(serial);
     if (serial == today) {
         form_entry_put_comma();
         form_entry_put_today();
     }
-    uint32_t first = form_entry_next(node, serial, sdk_node_none, false);
-    bool has_main = first != sdk_node_none && (sdk_state(sdk_child(node, first)) & form_entry_main_bit) != 0;
-    uint32_t accounted = has_main ? 1u : 0u;
-    if (has_main) {
-        form_entry_put_comma();
-        form_scratch_text(sdk_child(node, first), form_calendar_entry_text);
-        form_entry_put_trouble(sdk_child(node, first));
-    }
+    uint32_t accounted = put_main(node, serial);
     accounted += form_entry_append_alerts(node, serial, sdk_tone_error) + form_entry_append_alerts(node, serial, sdk_tone_warning);
     uint32_t total = form_entry_day_count(node, serial);
     if (total > accounted) {
