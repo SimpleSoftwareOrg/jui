@@ -52,12 +52,13 @@ static void a_number_past_the_highest_is_newer(ctest_t *test) {
 static void an_answer_is_protocol_and_draws_nothing(ctest_t *test) {
     screen(&engine);
     uint32_t cause = engine.input_cause;
-    bool due = jui_engine_due(&engine);
+    uint64_t content = engine.content_revision;
+    CHECK(test, !engine.tree_unsettled && !jui_engine_due(&engine));
     CHECK_EQ_U64(test, answer(7), jui_apply_ok);
     CHECK_EQ_U64(test, engine.protocol_sequence, answer_sequence);
     CHECK_EQ_U64(test, engine.input_cause, cause);
-    CHECK_EQ_U64(test, jui_engine_due(&engine), due);
-    CHECK(test, !due);
+    CHECK_EQ_U64(test, engine.content_revision, content);
+    CHECK(test, !engine.tree_unsettled && !jui_engine_due(&engine));
 }
 
 static void a_new_engine_knows_no_answer(ctest_t *test) {
