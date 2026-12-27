@@ -47,6 +47,8 @@ A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills 
 gives its children an unbounded height: a Form, a Calendar or a nested Column higher than the window keeps its height and the page scrolls
 to its end (#970, #967). When the surface fills the window, a root `Row` gets `card_padding` free at the sides and none above and below
 (only a root `Column` keeps space above its first part and below its last one).
+  A `Row` with a `weight` in it, such as a side menu beside a long page, scrolls as one when the page in it is a plain `Column`, and the
+  menu goes along. Put the long part into a `List`: then the menu stands still (`page_weighted.jsonl`).
 
 - A long Text in the page grows with its lines, so all of it can be read. Only a Text that is the root itself is bounded by the window and
   ends in "…".
