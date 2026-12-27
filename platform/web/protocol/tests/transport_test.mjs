@@ -204,7 +204,7 @@ const routes = {
     let body = '';
     request.on('data', (chunk) => (body += chunk));
     request.on('end', () => {
-      const number = JSON.parse(body).action.metadata?.extensions?.org_simplesoftware_jui_press;
+      const number = JSON.parse(body).action?.metadata?.extensions?.org_simplesoftware_jui_press;
       const told = number ? `{"version":"1.0","juiAnswered":{"press":"${number}"}}\n` : '';
       response.writeHead(200, jsonl).end(answer + told);
     });
@@ -650,10 +650,11 @@ async function pressWithNumbers(numbers) {
 async function whoever_writes_a_number_understands_the_answer() {
   const name = 'whoever_writes_a_number_understands_the_answer';
   const { run, body } = await pressWithNumbers(crypto);
-  const number = JSON.parse(body).action.metadata?.extensions?.[pressNumber];
+  const [sent, ...others] = body.trim().split('\n');
+  const number = JSON.parse(sent).action.metadata?.extensions?.[pressNumber];
   check(`${name}: the first action has a number`, /^(?!0{16})[0-9a-f]{16}-0$/.test(number), body);
   check(`${name}: the answer comes after the changes, before its commit`, kindList(run.bytes()).slice(-4).join(' ') === [kinds.component + 1, kinds.commit, kinds.answered, kinds.commit].join(' '), kindList(run.bytes()).join(' '));
-  check(`${name}: no error line`, run.exports.proto_failures() === 0 && lostRecords(run) === 0);
+  check(`${name}: no error line`, others.length === 0 && run.exports.proto_failures() === 0 && lostRecords(run) === 0, others.join(' '));
   run.transport.close();
 }
 
