@@ -9,12 +9,18 @@ c_library(
         "src/side.c",
         "src/view.c",
     ],
-    headers = ["log.h"],
+    headers = ["log.h", "src/catalog.h", "src/parts.h"],
     deps = [
         "//core/frame:frame",
     ],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "scene",
+    headers = ["tests/scene.h"],
+    exported_deps = ["//core/engine:engine"],
 )
 
 c_test(
@@ -25,6 +31,7 @@ c_test(
     ],
     deps = [
         ":log",
+        ":scene",
         "//core/engine:engine",
         "//core/host:text",
         "//records:records",

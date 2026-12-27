@@ -55,7 +55,7 @@ c_library(
         "src/view.c",
         "src/write.c",
     ],
-    headers = ["acts.h", "await.h", "calls.h", "caps.h", "drags.h", "editing.h", "frame.h", "hints.h", "history.h", "identity.h", "input.h", "loss.h", "marks.h", "meant.h", "motion.h", "names.h", "panels.h", "press.h", "reads.h", "rect.h", "refuse.h", "rows.h", "scopes.h", "scroll.h", "selection.h", "shown.h", "states.h", "typed.h", "view.h", "ways.h", "window.h"],
+    headers = ["acts.h", "await.h", "calls.h", "caps.h", "drags.h", "editing.h", "frame.h", "hints.h", "history.h", "identity.h", "input.h", "loss.h", "marks.h", "meant.h", "motion.h", "names.h", "panels.h", "press.h", "reads.h", "rect.h", "refuse.h", "rows.h", "scopes.h", "scroll.h", "selection.h", "shown.h", "states.h", "typed.h", "view.h", "ways.h", "window.h", "src/context.h", "src/edit.h", "src/history.h", "src/items.h", "src/number.h"],
     deps = ["//core/host:host", "//text/layout:layout", "gate//rt:require"],
     exported_deps = [
         "//core/host:ways",

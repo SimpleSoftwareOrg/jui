@@ -19,7 +19,7 @@ c_library(
         "src/slider.c",
         "src/tabs.c",
     ],
-    headers = ["basic.h"],
+    headers = ["basic.h", "src/parts.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
     small_wasm = True,

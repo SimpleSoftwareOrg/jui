@@ -10,7 +10,7 @@ c_library(
         "src/rows.c",
         "src/surface.c",
     ],
-    headers = ["tables.h"],
+    headers = ["tables.h", "src/block.h"],
     deps = ["//core/expr:expr"],
     exported_deps = [
         "//core/arena:arena",
