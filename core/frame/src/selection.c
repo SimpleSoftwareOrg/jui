@@ -280,15 +280,19 @@ void jui_frame_selection_item(JuiEngine *engine, uint32_t node) {
     if (container == jui_row_none) {
         return;
     }
-    sdk_focus(node, frame->point[node], frame->size[node]);
+    JuiRect ground = {frame->point[node], frame->size[node]};
+    if ((frame->rows[node] & (jui_row_lead | jui_row_answers)) != 0) {
+        ground = jui_frame_ground(node, ground.point, ground.size);
+    }
+    sdk_focus(node, ground.point, ground.size);
     sdk_hover_takes(node, 1);
     if (sdk_selected(container, frame->index[node]) != 0) {
-        sdk_rect(frame->point[node], frame->size[node], sdk_box_selection);
+        sdk_rect(ground.point, ground.size, sdk_box_selection);
     } else if (sdk_hovered(node) != 0 && (frame->rows[node] & jui_row_answers) == 0) {
-        sdk_rect(frame->point[node], frame->size[node], sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
+        sdk_rect(ground.point, ground.size, sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
     }
     if (sdk_focus_visible(node) != 0) {
-        sdk_rect(frame->point[node], frame->size[node], sdk_box_focus_ring);
+        sdk_rect(ground.point, ground.size, sdk_box_focus_ring);
     }
 }
 

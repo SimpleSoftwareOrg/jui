@@ -104,8 +104,12 @@ static uint32_t sign_room(uint32_t sign) {
     return sign != 0 ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
 }
 
+static bool flush(SdkNode node) {
+    return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
+}
+
 static uint32_t taken_room(SdkNode node) {
-    return sdk_token(sdk_token_control_padding) * basic_halves + sign_room(button_sign(node));
+    return (flush(node) ? 0 : sdk_token(sdk_token_control_padding) * basic_halves) + sign_room(button_sign(node));
 }
 
 void basic_button_constrain(SdkNode node, SdkSize max) {
@@ -197,9 +201,10 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t sign = button_sign(node);
     uint32_t ink = button_ink(node, off, variant);
     SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
-    uint32_t left = sdk_left(point) + basic_centered(sdk_width(size), sdk_width(label) + sign_room(sign));
+    uint32_t left = sdk_left(point) + (flush(node) ? 0 : basic_centered(sdk_width(size), sdk_width(label) + sign_room(sign)));
     uint32_t before = sign == basic_icon_refresh ? sign_room(sign) : 0;
-    paint_button_box(node, point, size, button_box(node, off, (ink & sdk_text_tones) != 0, variant));
+    JuiRect ground = flush(node) ? jui_frame_ground(node, point, size) : (JuiRect){point, size};
+    paint_button_box(node, ground.point, ground.size, button_box(node, off, (ink & sdk_text_tones) != 0, variant));
     if (ink != sdk_style_body) {
         sdk_ink(node, ink);
     }
@@ -208,7 +213,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
         sdk_place(sdk_child(node, 0), sdk_point(left + before, top), label);
     }
-    button_access(node, point, size, (off ? sdk_a11y_disabled : 0) | (busy ? sdk_a11y_busy : 0));
+    button_access(node, ground.point, ground.size, (off ? sdk_a11y_disabled : 0) | (busy ? sdk_a11y_busy : 0));
 }
 
 static bool opens_modal(SdkNode node) {
