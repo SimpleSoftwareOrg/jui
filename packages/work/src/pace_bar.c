@@ -28,8 +28,17 @@ enum {
     rect_left = 0,
     rect_top = 1,
     rect_right = 2,
-    rect_bottom = 3
+    rect_bottom = 3,
+    info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift)
 };
+
+typedef struct {
+    uint32_t info_slot;
+    uint32_t label_width;
+    uint32_t info_width;
+    uint32_t info_top;
+    uint32_t height;
+} HeadLayout;
 
 static const uint8_t tone_tokens[shared_tone_count] = {
     sdk_token_color_primary,
@@ -178,32 +187,36 @@ static uint32_t stacked_top(SdkNode node, SdkSize label_one, uint32_t width, uin
 }
 
 static uint32_t info_wrapped_h(SdkNode node, uint32_t slot, uint32_t width, bool has_info) {
-    uint32_t info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift);
     return has_info ? sdk_height(sdk_text_size(node, slot, info_style, width)) : 0;
 }
 
-static uint32_t header_draw(SdkNode node, SdkPoint point, uint32_t width, uint32_t flags) {
+static bool fits_beside(SdkSize label_one, SdkSize info_one, uint32_t width) {
+    return label_one != 0 && info_one != 0 && sdk_width(label_one) + sdk_token(sdk_token_gap) + sdk_width(info_one) <= width;
+}
+
+static HeadLayout lay_head(SdkNode node, uint32_t width, uint32_t flags) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift);
-    uint32_t info_slot = (flags & flag_text) != 0 ? work_pace_bar_text : sdk_ref_scratch;
+    uint32_t slot = (flags & flag_text) != 0 ? work_pace_bar_text : sdk_ref_scratch;
     bool has_info = (flags & (flag_text | flag_known)) != 0;
     SdkSize label_one = sdk_text_size(node, work_pace_bar_label, sdk_style_caption, sdk_pack_mask);
-    SdkSize info_one = has_info ? sdk_text_size(node, info_slot, info_style, sdk_pack_mask) : 0;
-    bool beside = label_one != 0 && has_info && sdk_width(label_one) + gap + sdk_width(info_one) <= width;
-    uint32_t info_w = beside ? sdk_width(info_one) : width;
-    uint32_t info_top = beside ? 0 : stacked_top(node, label_one, width, has_info ? gap / halves : 0);
-    if ((flags & flag_paint) != 0) {
-        if (label_one != 0) {
-            uint32_t label_w = beside ? width - gap - info_w : width;
-            sdk_text_draw_width(node, work_pace_bar_label, point, sdk_style_caption | (label_w << sdk_text_width_shift));
-        }
-        if (has_info) {
-            SdkPoint info_at = sdk_point(sdk_left(point) + width - info_w, sdk_top(point) + info_top);
-            sdk_text_draw_width(node, info_slot, info_at, info_style | (info_w << sdk_text_width_shift));
-        }
+    SdkSize info_one = has_info ? sdk_text_size(node, slot, info_style, sdk_pack_mask) : 0;
+    if (fits_beside(label_one, info_one, width)) {
+        uint32_t beside = width - gap - sdk_width(info_one);
+        return (HeadLayout){slot, beside, sdk_width(info_one), 0, larger(sdk_height(label_one), sdk_height(info_one))};
     }
-    uint32_t head_h = beside ? larger(sdk_height(label_one), sdk_height(info_one)) : info_top + info_wrapped_h(node, info_slot, width, has_info);
-    return gap + head_h;
+    uint32_t top = stacked_top(node, label_one, width, has_info ? gap / halves : 0);
+    uint32_t height = top + info_wrapped_h(node, slot, width, has_info);
+    return (HeadLayout){slot, label_one != 0 ? width : 0, has_info ? width : 0, top, height};
+}
+
+static void draw_head(SdkNode node, SdkPoint point, uint32_t width, const HeadLayout *head) {
+    if (head->label_width > 0) {
+        sdk_text_draw_width(node, work_pace_bar_label, point, sdk_style_caption | (head->label_width << sdk_text_width_shift));
+    }
+    if (head->info_width > 0) {
+        SdkPoint info_at = sdk_point(sdk_left(point) + width - head->info_width, sdk_top(point) + head->info_top);
+        sdk_text_draw_width(node, head->info_slot, info_at, info_style | (head->info_width << sdk_text_width_shift));
+    }
 }
 
 static uint32_t run_pace(SdkNode node, SdkPoint point, uint32_t width, uint32_t paint) {
@@ -215,8 +228,10 @@ static uint32_t run_pace(SdkNode node, SdkPoint point, uint32_t width, uint32_t 
     if ((flags & (flag_text | flag_known)) == flag_known) {
         put_percent(sdk_number(node, work_pace_bar_value));
     }
-    uint32_t head = header_draw(node, point, width, flags);
+    HeadLayout layout = lay_head(node, width, flags);
+    uint32_t head = sdk_token(sdk_token_gap) + layout.height;
     if (paint != 0) {
+        draw_head(node, point, width, &layout);
         uint32_t top = sdk_top(point) + head + overhang;
         uint32_t bar[4] = {sdk_left(point), top, sdk_left(point) + width, top + bar_height};
         paint_bar(node, bar, border, flags);
