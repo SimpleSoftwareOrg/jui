@@ -16,7 +16,7 @@ c_library(
         "src/values.c",
         "src/ways.c",
     ],
-    headers = ["snapshot.h"],
+    headers = ["snapshot.h", "src/internal.h"],
     exported_deps = [
         "//core/engine:engine",
         "//core/replay:replay",
@@ -40,6 +40,15 @@ c_test(
 c_test(
     name = "snapshot_awaits_test",
     srcs = ["tests/snapshot_awaits_test.c"],
+    deps = [
+        ":snapshot",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "snapshot_layout_test",
+    srcs = ["tests/snapshot_layout_test.c"],
     deps = [
         ":snapshot",
         "//core/host:text",
