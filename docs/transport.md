@@ -203,7 +203,9 @@ How it holds the native contract:
   line without a newline is still a message.
 - **Disconnect** (a network error or the body cut, a non-2xx status, the open timeout, a binary message, any other close): the
   transport aborts the stream and any action `POST` in flight, drops the queued lines, calls `proto_restart()` and hands its batch to
-  `send` (before any record of the new session), then waits `retryFirst` doubled per failure in a row up to `retryCap` and connects again.
+  `send` (before any record of the new session), then waits `retryFirst` doubled per failure in a row up to `retryCap` (the count
+  restarts once the session's first bytes arrive; opening a connection alone does not restart it, while a stream that opens and stays
+  quiet still counts as `open`) and connects again.
   `close()` reconnects never and discards a half-read message.
 - **A lost action** counts in `actionsLost`: a `POST` that failed or that the disconnect cut before its answer began, a line that still
   waited, and over a WebSocket an action after the clean end. A `POST` that was cut may have reached the agent. The transport then calls
@@ -222,7 +224,8 @@ cut inside UTF-8 sequences and fragments around a ping give the records of a one
 line; a 1.5 MB stream while `send` refuses for 400 ms (whole records within `sendLimit`, nothing fed while refused, nothing lost); an
 action round trip over HTTP (one `POST` per line, after the stream ended) and over a WebSocket; an action answer that waits for the
 message the stream left half-read; a disconnect inside a message over HTTP and over a WebSocket (no partial records, the delete batch,
-then the new session); the capped backoff, `close`, and the open timeout; and for `live` the stream numbers, the refused sign-ins, `again()`,
+then the new session); the capped backoff (including five connections ending before their first byte over HTTP and over a WebSocket,
+the count restarting on the first bytes, and a quiet stream staying `open`), `close`, and the open timeout; and for `live` the stream numbers, the refused sign-ins, `again()`,
 actions without a stream, and that a page without it asks as before. `glue_test` covers the four exports and the package catalogs `proto_start` registers.
 
 ### A live page
