@@ -117,7 +117,7 @@ line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) betwee
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
 `max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
 Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, a
-`List` or `Column` that has `juiRows` itself, or a `Column` whose only shown child is one and fills it, up to three levels deep, so that all its rows look like those around them) takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+`List` or `Column` that has `juiRows` itself, or a `Row` or `Column` in which one such child is all there is to see, up to three levels deep, so that all its rows look like those around them) takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
 borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
 `Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
 In such a container a borderless `Button` has no padding of its own at the sides: its content begins and ends where a Text of the same
