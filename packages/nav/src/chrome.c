@@ -182,8 +182,25 @@ static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_
     return used;
 }
 
-static uint32_t side_between(uint32_t head, uint32_t tail, uint32_t gap, uint32_t shift) {
-    return head != 0 && tail != 0 ? gap >> shift : 0;
+static uint32_t side_lead(uint32_t gap, uint32_t pad) {
+    return pad + nav_icon_side() + gap;
+}
+
+static uint32_t side_note_room(uint32_t width, uint32_t gap, uint32_t pad) {
+    uint32_t span = width != 0 ? width : nav_drawer_width - gap * nav_halves;
+    return nav_minus(span, side_lead(gap, pad) + pad);
+}
+
+static uint32_t side_tail(uint32_t foot, uint32_t note, uint32_t gap) {
+    return foot + (foot != 0 && note != 0 ? gap : 0) + note;
+}
+
+static bool side_tight(uint32_t foot, uint32_t flags) {
+    return foot != 0 && (flags & nav_item_dense) != 0;
+}
+
+static uint32_t side_between(uint32_t head, uint32_t tail, uint32_t gap, bool tight) {
+    return head != 0 && tail != 0 ? gap >> (tight ? 1 : 0) : 0;
 }
 
 static void side_access(SdkNode node, uint32_t foot) {
@@ -195,8 +212,7 @@ static void side_access(SdkNode node, uint32_t foot) {
 
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
     uint32_t gap = sdk_token(sdk_token_gap), pad = sdk_token(sdk_token_control_padding);
-    uint32_t lead = pad + nav_icon_side() + gap, width = sdk_width(size);
-    uint32_t room = nav_minus(width != 0 ? width : nav_drawer_width - gap * nav_halves, lead + pad);
+    uint32_t width = sdk_width(size), room = side_note_room(width, gap, pad);
     uint32_t packed = note_measure(node, room, flags), note = packed & sdk_pack_mask;
     uint32_t head = 0, foot = 0, tail = 0, between = 0, top = 0;
     for (uint32_t step = 0; step < (width != 0 ? nav_side_steps : nav_side_place_foot); step++) {
@@ -205,11 +221,11 @@ uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t fla
                                    flags | (step != 0 ? nav_side_foot : 0));
         head = step == 0 ? used : head;
         foot = step == nav_side_measure_foot ? used : foot;
-        tail = foot + (foot != 0 && note != 0 ? gap : 0) + note;
-        between = side_between(head, tail, gap, foot != 0 && (flags & nav_item_dense) != 0);
+        tail = side_tail(foot, note, gap);
+        between = side_between(head, tail, gap, side_tight(foot, flags));
     }
     if (width != 0) {
-        paint_note(node, sdk_point(sdk_left(point) + lead, sdk_top(point) + top + tail - note), room, packed);
+        paint_note(node, sdk_point(sdk_left(point) + side_lead(gap, pad), sdk_top(point) + top + tail - note), room, packed);
         side_access(node, foot);
     }
     return head + between + tail;
