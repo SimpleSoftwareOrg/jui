@@ -25,14 +25,13 @@ static uint32_t read_rule(SdkNode node, WhenRule *rule) {
 
 static uint32_t hit_or_word(SdkNode node, SdkPoint where, bool want_word) {
     bool sheet = form_when_in_sheet(node);
-    WhenRule rule;
-    uint32_t value = read_rule(node, &rule);
-    WhenLayout layout;
-    form_when_layout(node, form_when_area(node, sheet), sheet, &layout);
+    WhenView view = {.node = node};
+    view.value = read_rule(node, &view.rule);
+    form_when_layout(node, form_when_area(node, sheet), sheet, &view.layout);
     FormDayMarks marks;
-    form_when_marks_for(node, value, &rule, &marks);
-    marks.column = form_calendar_column(layout.month_width);
-    return want_word ? form_month_word(&marks) : form_when_hit(node, &marks, &layout, &rule, value, form_when_adjust(&layout, where));
+    form_when_marks_for(node, view.value, &view.rule, &marks);
+    marks.column = form_calendar_column(view.layout.month_width);
+    return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, form_when_adjust(&view.layout, where));
 }
 
 void form_when_constrain(SdkNode node, SdkSize max) {
@@ -67,7 +66,8 @@ static void write_moment(SdkNode node, uint32_t serial, uint32_t minutes, bool w
     (void)sdk_action(node, form_when_input_action);
 }
 
-static bool write_day(SdkNode node, uint32_t day, uint32_t value, const WhenRule *rule, bool with_time) {
+static bool write_day(SdkNode node, uint32_t day, uint32_t value, const WhenRule *rule) {
+    bool with_time = form_when_with_time(node);
     uint32_t minutes = 0;
     if (with_time) {
         uint32_t preferred = value != 0 && form_when_has_time(value) ? form_when_minutes(value) : form_when_default_minutes;
@@ -83,14 +83,10 @@ static bool write_day(SdkNode node, uint32_t day, uint32_t value, const WhenRule
 static void pick_day(SdkNode node, uint32_t serial) {
     WhenRule rule;
     uint32_t value = read_rule(node, &rule);
-    if (!form_when_day_allowed(serial, &rule)) {
+    if (!form_when_day_allowed(serial, &rule) || !write_day(node, serial, value, &rule)) {
         return;
     }
-    bool with_time = form_when_with_time(node);
-    if (!write_day(node, serial, value, &rule, with_time)) {
-        return;
-    }
-    if (!with_time) {
+    if (!form_when_with_time(node)) {
         form_when_set_open(node, false, form_when_pack(serial, 0, false));
         return;
     }
@@ -121,7 +117,7 @@ static void step_day(SdkNode node, int32_t delta) {
     uint32_t base = form_when_base_serial(node, value, rule.least);
     uint32_t target = value != 0 ? (uint32_t)((int32_t)base + delta) : base;
     if (target != 0 && target <= form_serial_mask && form_when_day_allowed(target, &rule)) {
-        (void)write_day(node, target, value, &rule, form_when_with_time(node));
+        (void)write_day(node, target, value, &rule);
     }
 }
 

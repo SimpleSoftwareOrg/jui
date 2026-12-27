@@ -99,7 +99,6 @@ static void prop_bool(uint32_t key, bool value) {
     record->number = value ? 1 : 0;
     apply(&writer);
 }
-
 static void prop_num(uint32_t key, int32_t value) {
     RecordsWriter writer;
     open_writer(&writer);
@@ -262,9 +261,7 @@ static void closed_shows_words_and_placeholder(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.a11y_count, 1);
     CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_combobox);
     CHECK(test, text_is(engine.frame.a11y[0].value_offset, engine.frame.a11y[0].value_length, "Sat 9 Jan 2027, 20:00"));
-    CHECK(test, has_drawn_text("Sat 9 Jan 2027, 20:00"));
-    CHECK_EQ_U64(test, count_kind(jui_draw_rect, sdk_box_field), 1);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 0);
+    CHECK(test, has_drawn_text("Sat 9 Jan 2027, 20:00") && count_kind(jui_draw_rect, sdk_box_field) == 1 && engine.frame.a11y_rows.count == 0);
 }
 
 static void closed_empty_costs_one_box_and_one_text(ctest_t *test) {
@@ -272,17 +269,13 @@ static void closed_empty_costs_one_box_and_one_text(ctest_t *test) {
     prop_text(slot_label, "");
     prop_text(slot_placeholder, "Choose moment");
     jui_engine_frame(&engine);
-    CHECK(test, has_drawn_text("Choose moment"));
-    CHECK_EQ_U64(test, count_kind(jui_draw_rect, sdk_box_field), 1);
-    CHECK_EQ_U64(test, count_kind(jui_draw_text, 0), 1);
+    CHECK(test, has_drawn_text("Choose moment") && count_kind(jui_draw_rect, sdk_box_field) == 1 && count_kind(jui_draw_text, 0) == 1);
 }
 
 static void a_day_keeps_the_time(ctest_t *test) {
     setup_bound("2027-01-09T20:00", true, true);
     CHECK(test, click_row("2027-01-12"));
-    CHECK(test, data_is("/when", "2027-01-12T20:00"));
-    CHECK(test, data_flag("/open"));
-    CHECK_EQ_U64(test, engine.action_count, 1);
+    CHECK(test, data_is("/when", "2027-01-12T20:00") && data_flag("/open") && engine.action_count == 1);
 }
 
 static void first_time_for_an_empty_value(ctest_t *test) {
@@ -290,8 +283,7 @@ static void first_time_for_an_empty_value(ctest_t *test) {
     prop_text(slot_min, "2027-01-09");
     jui_engine_frame(&engine);
     CHECK(test, click_row("2027-01-09"));
-    CHECK(test, data_is("/when", "2027-01-09T09:00"));
-    CHECK(test, data_flag("/open"));
+    CHECK(test, data_is("/when", "2027-01-09T09:00") && data_flag("/open"));
     setup_bound("", true, true);
     prop_text(slot_min, "2027-01-09T09:05");
     prop_num(slot_step, 15);
@@ -333,8 +325,7 @@ static void min_time_leaves_17_45_off_and_18_00_on(ctest_t *test) {
     CHECK(test, row_disabled("17:45", true));
     CHECK(test, row_disabled("18:00", false));
     CHECK(test, click_row("17:45"));
-    CHECK(test, data_is("/when", "2027-01-09T18:00"));
-    CHECK_EQ_U64(test, engine.action_count, 0);
+    CHECK(test, data_is("/when", "2027-01-09T18:00") && engine.action_count == 0);
 }
 
 static void home_and_end_pick_allowed_time_bounds(ctest_t *test) {
@@ -377,9 +368,7 @@ static void invalid_value_shown_and_never_overwritten(ctest_t *test) {
     CHECK(test, data_flag("/open"));
     press_key(sdk_key_right, 0);
     press_key(sdk_key_escape, 0);
-    CHECK(test, !data_flag("/open"));
-    CHECK(test, data_is("/when", "not-a-moment"));
-    CHECK_EQ_U64(test, engine.action_count, 0);
+    CHECK(test, !data_flag("/open") && data_is("/when", "not-a-moment") && engine.action_count == 0);
     set_data_text("/when", "2027-02-29T10:00");
     jui_engine_frame(&engine);
     CHECK(test, has_drawn_text("2027-02-29T10:00"));
@@ -394,9 +383,7 @@ static void escape_changes_nothing_and_one_action_per_choice(ctest_t *test) {
     press_key(sdk_key_tab, 0);
     press_key(sdk_key_down, 0);
     press_key(sdk_key_escape, 0);
-    CHECK(test, !data_flag("/open"));
-    CHECK(test, data_is("/when", "2027-01-09T20:00"));
-    CHECK_EQ_U64(test, engine.action_count, 0);
+    CHECK(test, !data_flag("/open") && data_is("/when", "2027-01-09T20:00") && engine.action_count == 0);
     press_key(sdk_key_enter, 0);
     CHECK(test, click_row("2027-01-11"));
     CHECK_EQ_U64(test, engine.action_count, 1);
@@ -410,13 +397,10 @@ static void time_false_ignores_ten_letters_and_closes_on_day(ctest_t *test) {
     setup_bound("2027-01-09", false, false);
     CHECK(test, has_drawn_text("Sat 9 Jan 2027"));
     type_word("abcdefghij");
-    CHECK(test, data_is("/when", "2027-01-09"));
-    CHECK_EQ_U64(test, engine.action_count, 0);
+    CHECK(test, data_is("/when", "2027-01-09") && engine.action_count == 0);
     press_key(sdk_key_enter, 0);
     CHECK(test, click_row("2027-01-12"));
-    CHECK(test, data_is("/when", "2027-01-12"));
-    CHECK(test, !data_flag("/open"));
-    CHECK_EQ_U64(test, engine.action_count, 1);
+    CHECK(test, data_is("/when", "2027-01-12") && !data_flag("/open") && engine.action_count == 1);
 }
 
 static void today_marks_only_when_set(ctest_t *test) {
@@ -451,40 +435,32 @@ static void send_key(uint32_t named) {
     apply(&writer);
     jui_engine_frame(&engine);
 }
-
-static void click_field(void) {
-    send_pointer(records_pointer_down, 100, 40);
-    send_pointer(records_pointer_up, 100, 40);
+static void tap(uint32_t left, uint32_t top) {
+    send_pointer(records_pointer_down, left, top);
+    send_pointer(records_pointer_up, left, top);
 }
-
+static void check_kept(ctest_t *test, const char *initial) {
+    CHECK(test, !data_flag("/open") && data_is("/when", initial) && engine.action_count == 0);
+}
 static void check_open_close_preserves(ctest_t *test, const char *initial) {
     setup_bound(initial, true, false);
     prop_num(slot_step, 15);
     jui_engine_frame(&engine);
-    click_field();
+    tap(100, 40);
     CHECK(test, data_flag("/open"));
-    click_field();
-    CHECK(test, !data_flag("/open"));
-    CHECK(test, data_is("/when", initial));
-    CHECK_EQ_U64(test, engine.action_count, 0);
-    click_field();
-    CHECK(test, data_flag("/open"));
+    tap(100, 40);
+    check_kept(test, initial);
+    tap(100, 40);
     press_key(sdk_key_right, 0);
     press_key(sdk_key_page_down, 0);
     send_key(records_named_escape);
-    CHECK(test, !data_flag("/open"));
-    CHECK(test, data_is("/when", initial));
-    CHECK_EQ_U64(test, engine.action_count, 0);
-    click_field();
-    CHECK(test, data_flag("/open"));
+    check_kept(test, initial);
+    tap(100, 40);
     jui_frame_enter(&engine);
     (void)form_package()->components[when_kind].event(0, sdk_event_dismiss, 0);
     jui_engine_frame(&engine);
-    CHECK(test, !data_flag("/open"));
-    CHECK(test, data_is("/when", initial));
-    CHECK_EQ_U64(test, engine.action_count, 0);
+    check_kept(test, initial);
 }
-
 static void open_close_without_choosing_preserves_value(ctest_t *test) {
     check_open_close_preserves(test, "2027-01-09T20:00");
     check_open_close_preserves(test, "2027-01-09T20:07");

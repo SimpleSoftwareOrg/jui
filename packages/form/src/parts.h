@@ -282,6 +282,13 @@ typedef struct {
     bool has_time;
 } WhenLayout;
 
+typedef struct {
+    SdkNode node;
+    uint32_t value;
+    WhenRule rule;
+    WhenLayout layout;
+} WhenView;
+
 bool form_when_with_time(SdkNode node);
 bool form_when_disabled(SdkNode node);
 bool form_when_open(SdkNode node);
@@ -311,7 +318,7 @@ uint32_t form_when_field_height(SdkNode node);
 void form_when_layout(SdkNode node, SdkSize area, bool sheet, WhenLayout *out);
 uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const WhenRule *rule, uint32_t value);
 uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total);
-uint32_t form_when_hit(SdkNode node, const FormDayMarks *marks, const WhenLayout *layout, const WhenRule *rule, uint32_t value, SdkPoint where);
+uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where);
 
 void form_when_constrain(SdkNode node, SdkSize max);
 SdkSize form_when_measure(SdkNode node, SdkSize max);
