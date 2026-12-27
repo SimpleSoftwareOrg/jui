@@ -23,6 +23,15 @@ Run these two, in this order, and repair your change when one fails:
 The first has every check of the hosted gate job; the second builds and tests everything in release and san. Together they take several
 minutes: keep ten of yours for them.
 
+Neither plays the scenarios. After your last edit play each scenario you added or changed, alone and with every relation:
+
+    tools/scenario/run.sh scenarios/packages/NAME.jsonl
+    tools/scenario/variants.sh scenarios/packages/NAME.jsonl
+
+The last line of each must say `1 of 1`, without `UPDATE=1` and without a new exception in the scenario's header (`known`, `variants` and the
+like). When it needs one, say why in `open_questions`. Run each new script test three times. Name these commands and their last lines in your
+result.
+
 Neither compares a size with `budgets.json`; only the hosted checks do. When your change adds code or fixed memory, say in `open_questions` that
 its size is not known.
 
@@ -39,3 +48,9 @@ about them. A size that does not fit its budget is a question for a person: say 
 - A new number goes to the end of its group; nothing is numbered anew.
 - A hosted check with a browser on another graphics driver may see what this box does not. Say which pictures you looked at.
 - A test counts only when it was red without your change.
+- A C test runs once it has a `c_test` target in the `BUCK` of its folder, a scenario once it lies under `scenarios/`. Nothing finds any other
+  new test (`.mjs`, `.sh`, `.py`): look up which script calls the tests beside yours, call yours from there, and name that line in your
+  result. When only a protected file could call it, keep the test, do not touch that file, and write the missing line in `open_questions`.
+- A cure is wider than the fault. Try the case beside yours (another field, the option not given, the message in time): it must do what it
+  did before.
+- A document still tells the old behaviour. Search `docs/` for each sentence about what you changed and make it true.

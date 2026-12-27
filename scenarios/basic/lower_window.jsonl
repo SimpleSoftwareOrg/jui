@@ -1,0 +1,22 @@
+{"scenario":{"title":"A desk page with a heading in a List above a bar stands still in the first frame after a lower window (#1555)","matrix":["ant-light-touch"]}}
+{"viewport":[320,480]}
+{"preferences":{"scroll":"desktop"}}
+{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["list","bar"]},{"id":"list","component":"List","weight":1,"children":["notice","head","body"]},{"id":"notice","component":"Card","child":"open"},{"id":"open","component":"Button","child":"open_t","action":{"event":{"name":"open","context":{}}}},{"id":"open_t","component":"Text","text":"Show"},{"id":"head","component":"Text","text":"## Orders"},{"id":"body","component":"Text","text":"One table at six.\nTwo chairs near the door.\nThree menus in print.\nFour glasses of water.\nFive bowls of olives.\nSix cups of coffee.\nSeven plates of bread.\nEight napkins folded.\nNine spoons polished.\nTen forks in line.\nEleven knives counted.\nTwelve candles lit.\nThirteen bottles chilled.\nFourteen coats hung.\nFifteen lamps glowing.\nSixteen guests seated.\nSeventeen dishes ready.\nEighteen jugs filled.\nNineteen trays carried.\nTwenty bells rung.\nTwenty-one tickets checked.\nTwenty-two notes kept.\nTwenty-three keys placed.\nTwenty-four shutters closed.\nTwenty-five lights dimmed.\nTwenty-six doors locked."},{"id":"bar","component":"Row","children":["tab1","tab2"]},{"id":"tab1","component":"Button","child":"tab1_t","action":{"event":{"name":"tab","context":{"id":"a"}}}},{"id":"tab1_t","component":"Text","text":"Today"},{"id":"tab2","component":"Button","child":"tab2_t","action":{"event":{"name":"tab","context":{"id":"b"}}}},{"id":"tab2_t","component":"Text","text":"Week"}]}}
+{"expect":{}}
+{"expect":{}}
+{"viewport":[320,470]}
+{"expect":{}}
+{"expect":{}}
+{"viewport":[320,400]}
+{"expect":{}}
+{"expect":{}}
+{"viewport":[320,338]}
+{"expect":{}}
+{"expect":{}}
+{"viewport":[320,300]}
+{"expect":{}}
+{"expect":{}}
+{"viewport":[320,480]}
+{"expect":{}}
+{"expect":{}}

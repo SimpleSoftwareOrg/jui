@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { loadCatalogs } from '../js/catalogs.mjs';
 import { loadTable } from '../js/records.mjs';
 import { Explorer, coverageReport, signature } from '../explore/explore.mjs';
-import { matrixIds } from '../explore/play.mjs';
+import { matrixIds, play } from '../explore/play.mjs';
 import { shrink } from '../explore/shrink.mjs';
 
 const [out] = process.argv.slice(2);
@@ -78,9 +78,9 @@ assert.ok(explorer.coverage instanceof Map && explorer.coverage.size > 0, 'cover
 assert.ok(coverageReport(explorer.coverage).length > 0, 'coverageReport must be exported and non-empty');
 assert.equal(signature({ rule: 'accessible_name', type: 'Button', component: 'b', detail: 3 }), 'accessible_name|Button|3');
 
+const waiter = new Int32Array(new SharedArrayBuffer(4));
 const sleep = (ms) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {}
+  Atomics.wait(waiter, 0, 0, ms);
 };
 const noisy = Array.from({ length: 120 }, (_, index) => ({ key: 'Tab', time: index + 1 }));
 let shrinkCalls = 0;
@@ -216,5 +216,22 @@ await stoppedExplorer.report(
 );
 assert.equal(stoppedExplorer.found[0].notFullyShortened, true, 'runner_stopped timeout must set notFullyShortened');
 assert.equal(stoppedExplorer.found[0].lines, plantedWithNoise.length, 'timed out play must not match runner_stopped');
+
+const fractionRun = play({ table, runner, ids, out: join(out, 'fraction') }, planted, 3000.5);
+assert.equal(fractionRun.timedOut, undefined, 'a_limit_with_a_fraction_ends_like_a_whole_one: 3000.5 ms must play');
+assert.equal(fractionRun.status, 0, 'a_limit_with_a_fraction_ends_like_a_whole_one: 3000.5 ms must exit 0');
+assert.ok(fractionRun.results.length > 0, 'a_limit_with_a_fraction_ends_like_a_whole_one: 3000.5 ms must return results');
+
+const fractionWrapper = join(out, 'fraction-runner.sh');
+writeFileSync(fractionWrapper, `#!/usr/bin/env bash
+sleep 1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; exit 143' TERM
+wait "$pid"
+exec '${quotedRunner}' "$@"
+`);
+chmodSync(fractionWrapper, 0o755);
+const fractionTimedOut = play({ table, runner: fractionWrapper, ids, out: join(out, 'fraction-timeout') }, planted, 200.5);
+assert.equal(fractionTimedOut.timedOut, true, 'a_limit_with_a_fraction_ends_like_a_whole_one: 200.5 ms must answer timedOut');
 
 console.log(`explore_hooks_test: ${calls.length} steps seen, shrink stopped in ${elapsed} ms (${noisy.length} -> ${shrunk.lines.length} lines), slow report stopped in ${slowElapsed} ms`);
