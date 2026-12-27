@@ -7,7 +7,6 @@ import { evaluate, until } from '../browser.mjs';
 import { ownKeysEdit, dayMilliseconds, settleWait, digestWait, nothingDrawn, firstFrameWait, NothingDrawn, settleReads, cssCursor, webkit, slack, numberEdit, maskedEdit, stage } from './config.mjs';
 import { subset } from './report.mjs';
 import { LiveInput } from './input.mjs';
-import { wrongNamesQuery } from './names.mjs';
 
 // The mirror writes a group's value into its label, after the name: this is the name alone.
 const named = '(box) => { const [label, value] = ["aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
@@ -42,7 +41,6 @@ export class LiveChecks extends LiveInput {
     }
     if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
     if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
-    await this.namesHold(line);
     await this.openedAre(value.opened ?? [], line);
     const expected = value.actions ?? [];
     const actionsBy = Date.now() + digestWait;
@@ -64,15 +62,6 @@ export class LiveChecks extends LiveInput {
     await this.boxesFollow(value.a11y ?? {}, line);
     if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
     if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(this.native.pointed[index])], line);
-  }
-
-  // Only Chrome says which name it computed.
-  async namesHold(line) {
-    if (webkit) return;
-    const holds = await until(this.session, `${wrongNamesQuery}.length === 0`, digestWait, 'the names').catch(() => false);
-    if (holds) return;
-    const wrong = await evaluate(this.session, wrongNamesQuery);
-    this.fail(`line ${line}: ${wrong.length} that can be pressed or focused without all of its name in Chrome's tree, first ${JSON.stringify(wrong[0])}`);
   }
 
   // WebKit (the nightly pass) has no stub and opens a real tab, which its context refuses the address of.

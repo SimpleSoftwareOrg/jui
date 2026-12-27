@@ -322,22 +322,25 @@ async function groupLabelScenario(jui, label) {
   check(`${label}: a group is labelled with its name, its value or both, since no reader says a group's value`, JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
-async function nameThroughGroupsScenario(jui, label) {
-  const [text, button, group] = [1, 2, 3];
-  const updates = JSON.stringify([[[961, 0, button, 0, ''], [962, 961, group, 0, ''], [963, 962, group, 0, ''], [964, 963, text, 0, 'Sat 16'], [965, 962, text, 0, '21:30']],
-    [[963, 962, group, 0, 'Date']], [[963, 962, group, 0, '']]].map(namedUpdate));
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+// The names are Chrome's own, from the tree that a screen reader gets.
+async function pressedNamesScenario(jui, label) {
+  const [text, button, group, list, item, focusable] = [1, 2, 3, 7, 8, 1 << 8];
+  const steps = [[[961, 0, button, 0, ''], [962, 961, group, 0, ''], [963, 962, group, 0, ''], [964, 963, text, 0, 'Sat 16'], [965, 962, text, 0, '21:30'],
+    [966, 0, list, 0, 'Nights'], [967, 966, item, focusable, 'Entry list']], [[963, 962, group, 0, 'Date']], [[963, 962, group, 0, '']]].map(namedUpdate);
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
-    const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
-    const element = (id) => document.getElementById('jui-node-' + id);
-    const found = ${updates}.map((bytes) => { a11y.apply(new Uint8Array(bytes)); return [element(961).computedName, element(962).role, element(963).role]; });
-    a11y.destroy();
-    canvas.remove();
-    return JSON.stringify(found);
-  })`));
-  const wanted = [['Sat 16 21:30', null, null], ['Date 21:30', null, 'group'], ['Sat 16 21:30', null, null]];
-  check(`${label}: a button is named by the words inside it through what only holds them together, which is a group while it has a name`,
-    JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
+    window.pressedNames = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+  })`);
+  const found = [];
+  for (const update of steps) {
+    const roles = await page(jui, `(window.pressedNames.a11y.apply(new Uint8Array(${JSON.stringify(update)})), JSON.stringify([962, 963].map((id) => document.getElementById('jui-node-' + id).role)))`);
+    const names = (await axNodes(jui)).filter(({ role, name }) => ['button', 'listitem'].includes(role) && /Sat 16|21:30|Entry list/.test(name)).map(({ name }) => name);
+    found.push([names, JSON.parse(roles)]);
+  }
+  await page(jui, '(window.pressedNames.a11y.destroy(), window.pressedNames.canvas.remove(), delete window.pressedNames)');
+  const [plain, named] = [[['Sat 16 21:30', 'Entry list'], [null, null]], [['Date 21:30', 'Entry list'], [null, 'group']]];
+  check(`${label}: a button is named by the words inside it, through what only holds them together, and a list item that can be pressed by its own`,
+    JSON.stringify(found) === JSON.stringify([plain, named, plain]), JSON.stringify(found));
 }
 
 async function shortenedFieldScenario(jui, label) {
@@ -380,7 +383,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await rowsScenario(jui, label);
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
-  if (withText) await nameThroughGroupsScenario(jui, label);
+  if (withText) await pressedNamesScenario(jui, label);
   if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
