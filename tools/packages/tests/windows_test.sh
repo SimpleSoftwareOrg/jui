@@ -82,28 +82,57 @@ mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\
 for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/explore/settings_base.mjs; do
   check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
 done
-# A part that is not drawn yet stands in undrawn.c and has its settings excused; one that is drawn has left both (docs/catalogs/work.md).
-listed() { grep -qP "$(entry "$1" "$2")" "$1"; }
-stubs_of() { local part; for part in "${@:2}"; do ! listed "$1" "$part" || echo "$part"; done; } # stubs_of UNDRAWN PARTS...
-excused() { # excused SETTINGS UNDRAWN PARTS...: a line that calls a part a stub is there for every part in UNDRAWN, and for no other
-  local part stub line
-  for part in "${@:3}"; do
-    stub=0 line=0
-    ! listed "$2" "$part" || stub=1
-    ! grep -qP "^$part\t.*\ta stub that draws" "$1" || line=1
-    [ "$stub" = "$line" ] || { echo "$part: in undrawn.c $stub, called a stub in settings.tsv $line"; return 1; }
-  done
+# Every part is a stub or drawn (docs/catalogs/work.md). A stub: its source calls shared_stub_*, it is named in undrawn.c, settings.tsv excuses its
+# settings, and its scenario expects to be told so. A drawn part: none of the four, and it has its scenario and its test. Anything between fails.
+snake() { sed -E 's/([a-z])([A-Z])/\1_\2/g' <<< "$1" | tr '[:upper:]' '[:lower:]'; }
+settled() { # settled ROOT CATALOG PART
+  local file scenario needed signs=""
+  file="$(snake "$3")"
+  scenario="$1/scenarios/packages/$2_$file.jsonl"
+  for needed in "$1/packages/$2/src/$file.c" "$1/packages/$2/tests/${file}_test.c" "$scenario"; do [ -s "$needed" ] || { echo "$3: no $needed"; return 1; }; done
+  ! grep -q 'shared_stub_' "$1/packages/$2/src/$file.c" || signs+=" source"
+  ! grep -qF "{${2^^}, \"$3\"}," "$1/protocol/src/undrawn.c" || signs+=" undrawn.c"
+  ! grep -qP "^$3\t.*\ta stub that draws" "$1/tools/scenario/settings.tsv" || signs+=" settings.tsv"
+  ! grep -qF "($3): this type is not drawn yet" "$scenario" || signs+=" scenario"
+  case "$signs" in "" | " source undrawn.c settings.tsv scenario") ;; *) echo "$3: a stub only by its:$signs"; return 1 ;; esac
 }
-printf 'One\tsize\ta stub that draws its label only\nTwo\tsize\tshows on hover only\n' > "$work/settings.tsv"
-printf '    {WORK, "One"},\n' > "$work/undrawn.c"
-printf '    {WORK, "One"},\n\n    {WORK, "Two"},\n' > "$work/both.c"
-printf '' > "$work/none.c"
-check "a stub is in undrawn.c and has its settings excused, a drawn part neither" excused "$work/settings.tsv" "$work/undrawn.c" One Two
-check "a stub without a line in settings.tsv fails" fails excused "$work/settings.tsv" "$work/both.c" One Two
-check "a drawn part that settings.tsv still calls a stub fails" fails excused "$work/settings.tsv" "$work/none.c" One Two
-undrawn="$root/protocol/src/undrawn.c"
-check "every part is a stub in both lists or in none" excused "$root/tools/scenario/settings.tsv" "$undrawn" "${parts[@]}"
-mapfile -t stubs < <(stubs_of "$undrawn" "${parts[@]}")
+tree() { # tree DIR: a small tree with a stub (One) and a drawn part (TwoBars)
+  rm -rf "$1"
+  mkdir -p "$1"/{packages/work/{src,tests},scenarios/packages,protocol/src,tools/scenario}
+  echo 'shared_stub_paint(node);' > "$1/packages/work/src/one.c"
+  echo 'sdk_rect(point, size);' | tee "$1/packages/work/src/two_bars.c" "$1/packages/work/tests/one_test.c" > "$1/packages/work/tests/two_bars_test.c"
+  echo 'part (One): this type is not drawn yet' > "$1/scenarios/packages/work_one.jsonl"
+  echo '{}' > "$1/scenarios/packages/work_two_bars.jsonl"
+  echo '    {WORK, "One"},' > "$1/protocol/src/undrawn.c"
+  printf 'One\tsize\ta stub that draws its label only\nTwoBars\tsize\tshows on hover only\n' > "$1/tools/scenario/settings.tsv"
+}
+both() { settled "$work/tree" work One && settled "$work/tree" work TwoBars; }
+broken() { # broken NAME COMMAND...: the small tree after COMMAND, run in it, fails
+  tree "$work/tree"
+  (cd "$work/tree" && "${@:2}")
+  check "$1" fails both
+}
+tree "$work/tree"
+check "a stub in every list and a drawn part in none are settled" both
+name_two() { echo '    {WORK, "TwoBars"},' >> protocol/src/undrawn.c; }
+excuse_two() { printf 'TwoBars\tsize\ta stub that draws its label only\n' >> tools/scenario/settings.tsv; }
+name_and_excuse_two() { name_two; excuse_two; }
+drop_one() { : > protocol/src/undrawn.c; sed -i /^One/d tools/scenario/settings.tsv; echo '{}' > scenarios/packages/work_one.jsonl; }
+broken "a drawn part that both lists still name fails" name_and_excuse_two
+broken "a drawn part that undrawn.c still names fails" name_two
+broken "a drawn part that settings.tsv still calls a stub fails" excuse_two
+broken "a stub that has left both lists and its scenario fails" drop_one
+broken "a stub that has left undrawn.c fails" truncate -s 0 protocol/src/undrawn.c
+broken "a stub that settings.tsv does not excuse fails" sed -i /^One/d tools/scenario/settings.tsv
+broken "a drawn part without a scenario fails" rm scenarios/packages/work_two_bars.jsonl
+broken "a drawn part without a test fails" rm packages/work/tests/two_bars_test.c
+stubs=()
+for name in work code track mark; do
+  while read -r part; do
+    check "$part of $name is a stub in every list, or drawn and in none" settled "$root" "$name" "$part"
+    ! grep -qF "{${name^^}, \"$part\"}," "$root/protocol/src/undrawn.c" || stubs+=("$part")
+  done < <(jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json")
+done
 for file in tools/scenario/settings.tsv protocol/src/undrawn.c; do
   check "two branches that fill two stubs merge in $file" merges "$root/$file" "${stubs[@]}"
 done
