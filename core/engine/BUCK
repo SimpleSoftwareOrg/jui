@@ -509,6 +509,18 @@ c_test(
 )
 
 c_test(
+    name = "held_reveal_test",
+    srcs = [
+        "tests/held_reveal_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "scroll_test",
     srcs = [
         "tests/kit.c",

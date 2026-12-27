@@ -149,6 +149,12 @@ bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point);
 uint32_t parts_focused_target(const JuiEngine *engine);
 bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
 uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
+enum {
+    jui_tab_ahead = 1,
+    jui_tab_back = 2,
+    jui_tab_reveal = 3
+};
+
 void tab_move(JuiEngine *engine, bool backward);
 bool tab_resume(JuiEngine *engine);
 bool tab_fixup(JuiEngine *engine);
@@ -202,6 +208,7 @@ void scroll_tick(JuiEngine *engine, uint64_t time);
 void scroll_key(JuiEngine *engine, uint32_t key);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
+bool scroll_reveal_focused(JuiEngine *engine);
 bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
 bool scroll_reveal_caret(JuiEngine *engine);
 void input_key(JuiEngine *engine, uint32_t key);

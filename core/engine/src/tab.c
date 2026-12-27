@@ -125,9 +125,7 @@ typedef struct {
 enum {
     side_before = 0,
     side_at = 1,
-    side_after = 2,
-    tab_ahead = 1,
-    tab_back = 2
+    side_after = 2
 };
 
 typedef struct {
@@ -263,7 +261,7 @@ static bool held_at_gap(JuiEngine *engine, const Leap *leap) {
     if (best.node == jui_row_none || !anchor_go(engine, best.node, best.index)) {
         return false;
     }
-    engine->focus.tab_pending = leap->backward ? tab_back : tab_ahead;
+    engine->focus.tab_pending = leap->backward ? jui_tab_back : jui_tab_ahead;
     return true;
 }
 
@@ -378,8 +376,11 @@ void tab_move(JuiEngine *engine, bool backward) {
 bool tab_resume(JuiEngine *engine) {
     uint32_t pending = engine->focus.tab_pending;
     engine->focus.tab_pending = 0;
+    if (pending == jui_tab_reveal) {
+        return scroll_reveal_focused(engine);
+    }
     if (pending != 0) {
-        tab_move(engine, pending == tab_back);
+        tab_move(engine, pending == jui_tab_back);
     }
     return pending != 0;
 }

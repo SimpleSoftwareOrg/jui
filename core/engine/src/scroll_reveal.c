@@ -56,6 +56,30 @@ static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset)
     return rect;
 }
 
+static bool held_apart(const JuiEngine *engine, const JuiScroll *scroll, uint32_t node, uint32_t *item) {
+    uint32_t held = parts_is_list(engine, engine->frame.row[scroll->node]) ? parts_list_held(engine, scroll->node) : jui_row_none;
+    if (held == jui_row_none || !jui_frame_within(&engine->frame, node, held)) {
+        return false;
+    }
+    PartsBuilt built;
+    parts_built(engine, scroll->node, scroll->axis, &built);
+    *item = parts_list_position(engine, held);
+    return *item + 1 < built.index || *item > built.last_index + 1;
+}
+
+static bool jump_held(JuiEngine *engine, const JuiScroll *scroll, uint32_t node, bool outer_box) {
+    uint32_t item = 0;
+    if (!held_apart(engine, scroll, node, &item)) {
+        return false;
+    }
+    engine->drag.gliding = false;
+    (void)anchor_go(engine, scroll->node, item);
+    if (outer_box && engine->focus.tab_pending == 0 && node == parts_focused_node(engine)) {
+        engine->focus.tab_pending = jui_tab_reveal;
+    }
+    return true;
+}
+
 static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t mode) {
     const JuiFrame *frame = &engine->frame;
     const JuiScroll *scroll = scroll_around(frame, node);
@@ -65,9 +89,12 @@ static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t m
         engine->drag.gliding = false;
     }
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        reveal_kept(engine, scroll, rect, mode == jui_reveal_turn);
-        uint32_t offset = outer_box ? 0 : jui_frame_scrolled(engine, scroll->node);
-        moved = moved || (!outer_box && offset != scroll->offset);
+        bool jumped = jump_held(engine, scroll, node, outer_box);
+        if (!jumped) {
+            reveal_kept(engine, scroll, rect, mode == jui_reveal_turn);
+        }
+        uint32_t offset = jui_frame_scrolled(engine, scroll->node);
+        moved = moved || jumped || offset != scroll->offset;
         rect = outer_box ? scroll->rect : seen_from(scroll, rect, offset);
         scroll = scroll_outside(frame, scroll);
     }
@@ -77,6 +104,15 @@ static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t m
 void scroll_reveal(JuiEngine *engine, uint32_t index) {
     const JuiTarget *target = &engine->frame.targets[index];
     scroll_reveal_rect(engine, target->node, target->rect);
+}
+
+bool scroll_reveal_focused(JuiEngine *engine) {
+    uint32_t index = parts_focused_target(engine);
+    if (index == jui_row_none) {
+        return false;
+    }
+    const JuiTarget *target = &engine->frame.targets[index];
+    return reveal_up(engine, target->node, target->rect, jui_reveal_none);
 }
 
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size) {
