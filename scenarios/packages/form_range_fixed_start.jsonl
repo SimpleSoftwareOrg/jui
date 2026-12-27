@@ -1,4 +1,4 @@
-{"scenario": {"title": "DateRangePicker with a fixed start (#1475): both presses before it, and the end is the start, never a day before it", "matrix": ["ant-light-comfortable"], "variants": {"bound": "by design: a bound start is written by the first press; only a fixed one holds the end"}}}
+{"scenario": {"title": "DateRangePicker with a fixed start (#1475): both presses before it, and the end is the start, never a day before it", "matrix": ["ant-light-comfortable"], "variants": {"bound": "by design: a bound start is written by the second press; only a fixed one holds the end"}}}
 {"viewport": [360, 500]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"to": "2026-12-12", "open": true}}}
