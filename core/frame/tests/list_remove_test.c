@@ -349,9 +349,10 @@ static void declared_length_array_refuses_cut_and_insert(ctest_t *test) {
     data_text("/picked/1", "r01");
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
-    uint32_t first = jui_data_item(&engine.data, picked_node(), 0);
-    CHECK_EQ_U64(test, jui_data_cut(&engine.data, first), jui_data_invalid);
-    CHECK_EQ_U64(test, jui_data_shift(&engine.data, first, 1), jui_data_invalid);
+    JuiDataPlace first = {surface_id, (const uint8_t *)"/picked/0", 9, true};
+    JuiScalar other = {jui_kind_string, false, {0, 0}, {(const uint8_t *)"z", 1}};
+    CHECK_EQ_U64(test, jui_data_remove_at(&engine.data, &first), jui_data_invalid);
+    CHECK_EQ_U64(test, jui_data_put_at(&engine.data, &first, &other), jui_data_invalid);
     CHECK_EQ_U64(test, flip_at(1, slot_item), 1);
     CHECK(test, entry_matches(0, "r00") && entry_matches(1, "r01"));
 }
@@ -467,9 +468,9 @@ static void sparse_array_cut_and_insert(ctest_t *test) {
     data_array("/picked", 0);
     data_text("/picked/0", "a");
     data_text("/picked/2", "c");
-    CHECK_EQ_U64(test, jui_data_cut(&engine.data, jui_data_item(&engine.data, picked_node(), 0)), jui_data_ok);
-    CHECK_EQ_U64(test, jui_data_count(&engine.data, picked_node()), 2);
-    CHECK(test, entry_matches(1, "c"));
+    JuiDataPlace first = {surface_id, (const uint8_t *)"/picked/0", 9, true};
+    CHECK_EQ_U64(test, jui_data_remove_at(&engine.data, &first), jui_data_ok);
+    CHECK(test, jui_data_count(&engine.data, picked_node()) == 2 && entry_matches(1, "c"));
     RecordsDataWrite *write = begin_record(records_kind_data_write);
     write->value = records_value_string;
     write->flags = 1;

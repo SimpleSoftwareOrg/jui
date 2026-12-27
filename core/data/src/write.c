@@ -126,12 +126,12 @@ static uint32_t descend(Writer *writer, uint32_t root, JuiBytes path, JuiBytes *
     return jui_data_none;
 }
 
-static inline uint32_t open_array_parent(const JuiData *data, uint32_t node) {
+static uint32_t open_array_parent(const JuiData *data, uint32_t node) {
     uint32_t parent = node < jui_data_node_cap && data->kind[node] != jui_kind_absent ? data->parent[node] : jui_data_none;
     return parent != jui_data_none && data->kind[parent] == jui_kind_array && data->number[parent].scale == 0 ? parent : jui_data_none;
 }
 
-static inline bool can_shift_up(const JuiData *data, uint32_t node) {
+static bool can_shift_up(const JuiData *data, uint32_t node) {
     uint32_t last = node;
     while (data->next[last] != jui_data_none) {
         last = data->next[last];
@@ -154,29 +154,6 @@ __attribute__((noinline, minsize)) static JuiDataStatus shift_one(JuiData *data,
         tree_free(data, node);
     }
     return jui_data_ok;
-}
-
-JuiDataStatus jui_data_shift(JuiData *data, uint32_t node, int32_t step) {
-    uint32_t parent = open_array_parent(data, node);
-    if (parent == jui_data_none) {
-        return jui_data_invalid;
-    }
-    uint32_t last = node;
-    while (data->next[last] != jui_data_none) {
-        last = data->next[last];
-    }
-    if (data->slot[step < 0 ? node : last] + (uint32_t)step > jui_data_index_limit) {
-        return jui_data_invalid;
-    }
-    for (uint32_t cur = node; cur != jui_data_none; cur = data->next[cur]) {
-        data->slot[cur] += (uint32_t)step;
-    }
-    data->count[parent] += (uint32_t)step;
-    return jui_data_ok;
-}
-
-JuiDataStatus jui_data_cut(JuiData *data, uint32_t node) {
-    return shift_one(data, node, true);
 }
 
 static JuiDataStatus erase_last(JuiData *data, uint32_t container, JuiBytes segment, bool cut) {

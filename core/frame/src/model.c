@@ -29,7 +29,12 @@ static void data_changed(JuiEngine *engine, JuiDataStatus status) {
 }
 
 static JuiApplyStatus status_of(JuiDataStatus status) {
-    return status <= jui_data_unchanged ? jui_apply_ok : (status == jui_data_full ? jui_apply_full : jui_apply_data);
+    switch (status) {
+    case jui_data_ok:
+    case jui_data_unchanged: return jui_apply_ok;
+    case jui_data_full: return jui_apply_full;
+    default: return jui_apply_data;
+    }
 }
 
 static JuiKind kind_of(uint32_t value) {

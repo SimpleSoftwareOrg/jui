@@ -71,21 +71,10 @@ __attribute__((minsize)) static bool put_before(RecordsWriter *writer, uint32_t 
     return wrote;
 }
 
-_Static_assert(sizeof(RecordsSpan) == sizeof(uint64_t), "RecordsSpan packs into uint64_t");
-
-__attribute__((noinline, minsize)) static uint64_t path_span_bits(const uint8_t *bytes) {
+__attribute__((noinline, minsize)) static JuiBytes path_of(const uint8_t *bytes) {
     const RecordsDataDelete *erase = (const void *)bytes;
     const RecordsDataWrite *write = (const void *)bytes;
     RecordsSpan span = erase->header.kind == records_kind_data_delete ? erase->path : write->path;
-    uint64_t bits = 0;
-    memcpy(&bits, &span, sizeof bits);
-    return bits;
-}
-
-static JuiBytes path_of(const uint8_t *bytes) {
-    uint64_t bits = path_span_bits(bytes);
-    RecordsSpan span;
-    memcpy(&span, &bits, sizeof span);
     return (JuiBytes){bytes + span.offset, span.length};
 }
 
