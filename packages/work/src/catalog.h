@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_WORK_SRC_CATALOG_H
 #define JUI_PACKAGES_WORK_SRC_CATALOG_H
 
-#define work_catalog_hash 0x5fd76932u
+#define work_catalog_hash 0x3766ff67u
 
 enum {
     work_state_row = 0,
@@ -54,6 +54,7 @@ enum {
     work_palette_label = 5,
     work_palette_action = 6,
     work_palette_query_action = 8,
+    work_palette_chosen = 9,
     work_move_list_lists = 0,
     work_move_list_rows = 1,
     work_move_list_change = 2,

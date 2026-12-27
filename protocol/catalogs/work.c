@@ -4,8 +4,8 @@
 
 static const uint16_t protocol_catalog_work_names[] = {0, 5, 14, 21, 29, 35, 42, 47, 52, 60, 68, 75};
 static const CatalogType protocol_catalog_work_types[] = {{158, 1, 0, 13, 0, 0, 0, 0, 0, 0}, {172, 1, 13, 3, 0, 0, 0, 0, 0, 0},
-    {192, 1, 16, 8, 0, 0, 0, 0, 0, 0}, {216, 1, 24, 6, 0, 0, 0, 0, 0, 0}, {254, 1, 30, 6, 0, 0, 0, 0, 0, 0}, {308, 1, 36, 9, 0, 0, 0, 0, 0, 0},
-    {335, 1, 45, 7, 0, 0, 0, 0, 0, 0}};
+    {192, 1, 16, 8, 0, 0, 0, 0, 0, 0}, {216, 1, 24, 6, 0, 0, 0, 0, 0, 0}, {254, 1, 30, 6, 0, 0, 0, 0, 0, 0}, {315, 1, 36, 10, 0, 0, 0, 0, 0, 0},
+    {342, 1, 46, 7, 0, 0, 0, 0, 0, 0}};
 static const CatalogProperty protocol_catalog_work_properties[] = {{80, catalog_kind_dynamic_enum, 0, 0, 12, 0},
     {85, catalog_kind_dynamic_enum, 8, 2, 5, 1}, {90, catalog_kind_dynamic_string, 1, 0, 0, 2}, {96, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {101, catalog_kind_dynamic_string, 0, 0, 0, 4}, {107, catalog_kind_dynamic_string, 0, 0, 0, 5}, {112, catalog_kind_dynamic_number, 0, 0, 0, 6},
@@ -21,10 +21,10 @@ static const CatalogProperty protocol_catalog_work_properties[] = {{80, catalog_
     {241, catalog_kind_action, 0, 0, 0, 4}, {151, catalog_kind_number, 0, 0, 0, 7}, {263, catalog_kind_dynamic_boolean, 1, 0, 0, 0},
     {268, catalog_kind_dynamic_string, 0, 0, 0, 1}, {226, catalog_kind_any, 1, 0, 0, 2}, {274, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {286, catalog_kind_dynamic_string, 0, 0, 0, 4}, {101, catalog_kind_dynamic_string, 1, 0, 0, 5}, {144, catalog_kind_action, 0, 0, 0, 6},
-    {296, catalog_kind_action, 0, 0, 0, 8}, {151, catalog_kind_number, 0, 0, 0, 7}, {316, catalog_kind_array, 7, 52, 2, 0},
-    {226, catalog_kind_any, 1, 0, 0, 1}, {322, catalog_kind_dynamic_string, 1, 0, 0, 2}, {329, catalog_kind_dynamic_string_list, 0, 0, 0, 3},
-    {101, catalog_kind_dynamic_string, 1, 0, 0, 4}, {144, catalog_kind_action, 0, 0, 0, 5}, {151, catalog_kind_number, 0, 0, 0, 7},
-    {118, catalog_kind_string, 1, 0, 0, 255}, {90, catalog_kind_dynamic_string, 1, 0, 0, 255}};
+    {296, catalog_kind_action, 0, 0, 0, 8}, {308, catalog_kind_dynamic_string, 0, 0, 0, 9}, {151, catalog_kind_number, 0, 0, 0, 7},
+    {323, catalog_kind_array, 7, 53, 2, 0}, {226, catalog_kind_any, 1, 0, 0, 1}, {329, catalog_kind_dynamic_string, 1, 0, 0, 2},
+    {336, catalog_kind_dynamic_string_list, 0, 0, 0, 3}, {101, catalog_kind_dynamic_string, 1, 0, 0, 4}, {144, catalog_kind_action, 0, 0, 0, 5},
+    {151, catalog_kind_number, 0, 0, 0, 7}, {118, catalog_kind_string, 1, 0, 0, 255}, {90, catalog_kind_dynamic_string, 1, 0, 0, 255}};
 static const char protocol_catalog_work_strings[] =
     "none" "\000"
     "question" "\000"
@@ -70,6 +70,7 @@ static const char protocol_catalog_work_strings[] =
     "placeholder" "\000"
     "emptyText" "\000"
     "queryAction" "\000"
+    "chosen" "\000"
     "Palette" "\000"
     "lists" "\000"
     "change" "\000"
@@ -77,5 +78,5 @@ static const char protocol_catalog_work_strings[] =
     "MoveList" "\000"
     "";
 const ProtocolCatalog protocol_catalog_work = {"io.github.simplesoftwareorg.jui.work.v1", "1.0", protocol_catalog_work_strings,
-    protocol_catalog_work_names, protocol_catalog_work_types, protocol_catalog_work_properties, NULL, 7, 0, 6, NULL, 0xee75f6f05fd76932u, NULL, NULL,
+    protocol_catalog_work_names, protocol_catalog_work_types, protocol_catalog_work_properties, NULL, 7, 0, 6, NULL, 0xa06d6a5d3766ff67u, NULL, NULL,
     NULL, NULL, NULL, 0};
