@@ -51,6 +51,8 @@ static void write_extensions(ProtocolWriter *writer, const ProtocolConfig *confi
     writer_text(writer, "{}");
     writer_member(writer, extension_log_key, false);
     writer_text(writer, "{}");
+    writer_member(writer, extension_answered_key, false);
+    writer_text(writer, "{}");
     if (holds_basic(config)) {
         writer_member(writer, extension_basic_key, false);
         writer_text(writer, protocol_catalog_basic_extensions);

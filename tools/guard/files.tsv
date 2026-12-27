@@ -92,6 +92,7 @@ tools/llvm	sealed
 tools/looks/BUCK	sealed
 tools/looks/contrast.h	sealed
 tools/looks/src	sealed
+tools/outside	sealed
 tools/packages	sealed
 tools/records	sealed
 tools/registry	sealed

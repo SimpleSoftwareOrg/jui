@@ -36,7 +36,7 @@ bool jui_replay_note_record(JuiReplay *replay, JuiBytes record) {
     }
     RecordsHeader header;
     memcpy(&header, record.bytes, sizeof header);
-    bool input = header.kind >= records_kind_pointer && header.kind != records_kind_log_append;
+    bool input = !records_from_protocol(header.kind);
     return input ? jui_replay_note_input(replay, record) : note_protocol(replay, &header, record);
 }
 

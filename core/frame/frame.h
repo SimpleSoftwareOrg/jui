@@ -411,6 +411,7 @@ typedef struct {
     uint32_t lost_acts;
     uint32_t say_next;
     uint32_t protocol_sequence;
+    uint32_t answered;
     uint32_t content_revision;
     RecordsViewport viewport_record;
     RecordsPreferences preferences_record;

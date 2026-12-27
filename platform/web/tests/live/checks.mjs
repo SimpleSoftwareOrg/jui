@@ -1,8 +1,10 @@
 // What a live scenario expects of the page.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { cursors } from '../../../../tools/scenario/js/check.mjs';
 import { evaluate, until } from '../browser.mjs';
-import { ownKeysEdit, dayMilliseconds, settleWait, digestWait, nothingDrawn, firstFrameWait, NothingDrawn, settleReads, cssCursor, webkit, slack, numberEdit, maskedEdit } from './config.mjs';
+import { ownKeysEdit, dayMilliseconds, settleWait, digestWait, nothingDrawn, firstFrameWait, NothingDrawn, settleReads, cssCursor, webkit, slack, numberEdit, maskedEdit, stage } from './config.mjs';
 import { subset } from './report.mjs';
 import { LiveInput } from './input.mjs';
 
@@ -191,7 +193,17 @@ export class LiveChecks extends LiveInput {
     return this.page('digest()');
   }
 
+  // No scenario can know the number of a press, for each page takes a random one: the agent answers with that of the last action this page sent.
+  async answersThisPage(file) {
+    const path = join(stage, 'live', this.name, file);
+    const text = readFileSync(path, 'utf8');
+    if (!text.includes('"juiAnswered"')) return;
+    const press = (await this.sent()).at(-1)?.metadata?.extensions?.org_simplesoftware_jui_press;
+    writeFileSync(path, text.replace(/("juiAnswered":\{"press":")[^"]*/g, `$1${press}`));
+  }
+
   async messages(file, line) {
+    await this.answersThisPage(file);
     const held = !this.timed && this.underPress();
     const before = await this.page('digest()');
     await this.page(`messages(${JSON.stringify(file)})`);

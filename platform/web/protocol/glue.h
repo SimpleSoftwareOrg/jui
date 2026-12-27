@@ -10,6 +10,7 @@ enum {
 };
 
 void proto_start(void);
+void proto_press_session(uint32_t high, uint32_t low);
 uint32_t proto_json_inbox_capacity(void);
 uint8_t *proto_json_inbox_address(void);
 uint32_t proto_feed(uint32_t length);

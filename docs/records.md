@@ -183,6 +183,7 @@ always carry the names.
 | `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls; the header's `cause` is what `seen` is in an `action`. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
 | `log_append` (25) | P | `surface`, `component`, `count`, `flags` (`records_log_clear`), `dropped`, span `lines` | lines for the log of `component` ([log-view.md](log-view.md)): `count` lines, each UTF-8 followed by one 0 byte. With `records_log_clear` the log is emptied first. `dropped` is added to the log's dropped count (0 from the protocol). A span whose last byte is not 0, or that holds another number of lines than `count`, is malformed; a new log past `jui_log_cap` is refused |
 | `open_url` (26) | R | span `url` | the user activated an action (a click or tap that ends on it, or Enter or Space; a text change, an arrow key or the repeats of a held key are not activation, and a repeat on a link is ignored without an `error` record) whose evaluated `openUrl` call has a URL the core accepts: `https://`, a host, then nothing, `:port` (up to 65535), `/`, `?` or `#`; no control, blank, format or backslash character, valid UTF-8, at most 2,048 bytes. The host is labels of `A-Z a-z 0-9 -` joined by single dots (1 to 63 bytes each, 253 in all, no `-` at either end); one that ends in a number must be four decimal parts. An international name comes as `xn--` (its Punycode is not checked here: the browser refuses a broken one and the frame goes on). Render asks the host to open exactly `url`; the protocol drops the record. A refused `openUrl` in an action becomes an `error` record (`EXPRESSION_ERROR`) instead. The web and Linux open it; Android does not open links yet |
+| `answered` (27) | P | `input` | the agent's answer to an action is there, whether it changed the page or not: `input` is the number of the input record that made the action (the `input` of its `action` record). Comes after the records of the messages before it, in its own committed message. The core keeps the newest `input` (`jui_engine_answered`, 0 before the first; numbers go on past 4,294,967,295 as `sequence` does) and draws nothing |
 
 ### Accessibility actions
 
@@ -348,12 +349,16 @@ op like any other (`{"functionCall": {"@call": "openUrl", "args": {"url": "x"}}}
 The protocol adds `surfaceId`, `sourceComponentId` and `timestamp` from the record's slots and `time`, then writes the A2UI
 `action` message. A `digest` other than 0 goes into the action's `metadata` (see [JUI extensions](#jui-extensions)).
 
-A host that calls `protocol_press_session(protocol, number)` once at the start of a session, with a random 64-bit number, has every
-action numbered from then on: `metadata.extensions` carries `org_simplesoftware_jui_press` with `"0123456789abcdef-7"`, the session as
-16 lowercase hex digits, a minus, and the action record's `input` in decimal without leading zeros. **This form is fixed**: agents read
-it. `input` is the record that made the action: for a press the pointer record that lifts, for a long press the one that shows the finger
+A host that calls `protocol_press_session(protocol, number)` once at the start of a session, with a random 64-bit number other than 0,
+has every action numbered from then on: `metadata.extensions` carries `org_simplesoftware_jui_press` with `"0123456789abcdef-7"`, the
+session as 16 lowercase hex digits, a minus, and the action record's `input` in decimal without leading zeros. **This form is fixed**:
+agents read it, and give it back in [`juiAnswered`](#jui-extensions). The number only makes a press unique; it never gives a right, and an agent must not take it as a sign of who sent the action. It
+comes from the system's random source: `crypto.getRandomValues` on the web, `getrandom` on Linux; Android gives none yet. 0 is no number:
+without a random source the host gives 0 or does not call, and the actions go without.
+
+`input` is the record that made the action: for a press the pointer record that lifts, for a long press the one that shows the finger
 still there, for a key and an act of a screen reader their own. A new connection keeps the number, `protocol_open` clears it, and without
-the call the bytes are the same as without the extension.
+a number the bytes are the same as without the extension.
 
 A host may attach its own dispatch metadata (A2UI v1.0 `action.metadata`, renderer_to_agent.json) to the action an input causes:
 `protocol_action_metadata(protocol, cause, bytes, length)` takes the JSON `{"extensions": {...}}` before the host passes the
@@ -744,6 +749,7 @@ is used wherever the extension shows:
 | `org_simplesoftware_jui_limits` | the caps of [limits.md](limits.md), name to number | — | — |
 | `org_simplesoftware_jui_window` | `{}` | `updateDataModel` may carry `"juiWindow": {"offset": O, "length": N}` (below) | — |
 | `org_simplesoftware_jui_log` | `{}` | the message `juiAppendLog` (below) | — |
+| `org_simplesoftware_jui_answered` | `{}` | the message `juiAnswered` (below) | — |
 | `org_simplesoftware_jui_digest` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_digest`: the action record's `digest` as 16 lowercase hex digits, only when it is not 0 |
 | `org_simplesoftware_jui_press` | not advertised | — | `action.metadata.extensions.org_simplesoftware_jui_press`: the session and the number of the input record, `"0123456789abcdef-7"`, only when the host gave a session number ([above](#kinds)) |
 | `org_simplesoftware_jui_basic` | each Basic component's JUI extension properties, `{"Text": ["juiVerbatim", "juiTone", "juiStrong"], "TextField": ["readOnly", "maxLength", "disabled"], "Button": ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"], "Icon": ["juiTone"], "Column": ["juiRows"], "List": ["juiSelection", "juiSelectionMode", "juiRows"], "CheckBox": ["disabled"], "ChoicePicker": ["disabled"], "Slider": ["disabled"], "DateTimeInput": ["disabled"]}`; only when the configuration holds the protocol's own basic table (`protocol_catalog_basic`) | those properties on those components ([Catalog tables](#catalog-tables)), in strict mode too | — |
@@ -762,6 +768,20 @@ becomes, in one committed message, one `log_append` record; the protocol accepts
 (`/lines`, or `/lines/N` for item N), a line holding a line break or U+0000 (`/lines/N`), `clear` not a boolean
 (`/clear`), and lines past one record ("Lines exceed the log record cap", `/lines`); a surface that is not active is an
 `INTEGRITY_ERROR`.
+
+**Answers.** `{"version": "1.0", "juiAnswered": {"press": "0123456789abcdef-7"}}` says that the answer to that press is complete, also when
+nothing on the screen changed. `press` is the text that came with the action, given back as it was. The agent sends the message after
+the changes that belong to the answer, in the same batch or later. It becomes, in one committed message, one `answered` record; the
+protocol accepts it in strict mode too, and it belongs to no surface.
+
+- A number of another session, one of a press that this session has not sent yet, and any number when the session has none are dropped
+  without an error and without a record: such an answer is late or meant for another page.
+- `press` missing or in another form than the [fixed one](#kinds) (another length or capital letters in the session, a leading zero, more than
+  4,294,967,295) is refused with `VALIDATION_FAILED` (`/press`).
+- **When to send it.** The number in an action is the sign that this client understands `juiAnswered`. An agent that does not read the
+  capabilities sends the message only on a connection whose own action carried a number. An older client without the message gives no number,
+  and would refuse the message with an error line.
+- An agent that never sends it: everything works as before.
 
 ## Changing the format
 

@@ -118,7 +118,7 @@ void timeline_note(InvariantTimeline *timeline, JuiBytes record) {
     RecordsHeader header;
     memcpy(&header, record.bytes, sizeof header);
     timeline->records++;
-    if (header.kind < records_kind_pointer || header.kind == records_kind_log_append) {
+    if (records_from_protocol(header.kind)) {
         timeline->messages++;
         timeline->round_trip_ending = timeline->round_trip;
         timeline->scope_count = header.kind == records_kind_surface_delete ? 0 : timeline->scope_count;

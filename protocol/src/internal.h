@@ -47,7 +47,8 @@ enum {
     slot_response_error = 24,
     slot_log_component = 25,
     slot_lines = 26,
-    slot_log_clear = 27
+    slot_log_clear = 27,
+    slot_answered_press = 28
 };
 
 enum { batch_none = 0, batch_open = 1, batch_closed = 2 };
@@ -61,7 +62,8 @@ enum {
     message_call_renderer_function = 5,
     message_agent_function_response = 6,
     message_append_log = 7,
-    message_kind_count = 8
+    message_answered = 8,
+    message_kind_count = 9
 };
 
 enum {
@@ -279,6 +281,7 @@ extern const char extension_window_key[];
 extern const char extension_log_key[];
 extern const char extension_digest_key[];
 extern const char extension_press_key[];
+extern const char extension_answered_key[];
 extern const char extension_basic_key[];
 
 bool text_is(const ProtocolText *text, const char *expected);
@@ -412,9 +415,13 @@ uint32_t response_value(Protocol *protocol, const JsonEvent *event);
 
 
 uint32_t commit_response(Protocol *protocol);
+uint32_t outbox_full(Protocol *protocol);
 
 bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen);
 bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind);
+void press_sent(Protocol *protocol, uint32_t input);
+uint32_t press_answered(Protocol *protocol, const JsonEvent *event);
+uint32_t press_commit(Protocol *protocol);
 void press_tell(Protocol *protocol);
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);

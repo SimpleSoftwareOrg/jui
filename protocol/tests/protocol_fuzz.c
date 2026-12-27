@@ -54,6 +54,12 @@ static bool same(const Capture *left, const Capture *right) {
            memcmp(left->records, right->records, left->records_used) == 0 && memcmp(left->json, right->json, left->json_used) == 0;
 }
 
+static void number_presses(Protocol *protocol) {
+    static const uint64_t session = 0x0123456789abcdefull;
+    protocol_press_session(protocol, session);
+    protocol->press.sent = protocol->press.numbered;
+}
+
 static void open_both(uint8_t first) {
     bool strict = (first & 1) != 0;
     ProtocolConfig config = protocol_config_default();
@@ -63,6 +69,8 @@ static void open_both(uint8_t first) {
     }
     harness_open(&whole, strict, config.catalogs, config.catalog_count);
     harness_open(&chunked, strict, config.catalogs, config.catalog_count);
+    number_presses(&whole);
+    number_presses(&chunked);
 }
 
 static bool room_agrees(const Protocol *protocol) {
