@@ -152,11 +152,24 @@ c_test(
 )
 
 c_library(
+    name = "replay_read",
+    srcs = ["src/replay_read.c"],
+    headers = ["src/replay_read.h"],
+)
+
+c_test(
+    name = "replay_read_test",
+    srcs = ["tests/replay_read_test.c"],
+    deps = [":replay_read"],
+)
+
+c_library(
     name = "replay",
     srcs = ["src/replay.c"],
     headers = ["src/replay_main.h"],
     deps = [
         ":fonts",
+        ":replay_read",
         "//platform/native/apps:desktop",
         "//platform/native/replay:replay",
         "//theme:theme",
