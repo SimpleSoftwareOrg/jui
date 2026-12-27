@@ -230,6 +230,23 @@ static void setup_single(uint32_t width, uint32_t height, bool open) {
     jui_engine_frame(&engine);
 }
 
+static void reopen_with_space(ctest_t *test) {
+    send_named(records_named_enter);
+    send_code(' ');
+    CHECK(test, data_flag("/open"));
+    CHECK(test, is_active("20:15"));
+    send_named(records_named_enter);
+    CHECK(test, !data_flag("/open"));
+}
+
+static void pick_time_by_keys(ctest_t *test) {
+    send_named(records_named_arrow_down);
+    CHECK(test, is_active("20:15"));
+    send_named(records_named_enter);
+    CHECK(test, data_is("/when", "2027-01-10T20:15") && !data_flag("/open"));
+    CHECK_EQ_U64(test, engine.focus.row, 0);
+}
+
 static void field_day_time_closed(ctest_t *test) {
     setup_single(wide_width, wide_height, false);
     send_named(records_named_tab);
@@ -240,16 +257,8 @@ static void field_day_time_closed(ctest_t *test) {
     CHECK(test, is_active("2027-01-10"));
     send_named(records_named_enter);
     CHECK(test, data_is("/when", "2027-01-10T20:00") && data_flag("/open") && is_active("20:00"));
-    send_named(records_named_arrow_down);
-    CHECK(test, is_active("20:15"));
-    send_named(records_named_enter);
-    CHECK(test, data_is("/when", "2027-01-10T20:15") && !data_flag("/open"));
-    CHECK_EQ_U64(test, engine.focus.row, 0);
-    send_named(records_named_enter);
-    send_code(' ');
-    CHECK(test, data_flag("/open") && is_active("20:15"));
-    send_named(records_named_enter);
-    CHECK(test, !data_flag("/open"));
+    pick_time_by_keys(test);
+    reopen_with_space(test);
 }
 
 static void back_to_month_and_escape(ctest_t *test) {
@@ -269,27 +278,36 @@ static void back_to_month_and_escape(ctest_t *test) {
     CHECK_EQ_U64(test, engine.focus.row, 0);
 }
 
-static void pill_inset_and_narrow_rows(ctest_t *test) {
-    setup_single(wide_width, wide_height, true);
-    const JuiDraw *panel = 0;
-    const JuiDraw *divider = 0;
-    const JuiDraw *time_pill = 0;
+static const JuiDraw *find_rect(uint32_t want_box, uint32_t min_left) {
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
         const JuiDraw *draw = &engine.frame.draws[i];
-        uint32_t box = draw->style & UINT8_MAX;
-        if (draw->kind == jui_draw_rect && box == sdk_box_card) {
-            panel = draw;
-        } else if (draw->kind == jui_draw_rect && box == sdk_box_divider) {
-            divider = draw;
-        } else if (draw->kind == jui_draw_rect && box == sdk_box_button_primary && divider != 0 && sdk_left(draw->point) > sdk_left(divider->point)) {
-            time_pill = draw;
+        bool match = draw->kind == jui_draw_rect && (draw->style & UINT8_MAX) == want_box;
+        if (match && sdk_left(draw->point) >= min_left) {
+            return draw;
         }
     }
-    CHECK(test, panel != 0 && divider != 0 && time_pill != 0);
+    return 0;
+}
+
+static void check_pill_gaps(ctest_t *test, const JuiDraw *panel, const JuiDraw *divider, const JuiDraw *time_pill) {
+    CHECK_EQ_U64(test, sdk_left(time_pill->point) - (sdk_left(divider->point) + sdk_width(divider->size)), 4);
+    CHECK_EQ_U64(test, sdk_left(panel->point) + sdk_width(panel->size) - (sdk_left(time_pill->point) + sdk_width(time_pill->size)), 4);
+}
+
+static void wide_time_pill_inset(ctest_t *test) {
+    setup_single(wide_width, wide_height, true);
+    const JuiDraw *panel = find_rect(sdk_box_card, 0);
+    const JuiDraw *divider = find_rect(sdk_box_divider, 0);
+    const JuiDraw *time_pill = divider != 0 ? find_rect(sdk_box_button_primary, sdk_left(divider->point) + 1) : 0;
+    CHECK(test, panel != 0);
+    CHECK(test, divider != 0);
+    CHECK(test, time_pill != 0);
     if (panel != 0 && divider != 0 && time_pill != 0) {
-        CHECK_EQ_U64(test, sdk_left(time_pill->point) - (sdk_left(divider->point) + sdk_width(divider->size)), 4);
-        CHECK_EQ_U64(test, sdk_left(panel->point) + sdk_width(panel->size) - (sdk_left(time_pill->point) + sdk_width(time_pill->size)), 4);
+        check_pill_gaps(test, panel, divider, time_pill);
     }
+}
+
+static void narrow_four_time_rows(ctest_t *test) {
     setup_single(narrow_width, narrow_height, true);
     uint32_t options = 0;
     for (uint32_t i = 0; i < engine.frame.a11y_rows.count; i++) {
@@ -339,6 +357,7 @@ static void tab_leaves_open_picker(ctest_t *test) {
 CTEST_SUITE("when_keys",
             { "field_day_time_closed", field_day_time_closed },
             { "back_to_month_and_escape", back_to_month_and_escape },
-            { "pill_inset_and_narrow_rows", pill_inset_and_narrow_rows },
+            { "wide_time_pill_inset", wide_time_pill_inset },
+            { "narrow_four_time_rows", narrow_four_time_rows },
             { "open_and_closed_announce_value_words", open_and_closed_announce_value_words },
             { "tab_leaves_open_picker", tab_leaves_open_picker })

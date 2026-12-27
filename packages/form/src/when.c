@@ -177,28 +177,30 @@ static uint32_t selected_time_index(SdkNode node, uint32_t value, const WhenRule
     return value != 0 && form_when_has_time(value) ? form_when_time_index(form_when_minutes(value), rule) : first;
 }
 
+static uint32_t act_in_times(SdkNode node, uint32_t key, uint32_t index, uint32_t value) {
+    if (key == sdk_key_left) {
+        sdk_set_state(node, sdk_state(node) & ~(uint32_t)form_when_in_times);
+    } else {
+        pick_time(node, index, value);
+    }
+    return 1;
+}
+
 static uint32_t key_in_times(SdkNode node, uint32_t key, uint32_t value, const WhenRule *rule) {
     uint32_t bounds = form_when_time_scan(form_when_cursor(node, value, rule->least), form_when_time_none, rule);
     if (bounds == UINT32_MAX) {
         return 0;
     }
-    uint32_t first = bounds & UINT16_MAX;
-    uint32_t last = bounds >> form_when_bounds_shift;
+    uint32_t first = bounds & UINT16_MAX, last = bounds >> form_when_bounds_shift;
     uint32_t index = selected_time_index(node, value, rule, first);
-    if (key == sdk_key_left) {
-        sdk_set_state(node, sdk_state(node) & ~(uint32_t)form_when_in_times);
-        return 1;
-    }
-    if (key == sdk_key_enter || key == sdk_key_space) {
-        pick_time(node, index, value);
-        return 1;
+    if (key == sdk_key_left || key == sdk_key_enter || key == sdk_key_space) {
+        return act_in_times(node, key, index, value);
     }
     uint32_t next = move_time_index(key, index, first, last);
-    if (next == form_when_time_unset) {
-        return 0;
+    if (next != form_when_time_unset) {
+        reveal_time(node, next, value, rule);
     }
-    reveal_time(node, next, value, rule);
-    return 1;
+    return next != form_when_time_unset ? 1 : 0;
 }
 
 static uint32_t key_in_month(SdkNode node, uint32_t key, uint32_t value, const WhenRule *rule) {
@@ -207,7 +209,7 @@ static uint32_t key_in_month(SdkNode node, uint32_t key, uint32_t value, const W
         pick_day(node, cursor, value, true);
         return 1;
     }
-    return form_month_turn(node, cursor, key, 0, form_when_keep_flags);
+    return form_month_turn(node, form_cursor_moved(cursor, key, 0), form_when_keep_flags);
 }
 
 static uint32_t keyed_open(SdkNode node, uint32_t key, uint32_t value) {
@@ -270,6 +272,19 @@ static uint32_t word_of(SdkNode node, bool open) {
     return (sdk_state(node) & (form_when_held_day | form_when_held_time)) != 0 ? 0 : hit_or_word(node, 0, true);
 }
 
+static uint32_t dispatch_event(SdkNode node, uint32_t kind, uint32_t argument, uint32_t value) {
+    bool open = form_when_open(node);
+    switch (kind) {
+    case sdk_event_scroll: return scrolled(node, argument, value, open);
+    case sdk_event_part: return open ? hit_or_word(node, argument, false) : form_when_hit_field;
+    case sdk_event_parts: return word_of(node, open);
+    case sdk_event_press: return pressed(node, argument, open);
+    case sdk_event_release: return released(node, argument, value, open);
+    case sdk_event_key: return keyed(node, argument, value, open);
+    default: return 0;
+    }
+}
+
 uint32_t form_when_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (form_when_disabled(node)) {
         return 0;
@@ -278,26 +293,13 @@ uint32_t form_when_event(SdkNode node, uint32_t kind, uint32_t argument) {
         form_when_set_time_scroll(node, argument);
         return 1;
     }
-    bool open = form_when_open(node);
     uint32_t value = form_when_read(node, form_when_input_value, false);
-    if (kind == sdk_event_dismiss && open) {
-        close_to_field(node, value);
-        return 1;
+    if (kind == sdk_event_dismiss) {
+        bool open = form_when_open(node);
+        if (open) {
+            close_to_field(node, value);
+        }
+        return open ? 1 : 0;
     }
-    if (kind == sdk_event_scroll) {
-        return scrolled(node, argument, value, open);
-    }
-    if (kind == sdk_event_part) {
-        return open ? hit_or_word(node, argument, false) : form_when_hit_field;
-    }
-    if (kind == sdk_event_parts) {
-        return word_of(node, open);
-    }
-    if (kind == sdk_event_press) {
-        return pressed(node, argument, open);
-    }
-    if (kind == sdk_event_release) {
-        return released(node, argument, value, open);
-    }
-    return kind == sdk_event_key ? keyed(node, argument, value, open) : 0;
+    return dispatch_event(node, kind, argument, value);
 }

@@ -153,11 +153,12 @@ static void prepare_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEn
     metrics->time_column = short_of(want_time ? time_column_of(node, shown, shown + days - 1, width) : 0);
 }
 
-static uint32_t walk_day_list(SdkNode node, SdkPoint point, uint32_t width, uint32_t shown, const FormEntriesMetrics *metrics, bool draw) {
-    uint32_t days = month_days(shown), top = sdk_top(point);
-    uint32_t from = metrics->chosen >= shown && metrics->chosen < shown + days ? metrics->chosen : shown;
-    for (uint32_t serial = from; metrics->entries_mode != 0 && metrics->wide == 0 && serial < shown + days; serial++) {
-        FormDayCell cell = {sdk_point(sdk_left(point), top), serial, 0, width};
+static uint32_t walk_day_list(SdkNode node, const FormDayCell *start, const FormEntriesMetrics *metrics) {
+    uint32_t days = month_days(start->serial), top = sdk_top(start->point);
+    uint32_t from = metrics->chosen >= start->serial && metrics->chosen < start->serial + days ? metrics->chosen : start->serial;
+    bool draw = start->box != 0;
+    for (uint32_t serial = from; metrics->entries_mode != 0 && metrics->wide == 0 && serial < start->serial + days; serial++) {
+        FormDayCell cell = {sdk_point(sdk_left(start->point), top), serial, 0, start->width};
         top = day_list_step(node, &cell, metrics, draw);
     }
     return draw ? from : top;
@@ -169,7 +170,8 @@ SdkSize form_entries_measure(SdkNode node, SdkSize max) {
     FormEntriesMetrics metrics;
     prepare_metrics(node, width, shown, &metrics);
     uint32_t grid_h = metrics.title_height + week_h(&metrics) + (uint32_t)metrics.weeks * metrics.day_height;
-    uint32_t total = walk_day_list(node, sdk_point(0, grid_h), width, shown, &metrics, false);
+    FormDayCell start = {sdk_point(0, grid_h), shown, 0, width};
+    uint32_t total = walk_day_list(node, &start, &metrics);
     return sdk_size(metrics.entries_mode != 0 ? width : (uint32_t)metrics.column * form_week_days, total);
 }
 
@@ -288,7 +290,7 @@ static void paint_day_number(const FormDayCell *cell, int32_t day, const FormEnt
 }
 
 static void emit_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
-    uint32_t entry = form_day_a11y(node, cell->serial, cell->point, marks, metrics->day_height);
+    uint32_t entry = form_day_a11y(node, cell, marks, metrics->day_height);
     if (entry != sdk_node_none) {
         scratch_day_a11y(node, cell->serial, metrics->today);
         sdk_a11y_row_text(entry, sdk_ref_scratch);
@@ -325,7 +327,8 @@ static void paint_grid_days(SdkNode node, SdkPoint origin, const FormDayMarks *m
 static void finish_entries_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
     uint32_t width = sdk_width(sdk_child_size(node));
     uint32_t grid_h = metrics->title_height + week_h(metrics) + (uint32_t)metrics->weeks * metrics->day_height;
-    uint32_t from = walk_day_list(node, sdk_point(sdk_left(point), sdk_top(point) + grid_h), width, marks->shown, metrics, true);
+    FormDayCell start = {sdk_point(sdk_left(point), sdk_top(point) + grid_h), marks->shown, 1, width};
+    uint32_t from = walk_day_list(node, &start, metrics);
     if (metrics->wide != 0) {
         from = marks->shown;
     }

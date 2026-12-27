@@ -45,12 +45,30 @@ uint32_t form_when_pack(uint32_t serial, uint32_t minutes, bool has_time) {
 }
 
 static uint16_t short_of(uint32_t value) {
-    return (uint16_t)value;
+    return form_less(value, UINT16_MAX) & UINT16_MAX;
 }
 
 static uint32_t read_pair(const uint8_t *text) {
     uint32_t high = (uint32_t)text[0] - '0', low = (uint32_t)text[1] - '0';
     return high < form_decimal && low < form_decimal ? high * form_decimal + low : UINT32_MAX;
+}
+
+static uint32_t read_time_part(uint32_t serial, const uint8_t *text) {
+    if (serial == 0 || text[form_date_bytes] != 'T' || text[when_minute_at - 1] != ':') {
+        return 0;
+    }
+    uint32_t hour = read_pair(text + when_hour_at);
+    uint32_t minute = read_pair(text + when_minute_at);
+    return hour < when_hours_day && minute < when_hour_minutes ? form_when_pack(serial, hour * when_hour_minutes + minute, true) : 0;
+}
+
+static uint32_t read_moment(uint32_t full, const uint8_t *text, uint32_t used) {
+    FormDate date = {0, 0, 0};
+    uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
+    if (full == form_date_bytes) {
+        return form_when_pack(serial, 0, false);
+    }
+    return full == form_when_bytes ? read_time_part(serial, text) : 0;
 }
 
 uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
@@ -59,15 +77,8 @@ uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
     if (full == 0) {
         return 0;
     }
-    FormDate date = {0, 0, 0};
     uint32_t used = full == form_date_bytes || full == form_when_bytes ? form_read_text(node, slot, text, form_when_bytes) : 0;
-    uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
-    uint32_t moment = full == form_date_bytes ? form_when_pack(serial, 0, false) : 0;
-    if (serial != 0 && full == form_when_bytes && text[form_date_bytes] == 'T' && text[when_minute_at - 1] == ':') {
-        uint32_t hour = read_pair(text + when_hour_at);
-        uint32_t minute = read_pair(text + when_minute_at);
-        moment = hour < when_hours_day && minute < when_hour_minutes ? form_when_pack(serial, hour * when_hour_minutes + minute, true) : 0;
-    }
+    uint32_t moment = read_moment(full, text, used);
     if (moment == 0 && mark_unshown) {
         sdk_unshown(node);
     }
@@ -164,8 +175,7 @@ bool form_when_moment_allowed(uint32_t serial, uint32_t minutes, const WhenRule 
 uint32_t form_when_time_scan(uint32_t serial, uint32_t preferred, const WhenRule *rule) {
     uint32_t low = 0, high = 0, first = form_when_time_none, last = 0, fallback = form_when_time_none;
     moment_bounds(rule, &low, &high);
-    uint32_t count = form_when_time_count(rule);
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0, count = form_when_time_count(rule); i < count; i++) {
         uint32_t minutes = form_when_time_at(i, rule);
         uint32_t key = (serial << form_when_serial_shift) | minutes;
         if (key < low || key > high) {
@@ -178,10 +188,7 @@ uint32_t form_when_time_scan(uint32_t serial, uint32_t preferred, const WhenRule
         last = i;
         fallback = minutes;
     }
-    if (preferred != form_when_time_none) {
-        return fallback;
-    }
-    return first == form_when_time_none ? UINT32_MAX : first | last << form_when_bounds_shift;
+    return preferred != form_when_time_none ? fallback : (first == form_when_time_none ? UINT32_MAX : first | last << form_when_bounds_shift);
 }
 
 uint32_t form_when_base_serial(SdkNode node, uint32_t value, uint32_t least) {
@@ -237,29 +244,27 @@ static uint32_t time_column_width(SdkNode node) {
     return form_more(when_time_width_min, text + sdk_token(sdk_token_control_padding) * form_halves + form_when_time_inset * form_halves + sdk_scroll_room());
 }
 
+static uint32_t beside_time_width(SdkNode node, uint32_t width, uint32_t taken) {
+    uint32_t room = width > taken ? width - taken : 0;
+    return form_less(time_column_width(node), room);
+}
+
 void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t thick = form_divider_thick();
-    uint32_t div_end = form_centered(gap, thick) + thick;
+    uint32_t gap = sdk_token(sdk_token_gap), thick = form_divider_thick(), div_end = form_centered(gap, thick) + thick;
     SdkSize month = form_month_size(width);
     uint32_t month_w = sdk_width(month), month_h = sdk_height(month);
-    uint32_t row_h = form_month_row_height();
-    uint32_t field_h = form_field_height(node, form_when_input_label);
-    bool has_time = form_when_with_time(node);
-    bool beside = has_time && width >= form_when_wide_min;
-    uint32_t time_w = beside ? form_less(time_column_width(node), width > month_w + div_end ? width - month_w - div_end : 0) : month_w;
+    uint32_t row_h = form_month_row_height(), field_h = form_field_height(node, form_when_input_label);
+    bool has_time = form_when_with_time(node), beside = has_time && width >= form_when_wide_min;
+    uint32_t time_w = beside ? beside_time_width(node, width, month_w + div_end) : month_w;
     uint32_t shown = beside ? form_more(month_h / row_h, 1) : when_time_rows_narrow;
-    uint32_t time_h = has_time ? shown * row_h : 0;
+    uint32_t time_h = has_time ? shown * row_h : 0, panel_h = beside || !has_time ? month_h : month_h + gap + time_h;
     *out = (WhenLayout){
         .field_height = short_of(field_h), .panel_top = short_of(field_h + gap),
-        .panel_width = short_of(beside ? month_w + div_end + time_w : month_w),
-        .panel_height = short_of(beside || !has_time ? month_h : month_h + gap + time_h),
+        .panel_width = short_of(month_w + (beside ? div_end + time_w : 0)), .panel_height = short_of(panel_h),
         .month_width = short_of(month_w), .month_height = short_of(month_h),
-        .time_left = short_of(beside ? month_w + div_end : 0),
-        .time_top = short_of(field_h + gap + (beside ? 0 : month_h + gap)),
+        .time_left = short_of(beside ? month_w + div_end : 0), .time_top = short_of(field_h + gap + (beside ? 0 : month_h + gap)),
         .time_width = short_of(time_w), .time_height = short_of(time_h),
-        .time_row_height = short_of(row_h), .time_shown = short_of(shown),
-        .beside = beside, .has_time = has_time
+        .time_row_height = short_of(row_h), .time_shown = short_of(shown), .beside = beside, .has_time = has_time
     };
 }
 
@@ -283,6 +288,11 @@ uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const When
     return form_less(target > half ? target - half : 0, max_first);
 }
 
+static bool inside_times(const WhenLayout *layout, uint32_t left, uint32_t top) {
+    return layout->has_time && left >= layout->time_left && left < layout->time_left + layout->time_width &&
+           top >= layout->time_top && top < layout->time_top + layout->time_height;
+}
+
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where) {
     const WhenLayout *layout = &view->layout;
     uint32_t left = sdk_left(where), top = sdk_top(where);
@@ -292,9 +302,7 @@ uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint
     if (left < layout->month_width && top >= layout->panel_top && top < layout->panel_top + layout->month_height) {
         return form_month_hit(marks, sdk_point(left, top - layout->panel_top));
     }
-    bool in_times = layout->has_time && left >= layout->time_left && left < layout->time_left + layout->time_width &&
-                    top >= layout->time_top && top < layout->time_top + layout->time_height;
-    if (in_times) {
+    if (inside_times(layout, left, top)) {
         uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (top - layout->time_top) / layout->time_row_height;
         return row < form_when_time_count(&view->rule) ? form_when_time_hit_base + row : form_hit_none;
     }

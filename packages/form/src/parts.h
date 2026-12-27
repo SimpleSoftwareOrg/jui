@@ -108,11 +108,10 @@ bool form_allowed(const FormDayMarks *marks, uint32_t serial);
 uint32_t form_month_inset(SdkNode node);
 void form_paint_turn(SdkPoint cell, SdkSize box, uint32_t turn, uint32_t pointed);
 void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box);
-uint32_t form_day_a11y(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks, uint32_t height);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
 void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
-uint32_t form_month_turn(SdkNode node, uint32_t cursor, uint32_t key, uint32_t start, uint32_t keep);
+uint32_t form_month_turn(SdkNode node, uint32_t next, uint32_t keep);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_word(const FormDayMarks *marks);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
@@ -172,6 +171,7 @@ typedef struct {
     uint32_t width;
 } FormDayCell;
 
+uint32_t form_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
 void form_day_mark(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
 void form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide);
 void form_entry_metrics(FormEntriesMetrics *metrics);

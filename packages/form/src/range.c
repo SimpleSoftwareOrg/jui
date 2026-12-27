@@ -226,7 +226,8 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
         pick(node, cursor(node));
         return 1;
     }
-    return form_month_turn(node, cursor(node), key, form_week_start(node, form_date_range_picker_first_day_of_week), picking_end);
+    uint32_t start = form_week_start(node, form_date_range_picker_first_day_of_week);
+    return form_month_turn(node, form_cursor_moved(cursor(node), key, start), picking_end);
 }
 
 static uint32_t word_of(SdkNode node) {
