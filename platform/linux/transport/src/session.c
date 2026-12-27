@@ -10,6 +10,13 @@ static uint64_t backoff(const Transport *transport) {
     return delay < transport->retry_cap ? delay : transport->retry_cap;
 }
 
+uint64_t transport_retry_delay(const Transport *transport) {
+    if (transport->status.state != transport_state_waiting || transport->status.failures == 0) {
+        return 0;
+    }
+    return backoff(transport);
+}
+
 static void release_delete(Transport *transport) {
     transport->pending_delete.state = transport_delete_state_none;
     transport->pending_delete.length = 0;
