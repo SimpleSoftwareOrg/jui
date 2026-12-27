@@ -34,7 +34,7 @@ JuiRect pass_seen(const JuiFrame *frame, uint32_t node, JuiRect shown) {
     JuiRect seen = shown;
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         uint32_t outer = frame->scrolls[i].node;
-        if (pass_encloses(frame, outer, node) && jui_frame_owner(frame, outer) == jui_frame_owner(frame, node)) {
+        if (pass_moves(frame, &frame->scrolls[i], node) && jui_frame_owner(frame, outer) == jui_frame_owner(frame, node)) {
             seen = pass_common(seen, box_of(frame, outer));
         }
     }

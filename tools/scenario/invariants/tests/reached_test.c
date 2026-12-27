@@ -10,7 +10,8 @@ enum {
     node_count = 3,
     side = 40,
     view_side = 100,
-    button_side = 32
+    button_side = 32,
+    pane_shift = 10
 };
 
 static JuiEngine engine;
@@ -116,6 +117,10 @@ static void a_panel_moves_with_what_lies_on_it(ctest_t *test) {
     CHECK_EQ_U64(test, found("overlay_parted"), 3);
     panel_below_the_caller(second_node, 0);
     pulled(-3);
+    CHECK_EQ_U64(test, found("overlay_parted"), 0);
+    panel_below_the_caller(jui_row_none, 0);
+    engine.frame.scrolls[0] = (JuiScroll){.node = second_node, .axis = sdk_axis_vertical, .remainder = pane_shift, .whole = 1};
+    engine.frame.scroll_count = 1;
     CHECK_EQ_U64(test, found("overlay_parted"), 0);
 }
 

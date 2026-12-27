@@ -16,7 +16,7 @@ static uint32_t apart(int32_t one, int32_t two) {
 
 static void judge_panel(const Pass *pass, const JuiOverlay *overlay) {
     const JuiFrame *frame = pass->frame;
-    JuiShift content = jui_frame_content_shift(frame, overlay->node);
+    JuiShift content = jui_frame_outer_shift(frame, overlay->node);
     for (uint32_t i = 0; overlay->boxed != 0 && i < frame->draw_count; i++) {
         if (panel_draw(overlay, &frame->draws[i])) {
             JuiShift panel = jui_frame_content_shift(frame, frame->draws[i].node);

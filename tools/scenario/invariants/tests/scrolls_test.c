@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "core/frame/panels.h"
 #include "ctest/ctest.h"
 #include "tools/scenario/invariants/invariants.h"
 
@@ -13,7 +14,8 @@ enum {
     row_top = 60,
     view_side = 100,
     far_down = 300,
-    control_side = 32
+    control_side = 32,
+    pane_shift = 10
 };
 
 static JuiEngine engine;
@@ -188,9 +190,50 @@ static void a_box_ends_with_what_is_seen(ctest_t *test) {
     CHECK_EQ_U64(test, checks.found[0].detail, 0);
 }
 
+static void a_row_of_a_whole_scroll_ends_with_it(ctest_t *test) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    frame->row[first_node] = first_node;
+    frame->scrolls[0] = (JuiScroll){.node = first_node, .axis = sdk_axis_vertical, .rect = {sdk_point(0, 0), sdk_size(side, side)}, .whole = 1};
+    frame->scroll_count = 1;
+    frame->clips[0] = frame->scrolls[0].rect;
+    frame->clip_count = 1;
+    frame->clip[first_node] = 1;
+    frame->inner[first_node] = 1;
+    frame->overlays[0] = (JuiOverlay){.node = first_node, .caller = first_node, .layer = sdk_overlay_anchored};
+    frame->overlay_count = 1;
+    frame->a11y[0] = (JuiA11y){.node = first_node, .role = sdk_role_combobox};
+    frame->a11y_count = 1;
+    frame->a11y_rows.rows[0] = (JuiA11yRow){.node = first_node, .row = 1, .role = sdk_role_option, .point = sdk_point(0, side + 1), .size = sdk_size(side, side)};
+    frame->a11y_rows.count = 1;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static void a_scrolled_leaf_pane_moves_its_rows(ctest_t *test) {
+    fresh(0);
+    JuiFrame *frame = &engine.frame;
+    frame->row[first_node] = first_node;
+    jui_frame_mark_pane(frame, first_node);
+    frame->scrolls[0] = (JuiScroll){.node = first_node, .axis = sdk_axis_vertical, .rect = {sdk_point(0, 0), sdk_size(side, side)}, .remainder = pane_shift, .whole = 1};
+    frame->scroll_count = 1;
+    frame->clips[0] = frame->scrolls[0].rect;
+    frame->clip_count = 1;
+    frame->clip[first_node] = 1;
+    frame->inner[first_node] = 1;
+    frame->overlays[0] = (JuiOverlay){.node = first_node, .caller = first_node, .layer = sdk_overlay_anchored};
+    frame->overlay_count = 1;
+    frame->a11y[0] = (JuiA11y){.node = first_node, .role = sdk_role_combobox};
+    frame->a11y_count = 1;
+    frame->a11y_rows.rows[0] = (JuiA11yRow){.node = first_node, .row = 1, .role = sdk_role_option, .point = sdk_point(0, side / 2), .size = sdk_size(side, side)};
+    frame->a11y_rows.count = 1;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
 CTEST_SUITE("scrolls",
             { "a_text_scrolled_out_of_view_lies_on_nothing", a_text_scrolled_out_of_view_lies_on_nothing },
             { "a_box_ends_with_what_is_seen", a_box_ends_with_what_is_seen },
+            { "a_row_of_a_whole_scroll_ends_with_it", a_row_of_a_whole_scroll_ends_with_it },
+            { "a_scrolled_leaf_pane_moves_its_rows", a_scrolled_leaf_pane_moves_its_rows },
             { "a_frame_is_laid_out_at_most_twice", a_frame_is_laid_out_at_most_twice },
             { "a_key_that_moves_the_focus_may_jump_again", a_key_that_moves_the_focus_may_jump_again },
             { "no_frame_is_laid_out_five_times", no_frame_is_laid_out_five_times },

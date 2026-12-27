@@ -102,10 +102,18 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
 }
 
 __attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
-    jui_frame_overlay_fit(engine, overlay);
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
+    uint32_t caller = lifted->caller;
     lifted->first_target = frame->target_count;
+    if (lifted->layer == sdk_overlay_anchored && caller < frame->nodes &&
+        jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]})) {
+        lifted->boxed = 0;
+        lifted->placed = 0;
+        jui_frame_hide(frame, lifted->node);
+        return;
+    }
+    jui_frame_overlay_fit(engine, overlay);
     if (lifted->boxed == 0) {
         return;
     }

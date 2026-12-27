@@ -209,6 +209,21 @@ static void mirror_holds_days_under_field_once(ctest_t *test) {
     check_mirror_open(test);
 }
 
+static void scrolled_out_of_view_hides_overlay(ctest_t *test) {
+    uint32_t kids[2] = {ok_slot_extra, ok_slot_field};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    add_range(ok_slot_field);
+    ok_set_kids(ok_slot_root, kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t field = ok_node_of(ok_slot_field), pane = ok_pane_of(ok_slot_field);
+    JuiFrame *frame = &ok_state.engine.frame;
+    CHECK(test, sdk_top(frame->point[field]) >= ok_short_page && pane != jui_row_none);
+    CHECK(test, frame->overlay_count == 1 && frame->overlays[0].boxed == 0 && jui_frame_hidden(frame, pane));
+}
+
 CTEST_SUITE("overlay_fields",
             { "opening_moves_nothing_across_sizes", opening_moves_nothing_across_sizes },
             { "in_dialog_moves_nothing", in_dialog_moves_nothing },
@@ -217,4 +232,5 @@ CTEST_SUITE("overlay_fields",
             { "press_beside_and_over_button", press_beside_and_over_button },
             { "page_scroll_matches_select", page_scroll_matches_select },
             { "finger_scrolls_cut_panel_not_page", finger_scrolls_cut_panel_not_page },
-            { "mirror_holds_days_under_field_once", mirror_holds_days_under_field_once })
+            { "mirror_holds_days_under_field_once", mirror_holds_days_under_field_once },
+            { "scrolled_out_of_view_hides_overlay", scrolled_out_of_view_hides_overlay })
