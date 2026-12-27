@@ -229,8 +229,14 @@ static uint64_t earlier(uint64_t first, uint64_t second) {
     return first < second ? first : second;
 }
 
+static uint64_t records_due(const Transport *transport) {
+    uint32_t length = 0;
+    (void)transport_records(transport, &length);
+    return length > 0 ? 0 : UINT64_MAX;
+}
+
 uint64_t transport_wake_at(const Transport *transport) {
-    uint64_t due = UINT64_MAX;
+    uint64_t due = records_due(transport);
     uint32_t state = transport->status.state;
     uint32_t action = transport->action.phase;
     if (state == transport_state_waiting) {

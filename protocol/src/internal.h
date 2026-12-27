@@ -277,6 +277,7 @@ extern const char limit_message[];
 extern const char extension_window_key[];
 extern const char extension_log_key[];
 extern const char extension_digest_key[];
+extern const char extension_press_key[];
 extern const char extension_basic_key[];
 
 bool text_is(const ProtocolText *text, const char *expected);
@@ -411,6 +412,9 @@ uint32_t response_value(Protocol *protocol, const JsonEvent *event);
 
 uint32_t commit_response(Protocol *protocol);
 
+bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen);
+bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind);
+void press_tell(Protocol *protocol);
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
 ProtocolWriter json_writer(Protocol *protocol);

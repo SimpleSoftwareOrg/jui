@@ -33,7 +33,7 @@ static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t 
         memcpy(&hello, record, sizeof hello);
         return records_hello_matches(&hello) ? receive_ok : receive_bad;
     }
-    if (kind == records_kind_open_url) {
+    if (kind == records_kind_open_url || record_late(protocol, record, kind)) {
         return receive_ok;
     }
     bool valid = true;
@@ -47,7 +47,7 @@ static uint32_t receive_kind(const uint8_t *record) {
     return header.kind;
 }
 
-uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length) {
+static uint32_t receive_all(Protocol *protocol, const uint8_t *records, uint32_t length) {
     uint32_t place = 0;
     while (records != NULL && place < length) {
         uint32_t size = records_check(records + place, length - place);
@@ -64,4 +64,10 @@ uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t l
         place += size;
     }
     return length;
+}
+
+uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length) {
+    uint32_t taken = receive_all(protocol, records, length);
+    press_tell(protocol);
+    return taken;
 }

@@ -240,6 +240,7 @@ field	action	u32	flags
 field	action	u64	time
 field	action	span	payload
 field	action	u64	digest
+field	action	u32	seen
 
 kind	error	12	any
 field	error	u32	code
