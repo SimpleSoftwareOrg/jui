@@ -19,7 +19,6 @@ bool basic_has_rows(SdkNode node) {
     return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
 }
 
-// A child as large as its container is all there is to see in it.
 static bool holds_rows(SdkNode node) {
     for (uint32_t depth = 0; node != 0 && depth < row_depth_limit; depth++) {
         if (basic_has_rows(node)) {
