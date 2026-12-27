@@ -19,6 +19,7 @@ c_library(
         "src/resize.c",
         "src/rows.c",
         "src/select.c",
+        "src/shares.c",
         "src/speech.c",
         "src/values.c",
         "src/view.c",
@@ -80,6 +81,28 @@ c_test(
 c_test(
     name = "speech_test",
     srcs = ["tests/speech_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "shares_test",
+    srcs = ["tests/shares_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "shares_pair_test",
+    srcs = ["tests/shares_pair_test.c"],
     deps = [
         ":table",
         "//core/engine:engine",

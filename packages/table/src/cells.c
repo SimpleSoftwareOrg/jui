@@ -12,6 +12,7 @@ enum {
 
 static const char no_room[] = "###";
 static const uint32_t no_figure = UINT32_MAX;
+static const char line_sep[] = ", ";
 static const char word_yes[] = "yes";
 static const char word_no[] = "no";
 static const int64_t figure_most = 9007199254740991;
@@ -109,14 +110,26 @@ uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner) {
     return align == table_data_column_align_center ? padding + table_centered(room, inner) : padding;
 }
 
-static void draw_answer(uint32_t entry, SdkNode column, SdkPoint point, bool yes) {
+typedef struct {
+    SdkPoint point;
+    uint32_t text;
+    uint32_t field;
+    uint16_t width;
+    uint16_t inner;
+    uint16_t line;
+    uint8_t align;
+    uint8_t type;
+    uint8_t has_line2;
+} Cell;
+
+static void draw_answer(uint32_t entry, SdkNode column, const Cell *cell, bool yes) {
     sdk_scratch_clear();
     table_speak_bytes(yes ? word_yes : word_no, yes ? sizeof word_yes - 1 : sizeof word_no - 1);
     sdk_a11y_row_text(entry, sdk_ref_scratch);
     if (yes) {
         uint32_t tick = sdk_token(sdk_token_icon_size);
         uint32_t left = table_aligned(align_of(column, table_data_column_type_boolean), sdk_width(sdk_child_size(column)), tick);
-        sdk_icon(point + sdk_point(left, table_centered(table_row_height(), tick)), sdk_size(tick, tick), icon_check, sdk_style_body);
+        sdk_icon(cell->point + sdk_point(left, table_centered(cell->line, tick)), sdk_size(tick, tick), icon_check, sdk_style_body);
     }
 }
 
@@ -141,40 +154,74 @@ static uint32_t told_text(SdkNode grid, uint32_t field, uint32_t decimals, uint3
     return text;
 }
 
-typedef struct {
-    SdkPoint point;
-    uint32_t width;
-    uint32_t align;
-    uint32_t text;
-    uint32_t inner;
-} Cell;
-
 static void draw_text(SdkNode grid, const Cell *cell) {
     uint32_t left = sdk_left(cell->point) + table_aligned(cell->align, cell->width, cell->inner);
-    uint32_t top = sdk_top(cell->point) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
+    uint32_t top = sdk_top(cell->point) + table_centered(cell->line, sdk_token(sdk_token_line_height_body));
     uint32_t style = sdk_style_body | sdk_text_one_line | cell_span(cell->width) << sdk_text_width_shift;
     sdk_text_draw_width(grid, cell->text, sdk_point(left, top), style);
 }
 
-void table_draw_cell(SdkNode grid, uint32_t row, SdkNode column, SdkPoint point) {
-    uint32_t type = table_type(column);
-    uint32_t field = table_row_ref(grid, row, column);
-    uint32_t entry = table_cell_a11y(grid, row, column, point);
+static uint32_t line2_ref(SdkNode grid, uint32_t row, SdkNode column) {
+    if (sdk_text_length(column, table_data_column_line2) == 0) {
+        return 0;
+    }
+    sdk_row_key(column, table_data_column_line2);
+    uint32_t ref = sdk_row_field(grid, table_data_grid_rows, row);
+    return sdk_text_length(grid, ref) > 0 ? ref : 0;
+}
+
+static void draw_two_lines(SdkNode grid, const Cell *cell, uint32_t second, uint32_t entry) {
+    uint32_t line1 = sdk_token(sdk_token_line_height_body);
+    uint32_t line2 = sdk_token(sdk_token_line_height_caption);
+    uint32_t top = sdk_top(cell->point) + table_centered(cell->line, line1 + line2);
+    uint32_t span = cell_span(cell->width);
+    uint32_t left1 = sdk_left(cell->point) + table_aligned(cell->align, cell->width, cell->inner);
+    uint32_t inner2 = sdk_width(sdk_text_size(grid, second, sdk_style_caption, 0));
+    uint32_t left2 = sdk_left(cell->point) + table_aligned(cell->align, cell->width, inner2);
+    sdk_text_draw_width(grid, cell->text, sdk_point(left1, top), sdk_style_body | sdk_text_one_line | span << sdk_text_width_shift);
+    sdk_text_draw_width(grid, second, sdk_point(left2, top + line1), sdk_style_caption | sdk_text_one_line | span << sdk_text_width_shift);
+    if (entry != sdk_node_none) {
+        uint32_t room = table_text_cap;
+        sdk_scratch_clear();
+        table_speak_slot(grid, cell->text, &room);
+        table_speak_fit((const uint8_t *)line_sep, sizeof line_sep - 1, &room);
+        table_speak_slot(grid, second, &room);
+        sdk_a11y_row_text(entry, sdk_ref_scratch);
+    }
+}
+
+static void draw_cell_content(SdkNode grid, uint32_t row, SdkNode column, Cell *cell) {
+    uint32_t decimals = figures(cell->type) ? table_decimals(column) : no_figure;
+    uint32_t entry = table_cell_a11y(grid, row, column, cell->point);
+    cell->text = told_text(grid, cell->field, decimals, entry);
+    cell->inner = table_less(text_width(grid, cell->text), UINT16_MAX) & UINT16_MAX;
+    if (decimals != no_figure && cell->inner > cell_span(cell->width)) {
+        cell->text = short_text(grid, cell->field, decimals, cell_span(cell->width));
+        cell->inner = table_less(text_width(grid, cell->text), UINT16_MAX) & UINT16_MAX;
+    }
+    uint32_t second = decimals == no_figure && cell->has_line2 != 0 ? line2_ref(grid, row, column) : 0;
+    if (second != 0) {
+        draw_two_lines(grid, cell, second, entry);
+    } else {
+        draw_text(grid, cell);
+    }
+}
+
+void table_draw_cell(SdkNode grid, const TableRowDraw *draw, SdkNode column, SdkPoint point) {
+    uint32_t field = table_row_ref(grid, draw->row, column);
     if (sdk_text_length(grid, field) == 0) {
+        (void)table_cell_a11y(grid, draw->row, column, point);
         return;
     }
+    uint32_t type = table_type(column);
+    uint16_t col_width = table_less(sdk_width(sdk_child_size(column)), UINT16_MAX) & UINT16_MAX;
+    uint8_t col_align = align_of(column, type) & UINT8_MAX;
+    Cell cell = {point, 0, field, col_width, 0, draw->line, col_align, type & UINT8_MAX, draw->has_line2};
     if (type == table_data_column_type_boolean) {
-        draw_answer(entry, column, point, sdk_number(grid, field) != 0);
+        draw_answer(table_cell_a11y(grid, draw->row, column, point), column, &cell, sdk_number(grid, field) != 0);
         return;
     }
-    uint32_t decimals = figures(type) ? table_decimals(column) : no_figure;
-    Cell cell = {point, sdk_width(sdk_child_size(column)), align_of(column, type), told_text(grid, field, decimals, entry), 0};
-    cell.inner = text_width(grid, cell.text);
-    if (decimals != no_figure && cell.inner > cell_span(cell.width)) {
-        cell.text = short_text(grid, field, decimals, cell_span(cell.width));
-        cell.inner = text_width(grid, cell.text);
-    }
-    draw_text(grid, &cell);
+    draw_cell_content(grid, draw->row, column, &cell);
 }
 
 void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPoint point) {
@@ -192,8 +239,9 @@ void table_draw_whole(const TableSide *side, uint32_t row, SdkNode column, SdkPo
         return;
     }
     uint32_t left = table_more(sdk_left(point) + width, side->left + room) - room;
-    sdk_rect(sdk_point(left, sdk_top(point)), sdk_size(room, table_row_height()), sdk_box_card);
-    SdkPoint place = sdk_point(left + padding, sdk_top(point) + table_centered(table_row_height(), sdk_height(inner)));
+    uint32_t height = table_body_height(grid);
+    sdk_rect(sdk_point(left, sdk_top(point)), sdk_size(room, height), sdk_box_card);
+    SdkPoint place = sdk_point(left + padding, sdk_top(point) + table_centered(height, sdk_height(inner)));
     sdk_text_draw_width(grid, text, place, sdk_style_body | sdk_text_one_line | sdk_width(inner) << sdk_text_width_shift);
 }
 
