@@ -140,3 +140,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "when_keys_test",
+    srcs = ["tests/when_keys_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

@@ -1,14 +1,5 @@
 #include "parts.h"
 
-SdkSize form_when_area(SdkNode node, bool sheet) {
-    SdkSize area = sdk_child_size(node);
-    if (sheet) {
-        uint32_t saved = sdk_word(node, form_when_word_width);
-        area = sdk_size(saved > 0 ? saved : sdk_width(area), sdk_height(area));
-    }
-    return area;
-}
-
 void form_when_marks_for(SdkNode node, uint32_t value, const WhenRule *rule, FormDayMarks *marks) {
     uint32_t cursor = form_when_cursor(node, value, rule->least);
     uint32_t chosen = form_when_serial(value);
@@ -24,37 +15,21 @@ static uint32_t read_rule(SdkNode node, WhenRule *rule) {
 }
 
 static uint32_t hit_or_word(SdkNode node, SdkPoint where, bool want_word) {
-    bool sheet = form_when_in_sheet(node);
     WhenView view = {.node = node};
     view.value = read_rule(node, &view.rule);
-    form_when_layout(node, form_when_area(node, sheet), sheet, &view.layout);
+    form_when_layout(node, sdk_width(sdk_child_size(node)), &view.layout);
     FormDayMarks marks;
     form_when_marks_for(node, view.value, &view.rule, &marks);
     marks.column = form_calendar_column(view.layout.month_width);
-    return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, form_when_adjust(&view.layout, where));
-}
-
-void form_when_constrain(SdkNode node, SdkSize max) {
-    if (max == 0 || form_when_disabled(node) || !form_when_open(node) || sdk_width(max) >= form_when_wide_min) {
-        sdk_set_state(node, sdk_state(node) & ~(uint32_t)form_when_sheet_bit);
-        return;
-    }
-    (void)sdk_set_word(node, form_when_word_width, sdk_width(max));
-    sdk_set_state(node, sdk_state(node) | form_when_sheet_bit);
-    sdk_overlay(node, sdk_overlay_modal);
-    sdk_focus_scope(node, 1);
+    return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, where);
 }
 
 SdkSize form_when_measure(SdkNode node, SdkSize max) {
     if (form_when_disabled(node) || !form_when_open(node)) {
         return form_field_measure(node, form_when_input_label, max);
     }
-    if (form_when_in_sheet(node)) {
-        uint32_t saved = sdk_word(node, form_when_word_width);
-        return form_field_measure(node, form_when_input_label, sdk_size(saved > 0 ? saved : sdk_width(max), sdk_height(max)));
-    }
     WhenLayout layout;
-    form_when_layout(node, sdk_size(form_fill(max, sdk_pack_mask), sdk_height(max)), false, &layout);
+    form_when_layout(node, form_fill(max, sdk_pack_mask), &layout);
     return sdk_size(layout.panel_width, layout.panel_top + layout.panel_height);
 }
 
@@ -80,7 +55,15 @@ static bool write_day(SdkNode node, uint32_t day, uint32_t value, const WhenRule
     return true;
 }
 
-static void pick_day(SdkNode node, uint32_t serial) {
+static void reveal_time(SdkNode node, uint32_t index, uint32_t value, const WhenRule *rule) {
+    WhenLayout layout;
+    form_when_layout(node, sdk_width(sdk_child_size(node)), &layout);
+    uint32_t total = form_when_time_count(rule->step, rule->extra);
+    uint32_t scroll = form_when_keep_visible(index, form_when_time_first(node, &layout, rule, value), layout.time_shown, total);
+    form_when_set_time_cursor(node, index, scroll);
+}
+
+static void pick_day(SdkNode node, uint32_t serial, bool to_times) {
     WhenRule rule;
     uint32_t value = read_rule(node, &rule);
     if (!form_when_day_allowed(serial, &rule) || !write_day(node, serial, value, &rule)) {
@@ -88,11 +71,18 @@ static void pick_day(SdkNode node, uint32_t serial) {
     }
     if (!form_when_with_time(node)) {
         form_when_set_open(node, false, form_when_pack(serial, 0, false));
+        sdk_focus_move(node);
         return;
     }
-    uint32_t minutes = form_when_minutes(sdk_word(node, form_when_word_last));
-    sdk_set_state(node, (sdk_state(node) & form_when_keep_flags) | serial);
-    form_when_set_time_cursor(node, form_when_time_index(minutes, rule.step, rule.extra), form_when_time_unset);
+    uint32_t last = sdk_word(node, form_when_word_last);
+    uint32_t index = form_when_time_index(form_when_minutes(last), rule.step, rule.extra);
+    uint32_t flags = (sdk_state(node) & form_when_keep_flags) | (to_times ? form_when_in_times : 0);
+    sdk_set_state(node, flags | serial);
+    if (to_times) {
+        reveal_time(node, index, last, &rule);
+    } else {
+        form_when_set_time_cursor(node, index, form_when_time_unset);
+    }
 }
 
 static void pick_time(SdkNode node, uint32_t index) {
@@ -157,7 +147,7 @@ static uint32_t released(SdkNode node, uint32_t inside) {
     } else if ((state & (form_when_held_previous | form_when_held_next)) != 0) {
         paged(node, state);
     } else if ((state & form_when_held_day) != 0) {
-        pick_day(node, form_when_kept_hit(node));
+        pick_day(node, form_when_kept_hit(node), false);
     } else if ((state & form_when_held_time) != 0) {
         pick_time(node, form_when_kept_hit(node));
     }
@@ -177,15 +167,6 @@ static uint32_t move_time_index(uint32_t key, uint32_t index, uint32_t first, ui
     return key == sdk_key_down ? (index < last ? index + 1 : last) : form_when_time_unset;
 }
 
-static void reveal_time(SdkNode node, uint32_t index, uint32_t value, const WhenRule *rule) {
-    bool sheet = form_when_in_sheet(node);
-    WhenLayout layout;
-    form_when_layout(node, form_when_area(node, sheet), sheet, &layout);
-    uint32_t total = form_when_time_count(rule->step, rule->extra);
-    uint32_t scroll = form_when_keep_visible(index, form_when_time_first(node, &layout, rule, value), layout.time_shown, total);
-    form_when_set_time_cursor(node, index, scroll);
-}
-
 static uint32_t selected_time_index(SdkNode node, uint32_t value, const WhenRule *rule, uint32_t first) {
     uint32_t index = form_when_time_cursor(node);
     if (index != form_when_time_unset) {
@@ -202,6 +183,10 @@ static uint32_t key_in_times(SdkNode node, uint32_t key, uint32_t value, const W
     uint32_t first = bounds & UINT16_MAX;
     uint32_t last = bounds >> form_when_bounds_shift;
     uint32_t index = selected_time_index(node, value, rule, first);
+    if (key == sdk_key_left) {
+        sdk_set_state(node, sdk_state(node) & ~(uint32_t)form_when_in_times);
+        return 1;
+    }
     if (key == sdk_key_enter || key == sdk_key_space) {
         pick_time(node, index);
         return 1;
@@ -217,7 +202,7 @@ static uint32_t key_in_times(SdkNode node, uint32_t key, uint32_t value, const W
 static uint32_t key_in_month(SdkNode node, uint32_t key, uint32_t value, const WhenRule *rule) {
     uint32_t cursor = form_when_cursor(node, value, rule->least);
     if (key == sdk_key_enter || key == sdk_key_space) {
-        pick_day(node, cursor);
+        pick_day(node, cursor, true);
         return 1;
     }
     uint32_t next = form_cursor_moved(cursor, key, 0);
@@ -235,14 +220,9 @@ static uint32_t keyed_open(SdkNode node, uint32_t key) {
         sdk_focus_move(node);
         return 1;
     }
-    bool with_time = form_when_with_time(node);
-    if (with_time && (key == sdk_key_tab || key == sdk_key_back_tab)) {
-        sdk_set_state(node, sdk_state(node) ^ form_when_in_times);
-        return 1;
-    }
     WhenRule rule;
     form_when_rule(node, value, &rule);
-    bool in_times = with_time && (sdk_state(node) & form_when_in_times) != 0;
+    bool in_times = form_when_with_time(node) && (sdk_state(node) & form_when_in_times) != 0;
     return in_times ? key_in_times(node, key, value, &rule) : key_in_month(node, key, value, &rule);
 }
 
@@ -286,15 +266,10 @@ static uint32_t scrolled(SdkNode node, uint32_t argument) {
     if (!form_when_open(node)) {
         return 0;
     }
-    bool sheet = form_when_in_sheet(node);
     WhenLayout layout;
-    form_when_layout(node, form_when_area(node, sheet), sheet, &layout);
+    form_when_layout(node, sdk_width(sdk_child_size(node)), &layout);
     uint32_t amount = argument & sdk_pack_mask;
     bool back = (argument & sdk_scroll_back) != 0;
-    if (layout.scrolls) {
-        form_when_set_sheet_scroll(node, step_scroll(layout.scroll_offset, amount, layout.content_height - layout.panel_height, back));
-        return 1;
-    }
     return layout.has_time ? scroll_times(node, &layout, amount, back) : 0;
 }
 

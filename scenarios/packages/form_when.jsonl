@@ -25,6 +25,6 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
 {"viewport": [390, 700]}
 {"expect": {"golden": "phone"}}
-{"preferences": {"textScale": 200}}
+{"preferences": {"textScale": 200, "scheme": "dark"}}
 {"viewport": [320, 700]}
 {"expect": {"golden": "large"}}

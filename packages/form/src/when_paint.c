@@ -110,18 +110,20 @@ static void draw_row_text(SdkNode node, SdkPoint origin, SdkSize size, uint32_t 
 }
 
 static void paint_time_row(SdkNode node, SdkPoint origin, const WhenLayout *layout, const WhenRow *row) {
-    uint32_t inset = layout->beside ? form_more(sdk_token(sdk_token_border_width), 1) : 0;
-    SdkSize size = sdk_size(layout->time_width > inset ? layout->time_width - inset : layout->time_width, layout->time_row_height);
+    uint32_t pad = form_when_time_inset;
+    uint32_t width = layout->time_width > pad * form_halves ? layout->time_width - pad * form_halves : layout->time_width;
+    SdkPoint at = sdk_point(sdk_left(origin) + pad, sdk_top(origin));
+    SdkSize size = sdk_size(width, layout->time_row_height);
     uint32_t box = (row->flags & sdk_a11y_selected) != 0 ? sdk_box_button_primary
                    : (row->hovered ? sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift : sdk_box_count);
     if (box != sdk_box_count) {
-        sdk_rect(origin, size, box);
+        sdk_rect(at, size, box);
     }
     if ((row->flags & sdk_a11y_active) != 0) {
-        sdk_rect(origin, size, sdk_box_focus_ring);
+        sdk_rect(at, size, sdk_box_focus_ring);
     }
-    draw_row_text(node, origin, size, row->flags);
-    uint32_t entry = row_a11y(node, row_spec(form_when_time_row_base + row->index, 0, sdk_role_option, sdk_ref_scratch), origin, size);
+    draw_row_text(node, at, size, row->flags);
+    uint32_t entry = row_a11y(node, row_spec(form_when_time_row_base + row->index, 0, sdk_role_option, sdk_ref_scratch), at, size);
     if (entry != sdk_node_none) {
         sdk_a11y_row_position(entry, sdk_axis_vertical, row->index + 1, row->count);
         sdk_a11y_row_state(entry, row->flags);
@@ -135,22 +137,14 @@ static uint32_t time_row_flags(const WhenView *view, uint32_t index, uint32_t mi
     return sdk_a11y_has_selected | (chosen ? sdk_a11y_selected : 0) | (allowed ? 0 : sdk_a11y_disabled) | (active ? sdk_a11y_active : 0);
 }
 
-static bool row_in_panel(uint32_t row_top, SdkPoint base, const WhenLayout *layout) {
-    uint32_t min_top = sdk_top(base) + layout->panel_top;
-    return !layout->scrolls || (row_top >= min_top && row_top + layout->time_row_height <= min_top + layout->panel_height);
-}
-
 static void paint_times_rows(const WhenView *view, SdkPoint base, uint32_t first, uint32_t count) {
     const WhenLayout *layout = &view->layout;
     uint32_t cursor_day = form_when_cursor(view->node, view->value, view->rule.least);
     uint32_t list_left = sdk_left(base) + layout->time_left;
-    uint32_t list_top = sdk_top(base) + layout->time_top - layout->scroll_offset;
+    uint32_t list_top = sdk_top(base) + layout->time_top;
     uint32_t hovered = sdk_anchor(view->node);
     for (uint32_t i = first; i < count && i < first + layout->time_shown; i++) {
         uint32_t row_top = list_top + (i - first) * layout->time_row_height;
-        if (!row_in_panel(row_top, base, layout)) {
-            continue;
-        }
         uint32_t minutes = form_when_time_at(i, view->rule.step, view->rule.extra);
         uint32_t flags = time_row_flags(view, i, minutes, cursor_day);
         WhenRow row = {i, count, flags, hovered == form_when_time_hit_base + i && (flags & sdk_a11y_disabled) == 0};
@@ -163,11 +157,7 @@ static void paint_times(const WhenView *view, SdkPoint base) {
     const WhenLayout *layout = &view->layout;
     uint32_t count = form_when_time_count(view->rule.step, view->rule.extra);
     uint32_t first = form_when_time_first(view->node, layout, &view->rule, view->value);
-    uint32_t list_top = sdk_top(base) + layout->time_top - layout->scroll_offset;
-    if (layout->scrolls && list_top + layout->time_height <= sdk_top(base) + layout->panel_top) {
-        return;
-    }
-    SdkPoint box_at = sdk_point(sdk_left(base) + layout->time_left, list_top);
+    SdkPoint box_at = sdk_point(sdk_left(base) + layout->time_left, sdk_top(base) + layout->time_top);
     SdkSize box_size = sdk_size(layout->time_width, layout->time_height);
     form_scratch_of(times_label, sizeof times_label - 1);
     (void)row_a11y(view->node, row_spec(form_when_listbox_row, 0, sdk_role_listbox, sdk_ref_scratch), box_at, box_size);
@@ -181,7 +171,7 @@ static uint32_t update_hover(const WhenView *view, FormDayMarks *marks) {
     if (where == sdk_hover_none) {
         return form_hit_none;
     }
-    uint32_t hit = form_when_hit(view, marks, form_when_adjust(&view->layout, where));
+    uint32_t hit = form_when_hit(view, marks, where);
     if (hit == form_when_hit_field) {
         sdk_hover_takes(view->node, 1);
     } else if (hit >= form_when_time_hit_base) {
@@ -202,32 +192,7 @@ static void paint_divider(SdkPoint month_at, const WhenLayout *layout) {
         return;
     }
     uint32_t top = sdk_top(month_at) + layout->month_height + form_centered(sdk_token(sdk_token_gap), thick);
-    sdk_rect(sdk_point(sdk_left(month_at) - (layout->month_left - layout->time_left), top), sdk_size(layout->time_width, thick), sdk_box_divider);
-}
-
-static void paint_panel_top(const WhenView *view, SdkPoint month_at, const FormDayMarks *marks) {
-    if (!view->layout.scrolls || view->layout.scroll_offset == 0) {
-        form_month_paint(view->node, month_at, marks);
-        paint_today_mark(view->node, month_at, marks, form_when_serial(view->value));
-        paint_month_heading_a11y(view->node, month_at, marks);
-        if (view->layout.has_time) {
-            paint_divider(month_at, &view->layout);
-        }
-    }
-}
-
-static void paint_panel_body(const WhenView *view, SdkPoint point, const FormDayMarks *marks) {
-    const WhenLayout *layout = &view->layout;
-    paint_panel_top(view, sdk_point(sdk_left(point) + layout->month_left, sdk_top(point) + layout->month_top - layout->scroll_offset), marks);
-    if (layout->has_time) {
-        paint_times(view, point);
-    }
-    if (!layout->sheet) {
-        uint32_t text = value_slot(view->node, view->value, form_when_input_placeholder);
-        (void)row_a11y(view->node, row_spec(form_when_value_row, 0, sdk_role_text, text), point, sdk_size(layout->panel_width, layout->field_height));
-    }
-    uint32_t wrong = view->value == 0 && sdk_text_length(view->node, form_when_input_value) > 0 ? sdk_a11y_invalid : 0;
-    form_month_a11y(view->node, marks, form_when_input_label, sdk_a11y_has_expanded | sdk_a11y_expanded | wrong);
+    sdk_rect(sdk_point(sdk_left(month_at), top), sdk_size(layout->time_width, thick), sdk_box_divider);
 }
 
 static void paint_panel(WhenView *view, SdkPoint point) {
@@ -238,25 +203,27 @@ static void paint_panel(WhenView *view, SdkPoint point) {
     marks.column = form_calendar_column(layout->month_width);
     sdk_set_anchor(view->node, update_hover(view, &marks));
     SdkPoint panel_at = sdk_point(sdk_left(point), sdk_top(point) + layout->panel_top);
-    SdkSize panel_size = sdk_size(layout->panel_width, layout->panel_height);
-    sdk_rect(panel_at, panel_size, sdk_box_card);
-    if (layout->sheet) {
-        sdk_overlay_box(view->node, panel_at, panel_size, sdk_box_card);
+    sdk_rect(panel_at, sdk_size(layout->panel_width, layout->panel_height), sdk_box_card);
+    form_month_paint(view->node, panel_at, &marks);
+    paint_today_mark(view->node, panel_at, &marks, form_when_serial(view->value));
+    paint_month_heading_a11y(view->node, panel_at, &marks);
+    if (layout->has_time) {
+        paint_divider(panel_at, layout);
+        paint_times(view, point);
     }
-    paint_panel_body(view, point, &marks);
+    uint32_t text = value_slot(view->node, view->value, form_when_input_placeholder);
+    (void)row_a11y(view->node, row_spec(form_when_value_row, 0, sdk_role_text, text), point, sdk_size(layout->panel_width, layout->field_height));
+    uint32_t wrong = view->value == 0 && sdk_text_length(view->node, form_when_input_value) > 0 ? sdk_a11y_invalid : 0;
+    form_month_a11y(view->node, &marks, form_when_input_label, sdk_a11y_has_expanded | sdk_a11y_expanded | wrong);
 }
 
 static void paint_open(SdkNode node, SdkPoint point, SdkSize size, uint32_t value) {
     form_when_sync(node, value);
     WhenView view = {.node = node, .value = value};
-    form_when_layout(node, size, (sdk_state(node) & form_when_sheet_bit) != 0, &view.layout);
-    if (!view.layout.sheet) {
-        paint_field(node, point, sdk_width(size), value);
-    }
+    form_when_layout(node, sdk_width(size), &view.layout);
+    paint_field(node, point, sdk_width(size), value);
     paint_panel(&view, point);
-    SdkPoint target = view.layout.sheet ? sdk_point(sdk_left(point), sdk_top(point) + view.layout.panel_top) : point;
-    SdkSize box = view.layout.sheet ? sdk_size(view.layout.panel_width, view.layout.panel_height) : size;
-    sdk_focus(node, target, box);
+    sdk_focus(node, point, size);
 }
 
 void form_when_paint(SdkNode node, SdkPoint point, SdkSize size) {

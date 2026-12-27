@@ -17,7 +17,7 @@ enum {
     when_step_60 = 60,
     when_fallback_year = 2027,
     when_time_width_min = 84,
-    when_time_rows_sheet = 4,
+    when_time_rows_narrow = 4,
     when_sample_minutes = 540
 };
 
@@ -252,26 +252,19 @@ void form_when_set_time_scroll(SdkNode node, uint32_t scroll) {
 }
 
 void form_when_set_kept_hit(SdkNode node, uint32_t hit) {
-    uint32_t high = sdk_word(node, form_when_word_held) & ~(uint32_t)form_serial_mask;
-    (void)sdk_set_word(node, form_when_word_held, high | (hit & form_serial_mask));
-}
-
-void form_when_set_sheet_scroll(SdkNode node, uint32_t scroll) {
-    uint32_t low = sdk_word(node, form_when_word_held) & form_serial_mask;
-    (void)sdk_set_word(node, form_when_word_held, low | (scroll & form_when_sheet_scroll_mask) << form_when_sheet_scroll_shift);
+    (void)sdk_set_word(node, form_when_word_held, hit & form_serial_mask);
 }
 
 void form_when_set_open(SdkNode node, bool open, uint32_t value) {
-    uint32_t next = open ? 0 : (sdk_state(node) & form_when_sheet_bit);
+    uint32_t next = 0;
     if (sdk_writes(node, form_when_input_open) != 0) {
         sdk_write_flag(node, form_when_input_open, open ? 1 : 0);
     } else if ((sdk_number(node, form_when_input_open) != 0) != open) {
-        next |= form_when_local_open;
+        next = form_when_local_open;
     }
     sdk_set_state(node, next);
     (void)sdk_set_word(node, form_when_word_last, value);
     form_when_set_time_cursor(node, form_when_time_unset, form_when_time_unset);
-    form_when_set_sheet_scroll(node, 0);
 }
 
 uint32_t form_when_field_height(SdkNode node) {
@@ -281,60 +274,40 @@ uint32_t form_when_field_height(SdkNode node) {
 static uint32_t time_column_width(SdkNode node) {
     form_when_scratch_time(when_sample_minutes);
     uint32_t text = sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, 0));
-    return form_more(when_time_width_min, text + sdk_token(sdk_token_control_padding) * form_halves + sdk_scroll_room());
+    return form_more(when_time_width_min, text + sdk_token(sdk_token_control_padding) * form_halves + form_when_time_inset * form_halves + sdk_scroll_room());
 }
 
-static void fill_sheet(SdkNode node, SdkSize area, uint32_t pad, WhenLayout *out) {
-    uint32_t gap = sdk_token(sdk_token_gap), width = sdk_width(area);
-    uint32_t inner = width > pad * form_halves ? width - pad * form_halves : width;
-    uint32_t time_h = out->has_time ? when_time_rows_sheet * out->time_row_height : 0;
-    uint32_t total = pad * form_halves + out->month_height + (out->has_time ? gap + time_h : 0);
-    uint32_t room = sdk_height(area) > form_when_scrim_min ? sdk_height(area) - form_when_scrim_min : sdk_height(area);
-    out->scrolls = total > room;
-    out->panel_width = short_of(width);
-    out->content_height = short_of(total);
-    out->panel_height = short_of(out->scrolls ? room : total);
-    out->panel_top = short_of(sdk_height(area) - out->panel_height);
-    out->month_left = short_of(form_centered(width, out->month_width));
-    out->month_top = short_of(out->panel_top + pad);
-    out->time_left = short_of(pad);
-    out->time_width = short_of(inner);
-    out->time_top = short_of(out->month_top + out->month_height + gap);
-    out->time_shown = when_time_rows_sheet;
-    out->time_height = short_of(time_h);
-    out->scroll_offset = short_of(out->scrolls ? form_less(form_when_sheet_scroll(node), total - room) : 0);
-}
-
-static void fill_desktop(SdkNode node, uint32_t width, WhenLayout *out) {
+void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t month_w = out->month_width;
-    uint32_t month_h = out->month_height;
-    uint32_t time_w = out->has_time ? form_less(time_column_width(node), width > month_w + gap ? width - month_w - gap : 0) : 0;
+    uint32_t thick = form_more(sdk_token(sdk_token_divider_thickness), 1);
+    uint32_t div_end = form_centered(gap, thick) + thick;
+    SdkSize month = form_month_size(width);
+    uint32_t month_w = sdk_width(month), month_h = sdk_height(month);
+    uint32_t row_h = form_month_row_height();
+    *out = (WhenLayout){.field_height = short_of(form_when_field_height(node)), .month_width = short_of(month_w),
+                        .month_height = short_of(month_h), .time_row_height = short_of(row_h), .has_time = form_when_with_time(node)};
     out->beside = out->has_time && width >= form_when_wide_min;
     out->panel_top = short_of(out->field_height + gap);
-    out->month_top = out->panel_top;
-    out->time_top = out->panel_top;
-    out->panel_width = short_of(out->beside ? month_w + gap + time_w : month_w);
-    out->panel_height = short_of(month_h);
-    out->content_height = short_of(month_h);
-    out->time_left = short_of(out->beside ? month_w + gap : 0);
-    out->time_width = short_of(out->beside ? time_w : month_w);
-    out->time_shown = short_of(form_more(month_h / out->time_row_height, 1));
-    out->time_height = short_of(out->time_shown * out->time_row_height);
-}
-
-void form_when_layout(SdkNode node, SdkSize area, bool sheet, WhenLayout *out) {
-    uint32_t width = sdk_width(area);
-    uint32_t pad = sheet ? sdk_token(sdk_token_padding) : 0;
-    SdkSize month = form_month_size(width > pad * form_halves ? width - pad * form_halves : width);
-    *out = (WhenLayout){.field_height = short_of(form_when_field_height(node)), .month_width = short_of(sdk_width(month)),
-                        .month_height = short_of(sdk_height(month)), .time_row_height = short_of(form_month_row_height()),
-                        .sheet = sheet, .has_time = form_when_with_time(node)};
-    if (sheet) {
-        fill_sheet(node, area, pad, out);
+    if (out->beside) {
+        uint32_t room = width > month_w + div_end ? width - month_w - div_end : 0;
+        uint32_t time_w = form_less(time_column_width(node), room);
+        out->time_left = short_of(month_w + div_end);
+        out->time_top = out->panel_top;
+        out->time_width = short_of(time_w);
+        out->time_shown = short_of(form_more(month_h / row_h, 1));
+        out->time_height = short_of(out->time_shown * row_h);
+        out->panel_width = short_of(month_w + div_end + time_w);
+        out->panel_height = short_of(month_h);
         return;
     }
-    fill_desktop(node, width, out);
+    uint32_t time_h = out->has_time ? when_time_rows_narrow * row_h : 0;
+    out->time_left = 0;
+    out->time_top = short_of(out->panel_top + month_h + gap);
+    out->time_width = short_of(month_w);
+    out->time_shown = when_time_rows_narrow;
+    out->time_height = short_of(time_h);
+    out->panel_width = short_of(month_w);
+    out->panel_height = short_of(month_h + (out->has_time ? gap + time_h : 0));
 }
 
 uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total) {
@@ -354,9 +327,6 @@ uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const When
                        : form_when_pick_minutes(form_when_cursor(node, value, rule->least), form_when_default_minutes, rule);
     uint32_t target = form_when_time_index(minutes == form_when_time_none ? form_when_default_minutes : minutes, rule->step, rule->extra);
     uint32_t fit = layout->time_shown;
-    if (layout->scrolls && layout->scroll_offset == 0 && layout->time_top < layout->panel_top + layout->panel_height) {
-        fit = form_less(fit, form_more((layout->panel_top + layout->panel_height - layout->time_top) / layout->time_row_height, 1));
-    }
     return form_less(target > fit / form_halves ? target - fit / form_halves : 0, max_first);
 }
 
@@ -368,15 +338,14 @@ static bool inside_box(SdkPoint where, SdkPoint origin, SdkSize size) {
 
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where) {
     const WhenLayout *layout = &view->layout;
-    if (!layout->sheet && sdk_top(where) < layout->field_height) {
+    if (sdk_top(where) < layout->field_height) {
         return form_when_hit_field;
     }
-    SdkPoint shifted = sdk_point(sdk_left(where), sdk_top(where) + layout->scroll_offset);
-    if (inside_box(shifted, sdk_point(layout->month_left, layout->month_top), sdk_size(layout->month_width, layout->month_height))) {
-        return form_month_hit(marks, sdk_point(sdk_left(where) - layout->month_left, sdk_top(shifted) - layout->month_top));
+    if (inside_box(where, sdk_point(0, layout->panel_top), sdk_size(layout->month_width, layout->month_height))) {
+        return form_month_hit(marks, sdk_point(sdk_left(where), sdk_top(where) - layout->panel_top));
     }
-    if (layout->has_time && inside_box(shifted, sdk_point(layout->time_left, layout->time_top), sdk_size(layout->time_width, layout->time_height))) {
-        uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (sdk_top(shifted) - layout->time_top) / layout->time_row_height;
+    if (layout->has_time && inside_box(where, sdk_point(layout->time_left, layout->time_top), sdk_size(layout->time_width, layout->time_height))) {
+        uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (sdk_top(where) - layout->time_top) / layout->time_row_height;
         return row < form_when_time_count(view->rule.step, view->rule.extra) ? form_when_time_hit_base + row : form_hit_none;
     }
     return form_hit_none;

@@ -336,13 +336,13 @@ static void home_and_end_pick_allowed_time_bounds(ctest_t *test) {
     jui_engine_frame(&engine);
     const JuiA11yRow *first_off = find_row_text("12:15");
     CHECK(test, first_off != 0 && (first_off->flags & sdk_a11y_disabled) != 0);
-    press_key(sdk_key_tab, 0);
+    press_key(sdk_key_enter, 0);
     press_key(sdk_key_end, 0);
     press_key(sdk_key_enter, 0);
     CHECK(test, data_is("/when", "2027-01-09T12:00"));
     CHECK(test, !data_flag("/open"));
     press_key(sdk_key_enter, 0);
-    press_key(sdk_key_tab, 0);
+    press_key(sdk_key_enter, 0);
     press_key(sdk_key_home, 0);
     press_key(sdk_key_enter, 0);
     CHECK(test, data_is("/when", "2027-01-09T09:00"));
@@ -380,8 +380,6 @@ static void escape_changes_nothing_and_one_action_per_choice(ctest_t *test) {
     press_key(sdk_key_down, sdk_modifier_alt);
     CHECK(test, data_flag("/open"));
     press_key(sdk_key_right, 0);
-    press_key(sdk_key_tab, 0);
-    press_key(sdk_key_down, 0);
     press_key(sdk_key_escape, 0);
     CHECK(test, !data_flag("/open") && data_is("/when", "2027-01-09T20:00") && engine.action_count == 0);
     press_key(sdk_key_enter, 0);
