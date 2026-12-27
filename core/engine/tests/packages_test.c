@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -14,7 +15,8 @@ enum {
     pages_height = 100,
     chart_hash = 0x1234abcd,
     chart_width = 120,
-    chart_height = 40
+    chart_height = 40,
+    key_tab = records_key_named_base + records_named_tab
 };
 
 static JuiEngine engine;
@@ -31,10 +33,12 @@ static void chart_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t constrained;
 static uint32_t events;
+static uint32_t hidden_child = 1;
+static bool drop_to_hidden;
 
 static void pages_constrain(SdkNode node, SdkSize max) {
     constrained += max > 0 ? 1 : 0;
-    sdk_hide(sdk_child(node, 1));
+    sdk_hide(sdk_child(node, hidden_child));
 }
 
 static SdkSize pages_measure(SdkNode node, SdkSize max) {
@@ -49,6 +53,9 @@ static void pages_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t pages_event(SdkNode node, uint32_t kind, uint32_t argument) {
     events += node != sdk_node_none && kind == sdk_event_press ? 1 + 0 * argument : 0;
+    if (drop_to_hidden && kind == sdk_event_press) {
+        sdk_focus_move(sdk_child(node, hidden_child));
+    }
     return 1;
 }
 
@@ -320,7 +327,109 @@ static void a_node_writes_into_its_owners_binding(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/source/count")).mantissa, 7);
 }
 
+static uint32_t built_in(const char *kind, uint32_t items) {
+    static const uint32_t root[] = {slot_pages, slot_two};
+    static char path[32];
+    screen();
+    (void)jui_engine_register(&engine, &chart);
+    if (kind != 0) {
+        kit_component(&engine, slot_pages, "pages", kind);
+    } else {
+        kit_typed(&engine, slot_pages, chart_catalog, 1);
+    }
+    kit_children(&engine, slot_root, root, 2);
+    kit_component(&engine, slot_two, "two", "Text");
+    kit_component(&engine, slot_one, "one", "Text");
+    kit_template(&engine, slot_pages, slot_one, "/items");
+    kit_data_container(&engine, "/items", records_value_array);
+    for (uint32_t i = 0; i < items; i++) {
+        snprintf(path, sizeof path, "/items/%u/name", i);
+        kit_data_text(&engine, path, "Item");
+    }
+    jui_engine_frame(&engine);
+    return engine.frame.count[kit_node_of(&engine, slot_pages)];
+}
+
+static void a_part_of_a_package_gets_every_item(ctest_t *test) {
+    CHECK_EQ_U64(test, built_in(0, 200), 200);
+    CHECK_EQ_U64(test, built_in("Row", 200), jui_list_window);
+}
+
+static void a_part_with_too_many_items_leaves_room(ctest_t *test) {
+    uint32_t built = built_in(0, 600);
+    CHECK(test, built > jui_list_window && built < jui_frame_node_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK(test, kit_node_of(&engine, slot_two) != jui_row_none);
+}
+
+static void pages_buttons_screen(void) {
+    static const uint32_t root[] = {slot_pages};
+    static const uint32_t pages[] = {slot_one, slot_two};
+    hidden_child = 1;
+    drop_to_hidden = false;
+    screen();
+    kit_children(&engine, slot_root, root, 1);
+    kit_typed(&engine, slot_pages, chart_catalog, 1);
+    kit_children(&engine, slot_pages, pages, 2);
+    kit_component(&engine, slot_one, "one", "Button");
+    kit_component(&engine, slot_two, "two", "Button");
+}
+
+static void hidden_focus_moves_to_enclosing_target(ctest_t *test) {
+    pages_buttons_screen();
+    CHECK_EQ_U64(test, jui_engine_register(&engine, &chart), jui_package_ok);
+    jui_engine_frame(&engine);
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_one));
+    hidden_child = 0;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_pages));
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_two));
+    hidden_child = 1;
+    drop_to_hidden = true;
+    jui_engine_frame(&engine);
+    kit_click(&engine, pages_width - 2, pages_height - 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_row_none);
+    hidden_child = 1;
+    drop_to_hidden = false;
+}
+
+static void focus_hidden_at_once_moves_too(ctest_t *test) {
+    pages_buttons_screen();
+    (void)jui_engine_register(&engine, &chart);
+    jui_engine_frame(&engine);
+    kit_key(&engine, key_tab, 0);
+    hidden_child = 0;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_pages));
+}
+
+static void focus_shown_after_the_move_counts_as_shown(ctest_t *test) {
+    pages_buttons_screen();
+    (void)jui_engine_register(&engine, &chart);
+    drop_to_hidden = true;
+    jui_engine_frame(&engine);
+    kit_click(&engine, pages_width - 2, pages_height - 2);
+    hidden_child = 0;
+    jui_engine_frame(&engine);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_two));
+    hidden_child = 1;
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, jui_component_row(&engine.tables, slot_pages));
+    drop_to_hidden = false;
+}
+
 CTEST_SUITE("packages",
+            { "focus_hidden_at_once_moves_too", focus_hidden_at_once_moves_too },
+            { "focus_shown_after_the_move_counts_as_shown", focus_shown_after_the_move_counts_as_shown },
+            { "a_part_with_too_many_items_leaves_room", a_part_with_too_many_items_leaves_room },
+            { "a_part_of_a_package_gets_every_item", a_part_of_a_package_gets_every_item },
+            { "hidden_focus_moves_to_enclosing_target", hidden_focus_moves_to_enclosing_target },
             { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
             { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },

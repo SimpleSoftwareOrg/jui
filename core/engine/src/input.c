@@ -54,6 +54,7 @@ void input_focus_on(JuiEngine *engine, const JuiTarget *target) {
     }
     engine->focus.selecting = false;
     engine->focus.select_all = false;
+    engine->focus.was_shown = true;
 }
 
 static void hover_clear(JuiEngine *engine) {

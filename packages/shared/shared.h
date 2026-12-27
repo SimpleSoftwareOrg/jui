@@ -29,6 +29,20 @@ enum {
     shared_sign_count = 12
 };
 
+enum {
+    shared_icon_basic_count = 59,
+    shared_icon_local_bar_enum = 60,
+    shared_icon_local_bar = 62,
+    shared_icon_none = -1
+};
+
+static inline int32_t shared_icon_of(int32_t value) {
+    if (value <= 0 || value > shared_icon_local_bar_enum) {
+        return shared_icon_none;
+    }
+    return value <= shared_icon_basic_count ? value - 1 : shared_icon_local_bar;
+}
+
 uint32_t shared_tone(SdkNode node, uint32_t slot);
 uint32_t shared_sign(SdkNode node, uint32_t slot);
 

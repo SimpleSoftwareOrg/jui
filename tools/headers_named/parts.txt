@@ -8,7 +8,6 @@ core/frame/src/edit.h
 core/frame/src/history.h
 core/frame/src/items.h
 core/frame/src/number.h
-core/snapshot/src/internal.h
 core/tables/src/block.h
 packages/chart/tests/kit.h
 packages/chart/tests/screens.h

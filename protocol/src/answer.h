@@ -45,6 +45,7 @@ bool type_is_undrawn(const char *catalog, const char *type);
 void answer_catalog(Protocol *protocol, const ProtocolText *type);
 void answer_wrong(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);
 bool answer_value(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row);
+ProtocolText catalog_listed_name(const AnswerRows *rows, uint32_t index);
 void answer_plain(Protocol *protocol, const AnswerPlace *place, const char *text, const AnswerRows *rows);
 
 #endif
