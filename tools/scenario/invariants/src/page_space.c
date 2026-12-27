@@ -23,6 +23,27 @@ static JuiRect cut_by(const JuiFrame *frame, JuiRect shown, uint32_t clip) {
     return index == 0 || index > frame->clip_count ? shown : pass_common(shown, frame->clips[index - 1]);
 }
 
+static bool without_border(const JuiFrame *frame, uint32_t node) {
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        if (draw->node == node && draw->kind == jui_draw_rect && pass_box(draw) == sdk_box_button_borderless) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static JuiRect judged_part(const Pass *pass, uint32_t node) {
+    const JuiFrame *frame = pass->frame;
+    JuiRect rect = pass_node_rect(frame, node);
+    uint32_t reach = jui_host_token(sdk_token_control_padding);
+    bool row = (frame->rows[node] & jui_row_answers) != 0 && without_border(frame, node);
+    if (!row || sdk_width(rect.size) < reach + reach) {
+        return rect;
+    }
+    return (JuiRect){rect.point + sdk_point(reach, 0), rect.size - sdk_size(reach + reach, 0)};
+}
+
 static void judge(const Pass *pass, uint32_t node, JuiRect rect, uint32_t clip) {
     JuiRect shown = cut_by(pass->frame, pass_shown(pass->frame, node, rect), clip);
     if (sdk_width(shown.size) == 0 || sdk_height(shown.size) == 0 || to_the_edge(pass->frame, node)) {
@@ -62,7 +83,7 @@ void rule_page_space(const Pass *pass) {
     }
     for (uint32_t node = 0; node < frame->nodes; node++) {
         if (!jui_frame_hidden(frame, node) && is_part(pass, node) && !is_basic(pass, node, jui_basic_tabs)) {
-            judge(pass, node, pass_node_rect(frame, node), frame->clip[node]);
+            judge(pass, node, judged_part(pass, node), frame->clip[node]);
         }
     }
 }

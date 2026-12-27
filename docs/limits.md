@@ -58,7 +58,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Undo history (#127): changes and their records (before and after values) | `jui_history_cap`, `jui_history_bytes` | 64 changes, 12 KiB (one change of a full text field) | 13,600 | |
 | What was typed over (#1610): fields with their path, and older values as hashes | `jui_typed_fields`, `jui_typed_path`, `jui_typed_over` | 8 fields of 80 bytes of path, 32 values | 1,104; in a snapshot 264 for one field typed in and 120 for each more, nothing on a page where nobody typed | |
 | Selection (#130): selection containers this frame (`sdk_selection`), keys staged per gesture (in the engine payload), one key (static in `core/frame`) | `jui_selection_cap`, `jui_selection_keys` | 8 containers, 256 keys, 255 B | 360 | |
-| What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 15 kinds | 384 | |
+| What a surface lost and was told ([below](#what-is-lost-is-said)): the first component of each kind of loss this frame, and per surface the kinds told and whether the line is shown | `core/frame/loss.h` `jui_limit_count`, `jui_surface_cap` | 19 kinds | 384 | |
 | Shortcuts this frame (#131, `sdk_shortcut`): node, key code, modifiers | `jui_shortcut_cap` | 32 | 388 | |
 | Pictures a press is judged by (#1284, #1440, [sdk.md](sdk.md)): where the controls and the rows of a grid stood before the agent's last changes | `core/frame/frame.h` `jui_shown_cap`, `jui_shown_pictures` | 200 controls and rows in 6 pictures | 5,704 | |
 | The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 128 | |
@@ -98,7 +98,7 @@ A frame that has no room for something calls `jui_frame_refuse` (`core/frame/ref
 
 - **The person**: the line "Some content is not shown" at the lower edge. The page is laid out again in the same frame, as much shorter as the
   line is high, so it covers nothing. Its words are a polite `status` for a screen reader and no Tab stop. A page that lost only shortcuts, entries of parts inside controls (`jui_limit_parts`), or marks
-  of a kind (ink, drag areas, selections, scopes), draws no line: nothing is missing on screen. Nor does one that
+  of a kind (ink, drag areas, selections, scopes, clips), draws no line: nothing is missing on screen. Nor does one that
   lost only pictures: each keeps its grey box.
 - **The agent**: one `VALIDATION_FAILED` error per surface and kind, with the first component: "At most 512 components in a frame; the rest is left out".
   For pictures the number is how many of those in view have room ([images.md](images.md)); the web core tells it.

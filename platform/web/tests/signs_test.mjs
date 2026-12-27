@@ -63,10 +63,11 @@ async function open(session, port, name) {
 }
 
 const said = (session, type) => evaluate(session, `window.juiMessages.filter((message) => message.type === '${type}').length`);
+const signStates = (session) => evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === 'signs').map((message) => message.state))`).then(JSON.parse);
 
 // The page of a person, with the debug command that takes the graphics device away.
-async function openPage(session, port) {
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=signs/sign.jsonl` });
+async function openPage(session, port, stream = 'sign') {
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=signs/${stream}.jsonl` });
   await until(session, 'window.juiReady?.then(() => true)', settleLimit, 'the page');
   await until(session, `['fonts', 'streamed'].every((type) => window.juiMessages.some((message) => message.type === type)) || null`, settleLimit, 'fonts and stream');
 }
@@ -85,6 +86,7 @@ async function losesDevice(session, server, check) {
   const frames = await said(session, 'frame');
   await debug(session, { command: 'lose' });
   check('the signs come back with the graphics device', await pictureAfter(session, frames) === whole);
+  check('a normal start gets signs ready exactly once', JSON.stringify(await signStates(session)) === '["ready"]', JSON.stringify(await signStates(session)));
   const wrong = [];
   for (const pause of letGo) {
     const file = Promise.withResolvers();
@@ -157,6 +159,51 @@ async function sheets(session, port, folder) {
   }
 }
 
+async function signsStatus(session, server, check) {
+  const { port } = server.address();
+  await openPage(session, port, 'plain');
+  await steadyScreen(session);
+  check('a page without an emoji sends no signs message', (await signStates(session)).length === 0, JSON.stringify(await signStates(session)));
+  await openPage(session, port, 'sign');
+  await until(session, `window.juiMessages.some((message) => message.type === 'signs') || null`, settleLimit, 'signs ready');
+  await steadyScreen(session);
+  const first = await signStates(session);
+  check('a normal start reports signs ready once', JSON.stringify(first) === '["ready"]', JSON.stringify(first));
+  await evaluate(session, `(async () => {
+    window.jui.stop();
+    const again = [];
+    window.juiMessagesAgain = again;
+    const old = document.getElementById('screen');
+    const canvas = old.cloneNode();
+    old.replaceWith(canvas);
+    const { startJui } = await import('./js/main.js');
+    window.jui = await startJui(canvas, {
+      core: 'jui.wasm', protocol: 'protocol.wasm', stream: 'signs/sign.jsonl',
+      packages: 'catalogs/manifest.json', layout: 'catalogs/manifest.json',
+      shader: 'quad.wgsl', fonts: 'fonts/fonts.json', expectAdapter: 'swiftshader',
+      renderIn: 'auto', onMessage: (source, data) => again.push({ source, ...data }),
+    });
+    return true;
+  })()`);
+  await until(session, `window.juiMessagesAgain?.some((message) => message.type === 'signs') || null`, settleLimit, 'signs ready again');
+  await steadyScreen(session);
+  const second = await evaluate(session, `JSON.stringify(window.juiMessagesAgain.filter((message) => message.type === 'signs').map((message) => message.state))`).then(JSON.parse);
+  check('a renderer started anew reports signs ready again', JSON.stringify(second) === '["ready"]', JSON.stringify(second));
+  server.absent = /\/signs\.js$/;
+  const { result: { identifier } } = await session.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: "if (!navigator.onLine) Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });",
+  });
+  try {
+    await openPage(session, port, 'sign');
+    await until(session, `window.juiMessages.some((message) => message.type === 'signs') || null`, 30000, 'signs failed');
+    const failed = await signStates(session);
+    check('a blocked signs.js reports signs failed', JSON.stringify(failed) === '["failed"]', JSON.stringify(failed));
+  } finally {
+    await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    server.absent = null;
+  }
+}
+
 async function main() {
   writePages();
   const server = await serve(stage);
@@ -185,6 +232,7 @@ async function main() {
     const signs = await evaluate(session, drawnPlaces(full, await open(session, port, 'full')));
     check(`${places} different signs stand on one page, the next one is a box`, signs.length === places && signs.at(-1) === places - 1, JSON.stringify(signs));
     server.absent = null;
+    await signsStatus(session, server, check);
     await losesDevice(session, server, check);
     if (process.env.JUI_SIGN_SHOTS) await sheets(session, port, process.env.JUI_SIGN_SHOTS);
   } finally {

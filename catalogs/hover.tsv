@@ -65,6 +65,7 @@ nav	NavigationRail	rail	none		default	-	-	none	-	gallery_nav#rail@50,99	The item
 nav	Drawer	panel	none		default	-	-	none	-	gallery_nav#side@50,99	The items react
 nav	Breadcrumb	separator	none		default	-	-	none	-	gallery_nav#crumbs@99,50	A level reacts by itself when it is a Button; the last one is where you are
 nav	Steps	step	none		default	-	-	none	-	gallery_nav#steps@5,50	Shows progress; a step cannot be pressed
+nav	ListDetail	panes	none		default	-	-	none	-	packages/nav_panes.jsonl#root@99,99	Layout only; its list rows and detail controls react by themselves
 overlay	Dialog	card	none		default	-	-	none	-	packages/overlay_dialog.jsonl:open#dialog@50,99	A surface
 overlay	Sheet	panel	none		default	-	-	none	-	packages/overlay_dialog.jsonl:sheet#sheet@50,99	A surface
 overlay	Popover	anchor	feedback		pointer	press	focus	none	-	packages/overlay_states.jsonl#pop@5,50	A press opens it; an anchor that is no control of its own (a Row, an Icon) gives no sign; a Button as the anchor is judged as a Button (#1483)
