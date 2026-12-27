@@ -1,0 +1,47 @@
+#ifndef JUI_PACKAGES_FORM_TESTS_MONTH_KIT_H
+#define JUI_PACKAGES_FORM_TESTS_MONTH_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/engine/engine.h"
+
+enum {
+    month_entry_type = 8,
+    month_entry_day = 0,
+    month_entry_text = 1,
+    month_empty_text = 12,
+    month_marked = 5,
+    month_least = 8
+};
+
+typedef struct {
+    const char *day; const char *text; const char *time;
+    const char *state; const char *tone; bool main; bool acts;
+} MonthEntry;
+
+extern JuiEngine month_engine;
+
+void month_set_viewport(uint32_t width, uint32_t height, uint32_t scale);
+void month_start_calendar(uint32_t width, uint32_t scale);
+void month_add_component(uint32_t slot, uint32_t type, const char *name);
+void month_prop_text(uint32_t key, const char *text);
+void month_prop_bind(uint32_t key, const char *path);
+void month_data_text(const char *path, const char *text);
+void month_data_list(const char *path);
+void month_attach(uint32_t slot);
+void month_add_entry(uint32_t slot, MonthEntry spec);
+void month_attach_children(void);
+void month_setup_root(const char *day, const char *month, const char *today);
+void month_tap_point(uint32_t left, uint32_t top);
+const JuiA11yRow *month_cell_at(uint32_t row, uint32_t column);
+JuiBytes month_row_name(const JuiA11yRow *entry);
+bool month_has_bytes(JuiBytes haystack, const char *needle);
+bool month_draw_contains(const char *needle);
+uint32_t month_style_of(const JuiA11yRow *cell, const char *needle);
+uint32_t month_top_of(const char *needle);
+bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind);
+bool month_cell_reads(uint32_t row, uint32_t column, const char *expected);
+bool month_entry_reads(uint32_t index, uint32_t role, const char *expected);
+
+#endif

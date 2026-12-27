@@ -9,7 +9,7 @@
 
 enum {
     form_slot = 1,
-    form_components = 8,
+    form_components = 9,
     buffer_bytes = 256
 };
 
