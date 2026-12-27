@@ -560,6 +560,8 @@ const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
 const nameFromContent = new Set([1, 2, 8, 10, 11, 14, 17, 19, 20]);
 const liveText = new Set([1, 10, 11]);
+const valueIsText = new Set([6, 26, 31]);
+const toldApart = new Set([6, 23, 24, 26, 31]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
 const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
@@ -592,14 +594,15 @@ function writeOwnText(element, text) {
 
 // The name of a role in nameFromContent is the element's own text. Beside child elements only a text or a live region keeps it there (a
 // screen reader announces a changed text, not a changed label); a button's or a link's name becomes its label, so it is not read twice.
-// So does the name of a list item that can be pressed: Chrome takes none from the text of a list item.
+// So does the name of a list item that can be pressed: Chrome takes none from the text of a list item. A field's value is its text, and only a
+// slider and a progress bar say `aria-valuetext`: the value of any other role goes into its name.
 function applyName(element, { name, value, role, flags, description }) {
   const parent = element.children.length;
   const content = (parent || (role === itemRole && flags & flag.focusable) ? liveText : nameFromContent).has(role);
-  const shown = role === textboxRole ? value : content ? name : '';
+  const said = [name, !toldApart.has(role) && value].filter(Boolean).join(' ');
+  const shown = valueIsText.has(role) ? value : content ? said : '';
   if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
-  // no reader says a group's value: it goes into its name
-  const label = !content && [name, role === groupRole && value].filter(Boolean).join(' ');
+  const label = !content && said;
   toggle(element, 'aria-label', label);
   // Chrome leaves the words of a group out of the name of the button around it, so what only holds others together is none
   if (role === groupRole) toggle(element, 'role', (label || description) && 'group');

@@ -344,6 +344,24 @@ async function pressedNamesScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify([plain, named, plain]), JSON.stringify(found));
 }
 
+// A value that Chrome's tree does not take from `aria-valuetext` is in the name, or is the text of a field.
+async function saidValuesScenario(jui, label) {
+  const [button, combobox, date, focusable] = [2, 31, 26, 1 << 8];
+  const update = JSON.stringify(namedUpdate([[971, 0, button, focusable, 'Stay', '24 to 27 December'], [972, 0, combobox, focusable, 'Size', 'Large'],
+    [973, 0, date, focusable, 'Date', '24.12.2026']]));
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    window.saidValues = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+    window.saidValues.a11y.apply(new Uint8Array(${update}));
+  })`);
+  const { result } = await jui.session.send('Accessibility.getFullAXTree');
+  const found = result.nodes.map(({ name, value }) => [name?.value, value?.value]).filter(([name]) => /^(Stay|Size|Date)/.test(name));
+  await page(jui, '(window.saidValues.a11y.destroy(), window.saidValues.canvas.remove(), delete window.saidValues)');
+  const wanted = [['Stay 24 to 27 December', undefined], ['Size', 'Large'], ['Date', '24.12.2026']];
+  check(`${label}: the value of a button is in its name, that of a field its text`, wanted.every(([name, value]) => found.some((each) => each[0] === name && each[1] === value)),
+    JSON.stringify(found));
+}
+
 async function shortenedFieldScenario(jui, label) {
   const [focusable, shortened] = [1 << 8, 1 << 24];
   const updates = JSON.stringify([focusable | shortened, focusable].map((flags) => roleUpdate([[921, 0, 6, flags]])));
@@ -385,6 +403,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
   if (withText) await pressedNamesScenario(jui, label);
+  if (withText) await saidValuesScenario(jui, label);
   if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
