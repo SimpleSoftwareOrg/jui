@@ -182,6 +182,7 @@ static void button_click_emits_action(ctest_t *test) {
     CHECK_EQ_U64(test, action->header.cause, action->input);
     CHECK(test, action->digest != 0);
     CHECK_EQ_U64(test, action->digest, engine.frame.digest);
+    CHECK_EQ_U64(test, action->seen, engine.protocol_sequence);
     const uint8_t *payload = records_span_bytes(&action->header, action->payload);
     CHECK(test, records_program_check(payload, action->payload.length, true));
     CHECK(test, payload_has_text(action, "pay") && payload_has_text(action, "total"));

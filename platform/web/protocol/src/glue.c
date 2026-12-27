@@ -13,6 +13,7 @@ typedef struct {
     _Alignas(records_align) uint8_t record_inbox[glue_record_inbox_bytes];
     uint8_t pending[glue_pending_bytes];
     uint32_t pending_used;
+    uint32_t records_held;
     uint32_t records_returned;
     uint32_t json_returned;
     uint32_t refused;
@@ -30,6 +31,7 @@ void proto_start(void) {
     ProtocolConfig config = glue_config();
     protocol_open(&glue.protocol, &config);
     glue.pending_used = 0;
+    glue.records_held = 0;
     glue.records_returned = 0;
     glue.json_returned = 0;
     glue.refused = 0;
@@ -45,11 +47,11 @@ uint8_t *proto_json_inbox_address(void) {
 }
 
 uint32_t proto_record_inbox_capacity(void) {
-    return glue_record_inbox_bytes;
+    return glue_record_inbox_bytes - glue.records_held;
 }
 
 uint8_t *proto_record_inbox_address(void) {
-    return glue.record_inbox;
+    return glue.record_inbox + glue.records_held;
 }
 
 static uint32_t records_waiting(void) {
@@ -129,9 +131,13 @@ uint32_t proto_json_take(void) {
 
 uint32_t proto_actions(uint32_t length) {
     drain_returned();
-    bool fits = length <= glue_record_inbox_bytes;
-    uint32_t taken = fits ? protocol_receive(&glue.protocol, glue.record_inbox, length) : 0;
-    glue.refused += taken < length ? 1 : 0;
+    bool fits = length <= proto_record_inbox_capacity();
+    glue.refused += fits ? 0 : 1;
+    glue.protocol.press.lost = glue.protocol.press.lost || !fits;
+    glue.records_held += fits ? length : 0;
+    uint32_t taken = protocol_receive(&glue.protocol, glue.record_inbox, glue.records_held);
+    glue.records_held -= taken;
+    memmove(glue.record_inbox, glue.record_inbox + taken, glue.records_held);
     glue.json_returned = json_waiting();
     return glue.json_returned;
 }

@@ -310,6 +310,8 @@ typedef struct {
     uint64_t time;
     RecordsSpan payload;
     uint64_t digest;
+    uint32_t seen;
+    uint32_t padding;
 } RecordsAction;
 
 typedef struct {

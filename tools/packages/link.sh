@@ -31,6 +31,31 @@ IFS=',' read -r -a names <<< "$exports"
 for symbol in "${names[@]}"; do export_flags+=("--export=$symbol"); done
 "${linker[@]}" --no-entry "${placement[@]}" "${undefined[@]}" "${export_flags[@]}" --extra-features=bulk-memory --strip-debug \
   --compress-relocations -o "$out" "$@"
+# The second pass, with WASM_OPT (binaryen's wasm-opt, tools/packages/wasm_opt.sh), OBJCOPY (the pinned llvm-objcopy) and INTERFACE
+# (tools/packages/interface.awk) in the environment: it writes a smaller module that does the same. What it leaves in OUT is what ships, and every
+# check below reads OUT. The features are those that the module's own target_features section names, the ones it was compiled for. A module that is no
+# smaller afterwards, as tools/budget/measure.sh counts it (without names, after gzip), stays as it was linked. The pass may not change or take away an
+# export, and may not add an import. Exit 1, without OUT, when it fails or a check below cannot read the module.
+# The options: -Os; a function with one caller is put into it only up to 40 bytes, because with larger ones the frames of functions that never
+# run at the same time come together in one (the table's stack went from 256 to 640 bytes, as stack.awk counts it); without remove-unused-brs, which turns
+# branches into selects that always compute both sides (up to 3.4 % more work in tools/work; without it, less work than before the pass); without
+# local-cse, which makes most files larger; without remove-unused-module-elements, which takes __stack_pointer or the memory out of a package that uses
+# none, where window.awk reads them.
+second_pass=(-Os --one-caller-inline-max-function-size 40 --skip-pass=remove-unused-brs --skip-pass=local-cse --skip-pass=remove-unused-module-elements)
+refuse() { echo "link: $window: $1" >&2; rm -f "$out" "$out".{second,bare,linked,passed}; exit 1; }
+packed() { "$OBJCOPY" --strip-all "$1" "$out.bare" && gzip -9 -n -c "$out.bare" | wc -c && rm -f "$out.bare"; }
+interface() { od -An -v -tu1 "$1" | awk -f "$INTERFACE"; }
+if [ -n "${WASM_OPT:-}" ]; then
+  BINARYEN_CORES=1 "$WASM_OPT" -g "${second_pass[@]}" "$out" -o "$out.second" || refuse "wasm-opt failed"
+  interface "$out" > "$out.linked" && interface "$out.second" > "$out.passed" || refuse "its imports and exports cannot be read"
+  changed="$(awk 'FNR == NR { linked[$0] = 1; next } { second[$0] = 1 } !($0 in linked) { print } END { for (line in linked) if (line ~ /^export/ && !(line in second)) print line }' \
+    "$out.linked" "$out.passed")"
+  rm -f "$out.linked" "$out.passed"
+  [ -z "$changed" ] || refuse "the second pass changed what the module gives or asks for: $changed"
+  before="$(packed "$out")" || refuse "its size cannot be read"
+  after="$(packed "$out.second")" || refuse "its size after the second pass cannot be read"
+  if [ "$after" -lt "$before" ]; then mv "$out.second" "$out"; else rm -f "$out.second"; fi
+fi
 IFS=$'\t' read -r _ _ first end table_first table_end _ <<< "$(bash "$windows" layout "$table" | awk -F '\t' -v name="$window" '$1 == name')"
 pages="$(bash "$windows" layout "$table" | awk -F '\t' '$1 == "total" { print $3 }')"
 if ! od -An -v -tu1 "$out" | awk -f "$checker" -v first="$first" -v end="$end" -v table_first="$table_first" -v table_end="$table_end" \
@@ -51,13 +76,10 @@ if [ "$window" != core ] && [ -n "${NM:-}" ] && [ -n "${UNEXPORTED:-}" ]; then
 fi
 [ -n "${OBJDUMP:-}" ] && [ -n "${NM:-}" ] && [ -n "${STACK:-}" ] || exit 0
 imports="$("$NM" "$out" | awk '$1 == "U" { count++ } END { print count + 0 }')"
-read -r peak deepest indirect <<< "$("$OBJDUMP" -d "$out" | awk -v imports="$imports" -f "$STACK")"
+depth="$("$OBJDUMP" -d "$out" | awk -v imports="$imports" -f "$STACK")" || refuse "its stack cannot be read"
+read -r peak deepest indirect <<< "$depth"
 IFS=$'\t' read -r _ _ _ _ _ _ stack <<< "$(bash "$windows" layout "$table" | awk -F '\t' -v name="$window" '$1 == name')"
 problem=""
 [ "$peak" -le "$stack" ] || problem="its deepest stack, $peak bytes through $deepest, passes its stack_bytes $stack"
 [ "$window" = core ] || [ "$indirect" = 0 ] || problem="it makes $indirect calls through the table, so its stack depth is unknown"
-if [ -n "$problem" ]; then
-  echo "link: $window: $problem" >&2
-  rm -f "$out"
-  exit 1
-fi
+[ -z "$problem" ] || refuse "$problem"

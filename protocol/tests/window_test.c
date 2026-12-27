@@ -172,6 +172,7 @@ static void host_metadata_joins_the_digest(ctest_t *test) {
 
 static void host_metadata_refusals(ctest_t *test) {
     static const char *const refused[] = {"{\"extensions\":{\"com-example\":1}}", "{\"extensions\":{\"org_simplesoftware_jui_digest\":1}}",
+                                          "{\"extensions\":{\"org_simplesoftware_jui_press\":1}}",
                                           "{\"other\":{}}", "{\"extensions\":[]}", "{\"extensions\":{}} x", "[]", "{\"extensions\":{\"a\":}",
                                           "{\"extensions\":{},\"extensions\":{}}", "{\"extensions\":{\"a\":1}"};
     static uint8_t long_text[protocol_action_metadata_cap + 64];
