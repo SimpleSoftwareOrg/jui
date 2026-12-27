@@ -69,6 +69,8 @@ typedef struct {
     uint32_t parent_id;
     uint32_t role;
     uint32_t flags;
+    int32_t top;
+    int32_t height;
     char name[ok_text_cap];
     char value[ok_text_cap];
 } OkMirrorItem;

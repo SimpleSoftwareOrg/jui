@@ -9,6 +9,8 @@ enum {
     ok_field_parent = 1,
     ok_field_role = 3,
     ok_field_flags = 4,
+    ok_field_top = 6,
+    ok_field_height = 8,
     ok_field_name = 9,
     ok_field_value = 10,
     ok_field_desc = 11,
@@ -374,6 +376,8 @@ static void ok_store_mirror(const uint32_t *words, const uint8_t *text) {
     item->parent_id = words[ok_field_parent];
     item->role = words[ok_field_role];
     item->flags = words[ok_field_flags];
+    item->top = (int32_t)words[ok_field_top];
+    item->height = (int32_t)words[ok_field_height];
     ok_copy_text(item->name, text, words[ok_field_name]);
     ok_copy_text(item->value, text + words[ok_field_name], words[ok_field_value]);
 }

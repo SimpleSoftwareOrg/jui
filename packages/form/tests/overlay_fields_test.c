@@ -186,6 +186,58 @@ static void finger_scrolls_cut_panel_not_page(ctest_t *test) {
     CHECK(test, panel != 0 && panel->offset > 0 && (page != 0 ? page->offset : 0) == page_before);
 }
 
+static bool panel_drawn_at(JuiRect box) {
+    const JuiFrame *frame = &ok_state.engine.frame;
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        if (draw->kind == jui_draw_rect && draw->point == box.point && draw->size == box.size) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void open_above_short_field(void) {
+    uint32_t kids[2] = {ok_slot_extra, ok_slot_field};
+    ok_start(ok_width_narrow, ok_width_narrow, ok_scale_double);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_basic(ok_slot_extra, "Column");
+    ok_prop_weight(1);
+    add_range(ok_slot_field);
+    ok_set_kids(ok_slot_root, kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+}
+
+static void press_where_day_is_cut_off_misses_it(ctest_t *test) {
+    open_above_short_field();
+    const OkMirrorItem *cut = ok_mirror_named("2026-12-28");
+    CHECK(test, cut != 0 && cut->height == 0);
+    const JuiA11yRow *day = ok_find_row("2026-12-28");
+    CHECK(test, day != 0);
+    if (day != 0) {
+        ok_click(sdk_left(day->point) + ok_hit_inset, sdk_top(day->point) + ok_hit_inset);
+        CHECK(test, ok_state.engine.frame.description_count == 0 && ok_data_is("/from", "2026-12-24"));
+    }
+}
+
+static void finger_moves_days_under_standing_panel(ctest_t *test) {
+    open_above_short_field();
+    const OkMirrorItem *first = ok_mirror_named("2026-12-01");
+    CHECK(test, first != 0 && first->height > 0);
+    int32_t before = first != 0 ? first->top : 0;
+    JuiRect box = ok_state.engine.frame.overlays[0].box;
+    CHECK(test, panel_drawn_at(box));
+    ok_drag_panel_up(0);
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    first = ok_mirror_named("2026-12-01");
+    CHECK(test, first != 0 && first->top < before);
+    JuiRect after = ok_state.engine.frame.overlays[0].box;
+    CHECK(test, after.point == box.point && after.size == box.size && panel_drawn_at(box));
+}
+
 static void check_mirror_open(ctest_t *test) {
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
@@ -266,4 +318,6 @@ CTEST_SUITE("overlay_fields",
             { "mirror_holds_days_under_field_once", mirror_holds_days_under_field_once },
             { "scrolled_out_of_view_hides_overlay", scrolled_out_of_view_hides_overlay },
             { "select_stays_when_scrolled_off", select_stays_when_scrolled_off },
+            { "press_where_day_is_cut_off_misses_it", press_where_day_is_cut_off_misses_it },
+            { "finger_moves_days_under_standing_panel", finger_moves_days_under_standing_panel },
             { "field_stays_seen_when_short_room", field_stays_seen_when_short_room })
