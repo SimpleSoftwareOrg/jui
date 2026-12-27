@@ -327,25 +327,6 @@ static void none_and_failed_draw_without_sign(ctest_t *test) {
     check_plain_state(test, node_of(test, 0), sdk_style_heading_error, table_statistic_status_failed);
 }
 
-static void passed_at_120_wraps_sign_below_when_wide(ctest_t *test) {
-    open_scene(test, narrow_width, viewport_height);
-    add_labeled_stat(test, 0, "Checks", table_statistic_status_passed);
-    set_number(test, 0, table_statistic_value, 123456789);
-    set_text(test, 0, table_statistic_prefix, "EUR ");
-    set_text(test, 0, table_statistic_suffix, " total");
-    paint(test);
-    uint32_t node = node_of(test, 0);
-    uint32_t icon_idx = 0;
-    uint32_t texts[8];
-    CHECK_EQ_U64(test, count_icons(node, &icon_idx), 1);
-    CHECK_EQ_U64(test, count_texts(node, texts, 8), 4);
-    TestBox icon = box_of_draw(&engine.frame.draws[icon_idx]);
-    TestBox figure = box_of_draw(&engine.frame.draws[texts[2]]);
-    CHECK(test, icon.top >= figure.top + figure.height);
-    check_inside(test, node, icon);
-    CHECK(test, !boxes_overlap(icon, figure));
-}
-
 static void check_no_overlap_with_trend(ctest_t *test, uint32_t width, double value) {
     open_scene(test, width, viewport_height);
     add_labeled_stat(test, 0, "Sales", table_statistic_status_passed);
@@ -481,13 +462,39 @@ static void three_statistics_in_row_keep_own_state(ctest_t *test) {
     CHECK(test, (a11y_of(test, failed_node)->flags & sdk_a11y_invalid) != 0);
 }
 
+static void passed_at_120_wraps_sign_below_when_wide(ctest_t *test) {
+    static const uint32_t kids[] = {1, 2};
+    for (uint32_t trended = 0; trended < 2; trended++) {
+        open_scene(test, narrow_width, viewport_height);
+        add_basic_node(test, 0, "root", "Column");
+        add_labeled_stat(test, 1, "Sales", table_statistic_status_passed);
+        set_number(test, 1, table_statistic_value, 123456789012.0);
+        set_text(test, 1, table_statistic_suffix, "k");
+        set_number(test, 1, table_statistic_trend, trended ? table_statistic_trend_up : table_statistic_trend_none);
+        add_labeled_stat(test, 2, "Next", table_statistic_status_none);
+        add_children(test, 0, kids, 2);
+        paint(test);
+        uint32_t node = node_of(test, 1);
+        uint32_t texts[8] = {0}, icon_idx = 0;
+        TestBox tri = {0};
+        CHECK(test, count_icons(node, &icon_idx) == 1 && count_texts(node, texts, 8) >= 3);
+        TestBox icon = box_of_draw(&engine.frame.draws[icon_idx]);
+        check_inside(test, node, icon);
+        CHECK(test, icon.top >= sdk_top(engine.frame.draws[texts[1]].point) + sdk_height(engine.frame.draws[texts[1]].size));
+        CHECK(test, sdk_top(engine.frame.point[node_of(test, 2)]) >= icon.top + icon.height);
+        CHECK_EQ_U64(test, fill_bounds(node, &tri), trended);
+        CHECK(test, trended == 0 || tri.left >= icon.left + icon.width);
+        check_inside(test, node, trended ? tri : icon);
+    }
+}
+
 CTEST_SUITE("table_status",
             { "passed_draws_sign_once_at_default_and_120", passed_draws_sign_once_at_default_and_120 },
             { "none_and_failed_draw_without_sign", none_and_failed_draw_without_sign },
-            { "passed_at_120_wraps_sign_below_when_wide", passed_at_120_wraps_sign_below_when_wide },
             { "passed_with_trend_prefix_suffix_cases", passed_with_trend_prefix_suffix_cases },
             { "failed_with_trend_down_speaks_both", failed_with_trend_down_speaks_both },
             { "passed_with_since_moves_sign_over_65s", passed_with_since_moves_sign_over_65s },
             { "passed_in_description_item_fits_line", passed_in_description_item_fits_line },
             { "status_changes_on_open_page_leave_nothing", status_changes_on_open_page_leave_nothing },
-            { "three_statistics_in_row_keep_own_state", three_statistics_in_row_keep_own_state })
+            { "three_statistics_in_row_keep_own_state", three_statistics_in_row_keep_own_state },
+            { "passed_at_120_wraps_sign_below_when_wide", passed_at_120_wraps_sign_below_when_wide })
