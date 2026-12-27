@@ -1,0 +1,9 @@
+{"scenario":{"title":"The focus on a DataGrid without rows is shown","matrix":["ant-light-comfortable"],"motion":"full"}}
+{"viewport":[480,200]}
+{"frame":1766000000000}
+{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["grid"]},{"id":"grid","@catalogId":"io.github.simplesoftwareorg.jui.table.v1","component":"DataGrid","rows":[],"selectionMode":"multiple","selectAllLabel":"Select all rows","children":["name"],"@accessibility":{"label":"Orders"}},{"id":"name","@catalogId":"io.github.simplesoftwareorg.jui.table.v1","component":"DataColumn","field":"name","title":"Product"}]}}
+{"pointer":["down",300,48],"time":1000000}
+{"pointer":["up",300,48],"time":1100000}
+{"key":"ArrowDown","time":2000000}
+{"expect":{}}
