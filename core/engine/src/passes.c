@@ -350,6 +350,11 @@ static uint32_t content_height(JuiEngine *engine, uint32_t node) {
     return page_list_along(engine, node, false) ? natural_height(engine, node) : sdk_height(full_size(engine, node));
 }
 
+static void measure_narrow(JuiEngine *engine, uint32_t node, uint32_t width) {
+    engine->frame.again[node] |= jui_round_narrow;
+    measure_inside(engine, node, width);
+}
+
 static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     uint32_t width = sdk_width(frame->size[node]);
@@ -363,7 +368,7 @@ static uint32_t settle_width(JuiEngine *engine, uint32_t node) {
         return 0;
     }
     if (sure_gutter(engine, node) == 0 || width + page_space(engine, node) != sdk_width(frame->max[node])) {
-        measure_inside(engine, node, width - parts_min(side, width));
+        measure_narrow(engine, node, width - parts_min(side, width));
     }
     if (!list) {
         gutters_note(frame, node, parts_min(content_height(engine, node), sdk_height(engine->viewport) * sure_screens));
