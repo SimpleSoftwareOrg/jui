@@ -101,27 +101,33 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
     }
 }
 
-__attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
-    JuiFrame *frame = &engine->frame;
-    JuiOverlay *lifted = &frame->overlays[overlay];
+__attribute__((minsize)) static bool caller_unseen(JuiFrame *frame, JuiOverlay *lifted) {
     uint32_t caller = lifted->caller;
-    lifted->first_target = frame->target_count;
-    if (lifted->layer == sdk_overlay_anchored && frame->count[lifted->node] == 0 && caller < frame->nodes &&
-        jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]})) {
+    bool hidden = lifted->layer == sdk_overlay_anchored && frame->count[lifted->node] == 0 && caller < frame->nodes &&
+                  jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]});
+    if (hidden) {
         lifted->boxed = 0;
         lifted->placed = 0;
         jui_frame_hide(frame, lifted->node);
+    }
+    return hidden;
+}
+
+__attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_t overlay) {
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay *lifted = &frame->overlays[overlay];
+    lifted->first_target = frame->target_count;
+    if (caller_unseen(frame, lifted)) {
         return;
     }
     jui_frame_overlay_fit(engine, overlay);
     if (lifted->boxed == 0) {
         return;
     }
-    JuiBytes none = {0, 0};
     frame->current = lifted->node;
     frame->clip[lifted->node] = 0;
     uint32_t drawn = frame->draw_count;
-    context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
+    context_draw(jui_draw_rect, lifted->box, lifted->box_style, (JuiBytes){0, 0});
     if (frame->draw_count > drawn && frame->count[lifted->node] == 0) {
         frame->draws[drawn].node = jui_row_none;
     }
