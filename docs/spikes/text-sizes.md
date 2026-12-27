@@ -325,7 +325,7 @@ it was not measured here.
 - **No device builds.** There is no Android NDK or bionic, so arm64 is a `-nostdlib` shared object with libc left
   undefined. That leaves out APK, crt and dynamic-linker overhead and Android's 16 KiB page alignment (lld does
   not pad the file). There is no wasi-libc or Emscripten, so wasm32 is freestanding with libc as imports, and
-  binaryen `wasm-opt` was not run. It usually removes another 5–15%.
+  binaryen `wasm-opt` was not run. It usually removes another 5–15%. (Since #2056 the build runs it over the web modules: 3.2 % of the core after gzip.)
 - **RAM was measured only on the x86-64 host**, with 64-bit pointers, not on wasm32 or a phone. No code ran in a
   browser or on Android.
 - **FreeType on freestanding wasm32 needs `setjmp`/`longjmp`.** The sizes are real, but running the build would

@@ -293,6 +293,19 @@ c_test(
 )
 
 c_test(
+    name = "caused_test",
+    srcs = [
+        "tests/caused_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "unsent_test",
     srcs = [
         "tests/kit.c",

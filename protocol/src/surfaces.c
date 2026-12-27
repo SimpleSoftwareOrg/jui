@@ -49,6 +49,7 @@ void surface_destroy(Protocol *protocol, uint32_t slot) {
     }
     node_free_tree(protocol, protocol->surfaces.data_root[slot]);
     protocol->surfaces.active[slot] = false;
+    protocol->surfaces.emptied_at[slot] = protocol->outbox.sequence;
     protocol->surfaces.data_root[slot] = 0;
     protocol->surfaces.id_lengths[slot] = 0;
 }

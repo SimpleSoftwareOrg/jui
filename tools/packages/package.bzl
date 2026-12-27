@@ -9,10 +9,15 @@ imports the memory and the table, and its data and stack lie in the window that 
 when it leaves its window. `closure = True` links the deps' whole static closure instead: for the core (`window = "core"`), whose
 exports must then include every SDK function the packages import. A package names its catalog (`catalog`, catalogs/<name>/catalog.json), which the release reads;
 a part of the core that loads late has none (`part = True`).
+
+Every module goes through a second pass of binaryen's wasm-opt before its checks (tools/packages/link.sh). `wasm_opt` is that program, pinned in
+tools/packages/wasm_opt.sh; the action loads it itself, so it runs on this machine. `_SECOND_PASS = False` leaves the pass out everywhere.
 """
 
 load("@gate//rules:wasm.bzl", "to_wasm32")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
+
+_SECOND_PASS = True
 
 PackageInfo = provider(fields = ["name", "window", "catalog", "wasm"])
 
@@ -38,6 +43,16 @@ def _closure(label, deps):
                 files.extend([f for f in found if f not in files])
     return files
 
+def _wasm_opt_impl(ctx):
+    out = ctx.actions.declare_output("wasm-opt")
+    ctx.actions.run(cmd_args("bash", ctx.attrs._fetch, out.as_output()), category = "wasm_opt_fetch", local_only = True)
+    return [DefaultInfo(default_output = out), RunInfo(args = cmd_args(out))]
+
+wasm_opt = rule(
+    impl = _wasm_opt_impl,
+    attrs = {"_fetch": attrs.source(default = "//tools/packages:wasm_opt.sh")},
+)
+
 def _window_module_impl(ctx):
     rt = ctx.actions.declare_output("rt/fsl.o")
     ctx.actions.run(
@@ -46,6 +61,7 @@ def _window_module_impl(ctx):
         identifier = "fsl.c",
     )
     out = ctx.actions.declare_output(ctx.attrs.window + ".wasm")
+    second_pass = {"INTERFACE": ctx.attrs._interface, "OBJCOPY": cmd_args(ctx.attrs._objcopy[RunInfo]), "WASM_OPT": cmd_args(ctx.attrs._wasm_opt[RunInfo])} if _SECOND_PASS else {}
     ctx.actions.run(
         cmd_args(
             "bash",
@@ -61,7 +77,7 @@ def _window_module_impl(ctx):
             rt,
             _closure(ctx.label, ctx.attrs.deps) if ctx.attrs.closure else _archives(ctx.label, ctx.attrs.deps),
         ),
-        env = {"NM": cmd_args(ctx.attrs._nm[RunInfo]), "OBJDUMP": cmd_args(ctx.attrs._objdump[RunInfo]), "STACK": ctx.attrs._stack, "UNEXPORTED": ctx.attrs._unexported},
+        env = {"NM": cmd_args(ctx.attrs._nm[RunInfo]), "OBJDUMP": cmd_args(ctx.attrs._objdump[RunInfo]), "STACK": ctx.attrs._stack, "UNEXPORTED": ctx.attrs._unexported} | second_pass,
         category = "wasm_window_link",
         identifier = ctx.attrs.window,
     )
@@ -83,12 +99,15 @@ window_module = rule(
         "_cc": attrs.exec_dep(default = "toolchains//:wasm_cc", providers = [RunInfo]),
         "_checker": attrs.source(default = "//tools/packages:window.awk"),
         "_fsl": attrs.source(default = "toolchains//:wasm_fsl.c"),
+        "_interface": attrs.source(default = "//tools/packages:interface.awk"),
         "_ld": attrs.exec_dep(default = "toolchains//:wasm_ld", providers = [RunInfo]),
         "_link": attrs.source(default = "//tools/packages:link.sh"),
         "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
+        "_objcopy": attrs.exec_dep(default = "toolchains//:llvm-objcopy", providers = [RunInfo]),
         "_objdump": attrs.exec_dep(default = "toolchains//:llvm-objdump", providers = [RunInfo]),
         "_stack": attrs.source(default = "//tools/packages:stack.awk"),
         "_unexported": attrs.source(default = "//catalogs:unexported.txt"),
+        "_wasm_opt": attrs.exec_dep(default = "//tools/packages:wasm_opt", providers = [RunInfo]),
         "_windows": attrs.source(default = "//tools/packages:windows.sh"),
     },
 )

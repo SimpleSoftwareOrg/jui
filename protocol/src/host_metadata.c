@@ -44,6 +44,10 @@ static void walk_close(MetadataWalk *walk, uint32_t kind) {
     walk->comma = true;
 }
 
+static bool extension_name(const ProtocolText *key) {
+    return text_identifier(key) && !text_is(key, extension_digest_key) && !text_is(key, extension_press_key);
+}
+
 static void walk_key(MetadataWalk *walk, const ProtocolText *key) {
     if (walk->depth == metadata_root_depth) {
         walk->failed = walk->failed || walk->seen || !text_is(key, "extensions");
@@ -51,7 +55,7 @@ static void walk_key(MetadataWalk *walk, const ProtocolText *key) {
         walk->seen = true;
         return;
     }
-    bool named = walk->depth > metadata_member_depth || (text_identifier(key) && !text_is(key, extension_digest_key));
+    bool named = walk->depth > metadata_member_depth || extension_name(key);
     walk->failed = walk->failed || !named;
     walk_separate(walk);
     writer_string(&walk->writer, key->bytes, key->length);

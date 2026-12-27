@@ -148,8 +148,12 @@ static AgentRefusal check_catalog(const Protocol *protocol, AgentRequest *reques
     return check_function(protocol, request);
 }
 
+static bool call_late(const Protocol *protocol, const RecordsAgentCall *call) {
+    return page_gone(protocol, call->surface, call->header.cause);
+}
+
 static AgentRefusal check_request(const Protocol *protocol, AgentRequest *request) {
-    if (!protocol->surfaces.active[request->call.surface]) {
+    if (!protocol->surfaces.active[request->call.surface] || call_late(protocol, &request->call)) {
         return refusal(records_code_expression_error, "Surface is not active");
     }
     if (request->name.length == 0 || request->name.bytes[0] == '@') {
@@ -259,5 +263,11 @@ uint32_t agent_receive(Protocol *protocol, const uint8_t *record) {
         return receive_bad;
     }
     AgentRefusal found = check_request(protocol, &request);
-    return found.code != 0 ? refuse(protocol, &request, &found) : send_request(protocol, &request);
+    if (found.code == 0) {
+        return send_request(protocol, &request);
+    }
+    bool lost = (request.call.flags & records_agent_activated) != 0 && call_late(protocol, &request.call);
+    uint32_t status = refuse(protocol, &request, &found);
+    protocol->press.lost = protocol->press.lost || (lost && status == receive_ok);
+    return status;
 }

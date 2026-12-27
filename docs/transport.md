@@ -230,10 +230,13 @@ Without `live` a page asks for its stream and sends its actions as above, and no
   of the stream and of every action of that connection; the address keeps its other words. After a cut the next connection has another number.
   What was in flight or waited at a cut is lost and told, never sent again under the new number. While the state is `connecting`, `waiting` or
   `signin` no action is sent.
-- **A press on the old page that arrives late.** An action record names its component by slot, not by session. When it reaches the transport
-  after the old page was deleted and before the new one is built, it makes no line: it is neither sent nor counted. When the new page is
-  built, it is read as a press on the component that now has that slot, and goes out with the new number. A drawing that stalls over a cut or
-  `again()` can cause this, as it takes the person's waiting pointer input before the agent's records. The same holds without `live`.
+- **A press on the old page that arrives late.** A drawing that stalls over a cut or `again()` takes the person's waiting pointer input
+  before the agent's records, so its action, or its call of an agent function, can reach the transport after the old page was deleted. It is
+  never sent, neither before the new page is built nor as an act on the page that now has that slot, and the core is told `ACT_LOST`
+  ([records.md](records.md#an-action-of-a-page-that-is-gone)). `actionsLost` does not count it. The same holds without `live` and on every host.
+- **A record that has to wait.** The protocol cannot refuse a call while a message is half read, so it does not take that record, nor those
+  behind it. They stay in the protocol's record inbox (32 KB) in their order and are offered again when the message ends, or with the next
+  records of the core. What finds no room there is not kept, and the core is told `ACT_LOST`. The Linux and the Android host keep them too.
 - **Sign-in.** An answer that asks for a sign-in gives the state `signin`: the stream and an action in flight are let go, what was not sent is
   lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`. Redirects are not followed
   (`fetch` with `redirect: 'manual'`): a browser then gives an answer of the type `opaqueredirect` without its number, so `error` is `status 0`;
