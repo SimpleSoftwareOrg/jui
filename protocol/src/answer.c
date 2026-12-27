@@ -124,7 +124,7 @@ ProtocolText catalog_listed_name(const AnswerRows *rows, uint32_t index) {
         uint32_t count = owner->names[rows->first + 1];
         bool in_basic = index < count;
         owner = in_basic ? &protocol_catalog_basic : owner;
-        slot = in_basic ? (head - catalog_name_basic_bit) + index : slot + 2 - count;
+        slot = in_basic ? (head - catalog_name_basic_bit) + index : slot + catalog_name_shared_head - count;
     }
     return catalog_text(owner, rows->listed ? owner->names[slot] : owner->properties[slot].name);
 }
