@@ -35,6 +35,7 @@ check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check
 check "The meter of the check work counts right (tools/work/tests)" 'node tools/work/tests/meter_test.mjs'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
+check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
 check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
 check "The component SDK header matches its table (tools/sdk)" 'tools/sdk/tests/gen_test.sh'
