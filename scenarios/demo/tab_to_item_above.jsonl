@@ -1,0 +1,8 @@
+{"scenario": {"page": true, "title": "Tab brings a control above the window back into it", "matrix": ["ant-light-comfortable"], "motion": "full", "agent": "gallery"}}
+{"viewport": [320, 480]}
+{"frame": 1766000000000}
+{"agent": "start"}
+{"key": "Tab", "time": 1000000}
+{"scroll": [160, 240, 600], "time": 2000000}
+{"key": "Tab", "time": 4000000}
+{"expect": {}}

@@ -300,13 +300,14 @@ uint32_t anchor_start(JuiEngine *engine, uint32_t node, uint32_t count, uint32_t
     return index - steps_back(&anchor, offset, engine->frame.ahead ? back_factor : 1);
 }
 
-static void go_to_place(JuiEngine *engine, const JuiScroll *scroll, const PartsBuilt *built, uint32_t index) {
+static void go_to_place(JuiEngine *engine, const PartsBuilt *built, uint32_t index, uint32_t extra) {
+    const JuiScroll *scroll = jui_frame_scroll_of(&engine->frame, built->list);
     Scale scale;
     scale_of(engine, built, &scale);
     bool shown = index >= built->index && index <= built->last_index;
     uint32_t place = shown ? place_at(engine, built, built->first + index - built->index) : scaled(scale.place, index, scale.items);
     JuiAnchor anchor = {index, 0, place, sdk_point(mean_of(engine, built), shown ? scroll->guessed : place_guessed)};
-    jui_frame_keep_scroll(engine, built->list, place, &anchor);
+    jui_frame_keep_scroll(engine, built->list, jui_unsigned_part((int64_t)place + extra), &anchor);
 }
 
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
@@ -322,6 +323,29 @@ bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index) {
         return true;
     }
     uint32_t before = jui_frame_scrolled(engine, node);
-    go_to_place(engine, scroll, &built, index);
+    go_to_place(engine, &built, index, 0);
     return jui_frame_scrolled(engine, node) != before;
+}
+
+static uint32_t held_extra(const JuiEngine *engine, const JuiScroll *scroll, uint32_t held, JuiRect rect) {
+    uint32_t axis = scroll->axis;
+    int64_t top = (int64_t)scroll_along(rect.point, axis) - scroll_along(engine->frame.point[held], axis);
+    int64_t past = top + scroll_along(rect.size, axis) - scroll_along(scroll->rect.size, axis);
+    return parts_min(jui_unsigned_part(past), jui_unsigned_part(top));
+}
+
+bool anchor_reveal_held(JuiEngine *engine, const JuiScroll *scroll, uint32_t node, JuiRect rect) {
+    uint32_t held = scroll->row == 0 ? parts_list_held(engine, scroll->node) : jui_row_none;
+    if (held == jui_row_none || !jui_frame_within(&engine->frame, node, held)) {
+        return false;
+    }
+    PartsBuilt built;
+    parts_built(engine, scroll->node, scroll->axis, &built);
+    uint32_t index = parts_list_position(engine, held);
+    if (index == jui_row_none || (index + 1 >= built.index && index <= built.last_index)) {
+        return false;
+    }
+    engine->drag.gliding = false;
+    go_to_place(engine, &built, index, held_extra(engine, scroll, held, rect));
+    return true;
 }

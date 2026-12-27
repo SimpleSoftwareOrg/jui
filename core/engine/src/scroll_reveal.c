@@ -56,20 +56,37 @@ static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset)
     return rect;
 }
 
+typedef struct {
+    JuiEngine *engine;
+    uint32_t node;
+    JuiRect rect;
+    uint32_t mode;
+    bool held;
+} Reveal;
+
+static bool reveal_layer(Reveal *state, const JuiScroll *scroll) {
+    bool outer_box = state->mode == jui_reveal_none;
+    state->held = anchor_reveal_held(state->engine, scroll, state->node, state->rect);
+    if (!state->held) {
+        reveal_kept(state->engine, scroll, state->rect, state->mode == jui_reveal_turn);
+    }
+    uint32_t offset = outer_box ? scroll->offset : jui_frame_scrolled(state->engine, scroll->node);
+    state->rect = outer_box ? scroll->rect : seen_from(scroll, state->rect, offset);
+    return state->held || offset != scroll->offset;
+}
+
 static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t mode) {
     const JuiFrame *frame = &engine->frame;
     const JuiScroll *scroll = scroll_around(frame, node);
     bool moved = false;
     bool outer_box = mode == jui_reveal_none;
+    Reveal state = {engine, node, rect, mode, false};
     if (outer_box) {
         engine->drag.gliding = false;
     }
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
-        reveal_kept(engine, scroll, rect, mode == jui_reveal_turn);
-        uint32_t offset = outer_box ? 0 : jui_frame_scrolled(engine, scroll->node);
-        moved = moved || (!outer_box && offset != scroll->offset);
-        rect = outer_box ? scroll->rect : seen_from(scroll, rect, offset);
-        scroll = scroll_outside(frame, scroll);
+        moved = reveal_layer(&state, scroll) || moved;
+        scroll = outer_box || !state.held ? scroll_outside(frame, scroll) : 0;
     }
     return moved;
 }

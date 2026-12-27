@@ -78,6 +78,7 @@ bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
 bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
 bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
+bool anchor_reveal_held(JuiEngine *engine, const JuiScroll *scroll, uint32_t node, JuiRect rect);
 bool parts_is_list(const JuiEngine *engine, uint32_t row);
 bool parts_is_dialog(const JuiEngine *engine, uint32_t node);
 uint32_t parts_focus_item(const JuiEngine *engine);
