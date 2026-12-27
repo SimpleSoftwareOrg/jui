@@ -58,7 +58,7 @@ static bool open_fixture(void) {
         return false;
     }
     fixture.bar_used_atlas = false;
-    fixture.bar_text = "Disconnected, retrying in 2 s";
+    fixture.bar_text = "Disconnected, retrying every 2 s";
     return reset_fixture_atlas(&fixture);
 }
 
@@ -119,7 +119,7 @@ static void status_state_for_each_transport_state(ctest_t *test) {
 
     char buffer[app_status_bytes];
     app_status_format(app_status_waiting, 4, buffer, sizeof buffer);
-    CHECK(test, strcmp(buffer, "Disconnected, retrying in 4 s") == 0);
+    CHECK(test, strcmp(buffer, "Disconnected, retrying every 4 s") == 0);
     app_status_format(app_status_connecting, 0, buffer, sizeof buffer);
     CHECK(test, strcmp(buffer, "Disconnected, connecting...") == 0);
     CHECK(test, strstr(buffer, "0 s") == NULL);
@@ -134,23 +134,31 @@ static void access_node_changes_only_on_state_change(ctest_t *test) {
     struct app_status_place place = {test_title_height, test_width, test_bar_height};
     bool access_changed = false;
 
-    struct app_status_input first = {false, transport_state_waiting, 1, 10};
+    struct app_status_input first = {false, transport_state_waiting, 1, 10, 10};
     CHECK(test, app_status_step(&view, &first, &access_changed));
     CHECK(test, access_changed);
+    CHECK(test, strcmp(view.text, "Disconnected, retrying every 10 s") == 0);
     CHECK(test, app_status_apply_access(&test_tree, view.phase, place));
     const AccessNode *node = access_node(&test_tree, app_status_node_id);
     CHECK(test, node != NULL);
     CHECK_EQ_I64(test, node->top, test_title_height);
     CHECK(test, strcmp(access_name(&test_tree, node), "Disconnected") == 0);
 
-    struct app_status_input tick = {false, transport_state_waiting, 1, 9};
-    CHECK(test, app_status_step(&view, &tick, &access_changed));
-    CHECK(test, !access_changed);
-    CHECK(test, strcmp(view.text, "Disconnected, retrying in 9 s") == 0);
+    struct app_status_input tick = {false, transport_state_waiting, 1, 9, 10};
     CHECK(test, !app_status_step(&view, &tick, &access_changed));
     CHECK(test, !access_changed);
+    CHECK(test, strcmp(view.text, "Disconnected, retrying every 10 s") == 0);
 
-    struct app_status_input retry = {false, transport_state_connecting, 1, 0};
+    struct app_status_input backed_off = {false, transport_state_waiting, 2, 20, 20};
+    CHECK(test, app_status_step(&view, &backed_off, &access_changed));
+    CHECK(test, !access_changed);
+    CHECK(test, strcmp(view.text, "Disconnected, retrying every 20 s") == 0);
+
+    struct app_status_input later = {false, transport_state_waiting, 2, 15, 20};
+    CHECK(test, !app_status_step(&view, &later, &access_changed));
+    CHECK(test, !access_changed);
+
+    struct app_status_input retry = {false, transport_state_connecting, 2, 0, 0};
     CHECK(test, app_status_step(&view, &retry, &access_changed));
     CHECK(test, access_changed);
     CHECK(test, app_status_apply_access(&test_tree, view.phase, place));
@@ -158,7 +166,7 @@ static void access_node_changes_only_on_state_change(ctest_t *test) {
     CHECK(test, node != NULL);
     CHECK(test, strcmp(access_name(&test_tree, node), "Connecting") == 0);
 
-    struct app_status_input opened = {false, transport_state_open, 0, 0};
+    struct app_status_input opened = {false, transport_state_open, 0, 0, 0};
     CHECK(test, app_status_step(&view, &opened, &access_changed));
     CHECK(test, access_changed);
     CHECK(test, app_status_apply_access(&test_tree, view.phase, place));
@@ -270,19 +278,19 @@ static void a_title_at_the_limit_of_the_store_fits(ctest_t *test) {
 static void single_chrome_atlas_fits_every_bar_string(ctest_t *test) {
     static const char *const bar_strings[] = {
         "Disconnected, connecting...",
-        "Disconnected, retrying in 1 s",
-        "Disconnected, retrying in 2 s",
-        "Disconnected, retrying in 3 s",
-        "Disconnected, retrying in 4 s",
-        "Disconnected, retrying in 5 s",
-        "Disconnected, retrying in 6 s",
-        "Disconnected, retrying in 7 s",
-        "Disconnected, retrying in 8 s",
-        "Disconnected, retrying in 9 s",
-        "Disconnected, retrying in 10 s",
-        "Disconnected, retrying in 16 s",
-        "Disconnected, retrying in 30 s",
-        "Disconnected, retrying in 60 s",
+        "Disconnected, retrying every 1 s",
+        "Disconnected, retrying every 2 s",
+        "Disconnected, retrying every 3 s",
+        "Disconnected, retrying every 4 s",
+        "Disconnected, retrying every 5 s",
+        "Disconnected, retrying every 6 s",
+        "Disconnected, retrying every 7 s",
+        "Disconnected, retrying every 8 s",
+        "Disconnected, retrying every 9 s",
+        "Disconnected, retrying every 10 s",
+        "Disconnected, retrying every 16 s",
+        "Disconnected, retrying every 30 s",
+        "Disconnected, retrying every 60 s",
     };
     CHECK(test, open_fixture());
     for (size_t index = 0; index < sizeof bar_strings / sizeof bar_strings[0]; index++) {
