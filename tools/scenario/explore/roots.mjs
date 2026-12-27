@@ -74,6 +74,7 @@ function highPage(name) {
   const column = { id: 'inner', component: 'Column', children: entries };
   if (['Dialog', 'Sheet', 'Popover'].includes(name)) return { x: { ...x, children: [...x.children.slice(0, -1), 'inner'] }, parts: [...also, column, ...made], data };
   if (x.routes) return { x: { ...x, routes: [data.route], children: ['inner'] }, parts: [column, ...made], data };
+  if (name === 'ListDetail') return { x: { ...x, children: ['inner'] }, parts: [column, ...made], data };
   if (x.children) return { x: { ...x, children: entries }, parts: made, data };
   if (x.tabs) return { x: { tabs: [{ title: 'First', child: 'inner' }] }, parts: [column, ...made], data };
   if (x.content) return { x: { ...x, content: 'inner' }, parts: [...also.filter((each) => each.id === x.trigger), column, ...made], data };

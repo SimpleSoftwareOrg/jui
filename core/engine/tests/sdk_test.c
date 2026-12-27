@@ -250,10 +250,42 @@ static void package_rows_enter_the_a11y_table(ctest_t *test) {
     sdk_a11y_row_state(jui_a11y_row_cap, sdk_a11y_selected);
 }
 
+static void clip_overflow_is_refused(ctest_t *test) {
+    kit_slider_screen(&engine);
+    uint32_t node = kit_node_of(&engine, slot_hidden);
+    uint32_t refused = engine.frame.refused;
+    engine.frame.clip_count = 0;
+    for (uint32_t i = 0; i < jui_clip_cap; i++) {
+        sdk_clip(node, sdk_point(0, 0), sdk_size(100, 40));
+    }
+    CHECK_EQ_U64(test, engine.frame.clip_count, jui_clip_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, refused);
+    sdk_clip(node, sdk_point(0, 0), sdk_size(100, 40));
+    CHECK_EQ_U64(test, engine.frame.clip_count, jui_clip_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, refused + 1);
+}
+
+static void fields_do_not_take_clips(ctest_t *test) {
+    static const uint32_t children[] = {slot_slider};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 400, 300);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 1);
+    kit_component(&engine, slot_slider, "field", "TextField");
+    kit_text(&engine, slot_slider, "label", "Name");
+    kit_text(&engine, slot_slider, "value", "hello");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.clip_count, 0);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+}
+
 CTEST_SUITE("sdk",
            { "composing_only_on_the_focused_editor", composing_only_on_the_focused_editor },
            { "a_node_found_by_its_id", a_node_found_by_its_id },
            { "package_rows_enter_the_a11y_table", package_rows_enter_the_a11y_table },
+           { "clip_overflow_is_refused", clip_overflow_is_refused },
+           { "fields_do_not_take_clips", fields_do_not_take_clips },
            { "hover_follows_the_pointer", hover_follows_the_pointer },
            { "checks_report_the_first_failure", checks_report_the_first_failure },
            { "warnings_and_hints_do_not_fail_a_check", warnings_and_hints_do_not_fail_a_check },

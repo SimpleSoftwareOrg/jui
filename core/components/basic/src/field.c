@@ -277,7 +277,6 @@ void basic_field_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_text_draw(node, label_slot(node), point, sdk_style_caption | sdk_text_one_line);
     }
     uint32_t fault = paint_box(node, field, box, focused);
-    sdk_clip(node, field, box);
     uint32_t flags = editor_flags(node, fault);
     sdk_text_editor(node, value_slot(node), flags);
     paint_value(node, text_origin(field));
