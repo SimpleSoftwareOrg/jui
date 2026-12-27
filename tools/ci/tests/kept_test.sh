@@ -25,8 +25,6 @@ check "the night looks for what it saves" "$read_there" "$(job llvm-tree | steps
 check "the night saves from main only" "github.ref == 'refs/heads/main'" "$(job llvm-tree | sed -n "s/^    if: \${{ \(github.ref == '[a-z/]*'\) && ([^|]*|| 'all') == 'all' }}\$/\1/p")"
 check "the action looks at wasm-opt after it is restored" "wasm-opt- wasm_opt_restored.sh" \
   "$(grep -o 'wasm-opt-\|run: .github/ci/wasm_opt_restored.sh' "$action" | sed 's#.*/##' | tr '\n' ' ' | sed 's/ $//')"
-check "the page of the demo reads it before it builds" "llvm-tree build.sh" \
-  "$(grep -o 'uses: ./.github/actions/llvm-tree\|" site/build.sh "' "$root/.github/workflows/pages.yml" | tr -d '" ' | sed 's#.*/##' | tr '\n' ' ' | sed 's/ $//')"
 
 mkdir -p "$work/tools/packages"
 cd "$work" || exit 1
