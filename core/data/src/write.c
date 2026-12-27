@@ -6,6 +6,7 @@
 typedef struct {
     JuiData *data;
     bool erase;
+    bool insert;
     JuiDataStatus status;
     uint32_t created;
     uint32_t changed;
@@ -13,8 +14,8 @@ typedef struct {
     uint32_t count_before;
 } Writer;
 
-static Writer writer_on(JuiData *data, bool erase) {
-    Writer writer = {data, erase, jui_data_ok, jui_data_none, jui_data_none, jui_kind_absent, 0};
+static Writer writer_on(JuiData *data, bool erase, bool insert) {
+    Writer writer = {data, erase, insert, jui_data_ok, jui_data_none, jui_data_none, jui_kind_absent, 0};
     return writer;
 }
 
@@ -125,23 +126,85 @@ static uint32_t descend(Writer *writer, uint32_t root, JuiBytes path, JuiBytes *
     return jui_data_none;
 }
 
-static JuiDataStatus erase_last(JuiData *data, uint32_t container, JuiBytes segment) {
+static inline uint32_t open_array_parent(const JuiData *data, uint32_t node) {
+    uint32_t parent = node < jui_data_node_cap && data->kind[node] != jui_kind_absent ? data->parent[node] : jui_data_none;
+    return parent != jui_data_none && data->kind[parent] == jui_kind_array && data->number[parent].scale == 0 ? parent : jui_data_none;
+}
+
+static inline bool can_shift_up(const JuiData *data, uint32_t node) {
+    uint32_t last = node;
+    while (data->next[last] != jui_data_none) {
+        last = data->next[last];
+    }
+    return data->slot[last] < jui_data_index_limit;
+}
+
+__attribute__((noinline, minsize)) static JuiDataStatus shift_one(JuiData *data, uint32_t node, bool cut) {
+    uint32_t parent = open_array_parent(data, node);
+    if (parent == jui_data_none || (!cut && !can_shift_up(data, node))) {
+        return jui_data_invalid;
+    }
+    uint32_t delta = cut ? (uint32_t)-1 : 1u;
+    for (uint32_t cur = cut ? data->next[node] : node; cur != jui_data_none; cur = data->next[cur]) {
+        data->slot[cur] += delta;
+    }
+    data->count[parent] += delta;
+    if (cut) {
+        tree_unlink(data, node);
+        tree_free(data, node);
+    }
+    return jui_data_ok;
+}
+
+JuiDataStatus jui_data_shift(JuiData *data, uint32_t node, int32_t step) {
+    uint32_t parent = open_array_parent(data, node);
+    if (parent == jui_data_none) {
+        return jui_data_invalid;
+    }
+    uint32_t last = node;
+    while (data->next[last] != jui_data_none) {
+        last = data->next[last];
+    }
+    if (data->slot[step < 0 ? node : last] + (uint32_t)step > jui_data_index_limit) {
+        return jui_data_invalid;
+    }
+    for (uint32_t cur = node; cur != jui_data_none; cur = data->next[cur]) {
+        data->slot[cur] += (uint32_t)step;
+    }
+    data->count[parent] += (uint32_t)step;
+    return jui_data_ok;
+}
+
+JuiDataStatus jui_data_cut(JuiData *data, uint32_t node) {
+    return shift_one(data, node, true);
+}
+
+static JuiDataStatus erase_last(JuiData *data, uint32_t container, JuiBytes segment, bool cut) {
     uint32_t existing = is_container(data, container) ? tree_step(data, container, segment) : jui_data_none;
     if (existing == jui_data_none) {
         return jui_data_unchanged;
+    }
+    JuiDataStatus status = cut || data->next[existing] == jui_data_none ? shift_one(data, existing, true) : jui_data_invalid;
+    if (status == jui_data_ok || cut) {
+        return status;
     }
     tree_unlink(data, existing);
     tree_free(data, existing);
     return jui_data_ok;
 }
 
-static JuiDataStatus put_last(JuiData *data, uint32_t container, JuiBytes segment, uint32_t fresh) {
+static JuiDataStatus put_last(const Writer *writer, uint32_t container, JuiBytes segment, uint32_t fresh) {
+    JuiData *data = writer->data;
     if (path_forbidden(segment) || !is_container(data, container)) {
         return jui_data_invalid;
     }
     uint32_t existing = tree_step(data, container, segment);
     if (existing == jui_data_none) {
         return attach_new(data, container, segment, fresh);
+    }
+    if (writer->insert) {
+        JuiDataStatus status = shift_one(data, existing, false);
+        return status == jui_data_ok ? attach_new(data, container, segment, fresh) : status;
     }
     if (tree_same_scalar(data, existing, fresh)) {
         tree_free(data, fresh);
@@ -174,10 +237,10 @@ static JuiDataStatus write_path(Writer *writer, uint32_t root, JuiBytes path, ui
     uint32_t container = descend(writer, root, path, &last);
     bool lost = container == jui_data_none;
     if (!lost && writer->erase) {
-        return erase_last(writer->data, container, last);
+        return erase_last(writer->data, container, last, writer->insert);
     }
     JuiDataStatus missed = writer->status == jui_data_ok ? jui_data_invalid : writer->status;
-    JuiDataStatus status = lost ? missed : put_last(writer->data, container, last, fresh);
+    JuiDataStatus status = lost ? missed : put_last(writer, container, last, fresh);
     if (lost || status == jui_data_invalid || status == jui_data_full) {
         take_back(writer);
         tree_free(writer->data, fresh);
@@ -195,13 +258,18 @@ static JuiDataStatus place(Writer *writer, uint32_t surface, JuiBytes path, uint
     return write_path(writer, writer->data->roots[surface], path, fresh);
 }
 
-JuiDataStatus jui_data_remove_raw(JuiData *data, uint32_t surface, const uint8_t *bytes, uint32_t length) {
-    JuiBytes path = {bytes, length};
-    if (jui_data_root(data, surface) == jui_data_none) {
+__attribute__((noinline, minsize)) JuiDataStatus jui_data_remove_at(JuiData *data, const JuiDataPlace *target) {
+    JuiBytes path = {target->bytes, target->length};
+    if (jui_data_root(data, target->surface) == jui_data_none) {
         return jui_data_invalid;
     }
-    Writer writer = writer_on(data, true);
-    return place(&writer, surface, path, jui_data_none);
+    Writer writer = writer_on(data, true, target->list);
+    return place(&writer, target->surface, path, jui_data_none);
+}
+
+JuiDataStatus jui_data_remove_raw(JuiData *data, uint32_t surface, const uint8_t *bytes, uint32_t length) {
+    JuiDataPlace target = {surface, bytes, length, false};
+    return jui_data_remove_at(data, &target);
 }
 
 static uint32_t scalar_node(JuiData *data, const JuiScalar *value, JuiDataStatus *status) {
@@ -221,11 +289,16 @@ static uint32_t scalar_node(JuiData *data, const JuiScalar *value, JuiDataStatus
     return node;
 }
 
-JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value) {
-    if (jui_data_root(data, surface) == jui_data_none) {
+__attribute__((noinline, minsize)) JuiDataStatus jui_data_put_at(JuiData *data, const JuiDataPlace *target, const JuiScalar *value) {
+    if (jui_data_root(data, target->surface) == jui_data_none) {
         return jui_data_invalid;
     }
-    Writer writer = writer_on(data, false);
+    Writer writer = writer_on(data, false, target->list);
     uint32_t fresh = scalar_node(data, value, &writer.status);
-    return place(&writer, surface, path, fresh);
+    return place(&writer, target->surface, (JuiBytes){target->bytes, target->length}, fresh);
+}
+
+JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value) {
+    JuiDataPlace target = {surface, path.bytes, path.length, false};
+    return jui_data_put_at(data, &target, value);
 }

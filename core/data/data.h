@@ -76,8 +76,19 @@ JuiDataStatus jui_data_open(JuiData *data, uint32_t surface);
 void jui_data_close(JuiData *data, uint32_t surface);
 uint32_t jui_data_root(const JuiData *data, uint32_t surface);
 uint32_t jui_data_find_raw(const JuiData *data, uint32_t base, const uint8_t *bytes, uint32_t length);
+typedef struct {
+    uint32_t surface;
+    const uint8_t *bytes;
+    uint32_t length;
+    bool list;
+} JuiDataPlace;
+
 JuiDataStatus jui_data_put(JuiData *data, uint32_t surface, JuiBytes path, const JuiScalar *value);
+JuiDataStatus jui_data_put_at(JuiData *data, const JuiDataPlace *place, const JuiScalar *value);
 JuiDataStatus jui_data_remove_raw(JuiData *data, uint32_t surface, const uint8_t *bytes, uint32_t length);
+JuiDataStatus jui_data_remove_at(JuiData *data, const JuiDataPlace *place);
+JuiDataStatus jui_data_cut(JuiData *data, uint32_t node);
+JuiDataStatus jui_data_shift(JuiData *data, uint32_t node, int32_t step);
 
 JuiKind jui_data_kind(const JuiData *data, uint32_t node);
 bool jui_data_flag(const JuiData *data, uint32_t node);

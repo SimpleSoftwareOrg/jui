@@ -104,6 +104,7 @@ _Static_assert(table_sort_cap % kept_word_bits == 0, "kept_words covers table_so
 
 static void empty_by_row(SdkNode grid, uint32_t row) {
     table_select(grid, row, false);
+    sdk_history_quiet(grid);
     table_select(grid, row, true);
 }
 
@@ -121,6 +122,7 @@ static void clear_shown(SdkNode grid, uint32_t total, uint32_t full) {
     empty_by_row(grid, table_data_row(grid, 0));
     for (uint32_t row = 0; row < full; row++) {
         if ((kept[row / kept_word_bits] & (1u << (row % kept_word_bits))) != 0) {
+            sdk_history_quiet(grid);
             table_select(grid, row, true);
         }
     }

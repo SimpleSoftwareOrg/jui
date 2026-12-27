@@ -51,7 +51,7 @@ __attribute__((minsize)) bool history_put(RecordsWriter *writer, uint32_t surfac
     return records_writer_finish(writer) > 0;
 }
 
-static bool put_before(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
+__attribute__((minsize)) static bool put_before(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t flags) {
     const JuiData *data = &context_engine()->data;
     uint32_t root = jui_data_root(data, surface);
     uint32_t node = root == jui_data_none ? jui_data_none : jui_data_find(data, root, path);
@@ -59,24 +59,46 @@ static bool put_before(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
     if (kind == jui_kind_object || kind == jui_kind_array) {
         return false;
     }
-    return kind == jui_kind_absent ? put_delete(writer, surface, path) : history_put(writer, surface, path, node);
+    if (kind == jui_kind_absent) {
+        return put_delete(writer, surface, path);
+    }
+    uint32_t start = writer->used;
+    bool wrote = history_put(writer, surface, path, node);
+    if (wrote && flags != 0) {
+        RecordsDataWrite *write = (void *)(writer->buffer + start);
+        write->flags = flags;
+    }
+    return wrote;
+}
+
+_Static_assert(sizeof(RecordsSpan) == sizeof(uint64_t), "RecordsSpan packs into uint64_t");
+
+__attribute__((noinline, minsize)) static uint64_t path_span_bits(const uint8_t *bytes) {
+    const RecordsDataDelete *erase = (const void *)bytes;
+    const RecordsDataWrite *write = (const void *)bytes;
+    RecordsSpan span = erase->header.kind == records_kind_data_delete ? erase->path : write->path;
+    uint64_t bits = 0;
+    memcpy(&bits, &span, sizeof bits);
+    return bits;
 }
 
 static JuiBytes path_of(const uint8_t *bytes) {
-    const RecordsDataWrite *record = (const void *)bytes;
-    JuiBytes path = {records_span_bytes(&record->header, record->path), record->path.length};
-    return path;
+    uint64_t bits = path_span_bits(bytes);
+    RecordsSpan span;
+    memcpy(&span, &bits, sizeof span);
+    return (JuiBytes){bytes + span.offset, span.length};
 }
 
 static bool befores(RecordsWriter *writer, const LocalBatch *batch) {
     const uint8_t *local = context_engine()->local;
     uint32_t offset = 0;
     while (offset < batch->writer.used) {
-        if (!put_before(writer, batch->surface, path_of(local + offset))) {
+        const RecordsDataDelete *erase = (const void *)(local + offset);
+        uint32_t flags = erase->header.kind == records_kind_data_delete ? erase->flags : 0;
+        if (!put_before(writer, batch->surface, path_of(local + offset), flags)) {
             return false;
         }
-        const RecordsHeader *header = (const void *)(local + offset);
-        offset += header->length;
+        offset += erase->header.length;
     }
     return !writer->failed;
 }
@@ -144,9 +166,23 @@ static void drop_unchanged(JuiHistory *line) {
     }
 }
 
+__attribute__((noinline, minsize)) static bool has_delete(const uint8_t *bytes, uint32_t length) {
+    for (uint32_t offset = 0; offset < length;) {
+        const RecordsHeader *header = (const void *)(bytes + offset);
+        if (header->kind == records_kind_data_delete) {
+            return true;
+        }
+        offset += header->length;
+    }
+    return false;
+}
+
 static bool coalesce(JuiHistory *line, const LocalBatch *batch) {
     JuiChange *last = line->done > 0 ? &line->changes[line->done - 1] : 0;
-    if (last == 0 || !continues(line, last) || !same_path(line, last) || last->start + last->before + batch->writer.used > jui_history_bytes) {
+    if (last == 0 || !continues(line, last) || !same_path(line, last) ||
+        has_delete(line->bytes + last->start + last->before, last->after) ||
+        has_delete(context_engine()->local, batch->writer.used) ||
+        last->start + last->before + batch->writer.used > jui_history_bytes) {
         return false;
     }
     memcpy(line->bytes + last->start + last->before, context_engine()->local, batch->writer.used);
@@ -162,7 +198,7 @@ static void truncate(JuiHistory *line) {
     line->used = line->done > 0 ? line->changes[line->done - 1].start + line->changes[line->done - 1].before + line->changes[line->done - 1].after : 0;
 }
 
-void history_record(const LocalBatch *batch) {
+__attribute__((minsize)) void history_record(const LocalBatch *batch) {
     JuiHistory *line = history();
     if (batch->writer.failed || batch->writer.used == 0) {
         return;
@@ -231,16 +267,19 @@ void history_caret(uint32_t caret) {
     history()->caret = caret;
 }
 
-static void replay(JuiEngine *engine, uint32_t start, uint32_t length) {
-    uint32_t offset = start;
-    while (offset < start + length) {
-        const RecordsHeader *header = (const void *)(engine->history.bytes + offset);
-        if (header->kind == records_kind_data_write) {
+__attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *bytes, uint32_t length, bool count_refused) {
+    for (uint32_t offset = 0; offset + sizeof(RecordsHeader) <= length;) {
+        const RecordsHeader *header = (const void *)(bytes + offset);
+        JuiApplyStatus status;
+        if (header->kind == records_kind_data_delete) {
+            status = jui_frame_data_delete(engine, (const void *)header);
+        } else {
             const RecordsDataWrite *write = (const void *)header;
             (void)jui_frame_typed(engine, write, true);
-            (void)jui_frame_data_write(engine, write);
-        } else {
-            (void)jui_frame_data_delete(engine, (const void *)header);
+            status = jui_frame_data_write(engine, write);
+        }
+        if (count_refused && status != jui_apply_ok) {
+            engine->frame.refused++;
         }
         offset += header->length;
     }
@@ -250,7 +289,7 @@ static void replay_change(JuiEngine *engine, uint32_t start, uint32_t length) {
     jui_frame_enter(engine);
     Edit edit;
     bool editing = edit_open(&edit);
-    replay(engine, start, length);
+    history_replay(engine, engine->history.bytes + start, length, false);
     if (editing) {
         edit_follow(&edit);
     }

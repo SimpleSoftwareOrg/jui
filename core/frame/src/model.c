@@ -29,12 +29,7 @@ static void data_changed(JuiEngine *engine, JuiDataStatus status) {
 }
 
 static JuiApplyStatus status_of(JuiDataStatus status) {
-    switch (status) {
-    case jui_data_ok:
-    case jui_data_unchanged: return jui_apply_ok;
-    case jui_data_full: return jui_apply_full;
-    default: return jui_apply_data;
-    }
+    return status <= jui_data_unchanged ? jui_apply_ok : (status == jui_data_full ? jui_apply_full : jui_apply_data);
 }
 
 static JuiKind kind_of(uint32_t value) {
@@ -54,10 +49,19 @@ static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
     return bytes;
 }
 
-static void mark(JuiEngine *engine, uint32_t surface, JuiBytes path, JuiDataStatus status) {
+__attribute__((noinline, minsize)) static JuiApplyStatus finish_change(JuiEngine *engine, const JuiDataPlace *target, JuiDataStatus status) {
     if (status == jui_data_ok) {
-        jui_tables_mark(&engine->tables, surface, path);
+        uint32_t length = target->length;
+        if (target->list) {
+            while (length > 0 && target->bytes[length - 1] != '/') {
+                length--;
+            }
+            length -= length > 1 ? 1 : 0;
+        }
+        jui_tables_mark_raw(&engine->tables, target->surface, target->bytes, length);
     }
+    data_changed(engine, status);
+    return status_of(status);
 }
 
 static uint32_t declared_length(double number) {
@@ -76,15 +80,12 @@ JuiApplyStatus jui_frame_data_put(JuiEngine *engine, uint32_t surface, JuiBytes 
     if (!jui_surface_live(&engine->tables, surface)) {
         return jui_apply_integrity;
     }
-    JuiDataStatus status = jui_data_put(&engine->data, surface, path, value);
-    mark(engine, surface, path, status);
-    data_changed(engine, status);
-    return status_of(status);
+    JuiDataPlace target = {surface, path.bytes, path.length, false};
+    return finish_change(engine, &target, jui_data_put_at(&engine->data, &target, value));
 }
 
 JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *record) {
     JuiScalar scalar = {kind_of(record->value), record->number > 0 || record->number < 0, {0, 0}, {0, 0}};
-    JuiBytes path = span_of(&record->header, record->path);
     if (!jui_surface_live(&engine->tables, record->surface) || scalar.kind == jui_kind_absent) {
         return scalar.kind == jui_kind_absent ? jui_apply_data : jui_apply_integrity;
     }
@@ -93,16 +94,14 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
     }
     scalar.number.scale = scalar.kind == jui_kind_array ? declared_length(record->number) : scalar.number.scale;
     scalar.text = span_of(&record->header, record->text);
-    return jui_frame_data_put(engine, record->surface, path, &scalar);
+    JuiDataPlace target = {record->surface, records_span_bytes(&record->header, record->path), record->path.length, (record->flags & 1u) != 0};
+    return finish_change(engine, &target, jui_data_put_at(&engine->data, &target, &scalar));
 }
 
-JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {
-    JuiBytes path = span_of(&record->header, record->path);
+__attribute__((minsize)) JuiApplyStatus jui_frame_data_delete(JuiEngine *engine, const RecordsDataDelete *record) {
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
-    JuiDataStatus status = jui_data_remove(&engine->data, record->surface, path);
-    mark(engine, record->surface, path, status);
-    data_changed(engine, status);
-    return status_of(status);
+    JuiDataPlace target = {record->surface, records_span_bytes(&record->header, record->path), record->path.length, (record->flags & 1u) != 0};
+    return finish_change(engine, &target, jui_data_remove_at(&engine->data, &target));
 }

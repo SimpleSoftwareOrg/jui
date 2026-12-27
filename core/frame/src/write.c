@@ -66,21 +66,32 @@ void context_batch_open(LocalBatch *batch, uint32_t node) {
     batch->node = node;
 }
 
-void context_batch_put_raw(LocalBatch *batch, const uint8_t *path, uint32_t path_length, const LocalValue *value) {
-    uint32_t cause = context_engine()->input_cause;
-    RecordsDataWrite *record = records_writer_start(&batch->writer, records_kind_data_write, cause);
-    if (record == 0) {
-        return;
-    }
+static void write_local_body(LocalBatch *batch, RecordsDataWrite *record, const LocalValue *value) {
     batch->turned = value->kind == records_value_boolean;
     batch->emptied = value->text.length == 0 && !(value->number > 0 || value->number < 0);
-    record->surface = batch->surface;
     record->value = value->kind;
     record->number = value->number;
-    record->path = records_writer_tail(&batch->writer, path, path_length);
     record->text = records_writer_tail(&batch->writer, value->text.bytes, value->text.length);
-    uint32_t length = records_writer_finish(&batch->writer);
-    (void)length;
+}
+
+__attribute__((noinline, minsize)) void context_batch_put_raw(LocalBatch *batch, const uint8_t *path, uint32_t path_length, const LocalValue *value) {
+    bool erase = value == 0;
+    void *slot = records_writer_start(&batch->writer, erase ? records_kind_data_delete : records_kind_data_write, context_engine()->input_cause);
+    if (slot == 0) {
+        return;
+    }
+    RecordsDataDelete *del = slot;
+    RecordsSpan span = records_writer_tail(&batch->writer, path, path_length);
+    del->surface = batch->surface;
+    if (erase) {
+        del->flags = 1;
+        del->path = span;
+    } else {
+        RecordsDataWrite *record = slot;
+        record->path = span;
+        write_local_body(batch, record, value);
+    }
+    (void)records_writer_finish(&batch->writer);
 }
 
 static void note_change(const LocalBatch *batch) {
@@ -104,9 +115,13 @@ static void note_change(const LocalBatch *batch) {
     }
 }
 
-void context_batch_apply(const LocalBatch *batch) {
+__attribute__((minsize)) void context_batch_apply(const LocalBatch *batch) {
     JuiEngine *engine = context_engine();
     if (engine->focus.keyboard == jui_focus_unseen) {
+        return;
+    }
+    if (batch->writer.failed) {
+        engine->frame.refused++;
         return;
     }
     if (batch->masked) {
@@ -115,14 +130,7 @@ void context_batch_apply(const LocalBatch *batch) {
         history_record(batch);
     }
     note_change(batch);
-    uint32_t offset = 0;
-    while (!batch->writer.failed && offset + sizeof(RecordsHeader) <= batch->writer.used) {
-        const RecordsDataWrite *record = (const void *)(engine->local + offset);
-        (void)jui_frame_typed(engine, record, true);
-        JuiApplyStatus status = jui_frame_data_write(engine, record);
-        (void)status;
-        offset += record->header.length;
-    }
+    history_replay(engine, engine->local, batch->writer.used, true);
 }
 
 __attribute__((minsize)) void context_write_raw(uint32_t node, const uint8_t *path, uint32_t length, const LocalValue *value) {

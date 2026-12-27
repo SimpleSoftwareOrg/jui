@@ -42,34 +42,22 @@ static bool list_open(ListBatch *list, SdkNode node, uint32_t target) {
     return true;
 }
 
-static void rewrite_without(ListBatch *list, const JuiValue *items, uint32_t skip) {
-    uint32_t count = jui_expr_length_raw(&context_engine()->data, items);
-    items_clear(&list->batch, &list->path);
-    for (uint32_t i = 0, kept = 0; i < count; i++) {
-        JuiBytes text = {0, 0};
-        if (i != skip && items_text(items, i, &text)) {
-            put_text(&list->batch, items_path(&list->path, kept), text);
-            kept++;
-        }
-    }
-}
-
 static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, bool exclusive) {
     ListBatch list;
     if (!list_open(&list, owner, target)) {
         return;
     }
     uint32_t found = exclusive ? jui_row_none : items_place(owner, target, chosen);
+    uint32_t count = exclusive ? 0 : sdk_option_count(owner, target);
     if (found != jui_row_none) {
-        JuiValue items;
-        context_eval(owner, target, &items);
-        rewrite_without(&list, &items, found);
+        list.batch.emptied = count <= 1;
+        context_batch_delete(&list.batch, items_path(&list.path, found));
     } else {
         if (exclusive) {
             items_clear(&list.batch, &list.path);
         }
         JuiBytes value = {chosen->bytes, chosen->length};
-        put_text(&list.batch, items_path(&list.path, exclusive ? 0 : sdk_option_count(owner, target)), value);
+        put_text(&list.batch, items_path(&list.path, count), value);
     }
     context_batch_apply(&list.batch);
 }
@@ -152,7 +140,8 @@ __attribute__((minsize)) uint32_t sdk_list_pop(SdkNode node, uint32_t target, ui
         return 0;
     }
     put_text(&list.batch, destination, last);
-    rewrite_without(&list, &items, count - 1);
+    list.batch.emptied = count <= 1;
+    context_batch_delete(&list.batch, items_path(&list.path, count - 1));
     context_batch_apply(&list.batch);
     return 1;
 }
