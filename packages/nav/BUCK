@@ -65,3 +65,14 @@ c_test(
         "//core/host:host",
     ],
 )
+
+c_test(
+    name = "note_test",
+    srcs = ["tests/note_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/frame:frame",
+        "//core/host:host",
+    ],
+)

@@ -8,7 +8,8 @@ enum {
     wheel_column = 120,
     near_steps = 256,
     range_steps = 4096,
-    header_part = 1
+    header_part = 1,
+    header_more = 2
 };
 
 uint32_t table_kept_first(SdkNode grid) {
@@ -31,9 +32,10 @@ uint32_t table_column_skip(SdkNode grid) {
 }
 
 static uint32_t view_rows(SdkNode grid) {
-    uint32_t line = table_row_height();
+    uint32_t head = table_row_height();
+    uint32_t line = table_body_height(grid);
     uint32_t height = table_rows_height(grid, sdk_child_size(grid));
-    return table_more(height > line ? (height - line) / line : 1, 1);
+    return table_more(height > head ? (height - head) / line : 1, 1);
 }
 
 static uint32_t last_first(SdkNode grid) {
@@ -179,7 +181,7 @@ static uint32_t scrolled(SdkNode grid, uint32_t argument) {
     if (table_shift_held() || (argument & sdk_scroll_sideways) != 0) {
         return slid(grid, table_more((argument & sdk_pack_mask) / wheel_column, 1), (argument & sdk_scroll_back) != 0);
     }
-    uint32_t steps = table_more((argument & sdk_pack_mask) / table_row_height(), 1);
+    uint32_t steps = table_more((argument & sdk_pack_mask) / table_body_height(grid), 1);
     uint32_t first = stepped(table_first_row(grid), steps, (argument & sdk_scroll_back) != 0);
     return shown_from(grid, first);
 }
@@ -232,8 +234,9 @@ static uint32_t toggle_all(SdkNode grid) {
 }
 
 static uint32_t row_at(SdkNode grid, SdkPoint point) {
-    uint32_t line = table_row_height();
-    return table_less(table_first_row(grid) + (sdk_top(point) - line) / line, table_row_count(grid));
+    uint32_t head = table_row_height();
+    uint32_t line = table_body_height(grid);
+    return table_less(table_first_row(grid) + (sdk_top(point) - head) / line, table_row_count(grid));
 }
 
 static uint32_t part_of(SdkNode grid, SdkPoint point) {
@@ -260,19 +263,32 @@ static bool to_pressed_row(SdkNode grid, uint32_t place) {
 
 static uint32_t pressed(SdkNode grid, SdkPoint point) {
     if (sdk_top(point) < table_row_height()) {
+        if (table_on_more(grid, point)) {
+            sdk_set_anchor(sdk_child(grid, 0), header_more);
+            return 1;
+        }
         return hold_box(grid, point);
     }
     (void)to_pressed_row(grid, row_at(grid, point));
     return hold_box(grid, point);
 }
 
+static uint32_t header_released(SdkNode grid, uint32_t held, SdkPoint lift, bool box) {
+    if (held == header_more && table_on_more(grid, lift)) {
+        table_toggle_expanded(grid);
+        return 1;
+    }
+    return box ? toggle_all(grid) : 0;
+}
+
 static uint32_t released(SdkNode grid, SdkPoint lift) {
-    bool box = sdk_anchor(sdk_child(grid, 0)) != 0 && on_box(grid, lift);
+    uint32_t held = sdk_anchor(sdk_child(grid, 0));
+    bool box = held == 1 && on_box(grid, lift);
     if (lift == 0) {
         return 0;
     }
     if (sdk_pressed_part() == header_part) {
-        return box ? toggle_all(grid) : 0;
+        return header_released(grid, held, lift, box);
     }
     bool picks = box || table_shift_held() || !multiple(grid);
     return picks && to_pressed_row(grid, table_cursor_row(grid)) ? select_cursor(grid) : 0;
@@ -292,6 +308,14 @@ static uint32_t paged(SdkNode grid, bool back) {
     return sdk_state(grid) != before ? 1 : 0;
 }
 
+static uint32_t side_key(SdkNode grid, uint32_t key) {
+    if (key == sdk_key_right && table_more_width(grid) > 0) {
+        table_toggle_expanded(grid);
+        return 1;
+    }
+    return slid(grid, 1, key == sdk_key_left);
+}
+
 static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     if (key == sdk_key_page_up || key == sdk_key_page_down) {
         return paged(grid, key == sdk_key_page_up);
@@ -303,7 +327,7 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
         return select_all(grid);
     }
     if (key == sdk_key_left || key == sdk_key_right) {
-        return slid(grid, 1, key == sdk_key_left);
+        return side_key(grid, key);
     }
     uint32_t target = 0;
     if (!key_target(grid, key, &target)) {
@@ -331,8 +355,17 @@ static uint32_t picked(SdkNode grid) {
     return 1;
 }
 
+static bool needs_shares(uint32_t kind) {
+    return kind == sdk_event_scroll || kind == sdk_event_rows || kind == sdk_event_across
+        || kind == sdk_event_press || kind == sdk_event_release || kind == sdk_event_key;
+}
+
 uint32_t table_grid_event(SdkNode node, uint32_t kind, uint32_t argument) {
     table_follow_rows(node);
+    if (needs_shares(kind)) {
+        (void)table_share_columns(node, table_rows_width(node, sdk_child_size(node)));
+    }
+
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument);
     case sdk_event_rows: return shown_from(node, argument);

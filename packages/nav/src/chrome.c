@@ -106,8 +106,54 @@ uint32_t nav_child_inset(SdkNode child) {
 enum {
     nav_side_measure_foot = 1,
     nav_side_place_foot = 2,
-    nav_side_steps = 3
+    nav_side_steps = 3,
+    nav_note_style = sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift,
+    nav_note_cut_bit = 65536
 };
+
+static void cut_note(SdkNode node, uint32_t room, uint32_t cap) {
+    uint32_t low = 0;
+    uint32_t high = nav_note_safe_bytes;
+    for (;;) {
+        uint32_t mid = low < high ? (low + high + 1) / nav_halves : low;
+        (void)nav_put_slot(node, nav_drawer_note, mid + 1);
+        nav_put_text("\xE2\x80\xA6");
+        bool fits = sdk_height(sdk_text_size(node, sdk_ref_scratch, nav_note_style, room)) <= cap;
+        if (low == high) {
+            return;
+        }
+        if (fits) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+}
+
+static uint32_t note_measure(SdkNode node, uint32_t room, uint32_t flags) {
+    if ((flags & nav_item_row) == 0 || room == 0 || sdk_text_length(node, nav_drawer_note) == 0) {
+        return 0;
+    }
+    uint32_t cap = sdk_token(sdk_token_line_height_caption) * nav_halves;
+    uint32_t full = sdk_height(sdk_text_size(node, nav_drawer_note, nav_note_style, room));
+    return full > cap ? cap | nav_note_cut_bit : full;
+}
+
+static void paint_note(SdkNode node, SdkPoint spot, uint32_t room, uint32_t packed) {
+    if (packed == 0) {
+        return;
+    }
+    uint32_t height = packed & sdk_pack_mask;
+    uint32_t slot = nav_drawer_note;
+    if ((packed & nav_note_cut_bit) != 0) {
+        cut_note(node, room, height);
+        slot = sdk_ref_scratch;
+    }
+    sdk_text_draw_width(node, slot, spot, nav_note_style | sdk_text_uncut | room << sdk_text_width_shift);
+    uint32_t entry = sdk_a11y_row(node, 0, 0, sdk_role_text);
+    sdk_a11y_row_box(entry, spot, sdk_size(room, height));
+    sdk_a11y_row_text(entry, nav_drawer_note);
+}
 
 static void place_side_child(SdkNode child, SdkPoint start, uint32_t width, uint32_t flags) {
     SdkSize size = sdk_child_size(child);
@@ -136,9 +182,25 @@ static uint32_t walk_group(SdkNode node, SdkPoint start, uint32_t width, uint32_
     return used;
 }
 
-static uint32_t side_between(uint32_t head, uint32_t foot, uint32_t flags) {
-    uint32_t shift = (flags & nav_item_dense) != 0 ? 1 : 0;
-    return head != 0 && foot != 0 ? sdk_token(sdk_token_gap) >> shift : 0;
+static uint32_t side_lead(uint32_t gap, uint32_t pad) {
+    return pad + nav_icon_side() + gap;
+}
+
+static uint32_t side_note_room(uint32_t width, uint32_t gap, uint32_t pad) {
+    uint32_t span = width != 0 ? width : nav_drawer_width - gap * nav_halves;
+    return nav_minus(span, side_lead(gap, pad) + pad);
+}
+
+static uint32_t side_tail(uint32_t foot, uint32_t note, uint32_t gap) {
+    return foot + (foot != 0 && note != 0 ? gap : 0) + note;
+}
+
+static bool side_tight(uint32_t foot, uint32_t flags) {
+    return foot != 0 && (flags & nav_item_dense) != 0;
+}
+
+static uint32_t side_between(uint32_t head, uint32_t tail, uint32_t gap, bool tight) {
+    return head != 0 && tail != 0 ? gap >> (tight ? 1 : 0) : 0;
 }
 
 static void side_access(SdkNode node, uint32_t foot) {
@@ -149,21 +211,24 @@ static void side_access(SdkNode node, uint32_t foot) {
 }
 
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags) {
-    uint32_t head = 0;
-    uint32_t foot = 0;
-    uint32_t width = sdk_width(size);
-    uint32_t steps = width != 0 ? nav_side_steps : nav_side_place_foot;
-    for (uint32_t step = 0; step < steps; step++) {
-        uint32_t top = step == nav_side_place_foot ? nav_more(head + side_between(head, foot, flags), nav_minus(sdk_height(size), foot)) : 0;
+    uint32_t gap = sdk_token(sdk_token_gap), pad = sdk_token(sdk_token_control_padding);
+    uint32_t width = sdk_width(size), room = side_note_room(width, gap, pad);
+    uint32_t packed = note_measure(node, room, flags), note = packed & sdk_pack_mask;
+    uint32_t head = 0, foot = 0, tail = 0, between = 0, top = 0;
+    for (uint32_t step = 0; step < (width != 0 ? nav_side_steps : nav_side_place_foot); step++) {
+        top = step == nav_side_place_foot ? nav_more(head + between, nav_minus(sdk_height(size), tail)) : 0;
         uint32_t used = walk_group(node, sdk_point(sdk_left(point), sdk_top(point) + top), step == nav_side_measure_foot ? 0 : width,
                                    flags | (step != 0 ? nav_side_foot : 0));
         head = step == 0 ? used : head;
         foot = step == nav_side_measure_foot ? used : foot;
+        tail = side_tail(foot, note, gap);
+        between = side_between(head, tail, gap, side_tight(foot, flags));
     }
     if (width != 0) {
+        paint_note(node, sdk_point(sdk_left(point) + side_lead(gap, pad), sdk_top(point) + top + tail - note), room, packed);
         side_access(node, foot);
     }
-    return head + side_between(head, foot, flags) + foot;
+    return head + between + tail;
 }
 
 SdkSize nav_rail_measure(SdkNode node, SdkSize max) {

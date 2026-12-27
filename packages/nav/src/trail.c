@@ -81,11 +81,8 @@ static void step_icon(SdkPoint point, uint32_t side, uint32_t icon, uint32_t sty
 }
 
 static void say_done(SdkNode title) {
-    static const char word[] = "Done";
     sdk_scratch_clear();
-    for (uint32_t i = 0; i + 1 < sizeof word; i++) {
-        (void)sdk_scratch_put((uint8_t)word[i]);
-    }
+    nav_put_text("Done");
     sdk_a11y_description(title, sdk_ref_scratch);
 }
 

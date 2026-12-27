@@ -19,6 +19,7 @@ typedef struct {
     uint32_t identity;
     uint32_t parent;
     uint32_t text;
+    uint32_t description;
 } AtspiSeen;
 
 typedef struct {
@@ -270,14 +271,20 @@ static void event_name(const AtspiEvent *event, const char *name) {
     event_end();
 }
 
-static uint32_t hash_text(const AccessTree *tree, const AccessNode *node) {
+static uint32_t hash_bytes(const char *text, uint32_t length) {
     uint32_t hash = hash_seed;
-    const char *text = access_name(tree, node);
-    uint32_t length = node->name_length + 1 + node->value_length;
     for (uint32_t index = 0; index < length; index++) {
         hash = (hash ^ (uint8_t)text[index]) * hash_prime;
     }
     return hash;
+}
+
+static uint32_t hash_text(const AccessTree *tree, const AccessNode *node) {
+    return hash_bytes(access_name(tree, node), node->name_length + 1 + node->value_length);
+}
+
+static uint32_t hash_description(const AccessTree *tree, const AccessNode *node) {
+    return hash_bytes(access_description(tree, node), node->description_length);
 }
 
 static const AtspiSeen *seen_of(uint32_t identity) {
@@ -319,8 +326,13 @@ static void announce_node(const AccessTree *tree, const AccessNode *node) {
     if (before == NULL && atspi.events < event_cap) {
         AccessibleObject parent = accessible_parent(tree, object);
         event_child(&(AtspiEvent){parent, object_events, "ChildrenChanged", "add", accessible_index(tree, object)}, object);
-    } else if (before != NULL && before->text != hash_text(tree, node) && spoken(node) && atspi.events < event_cap) {
-        event_name(&(AtspiEvent){object, object_events, "PropertyChange", "accessible-name", 0}, access_name(tree, node));
+    } else if (before != NULL && spoken(node)) {
+        if (before->text != hash_text(tree, node) && atspi.events < event_cap) {
+            event_name(&(AtspiEvent){object, object_events, "PropertyChange", "accessible-name", 0}, access_name(tree, node));
+        }
+        if (before->description != hash_description(tree, node) && atspi.events < event_cap) {
+            event_name(&(AtspiEvent){object, object_events, "PropertyChange", "accessible-description", 0}, access_description(tree, node));
+        }
     }
 }
 
@@ -337,7 +349,7 @@ static void remember(const AccessTree *tree) {
     atspi.seen_count = tree->count;
     for (uint32_t index = 0; index < tree->count; index++) {
         const AccessNode *node = &tree->nodes[index];
-        atspi.seen[index] = (AtspiSeen){node->identity, node->parent, hash_text(tree, node)};
+        atspi.seen[index] = (AtspiSeen){node->identity, node->parent, hash_text(tree, node), hash_description(tree, node)};
     }
 }
 

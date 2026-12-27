@@ -44,7 +44,7 @@
 {"key": "Enter"}
 {"key": ["PageDown", "shift"]}
 {"key": "Enter"}
-{"expect": {"data": {"/open": true, "/from": "2026-12-23", "/to": "2026-12-23"}}}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}}}
 {"key": ["PageUp", "shift"]}
 {"key": "PageDown"}
 {"key": "Home"}

@@ -5,6 +5,7 @@
 
 #include "platform/linux/app/src/app.h"
 #include "platform/linux/app/src/replay_main.h"
+#include "platform/linux/app/src/replay_read.h"
 #include "platform/native/replay/replay.h"
 #include "theme/theme_axes.h"
 
@@ -12,18 +13,6 @@ enum { replay_exit_after_secret = 3 };
 
 static _Alignas(8) uint8_t log_bytes[sizeof(JuiReplayHeader) + jui_replay_ring_bytes];
 static uint8_t session_bytes[replay_session_bytes];
-
-static bool read_whole(const char *path, uint8_t *out, uint32_t capacity, uint32_t *length) {
-    FILE *file = path != NULL ? fopen(path, "rb") : NULL;
-    if (file == NULL) {
-        return false;
-    }
-    size_t read = fread(out, 1, capacity, file);
-    bool whole = feof(file) != 0;
-    fclose(file);
-    *length = (uint32_t)read;
-    return whole;
-}
 
 static const char *const verdicts[] = {"same", "unreadable", "another build (the log profile may differ)", "diverged", "no whole snapshot",
                                       "session refused", "not replayable: a system fallback font drew some text",
@@ -34,8 +23,8 @@ static int replay(struct app_state *app) {
     JuiBytes log = {log_bytes, 0};
     JuiBytes session = {session_bytes, 0};
     DriverTheme theme = {app->options.theme, app->options.mode, JUI_THEME_DENSITY_COMFORTABLE};
-    if (!read_whole(app->options.replay, log_bytes, sizeof log_bytes, &log.length) ||
-        !read_whole(app->options.session, session_bytes, sizeof session_bytes, &session.length)) {
+    if (!replay_read_whole(app->options.replay, log_bytes, sizeof log_bytes, &log.length) ||
+        !replay_read_whole(app->options.session, session_bytes, sizeof session_bytes, &session.length)) {
         fprintf(stderr, "jui: cannot read the replay log or the session (--replay, --session)\n");
         return 2;
     }

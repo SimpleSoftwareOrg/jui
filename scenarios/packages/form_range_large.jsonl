@@ -1,0 +1,12 @@
+{"scenario": {"title": "DateRangePicker with large text (#1475): the field keeps its two lines while a day is held, so the second press takes the day under the finger", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"preferences": {"textScale": 200}}
+{"viewport": [390, 1000]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"from": "2026-12-24", "to": "2026-12-27", "open": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": {"@path": "/open"}}]}}
+{"pointer": ["down", 137, 378]}
+{"pointer": ["up", 137, 378]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27"}, "a11y": {"root": {"description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 302, 378]}
+{"pointer": ["up", 302, 378]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": false}}}

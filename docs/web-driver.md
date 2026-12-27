@@ -722,6 +722,8 @@ text only while it has no child elements, so an update of a button never wipes i
 (a Row or Column that only holds others together) has no `role`: Chrome leaves the words inside a `role=group` out of the name of the button
 around it. A list item that can take the focus carries its name as `aria-label`, since Chrome takes none from a list item's text. The live
 scenarios check at every `expect` that every mirror element's box is its node's rect over the canvas (±1 CSS px).
+A dialog whose parent is a button (the part `Modal`) stands beside the page and not inside the button's element: a button is named by the
+words inside it, and it would be read with every word of its open dialog.
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
