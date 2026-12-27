@@ -32,6 +32,16 @@ The last line of each must say `1 of 1`, without `UPDATE=1` and without a new ex
 like). When it needs one, say why in `open_questions`. Run each new script test three times. Name these commands and their last lines in your
 result.
 
+When you changed anything in `core/`, `packages/`, `catalogs/`, `records/`, `theme/`, `render/`, `text/`, `icons/`, `protocol/`, `demo/`,
+`tools/fonts/`, `tools/looks/` or `tools/scenario/`, also play all scenarios once, before the relations:
+
+    tools/scenario/run.sh
+
+It takes a few minutes. It must end with exit 0, and the two numbers in its last line must be the same. A scenario that fails here, and that you
+did not add, passed before your change. When your change is meant to alter its recorded lists or pictures, write only that one again with
+`UPDATE=1`, read the difference of every list, look at every picture, and say in your result which files changed and why. Then play it again
+without `UPDATE=1`. When your change is not meant to alter them, it has a fault: repair it, and keep the recorded files.
+
 Neither compares a size with `budgets.json`; only the hosted checks do. When your change adds code or fixed memory, say in `open_questions` that
 its size is not known.
 
