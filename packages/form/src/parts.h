@@ -97,7 +97,6 @@ SdkSize form_suggest_measure(SdkNode node, SdkSize max);
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument);
 bool form_is_pane(SdkNode node);
-void form_range_constrain(SdkNode node, SdkSize max);
 SdkSize form_range_measure(SdkNode node, SdkSize max);
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument);

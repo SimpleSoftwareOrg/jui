@@ -24,8 +24,6 @@
 {"expect":{"cursor":"pointer"}}
 {"pointer":["down",72,458]}
 {"pointer":["up",72,458]}
-{"pointer":["down",72,458]}
-{"pointer":["up",72,458]}
 {"pointer":["move",216,458]}
 {"expect":{"golden":"preview","cursor":"pointer"}}
 {"pointer":["move",216,386]}
