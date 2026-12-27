@@ -128,16 +128,27 @@ enum { raw_words = 13, raw_text_bytes = 40960 };
 static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text_bytes * 2];
 static char long_text[raw_text_bytes];
 
-static uint32_t raw_entry(uint32_t identity, const char *name, const char *value) {
+static uint32_t raw_node(uint32_t identity, uint32_t role, const char *name, const char *value, const char *description) {
     uint32_t name_length = (uint32_t)strlen(name);
     uint32_t value_length = (uint32_t)strlen(value);
-    uint32_t words[raw_words] = {1, identity, 0, identity, sdk_role_text, 0, 0, 0, 10, 10, name_length, value_length, 0};
+    uint32_t description_length = (uint32_t)strlen(description);
+    uint32_t words[raw_words] = {1, identity, 0, identity, role, 0, 0, 0, 10, 10, name_length, value_length, description_length};
     memcpy(raw, words, sizeof words);
     memcpy(raw + sizeof words, name, name_length);
     memcpy(raw + sizeof words + name_length, value, value_length);
-    uint32_t text = (name_length + value_length + 3u) / 4u * 4u;
-    memset(raw + sizeof words + name_length + value_length, 0, text - name_length - value_length);
+    memcpy(raw + sizeof words + name_length + value_length, description, description_length);
+    uint32_t used = name_length + value_length + description_length;
+    uint32_t text = (used + 3u) / 4u * 4u;
+    memset(raw + sizeof words + used, 0, text - used);
     return (uint32_t)sizeof words + text;
+}
+
+static uint32_t raw_described(uint32_t identity, const char *name, const char *value, const char *description) {
+    return raw_node(identity, sdk_role_text, name, value, description);
+}
+
+static uint32_t raw_entry(uint32_t identity, const char *name, const char *value) {
+    return raw_described(identity, name, value, "");
 }
 
 static void text_survives_churn(ctest_t *test) {
@@ -190,6 +201,113 @@ static void a_shortened_entry_is_marked(ctest_t *test) {
     CHECK(test, button != NULL && !button->clipped);
 }
 
+static void add_description(uint32_t node, const char *text) {
+    JuiFrame *frame = &engine.frame;
+    uint32_t length = (uint32_t)strlen(text);
+    memcpy(frame->text + frame->text_used, text, length);
+    frame->descriptions[frame->description_count++] = (JuiDescription){.node = node, .offset = frame->text_used, .length = length};
+    frame->text_used += length;
+}
+
+static void description_is_kept_changed_and_removed(ctest_t *test) {
+    jui_a11y_reset(&mirror);
+    access_reset(&tree);
+    screen("Inbox", false);
+    add_description(1, "3 unread");
+    CHECK(test, mirror_into_tree());
+    const AccessNode *button = access_named(&tree, "Inbox", false);
+    CHECK(test, button != NULL && strcmp(access_description(&tree, button), "3 unread") == 0 && !button->clipped);
+    screen("Inbox", false);
+    add_description(1, "4 unread");
+    CHECK(test, mirror_into_tree());
+    button = access_named(&tree, "Inbox", false);
+    CHECK(test, button != NULL && strcmp(access_description(&tree, button), "4 unread") == 0 && !button->clipped);
+    screen("Inbox", false);
+    CHECK(test, mirror_into_tree());
+    button = access_named(&tree, "Inbox", false);
+    CHECK(test, button != NULL && button->description_length == 0 && strcmp(access_description(&tree, button), "") == 0);
+    access_reset(&tree);
+    CHECK(test, access_apply(&tree, raw, raw_described(1, "Total", "12.50", "sum")));
+    const AccessNode *total = access_node(&tree, 1);
+    CHECK(test, total != NULL && strcmp(access_value(&tree, total), "12.50") == 0 && strcmp(access_description(&tree, total), "sum") == 0);
+    memset(long_text, 'x', 300);
+    for (uint32_t round = 0; round < 200; round++) {
+        long_text[0] = (char)('a' + round % 26);
+        long_text[300] = 0;
+        CHECK(test, access_apply(&tree, raw, raw_described(2, long_text, "", "note")));
+    }
+    total = access_named(&tree, "Total", false);
+    CHECK(test, total != NULL && strcmp(access_description(&tree, total), "sum") == 0);
+    const AccessNode *other = access_node(&tree, 2);
+    CHECK(test, other != NULL && strcmp(access_description(&tree, other), "note") == 0);
+    memset(long_text, 'z', access_text_bytes - 16 - 2 - 4);
+    long_text[access_text_bytes - 16 - 2 - 4] = 0;
+    CHECK(test, access_apply(&tree, raw, raw_described(2, long_text, "v", "detail")));
+    const AccessNode *clipped = access_node(&tree, 2);
+    CHECK(test, clipped != NULL && !clipped->clipped && clipped->description_length == 2);
+    CHECK(test, clipped != NULL && strcmp(access_description(&tree, clipped), "de") == 0);
+    CHECK_EQ_U64(test, tree.clipped, 0);
+    CHECK(test, !access_apply(&tree, raw, raw_described(3, "More", "", "extra")));
+    CHECK(test, access_apply(&tree, raw, raw_described(2, "Short", "", "ok")));
+    CHECK(test, access_apply(&tree, raw, raw_described(3, "More", "", "extra")));
+    CHECK(test, strcmp(access_description(&tree, access_named(&tree, "Total", false)), "sum") == 0);
+    CHECK(test, strcmp(access_description(&tree, access_named(&tree, "More", false)), "extra") == 0);
+}
+
+static void description_cut_keeps_whole_utf8(ctest_t *test) {
+    const char letters[] = "\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9";
+    uint32_t rooms[] = {1, 7, 8, 20};
+    uint32_t expected[] = {0, 6, 8, 20};
+    for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
+        uint32_t room = rooms[index];
+        uint32_t filler = access_text_bytes - room - 5u;
+        access_reset(&tree);
+        memset(long_text, 'f', filler);
+        long_text[filler] = 0;
+        CHECK(test, access_apply(&tree, raw, raw_described(1, long_text, "", "")));
+        CHECK(test, access_apply(&tree, raw, raw_described(2, "", "", letters)));
+        const AccessNode *node = access_node(&tree, 2);
+        CHECK(test, node != NULL && !node->clipped);
+        CHECK_EQ_U64(test, node != NULL ? node->description_length : UINT64_MAX, expected[index]);
+        CHECK(test, node != NULL && memcmp(access_description(&tree, node), letters, expected[index]) == 0);
+        CHECK_EQ_U64(test, tree.clipped, 0);
+    }
+}
+
+static void value_whole_with_cut_description_is_not_clipped(ctest_t *test) {
+    access_reset(&tree);
+    memset(long_text, 'f', 3200);
+    long_text[3200] = 0;
+    for (uint32_t identity = 1; identity <= 10; identity++) {
+        CHECK(test, access_apply(&tree, raw, raw_described(identity, long_text, "", "")));
+    }
+    memset(long_text, 'd', 2000);
+    long_text[2000] = 0;
+    CHECK(test, access_apply(&tree, raw, raw_node(11, sdk_role_textbox, "Amount", "12.50", long_text)));
+    const AccessNode *field = access_node(&tree, 11);
+    CHECK(test, field != NULL && strcmp(access_name(&tree, field), "Amount") == 0);
+    CHECK(test, field != NULL && strcmp(access_value(&tree, field), "12.50") == 0);
+    CHECK(test, field != NULL && field->description_length > 0 && field->description_length < 2000);
+    CHECK(test, field != NULL && !field->clipped);
+    CHECK_EQ_U64(test, tree.clipped, 0);
+}
+
+static void description_room_triggers_compaction(ctest_t *test) {
+    access_reset(&tree);
+    memset(long_text, 'f', access_text_bytes - 100);
+    long_text[access_text_bytes - 100] = 0;
+    CHECK(test, access_apply(&tree, raw, raw_described(1, long_text, "", "")));
+    CHECK(test, access_apply(&tree, raw, raw_described(1, "a", "", "")));
+    CHECK(test, tree.text_used > access_text_bytes - 100);
+    memset(long_text, 'd', 200);
+    long_text[200] = 0;
+    CHECK(test, access_apply(&tree, raw, raw_described(2, "n", "", long_text)));
+    const AccessNode *node = access_node(&tree, 2);
+    CHECK(test, node != NULL && node->description_length == 200 && !node->clipped);
+    CHECK(test, node != NULL && strcmp(access_description(&tree, node), long_text) == 0);
+    CHECK_EQ_U64(test, tree.clipped, 0);
+}
+
 static void a_protected_field_is_known_until_it_goes(ctest_t *test) {
     jui_a11y_reset(&mirror);
     access_reset(&tree);
@@ -209,4 +327,8 @@ CTEST_SUITE("linux_access", {"first_update_fills_the_tree", first_update_fills_t
             {"cut_updates_are_refused", cut_updates_are_refused}, {"text_survives_churn", text_survives_churn},
             {"long_text_is_clipped", long_text_is_clipped}, {"rows_carry_positions", rows_carry_positions},
             {"a_shortened_entry_is_marked", a_shortened_entry_is_marked},
+            {"description_is_kept_changed_and_removed", description_is_kept_changed_and_removed},
+            {"description_cut_keeps_whole_utf8", description_cut_keeps_whole_utf8},
+            {"value_whole_with_cut_description_is_not_clipped", value_whole_with_cut_description_is_not_clipped},
+            {"description_room_triggers_compaction", description_room_triggers_compaction},
             {"a_protected_field_is_known_until_it_goes", a_protected_field_is_known_until_it_goes})
