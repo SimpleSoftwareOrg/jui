@@ -27,11 +27,13 @@ const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
 const selectionScript = `(() => {
   const Native = window.Worker;
   window.__selectionSeen = [];
+  window.__imeSeen = 0;
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;
     worker.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'selection') window.__selectionSeen.push(event.data.text);
+      if (event.data && event.data.type === 'ime') window.__imeSeen++;
       if (handler) handler(event);
     });
     Object.defineProperty(worker, 'onmessage', { get: () => handler, set: (next) => { handler = next; } });
@@ -167,8 +169,10 @@ async function main() {
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
     await key(session, 'Tab');
     await until(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly ? "x" : null', wait, 'the read-only field, without a keyboard');
-    await key(session, 'a', control);
     await until(session, 'window.__selectionSeen.at(-1) === "kept" ? "x" : null', wait, 'the read-only selection');
+    const imeBefore = await evaluate(session, 'window.__imeSeen');
+    await key(session, 'a', control);
+    await until(session, `window.__imeSeen > ${imeBefore} ? "x" : null`, wait, 'the answer to select-all in the read-only field');
     await mark(session);
     await key(session, 'c', control);
     const copied = await waitClipboard(session, 'kept');
