@@ -69,7 +69,8 @@ static JuiRect seen_from(const JuiScroll *scroll, JuiRect rect, uint32_t offset)
 }
 
 static uint32_t go_to_held(JuiEngine *engine, const JuiScroll *scroll, uint32_t node) {
-    uint32_t held = scroll->row == 0 ? parts_list_held(engine, scroll->node) : jui_row_none;
+    bool list = scroll->row == 0 && parts_is_list(engine, engine->frame.row[scroll->node]);
+    uint32_t held = list ? parts_list_held(engine, scroll->node) : jui_row_none;
     if (held == jui_row_none || !jui_frame_within(&engine->frame, node, held)) {
         return jui_row_none;
     }

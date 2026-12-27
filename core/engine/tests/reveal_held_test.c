@@ -14,6 +14,7 @@ enum {
     slot_near,
     slot_far,
     item_total = 60,
+    column_items = 48,
     more_items = 10,
     first_id = 100,
     uneven_step = 7,
@@ -41,25 +42,29 @@ static void put_button(uint32_t slot, const char *name) {
     kit_child_at(&engine, slot, "child", slot_part);
 }
 
-static void put_rows(uint32_t count, uint32_t tall_index) {
+static void put_rows_from(uint32_t count, uint32_t tall_index, uint32_t lowest_id) {
     kit_data_length(&engine, "/rows", count);
     for (uint32_t i = 0; i < count; i++) {
         char path[path_bytes];
         snprintf(path, sizeof path, "/rows/%u/id", i);
-        kit_data_number(&engine, path, first_id + i);
+        kit_data_number(&engine, path, lowest_id + i);
         snprintf(path, sizeof path, "/rows/%u/parts", i);
         kit_data_length(&engine, path, i == tall_index ? tall_parts : 1 + i * uneven_step % uneven_parts);
     }
 }
 
-static void items_with_two_buttons(uint32_t count, uint32_t tall_index) {
+static void put_rows(uint32_t count, uint32_t tall_index) {
+    put_rows_from(count, tall_index, first_id);
+}
+
+static void rows_with_two_buttons(const char *root, uint32_t count, uint32_t tall_index) {
     static const uint32_t cols[] = {slot_near, slot_other, slot_far};
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, screen_width, screen_height);
     kit_component(&engine, slot_part, "part", "Text");
     kit_text(&engine, slot_part, "text", "Part");
-    kit_component(&engine, slot_root, "root", "List");
+    kit_component(&engine, slot_root, "root", root);
     kit_template(&engine, slot_root, slot_item, "/rows");
     kit_component(&engine, slot_item, "item", "Column");
     kit_children(&engine, slot_item, cols, 3);
@@ -69,6 +74,10 @@ static void items_with_two_buttons(uint32_t count, uint32_t tall_index) {
     put_button(slot_far, "second");
     put_rows(count, tall_index);
     jui_engine_frame(&engine);
+}
+
+static void items_with_two_buttons(uint32_t count, uint32_t tall_index) {
+    rows_with_two_buttons("List", count, tall_index);
 }
 
 static uint32_t focused_target(void) {
@@ -213,9 +222,25 @@ static void a_control_of_another_item_does_not_go_to_the_held_one(ctest_t *test)
     }
 }
 
+static void a_kept_item_past_those_of_a_column_comes_into_view(ctest_t *test) {
+    rows_with_two_buttons("Column", column_items, column_items);
+    scroll_by_wheel(far_away);
+    press_tab(true);
+    uint32_t kept_item = engine.focus.item;
+    CHECK(test, focused_in_view());
+    put_rows_from(column_items + 1, column_items + 1, first_id - 1);
+    jui_engine_frame(&engine);
+    scroll_by_wheel(-600);
+    CHECK_EQ_U64(test, engine.focus.item, kept_item);
+    CHECK(test, !focused_in_view());
+    press_tab(true);
+    CHECK(test, focused_in_view());
+}
+
 CTEST_SUITE("reveal_held",
             { "tab_to_control_in_held_item_above_reveals_it", tab_to_control_in_held_item_above_reveals_it },
             { "touch_swipe_then_tab_reveals_held_item_on_first_frame", touch_swipe_then_tab_reveals_held_item_on_first_frame },
             { "tab_to_control_in_held_item_below_reveals_it", tab_to_control_in_held_item_below_reveals_it },
             { "tall_held_item_reveals_control_below_fold", tall_held_item_reveals_control_below_fold },
-            { "a_control_of_another_item_does_not_go_to_the_held_one", a_control_of_another_item_does_not_go_to_the_held_one })
+            { "a_control_of_another_item_does_not_go_to_the_held_one", a_control_of_another_item_does_not_go_to_the_held_one },
+            { "a_kept_item_past_those_of_a_column_comes_into_view", a_kept_item_past_those_of_a_column_comes_into_view })
