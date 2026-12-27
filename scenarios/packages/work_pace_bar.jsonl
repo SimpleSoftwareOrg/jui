@@ -5,5 +5,5 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"under": 420}}}
 {"expect": {"golden": "pace_bar", "a11y": {"part": {"role": "progressbar", "name": "Under course", "value": "42 %, should be 60"}, "unknown": {"role": "progressbar", "name": "Unknown", "value": "unknown"}}}}
 {"viewport": [108, 360]}
-{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Card", "child": "narrow"}, {"id": "narrow", "@catalogId": "io.github.simplesoftwareorg.jui.work.v1", "component": "PaceBar", "label": "Narrow", "value": 650, "due": 500, "text": "65%"}]}}
-{"expect": {"golden": "narrow", "a11y": {"narrow": {"role": "progressbar", "name": "Narrow", "value": "65%"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Card", "child": "part"}, {"id": "part", "@catalogId": "io.github.simplesoftwareorg.jui.work.v1", "component": "PaceBar", "label": "Narrow", "value": 650, "due": 500, "text": "65%"}]}}
+{"expect": {"golden": "narrow", "a11y": {"part": {"role": "progressbar", "name": "Narrow", "value": "65%"}}}}

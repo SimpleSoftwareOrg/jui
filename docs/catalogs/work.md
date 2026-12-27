@@ -6,8 +6,8 @@
 Parts of a screen that shows work: a line that says how a thing stands, small figures, a tree from data, a field that finds everything, and lists to
 put in order.
 
-**Today every part is a stub**: names, properties and places are settled, and a part draws its `label` (a Badge its `text`) as text and
-nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
+**A part is a stub until its ticket fills it** (`protocol/src/undrawn.c` names the stubs): names, properties and places are settled, and a stub
+draws its `label` (a Badge its `text`) as text and nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
 its own ticket, which rewrites its section here. Its rows in `catalogs/hover.tsv`, `catalogs/motion.tsv`, `tools/scenario/gestures.tsv` and
 `tools/scenario/settings.tsv`, its name in `protocol/src/undrawn.c` (while it stands there the agent is told once that the part is not drawn yet),
 its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/scenario/explore/motion_pages.mjs`
