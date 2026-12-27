@@ -20,18 +20,16 @@ bool basic_has_rows(SdkNode node) {
 }
 
 static SdkNode sole_child(SdkNode node) {
-    SdkNode sole = sdk_node_none;
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+    SdkNode sole = 0;
+    SdkSize own = sdk_child_size(node);
+    for (uint32_t i = 0, count = sdk_child_count(node); i < count; i++) {
         SdkNode child = sdk_child(node, i);
-        if (sdk_child_size(child) == 0 || !jui_frame_in_flow(child)) {
-            continue;
+        SdkSize size = sdk_child_size(child);
+        if (size != 0 && jui_frame_in_flow(child)) {
+            sole = sole == 0 && size == own ? child : sdk_node_none;
         }
-        if (sole != sdk_node_none || sdk_child_size(child) != sdk_child_size(node)) {
-            return sdk_node_none;
-        }
-        sole = child;
     }
-    return sole;
+    return sole != 0 ? sole : sdk_node_none;
 }
 
 static uint32_t pad_of(SdkNode child) {
