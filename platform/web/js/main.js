@@ -274,6 +274,7 @@ const ownKeysEdit = 16;
 const decoder = new TextDecoder();
 export const bytesBefore = (text, units) => encoder.encode(text.slice(0, units)).length;
 export const committed = (batch, time, text) => {
+  batch.sent = batch.sequence + 1;
   const end = encoder.encode(text).length;
   return batch.text(time, textPhase.commit, end, end, text);
 };
@@ -293,7 +294,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   const fills = () => page ?? (self === top && canvas.clientWidth >= document.documentElement.clientWidth);
   const bits = () => deviceClass() | (fills() ? device.window : 0) | (tabGoesRound ? 0 : device.browser);
   const batch = new RecordBatch(batchCapacity);
-  const state = { selection: '' };
+  const state = {};
   const flush = () => {
     state.scheduled = false;
     if (batch.length) send(batch.take());
@@ -345,6 +346,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       if (requests & pasteRequest) navigator.clipboard?.readText().then((pasted) => pasted && add(() => committed(batch, clock(), pasted))).catch(() => {});
     },
     imeArea: (x, y, width, height, edit, seen) => {
+      state.seen = seen;
       if (seen < editor.tabbed) return;
       editor.waits = 0;
       follow(canvas, editor, edit);
@@ -503,6 +505,7 @@ function listenKeys(target, input, canvas) {
       editor.waits ||= event.timeStamp + answerMs;
     }
     if (typed(event) && plain()) add(() => committed(batch, microseconds(event), event.key));
+    if (!modifier[event.key.toLowerCase()]) batch.sent = batch.sequence;
   });
   target.addEventListener('keyup', (event) => {
     if (event.isComposing || input.editor.text.composing() || own(event)) return;
@@ -520,14 +523,17 @@ function listenClipboard(target, input, canvas) {
     event.preventDefault();
     const part = target !== canvas && input.editor.text.composing();
     if (part && event.type === 'cut' && part.base !== null) return '';
-    const text = part ? target.value.slice(target.selectionStart, target.selectionEnd) : state.selection;
+    const text = part ? target.value.slice(target.selectionStart, target.selectionEnd) : state.seen < batch.sent ? '' : state.selection;
     if (text) event.clipboardData.setData('text/plain', text);
     return text;
   };
   target.addEventListener('copy', answer);
   target.addEventListener('cut', (event) => {
     const text = answer(event);
-    if (target !== canvas && text) [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+    if (target !== canvas && text) {
+      [keyPhase.down, keyPhase.up].forEach((phase) => add(() => batch.key(microseconds(event), phase, keyCode('Delete'), 0, 0)));
+      batch.sent = batch.sequence;
+    }
   });
   target.addEventListener('paste', (event) => {
     if (leads()) return;
@@ -954,6 +960,7 @@ const bring = (name, failed) => (brought[name] ??= again(name, () => import(new 
 
 function hostMessage(session, data) {
   const { canvas, input, listener } = session;
+  if (data.changed) input.selection();
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
   else if (data.type === 'selection') input.selection(data.text);
   else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
