@@ -344,6 +344,23 @@ async function pressedNamesScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify([plain, named, plain]), JSON.stringify(found));
 }
 
+// The part Modal is the button that opens it and the parent of its dialog.
+async function openedDialogScenario(jui, label) {
+  const [text, button, dialog, focusable] = [1, 2, 12, 1 << 8];
+  const opened = namedUpdate([[971, 0, button, 0, ''], [972, 971, button, focusable, ''], [973, 972, text, 0, 'Open it'], [974, 971, dialog, 0, 'Ask first'], [975, 974, text, 0, 'Long words'], [976, 974, button, focusable, 'Fine'],
+    [977, 0, text, 0, 'Tail']]);
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    window.openedDialog = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+  })`);
+  const parents = await page(jui, `(window.openedDialog.a11y.apply(new Uint8Array(${JSON.stringify(opened)})), JSON.stringify([...[974, 975, 976].map((id) => document.getElementById('jui-node-' + id).parentElement.id), document.getElementById('jui-node-974').previousElementSibling.textContent]))`);
+  const names = (await axNodes(jui)).filter(({ role, name }) => ['button', 'dialog'].includes(role) && /Open it|Ask first|Fine/.test(name)).map(({ role, name }) => `${role} ${name}`).sort();
+  await page(jui, '(window.openedDialog.a11y.destroy(), window.openedDialog.canvas.remove(), delete window.openedDialog)');
+  const found = JSON.stringify([JSON.parse(parents), names]);
+  check(`${label}: a button that opened a dialog keeps its own name, and the dialog stands after the page with its words and buttons`,
+    found === JSON.stringify([['', 'jui-node-974', 'jui-node-974', 'Tail'], ['button Fine', 'button Open it', 'button Open it', 'dialog Ask first']]), found);
+}
+
 async function shortenedFieldScenario(jui, label) {
   const [focusable, shortened] = [1 << 8, 1 << 24];
   const updates = JSON.stringify([focusable | shortened, focusable].map((flags) => roleUpdate([[921, 0, 6, flags]])));
@@ -385,6 +402,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
   if (withText) await pressedNamesScenario(jui, label);
+  if (withText) await openedDialogScenario(jui, label);
   if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);

@@ -549,6 +549,7 @@ const action = { focusAction: 1, activateAction: 2, longPress: 9 };
 const textboxRole = 6;
 const groupRole = 3;
 const itemRole = 8;
+const dialogRole = 12;
 const sliderRole = 23;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
@@ -687,10 +688,17 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
-  const parentElement = (node) => (node.parent && entries.get(node.parent)?.ownElement) || host;
+  // A dialog stands beside the page: inside the button that opened it, its words would be the button's too.
+  const parentElement = ({ parent, role }) => {
+    const above = parent && entries.get(parent)?.ownElement;
+    return !above || (role === dialogRole && above.closest('[role=button]')) ? host : above;
+  };
   const placeEntry = ({ ownElement: element, a11yNode: node }) => place(element, node.rect, state.mirrorScale, entries.get(Number(element.parentElement.dataset.id))?.a11yNode.rect);
   const reorder = (parent) => {
-    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).a11yNode.order - entries.get(Number(second.dataset.id)).a11yNode.order);
+    const rank = (child) => entries.get(Number(child.dataset.id)).a11yNode;
+    // what stands here for a parent elsewhere comes after what belongs here
+    const stray = (child) => parent === host && !!entries.get(rank(child).parent);
+    const children = [...parent.children].sort((first, second) => stray(first) - stray(second) || rank(first).order - rank(second).order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
