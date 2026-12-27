@@ -55,6 +55,8 @@ check "a function keeps its long declaration otherwise" grep -q '^uint32_t sdk_c
 check "an enumerator is named group_name" grep -q '^    sdk_role_text = 1,$' "$work/types.h"
 printf 'fn\tvoid\tsdk_other\tvoid\n' | cat "$work/base.tsv" - > "$work/two.tsv"
 check "short.sh assigns distinct two-letter names from long-name hashes" test "$("$short" "$work/two.tsv")" = "$(printf 'sdk_count\tyc\nsdk_other\tbn')"
+printf 'fn\tvoid\tsdk_zzz_far\tvoid\nfn\tvoid\tsdk_option_cdb\tvoid\n' > "$work/same_pair.tsv"
+check "of two functions whose hashes give the same pair the second takes the next free one" test "$("$short" "$work/same_pair.tsv")" = "$(printf 'sdk_zzz_far\ttl\nsdk_option_cdb\ttm')"
 printf 'sdk_count\taa\nsdk_other\taa\n' > "$work/dup_short.tsv"
 check "gen.sh fails when two functions get the same short name" bash -c '! "$1" "$2" calls "$3" > /dev/null 2>&1' _ "$gen" "$work/two.tsv" "$work/dup_short.tsv"
 check "abi.sh fails when two functions get the same short name" bash -c '! "$1" "$2" rest "$3" > /dev/null 2>&1' _ "$abi" "$work/two.tsv" "$work/dup_short.tsv"

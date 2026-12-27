@@ -99,6 +99,7 @@ if [ "$window" != core ] && [ -n "${NM:-}" ] && [ -n "${UNEXPORTED:-}" ]; then
       }
       close(unexp)
     }
+    { sub(/\r$/, "") }
     FNR == NR {
       if (NF == 2) long_of[$2] = $1
       next
