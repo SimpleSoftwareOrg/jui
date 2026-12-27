@@ -1,0 +1,8 @@
+{"scenario":{"title":"A Select whose open is a fixed true keeps its list when the focus leaves","matrix":["ant-light-comfortable"],"motion":"full","variants":{"bound":"by design: a bound open is closed when the focus leaves; only a fixed true stays","cadence.checks":"by design: the check is the first frame there, so the entrance of the list has just begun"}}}
+{"viewport":[320,320]}
+{"frame":1766000000000}
+{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["drink","go"]},{"id":"drink","@catalogId":"io.github.simplesoftwareorg.jui.form.v1","component":"Select","label":"Drink","placeholder":"Choose a drink","value":[],"open":true,"children":["tea"]},{"id":"tea","@catalogId":"io.github.simplesoftwareorg.jui.form.v1","component":"SelectOption","label":"Tea","value":"tea"},{"id":"go","component":"Button","child":"go_label","action":{"event":{"name":"go"}}},{"id":"go_label","component":"Text","text":"Go"}]}}
+{"key":"Tab","time":1000000}
+{"key":"Tab","time":2000000}
+{"expect":{}}

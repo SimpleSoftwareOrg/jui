@@ -87,7 +87,7 @@ static bool decimal_up_to(JuiBytes text, uint32_t digits, uint32_t most) {
     bool fits = text.length > 0 && text.length <= digits;
     uint32_t value = 0;
     for (uint32_t i = 0; fits && i < text.length; i++) {
-        fits = eval_alphanumeric(text.bytes[i]) && !eval_letter(text.bytes[i]);
+        fits = text.bytes[i] >= '0' && text.bytes[i] <= '9';
         value = value * ten + text.bytes[i] - '0';
     }
     return fits && value <= most;

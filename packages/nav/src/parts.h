@@ -20,11 +20,13 @@ enum {
     nav_icon_close = 9,
     nav_icon_error = 14,
     nav_icon_warning = 58,
+    nav_item_icon_only = 1,
     nav_item_current = 2,
     nav_item_row = 4,
     nav_item_dense = 8,
     nav_side_inset = 16,
     nav_side_foot = 32,
+    nav_item_bar = 64,
     nav_call_total = 2,
     nav_text_needs_you = 6,
     nav_text_trouble = 7,
@@ -81,6 +83,8 @@ SdkSize nav_host_measure(SdkNode node, SdkSize max);
 void nav_host_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument);
 SdkSize nav_item_measure(SdkNode node, SdkSize max);
+uint32_t nav_item_words(uint32_t state);
+uint32_t nav_item_words_top(SdkPoint point, SdkSize size);
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument);
 void nav_edge_constrain(SdkNode node, SdkSize max);

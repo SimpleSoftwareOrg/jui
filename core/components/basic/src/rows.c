@@ -10,18 +10,18 @@ static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
 
-static uint32_t pad_of(SdkNode child) {
-    uint32_t kind = sdk_kind(child);
-    bool still = kind <= jui_basic_column || kind == jui_basic_icon || kind == jui_basic_image;
-    return still ? sdk_token(sdk_token_gap) * lead_halves : 0;
-}
-
 bool basic_has_rows(SdkNode node) {
     if (sdk_number(node, jui_basic_column_rows) == 0) {
         return false;
     }
     uint32_t kind = sdk_kind(node);
     return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
+}
+
+static uint32_t pad_of(SdkNode child) {
+    uint32_t kind = sdk_kind(child);
+    bool still = kind <= jui_basic_column || kind == jui_basic_icon || kind == jui_basic_image;
+    return still && !basic_has_rows(child) ? sdk_token(sdk_token_gap) * lead_halves : 0;
 }
 
 static uint32_t row_height(SdkNode child) {

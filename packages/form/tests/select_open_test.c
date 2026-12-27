@@ -1,0 +1,311 @@
+#include "ctest/ctest.h"
+#include "packages/form/form.h"
+
+#include <string.h>
+
+#include "core/engine/engine.h"
+#include "core/frame/names.h"
+#include "records/records.h"
+
+enum {
+    form_slot = 1,
+    buffer_bytes = 512,
+    program_bytes = 128,
+    slot_root = 0,
+    slot_drink = 1,
+    slot_tea = 2,
+    slot_button = 3,
+    slot_button_text = 4,
+    mode_fixed = 0,
+    mode_bound = 1,
+    mode_unbound = 2
+};
+
+static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
+static JuiEngine engine;
+static _Alignas(8) uint8_t buffer[buffer_bytes];
+static RecordsProgramWriter program_writer;
+static uint32_t sequence;
+
+static void apply(RecordsWriter *writer) {
+    JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
+    (void)jui_engine_apply(&engine, bytes);
+}
+
+static void start_page(void) {
+    RecordsWriter writer;
+    sequence = 0;
+    jui_engine_init(&engine);
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
+    catalog->catalog = form_slot;
+    catalog->catalog_hash = form_package()->catalog_hash;
+    catalog->catalog_id = records_writer_tail(&writer, form_id, (uint32_t)strlen(form_id));
+    apply(&writer);
+    (void)jui_engine_register(&engine, form_package());
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    surface->surface = 0;
+    surface->catalog = 0;
+    surface->surface_id = records_writer_tail(&writer, "main", 4);
+    apply(&writer);
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
+    viewport->width = 320;
+    viewport->height = 320;
+    apply(&writer);
+}
+
+static void add_basic(uint32_t slot, const char *name, const char *type) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = slot;
+    component->catalog = 0;
+    component->type_name = records_writer_tail(&writer, type, (uint32_t)strlen(type));
+    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    apply(&writer);
+}
+
+static void add_form(uint32_t slot, const char *name, uint32_t type) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = slot;
+    component->catalog = form_slot;
+    component->type = type;
+    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    apply(&writer);
+}
+
+static void set_children(uint32_t slot, const uint32_t *kids, uint32_t count) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->surface = 0;
+    children->component = slot;
+    children->template = RECORDS_NONE;
+    children->list = records_writer_tail(&writer, kids, count * (uint32_t)sizeof kids[0]);
+    apply(&writer);
+}
+
+static void set_text(uint32_t slot, uint32_t key, const char *key_name, const char *value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = slot;
+    property->key = key;
+    property->value = records_value_string;
+    property->key_name = records_writer_tail(&writer, key_name, (uint32_t)strlen(key_name));
+    property->text = records_writer_tail(&writer, value, (uint32_t)strlen(value));
+    apply(&writer);
+}
+
+static void set_flag(uint32_t slot, uint32_t key, const char *key_name, uint32_t value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = slot;
+    property->key = key;
+    property->value = records_value_boolean;
+    property->number = value;
+    property->key_name = records_writer_tail(&writer, key_name, (uint32_t)strlen(key_name));
+    apply(&writer);
+}
+
+static void set_bound(uint32_t slot, uint32_t key, const char *key_name, const char *path) {
+    uint8_t program[program_bytes];
+    RecordsWriter writer;
+    records_program_reset(&program_writer);
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = slot;
+    property->key = key;
+    property->value = records_value_program;
+    property->key_name = records_writer_tail(&writer, key_name, (uint32_t)strlen(key_name));
+    property->text = records_writer_tail(&writer, program, length);
+    apply(&writer);
+}
+
+static void set_empty_list(uint32_t slot, uint32_t key, const char *key_name) {
+    uint8_t program[program_bytes];
+    RecordsWriter writer;
+    records_program_reset(&program_writer);
+    records_program_emit(&program_writer, records_op_list, 0, 0);
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = slot;
+    property->key = key;
+    property->value = records_value_program;
+    property->key_name = records_writer_tail(&writer, key_name, (uint32_t)strlen(key_name));
+    property->text = records_writer_tail(&writer, program, length);
+    apply(&writer);
+}
+
+static void write_bool(const char *path, bool value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
+    write->surface = 0;
+    write->value = records_value_boolean;
+    write->number = value ? 1 : 0;
+    write->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    apply(&writer);
+}
+
+static void write_empty_array(const char *path) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
+    write->surface = 0;
+    write->value = records_value_array;
+    write->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    apply(&writer);
+}
+
+static void send_key(uint32_t named) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsKey *key = records_writer_start(&writer, records_kind_key, 0);
+    key->phase = records_key_down;
+    key->code = records_key_named_base + named;
+    apply(&writer);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t node_of(uint32_t slot) {
+    uint32_t row = jui_component_row(&engine.tables, slot);
+    for (uint32_t node = 0; node < engine.frame.nodes; node++) {
+        if (engine.frame.row[node] == row) {
+            return node;
+        }
+    }
+    return jui_row_none;
+}
+
+static bool select_expanded(void) {
+    uint32_t node = node_of(slot_drink);
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        if (engine.frame.a11y[i].node == node) {
+            return (engine.frame.a11y[i].flags & sdk_a11y_expanded) != 0;
+        }
+    }
+    return false;
+}
+
+static bool draws_text(const char *wanted) {
+    uint32_t length = (uint32_t)strlen(wanted);
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        JuiBytes text = jui_engine_draw_text(&engine, draw);
+        if (draw->kind == jui_draw_text && text.length == length && memcmp(text.bytes, wanted, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void check_data_bool(ctest_t *test, const char *path, bool expected) {
+    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
+    CHECK_EQ_U64(test, jui_data_kind(&engine.data, found), jui_kind_bool);
+    CHECK_EQ_U64(test, jui_data_flag(&engine.data, found) ? 1 : 0, expected ? 1 : 0);
+}
+
+static void configure_select(uint32_t mode) {
+    set_text(slot_drink, 0, "label", "Drink");
+    set_text(slot_drink, 3, "placeholder", "Choose a drink");
+    if (mode == mode_fixed) {
+        set_empty_list(slot_drink, 1, "value");
+        set_flag(slot_drink, 4, "open", 1);
+    } else {
+        set_bound(slot_drink, 1, "value", "/drink");
+        write_empty_array("/drink");
+    }
+    if (mode == mode_bound) {
+        set_bound(slot_drink, 4, "open", "/open");
+        write_bool("/open", true);
+    }
+}
+
+static void build_select_page(uint32_t mode) {
+    uint32_t root_kids[] = {slot_drink, slot_button};
+    uint32_t drink_kids[] = {slot_tea};
+    uint32_t button_kids[] = {slot_button_text};
+    start_page();
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_drink, "drink", 0);
+    configure_select(mode);
+    add_form(slot_tea, "tea", 1);
+    set_text(slot_tea, 0, "label", "Tea");
+    set_text(slot_tea, 1, "value", "tea");
+    add_basic(slot_button, "button", "Button");
+    add_basic(slot_button_text, "button_text", "Text");
+    set_text(slot_button_text, 0, "text", "Next");
+    set_children(slot_root, root_kids, 2);
+    set_children(slot_drink, drink_kids, 1);
+    set_children(slot_button, button_kids, 1);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t row_of(uint32_t slot) {
+    return jui_component_row(&engine.tables, slot);
+}
+
+static void tab_past_select(ctest_t *test) {
+    send_key(records_named_tab);
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_drink));
+    send_key(records_named_tab);
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_button));
+}
+
+static void check_list_shown(ctest_t *test, bool shown) {
+    CHECK_EQ_U64(test, select_expanded() ? 1 : 0, shown ? 1 : 0);
+    CHECK_EQ_U64(test, draws_text("Tea") ? 1 : 0, shown ? 1 : 0);
+}
+
+static void fixed_open_stays_open_when_focus_leaves(ctest_t *test) {
+    build_select_page(mode_fixed);
+    check_list_shown(test, true);
+    tab_past_select(test);
+    check_list_shown(test, true);
+    jui_engine_frame(&engine);
+    check_list_shown(test, true);
+}
+
+static void bound_open_closes_when_focus_leaves(ctest_t *test) {
+    build_select_page(mode_bound);
+    check_list_shown(test, true);
+    tab_past_select(test);
+    check_data_bool(test, "/open", false);
+    check_list_shown(test, false);
+    jui_engine_frame(&engine);
+    check_data_bool(test, "/open", false);
+    check_list_shown(test, false);
+}
+
+static void unbound_open_closes_when_focus_leaves(ctest_t *test) {
+    build_select_page(mode_unbound);
+    check_list_shown(test, false);
+    send_key(records_named_tab);
+    send_key(records_named_enter);
+    check_list_shown(test, true);
+    send_key(records_named_tab);
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_button));
+    check_list_shown(test, false);
+    jui_engine_frame(&engine);
+    check_list_shown(test, false);
+}
+
+CTEST_SUITE("select_open",
+            {"fixed_open_stays_open_when_focus_leaves", fixed_open_stays_open_when_focus_leaves},
+            {"bound_open_closes_when_focus_leaves", bound_open_closes_when_focus_leaves},
+            {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves})
