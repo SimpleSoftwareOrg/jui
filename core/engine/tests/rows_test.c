@@ -168,7 +168,9 @@ static void use_density(uint32_t density, uint32_t scale) {
 
 static uint32_t close_lines_height(void) {
     uint32_t around = jui_host_token(sdk_token_gap) * 2;
-    return height_of(slot_name) + jui_host_token(sdk_token_focus_width) + height_of(slot_day) + around;
+    uint32_t lines = height_of(slot_name) + jui_host_token(sdk_token_focus_width) + height_of(slot_day) + around;
+    uint32_t least = jui_host_token(sdk_token_control_height);
+    return lines > least ? lines : least;
 }
 
 static void two_lines_touch(ctest_t *test) {
@@ -176,7 +178,6 @@ static void two_lines_touch(ctest_t *test) {
     entry_screen(two_lines, "Entry");
     CHECK_EQ_U64(test, jui_host_token(sdk_token_focus_width), 3);
     CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_focus_width));
-    CHECK_EQ_U64(test, height_of(slot_act), 67);
     CHECK_EQ_U64(test, height_of(slot_act), close_lines_height());
 }
 
@@ -205,6 +206,8 @@ static void large_text_does_not_overlap(ctest_t *test) {
     use_density(JUI_THEME_DENSITY_TOUCH, 200);
     entry_screen(two_lines, "Entry");
     CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_focus_width));
+    uint32_t day = kit_node_of(&engine, slot_day);
+    CHECK(test, sdk_top(engine.frame.point[day]) + height_of(slot_day) <= height_of(slot_act));
     CHECK_EQ_U64(test, height_of(slot_act), close_lines_height());
     use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
 }

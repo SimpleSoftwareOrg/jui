@@ -19,6 +19,15 @@ bool basic_has_rows(SdkNode node) {
     return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
 }
 
+bool basic_flush(SdkNode node) {
+    return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
+}
+
+bool basic_in_row(SdkNode node) {
+    SdkNode holder = sdk_parent(node);
+    return sdk_kind(holder) == jui_basic_button && basic_flush(holder);
+}
+
 static bool holds_rows(SdkNode node) {
     for (uint32_t depth = 0; node != 0 && depth < row_depth_limit; depth++) {
         if (basic_has_rows(node)) {
