@@ -13,5 +13,6 @@
 {"expect": {"golden": "large"}}
 {"preferences": {"textScale": 100, "scheme": "dark"}, "time": 3000000}
 {"viewport": [640, 220]}
+{"expect": {"actions": []}}
 {"scroll": [128, 110, 400]}
 {"expect": {"golden": "low"}}
