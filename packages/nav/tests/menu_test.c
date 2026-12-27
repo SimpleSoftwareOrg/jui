@@ -391,7 +391,32 @@ static void the_ground_of_an_entry_ends_above_the_word(ctest_t *test) {
     CHECK(test, word != 0 && ground != 0 && sdk_top(ground->point) + sdk_height(ground->size) <= sdk_top(word->point));
 }
 
+static void entries_from_a_drawer_stand_right_at_once(ctest_t *test) {
+    uint32_t side[] = {1};
+    uint32_t foot[] = {7};
+    uint32_t kids[] = {2, 3};
+    kit_setup_tree(400, 200);
+    kit_add_basic(0, "Column");
+    kit_add_nav(1, nav_drawer);
+    kit_add_nav(7, nav_nav_bar);
+    kit_set_children(1, kids, 2);
+    kit_set_children(7, kids, 2);
+    kit_add_item(2, "One", "a", bar_item_icon);
+    kit_add_item(3, "Two", "b", bar_item_icon);
+    kit_set_children(0, side, 1);
+    jui_engine_frame(&kit_engine);
+    CHECK(test, kit_node_for(2) != UINT32_MAX);
+    kit_set_children(0, foot, 1);
+    jui_engine_frame(&kit_engine);
+    uint32_t first = kit_engine.frame.size[kit_node_for(7)];
+    kit_set_text(7, nav_nav_bar_route, "a");
+    jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, first, kit_engine.frame.size[kit_node_for(7)]);
+    CHECK_EQ_U64(test, kit_refused, 0);
+}
+
 CTEST_SUITE("menu",
+            { "entries_from_a_drawer_stand_right_at_once", entries_from_a_drawer_stand_right_at_once },
             { "a_warning_count_is_not_red", a_warning_count_is_not_red },
             { "a_mark_without_a_number_is_a_sign", a_mark_without_a_number_is_a_sign },
             { "an_unknown_mark_draws_the_plain_entry", an_unknown_mark_draws_the_plain_entry },
