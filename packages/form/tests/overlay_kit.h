@@ -37,6 +37,7 @@ enum {
     ok_when_label = 0,
     ok_when_value = 1,
     ok_when_time = 2,
+    ok_when_min = 3,
     ok_when_step = 5,
     ok_when_open = 9,
     ok_buffer_bytes = 1024,
@@ -103,6 +104,7 @@ void ok_scroll_wheel(uint32_t left, uint32_t top, int32_t delta_y);
 void ok_click(uint32_t left, uint32_t top);
 void ok_key_code(uint32_t code);
 void ok_key_named(uint32_t named);
+void ok_key_back(uint32_t named);
 void ok_add_button(uint32_t slot, uint32_t text_slot, const char *action);
 void ok_add_tall_card(uint32_t slot, uint32_t text_slot);
 uint32_t ok_node_of(uint32_t slot);

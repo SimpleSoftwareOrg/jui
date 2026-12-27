@@ -279,14 +279,23 @@ void ok_click(uint32_t left, uint32_t top) {
     ok_pointer(records_pointer_up, left, top, 1);
 }
 
-void ok_key_code(uint32_t code) {
+static void send_key(uint32_t code, uint32_t modifiers) {
     RecordsWriter writer;
     ok_open(&writer);
     RecordsKey *key = records_writer_start(&writer, records_kind_key, 0);
     key->phase = records_key_down;
     key->code = code;
+    key->modifiers = modifiers;
     ok_apply(&writer);
     jui_engine_frame(&ok_state.engine);
+}
+
+void ok_key_code(uint32_t code) {
+    send_key(code, 0);
+}
+
+void ok_key_back(uint32_t named) {
+    send_key(records_key_named_base + named, records_modifier_shift);
 }
 
 void ok_key_named(uint32_t named) {
