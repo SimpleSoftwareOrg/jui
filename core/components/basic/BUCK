@@ -36,3 +36,15 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "rows_test",
+    srcs = ["tests/rows_test.c"],
+    deps = [
+        ":basic",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

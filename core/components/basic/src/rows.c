@@ -3,7 +3,8 @@
 
 enum {
     list_horizontal = 2,
-    lead_halves = 2
+    lead_halves = 2,
+    row_depth_limit = 3
 };
 
 static uint32_t larger(uint32_t first, uint32_t second) {
@@ -18,10 +19,34 @@ bool basic_has_rows(SdkNode node) {
     return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
 }
 
+static SdkNode plain_child(SdkNode node) {
+    if (sdk_kind(node) != jui_basic_column || (uint32_t)sdk_number(node, jui_basic_stack_align) - 1 < sdk_align_stretch) {
+        return 0;
+    }
+    uint32_t found = 0;
+    SdkSize own = sdk_child_size(node);
+    for (uint32_t i = 0, count = sdk_child_count(node); i < count; i++) {
+        SdkNode sub = sdk_child(node, i);
+        SdkSize span = sdk_child_size(sub);
+        if (span != 0 && jui_frame_in_flow(sub)) {
+            found = found == 0 && span == own ? sub : UINT32_MAX;
+        }
+    }
+    return found == UINT32_MAX ? 0 : found;
+}
+
 static uint32_t pad_of(SdkNode child) {
     uint32_t kind = sdk_kind(child);
-    bool still = kind <= jui_basic_column || kind == jui_basic_icon || kind == jui_basic_image;
-    return still && !basic_has_rows(child) ? sdk_token(sdk_token_gap) * lead_halves : 0;
+    if (kind > jui_basic_column && kind != jui_basic_icon && kind != jui_basic_image) {
+        return 0;
+    }
+    for (uint32_t depth = 0; kind == jui_basic_column && depth < row_depth_limit && child != 0; depth++) {
+        if (basic_has_rows(child)) {
+            return 0;
+        }
+        child = plain_child(child);
+    }
+    return sdk_token(sdk_token_gap) * lead_halves;
 }
 
 static uint32_t row_height(SdkNode child) {
