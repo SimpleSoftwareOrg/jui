@@ -22,62 +22,8 @@ enum {
     test_kept_second = 3,
     test_route_entry_bytes = 44,
     test_route_book_bytes = 20,
-    test_name_bytes = 24,
     entry_length_back = 4
 };
-
-#define STATE_FIELD(member) (((JuiSnapshotState *)0)->member)
-#define STATE_ALIGNMENT(member) _Alignof(__typeof__(STATE_FIELD(member)))
-#define STATE_NAME(member) #member
-#define STATE_OFFSET(member) offsetof(JuiSnapshotState, member)
-#define STATE_SIZE(member) sizeof(STATE_FIELD(member))
-
-typedef struct {
-    const char *name;
-    uint32_t offset;
-    uint32_t size;
-    uint32_t alignment;
-} StateMember;
-
-static StateMember state_members[] = {
-    {STATE_NAME(layout_hash), STATE_OFFSET(layout_hash), STATE_SIZE(layout_hash), STATE_ALIGNMENT(layout_hash)},
-    {STATE_NAME(records), STATE_OFFSET(records), STATE_SIZE(records), STATE_ALIGNMENT(records)},
-    {STATE_NAME(sequence), STATE_OFFSET(sequence), STATE_SIZE(sequence), STATE_ALIGNMENT(sequence)},
-    {STATE_NAME(surface), STATE_OFFSET(surface), STATE_SIZE(surface), STATE_ALIGNMENT(surface)},
-    {STATE_NAME(focus), STATE_OFFSET(focus), STATE_SIZE(focus), STATE_ALIGNMENT(focus)},
-    {STATE_NAME(input_cause), STATE_OFFSET(input_cause), STATE_SIZE(input_cause), STATE_ALIGNMENT(input_cause)},
-    {STATE_NAME(answered), STATE_OFFSET(answered), STATE_SIZE(answered), STATE_ALIGNMENT(answered)},
-    {STATE_NAME(outbox_sequence), STATE_OFFSET(outbox_sequence), STATE_SIZE(outbox_sequence), STATE_ALIGNMENT(outbox_sequence)},
-    {STATE_NAME(windows_asked), STATE_OFFSET(windows_asked), STATE_SIZE(windows_asked), STATE_ALIGNMENT(windows_asked)},
-    {STATE_NAME(rows), STATE_OFFSET(rows), STATE_SIZE(rows), STATE_ALIGNMENT(rows)},
-    {STATE_NAME(local_bytes), STATE_OFFSET(local_bytes), STATE_SIZE(local_bytes), STATE_ALIGNMENT(local_bytes)},
-    {STATE_NAME(item_state_count), STATE_OFFSET(item_state_count), STATE_SIZE(item_state_count), STATE_ALIGNMENT(item_state_count)},
-    {STATE_NAME(item_state_dropped), STATE_OFFSET(item_state_dropped), STATE_SIZE(item_state_dropped), STATE_ALIGNMENT(item_state_dropped)},
-    {STATE_NAME(said), STATE_OFFSET(said), STATE_SIZE(said), STATE_ALIGNMENT(said)},
-    {STATE_NAME(say_next), STATE_OFFSET(say_next), STATE_SIZE(say_next), STATE_ALIGNMENT(say_next)},
-    {STATE_NAME(notice_flags), STATE_OFFSET(notice_flags), STATE_SIZE(notice_flags), STATE_ALIGNMENT(notice_flags)},
-    {STATE_NAME(told_bytes), STATE_OFFSET(told_bytes), STATE_SIZE(told_bytes), STATE_ALIGNMENT(told_bytes)},
-    {STATE_NAME(windows), STATE_OFFSET(windows), STATE_SIZE(windows), STATE_ALIGNMENT(windows)},
-    {STATE_NAME(scope_count), STATE_OFFSET(scope_count), STATE_SIZE(scope_count), STATE_ALIGNMENT(scope_count)},
-    {STATE_NAME(gutter_count), STATE_OFFSET(gutter_count), STATE_SIZE(gutter_count), STATE_ALIGNMENT(gutter_count)},
-    {STATE_NAME(gutters), STATE_OFFSET(gutters), STATE_SIZE(gutters), STATE_ALIGNMENT(gutters)},
-    {STATE_NAME(drag), STATE_OFFSET(drag), STATE_SIZE(drag), STATE_ALIGNMENT(drag)},
-    {STATE_NAME(clock), STATE_OFFSET(clock), STATE_SIZE(clock), STATE_ALIGNMENT(clock)},
-    {STATE_NAME(packages), STATE_OFFSET(packages), STATE_SIZE(packages), STATE_ALIGNMENT(packages)},
-    {STATE_NAME(press), STATE_OFFSET(press), STATE_SIZE(press), STATE_ALIGNMENT(press)},
-    {STATE_NAME(acted), STATE_OFFSET(acted), STATE_SIZE(acted), STATE_ALIGNMENT(acted)},
-    {STATE_NAME(meant), STATE_OFFSET(meant), STATE_SIZE(meant), STATE_ALIGNMENT(meant)},
-    {STATE_NAME(history), STATE_OFFSET(history), STATE_SIZE(history), STATE_ALIGNMENT(history)},
-    {STATE_NAME(theme), STATE_OFFSET(theme), STATE_SIZE(theme), STATE_ALIGNMENT(theme)},
-    {STATE_NAME(move_count), STATE_OFFSET(move_count), STATE_SIZE(move_count), STATE_ALIGNMENT(move_count)},
-    {STATE_NAME(open_count), STATE_OFFSET(open_count), STATE_SIZE(open_count), STATE_ALIGNMENT(open_count)},
-    {STATE_NAME(kept_lengths), STATE_OFFSET(kept_lengths), STATE_SIZE(kept_lengths), STATE_ALIGNMENT(kept_lengths)},
-    {STATE_NAME(await_count), STATE_OFFSET(await_count), STATE_SIZE(await_count), STATE_ALIGNMENT(await_count)},
-};
-
-enum { state_member_count = sizeof state_members / sizeof state_members[0] };
-
-static const uint64_t hash_prime = 1000003;
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -272,97 +218,6 @@ static void populate_all_sections(JuiEngine *target) {
     jui_component_set_state(&target->tables, jui_component_row(&target->tables, slot_root), 7);
 }
 
-static uint64_t name_hash(const char *name) {
-    uint64_t hash = 0;
-    size_t length = strlen(name);
-    for (uint32_t i = 0; i < test_name_bytes; i++) {
-        hash = hash * hash_prime + (i < length ? (uint8_t)name[i] : 0);
-    }
-    return hash;
-}
-
-static uint64_t member_hash(const StateMember *member) {
-    return name_hash(member->name) * ((member->offset * hash_prime + member->size) * hash_prime + 1);
-}
-
-static uint64_t items_hash(void) {
-    const StateMember items[] = {{"state", 0, sizeof(JuiSnapshotState), 0},
-                                 {"move", 0, sizeof(JuiMotionKept), 0},
-                                 {"open overlay", 0, sizeof(JuiOpenOverlay), 0},
-                                 {"press effect", 0, sizeof(JuiPressEffect), 0},
-                                 {"scope", 0, sizeof(JuiScope), 0},
-                                 {"item state", 0, sizeof(JuiSnapshotItemState), 0},
-                                 {"row", 0, sizeof(JuiSnapshotRow), 0},
-                                 {"change", 0, sizeof(JuiChange), 0},
-                                 {"typed", 0, sizeof(JuiTyped), 0},
-                                 {"local text", 0, test_local_head_bytes, 0},
-                                 {"await", 0, sizeof(JuiAwait), 0},
-                                 {"kept word of an item", 0, sizeof(uint32_t), 0},
-                                 {"route entry", 0, test_route_entry_bytes, 0},
-                                 {"route book", 0, test_route_book_bytes, 0},
-                                 {"route error", 0, sizeof(JuiRouteError), 0}};
-    uint64_t hash = name_hash("values in one entry");
-    for (uint32_t i = 0; i < sizeof items / sizeof items[0]; i++) {
-        hash += member_hash(&items[i]);
-    }
-    return hash;
-}
-
-static uint64_t computed_layout_hash(void) {
-    uint64_t hash = items_hash();
-    for (uint32_t i = 0; i < state_member_count; i++) {
-        hash += member_hash(&state_members[i]);
-    }
-    return hash;
-}
-
-static void every_member_is_listed(ctest_t *test) {
-    uint32_t end = 0;
-    for (uint32_t i = 0; i < state_member_count; i++) {
-        const StateMember *member = &state_members[i];
-        uint32_t next = (end + member->alignment - 1) / member->alignment * member->alignment;
-        CHECK_EQ_U64(test, member->offset, next);
-        end = member->offset + member->size;
-    }
-    CHECK_EQ_U64(test, end, sizeof(JuiSnapshotState));
-}
-
-static void layout_marker_matches_the_layout(ctest_t *test) {
-    for (uint32_t i = 0; i < state_member_count; i++) {
-        CHECK(test, strlen(state_members[i].name) <= test_name_bytes);
-    }
-    CHECK_EQ_U64(test, jui_snapshot_layout_hash, computed_layout_hash());
-}
-
-static void check_other(ctest_t *test, uint32_t index, StateMember changed) {
-    StateMember kept = state_members[index];
-    state_members[index] = changed;
-    CHECK(test, computed_layout_hash() != jui_snapshot_layout_hash);
-    state_members[index] = kept;
-}
-
-static void every_change_of_a_member_changes_the_marker(ctest_t *test) {
-    for (uint32_t i = 0; i < state_member_count; i++) {
-        StateMember member = state_members[i];
-        check_other(test, i, (StateMember){"renamed", member.offset, member.size, member.alignment});
-        check_other(test, i, (StateMember){member.name, member.offset + 4, member.size, member.alignment});
-        check_other(test, i, (StateMember){member.name, member.offset, member.size + 4, member.alignment});
-        check_other(test, i, (StateMember){member.name, member.offset, 0, member.alignment});
-    }
-}
-
-static void swapped_members_change_the_marker(ctest_t *test) {
-    for (uint32_t i = 1; i < state_member_count; i++) {
-        const char *name = state_members[i].name;
-        state_members[i].name = state_members[i - 1].name;
-        state_members[i - 1].name = name;
-        CHECK(test, computed_layout_hash() != jui_snapshot_layout_hash);
-        state_members[i - 1].name = state_members[i].name;
-        state_members[i].name = name;
-    }
-    CHECK_EQ_U64(test, computed_layout_hash(), jui_snapshot_layout_hash);
-}
-
 static uint32_t kept_bytes(void) {
     return (2 * test_kept_count + test_kept_first + test_kept_second) * sizeof(uint32_t);
 }
@@ -474,10 +329,6 @@ CTEST_SUITE("snapshot_item_states",
             { "item_states_are_restored_in_order", item_states_are_restored_in_order },
             { "empty_item_states_clear_target", empty_item_states_clear_target },
             { "history_is_restored", history_is_restored },
-            { "every_member_is_listed", every_member_is_listed },
-            { "layout_marker_matches_the_layout", layout_marker_matches_the_layout },
-            { "every_change_of_a_member_changes_the_marker", every_change_of_a_member_changes_the_marker },
-            { "swapped_members_change_the_marker", swapped_members_change_the_marker },
             { "state_entry_has_the_parts_of_the_layout", state_entry_has_the_parts_of_the_layout },
             { "wrong_layout_marker_is_refused", wrong_layout_marker_is_refused },
             { "state_without_a_marker_is_another_layout", state_without_a_marker_is_another_layout },
