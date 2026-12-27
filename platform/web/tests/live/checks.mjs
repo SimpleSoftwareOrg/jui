@@ -9,9 +9,10 @@ import { subset } from './report.mjs';
 import { LiveInput } from './input.mjs';
 import { wrongNamesQuery } from './names.mjs';
 
-// The mirror writes a value that no reader says into the label, after the name (a group's, a button's): this is the name alone.
-const named = '(box) => { const [label, value] = ["aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
-  + 'return !["slider", "progressbar"].includes(box.getAttribute("role")) && value && label?.endsWith(" " + value) ? label.slice(0, -value.length - 1) : label; }';
+// The mirror writes a value that no reader says into the name, after it (a group's into the label, a button's into its text): this is the name alone.
+const named = '(box) => { const [role, label, value] = ["role", "aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
+  + 'const said = label ?? (role === "textbox" ? null : box.textContent); '
+  + 'return !["slider", "progressbar"].includes(role) && value && said?.endsWith(" " + value) ? said.slice(0, -value.length - 1) : said; }';
 
 export class LiveChecks extends LiveInput {
   async expect(value, line) {

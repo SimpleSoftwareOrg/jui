@@ -4,9 +4,9 @@
 // label of its own, hold every word inside in reading order: "21:30" alone is no name for a row that also says "Sat 16".
 
 function wrongNames() {
-  // What only holds others together has the focus for a moment when a dialog or a menu opens, and a reader says what it stands in. Where such a
+  // What only holds others together has the focus for a moment when a dialog, a menu or a drawer opens, and a reader says what it stands in. Where such a
   // thing is a stop of its own, the core's rule asks for its name.
-  const pressed = '[tabindex]:not(:not([role]), [role=list], [role=menu]), [role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], [role=radio], '
+  const pressed = '[tabindex]:not(:not([role]), [role=list], [role=menu], [role=navigation]), [role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], [role=radio], '
     + '[role=switch], [role=option], [role=treeitem]';
   const hidden = (element) => element.closest('[aria-hidden=true]') !== null;
   const wordsOf = (element) => {
