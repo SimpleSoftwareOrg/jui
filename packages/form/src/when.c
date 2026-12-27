@@ -254,7 +254,7 @@ static uint32_t step_scroll(uint32_t current, uint32_t step, uint32_t limit, boo
 
 static uint32_t scrolled(SdkNode node, uint32_t argument, uint32_t value, bool open) {
     WhenLayout layout;
-    if (!open) {
+    if (!open || !form_is_pane(node)) {
         return 0;
     }
     form_when_layout(node, field_width(node), &layout);

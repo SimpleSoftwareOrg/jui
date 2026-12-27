@@ -36,7 +36,7 @@ enum {
     ok_range_open = 5,
     ok_select_label = 0,
     ok_select_value = 1,
-    ok_select_open = 3,
+    ok_select_open = 4,
     ok_option_label = 0,
     ok_option_value = 1,
     ok_when_label = 0,

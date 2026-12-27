@@ -72,26 +72,26 @@ static int32_t fitted(Span box, Span anchor, int32_t room) {
     return fits(flip, box.length, room, fit_margin) ? flip : kept_in(box, room);
 }
 
-static int32_t shortened(Span box, Span anchor, int32_t room) {
+static int32_t shortened(Span box, Span anchor, int32_t room, bool leaf) {
     int32_t before = flipped(box, anchor) + box.length - fit_margin;
     int32_t after = room - fit_margin - box.start;
     int32_t more = before > after ? before : after;
     if (box.length <= more || fits(box.start, box.length, room, 0)) {
         return box.length;
     }
-    int32_t least = (int32_t)sdk_token(sdk_token_control_height) * fit_rows;
+    int32_t least = (int32_t)sdk_token(sdk_token_control_height) * (leaf ? 1 : fit_rows);
     return more < least ? lesser(box.length, room - fit_margin * fit_halves) : more;
 }
 
-static Span upright(const JuiEngine *engine, Span box, Span anchor, bool pane) {
+static Span upright(const JuiEngine *engine, Span box, Span anchor, uint32_t pane) {
     int32_t room = (int32_t)sdk_height(engine->viewport);
     int32_t whole = box.length >= room ? room - fit_margin * fit_halves : box.length;
-    box.length = pane ? shortened(box, anchor, room) : whole;
+    box.length = pane != 0 ? shortened(box, anchor, room, pane == fit_halves) : whole;
     box.start = fitted(box, anchor, room);
     return box;
 }
 
-void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
+__attribute__((minsize)) void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     JuiRect box;
@@ -102,7 +102,7 @@ void jui_frame_overlay_fit(JuiEngine *engine, uint32_t overlay) {
     JuiShift shift = jui_frame_content_shift(frame, lifted->caller);
     Span wide = {(int32_t)sdk_left(box.point) - shift.across, (int32_t)sdk_width(box.size)};
     Span tall = {(int32_t)sdk_top(box.point) - shift.down, (int32_t)sdk_height(box.size)};
-    bool pane = jui_frame_is_pane(frame, lifted->node);
+    uint32_t pane = jui_frame_is_pane(frame, lifted->node) ? (frame->count[lifted->node] == 0 ? fit_halves : 1u) : 0;
     tall = upright(engine, tall, (Span){from.down, (int32_t)sdk_height(frame->size[lifted->caller])}, pane);
     int32_t bar = (uint32_t)tall.length < sdk_height(box.size) ? (int32_t)jui_scroll_bar_room(engine) : 0;
     wide.length += lifted->node > frame->first[lifted->caller] || frame->count[lifted->node] == 0 ? bar : 0;

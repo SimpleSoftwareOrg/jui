@@ -106,7 +106,7 @@ __attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_
     JuiOverlay *lifted = &frame->overlays[overlay];
     uint32_t caller = lifted->caller;
     lifted->first_target = frame->target_count;
-    if (lifted->layer == sdk_overlay_anchored && caller < frame->nodes &&
+    if (lifted->layer == sdk_overlay_anchored && frame->count[lifted->node] == 0 && caller < frame->nodes &&
         jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]})) {
         lifted->boxed = 0;
         lifted->placed = 0;

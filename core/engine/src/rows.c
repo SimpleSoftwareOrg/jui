@@ -7,7 +7,7 @@ const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScro
     uint32_t node = parts_node_at(frame, point);
     for (uint32_t depth = 0; node < frame->nodes && node != stop && depth < jui_frame_level_cap; depth++) {
         const JuiScroll *rows = jui_frame_rows_at(frame, jui_frame_place(frame, node), sdk_axis_vertical);
-        if (rows != 0) {
+        if (rows != 0 && rows->node == node) {
             return rows;
         }
         node = frame->parent[node];

@@ -224,6 +224,37 @@ static void scrolled_out_of_view_hides_overlay(ctest_t *test) {
     CHECK(test, frame->overlay_count == 1 && frame->overlays[0].boxed == 0 && jui_frame_hidden(frame, pane));
 }
 
+static void select_stays_when_scrolled_off(ctest_t *test) {
+    uint32_t kids[2] = {ok_slot_extra, ok_slot_select};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    add_select(ok_slot_select);
+    ok_set_kids(ok_slot_root, kids, 2);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t field = ok_node_of(ok_slot_select), pane = ok_pane_of(ok_slot_select);
+    JuiFrame *frame = &ok_state.engine.frame;
+    CHECK(test, sdk_top(frame->point[field]) >= ok_short_page && pane != jui_row_none);
+    CHECK(test, frame->overlay_count == 1 && !jui_frame_hidden(frame, pane));
+}
+
+static void field_stays_seen_when_short_room(ctest_t *test) {
+    uint32_t kids[3] = {ok_slot_extra, ok_slot_button, ok_slot_field};
+    ok_start(ok_width_narrow, ok_width_narrow, ok_scale_double);
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_button(ok_slot_extra, ok_slot_card_text, "Top");
+    ok_add_button(ok_slot_button, ok_slot_button_text, "Mid");
+    add_range(ok_slot_field);
+    ok_set_kids(ok_slot_root, kids, 3);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    JuiFrame *frame = &ok_state.engine.frame;
+    uint32_t field = ok_node_of(ok_slot_field);
+    JuiRect box = frame->overlays[0].box;
+    uint32_t field_bottom = sdk_top(frame->point[field]) + sdk_height(frame->size[field]);
+    CHECK(test, sdk_top(box.point) >= field_bottom || sdk_top(box.point) + sdk_height(box.size) <= sdk_top(frame->point[field]));
+}
+
 CTEST_SUITE("overlay_fields",
             { "opening_moves_nothing_across_sizes", opening_moves_nothing_across_sizes },
             { "in_dialog_moves_nothing", in_dialog_moves_nothing },
@@ -233,4 +264,6 @@ CTEST_SUITE("overlay_fields",
             { "page_scroll_matches_select", page_scroll_matches_select },
             { "finger_scrolls_cut_panel_not_page", finger_scrolls_cut_panel_not_page },
             { "mirror_holds_days_under_field_once", mirror_holds_days_under_field_once },
-            { "scrolled_out_of_view_hides_overlay", scrolled_out_of_view_hides_overlay })
+            { "scrolled_out_of_view_hides_overlay", scrolled_out_of_view_hides_overlay },
+            { "select_stays_when_scrolled_off", select_stays_when_scrolled_off },
+            { "field_stays_seen_when_short_room", field_stays_seen_when_short_room })

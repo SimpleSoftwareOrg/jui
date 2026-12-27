@@ -6,7 +6,9 @@
 
 enum {
     when_slot_second = 14,
-    when_short_win = 320
+    when_short_win = 320,
+    when_drag_step = 40,
+    when_drag_end = 120
 };
 
 static void add_when(uint32_t slot, const char *name, const char *value_path, const char *open_path) {
@@ -275,6 +277,26 @@ static void keys_enter_left_escape_tab(ctest_t *test) {
     check_escape_and_tab(test, first_row);
 }
 
+static void finger_on_field_scrolls_page_not_times(ctest_t *test) {
+    uint32_t kids[2] = {ok_slot_field, ok_slot_extra};
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
+    ok_add_basic(ok_slot_root, "Column");
+    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
+    ok_set_kids(ok_slot_root, kids, 2);
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t field = ok_node_of(ok_slot_field);
+    uint32_t left = sdk_left(ok_state.engine.frame.point[field]) + sdk_width(ok_state.engine.frame.size[field]) / ok_halves;
+    uint32_t top = sdk_top(ok_state.engine.frame.point[field]) + sdk_height(ok_state.engine.frame.size[field]) - ok_row_pad;
+    ok_pointer(records_pointer_down, left, top, records_button_touch);
+    ok_pointer(records_pointer_move, left, top - when_drag_step, records_button_touch);
+    ok_pointer(records_pointer_move, left, top - when_drag_step * ok_halves, records_button_touch);
+    ok_pointer(records_pointer_up, left, top - when_drag_end, records_button_touch);
+    const JuiScroll *page = jui_frame_scroll_of(&ok_state.engine.frame, ok_node_of(ok_slot_root));
+    CHECK(test, page != 0 && page->offset > 0);
+}
+
 CTEST_SUITE("when_overlay",
             { "opening_moves_nothing_across_sizes", opening_moves_nothing_across_sizes },
             { "in_dialog_moves_nothing", in_dialog_moves_nothing },
@@ -285,4 +307,5 @@ CTEST_SUITE("when_overlay",
             { "page_scroll_matches_select", page_scroll_matches_select },
             { "finger_scrolls_cut_panel_not_page", finger_scrolls_cut_panel_not_page },
             { "mirror_holds_days_and_times_once", mirror_holds_days_and_times_once },
-            { "keys_enter_left_escape_tab", keys_enter_left_escape_tab })
+            { "keys_enter_left_escape_tab", keys_enter_left_escape_tab },
+            { "finger_on_field_scrolls_page_not_times", finger_on_field_scrolls_page_not_times })
