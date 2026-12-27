@@ -9,6 +9,12 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "atlas_test", srcs = ["tests/atlas_test.c", "tests/rect_font.c"], deps = [":atlas"])
-c_test(name = "edge_test", srcs = ["tests/edge_test.c", "tests/rect_font.c"], deps = [":atlas", "//render/raster:raster"])
+c_library(
+    name = "rect_font",
+    headers = ["tests/rect_font.h"],
+    exported_deps = [":atlas"],
+)
+
+c_test(name = "atlas_test", srcs = ["tests/atlas_test.c", "tests/rect_font.c"], deps = [":atlas", ":rect_font"])
+c_test(name = "edge_test", srcs = ["tests/edge_test.c", "tests/rect_font.c"], deps = [":atlas", ":rect_font", "//render/raster:raster"])
 c_test(name = "signs_test", srcs = ["tests/signs_test.c"], deps = [":atlas"])

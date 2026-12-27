@@ -13,7 +13,7 @@ c_library(
         "src/routes.c",
         "src/trail.c",
     ],
-    headers = ["nav.h", "src/catalog.h"],
+    headers = ["nav.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
