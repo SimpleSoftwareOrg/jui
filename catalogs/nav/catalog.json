@@ -246,6 +246,10 @@
           "description": "Each entry is one control high and entries stand half a gap apart; a Text keeps a whole gap above itself.",
           "default": false
         },
+        "note": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "One quiet line below the foot entries, such as who is signed in. At most two lines, then it ends in \"…\"."
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "NavItem components, and Text or Divider components to group them."
