@@ -29,6 +29,11 @@ static bool line_of_parts(const JuiFrame *frame, uint32_t node) {
     return fills(frame, node) && frame->count[frame->first[node]] > 1;
 }
 
+static bool begins_row(const JuiFrame *frame, uint32_t node, const Span *drawn) {
+    uint32_t left = sdk_left(frame->point[node]);
+    return (frame->rows[node] & jui_row_answers) != 0 && drawn->left >= left && drawn->left <= left + centre_slack;
+}
+
 static uint32_t apart(uint32_t one, uint32_t other) {
     return one > other ? one - other : other - one;
 }
@@ -74,6 +79,8 @@ void rule_centred(const Pass *pass) {
             JuiRect line = pass_node_rect(frame, frame->first[node]);
             drawn.left = sdk_left(line.point);
             drawn.right = sdk_left(line.point) + sdk_width(line.size);
+        } else if (begins_row(frame, node, &drawn)) {
+            drawn.right = both * sdk_left(frame->point[node]) + sdk_width(frame->size[node]) - drawn.left;
         }
         uint32_t off = off_centre(pass_node_rect(frame, node), &drawn);
         if (off > allowed(frame, node)) {
