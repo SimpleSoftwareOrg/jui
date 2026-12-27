@@ -50,8 +50,29 @@ echo other > demo/a.c
 touch -d '2026-01-01 00:00:00 UTC' demo/a.c
 [ -z "$(git diff --name-only)" ] || fail "git itself sees the change, so the case tries nothing"
 judge 0 "CHECKS GREEN: 2"
-echo new > demo/b.c
-git add --force demo/b.c && before="$(git ls-files --stage)"
+git config core.ignoreStat true
 judge 0 "CHECKS GREEN: 2"
-[ "$(git ls-files --stage)" = "$before" ] || fail "the caller's index is another one afterwards"
+git config --unset core.ignoreStat
+git update-index --assume-unchanged demo/a.c
+judge 0 "CHECKS GREEN: 2"
+git update-index --no-assume-unchanged demo/a.c
+rm demo/a.c && git checkout -q -- demo/a.c # git too would trust the time and leave it
+nothing="CHECKS RED: no file differs from HEAD; give the commit your change began from"
+judge 1 "$nothing"
+# a file that the clone leaves out is no change; the same mark on a file that is there hides nothing
+echo words > words.md
+git add words.md && git -c user.name=t -c user.email=t@t commit -qm words
+git update-index --skip-worktree words.md && rm words.md
+judge 1 "$nothing"
+git update-index --skip-worktree demo/a.c && echo hidden > demo/a.c
+judge 0 "CHECKS GREEN: 2"
+git update-index --no-skip-worktree demo/a.c && rm demo/a.c && git checkout -q -- demo/a.c
+# a new file alone, which nobody added, also with a name that git writes in quotes
+for name in demo/b.c $'demo/one\ntwo"\t.c'; do
+  echo new > "$name"
+  before="$(git ls-files --stage)"
+  judge 0 "CHECKS GREEN: 2"
+  [ "$(git ls-files --stage)" = "$before" ] || fail "the caller's index is another one afterwards"
+  rm "$name"
+done
 echo "factory_check_test: ok"

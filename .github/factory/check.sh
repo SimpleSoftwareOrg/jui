@@ -15,10 +15,18 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # an index of its own, so that new files count and the caller's index stays as it is; its entries have no times and sizes, so git reads each
 # file: a copy is younger than a file of the same second and size, and git would take that file for unchanged
-git ls-files -z --stage | GIT_INDEX_FILE="$work/index" git update-index -z --index-info || { echo "CHECKS RED: git's index cannot be read"; exit 1; }
+# A file that the clone leaves out (skip-worktree) stays left out; one that is there is read, whatever its flags say.
+left_out() {
+  git ls-files -z -t | sed -z -n 's/^S //p' | while IFS= read -r -d '' path; do [ -e "$path" ] || [ -L "$path" ] || printf '%s\0' "$path"; done
+}
+if ! git ls-files -z --stage | GIT_INDEX_FILE="$work/index" git -c core.ignoreStat=false update-index -z --index-info \
+  || ! left_out | GIT_INDEX_FILE="$work/index" git -c core.ignoreStat=false update-index -z --skip-worktree --stdin; then
+  echo "CHECKS RED: git's index cannot be read"
+  exit 1
+fi
 export GIT_INDEX_FILE="$work/index"
-git add --intent-to-add . || exit 1
-git -c core.quotePath=false diff --no-renames --name-only "$base" > "$work/changed" || exit 1
+git -c core.ignoreStat=false add --intent-to-add . || exit 1
+git -c core.quotePath=false diff -z --no-renames --name-only "$base" | tr '\n\0' '?\n' > "$work/changed" || exit 1
 [ -s "$work/changed" ] || { echo "CHECKS RED: no file differs from $base; give the commit your change began from"; exit 1; }
 echo "$(wc -l < "$work/changed") files differ from $base ($(git rev-parse --short "$base"))"
 touches() { grep -qE "^($1)" "$work/changed"; }
