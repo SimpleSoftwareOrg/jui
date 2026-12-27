@@ -15,7 +15,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
-| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits (0 to 15, any other is refused, #1896) after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "failed"` draws the figure, prefix and suffix in the error style and marks it invalid (#615); `trend` is a triangle that points up in the green of a success or down in the red of an error (#1489), beside the figure or, where the width does not hold both, under it (#1432), and a screen reader hears "up" or "down" as the description |
+| `Statistic` | `title`, `value`, `precision`, `prefix`, `suffix`, `trend`, `since`, `status` | none | a key figure: an integer with `precision` digits (0 to 15, any other is refused, #1896) after the separator, so money is minor units and nothing is floating point; with `since` (a start in Unix ms) the time elapsed since then, `H:MM:SS`; `status: "passed"` draws the figure, prefix and suffix in the success tone with a check sign beside the figure or, where the width does not hold both, under it (#1961); `status: "failed"` draws them in the error style and marks it invalid (#615); assistive technology hears "passed" or "failed" in the description (after any `trend` word, as `"up, passed"` or `"down, failed"`); `trend` is a triangle that points up in the green of a success or down in the red of an error (#1489), beside the figure or, where the width does not hold both, under it (#1432), and a screen reader hears "up" or "down" as the description |
 
 **Layout.** The DataGrid scrolls its rows (and its columns) itself, so it calls `sdk_scroller` for both axes in `constrain`: in a List
 or any other parent that leaves its height unbounded it is at most the viewport tall and shows the rows that fit, never its whole row
@@ -32,7 +32,8 @@ so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `acc
 
 The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
 changer shows); the value changes with every turn. A Statistic's name is its title (an untitled one takes its DescriptionItem's
-label), its value the figure as drawn with prefix and suffix ("€1234.56"), and its description the trend ("up" or "down").
+label), its value the figure as drawn with prefix and suffix ("€1234.56"), and its description the trend ("up" or "down"), the
+check status ("passed" or "failed"), or both ("up, passed", "down, failed").
 
 Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileName)` exports the grid's rows as RFC 4180 CSV.
 
@@ -238,7 +239,7 @@ Also needed: frame timing in the scenario runner for #55 (the scenario
 | `scenarios/packages/table_pager_narrow.jsonl` | the pager on a 390 px phone, with its size changer on a second line, and at 200 % text (#888) |
 | `scenarios/packages/table_scroll.jsonl` | pinned start and end columns with four unpinned ones scrolled by Left and Right, the pinned edge dividers, the pager's size changer (Ant, Material) |
 | `scenarios/packages/table_reach.jsonl` | keyboard reach (below) |
-| `scenarios/demo/result.jsonl` | the run result: 40 changed files sorted by path with a 120-character path clipped with an ellipsis, Statistics for files, lines added and removed and the checks (passed, then failed in the error style), Tab and arrow keys through the rows (Ant, Material) |
+| `scenarios/demo/result.jsonl` | the run result: 40 changed files sorted by path with a 120-character path clipped with an ellipsis, Statistics for files, lines added and removed and the checks (passed in the success tone with a check sign, then failed in the error style), Tab and arrow keys through the rows (Ant, Material) |
 
 ## Keyboard reach (#44)
 
