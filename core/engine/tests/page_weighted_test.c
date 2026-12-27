@@ -75,23 +75,38 @@ static void add_list(uint32_t slot, bool weighted, uint32_t count) {
     add_items(count);
 }
 
-static void build_desk(uint32_t width, uint32_t height, uint32_t device, bool desktop, bool list_weighted, bool use_column, uint32_t count) {
+enum Content { content_list, content_weighted_list, content_column };
+
+typedef struct Desk {
+    uint32_t width;
+    uint32_t height;
+    uint32_t device;
+    enum Content content;
+    uint32_t count;
+    bool desktop;
+} Desk;
+
+static void add_content(const Desk *desk) {
+    if (desk->content == content_column) {
+        kit_component(&engine, slot_list, "items", "Column");
+        add_texts(slot_list, slot_text_base + menu_entries, desk->count);
+        return;
+    }
+    add_list(slot_list, desk->content == content_weighted_list, desk->count);
+}
+
+static void build_desk(Desk desk) {
     static const uint32_t root_children[] = {slot_desk};
     static const uint32_t desk_children[] = {slot_menu, slot_list};
-    start_page("Column", width, height, device);
-    if (desktop) {
+    start_page("Column", desk.width, desk.height, desk.device);
+    if (desk.desktop) {
         kit_preferences(&engine, records_motion_full, records_scroll_desktop);
     }
     kit_component(&engine, slot_desk, "desk", "Row");
     kit_number(&engine, slot_desk, "weight", 1);
     kit_component(&engine, slot_menu, "menu", "Column");
     add_texts(slot_menu, slot_text_base, menu_entries);
-    if (use_column) {
-        kit_component(&engine, slot_list, "items", "Column");
-        add_texts(slot_list, slot_text_base + menu_entries, count);
-    } else {
-        add_list(slot_list, list_weighted, count);
-    }
+    add_content(&desk);
     kit_children(&engine, slot_desk, desk_children, 2);
     kit_children(&engine, slot_root, root_children, 1);
     jui_engine_frame(&engine);
@@ -153,11 +168,11 @@ static void check_list_desk(ctest_t *test, uint32_t height, uint32_t pad) {
 
 static void check_desk_variants(ctest_t *test, uint32_t pad) {
     static const char *const justifies[] = {"start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly", "stretch"};
-    build_desk(desk_width, desk_height, records_device_window, false, true, false, list_entries);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_weighted_list, list_entries, false});
     check_list_desk(test, desk_height, pad);
-    build_desk(desk_width, desk_height, records_device_window, true, true, false, list_entries);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_weighted_list, list_entries, true});
     check_list_desk(test, desk_height, pad);
-    build_desk(desk_width, desk_height, records_device_window, false, false, false, list_entries);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_list, list_entries, false});
     check_list_desk(test, desk_height, pad);
     for (uint32_t i = 0; i < sizeof justifies / sizeof justifies[0]; i++) {
         kit_text(&engine, slot_root, "justify", justifies[i]);
@@ -166,23 +181,28 @@ static void check_desk_variants(ctest_t *test, uint32_t pad) {
     }
 }
 
+static void check_desk_scrolls(ctest_t *test, uint32_t pad) {
+    const JuiScroll *desk_scroll = scroll_of(slot_desk);
+    CHECK_EQ_U64(test, top_of(slot_desk), pad);
+    CHECK(test, scroll_of(slot_root) == 0);
+    CHECK(test, desk_scroll != 0 && sdk_height(desk_scroll->rect.size) == desk_height - pad * 2);
+}
+
+static void check_desk_stands(ctest_t *test, uint32_t pad) {
+    CHECK_EQ_U64(test, top_of(slot_desk), pad);
+    CHECK_EQ_U64(test, height_of(slot_desk), desk_height - pad * 2);
+    CHECK(test, scroll_of(slot_root) == 0 && scroll_of(slot_desk) == 0);
+}
+
 static void check_desk_columns(ctest_t *test, uint32_t pad) {
-    build_desk(desk_width, desk_height, records_device_window, false, false, true, tall_entries);
-    CHECK_EQ_U64(test, top_of(slot_desk), pad);
-    CHECK(test, scroll_of(slot_root) == 0);
-    CHECK(test, scroll_of(slot_desk) != 0 && sdk_height(scroll_of(slot_desk)->rect.size) == desk_height - pad * 2);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_column, tall_entries, false});
+    check_desk_scrolls(test, pad);
     build_nested_desk(true);
-    CHECK_EQ_U64(test, top_of(slot_desk), pad);
-    CHECK_EQ_U64(test, height_of(slot_desk), desk_height - pad * 2);
-    CHECK(test, scroll_of(slot_root) == 0 && scroll_of(slot_desk) == 0);
+    check_desk_stands(test, pad);
     build_nested_desk(false);
-    CHECK_EQ_U64(test, top_of(slot_desk), pad);
-    CHECK(test, scroll_of(slot_root) == 0);
-    CHECK(test, scroll_of(slot_desk) != 0 && sdk_height(scroll_of(slot_desk)->rect.size) == desk_height - pad * 2);
-    build_desk(desk_width, desk_height, records_device_window, false, false, true, menu_entries);
-    CHECK_EQ_U64(test, top_of(slot_desk), pad);
-    CHECK_EQ_U64(test, height_of(slot_desk), desk_height - pad * 2);
-    CHECK(test, scroll_of(slot_root) == 0 && scroll_of(slot_desk) == 0);
+    check_desk_scrolls(test, pad);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_column, menu_entries, false});
+    check_desk_stands(test, pad);
 }
 
 static void a_weighted_row_gets_window_less_edges(ctest_t *test) {
@@ -192,21 +212,18 @@ static void a_weighted_row_gets_window_less_edges(ctest_t *test) {
     check_desk_variants(test, pad);
     check_desk_columns(test, pad);
     set_theme(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COMFORTABLE);
-    build_desk(desk_width, desk_height, records_device_window, false, true, false, list_entries);
+    build_desk((Desk){desk_width, desk_height, records_device_window, content_weighted_list, list_entries, false});
     check_list_desk(test, desk_height, jui_host_token(sdk_token_card_padding));
     set_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_DENSITY_TOUCH);
-    build_desk(phone_width, phone_height, records_device_window | records_device_phone, false, true, false, list_entries);
+    build_desk((Desk){phone_width, phone_height, records_device_window | records_device_phone, content_weighted_list, list_entries, false});
     check_list_desk(test, phone_height, jui_host_token(sdk_token_card_padding));
     set_theme(JUI_THEME_ID_ANT, JUI_THEME_DENSITY_COMFORTABLE);
 }
 
-static void two_weighted_children_share_the_window_less_edges(ctest_t *test) {
+static void build_shared(void) {
     static const uint32_t children[] = {slot_head, slot_desk, slot_other};
     static const uint32_t first_child[] = {slot_menu};
     static const uint32_t second_child[] = {slot_list};
-    set_theme(JUI_THEME_ID_WORK, JUI_THEME_DENSITY_COMFORTABLE);
-    uint32_t pad = jui_host_token(sdk_token_card_padding);
-    uint32_t gap = jui_host_token(sdk_token_gap);
     start_page("Column", desk_width, desk_height, records_device_window);
     kit_component(&engine, slot_head, "head", "Text");
     kit_text(&engine, slot_head, "text", "Header");
@@ -221,7 +238,13 @@ static void two_weighted_children_share_the_window_less_edges(ctest_t *test) {
     kit_children(&engine, slot_other, second_child, 1);
     kit_children(&engine, slot_root, children, 3);
     jui_engine_frame(&engine);
+}
 
+static void two_weighted_children_share_the_window_less_edges(ctest_t *test) {
+    set_theme(JUI_THEME_ID_WORK, JUI_THEME_DENSITY_COMFORTABLE);
+    uint32_t pad = jui_host_token(sdk_token_card_padding);
+    uint32_t gap = jui_host_token(sdk_token_gap);
+    build_shared();
     uint32_t head_height = jui_host_token(sdk_token_line_height_body);
     uint32_t room = desk_height - pad * 2 - head_height - gap * 2;
     uint32_t first_height = room / 3;
@@ -291,10 +314,10 @@ static void resize_phone(uint32_t height) {
 
 static void without_page_and_with_safe_area_or_keyboard(ctest_t *test) {
     set_theme(JUI_THEME_ID_WORK, JUI_THEME_DENSITY_COMFORTABLE);
-    build_desk(desk_width, desk_height, 0, false, true, false, list_entries);
+    build_desk((Desk){desk_width, desk_height, 0, content_weighted_list, list_entries, false});
     check_list_desk(test, desk_height, 0);
 
-    build_desk(phone_width, phone_height, records_device_window | records_device_phone, false, true, false, list_entries);
+    build_desk((Desk){phone_width, phone_height, records_device_window | records_device_phone, content_weighted_list, list_entries, false});
     uint32_t phone_pad = jui_host_token(sdk_token_card_padding);
     check_list_desk(test, phone_height, phone_pad);
 
