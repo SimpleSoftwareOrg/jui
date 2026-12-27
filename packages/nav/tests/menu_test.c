@@ -5,7 +5,12 @@
 #include "theme/theme_axes.h"
 
 enum {
+    icon_account_index = 0,
     icon_warning_index = 58,
+    icon_local_bar_index = 62,
+    icon_warning_enum = 59,
+    icon_local_bar_enum = 60,
+    icon_unknown_enum = 61,
     icon_error_index = 14,
     error_pill = sdk_box_button_primary | sdk_variant_error << sdk_variant_shift,
     warning_badge_style = sdk_style_badge | sdk_tone_warning << sdk_text_tone_shift,
@@ -176,7 +181,27 @@ static void a_badge_from_before_is_drawn_as_before(ctest_t *test) {
     CHECK(test, kit_description_is(node, "3"));
 }
 
+static void a_bar_item_draws_the_glass_sign(ctest_t *test) {
+    uint32_t kids[] = {2, 3, 4, 5, 6};
+    (void)kit_drawer_scene(400, false);
+    kit_set_children(1, kids, 5);
+    kit_add_item(2, "Bar", "bar", icon_local_bar_enum);
+    kit_add_item(3, "Warn", "warn", icon_warning_enum);
+    kit_add_item(4, "Account", "account", 1);
+    kit_add_item(5, "Plain", "plain", 0);
+    kit_add_item(6, "Unknown", "unknown", icon_unknown_enum);
+    jui_engine_frame(&kit_engine);
+    CHECK(test, kit_find_icon(kit_node_for(2), icon_local_bar_index) != 0);
+    CHECK(test, kit_find_icon(kit_node_for(3), icon_warning_index) != 0);
+    CHECK(test, kit_find_icon(kit_node_for(4), icon_account_index) != 0);
+    for (uint32_t i = 0; i < kit_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &kit_engine.frame.draws[i];
+        CHECK(test, draw->kind != jui_draw_icon || (draw->node != kit_node_for(5) && draw->node != kit_node_for(6)));
+    }
+}
+
 CTEST_SUITE("menu",
+            { "a_bar_item_draws_the_glass_sign", a_bar_item_draws_the_glass_sign },
             { "a_warning_count_is_not_red", a_warning_count_is_not_red },
             { "a_mark_without_a_number_is_a_sign", a_mark_without_a_number_is_a_sign },
             { "an_unknown_mark_draws_the_plain_entry", an_unknown_mark_draws_the_plain_entry },
