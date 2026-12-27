@@ -9,9 +9,7 @@
 #include "records/records.h"
 
 enum {
-    nav_slot = 1,
-    nav_components = 7,
-    buffer_bytes = 256
+    nav_slot = 1, nav_components = 8, buffer_bytes = 256
 };
 
 static const char nav_id[] = "io.github.simplesoftwareorg.jui.nav.v1";

@@ -101,14 +101,47 @@ void kit_add_nav(uint32_t component, uint32_t kind) {
     end_record();
 }
 
-void kit_set_children(uint32_t parent, const uint32_t *kids, uint32_t count) {
+static void put_children(uint32_t parent, const char *name, const uint32_t *kids, uint32_t count) {
     RecordsChildren *record = open_record(records_kind_children);
     record->component = parent;
     record->key = RECORDS_NONE;
     record->template = RECORDS_NONE;
     record->count = count;
-    record->key_name = span_of("children");
+    record->key_name = span_of(name);
     record->list = records_writer_tail(&test_writer, kids, count * number_bytes);
+    end_record();
+}
+
+void kit_set_children(uint32_t parent, const uint32_t *kids, uint32_t count) {
+    put_children(parent, "children", kids, count);
+}
+
+void kit_set_child(uint32_t parent, const uint32_t *kid) {
+    put_children(parent, "child", kid, 1);
+}
+
+void kit_add_text(uint32_t component, const char *words) {
+    kit_add_basic(component, "Text");
+    kit_set_named_text(component, "text", words);
+}
+
+void kit_set_text_scale(uint32_t percent) {
+    RecordsPreferences *record = open_record(records_kind_preferences);
+    record->text_scale = percent;
+    end_record();
+}
+
+void kit_press_key(uint32_t code) {
+    RecordsKey *record = open_record(records_kind_key);
+    record->phase = records_key_down;
+    record->code = code;
+    end_record();
+}
+
+void kit_put_array(const char *path) {
+    RecordsDataWrite *record = open_record(records_kind_data_write);
+    record->value = records_value_array;
+    record->path = span_of(path);
     end_record();
 }
 

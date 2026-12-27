@@ -9,6 +9,7 @@ c_library(
         "src/host.c",
         "src/item.c",
         "src/package.c",
+        "src/panes.c",
         "src/routes.c",
         "src/trail.c",
     ],
@@ -48,6 +49,16 @@ c_library(
 c_test(
     name = "menu_test",
     srcs = ["tests/menu_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/host:host",
+    ],
+)
+
+c_test(
+    name = "panes_test",
+    srcs = ["tests/panes_test.c"],
     deps = [
         ":kit",
         ":nav",
