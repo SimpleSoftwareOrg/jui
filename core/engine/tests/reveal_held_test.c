@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "core/engine/engine.h"
+#include "core/frame/identity.h"
 #include "core/frame/scroll.h"
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -80,16 +81,17 @@ static uint32_t focused_target(void) {
     return UINT32_MAX;
 }
 
-static bool focused_in_view(void) {
-    uint32_t target = focused_target();
-    if (target == UINT32_MAX) {
-        return false;
-    }
+static bool target_in_view(uint32_t target) {
     const JuiScroll *scroll = root_scroll();
     int32_t top = (int32_t)sdk_top(engine.frame.targets[target].rect.point) - (int32_t)(sdk_top(scroll->rect.point) + scroll->remainder);
     int32_t height = (int32_t)sdk_height(engine.frame.targets[target].rect.size);
     int32_t view = (int32_t)sdk_height(scroll->rect.size);
     return height <= view ? top >= 0 && top + height <= view : top < view && top + height > 0;
+}
+
+static bool focused_in_view(void) {
+    uint32_t target = focused_target();
+    return target != UINT32_MAX && target_in_view(target);
 }
 
 static uint32_t press_tab(bool backward) {
@@ -184,8 +186,36 @@ static void tall_held_item_reveals_control_below_fold(ctest_t *test) {
     CHECK(test, focused_in_view());
 }
 
+static uint32_t shown_button_not_held(uint32_t held_item) {
+    for (uint32_t i = 0; i < engine.frame.target_count; i++) {
+        if (engine.frame.targets[i].item != held_item && target_in_view(i)) {
+            return i;
+        }
+    }
+    return UINT32_MAX;
+}
+
+static void a_control_of_another_item_does_not_go_to_the_held_one(ctest_t *test) {
+    items_with_two_buttons(item_total, item_total);
+    CHECK(test, press_tab(false) <= layouts_most);
+    CHECK(test, press_tab(false) <= layouts_most);
+    uint32_t held_item = engine.focus.item;
+    scroll_by_wheel(1500);
+    uint32_t before = root_scroll()->offset;
+    uint32_t target = shown_button_not_held(held_item);
+    CHECK(test, target != UINT32_MAX);
+    if (target != UINT32_MAX) {
+        kit_a11y(&engine, jui_frame_identity(&engine.frame, engine.frame.targets[target].node), records_a11y_activate);
+        jui_engine_frame(&engine);
+        CHECK(test, engine.focus.item != held_item);
+        CHECK(test, focused_in_view());
+        CHECK(test, root_scroll()->offset + screen_height > before);
+    }
+}
+
 CTEST_SUITE("reveal_held",
             { "tab_to_control_in_held_item_above_reveals_it", tab_to_control_in_held_item_above_reveals_it },
             { "touch_swipe_then_tab_reveals_held_item_on_first_frame", touch_swipe_then_tab_reveals_held_item_on_first_frame },
             { "tab_to_control_in_held_item_below_reveals_it", tab_to_control_in_held_item_below_reveals_it },
-            { "tall_held_item_reveals_control_below_fold", tall_held_item_reveals_control_below_fold })
+            { "tall_held_item_reveals_control_below_fold", tall_held_item_reveals_control_below_fold },
+            { "a_control_of_another_item_does_not_go_to_the_held_one", a_control_of_another_item_does_not_go_to_the_held_one })
