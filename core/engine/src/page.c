@@ -47,8 +47,8 @@ static uint32_t row_reach(const JuiEngine *engine, uint32_t node) {
         return 0;
     }
     uint32_t parent = engine->frame.parent[node];
-    uint32_t kind = page_basic_kind(engine, parent);
-    bool rows = (kind == jui_basic_column || kind == jui_basic_list) && sdk_number(parent, jui_basic_column_rows) != 0;
+    bool holds = page_basic_kind(engine, parent) == jui_basic_column || page_list_along(engine, parent, false);
+    bool rows = holds && sdk_number(parent, jui_basic_column_rows) != 0;
     return rows ? parts_min(sdk_token(sdk_token_control_padding), sdk_token(sdk_token_card_padding)) : 0;
 }
 

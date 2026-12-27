@@ -119,7 +119,7 @@ takes the whole row, and a Button keeps its focus ring inside it. With `juiSelec
 borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
 `Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
 Where the page gives its rows a padding of their own, a row that is a borderless `Button` reaches `control_padding` into it on both sides,
-so its words stand under a heading above the rows and its grounds, focus ring and target end outside the words; in a `Card`, or without such
+so words that fill it (a `Row` with a weighted Text) stand under a heading above the rows, and its grounds, focus ring and target end outside the words; in a `Card`, or without such
 a padding, it stays inside. `scenarios/basic/rows.jsonl` and `rows_edge.jsonl`.
 
 ## TextField
