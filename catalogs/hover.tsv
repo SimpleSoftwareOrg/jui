@@ -104,8 +104,8 @@ work	Sparkline	label	none		default	-	-	none	-	packages/work_sparkline.jsonl#part
 work	TreeList	label	none		default	-	-	none	-	packages/work_tree_list.jsonl#part@50,50	A stub that draws its label only (#1714)
 
 work	Palette	field	feedback		text	tap	focus	text	-	packages/work_palette.jsonl:open_last_used#part@50,15	A press edits the query text
-work	Palette	row	feedback		text	press	arrows	text	-	packages/work_palette.jsonl:open_last_used#part@50,31	A press takes the row and closes; cursor and keyboard stay text because core treats any node calling sdk_text_editor as text input
-work	Palette	heading	none		text	-	-	text	-	packages/work_palette.jsonl:open_last_used#part@50,20	Quiet group heading: not a target; cursor and keyboard stay text because core treats any node calling sdk_text_editor as text input
+work	Palette	row	feedback		pointer	press	arrows	none	-	packages/work_palette.jsonl:open_last_used#part@50,31	A press takes the row and closes; the row under the pointer has a ground of its own
+work	Palette	heading	none		default	-	-	text	-	packages/work_palette.jsonl:open_last_used#part@50,20	Quiet group heading: not a target
 
 work	MoveList	label	none		default	-	-	none	-	packages/work_move_list.jsonl#part@50,50	A stub that draws its label only (#1725)
 

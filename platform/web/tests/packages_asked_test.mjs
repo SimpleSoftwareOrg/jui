@@ -27,7 +27,7 @@ function pageOf(packs) {
   const used = packs.flatMap((name) => Object.entries(parts[name]).map(([component, given]) => ({ id: component, '@catalogId': `io.github.simplesoftwareorg.jui.${name}.v1`, component, ...given })));
   const inside = packs.includes('mark') ? ['one', 'two', 'three'].map((each) => ({ id: `inside_${each}`, component: 'Text', text: `Inside ${each}` })) : [];
   const own = { id: 'own', component: 'Text', text: 'Basic' };
-  return { shown: ['Basic', ...[...used, ...inside].map(({ text, label }) => text ?? label)],
+  return { shown: ['Basic', ...[...used, ...inside].filter(({ open }) => !open).map(({ text, label }) => text ?? label)],
     messages: [{ version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
       { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['own', ...used.map(({ id }) => id)] }, own, ...used, ...inside] } }] };
 }

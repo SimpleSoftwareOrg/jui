@@ -94,9 +94,7 @@ static void send_query(SdkNode node) {
 }
 
 static void tick_pending(SdkNode node) {
-    if (palette_flag(node, pal_flag_pending)) {
-        send_query(node);
-    }
+    send_query(node);
     if (palette_flag(node, pal_flag_pending)) {
         uint32_t elapsed = sdk_now_ms() - sdk_word(node, pal_word_query_at);
         sdk_wake_after(node, elapsed < palette_throttle_ms ? palette_throttle_ms - elapsed : palette_throttle_ms);
@@ -212,7 +210,6 @@ static void paint_card(SdkNode node, const PaletteLayout *layout) {
 static void prepare(SdkNode node) {
     open_init(node);
     palette_sync(node, false);
-    tick_pending(node);
     tick_waiting(node);
 }
 
@@ -225,6 +222,10 @@ void work_palette_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PaletteLayout layout = compute_layout(node, size);
     palette_reveal(node, &layout);
     paint_card(node, &layout);
+    if (palette_flag(node, pal_flag_pending)) {
+        tick_pending(node);
+        tick_waiting(node);
+    }
     bool has_hover = false;
     PaletteItem hovered = {0};
     palette_update_hover(node, &layout, &has_hover, &hovered);
