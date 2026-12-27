@@ -332,9 +332,103 @@ static void triangle_stops_when_point_buffer_is_full(ctest_t *test) {
     triangle_refused_once_at(test, 0);
 }
 
+static uint32_t focus_ring_count(const JuiDraw **first) {
+    uint32_t count = 0;
+    *first = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && draw->style == sdk_box_focus_ring) {
+            if (*first == 0) {
+                *first = draw;
+            }
+            count++;
+        }
+    }
+    return count;
+}
+
+static void focus_grid(uint8_t keyboard) {
+    jui_engine_frame(&engine);
+    engine.focus.row = engine.frame.row[0];
+    engine.focus.item = engine.frame.item[0];
+    engine.focus.keyboard = keyboard;
+    jui_engine_frame(&engine);
+}
+
+static void empty_grid_scene(bool set_rows) {
+    static const uint32_t children[] = {1};
+    scene_open();
+    if (set_rows) {
+        scene_data("/rows", 0);
+    }
+    scene_window(400);
+    scene_grid(0, "root", "");
+    scene_column(1, "column");
+    scene_children(0, children, 1);
+}
+
+static void empty_grid_draws_focus_ring_when_focus_visible(ctest_t *test) {
+    const JuiDraw *ring = 0;
+    empty_grid_scene(true);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    focus_grid(jui_focus_pointed);
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 0);
+    focus_grid(jui_focus_shown);
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 1);
+    if (ring != 0) {
+        CHECK_EQ_U64(test, ring->point, engine.frame.point[0]);
+        CHECK_EQ_U64(test, ring->size, engine.frame.size[0]);
+    }
+    empty_grid_scene(false);
+    focus_grid(jui_focus_shown);
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 1);
+    scene_single_grid();
+    scene_window(400);
+    scene_property_text(0, table_data_grid_filter, "name:contains:zzz");
+    focus_grid(jui_focus_shown);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, table_row_count(0), 0);
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 1);
+}
+
+static void check_row_ring(ctest_t *test) {
+    const JuiDraw *ring = 0;
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 1);
+    if (ring != 0) {
+        jui_frame_enter(&engine);
+        CHECK_EQ_U64(test, sdk_top(ring->point), table_row_height());
+        CHECK_EQ_U64(test, sdk_height(ring->size), table_row_height());
+    }
+}
+
+static void grid_with_rows_draws_focus_ring_only_on_cursor_row(ctest_t *test) {
+    const JuiDraw *ring = 0;
+    scene_single_grid();
+    scene_window(400);
+    CHECK_EQ_U64(test, scene_failures, 0);
+    focus_grid(jui_focus_shown);
+    check_row_ring(test);
+    scene_data("/rows", 0);
+    focus_grid(jui_focus_shown);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, table_row_count(0), 0);
+    CHECK_EQ_U64(test, focus_ring_count(&ring), 1);
+    if (ring != 0) {
+        CHECK_EQ_U64(test, ring->point, engine.frame.point[0]);
+        CHECK_EQ_U64(test, ring->size, engine.frame.size[0]);
+    }
+    scene_rows();
+    focus_grid(jui_focus_shown);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, table_row_count(0), scene_count);
+    check_row_ring(test);
+}
+
 CTEST_SUITE("table_header",
             { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
             { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
             { "narrow_center_title_clips_with_ellipsis", narrow_center_title_clips_with_ellipsis },
             { "hidden_column_draws_nothing", hidden_column_draws_nothing },
-            { "triangle_stops_when_point_buffer_is_full", triangle_stops_when_point_buffer_is_full })
+            { "triangle_stops_when_point_buffer_is_full", triangle_stops_when_point_buffer_is_full },
+            { "empty_grid_draws_focus_ring_when_focus_visible", empty_grid_draws_focus_ring_when_focus_visible },
+            { "grid_with_rows_draws_focus_ring_only_on_cursor_row", grid_with_rows_draws_focus_ring_only_on_cursor_row })
