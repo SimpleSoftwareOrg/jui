@@ -13,6 +13,7 @@ c_wasm(
     deps = [":glue"],
     exports = [
         "proto_start",
+        "proto_press_session",
         "proto_json_inbox_capacity",
         "proto_json_inbox_address",
         "proto_feed",

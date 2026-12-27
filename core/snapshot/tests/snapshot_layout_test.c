@@ -39,6 +39,7 @@ static LayoutField state_members[] = {
     {STATE_ENTRY(layout_hash)}, {STATE_ENTRY(records)},
     {STATE_ENTRY(sequence)}, {STATE_ENTRY(surface)},
     {STATE_ENTRY(focus)}, {STATE_ENTRY(input_cause)},
+    {STATE_ENTRY(answered)},
     {STATE_ENTRY(outbox_sequence)}, {STATE_ENTRY(windows_asked)},
     {STATE_ENTRY(rows)}, {STATE_ENTRY(local_bytes)},
     {STATE_ENTRY(item_state_count)}, {STATE_ENTRY(item_state_dropped)},

@@ -54,13 +54,9 @@ static bool extra_frame(void) {
 
 static bool news;
 
-static bool protocol_kind(uint32_t kind) {
-    return kind < records_kind_pointer || kind == records_kind_log_append;
-}
-
 static void show_news(JuiBytes record, uint32_t kind) {
     RecordsPointer pointer;
-    news = news || protocol_kind(kind);
+    news = news || records_from_protocol(kind);
     if (stepping || !news || kind != records_kind_pointer || record.length < sizeof pointer) {
         return;
     }
@@ -73,11 +69,11 @@ static void show_news(JuiBytes record, uint32_t kind) {
 
 static void around_record(uint32_t kind, bool before) {
     bool input = kind == records_kind_pointer || kind == records_kind_key || kind == records_kind_text;
-    bool every = (run_options & (option_full_motion | option_checks_only)) == option_full_motion && !protocol_kind(kind);
+    bool every = (run_options & (option_full_motion | option_checks_only)) == option_full_motion && !records_from_protocol(kind);
     if (before && (input || every) && (run_options & option_checks_only) == 0) {
         session_settle();
     }
-    if (!before && !protocol_kind(kind) && (run_options & option_extra_frames) != 0 && extra_frame()) {
+    if (!before && !records_from_protocol(kind) && (run_options & option_extra_frames) != 0 && extra_frame()) {
         session_frame();
     }
     if (!before && every) {

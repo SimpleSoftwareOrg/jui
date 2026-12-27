@@ -8,11 +8,11 @@ import { layoutHash } from '../../js/records_layout.js';
 import { pathToFileURL } from 'node:url';
 
 const wasm = new WebAssembly.Module(readFileSync(process.argv[2]));
-const { openTransport } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
+const { openTransport, numberPresses, startProtocol } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const restart = Symbol('restart');
-const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21 };
+const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21, answered: 27 };
 let failed = 0;
 
 function check(name, ok, detail = '') {
@@ -29,6 +29,7 @@ const answer = '{"version":"1.0","updateComponents":{"surfaceId":"main","compone
 const screen = surface + components;
 const late = '{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"title","component":"Text","text":"Streamed"}]}}\n';
 const cut = surface + components.slice(0, 90);
+const openHalf = late.slice(0, late.indexOf('"components"'));
 const longScreen = screen.replaceAll('"main"', `"${'m'.repeat(200)}"`);
 const expectedAction = '{"version":"1.0","action":{"name":"press","surfaceId":"main","sourceComponentId":"go",'
   + '"timestamp":"2024-12-19T00:24:50.123Z","context":{}}}';
@@ -199,6 +200,15 @@ const routes = {
   },
   '/live/actions': (request, response) => response.writeHead(200, jsonl).end(answer),
   '/live/waits': () => {},
+  '/live/answers': (request, response) => {
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      const number = JSON.parse(body).action?.metadata?.extensions?.org_simplesoftware_jui_press;
+      const told = number ? `{"version":"1.0","juiAnswered":{"press":"${number}"}}\n` : '';
+      response.writeHead(200, jsonl).end(answer + told);
+    });
+  },
   '/live/empty': (request, response) => response.writeHead(200).end(),
   '/live/none': (request, response) => response.writeHead(204).end(),
   '/blank.jsonl': (request, response) => {
@@ -256,6 +266,11 @@ const sockets = {
   '/ws/over': (socket) => {
     sendLines(socket, screen);
     socket.write(frame(8, closeNormal));
+  },
+  '/ws/halves': (socket, count) => {
+    sendLines(socket, screen);
+    if (count > 1) sendLines(socket, openHalf);
+    pages.push(socket);
   },
   '/ws/cut': (socket, count) => {
     if (count > 1) {
@@ -586,8 +601,8 @@ async function a_press_from_before_again_is_told_after_the_message() {
   run.transport.close();
 }
 
-async function a_call_from_before_again_takes_no_press_with_it(half) {
-  const name = `a_call_from_before_again_takes_no_press_with_it, ${half ? 'inside a message' : 'between messages'}`;
+async function a_call_from_before_again_takes_no_press_with_it(where) {
+  const name = `a_call_from_before_again_takes_no_press_with_it, ${where}`;
   const run = live('/half.jsonl', '/live/actions');
   await until(() => run.bytes().length === reference(screen).length);
   const old = seenIn(run);
@@ -596,7 +611,7 @@ async function a_call_from_before_again_takes_no_press_with_it(half) {
   run.transport.again();
   await until(() => pagesBuilt(run) === 2);
   await pause(20);
-  if (!half) {
+  if (where === 'between messages') {
     pages.pop().write(late.slice(50));
     await until(() => run.exports.proto_idle() === 1);
   }
@@ -605,13 +620,89 @@ async function a_call_from_before_again_takes_no_press_with_it(half) {
   const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
   run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
   await pause(20);
-  if (half) pages.pop().write(late.slice(50));
+  if (where === 'inside a message') pages.pop().write(late.slice(50));
+  if (where === 'inside a message that never ends') pages.pop().end(openHalf.slice(50));
   const sent = () => requests.slice(first).map(({ body }) => body).filter((body) => body.includes('"action":') || body.includes('callAgentFunction'));
   await until(() => sent().length > 0);
   await settled();
   check(`${name}: the press behind it is sent alone`, sent().join('') === `${expectedAction}\n`);
   check(`${name}: the call is told once`, lostRecords(run) === 1 && kindList(run.bytes()).filter((kind) => kind === kinds.functionResult).length === 1);
   check(`${name}: nothing is refused`, run.exports.proto_failures() === failed);
+  run.transport.close();
+}
+
+const pressNumber = 'org_simplesoftware_jui_press';
+
+async function pressWithNumbers(numbers) {
+  const kept = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  const run = live('/live.jsonl', '/live/answers');
+  await until(() => run.bytes().length === reference(screen).length);
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: numbers });
+  numberPresses(run.exports);
+  Object.defineProperty(globalThis, 'crypto', kept);
+  const first = requests.length;
+  press(run);
+  await until(() => run.transport.status().actionsSent === 1);
+  await settled();
+  return { run, body: requests.slice(first).map(({ body }) => body).join('') };
+}
+
+async function whoever_writes_a_number_understands_the_answer() {
+  const name = 'whoever_writes_a_number_understands_the_answer';
+  const { run, body } = await pressWithNumbers(crypto);
+  const [sent, ...others] = body.trim().split('\n');
+  const number = JSON.parse(sent).action.metadata?.extensions?.[pressNumber];
+  check(`${name}: the first action has a number`, /^(?!0{16})[0-9a-f]{16}-0$/.test(number), body);
+  check(`${name}: the answer comes after the changes, before its commit`, kindList(run.bytes()).slice(-4).join(' ') === [kinds.component + 1, kinds.commit, kinds.answered, kinds.commit].join(' '), kindList(run.bytes()).join(' '));
+  check(`${name}: no error line`, others.length === 0 && run.exports.proto_failures() === 0 && lostRecords(run) === 0, others.join(' '));
+  run.transport.close();
+}
+
+function the_start_numbers_the_presses_and_says_what_the_page_can_do() {
+  const name = 'the_start_numbers_the_presses_and_says_what_the_page_can_do';
+  const { exports } = new WebAssembly.Instance(wasm, {});
+  const own = startProtocol(exports);
+  check(`${name}: what it can do`, JSON.stringify(own).includes('org_simplesoftware_jui_limits'), JSON.stringify(own));
+  const out = [];
+  feedAll(exports, screen, out);
+  const pressed = actionRecords(componentSlot(join(out), 'go'), 1, records(join(out)).length);
+  view(exports, exports.proto_record_inbox_address(), pressed.length).set(pressed);
+  const length = exports.proto_actions(pressed.length);
+  const line = new TextDecoder().decode(view(exports, exports.proto_json_outbox_address(), length));
+  check(`${name}: a press has its number`, line.includes(`"${pressNumber}":"`) && !line.includes(`"${pressNumber}":"${'0'.repeat(16)}`), line);
+}
+
+async function the_number_of_the_session_is_the_random_one_of_the_browser() {
+  const name = 'the_number_of_the_session_is_the_random_one_of_the_browser';
+  const asked = [];
+  const given = (...words) => ({ getRandomValues: (out) => { asked.push(out.length * out.BYTES_PER_ELEMENT); out.set(words); return out; } });
+  const known = await pressWithNumbers(given(0x01234567, 0x89abcdef));
+  check(`${name}: all 64 bits`, known.body.includes(`"${pressNumber}":"0123456789abcdef-0"`) && asked.join() === '8', known.body);
+  known.run.transport.close();
+  for (const [without, numbers] of Object.entries({ 'no random numbers': undefined, 'no function for them': {}, 'zero is no number': given(0, 0) })) {
+    const plain = await pressWithNumbers(numbers);
+    check(`${name}: ${without}, the action as before`, plain.body === `${expectedAction}\n`, plain.body);
+    check(`${name}: ${without}, the page goes on`, plain.run.transport.status().actionsLost === 0 && plain.run.exports.proto_failures() === 0 && !kindList(plain.run.bytes()).includes(kinds.answered));
+    plain.run.transport.close();
+  }
+}
+
+async function records_held_at_the_close_of_a_socket_are_told() {
+  const name = 'records_held_at_the_close_of_a_socket_are_told';
+  const run = start(at('/ws/halves').replace('http', 'ws'), { config: { retryFirst: 50 } });
+  await until(() => run.bytes().length === reference(screen).length);
+  const old = seenIn(run);
+  pages.pop().destroy();
+  await until(() => pagesBuilt(run) === 2);
+  await settled();
+  const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
+  run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
+  await settled();
+  check(`${name}: not before`, lostRecords(run) === 0 && run.state() === 'open');
+  pages.pop().write(frame(8, closeNormal));
+  await until(() => run.state() === 'ended');
+  await settled();
+  check(`${name}: the call and the press`, lostRecords(run) === 2 && run.transport.status().actionsLost === 1, `${lostRecords(run)}`);
   run.transport.close();
 }
 
@@ -917,8 +1008,12 @@ async function a_page_can_close_while_it_asks_for_a_sign_in() {
 for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_cut_stream_is_not_sent_again, an_action_without_a_stream_is_not_sent,
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({}, 'live'),
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({ live: undefined }, 'without live'),
-  () => a_call_from_before_again_takes_no_press_with_it(false),
-  () => a_call_from_before_again_takes_no_press_with_it(true),
+  () => a_call_from_before_again_takes_no_press_with_it('between messages'),
+  () => a_call_from_before_again_takes_no_press_with_it('inside a message'),
+  () => a_call_from_before_again_takes_no_press_with_it('inside a message that never ends'),
+  records_held_at_the_close_of_a_socket_are_told,
+  whoever_writes_a_number_understands_the_answer,
+  the_start_numbers_the_presses_and_says_what_the_page_can_do, the_number_of_the_session_is_the_random_one_of_the_browser,
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,

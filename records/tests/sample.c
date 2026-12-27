@@ -179,6 +179,11 @@ static void agent_record(RecordsWriter *writer) {
         opened->url = tail_text(writer, "https://example.org/");
     }
     records_writer_finish(writer);
+    RecordsAnswered *answered = records_writer_start(writer, records_kind_answered, 0);
+    if (answered != NULL) {
+        answered->input = 7;
+    }
+    records_writer_finish(writer);
 }
 
 uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {

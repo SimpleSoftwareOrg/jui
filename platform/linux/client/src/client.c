@@ -43,7 +43,11 @@ bool client_open(const ClientConfig *config) {
         return false;
     }
     TransportConfig wire = {config->stream_url, config->action_url, client.linked.config, 0, 0, 0};
-    return transport_open(&client.transport, &wire);
+    bool opened = transport_open(&client.transport, &wire);
+    if (opened && !transport_number_presses(&client.transport)) {
+        fprintf(stderr, "jui: no random number, so the presses go without theirs\n");
+    }
+    return opened;
 }
 
 void client_close(void) {

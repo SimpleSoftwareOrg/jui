@@ -40,7 +40,7 @@ static uint32_t require_active(Protocol *protocol) {
     return fail_path(protocol, records_code_integrity_error, text, surface_path);
 }
 
-static uint32_t outbox_full(Protocol *protocol) {
+uint32_t outbox_full(Protocol *protocol) {
     ProtocolText empty = {NULL, 0};
     return protocol_fail_at(protocol, records_code_validation_failed, limit_message, &empty);
 }
@@ -184,7 +184,7 @@ static uint32_t commit_kind(Protocol *protocol) {
 }
 
 uint32_t commit_version_one(Protocol *protocol) {
-    return commit_kind(protocol);
+    return protocol->message.kind == message_answered ? press_commit(protocol) : commit_kind(protocol);
 }
 
 static bool write_surface_create(Protocol *protocol) {

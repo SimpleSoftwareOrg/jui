@@ -37,6 +37,12 @@ c_test(
 )
 
 c_test(
+    name = "answered_test",
+    srcs = ["tests/answered_test.c"],
+    deps = [":transport", ":test_server", ":describe", "//records:records"],
+)
+
+c_test(
     name = "refusal_test",
     srcs = ["tests/refusal_test.c"],
     deps = [

@@ -81,6 +81,8 @@ async function main() {
     check('the action comes from the first frame drawn for the press, with no extra frame before it',
       after.frames.length >= 1 && Math.abs(stamp - after.frames[0].wall) <= 1000 && after.frames[0].digest === digest,
       JSON.stringify({ stamp, frames: after.frames, digest }));
+    const press = action.metadata?.extensions?.org_simplesoftware_jui_press;
+    check('the action carries the number of its press, and the session is not zero', /^(?!0{16})[0-9a-f]{16}-[1-9][0-9]*$/.test(press), press);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));

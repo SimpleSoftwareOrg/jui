@@ -7,6 +7,10 @@ _Static_assert(sizeof(RecordsHeader) == records_header_bytes, "RecordsHeader");
 _Static_assert(sizeof(RecordsSpan) == records_size_span, "RecordsSpan");
 _Static_assert(sizeof(uint32_t) == records_size_word, "uint32_t");
 
+bool records_from_protocol(uint32_t kind) {
+    return kind < records_kind_pointer || kind == records_kind_log_append || kind == records_kind_answered;
+}
+
 static uint32_t aligned_up(uint32_t value) {
     return (value + records_align - 1) / records_align * records_align;
 }

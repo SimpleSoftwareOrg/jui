@@ -131,6 +131,8 @@ static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, con
         return response_value(protocol, event);
     case slot_response_error:
         return object_program(protocol, event, "error must be an object");
+    case slot_answered_press:
+        return press_answered(protocol, event);
     default:
         return log_message_value(protocol, frame, event);
     }

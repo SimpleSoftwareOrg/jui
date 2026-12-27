@@ -103,6 +103,8 @@ not look inside the lines. An `agentFunctionResponse` comes back on the stream o
   extensions) up to 256 bytes; trailers are read and ignored. `GET` and `POST` send `Connection: close`.
 - **Two sources, one protocol**: the stream and an action response feed the same `Protocol`. A source that leaves a message
   half-read keeps the protocol until that message ends; the other waits. Action `POST`s go one at a time, in order.
+- **Number of the session**: `transport_number_presses`, called once after `transport_open`, takes 8 bytes from `getrandom`, so that every
+  action carries the number of its press ([records.md](records.md#kinds)). False: there is no random number, and the actions go without.
 - **WebSocket**: a random 16-byte key from `getrandom`, the accept checked, client frames masked with random keys, text and
   continuation frames fed as they arrive (a message boundary is a line boundary: a newline is fed after a message that does not end
   with one), ping answered with pong, pongs ignored, a close answered. Refused: binary frames, masked server frames, reserved bits,
@@ -186,6 +188,7 @@ the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a cata
 | `proto_act_lost()` | queues one message with an `error` record of code `ACT_LOST` for the core, between two messages of the agent only. Returns its length at `proto_outbox_address()`; 0 when a message is half-read or the outbox has no room |
 | `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
 | `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
+| `proto_press_session(high, low)` | the number of the session in two halves of 32 bits; 0 is none ([records.md](records.md#kinds)). `startProtocol(exports)` of `transport.js` calls `proto_start()`, gives this number once, from the browser's random numbers, and returns the capabilities |
 | `proto_capabilities()` | writes the renderer capabilities of `proto_start`'s configuration (`protocol_capabilities`, [limits.md](limits.md#advertising-the-caps): the catalog ids, `org_simplesoftware_jui_limits`, `_window` and `_basic`, JUI's Basic extension properties) as one JSON line at `proto_json_inbox_address()` and returns its length; read it before the next `proto_feed` |
 
 How it holds the native contract:
@@ -235,8 +238,9 @@ Without `live` a page asks for its stream and sends its actions as above, and no
   never sent, neither before the new page is built nor as an act on the page that now has that slot, and the core is told `ACT_LOST`
   ([records.md](records.md#an-action-of-a-page-that-is-gone)). `actionsLost` does not count it. The same holds without `live` and on every host.
 - **A record that has to wait.** The protocol cannot refuse a call while a message is half read, so it does not take that record, nor those
-  behind it. They stay in the protocol's record inbox (32 KB) in their order and are offered again when the message ends, or with the next
-  records of the core. What finds no room there is not kept, and the core is told `ACT_LOST`. The Linux and the Android host keep them too.
+  behind it. They stay in the protocol's record inbox (32 KB) in their order and are offered again when a piece of the stream ends
+  between two messages, when the stream ends, or with the next records of the core. What finds no room there is not kept, and the core is
+  told `ACT_LOST`. The Linux and the Android host keep them too.
 - **Sign-in.** An answer that asks for a sign-in gives the state `signin`: the stream and an action in flight are let go, what was not sent is
   lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`. Redirects are not followed
   (`fetch` with `redirect: 'manual'`): a browser then gives an answer of the type `opaqueredirect` without its number, so `error` is `status 0`;
