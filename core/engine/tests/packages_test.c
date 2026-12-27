@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -320,7 +321,44 @@ static void a_node_writes_into_its_owners_binding(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)jui_data_number(&engine.data, data_at("/source/count")).mantissa, 7);
 }
 
+static uint32_t built_in(const char *kind, uint32_t items) {
+    static const uint32_t root[] = {slot_pages, slot_two};
+    static char path[32];
+    screen();
+    (void)jui_engine_register(&engine, &chart);
+    if (kind != 0) {
+        kit_component(&engine, slot_pages, "pages", kind);
+    } else {
+        kit_typed(&engine, slot_pages, chart_catalog, 1);
+    }
+    kit_children(&engine, slot_root, root, 2);
+    kit_component(&engine, slot_two, "two", "Text");
+    kit_component(&engine, slot_one, "one", "Text");
+    kit_template(&engine, slot_pages, slot_one, "/items");
+    kit_data_container(&engine, "/items", records_value_array);
+    for (uint32_t i = 0; i < items; i++) {
+        snprintf(path, sizeof path, "/items/%u/name", i);
+        kit_data_text(&engine, path, "Item");
+    }
+    jui_engine_frame(&engine);
+    return engine.frame.count[kit_node_of(&engine, slot_pages)];
+}
+
+static void a_part_of_a_package_gets_every_item(ctest_t *test) {
+    CHECK_EQ_U64(test, built_in(0, 200), 200);
+    CHECK_EQ_U64(test, built_in("Row", 200), jui_list_window);
+}
+
+static void a_part_with_too_many_items_leaves_room(ctest_t *test) {
+    uint32_t built = built_in(0, 600);
+    CHECK(test, built > jui_list_window && built < jui_frame_node_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK(test, kit_node_of(&engine, slot_two) != jui_row_none);
+}
+
 CTEST_SUITE("packages",
+            { "a_part_with_too_many_items_leaves_room", a_part_with_too_many_items_leaves_room },
+            { "a_part_of_a_package_gets_every_item", a_part_of_a_package_gets_every_item },
             { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
             { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
             { "package_functions_write_the_data_model", package_functions_write_the_data_model },
