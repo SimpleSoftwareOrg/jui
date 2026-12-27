@@ -33,7 +33,6 @@ c_library(
         "src/when.c",
         "src/when_layout.c",
         "src/when_paint.c",
-        "src/when_time.c",
     ],
     headers = ["form.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],

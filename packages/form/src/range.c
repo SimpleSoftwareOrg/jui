@@ -121,11 +121,9 @@ static void paint_grid(SdkNode node, SdkPoint point, uint32_t width, FormDayMark
 static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize field = sdk_size(sdk_width(size), field_height(node, sdk_width(size)));
     SdkPoint inside = form_field_draw(node, form_date_range_picker_label, point, field);
-    uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t right = sdk_left(point) + sdk_width(size) - form_less(sdk_width(size), icon + sdk_token(sdk_token_control_padding));
     uint32_t style = opened(node) ? sdk_style_link : sdk_style_body;
     draw_range(node, inside, sdk_width(size));
-    sdk_icon(sdk_point(right, sdk_top(inside) + form_centered(sdk_token(sdk_token_line_height_body), icon)), sdk_size(icon, icon), form_icon_calendar, style);
+    form_calendar_icon(point, sdk_width(size), sdk_top(inside), style);
 }
 
 static void announce_closed(SdkNode node) {
