@@ -51,8 +51,24 @@ did not add, passed before your change. When your change is meant to alter its r
 `UPDATE=1`, read the difference of every list, look at every picture, and say in your result which files changed and why. Then play it again
 without `UPDATE=1`. When your change is not meant to alter them, it has a fault: repair it, and keep the recorded files.
 
-Neither compares a size with `budgets.json`; only the hosted checks do. When your change adds code or fixed memory, say in `open_questions` that
-its size is not known.
+None of these compares a size with `budgets.json`; the hosted checks do. Measure before you hand in. For a package, here `packages/dock`:
+
+    tools/budget/measure.sh package_dock /tmp/size.json
+    tools/budget/early.sh /tmp/size.json
+
+For the core, after a change in `core/`, `catalogs/core/`, `records/`, `render/`, `text/`, `theme/`, `icons/` or `platform/web/host/`:
+
+    tools/budget/measure.sh wasm32_recording /tmp/size.json
+    tools/budget/early.sh /tmp/size.json
+    jq '.gz_bytes - .over_gz_bytes' /tmp/size.json
+
+`early.sh` must end with exit 0: it compares every number in the file with its limit. Its advice to raise a budget is not for you. The number that `jq`
+prints may be at most `gz_bytes` of `wasm32` in `budgets.json`. `packages/shared/` has no target of its own: measure `package_code`, `package_mark`,
+`package_track` and `package_work`. There is little room: on 27 December the core had 362 bytes left and Dock 12, and each merge changes that.
+
+Write the numbers and their limits in your result. A change that goes over a limit is not taken: save the bytes in the same package, or in the core,
+without a change in what it does. When nothing can be saved, stop there and say so in `open_questions`. The JavaScript of `platform/web` and the fixed
+memory of the core cannot be measured like this here: when your change adds to them, say that too.
 
 ## What you may not loosen
 
