@@ -145,7 +145,10 @@ class Rows {
     return [left, top, Math.max(...boxes.map((each) => each[1] + each[3])) - left, Math.max(...boxes.map((each) => each[2] + each[4])) - top];
   }
 
+  // a field with its panel is two places of one component and item: it is scrolled and pressed by its own nodes, not by all that is in it
   ownBox(id) {
+    const items = this.now.places.filter(([slot, , , , , , hidden]) => this.idOf(slot) === id && hidden === 0).map(([, item]) => item);
+    if (new Set(items).size === items.length) return this.box(id);
     const boxes = this.now.a11y.map(([slot], index) => [slot, ...(this.now.nodes[index]?.numbers.slice(2) ?? [0, 0, 0, 0, 1])])
       .filter(([slot, , , width, height, hidden]) => this.idOf(slot) === id && hidden === 0 && width > 0 && height > 0);
     if (boxes.length === 0) return this.box(id);

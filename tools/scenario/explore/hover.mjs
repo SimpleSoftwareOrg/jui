@@ -183,11 +183,12 @@ function isPlaceholder(sdk, draws) {
 
 function boxOf(frame, slot, item) {
   const mine = ([owner, each]) => owner === slot && (item === null || each === item);
-  const boxes = [
-    ...frame.a11y.flatMap((entry, index) => (mine(entry) && frame.nodes[index].numbers[6] === 0 ? [frame.nodes[index].numbers.slice(2, 6)] : [])),
-    ...frame.places.flatMap((entry) => (mine(entry) && entry[6] === 0 ? [entry.slice(2, 6)] : [])),
-  ];
-  if (boxes.length === 0) return null;
+  const nodes = frame.a11y.flatMap((entry, index) => (mine(entry) && frame.nodes[index].numbers[6] === 0 ? [frame.nodes[index].numbers.slice(2, 6)] : []));
+  const places = frame.places.filter((entry) => mine(entry) && entry[6] === 0);
+  // two places of one component and item are a field and its panel
+  const panel = new Set(places.map(([, each]) => each)).size < places.length;
+  const boxes = [...nodes, ...places.map((entry) => entry.slice(2, 6))];
+  if (!panel) return boxes[0] ?? null;
   const left = Math.min(...boxes.map(([each]) => each));
   const top = Math.min(...boxes.map(([, each]) => each));
   const right = Math.max(...boxes.map(([each, , width]) => each + width));
