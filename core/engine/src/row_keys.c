@@ -50,7 +50,6 @@ bool rows_key(JuiEngine *engine, uint32_t key, uint32_t from) {
     }
     engine->focus.row = engine->frame.targets[target].row;
     engine->focus.item = engine->frame.targets[target].item;
-    engine->focus.keyboard = jui_focus_shown;
     scroll_reveal(engine, target);
     return true;
 }

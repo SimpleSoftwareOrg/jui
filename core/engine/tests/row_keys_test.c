@@ -304,6 +304,42 @@ static void a_list_never_leads_into_the_detail(ctest_t *test) {
     CHECK_EQ_U64(test, holder_of_focus(), list);
 }
 
+static void a_list_above_rows_keeps_its_own_way(ctest_t *test) {
+    static const uint32_t both[] = {slot_list, slot_below};
+    static const uint32_t under_it[] = {slot_first, slot_second};
+    begin(view_height);
+    templated(slot_list, slot_row, "/items");
+    column(slot_below, under_it, 2);
+    kit_number(&engine, slot_list, "weight", 1);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, both, 2);
+    jui_engine_frame(&engine);
+    press(key_tab, 0);
+    uint32_t list = kit_node_of(&engine, slot_list);
+    press(key_end, 0);
+    CHECK_EQ_U64(test, holder_of_focus(), list);
+}
+
+static void rows_side_by_side_keep_to_their_column(ctest_t *test) {
+    static const uint32_t columns[] = {slot_group, slot_other_group};
+    static const uint32_t one[] = {slot_first, slot_second};
+    static const uint32_t two[] = {slot_third, slot_fourth};
+    begin(tall_height);
+    column(slot_group, one, 2);
+    column(slot_other_group, two, 2);
+    kit_number(&engine, slot_group, "weight", 1);
+    kit_number(&engine, slot_other_group, "weight", 1);
+    kit_component(&engine, slot_root, "root", "Row");
+    kit_children(&engine, slot_root, columns, 2);
+    jui_engine_frame(&engine);
+    press(key_tab, 0);
+    CHECK(test, on(slot_first));
+    press(key_end, 0);
+    CHECK(test, on(slot_second));
+    press(key_down, 0);
+    CHECK(test, on(slot_second));
+}
+
 static void a_field_between(void) {
     static const uint32_t three[] = {slot_first, slot_field, slot_second};
     begin(tall_height);
@@ -481,6 +517,8 @@ CTEST_SUITE("row_keys",
            { "rows_of_two_groups_are_one_way", rows_of_two_groups_are_one_way },
            { "a_long_list_is_walked_as_it_is_built", a_long_list_is_walked_as_it_is_built },
            { "a_list_never_leads_into_the_detail", a_list_never_leads_into_the_detail },
+           { "a_list_above_rows_keeps_its_own_way", a_list_above_rows_keeps_its_own_way },
+           { "rows_side_by_side_keep_to_their_column", rows_side_by_side_keep_to_their_column },
            { "a_field_between_rows_keeps_its_keys", a_field_between_rows_keeps_its_keys },
            { "the_arrows_pass_over_a_field", the_arrows_pass_over_a_field },
            { "a_disabled_row_is_reached_and_does_nothing", a_disabled_row_is_reached_and_does_nothing },
